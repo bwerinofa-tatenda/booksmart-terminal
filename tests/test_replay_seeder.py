@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -1149,5 +1150,118 @@ async def test_reseed_svi_with_no_tape_releases_the_suppression_flag():
         assert runtime_flags.SEEDING_ACTIVE is False
         assert fake_bot.calls == []
         assert fake_writer.rows == []
+    finally:
+        await engine.dispose()
+
+
+# ── T6: a seed that replays nothing has to survive log retention ─────────────
+#
+# Two seeds returned zero trades outright on 2026-08-06, at 05:23 and 08:07, on
+# all three products. It did not reproduce on the 2026-08-12 restart, so it is
+# intermittent, and by the time anyone looked the window had aged out of
+# container-log retention. Nothing outside the logs recorded that the seed had
+# come back empty, so the incident is now unreachable for good.
+#
+# So the seed reports its yield to the caller instead of only logging it. The
+# caller publishes it as a gauge, and gauges are re-written to ``system_metrics``
+# on every collection cycle for the life of the process, which outlives any log
+# window. The warning below is the live half; the returned count is the durable
+# half, and it is the half the next occurrence actually needs.
+
+
+async def test_seed_reports_a_zero_yield_when_the_replay_finds_no_trades():
+    engine, session_factory = await _make_session_factory()
+    try:
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        summary = await seeder.seed(NOW)
+
+        assert summary is not None, "the caller cannot publish a yield it is not given"
+        assert summary["replay_rows"] == 0
+        assert summary["svi_buckets"] == 0
+    finally:
+        await engine.dispose()
+
+
+async def test_seed_reports_every_replayed_row_when_the_tape_is_there():
+    """The positive arm, built from the same producer as the healthy-path test.
+
+    Without it a yield hardcoded to zero would satisfy the empty-tape guard
+    above and still record every future seed as dead.
+
+    The extra row five hours back is deliberate. It is inside the replay window
+    and outside every per-indicator window below it, so it pins the count as
+    taken before those windows narrow the tape. Counted after, a product whose
+    tape happens to sit outside the 60-minute absorption window would report a
+    dead seed and raise a false T6.
+    """
+    engine, session_factory = await _make_session_factory()
+    try:
+        trade_rows, expected = _build_trade_rows(NOW)
+        trade_rows.insert(
+            0,
+            {
+                "ts": NOW - timedelta(hours=5),
+                "instrument": INSTRUMENT,
+                "price": 2298.0,
+                "volume": 40,
+                "side": 1,
+                "aggressor_raw": 1,
+                "trade_id": "outside-every-narrow-window",
+                "source": "live",
+            },
+        )
+        await _insert_trade_rows(session_factory, trade_rows)
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        summary = await seeder.seed(NOW)
+
+        assert summary["replay_rows"] == len(trade_rows)
+        assert summary["replay_rows"] == expected["trade_count"] + 1
+        assert summary["absorption_trades"] == expected["trade_count"]
+    finally:
+        await engine.dispose()
+
+
+async def test_an_empty_replay_warns_and_a_populated_one_does_not(caplog):
+    """The live half: one greppable key, at WARNING, only on the dead seed.
+
+    ``seed.trade_stats`` already carried the counts at INFO, which is why the
+    08-06 seeds were invisible: nothing separated them from the 400-odd INFO
+    lines a healthy startup emits, and nothing raised them above the level a
+    tail is filtered at.
+    """
+    engine, session_factory = await _make_session_factory()
+    try:
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        with caplog.at_level(logging.WARNING, logger="booksmart.backfill.seeder"):
+            await seeder.seed(NOW)
+        assert [r for r in caplog.records if "seed.no_trades_replayed" in r.getMessage()]
+
+        await _insert_trade_rows(session_factory, _build_trade_rows(NOW)[0])
+        caplog.clear()
+        with caplog.at_level(logging.WARNING, logger="booksmart.backfill.seeder"):
+            await seeder.seed(NOW)
+        assert not [r for r in caplog.records if "seed.no_trades_replayed" in r.getMessage()]
     finally:
         await engine.dispose()

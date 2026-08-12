@@ -103,7 +103,7 @@ class ReplaySeeder:
         self._bundle = indicators_bundle
         self._settings = settings
 
-    async def seed(self, now: datetime, boundary: datetime | None = None) -> None:
+    async def seed(self, now: datetime, boundary: datetime | None = None) -> dict[str, Any]:
         now_utc = _coerce_utc(now)
         futures_replay_end = min(now_utc, _coerce_utc(boundary)) if boundary is not None else now_utc
         started = time.perf_counter()
@@ -114,6 +114,12 @@ class ReplaySeeder:
             "vp_summary": "skipped",
             "absorption_trades": 0,
             "uoa_trades": 0,
+            # T6: rows the futures replay actually read, before any per-indicator
+            # window narrows them. Returned rather than only logged so the caller
+            # can publish it as a gauge: the 2026-08-06 05:23 and 08:07 seeds came
+            # back empty on all three products and the only record was a log line
+            # that has since aged out of retention.
+            "replay_rows": 0,
         }
 
         runtime_flags.set_seeding_active(True)
@@ -140,6 +146,18 @@ class ReplaySeeder:
                 summary["svi_buckets"] = int(trade_stats.get("svi_buckets", 0))
                 summary["vp_summary"] = str(trade_stats.get("vp_summary", "skipped"))
                 summary["absorption_trades"] = int(trade_stats.get("absorption_trades", 0))
+                summary["replay_rows"] = int(trade_stats.get("replay_rows", 0))
+                if summary["replay_rows"] == 0:
+                    # Scoped to the case where the query RAN and returned nothing.
+                    # An unresolved instrument logs seed.trade_suites_skipped above
+                    # and is a different fact with a different remedy, so it must
+                    # not land on this key.
+                    logger.warning(
+                        "seed.no_trades_replayed instrument=%s replay_end=%s: every "
+                        "trade-driven indicator starts cold this process",
+                        instrument,
+                        futures_replay_end.isoformat(),
+                    )
                 await self._run_suite(
                     "large_trades",
                     self._seed_large_trades(instrument),
@@ -173,6 +191,7 @@ class ReplaySeeder:
             summary["vp_summary"],
             summary["uoa_trades"],
         )
+        return summary
 
     async def _drain_seed_tasks(self, baseline_tasks: set[asyncio.Task[Any]]) -> None:
         current_task = asyncio.current_task()
@@ -228,6 +247,10 @@ class ReplaySeeder:
             "vp_summary": "session" if session_open is not None else "skipped",
             "svi_trades": 0,
             "svi_buckets": 0,
+            # Counted before any of the per-indicator windows below, so a zero
+            # here means the query itself came back empty (T6) rather than the
+            # tape arriving outside one indicator's cutoff.
+            "replay_rows": 0,
         }
 
         async for row in self._iter_trade_rows(
@@ -245,6 +268,7 @@ class ReplaySeeder:
                 trade_id=str(row.trade_id),
             )
             ts = event.exchange_timestamp
+            stats["replay_rows"] += 1
 
             if absorption is not None and ts >= absorption_start:
                 await absorption.on_trade(event)
@@ -267,9 +291,11 @@ class ReplaySeeder:
             stats["svi_buckets"] = int(state.get("buckets_completed", 0))
 
         logger.info(
-            "seed.trade_stats instrument=%s delta_trades=%d absorption_trades=%d "
-            "vp_trades=%d svi_trades=%d svi_buckets=%d replay_start=%s",
+            "seed.trade_stats instrument=%s replay_rows=%d delta_trades=%d "
+            "absorption_trades=%d vp_trades=%d svi_trades=%d svi_buckets=%d "
+            "replay_start=%s",
             instrument,
+            stats["replay_rows"],
             stats["delta_trades"],
             stats["absorption_trades"],
             stats["vp_trades"],

@@ -5737,19 +5737,34 @@ async def main() -> None:
 
     replay_seeder = ReplaySeeder(get_pg_session, replay_seeder_bundle, settings)
     seed_boundary = capture_recorder.started_at if capture_recorder is not None else None
+    # T6: the seed's yield is published as gauges, not just logged. Gauges are
+    # re-written to system_metrics on every collection cycle for the life of the
+    # process, so a dead seed stays queryable long after the container log that
+    # recorded it has rolled. The 08-06 incident is unreachable precisely because
+    # a log line was the only record of it.
+    #
+    # Read them as a pair. seed.completed separates the two failure modes that
+    # look identical downstream: 1 with replay_rows 0 is the T6 signature, the
+    # query ran and the tape was not there; 0 means the seed timed out or threw
+    # and never reached a count at all.
     try:
-        await asyncio.wait_for(
+        seed_summary = await asyncio.wait_for(
             replay_seeder.seed(datetime.now(timezone.utc), boundary=seed_boundary),
             timeout=settings.seed_timeout_seconds,
         )
+        monitoring.set_gauge("seed.completed", 1.0)
+        monitoring.set_gauge("seed.replay_rows", float(seed_summary["replay_rows"]))
+        monitoring.set_gauge("seed.svi_buckets", float(seed_summary["svi_buckets"]))
     except asyncio.TimeoutError:
         startup_runtime_flags.set_seeding_active(False)
+        monitoring.set_gauge("seed.completed", 0.0)
         logger.warning(
             "seed.timeout timeout_seconds=%d",
             settings.seed_timeout_seconds,
         )
     except Exception:
         startup_runtime_flags.set_seeding_active(False)
+        monitoring.set_gauge("seed.completed", 0.0)
         logger.warning("seed.startup_failed", exc_info=True)
 
     # Warm the live bar feed: connect, subscribe to the active contract, seed
