@@ -4897,3 +4897,104 @@ by a probe.
 
 Neither run touches the halt case or the unquoted-symbol case, and no result here should be read as
 covering them.
+
+---
+
+## 45. STOP: MBO and MBP write the same dict, and it is corrupting the live book (2026-08-12)
+
+Raised by the council against `docs/heatmap-poc-plan.md` as its Risk 1, and confirmed here
+independently at source, in a reproduction, and against live telemetry. **Finished but unapplied**, per
+the no-autonomous-fix rule. This is not a heatmap matter; it is a live signal-path defect on all three
+products, and the heatmap study only found it.
+
+### 45.1 The mechanism
+
+Two writers, one dictionary, one key space. `feeds/rithmic/order_book.py`:
+
+```
+:116  level.total_size += size_delta                      # _update_level, the MBO path: a DELTA
+:255  self._levels[key] = AggregatedLevel(..., total_size=size, order_count=1)
+                                                          # _set_mbp_level, the MBP path: an ABSOLUTE
+```
+
+Both key on `(price, side)`. `main.py:5953-5971` drives both from one loop, on one `order_book`
+instance, with **no flag, no branch and no gate**:
+
+```python
+elif isinstance(event, OrderBookEvent):        # MBO
+    order_book.process_mbo_event(event)
+    ...
+elif isinstance(event, OrderBookSnapshot):     # MBP
+    order_book.replace_mbp_levels(event.bids, event.asks, update_type=event.update_type)
+```
+
+### 45.2 Reproduced against the real class, both directions
+
+*Measured.* Not a reading of the source, and not the council's word for it:
+
+```
+=== A: MBP absolute, then an MBO ADD on the same price ===
+  after MBP snapshot 500       -> 500
+  after MBO ADD 10             -> 510   (MBP truth is 500)
+
+=== B: MBO ADD, MBP absolute, then the MBO DELETE arrives ===
+  after MBO ADD 400            -> 400
+  after MBP absolute 400       -> 400
+  after MBO DELETE             -> 0     (MBP truth is 400)
+  level still present?         -> False
+```
+
+**Case B is the severe one.** The level is not merely wrong, it is removed from the book. A price with
+400 lots resting reads as empty to every consumer of `get_depth`, `get_resting_levels`,
+`get_level_volume` and `get_total_depth`. Case A merely inflates.
+
+### 45.3 It is live, and §17's "latent" is superseded
+
+`docs/heatmap-poc-plan.md:106-110` treats the collision as latent because MBO returns nothing. §17
+labelled that `[HYPOTHESIS]` and said it was unconfirmed; §22 then measured `mbo:NQU6` at 340.8/s. The
+overflow incident in §42.5 is a third, independent confirmation from a different instrument entirely:
+
+```
+queue_overflow_drops_by_type   NQ  "mbo": 336,146      ES  "mbo": 173,894      GC  "mbo": 39,194
+```
+
+Events cannot be dropped from a queue they never entered. MBO is flowing on all three products.
+
+### 45.4 The change, and its real blast radius
+
+**The surgical change is one line: delete `order_book.process_mbo_event(event)` at `main.py:5954`,**
+keeping `heatmap.on_mbo_event(event.action)` on the line below, which only counts actions and does not
+touch the book. MBP then becomes the sole writer, which is what F3 already ruled and what §22's
+400.6/s plus a seeding `SNAPSHOT_IMAGE` supports.
+
+`_orders` is internal: it is read only by `process_mbo_event` itself and by `OrderBook.order_count()`,
+and **nothing in `src/` calls that method**, so the order-level view is not consumed anywhere.
+
+**The one real consequence, stated precisely.** `AggregatedLevel.order_count` is a different thing from
+`OrderBook.order_count()` and it *is* consumed, at `indicators/liquidity/heatmap.py:184-185`. Measured:
+
+```
+MBP-written order_count      -> 1  (placeholder, _set_mbp_level hardcodes it)
+MBO-written order_count      -> 3  (real count)
+```
+
+So removing MBO makes every level's `order_count` a constant 1. That is the council's Risk 2 and D3's
+provenance problem, and it stops being latent the moment this change lands. It is not an argument
+against the change: an `order_count` of 1 everywhere is *honest*, where today's value is a real count
+maintained on top of a corrupted size. But `heatmap.py:184-185` should be read before, not after.
+
+**The alternative** is to split `_levels` into an MBO-derived and an MBP-derived map and let readers
+choose. That preserves `order_count` and costs a new concern in the class, a decision about which map
+each of the six read methods uses, and a resync story for two maps rather than one. It is the larger
+change and it is the one to pick only if `order_count` provenance turns out to be load-bearing.
+
+### 45.5 Why this is not patched here
+
+Three separate rules point the same way, which is unusual enough to record. The no-autonomous-fix rule
+binds on any found bug. The STOP conditions bind on deleting substantial implemented logic that was not
+mine, and `process_mbo_event` is 80 lines of working order-book reconstruction. And the council's Risk 1
+says a live-corrupting MBO is a STOP-and-report finding rather than something to roll into a deploy.
+
+What is needed is one word on which of 45.4's two shapes to take. The one-line version can be pinned
+red-first with a test built from the reproduction above, and that test is worth writing either way,
+because it fails today on `main`.
