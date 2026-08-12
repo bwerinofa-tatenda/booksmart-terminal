@@ -383,6 +383,11 @@ public sealed class RithmicConnection : IAsyncDisposable
             throw new InvalidOperationException($"Frame too short: {raw.Length} bytes");
         var payload = raw.AsSpan(4).ToArray();
 
+        // Every inbound frame, whatever its template, is proof the link is alive. This
+        // is the single choke point for reads on this socket, so it is the one place
+        // that has to report it (T3). The heartbeat watchdog reads nothing else.
+        _heartbeat.NotifyFrameReceived();
+
         // Parse just the template_id using the lightweight MessageType message
         var msgType = Rti.MessageType.Parser.ParseFrom(payload);
         return (msgType.TemplateId, payload);

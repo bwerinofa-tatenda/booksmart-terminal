@@ -154,6 +154,128 @@ public sealed class HeartbeatTests
         Assert.True(timeoutFired, "OnHeartbeatTimeout should have fired");
     }
 
+    // ---- T3: liveness is FRAME arrival, not heartbeat-reply latency ----------------
+    //
+    // The R|Protocol API reference guide (docs/RProtocolAPI.0.89.0.0) states the
+    // heartbeat's purpose: clients send one "in order to keep the connection active",
+    // the interval "is specified in the login response", and heartbeat requests "are
+    // not required when the client application is already receiving updates or
+    // responses from the server within the threshold period". It is a keep-alive the
+    // CLIENT owes the SERVER. Nothing in it bounds the reply latency.
+    //
+    // Measured on this link over 852 heartbeats / 19.7 h: p50 33.2 ms but p99 18.0 s
+    // and a 101.2 s maximum, with five replies past 30 s that still arrived. Treating
+    // a late reply as a dead link therefore tears down sessions that are carrying
+    // ticks, and a reconnect is expensive because the history plant admits one session.
+
+    [Fact]
+    public void IsLinkStale_IsElapsedTimeAgainstTheThreshold()
+    {
+        var now = new DateTime(2026, 8, 12, 14, 0, 0, DateTimeKind.Utc);
+        var threshold = TimeSpan.FromSeconds(90);
+
+        Assert.False(HeartbeatManager.IsLinkStale(now, now.AddSeconds(-89), threshold));
+        Assert.False(HeartbeatManager.IsLinkStale(now, now.AddSeconds(-90), threshold));
+        Assert.True(HeartbeatManager.IsLinkStale(now, now.AddSeconds(-91), threshold));
+    }
+
+    // NOTE on the shape of this test and the one below. Both let REAL time run past the
+    // threshold before the frame arrives, rather than probing with a future `nowUtc`.
+    // Probing the future is tautological here: the manager stamps its clock at
+    // construction, so "alive at now+60s" is true whether or not the frame was ever
+    // recorded, and a manager that ignores frames entirely passes. The mutation battery
+    // caught exactly that, twice. Short intervals keep the real sleeps small.
+    [Fact]
+    public async Task NotifyFrameReceived_ResetsTheStalenessClock()
+    {
+        var mgr = CreateManager();
+        mgr.SetInterval(0.2); // stale threshold is 1.5x the interval, so 0.3s
+
+        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        Assert.True(mgr.IsLinkDead(DateTime.UtcNow), "no frames at all: the link is dead");
+
+        mgr.NotifyFrameReceived();
+        Assert.False(mgr.IsLinkDead(DateTime.UtcNow), "one frame buys another window");
+    }
+
+    [Fact]
+    public void StaleThreshold_FollowsTheServerSuppliedInterval()
+    {
+        var mgr = CreateManager();
+
+        mgr.SetInterval(60.0);
+        Assert.True(mgr.IsLinkDead(DateTime.UtcNow.AddSeconds(91)));
+        Assert.False(mgr.IsLinkDead(DateTime.UtcNow.AddSeconds(89)));
+
+        mgr.SetInterval(20.0); // a shorter server interval must tighten the window
+        mgr.NotifyFrameReceived();
+        Assert.True(mgr.IsLinkDead(DateTime.UtcNow.AddSeconds(31)));
+        Assert.False(mgr.IsLinkDead(DateTime.UtcNow.AddSeconds(29)));
+    }
+
+    [Fact]
+    public async Task HeartbeatTraffic_CountsAsLiveness_SoAQuietMarketDoesNotReconnect()
+    {
+        // Between sessions no ticks arrive at all; our own heartbeat exchange is the
+        // only traffic, and the protocol says that is enough to keep the link active.
+        // One arm per direction, because they are recorded at different call sites.
+        var mgr = CreateManager();
+        mgr.SetInterval(0.2); // stale after 0.3s
+
+        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        Assert.True(mgr.IsLinkDead(DateTime.UtcNow), "precondition: the clock ran out");
+        mgr.HandleHeartbeatResponse(new ResponseHeartbeat { TemplateId = 19 });
+        Assert.False(mgr.IsLinkDead(DateTime.UtcNow), "the server's reply is a frame");
+
+        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        Assert.True(mgr.IsLinkDead(DateTime.UtcNow), "precondition: the clock ran out");
+        mgr.HandleServerHeartbeatRequest(new RequestHeartbeat { TemplateId = 18 });
+        Assert.False(mgr.IsLinkDead(DateTime.UtcNow), "the server's request is a frame too");
+    }
+
+    [Fact]
+    public async Task NoTimeout_WhileFramesArrive_EvenWhenNoHeartbeatIsEverAnswered()
+    {
+        // The defect T3 names. The sender here records frames and never replies, so
+        // under reply-latency detection this link is "dead"; ticks say otherwise.
+        var timeoutFired = false;
+        var mgr = CreateManager();
+        mgr.OnHeartbeatTimeout += () => timeoutFired = true;
+
+        mgr.SetInterval(0.1); // send every 0.05s, stale after 0.15s
+        mgr.Start();
+
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(1.5);
+        while (DateTime.UtcNow < until)
+        {
+            mgr.NotifyFrameReceived();
+            await Task.Delay(10);
+        }
+        mgr.Stop();
+
+        Assert.False(timeoutFired,
+            "a link carrying frames must not be torn down for an unanswered heartbeat");
+    }
+
+    [Fact]
+    public async Task Timeout_StillFires_WhenNothingArrivesAtAll()
+    {
+        // The other half: with no ticks AND no heartbeat replies the link really is
+        // dead, and detection must still happen. This is the arm that keeps the
+        // change from being a blanket "never reconnect".
+        var timeoutFired = false;
+        var mgr = CreateManager();
+        mgr.OnHeartbeatTimeout += () => timeoutFired = true;
+
+        mgr.SetInterval(0.1);
+        mgr.Start();
+
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        mgr.Stop();
+
+        Assert.True(timeoutFired, "a silent link must still be detected");
+    }
+
     [Fact]
     public void MultipleServerRequests_AllAnswered()
     {
