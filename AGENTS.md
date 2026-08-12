@@ -209,6 +209,19 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
   purpose, because two sessions share this working tree and a whole-tree check would block clean
   commits on the other session's in-progress edits. **The tests are still yours to run**: the hook
   does not run pytest, and `--no-verify` is not an answer to a hook that fires.
+- **Commit messages are written, not pasted.** The standard is Chris Beams' seven rules,
+  <https://cbea.ms/git-commit/>, adopted 2026-08-12 after the operator read the history as terminal
+  summary lines moved into git unchanged. The count agreed: 91 of the last 100 subjects ran past 50
+  characters and 26 past 72. `scripts/hooks/commit-msg` gates the mechanical half, in the same
+  tracked hook directory as `pre-commit`, so it needs no install step of its own. Subject at 72,
+  summary after the prefix at 50, blank line before the body, no trailing period, body wrapped at
+  72, no em dash or prose double hyphen, no AI attribution footer. **Rule 3 is deviated from on
+  purpose**: this repo's conventional-commit prefix (`docs(t1):`, `fix(chart):`) stays and the
+  summary after it stays lowercase, so do not start capitalizing subjects. The prefix `type` is not
+  whitelisted, because the history's own set includes `tasks`, `tooling`, `frontend` and `hooks`.
+  Mood and the what-and-why of the body are NOT checked, deliberately: a heuristic that fires on a
+  good message teaches you to reach for `--no-verify`. A comma or an `and` in a subject usually
+  means two commits. Reasoning in `scripts/hooks/commit_msg_check.py` and `tasks/lessons.md`.
 - **Async-first.** Wrap sync I/O with `asyncio.to_thread()`. Never block the event loop.
 - **No second Rithmic path.** All live Rithmic discovery/subscription goes through `rithmic.command` to the C# bridge. No direct WSS/Protobuf from Python.
 

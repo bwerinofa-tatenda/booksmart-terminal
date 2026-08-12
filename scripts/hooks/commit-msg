@@ -1,0 +1,29 @@
+#!/bin/sh
+# Refuse a commit message that does not meet the standard adopted 2026-08-12.
+#
+# Why this exists: the same reason the pre-commit hook does. The rule was not
+# missing, it was unenforced. On 2026-08-12 the operator read the history as
+# terminal summary lines pasted into git unchanged, and the count agreed: 91 of
+# the last 100 subjects ran past 50 characters and 26 past 72. A rule I have to
+# remember at the moment I am least likely to remember it, having just finished
+# the work, is not a rule.
+#
+# Install (once per clone, the hook directory is tracked so nothing is copied):
+#
+#     git config core.hooksPath scripts/hooks
+#
+# The checks live in commit_msg_check.py, which is where the reasoning is.
+# It uses the standard library only, so it never silently stops working the way
+# a missing package would.
+
+set -e
+
+dir=$(dirname "$0")
+
+if ! python -c "" >/dev/null 2>&1; then
+    echo "commit-msg: no usable python on PATH, so the message went unchecked." >&2
+    echo "commit-msg: that is the failure this hook exists to stop, so it refuses." >&2
+    exit 1
+fi
+
+exec python "$dir/commit_msg_check.py" "$1"
