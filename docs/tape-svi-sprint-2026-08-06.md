@@ -62,17 +62,25 @@ not: A2 edits two lines of `_select_regime`, while the superficially similar can
 agree" invariant, which is **not** ruled by anything on this page. A1, A5, B1, B3, C1 and C3 remain
 ruled here and unpromoted.
 
-**A2 is HELD as of 2026-08-12 (D188), and the ruling is untouched.** What is held is the shipping of
-it, for one reason: A2's two lines sit downstream of the gate that is actually firing.
-`mech_directive.py:645-648` is `if wait_class: regime = "BALANCE"` else `_select_regime(...)`, and A2
-edits `flow_agreement == "COHERENT"` at `:824` and `:831`, both inside `_select_regime`. R3 (`:618`)
-and R6 (`:632`) each set `wait_class`, and 970 of 1200 measured attempts never reach the directive at
-all. So on the current tape A2 can only move cycles that already cleared both rules, and if that
-population is near zero the change lands, nothing moves, and a sound ruling reads as refuted when it
-was never exercised. **The measurement that releases the hold**: over one session, count the cycles
-reaching `:648` with `wait_class` false, and of those the ones `_select_regime` declines on
-`flow_agreement != "COHERENT"` alone. The second number is A2's whole addressable population and is
-what makes the change attributable afterwards.
+**A2 was HELD on 2026-08-12 (D188); the measurement was taken the same day and A2 is now CLOSED
+INEFFECTIVE (D191).** The hold was right and its stated reason was wrong in the opposite direction.
+It said A2's two lines sit downstream of a gate that rarely opens, so the population might be near
+zero. Measured over 1,095 directive rows, the gate opens **52.88 %** of the time: `_select_regime` is
+reached on 579 of them. What actually blocks continuation is not the gate and not disagreement, it is
+a degrade, counted twice. `fuse_flow_vote` returns `WARMING` on exactly `svi is None or svi.degraded`
+(`fusion.py:219`), and `_fstate(svi)` returns `None` on exactly the same predicate
+(`mech_directive.py:363`), so on the 418 WARMING rows the continuation arm fails on `svi_state`
+whatever `flow_agreement` says. Relaxing one of two co-declined terms buys nothing.
+
+Narrowing one condition at a time: 555 reached rows landed BALANCE or COILING, 550 carry an agreement
+A2 would admit, **80** also carry a directional dominant and are INCONCLUSIVE rather than WARMING,
+and **7** also carry an `svi_state` matching that dominant. Seven cycles in 1,095, and still an upper
+bound. On those 80 rows SVI reads NEUTRAL on 68, which is not a continuation state. Separately,
+`INTERNAL_DISAGREE`, the one value A2 would keep excluding, occurred **4 times** in the whole span and
+R4 caught all four before `_select_regime`, so the predicate A2 installs is true on every row it could
+ever evaluate: on this tape A2 does not lower a bar, it deletes a term. **The lever is the degrade
+rate** (SVI degraded on 801 of 1,245 finding rows), which is where T11, T7 and A3 already point.
+Reproduce with `scripts/probe_a2_reachability.sql` and `scripts/probe_a2_reachability_2.sql`.
 
 ### A. Specialists and the directive
 
