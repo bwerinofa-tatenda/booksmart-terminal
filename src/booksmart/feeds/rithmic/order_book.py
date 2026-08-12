@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 _MBP_CLEAR = 1
 _MBP_NO_BOOK = 2
+_MBP_SNAPSHOT = 3
 _MBP_BEGIN = 4
 _MBP_MIDDLE = 5
 _MBP_END = 6
@@ -151,6 +152,21 @@ class OrderBook:
             self._mbp_batch_active = False
             self._mbp_batch_bids.clear()
             self._mbp_batch_asks.clear()
+            return
+
+        if update_type == _MBP_SNAPSHOT:
+            # A snapshot is a COMPLETE book image, measured as one message
+            # carrying both sides on two instruments 84x apart in depth. Any
+            # price absent from it no longer exists, and a delete needs an
+            # explicit size-0 message for that exact price, which will never
+            # arrive for a price that is gone. So replace, do not merge. Any
+            # batch still open belongs to the pre-reconnect book and is stale.
+            self._levels.clear()
+            self._level_updated_mono.clear()
+            self._mbp_batch_active = False
+            self._mbp_batch_bids.clear()
+            self._mbp_batch_asks.clear()
+            self._apply_mbp_updates(bids, asks)
             return
 
         if self._mbp_batch_active and update_type not in (_MBP_BEGIN, _MBP_MIDDLE, _MBP_END):

@@ -30,6 +30,39 @@ def test_clear_update_type_clears_mbp_levels() -> None:
     assert book.level_count() == 0
 
 
+def test_snapshot_image_replaces_the_book_it_does_not_merge() -> None:
+    """update_type 3 is a complete book image, so levels absent from it are gone.
+
+    Measured on two instruments 84x apart in depth (study 36.1, 38.1): the
+    snapshot arrives as ONE message carrying both sides. Merging it leaves every
+    pre-reconnect price that no longer exists resting in the book forever, since
+    a delete needs an explicit size-0 message for that exact price.
+    """
+    book = OrderBook()
+    book.replace_mbp_levels([(3300.0, 12), (3299.0, 5)], [(3301.0, 9)], update_type=7)
+
+    # Reconnect. The image carries the whole book; 3299.0 and 3301.0 are gone.
+    book.replace_mbp_levels([(3300.0, 40)], [(3302.0, 7)], update_type=3)
+
+    assert book.get_level_volume(3300.0, "BUY") == 40
+    assert book.get_level_volume(3302.0, "SELL") == 7
+    assert book.get_level_volume(3299.0, "BUY") == 0
+    assert book.get_level_volume(3301.0, "SELL") == 0
+    assert book.level_count() == 2
+
+
+def test_snapshot_image_discards_a_stale_in_flight_batch() -> None:
+    """A batch open when the connection dropped belongs to the old book."""
+    book = OrderBook()
+    book.replace_mbp_levels([(3300.0, 12)], [], update_type=4)
+
+    book.replace_mbp_levels([(3305.0, 3)], [], update_type=3)
+
+    assert book.get_level_volume(3305.0, "BUY") == 3
+    assert book.get_level_volume(3300.0, "BUY") == 0
+    assert book.level_count() == 1
+
+
 def test_begin_middle_end_batch_applies_at_end() -> None:
     book = OrderBook()
 
