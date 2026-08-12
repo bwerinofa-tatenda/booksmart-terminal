@@ -4032,3 +4032,115 @@ an empty one is a legitimate reset to nothing. The test that pins it constructs 
 applied because the empty type 3 has never been observed, so applying it now would be a behaviour
 change to the live ingest path justified by a mechanism rather than by a measurement, and the
 maintenance-break probe above is the measurement that should decide it.
+
+---
+
+## 39. Open defect register (2026-08-12)
+
+These are scattered across §37 and §38 in the order they were found, which is the wrong order for
+deciding anything. This section is the single list. Nothing here is patched; each is surfaced with
+its root cause and the change that would fix it, and the decision on each is the operator's.
+
+One entry is new and is not recorded anywhere above: **D3**, found while checking the line numbers
+that the §38.5 fix shifted.
+
+| | Site | Defect | Class | Live? |
+|---|---|---|---|---|
+| **D1** | `feeds/nats_feed.py:1164`, `recorder/capture.py:351` | an empty `SNAPSHOT_IMAGE` is discarded | mechanism confirmed, occurrence not observed | unknown |
+| **D2** | `feeds/rithmic/order_book.py:240` | `order_count` is fabricated as 1 on every MBP level | measured | yes |
+| **D3** | `feeds/rithmic/order_book.py:99-102` | `order_count` drifts on the MBO arm under MODIFY | measured | yes |
+| **D4** | `Metrics/BridgeMetrics.cs:67`, `Nats/NatsPublisher.cs:293-300` | drop accounting is global, not per-symbol | measured | yes |
+
+### D1. Empty snapshot discarded
+
+Full treatment in §38.10. The bridge publishes an empty MBP frame unconditionally, so the filter is
+reachable; seven instruments spanning 2 to 1,429 levels all returned a snapshot carrying levels, so
+it has never been seen to fire. The §38.5 fix converted this from a dropped no-op into a dropped
+reset, which is why it stays open despite seven negative probes. Change and mutation test are written
+out in §38.10. **Decide after the maintenance-break probe**, not before.
+
+### D2. `order_count` is a constant on the MBP arm
+
+`order_book.py:240` constructs every MBP-fed level with `order_count=1`. Note the line moved from
+`:224` to `:240` when the snapshot fix landed; §37.4 cites the old number. Any consumer reading
+`order_count`, `bid_order_counts` or `ask_order_counts` off an MBP-fed book reads a constant that is
+not marked as unavailable. Since F3 ruled MBP-first, this is the arm the heatmap will actually run
+on, so "how many orders rest here" is not available to the design and currently looks available.
+
+The honest fix is `order_count=None` plus a provenance flag, not a better guess, because MBP carries
+no order identity at all. That is a type change across the consumers and belongs in the F3 build, not
+in a patch.
+
+### D3. `order_count` drifts on the MBO arm under MODIFY (new)
+
+§37.7 says `order_count` is "synthetic on one arm and real on the other". The first half is right and
+the second half is not quite. `_update_level` is fed a size delta and infers order arrivals from its
+sign:
+
+```python
+        level.total_size += size_delta
+        if size_delta > 0:
+            level.order_count += 1
+        elif size_delta < 0:
+            level.order_count = max(0, level.order_count - 1)
+```
+
+ADD and DELETE reach it with a whole order's size, so both are correct. MODIFY does not.
+`order_book.py:62-68` computes `size_delta = event.size - old_order.size` and passes that through,
+so a modify that **increases** an order's size increments the count although no order arrived, and
+one that **decreases** it decrements the count although no order left. Only a modify to an identical
+size is correct, and only by accident.
+
+It is live, not latent, on two counts. `nats_feed.py:100` maps the wire's `CHANGE` to `"MODIFY"`, and
+`depth_by_order.proto:17` shows `CHANGE = 2` is a real update type rather than a defensive branch.
+Production subscribes MBO unconditionally at `nats_feed.py:341` and `:779`, with no feature flag,
+so nothing gates the path off.
+
+Both directions were run against the real `OrderBook` through `process_mbo_event`, not reasoned:
+
+```
+after ADD(10)  total_size= 10  order_count=1
+MODIFY->6      total_size=  6  order_count=0     <- size resting, zero orders
+MODIFY->3      total_size=  3  order_count=0
+MODIFY->1      total_size=  1  order_count=0
+
+after 2 ADDs   total_size= 10  order_count=2
+a grows 5->9   total_size= 14  order_count=3     <- still 2 orders
+```
+
+*Measured.* The floor bites on the first size-decreasing modify, not after several: a single order
+shrinking from 10 to 6 leaves the level holding 6 lots and reporting zero orders, a state no real
+book can be in. In the other direction one order growing inflates the count without limit, so on a
+level where sizes are revised upward the count reads high and on one revised downward it reads zero.
+Both are silent.
+
+That first transcript is the test. Feed one order id ADD(10) then MODIFY(6) and assert
+`order_count == 1`; it returns 0 today. The mutation is to delete the `elif` branch, which the same
+test must also catch, and the second transcript is the independent arm that the `if` branch needs,
+since a test built only from shrinking orders would leave the growth bug unpinned.
+
+The fix is to stop inferring arrivals from the delta sign and use the event action, which
+`process_mbo_event` already has in hand before it computes the delta. That is a small change, but it
+is a behaviour change on the live ingest path, so it is the operator's call.
+
+### D4. Drop accounting cannot tell you your own book is wrong
+
+`IncrementNatsDroppedTicks()` takes no arguments (`BridgeMetrics.cs:67`), so the counter is global
+across every symbol and every tick type. It can report that something was dropped, never that this
+instrument's MBP stream lost an increment. A second drop at `NatsPublisher.cs:293-300` logs a
+MessagePack serialize failure and returns, incrementing nothing at all. The Python side counts by
+event type (`nats_feed.py:168`), which is better and still not by symbol.
+
+This one is not really a bug to patch; it is the missing input to the §37.8 integrity contract. MBP
+carries no sequence number, so a per-symbol drop counter is the only signal available that a book may
+have lost an increment. Designing the contract without it means designing a resync trigger with no
+trigger. It is listed here so it is decided as part of that contract rather than rediscovered inside
+it.
+
+### One status change: §37.6 is closed
+
+§37.6 recorded "one micro contract does not establish the products" as UNPROVEN and named the exact
+work that would close it: the same probe on `GCG7:COMEX`, `ESZ6:CME` and `NQZ6:CME`. All three ran in
+§38.9, plus three far-dated gold contracts in §38.10. **§37.6 is closed by measurement.** Its
+heading above still reads UNPROVEN and is left as written, because the sections are a record of what
+was known when; this line is the correction.
