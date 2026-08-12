@@ -211,18 +211,18 @@ that was going that way anyway**, and most setups do exactly that, because the c
 trigger them are produced by the direction the session took.
 
 *What that spread is not.* It's tempting to read it as "some days favour longs and some fight
-them", and that reading has been tested here and doesn't hold up. The anchors overlap heavily:
+them", and that reading has been tested here and does not hold up. The anchors overlap heavily:
 nineteen of them per day at fifteen-minute spacing, each followed for three hours, which amounts to
 about two and a half genuinely separate windows per day. A simulated market with *no day-to-day
 differences at all* was run through the same geometry and produced a spread as wide, 13% to 87%
 against gold's observed 17% to 79%. So the table measures how much of a single day's outcome is
 chance, not how much days differ.
 
-*None of which weakens the bar below.* The reason
-to score against a coin flip on the same day is the same whether the spread comes from the day's
-character or from luck: in both cases a raw win rate is being compared against the wrong thing.
-Matching on the day removes the shared component either way. And the two results that have gone
-through it did not fail because of an argument about day effects, they failed by direct comparison.
+*None of which weakens the bar below.* The reason to score against a coin flip on the same day is
+the same whether the spread comes from the day's character or from luck: in both cases a raw win
+rate is being compared against the wrong thing. Matching on the day removes the shared component
+either way. And the two results that have gone through it did not fail because of an argument about
+day effects, they failed by direct comparison.
 
 **So the bar this manual now uses is: what would a coin flip have achieved on the same product, on
 the same day, taking the same side?** Everything measured from here is scored that way.
@@ -312,7 +312,7 @@ faster than the three-hour travel does. You need a smaller stop and price still 
 
 *The obvious objection has now been checked, and the advantage survived it.* The worry was that
 fills are worse overnight, so the extra cost would eat the extra edge. Measuring the quoted spread by
-hour says it doesn't. Crossing the spread twice costs about *0.018R more* overnight on ES,
+hour says it does not. Crossing the spread twice costs about *0.018R more* overnight on ES,
 *0.020R* on NQ and *0.004R* on gold, against advantages of 0.31R, 0.19R and 0.13R. *At worst the
 cost is about a tenth of the edge, and on gold it is nearer a thirtieth.*
 
@@ -362,11 +362,11 @@ because the measurement behind them was never recorded and could not be found.* 
 actually is on each product is unmeasured, and it belongs on the research list. What follows uses only
 the shape, which is not in doubt.
 
-That shape decides the arithmetic. Breakeven needs 50% at 1R, 33% at 2R, and 25% at 3R. Since a random
-long wins 44 to 46% at 1R and a random short 54 to 56%, **a strategy of taking 1R repeatedly is
-fighting the distribution on the long side**, and on the short side it is close to a coin flip before
-costs rather than an edge. The money in a skewed distribution is in the tail, and a target at 1R
-sells the tail away.
+That shape decides the arithmetic. Breakeven needs 50% at 1R, 33% at 2R, and 25% at 3R. Since a
+random long wins 44 to 46% at 1R and a random short 54 to 56%, **a strategy of taking 1R repeatedly
+is fighting the distribution on the long side**, and on the short side it is close to a coin flip
+before costs rather than an edge. The money in a skewed distribution is in the tail, and a target at
+1R sells the tail away.
 
 *Where to put a target, in the absence of measurement.* At a structure, not at a multiple. The
 other side of the range. The level that was taken. The thin area price travels through quickly, from
@@ -421,8 +421,8 @@ reducing size *before* the loss happens, which is a different rule.
 *So the honest case for scaling out is psychological, not statistical.* Banking something on a
 winner is easier to live with, and it is long-standing practice to treat judgement as degrading after
 a run of losses. Nobody has measured that here, so the benefit is a real one by convention rather
-than by measurement. But it won't make your equity curve smoother, and anyone who tells you it
-will is selling arithmetic that doesn't work.
+than by measurement. But it will not make your equity curve smoother, and anyone who tells you
+it will is selling arithmetic that does not work.
 
 **If that is the reason you are doing it, take the reason seriously and read chapter 12.8**, which is
 about what to do after a win and is mostly about doing less than you want to. A rule adopted to make
@@ -560,10 +560,10 @@ Place the stop where 9.3 says. Use the supplied numbers to see what the system w
    as though it is not.
 5. **How many contracts make step 1 an acceptable loss?** If fewer than one, no trade.
 6. **Is this a one-part or two-part trade, and if two, what triggers the second?** Decide now.
-7. **What is my time limit, and what do I do when it expires?** Set it so it does not fall inside the
-   17:00 to 18:00 ET break, when you cannot act on it.
-8. **What else am I already holding?** Chapter 10.4 sets a cap on your total open risk, and ES and NQ
-   count as one position for that purpose.
+7. **What is your time limit, and what do you do when it expires?** Set it so it does not fall
+   inside the 17:00 to 18:00 ET break, when you cannot act on it.
+8. **What else are you already holding?** Chapter 10.4 sets a cap on your total open risk, and ES
+   and NQ count as one position for that purpose.
 
 *Most setups will fail this test.* That is the correct outcome given everything measured above, and
 a chapter that let more through would be lying to you.
@@ -634,8 +634,8 @@ advance and the comparison matched for product, hour and direction, against a ba
 comparator here. *No result survived.* Gold, the only product with enough events, came out about
 three percentage points above baseline against an honest error band of about ten. **That is not
 evidence the markers fail.** It's evidence that 23 trading days of events cannot resolve an effect
-of the size that would matter,
-and chapter 6 already teaches these markers as readings that depend on state rather than as signals.
+of the size that would matter, and chapter 6 already teaches these markers as readings that depend
+on state rather than as signals.
 
 **So the position of this chapter is unchanged: this manual still cannot tell you that any setup in
 it makes money.** One candidate has now been tested and did not establish anything. That's worth

@@ -45,9 +45,9 @@ points on ES, 11.60 on gold and 100.25 on NQ. Outside New York hours ES and NQ r
 gold barely changes. Each of those figures is good to about fifteen percent either way, so use them
 as a scale and round up rather than down.
 
-**Those figures are a floor, not a recommendation.** *At the typical value, an ordinary half hour
-still exceeds your stop about half the time*, so a stop placed exactly there is still too close for
-a trade meant to last hours. How far beyond the floor to go is a decision that trades directly
+Those figures are a floor, not a recommendation. *At the typical value, an ordinary half hour
+still exceeds your stop about half the time*, so **a stop placed exactly there is still too close
+for a trade meant to last hours.** How far beyond the floor to go is a decision that trades directly
 against your position size, and chapter 9 covers it.
 
 There is a measured example of what happens when this is ignored. On a period of gold signals, the
@@ -141,8 +141,8 @@ too large a number is not being here.
 
 ### Get smaller after a drawdown, and decide the trigger now
 
-One structural idea worth adopting whatever percentage you pick. **Set a second, smaller fraction, and
-a level of loss that switches you onto it.**
+One structural idea worth adopting whatever percentage you pick. **Set a second, smaller fraction,
+and a level of loss that switches you onto it.**
 
 The reason is not the arithmetic above. A fixed fraction already shrinks what you risk as the account
 falls, automatically and continuously. The reason for a second, deliberate step down is about
@@ -191,8 +191,8 @@ have known the numbers beforehand.
 Set a maximum you are willing to lose in one day. When you reach it, stop, and stop for the day
 rather than for ten minutes.
 
-The reason is not discipline for its own sake. It is that the state you are in after several losses is
-worse at exactly the judgement this manual requires. *Nobody has measured that here*, and this
+The reason is not discipline for its own sake. It is that the state you are in after several losses
+is worse at exactly the judgement this manual requires. *Nobody has measured that here*, and this
 chapter's closing section files it as convention; chapter 12.1 gives the mechanism behind it, which
 is that a run of losses puts you where people reliably prefer a gamble to a certainty. Chapter 7
 depends on building context before looking at signals, and on writing down what would confirm before
@@ -257,17 +257,17 @@ every day. If it does not, its clock is wrong and every time-based conclusion is
 **Do not hold a position through a feed problem.** If you can't see the market, you can't manage the
 trade. Close it and re-enter when the feed is reliable, and accept the cost of doing so.
 
-**Every invalidation in this manual assumes you can see the market.** All of chapter 6 and all of
-chapter 8 depend on watching what price does. If your feed is unreliable, you have no invalidation,
-which means you have no trade.
+*Every invalidation in this manual assumes you can see the market.* All of chapter 6 and all of
+chapter 8 depend on watching what price does. **If your feed is unreliable, you have no
+invalidation, which means you have no trade.**
 
 ---
 
 ## 10.6 Four more operational hazards
 
-*The market closes for an hour, from 17:00 to 18:00 ET, on every day it is open.* You can't exit
-during it, and it can reopen at a different price. Positions held across it carry a risk you cannot
-manage.
+*The market closes for an hour, from 17:00 to 18:00 ET, on every day it is open.* You cannot exit
+during it, and it can reopen at a different price. **Positions held across it carry a risk you
+cannot manage.**
 
 *On Friday that hour is a weekend.* Trading stops at 17:00 ET on Friday and does not start again
 until 18:00 ET on Sunday. A Friday afternoon position is not held across an hour, it is held across
@@ -287,8 +287,8 @@ measured the sensible response is smaller size in the quiet hours and patient or
 trade allows them.
 
 *Scheduled events break everything in this manual.* Around economic releases, the structure the
-earlier chapters describe stops working, in both directions at once. Entering during one is not
-trading a structure.
+earlier chapters describe stops working, in both directions at once. **Entering during one is not
+trading a structure.**
 
 **The default is to be flat.** This manual takes a firmer line here than it does elsewhere, and the
 reason is that your stop is the only thing bounding your loss and a release is the one moment when a
@@ -306,8 +306,8 @@ three things isn't a plan.
 
 ## 10.7 When the platform disagrees with you
 
-A system producing a suggestion is not evidence. It is another opinion, built from the same market you
-are looking at, and it can be confidently wrong in ways that are not visible from the outside.
+A system producing a suggestion is not evidence. It is another opinion, built from the same market
+you are looking at, and it can be confidently wrong in ways that are not visible from the outside.
 
 Two specific cautions.
 
@@ -320,8 +320,8 @@ supplied as information rather than instruction.**
 comes out at the same value is not testing the trade, it is reporting how the numbers were
 constructed. If a figure never varies, it is not evidence.
 
-The safe posture is simple. The platform is very good at watching more things at once than you can. It
-isn't better than you at deciding, and it has no way of knowing what you already decided in
+The safe posture is simple. The platform is very good at watching more things at once than you can.
+It isn't better than you at deciding, and it has no way of knowing what you already decided in
 chapter 7.
 
 ---
@@ -330,17 +330,17 @@ chapter 7.
 
 1. **Where is this idea wrong, and is that price outside normal movement for this product at this
    hour?**
-2. **If it goes wrong, how much do I lose, and is that the fraction I am currently risking?** The
-   fraction, not the amount. The amount changes as the account does, and it changes again if you have
-   stepped down under 10.3.
-3. **What am I already holding, and does this fit under my cap on total open risk?**
-4. **Can I see the market properly right now?**
+2. **If it goes wrong, how much do you lose, and is that the fraction you are currently risking?**
+   The fraction, not the amount. The amount changes as the account does, and it changes again if you
+   have stepped down under 10.3.
+3. **What are you already holding, and does this fit under your cap on total open risk?**
+4. **Can you see the market properly right now?**
 
 If any answer is unsatisfactory, there's no trade. None of these questions is about whether the idea
 is good. That was chapter 7, and it is already settled by the time you get here.
 
 *A fifth question, and it is not on the list on purpose.* Four questions can be answered honestly in
-a few seconds. The fifth cannot: **am I in a fit state to be doing this at all?** It belongs in
+a few seconds. The fifth cannot: *are you in a fit state to be doing this at all?* It belongs
 chapter 12, which is where the answer lives, and the reason it is not numbered here is that you'll
 answer it yes every time you ask it in front of a live market. It has to be answered in advance, by
 the rules in 10.3 and 10.4, which is exactly why those two rules are written down while nothing is
@@ -358,8 +358,7 @@ thirteen minute median, and the feed reliability figure in 10.5.
 *Facts about how the exchange and our system operate:* the daily break, the Friday closure, the
 contract changeover, and the platform cautions in 10.7.
 
-*Measured on our own data, and the numbers are in 10.4:* that ES and NQ move together closely
-enough
+*Measured on our own data, and the numbers are in 10.4:* that ES and NQ move together closely enough
 to count as one position, and that gold sits between the two extremes. The both-stopped rates of 36%
 against 18% expected, and 25% against 19% for gold with an index, come from trades resolved against
 their own stops over 33 trading days. The rule that follows from them is not measured, only the fact
@@ -376,9 +375,9 @@ is which. That not wanting to be in drawdown leads to watching the position and 
 stop is recorded as an event, on four separate dated days across two weeks. That a poor entry leads
 to a stop placed from the entry rather than from the idea is recorded as a *rule the trader wrote
 for themselves* after the fact, not as a dated incident. The step down is that trader's own written
-policy. All three are better
-evidence than theory and none of them is a measurement. What has been measured is the consequence of
-the first: stops placed inside normal movement are hit within minutes, and that number is in 10.2.
+policy. All three are better evidence than theory and none of them is a measurement. What has been
+measured is the consequence of the first: stops placed inside normal movement are hit within
+minutes, and that number is in 10.2.
 
 *Not measured and it matters:* what worse fills actually cost, especially in the quiet hours. The
 advice in 10.6 rests on an unmeasured risk, and it is deliberately conservative for that reason.

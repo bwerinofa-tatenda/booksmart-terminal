@@ -1,8 +1,8 @@
 # Chapter 8. Worked scenarios
 
-Eleven situations that occur often enough to prepare for. Each one follows the same shape as chapter 7:
-which side you are taking, the context that has to be true, where it happens, what confirms it, and
-what kills it.
+Eleven situations that occur often enough to prepare for. Each one follows the same shape as chapter
+7: which side you are taking, the context that has to be true, where it happens, what confirms it,
+and what kills it.
 
 **Two things these are not.** They are not a list of setups to hunt for. If you go looking for
 scenario three, you will find it, and chapter 7.7 explains why that is the most expensive mistake
@@ -42,7 +42,7 @@ So the scenarios are grouped by the state they need:
 
 *Underneath the eleven there are four kinds of trade.* Eleven is more than anyone remembers under
 pressure. Most of them are versions of four things, and knowing the four helps when you meet a
-situation that isn't on the list.
+situation that is not on the list.
 
 1. *A trend continues.* Price has been going one way, it pauses, and you join the next push.
 2. *A trend ends.* Price has been going one way and stops going that way.
@@ -71,11 +71,11 @@ break.** The cards differ in *when* you are allowed to act, which is why they ar
 Scenario 2 in particular is entered at the edge before any break attempt, so the shared question is
 not even the question it asks.
 
-*The lopsidedness has been fixed.* An earlier version of this chapter
-had eight scenarios, four of them about levels and only one about a trend continuing, and it flagged
-that as a gap in the writing rather than in the material. Scenarios 9, 10 and 11 fill it. They are
-written from the same practitioner sources as the rest and they carry exactly the same evidence
-status, which is to say none of them has been tested. Filling a gap does not create evidence.
+*The lopsidedness has been fixed.* An earlier version of this chapter had eight scenarios, four of
+them about levels and only one about a trend continuing, and it flagged that as a gap in the writing
+rather than in the material. Scenarios 9, 10 and 11 fill it. They are written from the same
+practitioner sources as the rest and they carry exactly the same evidence status, which is to say
+none of them has been tested. Filling a gap does not create evidence.
 
 ---
 
@@ -87,10 +87,9 @@ business getting done outside.
 
 *The general shape of the trade in this state.* You are selling the upper edge and buying the lower
 edge, betting that the departure is an overreach rather than a repricing. *This is the state where
-that bet belongs.* Outside this state the same trade is one
-of the more reliable ways to lose money, because a trending market leaves its area repeatedly and
-each departure is real. Everything in this section is conditional on the state, and the condition is
-not decoration.
+that bet belongs.* Outside this state the same trade is one of the more reliable ways to lose money,
+because a trending market leaves its area repeatedly and each departure is real. Everything in this
+section is conditional on the state, and the condition is not decoration.
 
 **What voids the whole section, not just one scenario.** Business getting done outside the area and
 holding there. Not a spike outside, not a wick, but time spent and volume traded beyond the edge with
@@ -149,7 +148,7 @@ than at 10:00 ET.
 move that follows is usually fast, because everyone positioned alongside them now has to reverse.
 
 *When not to take it.* In a trend. Absorption against a trend may equally be someone being run over,
-and you can't tell which from the absorption alone. Wait for price to actually move.
+and you cannot tell which from the absorption alone. Wait for price to actually move.
 
 The difference between this and scenario 1 is timing. Here you are acting before the break attempt.
 That's an earlier and better price and a less certain read.
@@ -189,17 +188,16 @@ more than once.
 
 *The general shape of the trade in this state.* You are buying pullbacks in an uptrend and selling
 pullbacks in a downtrend, and you are treating departures from any area as real until proven
-otherwise. *This is the exact opposite of Section A.* The pictures overlap.
-The states do not.
+otherwise. *This is the exact opposite of Section A.* The pictures overlap. The states do not.
 
 **What voids the whole section.** A pullback that goes beyond the start of the previous push. At that
 moment the structure that defined the trend is gone, you're in transition rather than in a trend,
 and every card in this section is off until a new structure establishes itself. This is observable
 while you're in the trade, which is what makes it usable.
 
-**The counting rule that applies to all of them.** Count the pushes. By the fourth, the risk usually
-stops being worth it, and the fourth is when the trend is most obvious and most attractive. This is
-the single most common way a good trend trade becomes a bad one.
+*The counting rule that applies to all of them.* **Count the pushes. By the fourth, the risk
+usually stops being worth it**, and the fourth is when the trend is most obvious and most
+attractive. This is the single most common way a good trend trade becomes a bad one.
 
 ---
 
@@ -243,7 +241,7 @@ open, or a large participant who has decided to be done by lunchtime.
 *Where.* Not at a level. In the first push, accepting a worse price than you would like, because
 this scenario doesn't offer a pullback and waiting for one is how it's missed.
 
-*What confirms.* Price does not trade back through the opening price. That's the whole test, and
+*What confirms.* Price does not trade back through the opening price. That is the whole test, and
 it's unusually clean because it is a single observable fact rather than a judgement. Volume is heavy
 from the first minute and stays heavy. Each attempt to pull back is shallow and dies quickly.
 
@@ -293,7 +291,7 @@ there is nobody to squeeze and nothing to trade.
 
 *The relationship to scenario 6 is the useful part.* They are the same event with the two outcomes
 swapped. Scenario 6 is a trend meeting someone larger and stopping. This is a trend meeting someone
-smaller and continuing. You can't tell them apart while it's happening, which means **the honest
+smaller and continuing. You cannot tell them apart while it is happening, which means **the honest
 way to hold both is to wait for the resolution rather than to pick one**, and the resolution is
 whether the counter-move keeps what it took.
 
@@ -328,14 +326,14 @@ today's area will end up, and a guess about acceptance is exactly the guess that
 B disagree about. **The honest use of this card is as a filter on the other trend cards from midday
 onward, not as a morning signal.**
 
-**One measured caution attaches to this card.** The manual has
-measured what happens when price leaves the previous day's area of business, and found that fading
-those departures does not beat simply entering at random on the same day. It also found the reason,
-which matters more than the result: those trades mostly reproduce the direction the day was already
-going. That says nothing directly about this card, which reads the migration rather than fading the
-departure. But it's a warning that the previous day's area is a weaker guide than it appears, and
-that anything built on it should be treated as a way of organising what you see rather than as an
-edge. Chapter 9.4 has the numbers.
+**One measured caution attaches to this card.** The manual has measured what happens when price
+leaves the previous day's area of business, and found that fading those departures does not beat
+simply entering at random on the same day. It also found the reason, which matters more than the
+result: those trades mostly reproduce the direction the day was already going. That says nothing
+directly about this card, which reads the migration rather than fading the departure. But it's a
+warning that the previous day's area is a weaker guide than it appears, and that anything built on
+it should be treated as a way of organising what you see rather than as an edge. Chapter 9.4 has the
+numbers.
 
 ---
 
@@ -414,8 +412,7 @@ as the reference level.
 
 *Context.* Price has been unusually contained near an obvious round number for hours or days, with
 range compressing and no clear reason for the stillness. Chapter 5 explains the mechanism: heavy
-option
-positions at that price create hedging that pulls price back towards it.
+option positions at that price create hedging that pulls price back towards it.
 
 *Where.* At the heavy strike.
 
@@ -424,7 +421,7 @@ mattering. Range expands quickly and price travels a long way in a short time, b
 holding it in place has gone.
 
 *What kills it.* Price coming back into the compressed area and staying there. If it does, the pin
-has not released, it stretched. That's your invalidation and you need one, because the wider risk in
+has not released, it stretched. That is your invalidation and you need one, because the wider risk in
 this scenario is being early: a pinned market can stay pinned for a long time, and trading the
 compression itself is a losing proposition in both directions.
 
@@ -458,8 +455,8 @@ from 02:00 to 04:00.
 *What confirms.* Whatever structure you would normally require. But your stop does need adjusting,
 and this is the one place gold catches people out. Gold's two session averages are similar, which is
 why the structure travels across, and its individual hours are not: these are among gold's widest
-hours of the day. Size the stop from the hourly figures in chapter 3.3, not from the session table in
-chapter 9.3.
+hours of the day. **Size the stop from the hourly figures in chapter 3.3, not from the session
+table in chapter 9.3.**
 
 *What kills it.* Nothing structural. The constraint is cost, not opportunity.
 
@@ -468,15 +465,15 @@ measured by how much.* Until that is measured, trade smaller here than you would
 morning and use patient orders where the trade allows it.
 
 This scenario is included because the opportunity is genuinely there and the earlier version of this
-manual told you it was not. It's not included because we have shown the trades work.
+manual told you it was not. It is not included because we have shown the trades work.
 
 ---
 
 ## What is established and what is convention
 
-This chapter now carries a side on every card, which makes it usable and also makes it more dangerous,
-because a stated side reads as a recommendation. So this section has been rewritten to be exact about
-what stands behind each one.
+This chapter now carries a side on every card, which makes it usable and also makes it more
+dangerous, because a stated side reads as a recommendation. So this section has been rewritten to be
+exact about what stands behind each one.
 
 *Two questions, kept separate, because mixing them is what went wrong before.* The first is where a
 statement came from. The second is when it stops being true. A statement can be perfectly well
@@ -494,7 +491,7 @@ not a small caveat. It means these scenarios describe situations you can recogni
 have shown to be profitable.
 
 *You will not find a percentage attached to any scenario in this chapter, and that is deliberate.*
-A number next to a reasoned claim makes it read as a measured one, and the reader can't tell them
+A number next to a reasoned claim makes it read as a measured one, and the reader cannot tell them
 apart afterwards. Where the manual has a number it says so and points at the measurement. Where it
 does not, it stays silent rather than estimating.
 
@@ -505,13 +502,13 @@ the eleven. If the eleven turn out to be worthless, the four are worthless too.
 
 *Every card above has a "what kills it" line, and it is the most important line on the card.* It is
 written to be something you can see while you are in the trade, not something you work out afterwards
-from the closing price. A condition you can only check at the close is not an invalidation, it's a
+from the closing price. A condition you can only check at the close is not an invalidation, it is a
 post mortem.
 
 **Three of them are weaker than the rest and you should know which.** Scenario 11's invalidation, an
 area of business collapsing back into yesterday's, is genuinely slow and you may be an hour into
 being wrong before it's clear. Scenario 7's is slow for the same reason. Scenario 2's asks you to
-distinguish absorption from someone being run over, and the card is honest that you can't do that
+distinguish absorption from someone being run over, and the card is honest that you cannot do that
 from the absorption alone.
 
 **And the section conditions void more than the card conditions.** Each of Sections A and B opens with
@@ -541,14 +538,14 @@ detail.
 
 *The replacement is not a better number. It is a different comparator.*
 
-A single figure cannot be the bar, for two reasons. It's different for longs and shorts. And it
+A single figure cannot be the bar, for two reasons. It is different for longs and shorts. And it
 varies enormously from one session to the next: sort the record by how a dart actually did, and in
 the better group the dart wins about two thirds of the time while in the worse group it wins under a
 third. **That sorting happens after the fact, so it is not something you can read in advance**, and
-chapter 9.4 shows that a market with no day-to-day structure at all produces a spread just as wide. What
-this establishes is not that days differ, but that a raw win rate is being held up against the wrong
-thing. So a setup that wins 60% has proved nothing if it only fires in the sessions that were going
-that way anyway.
+chapter 9.4 shows that a market with no day-to-day structure at all produces a spread just as wide.
+What this establishes is not that days differ, but that a raw win rate is being held up against the
+wrong thing. So a setup that wins 60% has proved nothing if it only fires in the sessions that were
+going that way anyway.
 
 **The bar is what a coin flip would have achieved on the same product on the same day, taking the same
 side.** That is the standard the manual now measures everything against, and it is the standard these
