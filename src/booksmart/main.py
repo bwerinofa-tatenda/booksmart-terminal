@@ -4645,7 +4645,21 @@ async def main() -> None:
             logger.warning("bars.reconnect_reheal_failed", exc_info=True)
 
     async def on_feed_reconnected(event: FeedReconnected):
-        logger.info("Feed reconnected — resetting indicator state (warm-up until %s)", event.warm_up_until)
+        # This line is load-bearing and it was wrong until 2026-08-12. It said
+        # "resetting indicator state", which a reader takes as a blanket wipe,
+        # and it is the OPPOSITE of what this path does for the trackers that
+        # matter: since #117 a gap is not a session end, so svi, delta and
+        # flow_absorption all keep their history (reset_market_runtime_state
+        # passes feed_gap=True). Only the book-shaped state is cleared. The old
+        # wording reads as a confirmed root cause for an SVI warm-up that the
+        # path in fact preserves, and it cost one diagnosis a hypothesis before
+        # the code was read.
+        logger.info(
+            "Feed reconnected: gap-preserving reset, svi/delta/flow_absorption "
+            "KEEP their history, book/heatmap/absorption/large_trades cleared "
+            "(warm-up until %s)",
+            event.warm_up_until,
+        )
         monitoring.record_feed_reconnect()
         reset_market_runtime_state(feed_gap=True)
         if bar_feed is not None:
