@@ -4460,10 +4460,6 @@ The blind-time column uses 0.6 s, the *fastest* re-seed measured, so it is the o
 measured worst case of 23.6 s a 25 ms threshold would demand more blindness per hour than an hour
 contains, which is another way of saying it is not a threshold at all.
 
-The blind-time column uses 0.6 s, the *fastest* re-seed measured, so it is the optimistic bound. At the
-measured worst case of 23.6 s a 25 ms threshold would demand more blindness per hour than an hour
-contains, which is another way of saying it is not a threshold at all.
-
 ### 40.4 The clean 600 s run
 
 The 600 s run was repeated on a healthy connection, and it is the arm that was actually missing.
@@ -5288,3 +5284,91 @@ tree: the other session's commit `16345ea` added `warm_up_buckets` to `tracker.p
 together at 19:00:34Z, four minutes after the failing run ended, and `sys.modules` held the stale
 tracker across 3,609 collected tests. Full diagnosis in `tasks/lessons.md`. Nothing to bisect, and no
 pollution to find.
+
+---
+
+## 47. The plan is rewritten, and six facts the rewrite established (2026-08-13)
+
+`docs/heatmap-poc-plan.md` is now **rev 2**, written against the council's eight-item "What the plan
+should be instead" list. All eight are addressed in the plan itself and the mapping table is its §0, so
+it is not repeated here. What belongs in the study is the handful of measurements and source facts the
+rewrite had to establish to close those items, because each one is reusable outside the plan.
+
+### 47.1 §22.2 and §46.3 are not in conflict, and the difference is the connection
+
+This is the finding that unblocked the council's blocker 4, and it looked like a contradiction for a day.
+
+* §22.2 measured `SNAPSHOT_IMAGE` arriving on **every** reconnect: 6 images against a reconnect delta of
+  2, over 3 products, in one 601 s window.
+* §46.3 measured a **re-subscribe returning no image at all**, on two controlled pairs.
+
+Both are right, because they are different paths. A connection-level reconnect re-subscribes on a
+**fresh** connection, so Rithmic's dedupe state, which is per-connection, does not suppress the image.
+The withheld-image case in §46.3 is a **command-driven** re-subscribe over a connection that already
+carried that contract: a roll, or a manual unsubscribe followed by a subscribe.
+
+*Mechanism, not measured directly.* The per-connection scoping is inferred from the two results plus the
+bridge's own `SubscriptionManager` dedupe on `symbol:exchange`, not read off a Rithmic specification.
+What is measured is that the two paths behave differently, and that is enough to design against: **a
+seeding rule may wait for an image after a reconnect, but must never wait forever after a re-subscribe.**
+
+### 47.2 `rithmic.status` already exposes the bridge-side MBO state, so the F14 orphan is measurable
+
+`BridgeMetrics.cs:109` publishes `MboActive` and the status payload carries `MboCount`; the serializer
+uses `SnakeCaseLower` (`:194`), so on the wire they are `mbo_active` and `mbo_count`. `Program.cs:136`
+sets `metrics.MboActive = connection.Subscriptions.ActiveMboSubscriptions.Count > 0`.
+
+*Confirmed by reading the source.* This matters because F14 removes MBO on the Python side only, and the
+bridge keeps subscribing regardless (`RithmicConnection.cs:101-102`). Without this field the residue is
+an assumption; with it, the orphan is a number today and its removal trigger is observable with no C#
+change and no new instrumentation. The plan's §5.1 uses `mbo_active == false` as exactly that trigger.
+
+### 47.3 The bridge publishes three connection states, at 1 Hz, which bounds any detector built on them
+
+`Program.cs:128-132`: `state` is `STREAMING` once authenticated, `CONNECTING` while the socket is open
+pre-auth, `DISCONNECTED` otherwise, refreshed every 1000 ms. Python already reads it and already tests
+membership of `("STREAMING", "CONNECTED")` at `nats_feed.py:427-430`.
+
+*Confirmed.* Two consequences. First, an **in-process** Rithmic reconnect is observable from Python with
+no new plumbing, which is what the council's blocker 4 needed and what the bridge's `uptime_seconds`
+cannot provide. Second, the 1 Hz refresh is a hard floor: a sub-second reconnect can pass unobserved, so
+any freshness rule built on `state` alone has a sub-second blind window and needs the book's own CLEAR,
+`NO_BOOK` and `clear()` triggers underneath it.
+
+### 47.4 MBO is about 37 percent of NQ's Python tick queue, and that is now F14's leading argument
+
+`ca993d8` fixed the `_levels` collision by precedence, which removed F14's corruption argument. What
+replaces it is queue competition, computed from §22's BENCH 0 over the same 601 s window:
+
+```
+mbo:NQU6  202,075     mbp:NQU6  237,551     bbo:NQU6  109,433
+MBO share of those three: 202,075 / 549,059 = 36.8 %
+```
+
+`NatsFeed` puts every tick type on one bounded `asyncio.Queue(maxsize=50_000)` (`nats_feed.py:190`).
+Every MBO message is received, MessagePack-decoded and enqueued, then discarded by the early return at
+`order_book.py:61-62`. Under saturation it evicts MBP, which is the heatmap's only input. Not
+hypothetical as a condition: §38.7 measured 83 `coverage.ingest_loss_events_overflow` events on GC.
+
+*Measured for the share; mechanism for the eviction.* Nobody has yet observed MBP specifically evicted by
+MBO pressure, so the second half is a mechanism claim rather than a measurement, and BENCH 3 is where it
+would become visible.
+
+### 47.5 Emptying `RITHMIC_INSTRUMENTS` cannot disarm the connect-loop MBO subscribe
+
+The council left this open, noting the value was not read because the redaction rule binds. It does not
+need to be read. `RithmicConnection.cs:101-102` calls `SubscribeMarketData` and `SubscribeDepthByOrder`
+on **the same iteration of the same loop**, so emptying the instrument list removes trade and BBO for
+every product along with MBO.
+
+*Confirmed by reading the source.* The open question is closed as **no**, and no `.env` file was opened
+to close it.
+
+### 47.6 One refinement to the council's reading of the C# gating
+
+The council wrote that the C# MBO sites have "no `data_types` check". That is right for
+`RithmicConnection.cs:101-102` (the connect loop) and for `CommandListener.cs:119-121` (the `roll` case).
+It is **wrong** for the third: `CommandListener.cs:96-97`, the `subscribe` case, **is** gated,
+`if (cmd.DataTypes?.Contains("mbo") == true)`. Two ungated paths, not three. It does not change the
+conclusion, since the connect loop alone is sufficient to keep MBO flowing, but a future reader chasing
+the C# half should know which site is already correct.
