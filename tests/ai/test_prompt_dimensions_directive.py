@@ -100,7 +100,10 @@ def test_dimensions_legend_appears_in_both_macro_and_signal_prompts():
         assert "<dimensions" in user, f"{label} prompt missing <dimensions> legend"
         assert "</dimensions>" in user
         assert "FLOW (collinear -> ONE vote): delta + svi" in user, label
-        assert "VOLUME-PROFILE VALUE: volume_profile" in user, label
+        assert "4. LARGE-PRINTS: large_trades" in user, label
+        # A4: volume_profile is not a row. It renders as a data section but never
+        # as a votable dimension, so a legend row for it would invite a fifth vote.
+        assert "VOLUME-PROFILE" not in user, label
         # The flow duo is tagged dimension="flow" — exactly delta, svi.
         assert user.count('dimension="flow">') == 2, f"{label}: expected 2 flow sections"
         # And the other dimensions carry their own attribute, not "flow".

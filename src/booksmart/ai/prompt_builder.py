@@ -12,6 +12,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .dimension_ledger import DIMENSION_ROWS
 from .output_quality import (
     _daily_fields,
     _extract_labeled_number,
@@ -398,8 +399,8 @@ class PromptBuilder:
         Returns: (system_prompt, user_prompt)
         """
         system = self._load_skill("trader_expert")
-        # Override the six-dimension table when (and only when) a panel is present —
-        # empty panel ⇒ system unchanged (prod byte-identity).
+        # Restate the four-dimension ledger when (and only when) a panel is present
+        # — empty panel ⇒ system unchanged (prod byte-identity).
         system = self._with_panel_system_addendum(system, specialist_panel)
 
         frame = self._format_frame(context)
@@ -423,8 +424,8 @@ class PromptBuilder:
             if specialist_panel else
             "Count confluence over the INDEPENDENT dimensions in the `<dimensions>` "
             "legend, never over how many sections agree: collapse the flow duo "
-            "(delta + svi) to ONE vote, and count volume_profile as "
-            "semi-independent of book-liquidity."
+            "(delta + svi) to ONE vote, and never count volume_profile as a "
+            "dimension of its own."
         )
 
         # Wrap macro brief in structured XML with parsed directive + bias status
@@ -517,8 +518,8 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
                 absent) ⇒ the prompt is BYTE-IDENTICAL to today.
         """
         system = self._load_skill("market_macro")
-        # Override the six-dimension table when (and only when) a panel is present —
-        # empty panel ⇒ system unchanged (prod byte-identity).
+        # Restate the four-dimension ledger when (and only when) a panel is present
+        # — empty panel ⇒ system unchanged (prod byte-identity).
         system = self._with_panel_system_addendum(system, specialist_panel)
 
         frame = self._format_frame(context)
@@ -955,26 +956,24 @@ Be specific about what data supports your conclusion.
 
         Counted over INDEPENDENT dimensions, never over section count. The flow
         duo (SVI / Cumulative Delta) is collinear — one vote. Volume Profile is
-        semi-independent of book-liquidity. Both the
+        not a votable dimension at all. Both the
         macro and signal prompts share this single block; the consuming skills
         (``market_macro``, ``trader_expert``) read it as the suite-to-dimension
-        map.
+        map. The rows come from ``ai.dimension_ledger`` so this legend and the
+        panel's ``_COLLINEARITY_LEGEND`` cannot state different ledgers; only the
+        surrounding note and the role trailer differ.
         """
         return (
             '<dimensions note="Confluence is counted over INDEPENDENT dimensions '
             "(CRB 0.1), never over section count. The flow duo is collinear: "
             "SVI and Cumulative Delta are two "
             "transforms of ONE signed-volume series — collapse them to ONE vote. "
-            "Volume Profile is semi-independent of book-liquidity (shared "
-            "traded-volume grid): count ~1.5 not 2 when they rest on the same "
-            'level.">\n'
-            "1. FLOW (collinear -> ONE vote): delta + svi\n"
-            "2. BOOK-LIQUIDITY: heatmap + liquidity_markers + liquidity_targets\n"
-            "3. ABSORPTION-AT-LEVEL: absorption + absorption_sweeps + absorption_at_levels\n"
-            "4. OPTIONS/GAMMA: options + hedging_pressure\n"
-            "5. LARGE-PRINTS: large_trades\n"
-            "6. VOLUME-PROFILE VALUE: volume_profile (semi-independent of dim 2; "
-            "~1.5 votes max when on a shared level)\n"
+            "Absorption-at-levels is NOT a separate dimension: it is the "
+            "liquidity specialist's decisive sub-stream, already folded into the "
+            "BOOK-LIQUIDITY vote below. Volume Profile is NOT a votable "
+            "dimension: read its value area as context for the rows below, never "
+            'as a vote of its own.">\n'
+            f"{DIMENSION_ROWS}"
             "Rows play roles — Trigger / Validator (axis R: were the "
             "aggressors rewarded?) / Confirmer (opposing = one-tier haircut, never "
             "standalone WAIT) / Map / Tiebreaker — per the skill's Role "
@@ -993,26 +992,26 @@ Be specific about what data supports your conclusion.
         "ledger; the flow duo is ALREADY collapsed to <flow_vote>."
     )
 
-    # System-prompt addendum appended ONLY when a specialist panel is present. The
-    # shipped trader_expert / market_macro system prompts declare a SIX-dimension
-    # model with absorption-at-level as an independent dimension #3; the fused panel
-    # ledger is FIVE dimensions (absorption is the liquidity specialist's folded
-    # sub-stream, never a peer vote). The system prompt outranks the user message, so
-    # without this override the micro/macro model could re-count absorption as a
-    # sixth vote even though the panel already folded it into BOOK-LIQUIDITY. Appended
-    # to the system prompt so it overrides the in-prompt dimension table; NEVER added
-    # when the panel is empty (prod byte-identity).
+    # System-prompt addendum appended ONLY when a specialist panel is present. It is
+    # the belt to the legend's braces: the rendered <dimensions> block states the
+    # ledger in the USER message, and the system prompt outranks the user message, so
+    # a skills file whose static prose has drifted could otherwise win. This restates
+    # the same ledger where it cannot be outranked. Its count MUST equal
+    # ``DIMENSION_COUNT``; the rows themselves are not repeated here because a second
+    # verbatim copy is a second thing to keep in step. Appended to the system prompt;
+    # NEVER added when the panel is empty (prod byte-identity).
     _PANEL_SYSTEM_ADDENDUM = (
         "\n\n## SPECIALIST PANEL OVERRIDE (authoritative when present)\n"
         "A <specialist_panel> is present in the data below. It is the SOLE votable "
-        "ledger and it SUPERSEDES the six-dimension table in this system prompt. "
-        "There are FIVE votable dimensions, not six: FLOW (already collapsed to ONE "
+        "ledger and it SUPERSEDES any dimension table in this system prompt. "
+        "There are FOUR votable dimensions: FLOW (already collapsed to ONE "
         "<flow_vote>), BOOK-LIQUIDITY (which OWNS the absorption-at-level sub-stream "
         "— absorption is NOT a separate dimension; its HELD/BROKEN/REJECTED verdict "
-        "is ALREADY folded into the BOOK-LIQUIDITY vote), OPTIONS/GAMMA, "
-        "LARGE-PRINTS, and VOLUME-PROFILE (semi-independent of book-liquidity, ~1.5 "
-        "votes max on a shared level). Do NOT count absorption-at-level as an "
-        "independent sixth dimension, and do NOT re-count the flow duo — read "
+        "is ALREADY folded into the BOOK-LIQUIDITY vote), OPTIONS/GAMMA, and "
+        "LARGE-PRINTS. Volume Profile is NOT votable: read its value area as "
+        "context for those four rows, never as a vote of its own, and never let a "
+        "shared level inflate the count. Do NOT count absorption-at-level as an "
+        "independent dimension, and do NOT re-count the flow duo — read "
         "`long_dimensions_aligned` / `short_dimensions_aligned` from `<fusion>` and "
         "match them to YOUR emitted bias; `<fusion dominant_dimensions_aligned>` / "
         "`dominant_alignment_score` are dominant-side telemetry only, not a "
@@ -1022,11 +1021,12 @@ Be specific about what data supports your conclusion.
 
     @classmethod
     def _with_panel_system_addendum(cls, system: str, specialist_panel: str) -> str:
-        """Append the five-dimension override to ``system`` when a panel is present.
+        """Append the four-dimension override to ``system`` when a panel is present.
 
         Empty panel ⇒ ``system`` is returned UNCHANGED (prod byte-identity). The
-        addendum overrides the system prompt's six-dimension table so absorption is
-        never double-counted as a peer dimension alongside the panel's folded vote.
+        addendum outranks any dimension table the skills file carries, so neither
+        absorption nor volume profile can be counted as a peer of the four rows the
+        panel actually tallies.
         """
         if not specialist_panel:
             return system

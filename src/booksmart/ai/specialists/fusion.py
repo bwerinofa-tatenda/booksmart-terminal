@@ -36,6 +36,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from booksmart.ai.dimension_ledger import DIMENSION_ROWS
 from booksmart.ai.specialists.contract import Finding
 
 # The flow duo — two transforms of ONE signed-volume series; collapses to ONE
@@ -67,7 +68,9 @@ _SHARED_LEVEL_GRID = 2.0
 # decisive sub-stream whose HELD/BROKEN/REJECTED verdicts are ALREADY folded into
 # the single BOOK-LIQUIDITY vote; and volume_profile is not votable at all (A4).
 # Listing either as a row would invite the brain to count a dimension the code
-# cannot represent. The row count here MUST track _DIM_OF_KEY plus the flow row.
+# cannot represent. The row count here MUST track _DIM_OF_KEY plus the flow row,
+# which is why the rows themselves live in ``ai.dimension_ledger`` and are shared
+# with the no-panel legend rather than copied into it.
 _COLLINEARITY_LEGEND = (
     '<dimensions note="Confluence is counted over INDEPENDENT dimensions '
     "(CRB 0.1), never over section count. The flow duo is collinear: "
@@ -77,11 +80,7 @@ _COLLINEARITY_LEGEND = (
     "specialist's decisive sub-stream, already folded into the BOOK-LIQUIDITY "
     "vote below. Volume Profile is NOT a votable dimension: read its value area "
     'as context for the rows below, never as a vote of its own.">\n'
-    "1. FLOW (collinear -> ONE vote): delta + svi\n"
-    "2. BOOK-LIQUIDITY (incl. absorption-at-levels sub-stream): heatmap + "
-    "liquidity_markers + liquidity_targets + absorption_at_levels\n"
-    "3. OPTIONS/GAMMA: options + hedging_pressure\n"
-    "4. LARGE-PRINTS: large_trades\n"
+    f"{DIMENSION_ROWS}"
     "</dimensions>"
 )
 

@@ -1473,18 +1473,17 @@ def test_signal_prompt_byte_identical_when_panel_empty():
 def test_brief_prompt_injects_panel_and_relabels_evidence_only():
     pb = PromptBuilder()
     ctx = _panel_ctx()
-    # The prompt_builder's SIX-dimension legend is emitted on the prod path...
+    # The prompt_builder's own dimensions legend is emitted on the prod path...
     _, u_empty = pb.build_brief_prompt(ctx)
-    assert "3. ABSORPTION-AT-LEVEL" in u_empty
+    assert "Rows play roles" in u_empty
     # ...but SUPPRESSED when a panel is present (the F4 fix). See the signal-prompt
-    # sibling for why "ABSORPTION-AT-LEVEL" (not the shared "FLOW ... ONE vote"
-    # wording) is the correct suppression discriminator.
+    # sibling for why the role trailer (not the shared rows) is the only correct
+    # suppression discriminator.
     _, u = pb.build_brief_prompt(ctx, specialist_panel=_PANEL)
     assert _PANEL in u
     assert "<evidence_only" in u
     assert "</evidence_only>" in u
     assert "sole votable ledger" in u
-    assert "3. ABSORPTION-AT-LEVEL" not in u
     assert "Rows play roles" not in u
     # The panel leads the wrapped raw sections.
     assert u.index(_PANEL) < u.index("<evidence_only")
@@ -1493,34 +1492,32 @@ def test_brief_prompt_injects_panel_and_relabels_evidence_only():
 def test_signal_prompt_injects_panel_and_relabels_evidence_only():
     pb = PromptBuilder()
     ctx = _panel_ctx()
-    # The prompt_builder's own SIX-dimension legend is emitted on the prod path...
+    # The prompt_builder's own dimensions legend is emitted on the prod path...
     _, u_empty = pb.build_signal_prompt(ctx, macro_brief="Macro brief.")
-    assert "3. ABSORPTION-AT-LEVEL" in u_empty
+    assert "Rows play roles" in u_empty
     # ...but SUPPRESSED when a panel is present (the F4 fix): the panel ships its
-    # own FIVE-dimension collinearity legend inside <specialist_panel>, so the
-    # brain is not handed two conflicting dimension tables. Note the discriminator
-    # is the six-dim "ABSORPTION-AT-LEVEL" row + the "Rows play roles" line, which
-    # are unique to the prompt_builder legend — the fusion legend legitimately
-    # shares the "1. FLOW (collinear -> ONE vote)" wording, so that is NOT a valid
-    # suppression marker.
+    # own collinearity legend inside <specialist_panel>, so the brain is not handed
+    # two dimension tables. Both legends now render the SAME four rows from
+    # `ai.dimension_ledger`, so every row — and the shared "1. FLOW (collinear ->
+    # ONE vote)" wording — is useless as a discriminator. The "Rows play roles"
+    # trailer is the only line unique to the prompt_builder legend.
     _, u = pb.build_signal_prompt(ctx, macro_brief="Macro brief.", specialist_panel=_PANEL)
     assert _PANEL in u
     assert "<evidence_only" in u
     assert "</evidence_only>" in u
-    assert "3. ABSORPTION-AT-LEVEL" not in u
     assert "Rows play roles" not in u
     # The panel leads the wrapped raw sections.
     assert u.index(_PANEL) < u.index("<evidence_only")
 
 
-# --- Finding 4: the system-prompt five-dimension override addendum ----------
-# The shipped trader_expert / market_macro system prompts declare a SIX-dimension
-# table with absorption-at-level as an independent vote. When a panel is present
-# the system prompt must override that to FIVE dimensions (absorption folded into
-# book-liquidity); when the panel is empty the system prompt is byte-identical.
+# --- Finding 4: the system-prompt four-dimension override addendum ----------
+# The system prompt outranks the user message, so when a panel is present it must
+# restate the code-owned ledger: FOUR dimensions, absorption folded into
+# book-liquidity and volume_profile not votable at all. When the panel is empty
+# the system prompt is byte-identical to prod.
 
 _ADDENDUM_MARKER = "SPECIALIST PANEL OVERRIDE (authoritative when present)"
-_ADDENDUM_FIVE = "There are FIVE votable dimensions, not six"
+_ADDENDUM_FOUR = "There are FOUR votable dimensions"
 
 
 def test_signal_system_addendum_present_only_when_panel_present():
@@ -1532,10 +1529,11 @@ def test_signal_system_addendum_present_only_when_panel_present():
     )
     # Empty panel ⇒ NO addendum (prod byte-identity).
     assert _ADDENDUM_MARKER not in s_empty
-    # Non-empty panel ⇒ addendum appended, overriding the six-dimension table.
+    # Non-empty panel ⇒ addendum appended, restating the code-owned ledger.
     assert _ADDENDUM_MARKER in s_panel
-    assert _ADDENDUM_FIVE in s_panel
+    assert _ADDENDUM_FOUR in s_panel
     assert "absorption is NOT a separate dimension" in s_panel
+    assert "Volume Profile is NOT votable" in s_panel
     # The override APPENDS — the original system prompt is preserved ahead of it.
     assert s_panel.startswith(s_empty)
 
@@ -1547,5 +1545,5 @@ def test_brief_system_addendum_present_only_when_panel_present():
     s_panel, _ = pb.build_brief_prompt(ctx, specialist_panel=_PANEL)
     assert _ADDENDUM_MARKER not in s_empty
     assert _ADDENDUM_MARKER in s_panel
-    assert _ADDENDUM_FIVE in s_panel
+    assert _ADDENDUM_FOUR in s_panel
     assert s_panel.startswith(s_empty)

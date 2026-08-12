@@ -264,10 +264,21 @@ def _golden_ctx() -> dict:
 # BODIES were edited, no user-prompt surface — and that asymmetry is the check
 # that this commit did what it claims. Any BRIEF_USR / SIGNAL_USR movement here
 # = stop-on-contradiction.
-_GOLDEN_BRIEF_SYS = "93fda266f35332d555eedf4517f922d87e0d2daf504412ee4248537b747f8bea"
-_GOLDEN_BRIEF_USR = "1ded7d9d026c4e53733dd45538809662601b505231f447e18ef25490e0fd1f12"
-_GOLDEN_SIGNAL_SYS = "ec787e48d9de8479fcaed2bb5d191d3279ad30a9186fa2dd4933412e11b661de"
-_GOLDEN_SIGNAL_USR = "d0c6106fdb04b1a3cc8d7a1a087882015399036ceee37ac761467d4d8afa0300"
+# Re-pinned 2026-08-13 (A4 follow-through — the prose half). ALL FOUR move, and
+# each for its own reason, which is the check that this commit did what it claims:
+#   * BOTH SYS hashes — market_macro.md and trader_expert.md are embedded verbatim
+#     into the brief / signal system prompts, and both taught a SIX-dimension
+#     ledger with a standalone ABSORPTION-AT-LEVEL the code has never had plus a
+#     VOLUME-PROFILE row A4 removed. They now teach the four the tally counts.
+#   * BOTH USR hashes — the no-panel `<dimensions>` legend renders into the
+#     empty-panel user prompt, and it is now generated from the same
+#     `ai.dimension_ledger.DIMENSION_ROWS` as the panel's legend rather than from
+#     its own drifted copy.
+# A SYS-only or USR-only move here would mean half the change did not land.
+_GOLDEN_BRIEF_SYS = "9daed09de2a250a1d95e2a85de8b83f5406add7b7f187eb56b21ee6a181d65fc"
+_GOLDEN_BRIEF_USR = "6fbc6693957f6fc26f51b320c9d748a770cfa89eef4dec25303b7da18b7c4fcc"
+_GOLDEN_SIGNAL_SYS = "def1d50647a18a2bf049f2c86bfe321873de081dcb0beec881f0ee22a3775fbb"
+_GOLDEN_SIGNAL_USR = "4f15a4a75b42cd2e6b9f5fa88f5c281e162e9120660f0d0982ada68581080404"
 
 
 def _sha(text: str) -> str:

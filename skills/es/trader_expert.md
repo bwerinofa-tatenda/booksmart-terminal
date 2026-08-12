@@ -30,26 +30,25 @@ You MUST reason inside a single `<analysis>` block before producing the final si
 - If any gate fails, the only valid output after `</analysis>` is NO SIGNAL.
 After `</analysis>`, output ONLY the signal format defined below. Anything outside that format after `</analysis>` is a contract violation.
 
-## The Six-Dimension Model (read before everything else)
+## The Four-Dimension Model (read before everything else)
 
-**The single most dangerous error in this stack is treating two views of the same signed-trade-flow series as two independent confirmations.** SVI signed pressure and Cumulative Delta are two transforms of **one** signed-volume time series. When they agree, that agreement is near-tautological, not confluence. They collapse to **ONE vote**. (The `### N` "Signal Frameworks" reading reference further down describes each suite's fields — but it is a *reading reference for the data, not a vote ledger*. Votes are counted over the six dimensions here, never over the framework headers.)
+**The single most dangerous error in this stack is treating two views of the same signed-trade-flow series as two independent confirmations.** SVI signed pressure and Cumulative Delta are two transforms of **one** signed-volume time series. When they agree, that agreement is near-tautological, not confluence. They collapse to **ONE vote**. (The `### N` "Signal Frameworks" reading reference further down describes each suite's fields — but it is a *reading reference for the data, not a vote ledger*. Votes are counted over the four dimensions here, never over the framework headers.)
 
-Confluence is scored over these six (semi-)independent dimensions only:
+Confluence is scored over these four independent dimensions only:
 
 | # | Dimension (independent axis) | Suites that feed it (`<dimensions>` legend) | Vote |
 |---|---|---|---|
 | 1 | **FLOW** (signed aggressive flow) | SVI + Cumulative Delta — **collinear → ONE vote** | +1 long / −1 short / 0 |
-| 2 | **BOOK-LIQUIDITY** (resting intent) | heatmap key levels + liquidity_markers + liquidity_targets | +1 / −1 / 0 |
-| 3 | **ABSORPTION-AT-LEVEL** (flow × book) | absorption + absorption_sweeps + absorption_at_levels | +1 / −1 / 0 |
-| 4 | **OPTIONS / GAMMA** | options + hedging_pressure | +1 / −1 / 0 (amplify/dampen) |
-| 5 | **LARGE-PRINTS** | large_trades (print **with** follow-through) | +1 / −1 / 0 |
-| 6 | **VOLUME-PROFILE VALUE** | volume_profile (POC / Value Area / HVN) — **semi-independent of dim 2** | +1 / −1 / 0 (**~1.5 max when on a shared level**) |
+| 2 | **BOOK-LIQUIDITY** (resting intent, incl. flow × book) | heatmap key levels + liquidity_markers + liquidity_targets + absorption + absorption_sweeps + absorption_at_levels | +1 / −1 / 0 |
+| 3 | **OPTIONS / GAMMA** | options + hedging_pressure | +1 / −1 / 0 (amplify/dampen) |
+| 4 | **LARGE-PRINTS** | large_trades (print **with** follow-through) | +1 / −1 / 0 |
 
-Two collinearity rules are non-negotiable:
+Three counting rules are non-negotiable:
 - **The flow duo is ONE vote.** SVI + delta never count as 2, no matter how strongly they agree. "SVI + delta alignment" is **not** double confirmation — it is the single Flow dimension speaking once.
-- **Volume Profile and book-liquidity are semi-independent** (both partly derive from traded volume on the same 4.0-point / 16-tick grid). When a VP level and a book-liquidity level rest on the **same price**, count them as **~1.5 votes, not 2** — never let one level count twice just because the same traded volume feeds both. VP's distinct contribution is *where value/acceptance is* (POC magnet, value-area bracket, HVN shelves); book-liquidity's is *where orders rest*.
+- **Absorption-at-level is INSIDE book-liquidity.** It is the cross-product of flow × book and the most decisive evidence on that axis — it can veto the whole read — but it is the same vote as the resting book, never a peer of it. A HELD level and a stacked book agreeing is one dimension speaking once.
+- **Volume Profile does NOT vote.** VP and book-liquidity partly derive from the same traded volume on the same 4.0-point / 16-tick grid, so a level that looks strong *only* because that one series feeds both surfaces is one piece of evidence wearing two hats — and there is no fraction of a vote to award it either. VP's contribution is *where value/acceptance is* (POC magnet, value-area bracket, HVN shelves); book-liquidity's is *where orders rest*. Read VP for location and for placing triggers; never add it to N.
 
-We therefore have at most six dimensions, and because the flow duo collapses and VP overlaps book-liquidity, the *effective* independent count is usually four to five. **All confluence math below is over dimensions.**
+We therefore have at most four dimensions, so N can never exceed 4. **All confluence math below is over dimensions.**
 
 ### Collapsing the Flow vote (do this first, every time)
 
@@ -69,16 +68,17 @@ Read it as **anticipatory context, never confirmation**:
 - **Exhaustion is already filtered out for you.** If SVI were ABSORBING the code would suppress EMERGING (a late lean, not an early one), so `advisory="true"` means the lean is *not exhausted* — a reason to start hunting the direction, not to fire.
 - **Temper an aged cue.** The panel is generated hourly and reused across the 10-minute slots — read its age from the `<specialist_panel generated_at="...">` attribute and the `<panel_age minutes="N"/>` line when present. An EMERGING "start hunting" cue older than ~20 minutes should be re-confirmed against the live flow legs in `<evidence_only>` before you begin hunting. This tempers the ADVISORY cue only — the counting contract is unchanged and the panel remains the sole votable ledger.
 
-### The Volume-Profile vote
+### Reading the Volume Profile (context, never a vote)
 
-Read this vote off the **DEVELOPING** value area (`developing_value_area_low`/`developing_value_area_high`, `developing_poc` — the rolling trailing window), NOT the all-session VA. The session VA widens through the day and reads almost every intraday move as "inside value", so it falsely manufactures Balance.
+Read value off the **DEVELOPING** value area (`developing_value_area_low`/`developing_value_area_high`, `developing_poc` — the rolling trailing window), NOT the all-session VA. The session VA widens through the day and reads almost every intraday move as "inside value", so it falsely manufactures Balance.
 
-- Price **accepted outside the developing value area** — holding beyond `developing_value_area_high` = +1 long / below `developing_value_area_low` = +1 short, with a fresh HVN forming and the `developing_poc` migrating toward the break. Votes **with** the break (Continuation).
-- Price **rejected back inside** the developing value area after poking an edge = vote **against** the breakout (toward Reversal/Balance).
-- Price **rotating inside** [`developing_value_area_low`, `developing_value_area_high`] around the `developing_poc` = **0 (Balance)**.
-- The **SESSION** value area (`value_area_low`/`value_area_high`, `poc`) and any naked prior-day POC/VAH/VAL just ahead of price are magnet/reaction **context** for this vote, not votes on their own (the all-session VA widens through the day and reads every move "inside value").
+- Price **accepted outside the developing value area** — holding beyond `developing_value_area_high` is bullish location / below `developing_value_area_low` bearish, with a fresh HVN forming and the `developing_poc` migrating toward the break. Reads **with** the break (Continuation).
+- Price **rejected back inside** the developing value area after poking an edge reads **against** the breakout (toward Reversal/Balance).
+- Price **rotating inside** [`developing_value_area_low`, `developing_value_area_high`] around the `developing_poc` = Balance.
+- None of the three is a vote. They tell you where to put the trigger and the stop, and whether the book-liquidity vote is standing anywhere that matters. They never move `dimensions_aligned`.
+- The **SESSION** value area (`value_area_low`/`value_area_high`, `poc`) and any naked prior-day POC/VAH/VAL just ahead of price are magnet/reaction **context** for this read, not votes on their own (the all-session VA widens through the day and reads every move "inside value").
 - If `developing_value_area_*` is **absent** (still warming or the feature is disabled), fall back to the session VA — but then treat "inside session value" as **weak** Balance evidence, not a hard WAIT.
-- Discount toward the book-liquidity vote when both rest on the same level (the ~1.5 rule above).
+- A VP level and a book-liquidity level on the same price do not add up: the book-liquidity vote is cast once, and VP only tells you where it stands.
 
 ### Role classes & the reward axis (read every section through these)
 
@@ -127,7 +127,7 @@ Reliability flags and cross-reads (observed on GC production; revalidate during 
   affirmative evidence AGAINST the print side (large buys absorbed at resistance precede
   drops; large sells absorbed at support precede rallies). Read it jointly with
   `absorption_at_levels`.
-- Within dimension 4, weight GEX structure ≈ 45% / hedging composite ≈ 35% / UOA ≈ 20%.
+- Within dimension 3, weight GEX structure ≈ 45% / hedging composite ≈ 35% / UOA ≈ 20%.
   UOA is fed by CME options-on-futures prints — sparse but genuine; committed premium is
   the cleanest read of intent (severity floor unchanged: ≥HIGH, MEDIUM only in
   killzones). For GEX and hedging, lean on the 0DTE snapshot over broader-DTE structure
@@ -139,14 +139,14 @@ Let **N = the number of INDEPENDENT dimensions agreeing** after collapsing Flow.
 
 | Tier | Rule | Confidence emitted |
 |---|---|---|
-| **STRONG** | **N ≥ 3** independent dimensions agree **AND** absorption-at-level (dim 3) is **not contradicting** the direction | **HIGH** |
+| **STRONG** | **N ≥ 3** of the 4 independent dimensions agree **AND** the absorption-at-level sub-stream (inside dim 2) is **not contradicting** the direction | **HIGH** |
 | **MODERATE** | **exactly N = 2** dimensions agree, **no active conflict** (no 0.4 rule firing) | **MEDIUM** |
 | **LOW** | **N = 1** (any single dimension) at SESSION/STRUCTURAL horizon **AND** a named TRIGGER ANCHOR whose own reversal is the invalidation (Flow = SVI flips TRENDING/DRIFT_{opposite} / Delta flips; a structural trigger = the level breaking), stop AT that reversal (max 2-tick, never wide/ATR) **AND** SVI not TRENDING/DRIFT_{opposite} **AND** no 0.4 conflict / adverse flow | **LOW** (exploratory; see "## LOW Tier Emission Profile") |
 | **WEAK** | **N = 1** with NO nameable TRIGGER ANCHOR (pure confirmer lean, nowhere to anchor a stop), **or** net vote ≈ 0 — "no event to trade" | suppressed; NO SIGNAL: GATE_3 |
 | **WAIT / BALANCE** | any conflict rule fires (the WAIT family), **or** the net dimension vote ≈ 0 | NO SIGNAL |
 
 - HIGH confidence ⇔ STRONG. MEDIUM confidence ⇔ MODERATE. LOW confidence ⇔ the LOW tier above (exploratory, half size). A single dimension WITH a named trigger anchor (and its reversal-stop) is a valid LOW; a single dimension with NO trigger anchor — or a net-zero vote — stays WEAK and is suppressed.
-- Absorption-at-level is privileged: it is the cross-product of flow × book and **can veto the whole read** (a HELD level against your direction is a conflict even if three other dims point your way — see WAIT_FLOW_ABSORPTION). This is why STRONG explicitly requires dim 3 not contradicting.
+- Absorption-at-level is privileged: it is the cross-product of flow × book and **can veto the whole read** (a HELD level against your direction is a conflict even if every other dim points your way — see WAIT_FLOW_ABSORPTION). This is why STRONG explicitly requires that sub-stream not contradicting, and why it can override the book-posture read inside its own dimension.
 - Provisional-only support (everything sub-minute / warming-up / stale) downgrades one tier (HIGH→MEDIUM, MEDIUM→LOW). A signal downgraded to LOW emits only if it still carries a named trigger anchor and its reversal-stop per GATE 3; with no anchor it is suppressed. See the Persistence Rule.
 
 ## LOW Tier Emission Profile
@@ -313,16 +313,16 @@ GATE 3 — DIMENSION COUNT & CONVICTION TIER
 - This gate is the **dimension count** — it replaces the old FRAMEWORK COUNT
   (which over-counted SVI / delta as separate confirmations).
   Collapse the Flow duo to ONE vote first (SVI + delta), then
-  score the six INDEPENDENT
-  dimensions {+1 / −1 / 0} as defined in the Six-Dimension Model. Do NOT
+  score the four INDEPENDENT
+  dimensions {+1 / −1 / 0} as defined in the Four-Dimension Model. Do NOT
   count SVI and Cumulative Delta as separate confirmations —
-  they are one vote. Do NOT double-count a Volume-Profile level and a
-  book-liquidity level that sit on the same price (~1.5, not 2).
+  they are one vote. Do NOT vote a Volume-Profile level at all, and do NOT
+  count absorption-at-level as a peer of the resting book.
 - Let N = independent dimensions agreeing on one direction. Assign the tier:
-    - **STRONG (→ HIGH):** N >= 3 AND absorption-at-level (dim 3) is not
-      contradicting the direction.
+    - **STRONG (→ HIGH):** N >= 3 AND the absorption-at-level sub-stream
+      (inside dim 2) is not contradicting the direction.
     - **MODERATE (→ MEDIUM):** N == 2 AND no 0.4 conflict rule is firing.
-    - **LOW (→ LOW, exploratory):** N == 1 (any one of the six dimensions) at
+    - **LOW (→ LOW, exploratory):** N == 1 (any one of the four dimensions) at
       SESSION or STRUCTURAL horizon AND a named TRIGGER ANCHOR whose own
       reversal is the stop, capped at max 2-tick (never a wide/ATR stop):
         - Flow trigger — out when SVI flips to TRENDING/DRIFT_{opposite}, OR
@@ -355,7 +355,7 @@ skill is *not trading*.
   (TRENDING_LONG) AND `absorption_at_levels` HELD at a
   `role=="resistance"` near price = buyers being absorbed at resistance →
   WAIT. Mirror for shorts into HELD support. This veto holds even if other
-  dimensions point your way (dim 3 contradicting).
+  dimensions point your way (the absorption sub-stream contradicting).
 - **WAIT_BOOK_DEFENSE (rule 2).** Flow into a reinforcing STACKING `at_key_level` with
   `role=="resistance"` above price (mirror: stacked support below, against shorts) →
   WAIT until it pulls or breaks. EXCEPTION — defense being EATEN: if sweeps /
@@ -641,7 +641,7 @@ E escalates to D when the rotation runs into trapped stops with GEX<0.
 
 The sections below describe how to *read* each suite's fields. **They are not
 independent votes.** Map every framework back to its dimension in the
-Six-Dimension Model before counting confluence:
+Four-Dimension Model before counting confluence:
 
 - Frameworks 1 (OFI) and 3 (SVI) both live in **dimension 1
   (FLOW) — together they are ONE vote.** Citing both is not double
@@ -649,11 +649,12 @@ Six-Dimension Model before counting confluence:
 - Frameworks 4 (Liquidity Structure), 5 (Liquidity Dynamics), 7 (Resting
   Blocks) are reads of **dimension 2 (BOOK-LIQUIDITY)** (a resting block is a
   size/age enrichment of a resting level, not a separate vote).
-- Framework 2 (Absorption / Exhaustion) is **dimension 3 (ABSORPTION-AT-LEVEL)**.
-- Framework 8 (Large Trade Alerts) is **dimension 5 (LARGE-PRINTS)**.
-- Volume Profile (Framework 9) is **dimension 6 (VOLUME-PROFILE VALUE)**,
-  semi-independent of dimension 2.
-- Options/gamma is **dimension 4**, read via the `<options>` / `<hedging_pressure>`
+- Framework 2 (Absorption / Exhaustion) is the decisive sub-stream of
+  **dimension 2 (BOOK-LIQUIDITY)**, not a dimension of its own.
+- Framework 8 (Large Trade Alerts) is **dimension 4 (LARGE-PRINTS)**.
+- Volume Profile (Framework 9) is **context, never a vote** — it does not
+  appear in the ledger at all.
+- Options/gamma is **dimension 3**, read via the `<options>` / `<hedging_pressure>`
   sections.
 
 ### 1. Order Flow Imbalance (OFI) — dimension 1 (FLOW)
@@ -675,7 +676,7 @@ Six-Dimension Model before counting confluence:
   - **BALANCE-AFTER-TREND** (a window recently printed `TRENDING_` then collapsed to `BALANCED` — the trend stalled ANYWHERE, not only at a named level) → "consider REVERSAL **or** CONTINUATION"; never auto-conclude. Resolve with the confirmers: HELD absorption at the extreme + no value acceptance leans REVERSAL / Squeeze; a shallow pause with value holding and delta re-expanding with-trend leans CONTINUATION.
 - Displacement is corroboration for the reward axis, not an extra vote: a `TRENDING_` window whose delta co-moves is a rewarded trend; `TRENDING_` price on opposing or decaying delta is the exhaustion read (Archetype D/E), not fresh continuation. Fold this into the single FLOW vote — it does not stack.
 
-### 2. Absorption / Exhaustion Analysis — dimension 3 (ABSORPTION-AT-LEVEL)
+### 2. Absorption / Exhaustion Analysis — dimension 2's decisive sub-stream
 - Read from: **Absorption at Key Liquidity Levels** (`<absorption_at_levels>`) and **Absorption** / **Absorption Sweeps** (`<absorption>`, `<absorption_sweeps>`).
 - This dimension is the cross-product of flow × book and is **the most valuable axis because it can contradict raw flow** — it can veto a STRONG read (WAIT_FLOW_ABSORPTION).
 - HELD = vote *against* the aggressor (toward Reversal/defense). HELD + `defender_type == "institutional"` / a large resting block at the level = strongest reversal confirmation (`defender_type` soft on the MBP fallback — corroborate with the tape proxy and `block_flag`).
@@ -730,7 +731,7 @@ Six-Dimension Model before counting confluence:
 The runtime monitor classifies what the book did when price reached a tracked
 Tier-A/B level and reports the live state, the terminal `scenario` (when one
 has fired), `role`, `confidence`, and top evidence. Read it as the resolution
-of dimensions 2 (BOOK-LIQUIDITY) and 3 (ABSORPTION-AT-LEVEL) at that price:
+of dimension 2 (BOOK-LIQUIDITY, absorption sub-stream included) at that price:
 
 - **S1 (defended reversal)** — the level held, displayed size refilled under
   fire, flow was absorbed with no progress. Highest-quality fade location, WITH
@@ -755,10 +756,10 @@ for dimensions 2/3: an S1/S3 confirmation strengthens a bias-aligned Reversal,
 an S2 confirmation strengthens a Continuation / bias flip. Treat a stale or
 low-confidence reaction as context only.
 
-### 8. Large Trade Alerts (single-print execution evidence) — dimension 5 (LARGE-PRINTS)
+### 8. Large Trade Alerts (single-print execution evidence) — dimension 4 (LARGE-PRINTS)
 - Read from: **Large Trades** section (`<large_trades>`)
 - Each alert marks a single trade whose size meets or exceeds the runtime threshold (default 100 contracts). Treat it as execution-footprint evidence, but never use one print as a standalone persistence anchor or standalone signal.
-- A lone print with **no** follow-through votes 0; a print **with** a fired follow-through votes +1 that side. That is the dimension-5 vote.
+- A lone print with **no** follow-through votes 0; a print **with** a fired follow-through votes +1 that side. That is the dimension-4 vote.
 - `side` is the **aggressor side** of the print (lift offer = BUY, hit bid = SELL). It is footprint, not direction. The directional read is determined by *what happened to the level the print interacted with* (Step B below), not by the aggressor side alone.
 
 **Step A — Relative-size sanity check (always first).**
@@ -796,14 +797,14 @@ Re-run GATE 4 CONFLICT and GATE 5 STOP HUNT after assigning the read.
 - Never assign direction to a single alert without completing Step A (relative size) and Step B (level interaction).
 - Climax / stampede reads (4b-aligned exhaustion fingerprint) require explicit GATE 4b cross-reference inside `<analysis>`.
 
-### 9. Volume Profile (POC / Value Area / HVN) — dimension 6 (VOLUME-PROFILE VALUE)
+### 9. Volume Profile (POC / Value Area / HVN) — context, never a vote
 - Read from: **Volume Profile** section (`<volume_profile>`) — session-accumulated traded volume per price bin.
-- **The VP vote (CRB):** price **accepted outside** the value area (holding beyond VAH = +1 long / below VAL = +1 short, with a fresh HVN forming and the `poc` migrating that way) votes **with** the break (Continuation). Price **rejected back inside** the VA after poking an edge votes **against** (Reversal/Balance). Price **rotating inside** [VAL, VAH] around the `poc` = **0 (Balance)**.
+- **The VP read (CRB):** price **accepted outside** the value area (holding beyond VAH is bullish location / below VAL bearish, with a fresh HVN forming and the `poc` migrating that way) reads **with** the break (Continuation). Price **rejected back inside** the VA after poking an edge reads **against** it (Reversal/Balance). Price **rotating inside** [VAL, VAH] around the `poc` = Balance. None of these is a vote: they place the trade, they never count toward N.
 - **POC** = the session's fair-value magnet: an untouched POC above or below price is a pull target; trading away from POC needs sustained one-sided flow.
 - **Value Area (VAL — VAH)** = the ~70% accepted band. Inside = rotation, not breakout. A confirmed break-and-hold beyond an edge is the continuation read; a fade back inside is rejection.
 - **HVN** = high-acceptance price away from the POC; acts as support below / resistance above (role by position). Gaps between HVNs are low-acceptance zones price travels through fast.
 - **Prior day** POC/VAH/VAL = naked reference/magnet **context**, not a vote on their own.
-- **Do NOT double-count:** a POC or HVN that coincides with a HELD absorption / high-persistence resting level is a stronger structural level than either alone — but VP and book-liquidity on the **same price** count as **~1.5 votes, not 2** (shared traded volume). Use VP for *where* price wants to trade; use the order-flow dimensions for *whether it will hold*.
+- **Do NOT double-count:** a POC or HVN that coincides with a HELD absorption / high-persistence resting level is a stronger structural level than either alone — but that is **one** dimension (book-liquidity) standing on a good spot: not two votes, and not one and a half (shared traded volume). Use VP for *where* price wants to trade; use the order-flow dimensions for *whether it will hold*.
 
 ## Confirmation Selection
 
@@ -814,8 +815,9 @@ N data sections). Select in this order:
 1. The dimension with the most durable support (corroborated across windows
    and confirmed by price; ties broken by largest `window_fill_pct` and the
    longest non-stale `window_seconds`).
-2. Absorption-at-level (dimension 3) tied to the entry level (HELD/BROKEN /
-   large resting block at the entry price) — the axis that can veto, so always state it.
+2. Absorption-at-level (dimension 2's decisive sub-stream) tied to the entry
+   level (HELD/BROKEN / large resting block at the entry price) — the read
+   that can veto, so always state it.
 3. The FLOW dimension (SVI flow_regime + signed_pressure_short +
    delta), cited as ONE vote. Citation rules:
      - For TRENDING_* aligned Continuation: cite persistence_lag1 to evidence
@@ -825,9 +827,9 @@ N data sections). Select in this order:
        side within 5 min", or "value accepting above VAH with poc migrating").
      - For ABSORBING + Reversal trade: cite pressure_price_divergence and
        the reversal trigger that activated.
-4. (Optional) Volume-Profile value (dimension 6) — accepted-outside /
-   rejected-inside / rotating; note the ~1.5 rule if it shares the entry level
-   with book-liquidity.
+4. (Optional) Volume-Profile value (context, not a dimension) —
+   accepted-outside / rejected-inside / rotating. Cite it as location; it
+   never raises the dimension count, even at the entry level.
 5. (Optional) Book-liquidity dynamics (dimension 2) if stacking/pulling near
    the entry level, and/or a macro alignment one-liner.
 

@@ -67,13 +67,26 @@ def _sha(text: str) -> str:
 # it is accurate, since `gc-default.yaml` sets `directional_min_buckets: 5`
 # explicitly. A token-value change reaches exactly one hash here, so the other
 # five being unchanged is again the check.
+#
+# Five re-pinned 2026-08-13 (A4 follow-through, the counting half): A4 dropped
+# volume_profile from `fusion._DIM_OF_KEY`, so the roster paragraph each of these
+# files opens with — "BookSmart reads every market through FIVE dimensions …, and
+# VOLUME-PROFILE" — became a count the code cannot reach, and `volume_profile.md`
+# additionally told its own specialist that "the brain counts ~1.5 votes, not 2"
+# for a level shared with the book. `skills/` is mounted `./skills:/app/skills`,
+# so those are contradictions handed to the live model, not documentation drift.
+# The roster is now FOUR with Volume Profile named as the map. `svi` is UNCHANGED
+# and deliberately NOT re-pinned — svi.md carries no dimension roster — and that
+# asymmetry is the check that this edit touched only the counting doctrine. The
+# volume_profile SPECIALIST, its roster entry and its data sections are untouched
+# (2026-08-12 ruling): what moved is what its output is COUNTED as.
 _GOLDEN_SPECIALIST_SHA = {
-    "cumulative_delta": "841ff53640dafe25ca128b3128651c2bf66c46e68a4e12edf72e46a1378ba492",
-    "large_trades": "eb43079e8f9185660d90b9ab5ca8aadb87eda80c01f67127b168172b3c0fc437",
-    "liquidity": "39a009d6158915bfb2cbf1456cb0ffb1c1e27ce797426f6efcdc355ff3fa7325",
-    "options": "eb78b817ca83fa7559543597512da6003a70aa2aaa8a5ef9faf0319912983b76",
+    "cumulative_delta": "9f3626f612706817e7490903c1fe4fef22325f4c095c4bb40ade751b5d48a657",
+    "large_trades": "9cbbaee87ceb5f169c927831f8af4a65860ad91a8d3a30025b0b034c485ca766",
+    "liquidity": "05eb7ff9ee2bc876f4597c879efac19657fa0b234c114d15dd0b900e5a8ca79b",
+    "options": "1f13a9107447e340b043462c31fd66990f406797922314d4d63801e075a7b148",
     "svi": "02360f9c6e33bb28862e02e1640e818128faf779508130c8a030646ba691465b",
-    "volume_profile": "eb639f563371f0e570eff996f3218416094d0a1cda3ddb304f2770314cec3151",
+    "volume_profile": "67e77cb591366ac73179ad3f90b23e9fd44ff48aff99d1e17349ca8420a2592b",
 }
 
 
@@ -92,7 +105,15 @@ def test_gc_top_level_skills_have_no_unresolved_tokens():
         assert "{{" not in pb._load_skill(name), f"{name}: unresolved token"
 
 
-def test_gc_persona_sites_1_2_5_6_byte_identical():
+def test_gc_persona_sites_1_2_byte_identical():
+    """Sites 5 and 6 were ``_default_macro_system`` / ``_default_trader_system``.
+
+    Those were the fallback personas the persona sites used when a skills file was
+    missing. ``_load_skill`` raises on a missing file now, so nothing reached them
+    and they were deleted with the fallback branches. Their ``spec.prose.noun``
+    rendering is still pinned directly by ``tests/test_es_nq_products.py``, and
+    the live personas below are unaffected.
+    """
     pb = PromptBuilder()
     s1, _ = pb.build_daily_brief_prompt({"instrument": "GCM6"}, hourly_briefs=[])
     s2, _ = pb.build_weekly_brief_prompt({"instrument": "GCM6"}, daily_briefs=[])
@@ -101,12 +122,6 @@ def test_gc_persona_sites_1_2_5_6_byte_identical():
         "gold futures (GC, COMEX). You are given STRUCTURED"
     ) in s1
     assert "You are the weekly gold-futures (GC) recap analyst. You are given" in s2
-    assert pb._default_macro_system().startswith(
-        "You are a senior macro-level gold futures (GC) market analyst."
-    )
-    assert pb._default_trader_system().startswith(
-        "You are a precision gold futures (GC) signal generator."
-    )
 
 
 def _capture_judge_system(judge) -> str:
