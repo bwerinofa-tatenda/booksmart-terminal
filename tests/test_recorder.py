@@ -193,7 +193,9 @@ def test_add_returns_bool_and_invokes_on_loss_on_overflow():
     writer = BatchWriter(
         _FakeSessionFactory(),
         _config(recorder_queue_max_rows=1),
-        on_loss=lambda tk, rows, *, kind: losses.append((tk, len(rows), kind)),
+        on_loss=lambda tk, rows, *, kind, cause=None: losses.append(
+            (tk, len(rows), kind)
+        ),
     )
 
     assert writer.add("trades", _trade_row("first")) is True
@@ -339,7 +341,9 @@ async def test_a_transient_flush_failure_is_retried_and_the_batch_survives():
     writer = BatchWriter(
         factory,
         _config(recorder_flush_rows=1, recorder_flush_interval_ms=10),
-        on_loss=lambda tk, rows, *, kind: losses.append((tk, len(rows), kind)),
+        on_loss=lambda tk, rows, *, kind, cause=None: losses.append(
+            (tk, len(rows), kind)
+        ),
     )
 
     writer.add("trades", _trade_row("recovered"))
@@ -364,7 +368,9 @@ async def test_a_persistent_flush_failure_still_loses_the_batch_exactly_once(cap
     writer = BatchWriter(
         factory,
         _config(recorder_flush_rows=1, recorder_flush_interval_ms=10),
-        on_loss=lambda tk, rows, *, kind: losses.append((tk, len(rows), kind)),
+        on_loss=lambda tk, rows, *, kind, cause=None: losses.append(
+            (tk, len(rows), kind)
+        ),
     )
 
     writer.add("trades", _trade_row("doomed"))
@@ -427,7 +433,9 @@ async def test_flush_failure_invokes_on_loss_with_flush_failure_kind():
     writer = BatchWriter(
         _FakeSessionFactory(fail=True),
         _config(recorder_flush_rows=1, recorder_flush_interval_ms=10),
-        on_loss=lambda tk, rows, *, kind: losses.append((tk, len(rows), kind)),
+        on_loss=lambda tk, rows, *, kind, cause=None: losses.append(
+            (tk, len(rows), kind)
+        ),
     )
 
     task = asyncio.create_task(writer.run())
@@ -440,6 +448,36 @@ async def test_flush_failure_invokes_on_loss_with_flush_failure_kind():
         await task
 
     assert losses[0] == ("trades", 1, "flush_failure")
+
+
+async def test_flush_failure_hands_the_database_exception_to_on_loss():
+    """#162: the durable loss record has to be able to say WHY.
+
+    ``ingest_loss_events`` proved a loss happened and carried the count, the
+    table and the window, but not the exception, so on 2026-08-12 transience
+    had to be inferred from 44 events touching two to five tables inside the
+    same second. The writer is the only layer that still holds the exception,
+    so if it does not hand it over here, nothing downstream can recover it.
+
+    The identity matters as much as the presence, for the same reason the
+    logged cause does: the retry's own bookkeeping raises from inside this
+    path too, and naming it as the cause would send the next incident the
+    wrong way.
+    """
+    causes: list[BaseException | None] = []
+    factory = _FlakySessionFactory(fail_times=99)
+    writer = BatchWriter(
+        factory,
+        _config(recorder_flush_rows=1, recorder_flush_interval_ms=10),
+        on_loss=lambda tk, rows, *, kind, cause=None: causes.append(cause),
+    )
+
+    writer.add("trades", _trade_row("doomed"))
+    await writer.flush_once()
+
+    assert len(causes) == 1
+    assert isinstance(causes[0], RuntimeError), f"got {causes[0]!r}"
+    assert "connection went away" in str(causes[0])
 
 
 def test_ingest_loss_rows_counts_lost_rows_not_events():
@@ -861,6 +899,91 @@ def test_coverage_force_close_and_loss_event_on_on_loss():
     )
     reopened = [row for key, row in fake_writer.rows if key == "data_coverage_update"]
     assert reopened and reopened[-1]["start_ts"] == t0 + timedelta(seconds=300)
+
+
+def test_loss_event_details_carry_the_exception_type_and_message():
+    """#162: ``details`` was ``{"table_key": ...}`` and nothing else.
+
+    The type is the field a retry policy is tuned on, because it separates
+    "the connection went away" from "this batch is genuinely bad" without
+    parsing prose. The message is kept alongside it because the type alone
+    does not distinguish two different operational errors.
+    """
+    fake_writer = _FakeWriter()
+    coverage = CoverageTracker(fake_writer)
+    t0 = datetime(2026, 6, 14, 12, 0, tzinfo=timezone.utc)
+
+    coverage.record("trade", "GCM6", t0)
+    coverage.on_commit("trades", "GCM6", t0, t0, 1)
+    fake_writer.rows.clear()
+
+    coverage.on_loss(
+        "trades",
+        [{"ts": t0 + timedelta(seconds=5), "instrument": "GCM6"}],
+        kind="flush_failure",
+        cause=RuntimeError("connection went away"),
+    )
+
+    loss = [row for key, row in fake_writer.rows if key == "ingest_loss_events"][0]
+    assert loss["details"]["table_key"] == "trades"
+    assert loss["details"]["error_type"] == "RuntimeError"
+    assert loss["details"]["error"] == "connection went away"
+
+
+def test_loss_event_details_omit_the_error_keys_when_there_is_no_cause():
+    """The positive control, built the way the real producer calls it.
+
+    ``batch_writer.py`` reports an overflow with no exception at all, so a
+    reader filtering on ``error_type`` must see a genuine absence rather than
+    a null or an empty string that reads as an unclassified failure. This is
+    also what stops the widening from turning every overflow into a row that
+    looks like a database error.
+    """
+    fake_writer = _FakeWriter()
+    coverage = CoverageTracker(fake_writer)
+    t0 = datetime(2026, 6, 14, 12, 0, tzinfo=timezone.utc)
+
+    coverage.record("trade", "GCM6", t0)
+    coverage.on_commit("trades", "GCM6", t0, t0, 1)
+    fake_writer.rows.clear()
+
+    coverage.on_loss(
+        "trades", [{"ts": t0 + timedelta(seconds=5), "instrument": "GCM6"}], kind="overflow"
+    )
+
+    loss = [row for key, row in fake_writer.rows if key == "ingest_loss_events"][0]
+    assert loss["details"] == {"table_key": "trades"}
+
+
+def test_loss_event_details_bound_the_error_string():
+    """An unbounded message would put the lost rows back into the record.
+
+    A driver error stringifies the failed statement and its bound parameters,
+    so a 500-row batch produces a message far larger than the loss row that
+    carries it, on the one path that only runs when the database is already
+    in trouble. The head is what identifies the failure; the parameter dump
+    is a copy of data the event already counts.
+    """
+    fake_writer = _FakeWriter()
+    coverage = CoverageTracker(fake_writer)
+    t0 = datetime(2026, 6, 14, 12, 0, tzinfo=timezone.utc)
+
+    coverage.record("trade", "GCM6", t0)
+    coverage.on_commit("trades", "GCM6", t0, t0, 1)
+    fake_writer.rows.clear()
+
+    huge = "deadlock detected [SQL: INSERT INTO trades ...] " + ("x" * 5000)
+    coverage.on_loss(
+        "trades",
+        [{"ts": t0 + timedelta(seconds=5), "instrument": "GCM6"}],
+        kind="flush_failure",
+        cause=RuntimeError(huge),
+    )
+
+    loss = [row for key, row in fake_writer.rows if key == "ingest_loss_events"][0]
+    recorded = loss["details"]["error"]
+    assert len(recorded) < 1000, f"error string was {len(recorded)} chars"
+    assert recorded.startswith("deadlock detected"), "the identifying head is kept"
 
 
 def test_coverage_commit_is_instrument_scoped():

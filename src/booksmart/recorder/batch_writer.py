@@ -265,7 +265,7 @@ class BatchWriter:
                 await self._write_with_retry(table_key, rows)
                 self.rows_written += len(rows)
                 self._notify_commit(table_key, rows)
-            except Exception:
+            except Exception as exc:
                 self.write_errors += 1
                 logger.warning(
                     "recorder.batch_write_failed table=%s rows=%d",
@@ -274,7 +274,10 @@ class BatchWriter:
                     exc_info=True,
                 )
                 if self.on_loss is not None:
-                    self.on_loss(table_key, rows, kind="flush_failure")
+                    # The writer is the last layer holding the exception, so if
+                    # it is not handed over here the durable loss record can
+                    # never say why the batch died (#162).
+                    self.on_loss(table_key, rows, kind="flush_failure", cause=exc)
         self.last_flush_ms = (time.perf_counter() - started) * 1000.0
 
     async def _write_with_retry(self, table_key: str, rows: list[dict]) -> None:

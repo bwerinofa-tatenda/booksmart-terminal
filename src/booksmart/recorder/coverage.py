@@ -13,6 +13,13 @@ logger = logging.getLogger(__name__)
 _SPLIT_GAP_SECONDS = 120.0
 _UPDATE_INTERVAL_SECONDS = 30.0
 
+# Cap on the exception string kept in ingest_loss_events.details (#162). A
+# driver error stringifies the failed statement and every bound parameter, so
+# an uncapped message would write the lost batch back into the row that
+# records losing it, on the one path that runs only when the database is
+# already in trouble. The head identifies the failure; the rest is a copy.
+_LOSS_ERROR_MAX_CHARS = 500
+
 # BatchWriter table_key -> coverage data_type. Only these tables advance
 # coverage; a commit/loss on any other table is ignored by the tracker.
 _TABLE_KEY_TO_DATA_TYPE = {
@@ -162,7 +169,14 @@ class CoverageTracker:
         else:
             self._closed.pop(key, None)
 
-    def on_loss(self, table_key: str, rows: list[dict], *, kind: str) -> None:
+    def on_loss(
+        self,
+        table_key: str,
+        rows: list[dict],
+        *,
+        kind: str,
+        cause: BaseException | None = None,
+    ) -> None:
         """Force-close the affected intervals + record durable ingest-loss events.
 
         Losses are instrument-scoped: lost rows are grouped by the table's
@@ -170,6 +184,12 @@ class CoverageTracker:
         force-close and each emitted loss event names the instrument taken from
         its own lost rows. Non-coverage tables (no data_type / instrument column)
         record a single generic loss event with no interval to close.
+
+        ``cause`` is the exception that lost the batch, recorded into the event
+        so a reader can tell a connection that went away from a batch that is
+        genuinely bad (#162). It is absent on the overflow path, which drops a
+        row against a full queue with no exception involved, and that absence
+        is what keeps an overflow from reading as a database error.
         """
         if table_key == "ingest_loss_events":
             # Never recurse on a lost loss-event row. The loss is still counted
@@ -188,7 +208,7 @@ class CoverageTracker:
 
         if data_type is None or instrument_column is None:
             self._emit_loss_event(
-                table_key, data_type or table_key, None, kind, rows, ts_column
+                table_key, data_type or table_key, None, kind, rows, ts_column, cause
             )
             return
 
@@ -215,7 +235,7 @@ class CoverageTracker:
                 for closed in self._closed.pop(key, ()):
                     self._maybe_push(closed)
             self._emit_loss_event(
-                table_key, data_type, instrument, kind, lost_rows, ts_column
+                table_key, data_type, instrument, kind, lost_rows, ts_column, cause
             )
 
     def _emit_loss_event(
@@ -226,6 +246,7 @@ class CoverageTracker:
         kind: str,
         rows: list[dict],
         ts_column: str | None,
+        cause: BaseException | None = None,
     ) -> None:
         first_ts: datetime | None = None
         last_ts: datetime | None = None
@@ -235,6 +256,10 @@ class CoverageTracker:
             )
             if stamps:
                 first_ts, last_ts = stamps[0], stamps[-1]
+        details: dict[str, object] = {"table_key": table_key}
+        if cause is not None:
+            details["error_type"] = type(cause).__name__
+            details["error"] = str(cause)[:_LOSS_ERROR_MAX_CHARS]
         self._batch_writer.add(
             "ingest_loss_events",
             {
@@ -245,7 +270,7 @@ class CoverageTracker:
                 "rows_lost": len(rows),
                 "first_ts": first_ts,
                 "last_ts": last_ts,
-                "details": {"table_key": table_key},
+                "details": details,
             },
         )
 
