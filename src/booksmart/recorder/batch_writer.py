@@ -48,6 +48,27 @@ from ..core.models import (
 logger = logging.getLogger(__name__)
 
 
+# #156: how often a failed flush is retried before the batch is declared lost,
+# and how long to wait between attempts. Operator ruling 2026-08-12, branch A.
+#
+# Retrying a write is normally the wrong reflex, but two measured facts make it
+# right here. The replay cannot duplicate: ``trades`` is keyed
+# (ts, instrument, trade_id) and every insert below ends in
+# ``on_conflict_do_nothing`` or an explicit upsert. And nothing else can repair
+# the hole: ``_live_trades_present`` is a ``LIMIT 1`` over a backfill sub-range
+# minutes to hours wide, and every hole measured in production sits inside 383
+# to 12,013 surviving rows, so synthesis is skipped and coverage is withheld
+# permanently. Without this retry a lost trade batch is lost for good.
+#
+# The delays are short on purpose. The losses recorded in production hit two to
+# five different tables inside the same second, which is the connection going
+# away rather than a bad batch, and the next attempt is what recovers it. The
+# whole budget is under a second so the flush loop is never blocked for long,
+# and it is skipped entirely while stopping.
+_FLUSH_MAX_RETRIES = 3
+_FLUSH_RETRY_DELAYS_S = (0.05, 0.2, 0.5)
+
+
 class AsyncSessionFactory(Protocol):
     def __call__(self): ...
 
@@ -139,6 +160,11 @@ class BatchWriter:
         self.last_flush_ms = 0.0
         self.write_errors = 0
         self.ingest_loss_rows = 0
+        # #156: batches a retry saved. write_errors stays the count of batches
+        # actually LOST, so this is the only place a near-miss is visible; a
+        # recovery that only ever reached a log line would age out of retention
+        # exactly like the seed yield in T6 did.
+        self.flush_retries = 0
 
     def _enqueue(self, table_key: str, row: dict) -> tuple[bool, bool]:
         """Append under the lock. Returns (accepted, should_flush)."""
@@ -236,10 +262,7 @@ class BatchWriter:
         started = time.perf_counter()
         for table_key, rows in batches.items():
             try:
-                if table_key == "data_coverage_update":
-                    await self._write_coverage_updates(rows)
-                else:
-                    await self._write_insert(table_key, rows)
+                await self._write_with_retry(table_key, rows)
                 self.rows_written += len(rows)
                 self._notify_commit(table_key, rows)
             except Exception:
@@ -253,6 +276,43 @@ class BatchWriter:
                 if self.on_loss is not None:
                     self.on_loss(table_key, rows, kind="flush_failure")
         self.last_flush_ms = (time.perf_counter() - started) * 1000.0
+
+    async def _write_with_retry(self, table_key: str, rows: list[dict]) -> None:
+        """Write one table's batch, retrying a transient failure in place (#156).
+
+        Raises the LAST exception once the budget is exhausted, so the caller's
+        except branch is reached exactly as before: one ``write_errors``, one
+        log line, one ``on_loss``. That matters more than it looks.
+        ``recorder.ingest_loss_rows`` is a CRITICAL alert at ``delta_gt 0`` with
+        no sustain, and ``on_loss`` force-closes the coverage interval, so
+        reporting per attempt would multiply both for a single loss.
+
+        The backoff is skipped while stopping. ``run()`` awaits ``flush_once``
+        from its ``CancelledError`` handler and again in ``finally``, and a
+        connection that has just failed will not recover inside a sub-second
+        wait, so waiting there only delays shutdown. The attempts still run.
+        """
+        for attempt in range(_FLUSH_MAX_RETRIES + 1):
+            try:
+                if table_key == "data_coverage_update":
+                    await self._write_coverage_updates(rows)
+                else:
+                    await self._write_insert(table_key, rows)
+                if attempt:
+                    self.flush_retries += 1
+                    logger.info(
+                        "recorder.batch_write_recovered table=%s rows=%d "
+                        "attempts=%d: transient failure, no data lost",
+                        table_key,
+                        len(rows),
+                        attempt + 1,
+                    )
+                return
+            except Exception:
+                if attempt == _FLUSH_MAX_RETRIES:
+                    raise
+                if not self._stopping:
+                    await asyncio.sleep(_FLUSH_RETRY_DELAYS_S[attempt])
 
     def _notify_commit(self, table_key: str, rows: list[dict]) -> None:
         """Push the committed per-instrument min/max event-ts of a batch.

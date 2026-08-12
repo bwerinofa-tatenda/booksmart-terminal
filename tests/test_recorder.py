@@ -1,6 +1,7 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -30,6 +31,10 @@ from booksmart.feeds.nats_feed import (
     _TICK_TRADE,
 )
 from booksmart.recorder import BatchWriter, CaptureRecorder, CoverageTracker
+from booksmart.recorder.batch_writer import (
+    _FLUSH_MAX_RETRIES,
+    _FLUSH_RETRY_DELAYS_S,
+)
 
 
 class _FakeMsg:
@@ -268,7 +273,7 @@ async def test_flush_commit_groups_by_instrument():
         await task
 
     # A mixed-instrument batch reports one commit per instrument with its own
-    # min/max — never a table-wide max that would over-extend the other.
+    # min/max â€” never a table-wide max that would over-extend the other.
     by_instrument = {c[1]: c for c in commits}
     assert by_instrument["GCM6"] == ("trades", "GCM6", t0, t0 + timedelta(seconds=5), 2)
     assert by_instrument["GCQ6"] == (
@@ -278,6 +283,143 @@ async def test_flush_commit_groups_by_instrument():
         t0 + timedelta(seconds=90),
         1,
     )
+
+
+class _FlakySessionFactory:
+    """Fails the first ``fail_times`` attempts, then succeeds.
+
+    Models the failure actually measured in production for #156: the
+    connection goes away for a moment and the next attempt works. Recorded
+    losses cluster across two to five different tables inside the same second,
+    which is the connection dropping rather than a batch of bad rows, and the
+    lost windows contain zero surviving trades, so the batch went whole.
+
+    ``attempts`` is counted so a test can prove the retry is BOUNDED. An
+    unbounded retry against a database that is genuinely down would spin the
+    flush loop forever, which is worse than the loss it replaces.
+    """
+
+    def __init__(self, *, fail_times: int):
+        self._remaining = fail_times
+        self.attempts = 0
+        self.executed: list[object] = []
+        self._failing = False
+
+    def __call__(self):
+        return self
+
+    async def __aenter__(self):
+        self.attempts += 1
+        self._failing = self._remaining > 0
+        if self._failing:
+            self._remaining -= 1
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+    async def execute(self, stmt, params=None):
+        if self._failing:
+            raise RuntimeError("connection went away")
+        self.executed.append(stmt)
+
+
+async def test_a_transient_flush_failure_is_retried_and_the_batch_survives():
+    """#156 branch A: the measured failure is transient, so retry before losing.
+
+    Before this, one failed statement destroyed the batch outright: ``_drain``
+    empties the queue before any statement runs, and the except branch counted,
+    logged and continued. Nothing else could repair it either. Backfill cannot,
+    because ``_live_trades_present`` is a ``LIMIT 1`` over the whole backfill
+    sub-range and every measured hole sits inside 383 to 12,013 surviving rows,
+    so synthesis is skipped and coverage is withheld forever.
+    """
+    losses: list[tuple[str, int, str]] = []
+    factory = _FlakySessionFactory(fail_times=1)
+    writer = BatchWriter(
+        factory,
+        _config(recorder_flush_rows=1, recorder_flush_interval_ms=10),
+        on_loss=lambda tk, rows, *, kind: losses.append((tk, len(rows), kind)),
+    )
+
+    writer.add("trades", _trade_row("recovered"))
+    await writer.flush_once()
+
+    assert factory.attempts == 2, "the first attempt failed; it must be retried"
+    assert writer.rows_written == 1, "the recovered row is written exactly once"
+    assert losses == [], "a recovered batch is not a loss and must not alert"
+    assert writer.write_errors == 0, "write_errors counts unrecovered failures"
+    assert writer.flush_retries == 1, "the recovery is still visible"
+
+
+async def test_a_persistent_flush_failure_still_loses_the_batch_exactly_once(caplog):
+    """The retry is bounded, and exhausting it must land on today's behaviour.
+
+    ``recorder.ingest_loss_rows`` is a CRITICAL alert at ``delta_gt 0`` with no
+    sustain, and ``on_loss`` force-closes the coverage interval. Reporting the
+    same loss once per attempt would multiply both.
+    """
+    losses: list[tuple[str, int, str]] = []
+    factory = _FlakySessionFactory(fail_times=99)
+    writer = BatchWriter(
+        factory,
+        _config(recorder_flush_rows=1, recorder_flush_interval_ms=10),
+        on_loss=lambda tk, rows, *, kind: losses.append((tk, len(rows), kind)),
+    )
+
+    writer.add("trades", _trade_row("doomed"))
+    with caplog.at_level(logging.WARNING, logger="booksmart.recorder.batch_writer"):
+        await writer.flush_once()
+
+    assert factory.attempts == 1 + _FLUSH_MAX_RETRIES, "the retry must be bounded"
+    assert losses == [("trades", 1, "flush_failure")], "reported once, not per attempt"
+    assert writer.write_errors == 1, "one unrecovered batch is one error"
+    assert writer.rows_written == 0
+
+    # The exception the operator is SHOWN must be the database's, not one the
+    # retry bookkeeping produced. Both abort the batch and both reach on_loss,
+    # so every assertion above passes either way; only this one separates them.
+    # An IndexError off the delay table would be logged with exc_info as the
+    # cause of the loss and send the next incident the wrong way, which is the
+    # same defect class as a log line describing behaviour the code lacks.
+    failed = [r for r in caplog.records if "batch_write_failed" in r.getMessage()]
+    assert len(failed) == 1, "one log line per lost batch, not one per attempt"
+    assert failed[0].exc_info is not None
+    raised = failed[0].exc_info[1]
+    assert isinstance(raised, RuntimeError), f"logged cause was {raised!r}"
+    assert "connection went away" in str(raised)
+
+
+def test_the_retry_delay_table_covers_every_retry():
+    """A drift between these two constants is an IndexError in production.
+
+    ``_FLUSH_RETRY_DELAYS_S[attempt]`` is indexed by the attempt number, so
+    raising the retry count without extending the table would raise from inside
+    the error handler on the one path that only runs when the database is
+    already failing, which is the worst place to find out.
+    """
+    assert len(_FLUSH_RETRY_DELAYS_S) == _FLUSH_MAX_RETRIES
+
+
+async def test_the_retry_does_not_sleep_once_the_writer_is_stopping():
+    """Shutdown must not be delayed by retrying a database that is down.
+
+    ``run()`` awaits ``flush_once`` from both its ``CancelledError`` handler and
+    its ``finally``, so a backoff sleep on that path delays every shutdown by
+    the full retry budget for no benefit: a connection that just failed will not
+    recover inside it. The attempts still happen, only the waiting is dropped.
+    """
+    factory = _FlakySessionFactory(fail_times=99)
+    writer = BatchWriter(factory, _config())
+    writer.stop()
+
+    started = asyncio.get_running_loop().time()
+    writer.add("trades", _trade_row("shutdown"))
+    await writer.flush_once()
+    elapsed = asyncio.get_running_loop().time() - started
+
+    assert factory.attempts == 1 + _FLUSH_MAX_RETRIES
+    assert elapsed < sum(_FLUSH_RETRY_DELAYS_S), "stopping must skip the backoff"
 
 
 async def test_flush_failure_invokes_on_loss_with_flush_failure_kind():
@@ -318,7 +460,7 @@ def test_dropped_loss_event_still_counts_rows_for_alerting():
     assert writer.add("ingest_loss_events", {"rows_lost": 10, "kind": "flush_failure"}) is True
     assert writer.ingest_loss_rows == 10
 
-    # The queue is full, so the next loss-event ROW is dropped — but the data loss
+    # The queue is full, so the next loss-event ROW is dropped â€” but the data loss
     # it records is real: its rows_lost must STILL count into ingest_loss_rows so
     # the CRITICAL monitoring rule fires even though the loss row could not persist.
     assert writer.add("ingest_loss_events", {"rows_lost": 7, "kind": "overflow"}) is False
@@ -358,7 +500,7 @@ async def test_coverage_update_upserts_natural_key_rows():
     writer = BatchWriter(factory, _config())
 
     # The commit-coupled path enqueues full natural-key rows (no client id). It
-    # must emit a single Core INSERT ... ON CONFLICT — not an ORM bulk UPDATE by
+    # must emit a single Core INSERT ... ON CONFLICT â€” not an ORM bulk UPDATE by
     # primary key (the shape that broke the production write) which would pass a
     # list of executemany params.
     written = await writer.write_immediately(
@@ -537,7 +679,7 @@ async def test_ragged_mbp_arrays_are_a_counted_drop_not_a_truncated_tape():
     instead of silently keeping only the levels that happen to have both. This is
     the handler that makes that safe: it counts the drop in ``decode_errors`` and
     logs it. Without strict, the frame below would have been written to the replay
-    tape as a one-level book — a fabricated snapshot no later reader could detect.
+    tape as a one-level book â€” a fabricated snapshot no later reader could detect.
     """
     fake_writer = _FakeWriter()
     recorder = _recorder(fake_writer)
@@ -630,8 +772,8 @@ def test_coverage_retries_push_when_upsert_dropped():
     assert len(attempts) == 1
     assert accepted == []
 
-    # The queue drains. A later commit advances the committed extent by only 5s —
-    # well under the 30s throttle — so the ONLY reason a push fires now is that the
+    # The queue drains. A later commit advances the committed extent by only 5s â€”
+    # well under the 30s throttle â€” so the ONLY reason a push fires now is that the
     # dropped push never advanced last_push_ts. The retry lands the true extent.
     writer.reject_tables.discard("data_coverage_update")
     coverage.on_commit(
