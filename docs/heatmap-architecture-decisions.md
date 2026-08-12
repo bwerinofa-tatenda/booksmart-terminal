@@ -601,8 +601,11 @@ silently by picking whichever is convenient.
 3. **Do trade bubbles come back** (F10). The brief asks for per-execution retention; the operator's
    2026-08-10 ruling descoped bubbles and removed the retention path with them. The two are the same
    decision and it is a scope call.
-4. **ES or GC for the POC** (F13). GC is the primary product and the easier benchmark; ES is the
-   honest stress test.
+4. ~~**ES or GC for the POC** (F13). GC is the primary product and the easier benchmark; ES is the
+   honest stress test.~~ **Superseded: F13 is RULED NQ** (see F13 above). The entry is struck rather
+   than deleted because the ruling's point is that the question as posed here offered the wrong two
+   options, and the measurements since agree: NQ has the worst churn per resting level of the set at
+   5.3 prices touched per level, against ES at 1.1, so ES is not the stress test this list assumed.
 
 ## Out of scope here
 
@@ -1145,15 +1148,23 @@ Updating the three-row table above, which was written the moment the ruling land
 | Snapshot-as-delta defect (§37.2) | **APPLIED 2026-08-12** on operator instruction, so the pending image rebuild ships it. 13 tests pass, xfail markers removed, ruff clean. §38.5, §38.8. |
 | Snapshot depth, GC (§37.6) | **CLOSED.** 17 bid / 11 ask on GCG7:COMEX, one message, 353 bytes. §38.1. |
 | Snapshot depth, ES and NQ (§37.6) | **CLOSED.** ESZ6:CME 77 / 44 in 1,285 bytes (99 % of peak); NQZ6:CME 31 / 23 in 618 bytes (94 %). Both a single message. §38.9. |
-| Empty-snapshot filter (§38.8) | **NEW, OPEN.** `nats_feed.py:1164` and `recorder/capture.py:351` drop an MBP message with empty level lists unless `update_type in (1, 2)`, so an empty type 3 never reaches the book. Surfaced, not patched. |
-| MBP integrity and resync contract (§37.8) | **OPEN.** Unchanged. Item 2 (bounding staleness without a sequence number) is still the hard one. |
+| Empty-snapshot filter (§38.8, §38.10) | **OPEN, and now measured.** The bridge publishes an empty MBP frame unconditionally (`MessageRouter.cs:253-298`), so the filter at `nats_feed.py:1164` and `recorder/capture.py:351` is reachable. Seven instruments spanning 2 to 1,429 levels all returned a snapshot carrying levels, so an empty type 3 has never been observed. Decide after a maintenance-break probe. Registered as **D1**. |
+| `order_count` on both arms (§39 D2, D3) | **NEW, OPEN.** Fabricated as 1 on the MBP arm (`order_book.py:240`), and drifting on the MBO arm under MODIFY (`:99-102`, measured to reach zero orders on a level still holding size). D3 was not previously known. Surfaced, not patched. |
+| MBP integrity and resync contract (§37.8) | **DELIVERED 2026-08-12.** All four items specified below. Item 2 turned out to be mostly answered rather than hard: both measured loss points are already counted and merely unattributable, so a symbol key on the existing counters converts internal loss into a re-seed trigger. The genuinely undetectable residue is Rithmic-wire loss only. |
 
-**What the depth measurements change for the build.** Four instruments now measured, snapshot depths
-**17, 31, 77 and 1,429**, spanning **84x**, each arriving as a single message sized to its own book
-and each at 85 % or better of peak simultaneous depth. So the reconstructor cannot assume a bounded
-level count, and the render layer's LOD pyramid has to span two orders of magnitude of depth on the
-same code path. That was an assumption before; it is a measurement now. It also settles the truncation
-question §36 and §37.5 both left open: a cap would have to bind on all four and binds on none.
+**What the depth measurements change for the build.** Seven instruments now measured, snapshot depths
+**2, 3, 5, 17, 31, 77 and 1,429**, spanning **714x**, each arriving as a single message sized to its
+own book. So the reconstructor cannot assume a bounded level count, and the render layer's LOD pyramid
+has to span nearly three orders of magnitude of depth on the same code path. That was an assumption
+before; it is a measurement now.
+
+It also settles the truncation question §36 and §37.5 both left open, and settles it more strongly
+than the four-instrument set could. Snapshot depth as a fraction of peak simultaneous depth reads 67,
+75, 83, 85, 94, 99, 98 percent across the seven, in depth order: **the ratio rises with depth.** A
+fixed top-N cap predicts the opposite shape, since a cap truncates deep books and leaves thin ones
+intact. The measured shape is what price drift during the watch predicts, because two levels of
+movement is most of a three-level book and almost none of a 1,454-level one. The data now points
+against a cap rather than merely failing to support one. §38.10.
 
 Three further constraints fall out, all in §38.9 and none previously on the list:
 
@@ -1177,3 +1188,150 @@ something else".
 **The ES and NQ measurement is blocked on the incident, not on effort.** Do not re-run the probe until
 the bridge holds a connection; during the storm it returns a zero that reads as a permissioning
 failure and is not one (§38.3).
+
+---
+
+## The MBP integrity and resync contract (2026-08-12)
+
+This is the deliverable the F3 ruling named as a ship gate: *the MBP arm ships with an integrity
+contract or it does not ship*. It is written against the measurements now in hand rather than against
+the assumptions that were available when it was first demanded. It covers the four required items in
+the order they were specified, and it says at the end what it does not cover.
+
+### The framing correction, which changes item 2 from hard to mostly answered
+
+Item 2 has been carried since §37.8 as *bounding staleness given that loss is undetectable*, and
+recorded as the hard one. That statement is true of the Rithmic wire and false of our own system, and
+the difference is most of the work.
+
+Both measured loss points are inside our process boundary, and **both are already counted**:
+
+* **Bridge.** `NatsPublisher.cs:303-304` uses `TryWrite` on a bounded channel and calls
+  `IncrementNatsDroppedTicks()` when it fails. The counter exists. It takes no arguments
+  (`BridgeMetrics.cs:67`), so it cannot say which symbol.
+* **Python.** `nats_feed.py:168` is an `asyncio.Queue(maxsize=50_000)`, and `:169-172` keep four
+  counters: `_queue_overflow_drops`, `_queue_overflow_drops_by_type`, `_dropped_from_queue_by_type`
+  and `_deserialize_drops_by_type`. Counted by event type. Not by symbol.
+
+Neither point is undetectable. Both are **unattributable**, which is a different and far cheaper
+problem: the mechanism is built and needs a key, not an invention. Add the symbol to both counters
+and every loss that happens inside BookSmart becomes an event the reconstructor can react to in the
+moment it happens, on the exact instrument it corrupted.
+
+What is left genuinely undetectable afterwards is loss on the Rithmic wire between the exchange and
+the bridge, where there is no sequence number on MBP (`order_book.proto` has none;
+`depth_by_order.proto:25` shows MBO does) and no counter of ours. That residue is real, and it is a
+residue rather than the whole surface.
+
+**Consequence for priority.** D4 is not bookkeeping to be tidied later. It is the larger half of
+item 2's answer, and it is the cheapest change in this document.
+
+### Item 1. Snapshot replacement semantics: satisfied, with one dependency
+
+**Required:** a type 3 `SNAPSHOT_IMAGE` replaces the book; it does not merge into it.
+
+**Status: applied**, `feeds/rithmic/order_book.py:157-170`. The image clears `_levels`, discards any
+open BEGIN..END batch as belonging to the pre-reconnect book, and applies itself as the whole book.
+
+**Open dependency: D1.** An empty type 3 never reaches that code, because `nats_feed.py:1164` filters
+it out first. Under merge semantics that was a dropped no-op; under replacement semantics the empty
+snapshot is the *only* message that can ever say the book is now empty, since a delete requires an
+explicit size-0 message for an exact price and no such message will arrive for a price that is gone.
+**The contract is therefore complete for non-empty images and open for empty ones**, and it cannot be
+closed until D1 is decided.
+
+### Item 1b. The un-seeded window, which nothing previously specified
+
+Seed latency is measured at **0.6 s to 23.6 s** after subscribe, unbounded in practice and unrelated
+to snapshot size (23.6 s on ES against 0.6 s on the far larger MES image). Between subscribe and the
+first snapshot, delta messages are already arriving.
+
+**Required:** a book that has not yet received a snapshot is in an explicit `unseeded` state, and the
+render layer draws **nothing** for it. It must not draw the book that the deltas have built.
+
+The reason is that a partial book built from deltas alone is not visibly partial. It is a handful of
+levels around the touch, which is indistinguishable from a genuinely thin book, and §38.10 measured
+genuinely thin books at 2 and 3 levels on listed gold contracts. On ES that fragment would be
+displayed as real for 23.6 seconds. There is no in-band way for the viewer to tell the difference, so
+the distinction has to be carried in state rather than left to the picture.
+
+### Item 2. How staleness is bounded
+
+Three mechanisms, layered, in decreasing order of coverage and increasing order of cost.
+
+1. **Re-seed on reconnect.** Already the behaviour: every reconnect issues a fresh subscribe and
+   Rithmic answers with a snapshot. Covers the largest loss class at zero cost. Depends on item 1
+   being correct, which is why the §38.5 fix was a prerequisite and not an aside.
+2. **Re-seed on an attributed internal drop.** Once D4 gives both counters a symbol, any increment
+   against this instrument marks its book suspect and triggers a re-seed. This is the mechanism that
+   the framing correction above unlocks, and it turns the two measured loss points from silent
+   corruption into a defined recovery.
+3. **BBO divergence detection, debounced, for the residue.** The reconstructed book's best bid and
+   best ask are compared against the independent `rithmic.bbo.{symbol}.{exchange}` stream, which is
+   already subscribed. Persistent disagreement is the only available evidence of wire loss.
+
+   **The debounce is not optional.** BBO and MBP are separate messages with independent timing, so
+   instantaneous disagreement is the normal condition, not the alarm. A detector without a dwell
+   threshold is a false-positive generator that will re-seed constantly, and each re-seed costs the
+   dark window in item 1b. The threshold is a measurement nobody has taken; take it before choosing a
+   number.
+
+**Two options rejected, with reasons, so they are not rediscovered.**
+
+* **Time-based level eviction is wrong for this product.** `_level_updated_mono` already timestamps
+  every level, which makes ageing stale levels out look easy and nearly free. It would delete the
+  signal. A resting wall that goes untouched for minutes is precisely the feature a liquidity heatmap
+  exists to display, so an eviction timer removes real liquidity and calls it hygiene. Do not.
+* **A periodic forced re-seed cannot be the routine mechanism.** The bridge command set has no
+  snapshot request (`subscribe`, `unsubscribe`, `roll`, the options commands, `get_front_month`), so
+  forcing an image means unsubscribe followed by subscribe, which pays the 0.6 s to 23.6 s dark window
+  every time. Acceptable as a rare backstop scheduled into a quiet part of the session. Not
+  acceptable on a short timer.
+
+**The honest limit, stated rather than implied.** None of the three bounds staleness **deep in the
+book**. Reconnect and attributed-drop re-seeds repair everything, but only when they fire; the BBO
+control watches only the touch. A level twenty ticks away that lost its increment will stay wrong
+until the next re-seed from cause 1 or 2, with no signal at all. The contract does not claim
+otherwise, and any UI that implies per-level freshness would be overstating what is known.
+
+### Item 3. What `order_count` reports
+
+**Required:** it must stop reporting 1 as though it were a measurement.
+
+The position is now worse than §37.8 recorded, because both arms are affected and only one was known
+to be:
+
+* **MBP arm: fabricated.** `order_book.py:240` sets `order_count=1` on every level (D2). MBP carries
+  no order identity at all, so no better value exists. **It must report unavailable, not a number**,
+  and since F3 ruled MBP-first this is the arm the heatmap actually runs on.
+* **MBO arm: approximately real, and drifting.** `order_book.py:99-102` infers arrivals from the sign
+  of a size delta, so a MODIFY that grows an order counts a new one and one that shrinks it counts a
+  departure (D3). Measured: a single order shrinking from 10 to 6 leaves the level holding 6 lots and
+  reporting zero orders.
+
+**Required:** `order_count` carries provenance identifying which arm produced it; it is `None` on the
+MBP arm; and the MBO value is not trusted by any consumer until D3 is fixed. Anything in the render
+design that wanted "how many orders rest here" is unavailable on the arm being built, and should be
+designed out rather than left to a constant.
+
+### Item 4. Per-symbol loss accounting
+
+**Required:** the drop counters on both sides key by symbol as well as tick type.
+`IncrementNatsDroppedTicks()` gains a symbol and type argument; the four Python dicts at
+`nats_feed.py:169-172` gain a symbol dimension. The second silent drop at `NatsPublisher.cs:293-300`,
+which currently logs a MessagePack serialize failure and increments nothing, is counted too.
+
+Its role is mechanism 2 of item 2, not reporting. That is the whole reason it is in a correctness
+contract rather than an observability backlog.
+
+### What this contract does not cover
+
+* **Deep-book staleness has no detector.** Stated above; repeated here because it is the one thing a
+  reader is most likely to assume was handled.
+* **The BBO dwell threshold is unmeasured**, so mechanism 3 is specified but not yet parameterised.
+* **Correlated loss is not analysed.** BBO and MBP share the Python queue and the bridge channel, so
+  a saturated queue can drop both and leave the divergence check agreeing while both are stale. The
+  §38.7 incident showed exactly that saturation, with 83 `coverage.ingest_loss_events_overflow`
+  events on GC, so this is a live condition and not a hypothetical.
+* **Nothing here is implemented.** All four items are requirements on the build. Items 1 and 1b are
+  the only ones with code today, and item 1 is complete only for non-empty snapshots.
