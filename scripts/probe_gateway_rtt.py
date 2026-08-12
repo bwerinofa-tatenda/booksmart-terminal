@@ -145,6 +145,16 @@ def main() -> int:
     print(f"\nconfigured head : {head}")
     print(f"fastest usable  : {fastest}")
 
+    if head not in rows:
+        # DNS failed for the head, so it never reached `rows` and it is not in
+        # `broken` either. Without this branch the comparison below indexes
+        # rows[head] and raises KeyError, which reads as a broken probe rather
+        # than as the finding it is: the configured primary does not resolve.
+        print("\nThe configured head did not RESOLVE, so the selector prefers by\n"
+              "position a name that has no address. Every stable-session reset\n"
+              "sends the feed at a gateway it cannot even look up.")
+        return 1
+
     if head in broken:
         print("\nThe configured head cannot complete a handshake, and the selector\n"
               "still prefers it by position. Every stable-session reset sends the\n"
