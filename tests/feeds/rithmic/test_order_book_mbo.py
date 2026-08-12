@@ -86,15 +86,20 @@ def test_a_level_holding_size_never_reports_zero_orders() -> None:
         )
 
 
-def test_a_modify_rebuilding_an_mbp_wiped_level_still_counts_one_order() -> None:
-    """The two views desync, and the rebuild must not create a zero-order level.
+def test_an_mbp_deleted_level_is_not_resurrected_by_a_later_modify() -> None:
+    """A price MBP deleted stays deleted, whatever the stale order view thinks.
 
-    ``main.py:5954`` and ``main.py:5965`` feed the SAME ``OrderBook`` instance,
-    so an MBP frame runs ``_set_mbp_level``, which pops a level out of
-    ``_levels`` (``order_book.py:251``) without touching ``_orders``. A later
-    MODIFY on the surviving order therefore reaches ``_update_level`` with no
-    level to update, and rebuilds one. Its order delta is zero, so without a
-    floor the rebuilt level would hold size while reporting no orders.
+    This test formerly asserted the opposite: that the MODIFY rebuilds the level
+    and must floor ``order_count`` at 1. That scenario existed only because MBO
+    and MBP both wrote ``_levels`` on one book, which is the corruption study 45
+    records. The rebuild was resurrecting a price MBP had deliberately deleted,
+    so flooring its order count maintained a plausible-looking count on a level
+    that should not have existed at all.
+
+    Now that MBP is the sole writer of any book with an MBP source, the MODIFY
+    writes nothing and the price stays gone, which is what MBP said. The
+    ``order_count`` floor in ``_update_level`` is untouched and is still
+    exercised by the four MBO-only tests around this one.
     """
     book = OrderBook()
     book.process_mbo_event(_event("ADD", 10))
@@ -107,9 +112,7 @@ def test_a_modify_rebuilding_an_mbp_wiped_level_still_counts_one_order() -> None
     # The order is still in _orders, so this is a MODIFY, not a re-ADD.
     book.process_mbo_event(_event("MODIFY", 14))
 
-    level = _level(book)
-    assert level is not None, "the growing modify rebuilds the level"
-    assert level.order_count >= 1, "a level holding size holds at least one order"
+    assert _level(book) is None, "MBP deleted this price, so MBO must not revive it"
 
 
 def test_add_and_delete_still_count_orders_correctly() -> None:

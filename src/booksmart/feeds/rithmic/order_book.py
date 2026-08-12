@@ -42,9 +42,25 @@ class OrderBook:
         self._mbp_batch_active: bool = False
         self._mbp_batch_bids: dict[float, int] = {}
         self._mbp_batch_asks: dict[float, int] = {}
+        # Set by the first MBP message of any kind and never reset, including by
+        # clear(). It records that this FEED has an MBP source, which is a
+        # property of the feed rather than of the book's current contents, so a
+        # reconnect must not reopen the collision window described below.
+        self._has_mbp_source: bool = False
 
     def process_mbo_event(self, event: OrderBookEvent) -> None:
-        """Process a single MBO event. Updates both order and level views."""
+        """Process a single MBO event. Updates both order and level views.
+
+        The level view is skipped entirely once an MBP source has been seen.
+        _update_level applies a DELTA and _set_mbp_level writes an ABSOLUTE, both
+        keyed on (price, side) in self._levels, so on a feed carrying both an MBO
+        ADD inflates a level MBP owns and an MBO DELETE removes a price that
+        still has size resting on it. Simulator feeds emit no MBP at all, so
+        there the flag stays False and this path keeps building the book.
+        """
+        if self._has_mbp_source:
+            return
+
         self._sequence += 1
 
         if event.action == "ADD":
@@ -145,6 +161,7 @@ class OrderBook:
         self._mbp_batch_active = False
         self._mbp_batch_bids.clear()
         self._mbp_batch_asks.clear()
+        # _has_mbp_source is deliberately NOT reset here. See __init__.
         logger.info("Order book cleared (reconnection)")
 
     def replace_mbp_levels(
@@ -159,6 +176,10 @@ class OrderBook:
         begin/middle/end delta sequences. We apply deltas in-place so one-sided
         updates do not wipe out the opposite side.
         """
+        # Any MBP message proves the source, including an empty snapshot or a
+        # bare clear, so this is set before the branches rather than inside
+        # _set_mbp_level. From here on MBO no longer writes the level view.
+        self._has_mbp_source = True
         self._sequence += 1
 
         if update_type in (_MBP_CLEAR, _MBP_NO_BOOK):
