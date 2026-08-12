@@ -507,7 +507,8 @@ describe('ChartController: control-bar pan (U1)', () => {
     const after = controller.getVisibleRange();
     expect(after.cnt).toBe(before.cnt); // a pan is not a zoom
     expect(after.off).toBe(before.off - 4); // round(50 × 0.08) = 4, the wheel's own step
-    expect(after.toTs).toBeLessThan(before.toTs); // moved into older bars
+    expect(before.toTs).not.toBeNull(); // a populated window always has a right edge
+    expect(after.toTs).toBeLessThan(before.toTs as number); // moved into older bars
   });
 
   it('panBy(1) walks newer and clamps at the live edge', () => {
