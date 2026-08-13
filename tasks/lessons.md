@@ -774,3 +774,57 @@ evidence for the symptom, or the remedy is marked as untested. On this repo the 
 seconds, and either one alone would have caught this. Same family as
 `deploy-verify-the-premise-not-just-the-code`: the premise here was not about the code, it was about
 what had already been done to the running system.
+
+## 2026-08-13. A file under `skills/` is live production, and I pushed one untested
+
+**Trigger:** none from the operator. Caught by running the suite after the push, which is the wrong
+order and is the whole of the lesson.
+
+**The situation.** `d98be62` added the F16 five-state marker doctrine to `src/` and to seven files
+under `skills/` in one commit. The two halves ship on completely different clocks. `src/` needs an
+image rebuild. `skills/` needs nothing at all: `./skills:/app/skills` is a bind mount on all three
+product services, and `_load_skill` runs on every prompt build (`prompt_builder.py:401`, `:446`,
+`:520`, `:745`), so the new prose reached the live model the moment the file was saved. Not on the
+next restart, on the next brief. Measured that day in all three containers: zero files under
+`/app/src/booksmart/indicators/liquidity/` mention `marker_state`, against seven under
+`/app/skills/` naming `MAGNET_TARGET`. The prompt was describing a field the deployed emitter never
+stamps, and had been for as long as the file had been on disk.
+
+**The defect. I reverted one skill file and pushed it without running the tests.** `6c25e41`
+reverted `skills/specialists/liquidity.md`. I had checked the blast radius carefully first:
+`registry.py:70` loads the six specialist skills through their own call site, so no single prompt
+ever carries both a reverted specialist and an unreverted product skill, which is what made a
+partial revert safe to ship on its own. That care is exactly what did it. Having proved the change
+could not contradict itself in a prompt, I stopped thinking about what else could observe it, and
+pushed. Four golden-hash tests went red on a commit that was already on the remote, because six pins
+across two test files hash the assembled prompt and any skill body edit moves them.
+
+**Name the reasoning error, because it will recur in a different costume.** I had proved a property
+about one consumer of the file and then behaved as though I had proved a property about the file.
+"Cannot produce a self-contradictory prompt" is not "cannot break anything". Every proof of safety
+is scoped to the consumer it names, and the suite exists precisely to enumerate the consumers I did
+not think of. A careful blast-radius analysis is a reason to run the tests, not a substitute for
+running them, because the analysis and the suite fail in different directions.
+
+**A second defect, avoided narrowly: a hash pin cannot be reverse-applied.** My first plan was to
+reverse-apply `d98be62`'s test-file changes alongside its skill changes, in one operation. That
+would have restored the pins to their `d98be62` values and silently discarded four later re-pins
+(`74be393`, `e419937`, `6f9a32d`, `d7e6215`). The reason is structural: a pin is a function of the
+whole assembled prompt, not of one commit's contribution to it, so it has no per-commit share to
+give back. Reverting content and reverting the pin that covers it are different operations that
+happen to appear in the same diff. **Content gets reverted; pins get recomputed.**
+
+**Rule.** Treat `skills/`, `config/` and anything else on a bind mount as production code with no
+deploy gate, because that is what it is. Before saving, know which half of your change is live
+immediately and which half waits for a rebuild; if a commit spans both, say so in the message and
+say how the halves get back in step. And never push a `skills/` edit before
+`PYTHONPATH=src python -m pytest tests/ai -q` is green, no matter how contained the edit looks.
+
+**How to apply.** The tests that observe a skill body are
+`tests/ai/test_wp4_prompt_byte_identity.py` (`_GOLDEN_SPECIALIST_SHA`, one entry per specialist) and
+`tests/ai/test_prod_orchestrator_unchanged.py` (`_GOLDEN_BRIEF_SYS` / `_USR`, `_GOLDEN_SIGNAL_SYS` /
+`_USR`). Recompute the moved pin, then write down which pins deliberately did **not** move and what
+a wrong movement there would have meant. That asymmetry note is the only check that the edit stayed
+in the files it names; on this revert it caught nothing, which is the correct outcome and not a
+reason to skip it next time. Same family as `feedback-no-claim-without-a-command`: "this change is
+contained" is a claim about the running system, and it takes a command like any other.
