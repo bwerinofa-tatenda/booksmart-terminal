@@ -5744,3 +5744,38 @@ integration test would prove the counterparty agrees, and it cannot run before t
 
 **Applying it needs a `rithmic-bridge` image rebuild**, so it does not ship with a container restart;
 deployment is held at the operator's instruction.
+
+## 54. The 22:00Z reopen was watched and the watcher could not read what it caught (2026-08-13)
+
+An observer ran inside the `booksmart` container from 21:47:44Z to 22:07:25Z, subscribed to the
+wildcard `rithmic.mbp.>` so it covered all three products, printing a cumulative message count every
+30 seconds. It was aimed at one question: does the CME reopen deliver a book snapshot
+(`update_type == 3`), which would be a re-seed lever that costs nothing to use.
+
+It did not answer that question. The parser indexed the msgpack payload as a dictionary and the
+payload is a list, so every single message raised `AttributeError` and was counted as unparsed. No
+field was ever decoded. The run is a null result on the question it was built for, and the reason is
+our bug, not the feed's behaviour.
+
+What the counter still shows, because a message that fails to parse is a message that arrived:
+
+| time (UTC) | cumulative | per 30s bucket |
+| --- | --- | --- |
+| 21:48:46 | 1 | first message |
+| 21:57:53 | 421 | about 20 |
+| 21:59:54 | 775 | 43 |
+| 22:00:24 | 14,814 | **14,039** |
+| 22:00:54 | 21,550 | 6,736 |
+| 22:07:25 | 64,059 | about 3,000 |
+
+So the reopen is visible as a step of roughly 300 times the pre-reopen rate inside a single
+30-second bucket at the 22:00 boundary. That is worth having on its own: the pre-reopen trickle of
+about 40 messages per 30 seconds across all three products confirms the break is near-silent rather
+than empty, and MBP does not stop being published during it.
+
+**It is not evidence either way on the re-seed question.** A snapshot and a burst of deltas are
+indistinguishable from a message count. The measurement stands open, and re-running it is cheap:
+the fix is to index the payload as a list against the `_K_*` constants, where `[23]` is
+`update_type`, and to bucket on that field rather than on a total. Recorded here rather than
+retried immediately because the bridge fix in §53 changes what the reopen will do; measuring the
+old behaviour now would answer a question about a version we are about to replace.
