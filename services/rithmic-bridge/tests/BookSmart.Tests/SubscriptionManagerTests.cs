@@ -198,6 +198,36 @@ public sealed class SubscriptionManagerTests
         Assert.Equal(0, _subscriptions.ActiveOptionSubscriptionCount);
     }
 
+    // ── 100 RequestMarketDataUpdate unsubscribe carries update_bits ───────
+
+    [Fact]
+    public async Task UnsubscribeMarketData_SendsSameUpdateBitsAsSubscribe()
+    {
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+        var sub = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        _sentFrames.Clear();
+
+        await _subscriptions.UnsubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+
+        var unsub = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe, unsub.Request);
+
+        // Rithmic rejects a template-100 unsubscribe carrying no update_bits with
+        // rp_code "1010, update bits field is missing", measured on all three
+        // products at the 2026-08-13 daily break. update_bits is `optional` in
+        // proto2, so leaving it unset omits it from the wire entirely rather than
+        // sending 0, and UnsubscribeMarketData drops the local _activeSubscriptions
+        // key regardless of the response. The bridge therefore believed the stream
+        // was released while Rithmic kept it, which is why a later subscribe is not
+        // a new subscription and no SNAPSHOT_IMAGE is owed. See §53.
+        //
+        // Assert on the has-bit, not the value: an absent field and a present 0
+        // both read as 0 through the accessor, and only the former is the defect.
+        Assert.True(unsub.HasUpdateBits,
+            "unsubscribe must carry update_bits; Rithmic rejects it with rp_code 1010 otherwise");
+        Assert.Equal(sub.UpdateBits, unsub.UpdateBits);
+    }
+
     // ── Desired futures/MBO survive ClearAll and are replayed on reconnect ─
 
     [Fact]

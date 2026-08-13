@@ -29,6 +29,18 @@ public sealed class SubscriptionManager
     private readonly Func<byte[], CancellationToken, Task> _sendFrame;
     private readonly Func<bool>? _isConnected;
 
+    // LastTrade + BBO + OrderBook. Shared by the subscribe and the unsubscribe
+    // because template 100 requires update_bits on BOTH: an unsubscribe that
+    // omits it is rejected with rp_code "1010, update bits field is missing" and
+    // Rithmic keeps the stream, while UnsubscribeMarketData drops its local key
+    // regardless, so the bridge believes a subscription is released that is not.
+    // Held as one constant rather than computed at each site so the two cannot
+    // drift apart, which is the state that produced the defect. See §53.
+    private const uint MarketDataUpdateBits =
+        (uint)RequestMarketDataUpdate.Types.UpdateBits.LastTrade |
+        (uint)RequestMarketDataUpdate.Types.UpdateBits.Bbo |
+        (uint)RequestMarketDataUpdate.Types.UpdateBits.OrderBook;
+
     // Sent-on-this-connection dedup sets (cleared by ClearAll on reconnect) and the
     // desired (commanded) sets that SURVIVE a reconnect so every runtime-added
     // symbol / rolled front-month is replayed. All guarded by _subsLock.
@@ -77,24 +89,18 @@ public sealed class SubscriptionManager
             return;
         }
 
-        // Subscribe to LastTrade + BBO + OrderBook
-        var updateBits = (uint)(
-            (int)RequestMarketDataUpdate.Types.UpdateBits.LastTrade |
-            (int)RequestMarketDataUpdate.Types.UpdateBits.Bbo |
-            (int)RequestMarketDataUpdate.Types.UpdateBits.OrderBook);
-
         var request = new RequestMarketDataUpdate
         {
             TemplateId = 100,
             Symbol = symbol,
             Exchange = exchange,
             Request = RequestMarketDataUpdate.Types.Request.Subscribe,
-            UpdateBits = updateBits,
+            UpdateBits = MarketDataUpdateBits,
         };
 
         await _sendFrame(request.ToByteArray(), ct);
         _log.Information("{Event} {Symbol} {Exchange} {UpdateBits}",
-            "rithmic.subscribe_market_data", symbol, exchange, updateBits);
+            "rithmic.subscribe_market_data", symbol, exchange, MarketDataUpdateBits);
     }
 
     public async Task SubscribeDepthByOrder(string symbol, string exchange, CancellationToken ct)
@@ -152,11 +158,12 @@ public sealed class SubscriptionManager
             Symbol = symbol,
             Exchange = exchange,
             Request = RequestMarketDataUpdate.Types.Request.Unsubscribe,
+            UpdateBits = MarketDataUpdateBits,
         };
 
         await _sendFrame(request.ToByteArray(), ct);
-        _log.Information("{Event} {Symbol} {Exchange}",
-            "rithmic.unsubscribe_market_data", symbol, exchange);
+        _log.Information("{Event} {Symbol} {Exchange} {UpdateBits}",
+            "rithmic.unsubscribe_market_data", symbol, exchange, MarketDataUpdateBits);
     }
 
     public async Task UnsubscribeDepthByOrder(string symbol, string exchange, CancellationToken ct)
