@@ -728,6 +728,51 @@ it is theirs. If no line proves it, it is not established, and the default in th
 it, because a wrongly included hunk is recoverable and visible while a wrongly dropped one is
 invisible.
 
+## 2026-08-13. I attached gold's bucket size to a sentence about ES and NQ
+
+**Trigger:** the operator, mid-question: "I also noticed that you descibed golds bucket which is why
+I asked, dont let this happen again."
+
+**What happened.** `bucket_volume` is configured per product: ES 4000, NQ 1500, GC 500. I was
+writing about how fast the ES and NQ tapes fill a bucket and I quoted 500. The number is real and it
+is in the config; it is simply not the number for either product in the sentence. I never checked
+which product owned it, because I had read it recently and it felt like *the* bucket size.
+
+**Why it was worse than a typo.** The operator's next question was built on it: "surely if its 1.48x
+faster the bucket should also be 1.48x bigger?" A wrong per-product constant does not sit inert in a
+sentence; it becomes the premise of the decision the operator is trying to make. They caught it, so
+the cost was one turn. Had they not, the answer would have been a bucket recommendation derived from
+the wrong product's starting point.
+
+**It compounded with a second error in the same paragraph, and the pair is the real lesson.** The
+"1.48x" was also wrong. I had computed tape speed as `bucket_volume / median(bucket_duration)` over
+`svi_metrics` rows. That sample is **bucket-weighted**: a fast hour closes more buckets than a slow
+one and therefore contributes more rows, so the median is pulled toward fast conditions and the
+between-product ratio is compressed. The same comparison over clock windows, which is what the word
+"faster" means to a reader, gives ES/NQ in the NY morning as **2.12x**, not 1.48x. So one sentence
+carried a constant belonging to a third product and a ratio computed in the wrong sampling frame,
+and both errors pointed the same way, toward "the products are more alike than they are".
+
+**Rule, part one.** A per-product constant is quoted **with its product named in the same clause**,
+and the pairing is confirmed against the config in the same action that produces the sentence. If
+the sentence spans several products, either give the value for every product mentioned or give none.
+This applies to `bucket_volume`, tick size, `near_max_ticks`, every threshold in a template, and
+every `p50`/`p95` anchor: on this project almost nothing is global, and a bare number is therefore
+almost always attached to the wrong thing by default.
+
+**Rule, part two.** Before reporting any rate or ratio, state what one row of the sample is. If a
+row is an event the system produced, the statistic is weighted by how often that event happens, and
+it answers "per event", not "per unit time". Convert to clock windows before using the word "faster",
+"more active" or "per minute". The tell is that the denominator is a duration the system chose
+rather than one you imposed.
+
+**How to apply.** When a number is about to leave a measurement and enter a sentence, run the two
+checks together, because they fail together: *whose number is this*, and *what was one row*. Both are
+one command each against the source, and both were skipped here for the same reason, which is that
+the number was already on screen and re-deriving it felt like work already done. See
+[[feedback-no-claim-without-a-command]]; this is that rule applied to a number I had genuinely
+measured, where the defect was not the measurement but the label on it.
+
 **How to apply.** When a shared file has hunks you intend to filter, run `git show HEAD:<path>`
 first and confirm `HEAD` actually lacks the surrounding text. Then check the added lines for commit
 hashes, task IDs and phrasing that date them. Hashes are the strongest evidence available and cost
