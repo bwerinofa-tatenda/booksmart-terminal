@@ -616,6 +616,21 @@ def _break_bias(event: dict) -> str:
     return "NEUTRAL"
 
 
+# The one pulling state a prospective break must not be built on. F16's
+# ``ABSORPTION`` is size that left WITH trades against it: the level was paid for
+# and price is still here. Doctrine 4's breakout read is the opposite
+# fingerprint, a wall fading BEFORE a test. The two are not merely different,
+# their signs are inverses, so admitting this one does not blur the read, it
+# contradicts it — ``_break_bias`` above rules a broken SUPPORT SHORT, while an
+# absorbed support publishes BULLISH.
+#
+# Named as the one bad state rather than a whitelist of good ones, because a
+# marker carrying NO state was written by the four-way sign flip, where every
+# pull carried today's ``PULL_UNFILLED`` sign and none of them inverted. Such a
+# row is a correct reading and belongs in the scan.
+_PULL_HELD_INSTEAD_OF_BREAKING = "ABSORPTION"
+
+
 def _prospective_break(dynamics: dict) -> tuple[bool, dict | None, str]:
     """``(is_breakout, driving_pull, bias)`` for the prospective-break read.
 
@@ -632,6 +647,21 @@ def _prospective_break(dynamics: dict) -> tuple[bool, dict | None, str]:
     declarations means R7 (``mech_directive.py:580-588``) fires less often. That
     conservatism was accepted with the ruling; it is a consequence, not a bug.
 
+    F16 also added a pulling state whose sign is deliberately INVERTED, and that
+    one is dropped explicitly rather than by the NEUTRAL test, because it is
+    directional and would otherwise qualify. See
+    ``_PULL_HELD_INSTEAD_OF_BREAKING`` above. The invariant it protects: a
+    prospective break of a role must publish the same direction ``_break_bias``
+    gives a realized break of that role, or this module contradicts itself across
+    two functions and R2 (``mech_directive.py:498-528``) reads a role out of a
+    finding whose bias disputes it.
+
+    Nothing routes an absorbed level to ``ABSORPTION_WALL`` instead, and that is
+    left alone on purpose: that state's evidence bar is the absorption
+    indicator's own events plus a level-reaction repetition
+    (``_absorption_wall``, which takes no ``dynamics``), and admitting a marker
+    there would lower it. Feeding it is a design question, not this fix.
+
     ``regime == "BREAKOUT_IMMINENT"`` alone also selects the STATE, but carries
     NO direction: it is a book-skew label and the spec forbids reading direction
     off book skew.
@@ -641,6 +671,8 @@ def _prospective_break(dynamics: dict) -> tuple[bool, dict | None, str]:
         e for e in _dicts(dynamics.get("active_stacking")) if e.get("at_key_level")
     ]
     for pull in sorted(pulls, key=_event_ts, reverse=True):
+        if pull.get("marker_state") == _PULL_HELD_INSTEAD_OF_BREAKING:
+            continue
         implication = pull.get("implication")
         if implication not in _IMPLICATION_BIAS:
             continue

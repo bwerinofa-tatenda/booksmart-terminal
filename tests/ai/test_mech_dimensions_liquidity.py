@@ -64,9 +64,16 @@ def _sweep(price, side="BUY", minute=0):
     }
 
 
-def _marker(price, implication, *, at_key_level=True, side="SELL", minute=0):
-    """An ``active_stacking`` / ``active_pulling`` row (``dynamics.py:294-308``)."""
-    return {
+def _marker(price, implication, *, at_key_level=True, side="SELL", minute=0,
+            marker_state=None):
+    """An ``active_stacking`` / ``active_pulling`` row (``dynamics.py:294-308``).
+
+    ``marker_state`` is left off by default, which is what a row written under
+    the four-way sign flip looks like. That is the right default here: under
+    that scheme every pull carried the ``PULL_UNFILLED`` sign, so an absent
+    state is a pull that agrees with ``_break_bias`` and belongs in the scan.
+    """
+    row = {
         "price": price,
         "at_key_level": at_key_level,
         "implication": implication,
@@ -74,6 +81,9 @@ def _marker(price, implication, *, at_key_level=True, side="SELL", minute=0):
         "dominant": "PULLING",
         "timestamp": _ts(minute),
     }
+    if marker_state is not None:
+        row["marker_state"] = marker_state
+    return row
 
 
 def _key_level(zone, width=1.0):
@@ -305,6 +315,98 @@ def test_bearish_marker_agreement_is_short():
     f = classify_liquidity(ctx, None, NOW)
     assert f.bias == "SHORT"
     assert f.primary_level_role == "SUPPORT"
+
+
+def test_an_absorbed_level_is_not_a_prospective_break():
+    """A level that was PAID FOR is not a level about to give way.
+
+    F16's ``ABSORPTION`` is the pulling state for size that left WITH trades
+    against it: real depth met real aggression and price is still here. The
+    prospective-break read is for the opposite fingerprint, doctrine 4's "a wall
+    fading BEFORE a test = defence stepping aside".
+
+    The two are not merely different, they publish opposite signs, so admitting
+    absorption here produces a self-contradictory finding: a bid absorbed below
+    the mid is BULLISH and its book side makes the role SUPPORT, so the finding
+    reads "a SUPPORT is about to break, go LONG".
+    """
+    ctx = _ctx(
+        regime="TRANSITIONAL",
+        pulling=[_marker(3400.0, "BULLISH", side="BUY", minute=20,
+                         marker_state="ABSORPTION")],
+        stacking=[_marker(3395.0, "BULLISH", side="BUY", minute=19,
+                          marker_state="DEFENDED_LEVEL")],
+    )
+    f = classify_liquidity(ctx, None, NOW)
+    assert f.state != "BREAKOUT"
+
+
+def test_an_absorbed_resistance_is_not_a_prospective_break_either():
+    """The mirror arm. Both rows of the sign table, so a fix that only handles
+    the side it was written against fails here."""
+    ctx = _ctx(
+        regime="TRANSITIONAL",
+        pulling=[_marker(3450.0, "BEARISH", side="SELL", minute=20,
+                         marker_state="ABSORPTION")],
+        stacking=[_marker(3455.0, "BEARISH", side="SELL", minute=19,
+                          marker_state="DEFENDED_LEVEL")],
+    )
+    f = classify_liquidity(ctx, None, NOW)
+    assert f.state != "BREAKOUT"
+
+
+def test_an_unfilled_pull_is_still_a_prospective_break():
+    """The state this read exists for. Must survive the absorption filter."""
+    ctx = _ctx(
+        regime="TRANSITIONAL",
+        pulling=[_marker(3450.0, "BULLISH", side="SELL", minute=20,
+                         marker_state="PULL_UNFILLED")],
+        stacking=[_marker(3400.0, "BULLISH", side="BUY", minute=19,
+                          marker_state="DEFENDED_LEVEL")],
+    )
+    f = classify_liquidity(ctx, None, NOW)
+    assert f.state == "BREAKOUT"
+    assert f.bias == "LONG"
+    assert f.primary_level_role == "RESISTANCE"
+
+
+def test_a_prospective_break_agrees_with_a_realized_one_about_the_role():
+    """The invariant the absorption arm violated, asserted directly.
+
+    ``_break_bias`` rules that a broken RESISTANCE is LONG and a broken SUPPORT
+    SHORT. A PROSPECTIVE break of the same role must say the same thing, or the
+    module contradicts itself across two functions and R2 reads the role
+    (``mech_directive.py:498-528``) out of a finding whose bias disputes it.
+    """
+    for price, side, role, bias, implication in (
+        (3450.0, "SELL", "RESISTANCE", "LONG", "BULLISH"),
+        (3400.0, "BUY", "SUPPORT", "SHORT", "BEARISH"),
+    ):
+        ctx = _ctx(
+            regime="TRANSITIONAL",
+            pulling=[_marker(price, implication, side=side, minute=20,
+                             marker_state="PULL_UNFILLED")],
+            stacking=[_marker(price, implication, side=side, minute=19,
+                              marker_state="DEFENDED_LEVEL")],
+        )
+        f = classify_liquidity(ctx, None, NOW)
+        assert (f.primary_level_role, f.bias) == (role, bias)
+
+
+def test_a_pull_carrying_no_state_is_still_a_prospective_break():
+    """A stateless row was written by the four-way sign flip, where every pull
+    carried the ``PULL_UNFILLED`` sign and none of them inverted. Excluding it
+    would drop a reading that is correct, so the filter names the one bad state
+    rather than requiring a good one. This is the opposite default from the
+    ``PULLING@`` token in ``bias_tracker``, deliberately: that token needs a
+    specific state to mean anything, this scan needs only to drop one.
+    """
+    ctx = _ctx(
+        regime="TRANSITIONAL",
+        pulling=[_marker(3450.0, "BULLISH", side="SELL", minute=20)],
+        stacking=[_marker(3400.0, "BULLISH", side="BUY", minute=19)],
+    )
+    assert classify_liquidity(ctx, None, NOW).state == "BREAKOUT"
 
 
 def test_disagreeing_markers_are_not_a_breakout():
