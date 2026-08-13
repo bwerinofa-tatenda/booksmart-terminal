@@ -3765,8 +3765,11 @@ async def main() -> None:
     # Options scheduling: only schedule polling for non-streaming feeds (CBOE)
     # Streaming feeds (Rithmic) handle their own scheduling via subscribe_chain/stream
     if options_feed and not options_feed.is_streaming():
-        # Poll cadence single-sourced from OptionsEngineConfig.fetch_interval_min
-        # (gc-default pins 30; ES/NQ templates 10) — replaces the old hardcode.
+        # Poll cadence single-sourced from OptionsEngineConfig.fetch_interval_min —
+        # replaces the old hardcode. The template pins (gc-default 30, ES/NQ 10) are
+        # NOT the live cadence: OPTIONS_FETCH_INTERVAL_MIN wins over them (see the
+        # precedence block where options_config is built), and production ES polled
+        # 19:07 / 19:27 / 19:47 on 2026-08-13, so the live figure there is 20.
         fetch_interval = options_config.fetch_interval_min
         from .options.feeds.cboe_feed import CboeOptionsFeed
 

@@ -285,3 +285,70 @@ def test_hedging_pressure_serializer_has_no_buckets():
         "narrative",
         "timestamp",
     }
+
+
+# ── the "all" view is the top-level pass, not a second one (#68) ─────────────
+
+
+def test_all_bucket_reuses_precomputed_snapshot():
+    """Given the top-level snapshot, the "all" view must not recompute it.
+
+    The ``all`` predicate is ``lambda q: True``, so on the live path it re-ran
+    ``_calculate_from_chain`` over the same enriched quotes the top-level pass had
+    just processed, including the zero-gamma profile. On ES that second pass was
+    about 156s of the poll's measured 290s of bucket time, for a snapshot that is
+    the one already in hand.
+
+    Counting calls rather than timing them: the assertion is that ``all`` is absent
+    from the recomputed set, which is the actual claim. The four other views ARE
+    genuine subsets and must still be computed, so the count is pinned at both ends
+    -- a change that skipped ``0dte`` to look faster fails here.
+    """
+    engine = _engine()
+    chain = _mixed_chain()
+
+    precomputed = engine._calculate_from_chain(chain, now=NOW)
+
+    computed_for: list[int] = []
+    real = engine._calculate_from_chain
+
+    def _counting(subset_chain, now=None, **kwargs):
+        computed_for.append(len(subset_chain.quotes))
+        return real(subset_chain, now=now, **kwargs)
+
+    engine._calculate_from_chain = _counting
+    buckets = engine._compute_buckets(chain, NOW, all_snapshot=precomputed)
+
+    # Four subsets recomputed (0dte, 1dte, weekly, monthly); the full-chain view is
+    # not among them. Full-chain length appearing here is the duplicate returning.
+    assert len(chain.quotes) not in computed_for
+    assert len(computed_for) == len(buckets) - 1
+
+    # And the value handed back is the one that was passed in, not a copy that
+    # merely compares equal -- identity is what proves nothing recomputed it.
+    assert buckets["all"]["snapshot"] is precomputed
+
+
+def test_all_bucket_still_computed_when_not_supplied():
+    """Without a precomputed snapshot the old path stands, unchanged.
+
+    ``_compute_buckets`` is called on its own by the bucket-metrics tests and by
+    any caller that has no top-level pass in hand. The reuse is an optimisation
+    available to ``_run_pipeline_blocking``, never a requirement, so the default
+    argument must leave the five-view behaviour exactly as it was.
+    """
+    engine = _engine()
+    chain = _mixed_chain()
+
+    computed_for: list[int] = []
+    real = engine._calculate_from_chain
+
+    def _counting(subset_chain, now=None, **kwargs):
+        computed_for.append(len(subset_chain.quotes))
+        return real(subset_chain, now=now, **kwargs)
+
+    engine._calculate_from_chain = _counting
+    buckets = engine._compute_buckets(chain, NOW)
+
+    assert len(chain.quotes) in computed_for
+    assert len(computed_for) == len(buckets)

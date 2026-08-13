@@ -10,6 +10,9 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import TYPE_CHECKING, Callable
 
+import numpy as np
+from scipy.stats import norm
+
 from ..core.event_bus import EventBus
 from ..core.types import HedgingDirection, HedgingPressureUpdate, HedgingRegime, OptionsUpdate
 from ..products.base import CboeIndexOptionsSpec, OptionsSpec
@@ -17,7 +20,7 @@ from ..products.gc import GC
 from .config import OptionsEngineConfig
 from .feeds.base import BaseOptionsFeed
 from .gex import strike_gex
-from .greeks import MIN_TIME_TO_EXPIRY_YEARS, b76_gamma
+from .greeks import MIN_TIME_TO_EXPIRY_YEARS
 from .types import OptionQuote, OptionsChainSnapshot
 
 if TYPE_CHECKING:
@@ -197,18 +200,25 @@ class OptionsEngine:
             # it keys off chain.spot_price only, which is set before either.
             oi_shift = await self._load_oi_shift(chain.spot_price)
             # Compute on a worker thread — SAME reason run_stream does (2026-06-09
-            # incident, see _run_pipeline_blocking). This POLLING path never got
-            # the fix: on the CBOE path _calculate_from_chain carries the
-            # full-chain greeks AND _compute_dealer_flow's 300-point profile grid,
-            # measured at 2.5-4.8 min per run on ES — far past the NATS write
-            # deadline, so the server cut the feed every ~20 min, and each
-            # reconnect wiped SVI's warmup (main.py reset_market_runtime_state).
-            # GC never hit it: _compute_dealer_flow is CBOE-only and GC streams.
+            # incident, see _run_pipeline_blocking). This POLLING path did not have
+            # the offload until 2026-07-27 (6fc42e9): on the CBOE path
+            # _calculate_from_chain carries the full-chain greeks AND
+            # _compute_dealer_flow's 300-point profile grid, measured at 2.5-4.8 min
+            # per run on ES — far past the NATS write deadline, so the server cut
+            # the feed every ~20 min, and each reconnect wiped SVI's warmup
+            # (main.py reset_market_runtime_state). GC never hit it:
+            # _compute_dealer_flow is CBOE-only and GC streams.
+            #
+            # The offload is necessary and not sufficient. Measured 2026-08-13, a
+            # poll still degrades the loop about 30x while it runs (an unrelated
+            # scheduled job fired 1.19s late against a normal 0.04s) because the
+            # worker's dominant cost held the GIL. That is what #68's vectorisation
+            # addresses; this comment is not the place to claim it is closed.
             (
                 snapshot,
                 hedging,
-                _total_ms,
-                _breakdown,
+                total_ms,
+                breakdown,
                 delta_map,
                 snapshot_data,
                 persist_quotes,
@@ -216,6 +226,13 @@ class OptionsEngine:
 
             self._latest_snapshot = snapshot
             self._latest_hedging_pressure = hedging
+
+            # Loop-side, for the reason run_stream states: _safe_alert schedules on
+            # the running loop the worker thread does not have. Until #68 this path
+            # dropped both values, so the ONE product slow enough to need
+            # options.pipeline_duration_ms was the only one never emitting it.
+            if self.monitoring:
+                self.monitoring.report_pipeline_duration_ms(total_ms, breakdown=breakdown)
 
             if self.repository:
                 try:
@@ -653,9 +670,22 @@ class OptionsEngine:
         aggregate dealer gamma flips sign — the crossing NEAREST current spot. Returns
         None when the book is one-sided across the whole grid (no crossing).
 
-        Perf: ~300 quotes x 201 levels x <=5 buckets per pipeline run (30-min cadence)
-        is acceptable pure-Python. If the integration perf test (<500ms) regresses,
-        precompute per-contrib invariants and inline the normal pdf.
+        Perf: the grid is levels x contribs, and on the CBOE arm that is 300 LEVELS
+        over ~4,900 contributing strikes, not the "~300 quotes x 201 levels" this
+        note used to claim. Per-element it was 1.47M scalar ``scipy.stats.norm.pdf``
+        calls at ~100us each, measured at 156s of a 447s ES poll by the pipeline's
+        own ``options.pipeline_timing`` log, holding the GIL throughout and starving
+        the NATS reader. It is now a single broadcast over the whole grid, the same
+        shape ``dealer_flow.calc_dp_cdf_pdf`` uses: measured at 175.6ms for 300 x
+        4,908. The cost guard is ``test_cboe_scale_profile_is_not_quadratic_python``;
+        the arithmetic is held to the old scalar form by
+        ``test_profile_matches_scalar_reference``.
+
+        The broadcast allocates where the scalar loop did not: about 81 MiB of
+        transient (levels x contribs) float64 at that same ES scale, freed on
+        return. That is the deliberate trade and it is small against a container,
+        but it is the reason not to widen the grid casually, since the arrays scale
+        with the product of both dimensions.
         """
         from .greeks import GreeksCalculator
 
@@ -680,19 +710,28 @@ class OptionsEngine:
         step = (hi - lo) / (n - 1)
         levels = [lo + step * i for i in range(n)]
 
-        profile = [
-            sum(
-                strike_gex(
-                    b76_gamma(level, strike, t, iv),
-                    weight,
-                    level,
-                    multiplier=multiplier,
-                    is_call=is_call,
-                )
-                for strike, t, iv, weight, is_call in contribs
-            )
-            for level in levels
-        ]
+        # b76_gamma -> strike_gex transcribed term for term onto the (n, m) grid, so
+        # the per-element value is unchanged rather than merely close: Black-76 gamma
+        # has no rate term and dividend_yield is 0, which makes its discount factor
+        # exactly 1.0, and strike_gex is gamma * weight * multiplier * level**2 * 0.01
+        # with the put sign applied last. norm.pdf is CALLED, not reimplemented, so d1
+        # maps to the identical density. The one thing that does change is summation
+        # order (numpy sums pairwise, Python summed left to right), which moves each
+        # level's total in the last bits and the interpolated crossing with it.
+        m = len(contribs)
+        strikes = np.fromiter((c[0] for c in contribs), dtype=float, count=m)
+        times = np.fromiter((c[1] for c in contribs), dtype=float, count=m)
+        ivs = np.fromiter((c[2] for c in contribs), dtype=float, count=m)
+        weights = np.fromiter((c[3] for c in contribs), dtype=float, count=m)
+        signs = np.fromiter((1.0 if c[4] else -1.0 for c in contribs), dtype=float, count=m)
+
+        level_col = np.asarray(levels, dtype=float).reshape(-1, 1)
+        sqrt_t = np.sqrt(times)
+        d1 = (np.log(level_col / strikes) + 0.5 * ivs * ivs * times) / (ivs * sqrt_t)
+        gamma = norm.pdf(d1) / (level_col * ivs * sqrt_t)
+        profile = (
+            (gamma * weights * multiplier * level_col**2 * 0.01 * signs).sum(axis=1).tolist()
+        )
 
         crossings: list[float] = []
         for i in range(1, n):
@@ -1003,6 +1042,7 @@ class OptionsEngine:
         now: datetime | None = None,
         *,
         pre_enriched: bool = False,
+        all_snapshot: dict | None = None,
     ) -> dict:
         """Compute per-expiry-filter GEX/hedging views over the chain.
 
@@ -1017,6 +1057,15 @@ class OptionsEngine:
         ``pre_enriched`` (set on the live run path) reuses the top-level run's
         single greeks pass instead of re-enriching each subset. Only the
         zero-gamma-consuming buckets compute the flip profile.
+
+        ``all_snapshot`` is the caller's own full-chain result. The ``all``
+        predicate admits every quote, so with pre-enriched quotes that view IS the
+        top-level pass, recomputed -- including the zero-gamma profile, which was
+        about 156s of the 290s of bucket time measured on an ES poll. Passing it in
+        skips the second run. Its ``hedging`` is still computed here, and still
+        WITHOUT ``oi_shift``, exactly as before: the top-level call passes the shift
+        and the bucket view deliberately does not, and hedging is single-digit ms.
+        Callers with no top-level result omit it and get the original five passes.
         """
         predicates = {
             "0dte": lambda q: self._bucket_dte(q.expiration, now) == 0,
@@ -1038,12 +1087,15 @@ class OptionsEngine:
                 timestamp=chain.timestamp,
                 provider=chain.provider,
             )
-            snapshot = self._calculate_from_chain(
-                subset_chain,
-                now=now,
-                pre_enriched=pre_enriched,
-                compute_zero_gamma=name in self._ZERO_GAMMA_BUCKETS,
-            )
+            if name == "all" and all_snapshot is not None:
+                snapshot = all_snapshot
+            else:
+                snapshot = self._calculate_from_chain(
+                    subset_chain,
+                    now=now,
+                    pre_enriched=pre_enriched,
+                    compute_zero_gamma=name in self._ZERO_GAMMA_BUCKETS,
+                )
             buckets[name] = {
                 "snapshot": snapshot,
                 "hedging": self._compute_hedging_pressure(snapshot),
@@ -1238,10 +1290,17 @@ class OptionsEngine:
         hedging_ms = (time.perf_counter() - stage_t0) * 1000.0
         # Expiry-filter buckets reuse the already-enriched quotes (single greeks
         # pass); computed AFTER the top-level "all" snapshot/hedging so those stay
-        # byte-identical; never fed back.
+        # byte-identical; never fed back. The "all" view IS that top-level snapshot
+        # over the identical quote set, so it is handed in rather than recomputed.
+        # Consequence: the last bucket to run _calculate_from_chain is now "monthly",
+        # so the capture-before-buckets rule above is load-bearing rather than
+        # incidentally satisfied by "all" running last.
         stage_t0 = time.perf_counter()
         buckets = self._compute_buckets(
-            self._enriched_chain(chain, persist_quotes), now, pre_enriched=True
+            self._enriched_chain(chain, persist_quotes),
+            now,
+            pre_enriched=True,
+            all_snapshot=snapshot,
         )
         buckets_ms = (time.perf_counter() - stage_t0) * 1000.0
         hedging["buckets"] = buckets

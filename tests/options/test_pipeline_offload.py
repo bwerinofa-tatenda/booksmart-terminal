@@ -429,3 +429,61 @@ async def test_run_swallows_worker_exception(monkeypatch):
     assert engine._latest_hedging_pressure is None
     assert bus.events == []
     assert repo.calls == []
+
+
+@pytest.mark.asyncio
+async def test_run_reports_pipeline_duration_loop_side():
+    """The polling path must report its duration to monitoring, like run_stream.
+
+    ``options.pipeline_duration_ms`` exists, alerts above threshold, and until now
+    was fed only by ``run_stream``. ``run`` unpacked the same ``total_ms`` and
+    ``breakdown`` into throwaway names, so the ONE product slow enough to need the
+    metric -- the CBOE poller, measured at 335s to 447s per run on ES -- was the
+    only one emitting nothing. Reporting is loop-side for the reason run_stream
+    already states: _safe_alert schedules on the running loop, which the worker
+    thread does not have.
+    """
+    chain = _chain(expiration=datetime.now(timezone.utc) + timedelta(days=45))
+    monitoring = _RecordingMonitoring()
+    engine = OptionsEngine(
+        feed=_PollingFeed(chain),
+        config=OptionsEngineConfig(symbol="GC"),
+        event_bus=_RecordingBus(),
+        repository=_RecordingRepository(),
+        monitoring=monitoring,
+    )
+
+    loop_thread = threading.get_ident()
+    await engine.run()
+
+    assert len(monitoring.calls) == 1
+    assert all(t == loop_thread for t in monitoring.thread_ids)
+    assert monitoring.calls[0]["duration_ms"] >= 0.0
+    # The breakdown is the per-stage split that makes a slow run diagnosable at
+    # all; a bare duration would not have identified the bucket pass.
+    breakdown = monitoring.calls[0]["breakdown"]
+    assert "strikes=" in breakdown
+    assert "buckets_ms=" in breakdown
+
+
+@pytest.mark.asyncio
+async def test_run_without_monitoring_still_completes():
+    """Monitoring is optional wiring, so the poll must not require it.
+
+    Most of this suite builds the engine with monitoring=None, and every non-test
+    caller could too. Pinning this keeps the new report from becoming a hard
+    dependency that turns an absent sink into a dark pipeline.
+    """
+    chain = _chain(expiration=datetime.now(timezone.utc) + timedelta(days=45))
+    repo = _RecordingRepository()
+    engine = OptionsEngine(
+        feed=_PollingFeed(chain),
+        config=OptionsEngineConfig(symbol="GC"),
+        event_bus=_RecordingBus(),
+        repository=repo,
+    )
+
+    await engine.run()
+
+    assert engine.monitoring is None
+    assert len(repo.calls) == 1

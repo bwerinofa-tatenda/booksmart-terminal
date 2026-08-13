@@ -302,11 +302,13 @@ class TestPipelineThrottle:
 
         await engine.run_stream()
 
-        # Pipeline runs only on the first snapshot. Each run computes the
-        # top-level "all" snapshot plus one _calculate_from_chain per non-empty
-        # expiry bucket (monthly + all for a single monthly quote) = 3 calls; a
-        # second pipeline run would double that, so 3 proves the throttle held.
-        assert engine._calculate_from_chain.call_count == 3
+        # Pipeline runs only on the first snapshot. Each run computes the top-level
+        # snapshot plus one _calculate_from_chain per non-empty expiry bucket. For a
+        # single monthly quote that is "monthly" alone: the "all" view is the
+        # top-level pass over the same quotes and is now handed in rather than
+        # recomputed (#68), so this is 2 calls where it was 3. The count is still
+        # what proves the throttle held — a second pipeline run would make it 4.
+        assert engine._calculate_from_chain.call_count == 2
         # But latest_chain is updated to the second snapshot
         assert engine._latest_chain is chain2
 
