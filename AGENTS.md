@@ -226,6 +226,19 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
   Mood and the what-and-why of the body are NOT checked, deliberately: a heuristic that fires on a
   good message teaches you to reach for `--no-verify`. A comma or an `and` in a subject usually
   means two commits. Reasoning in `scripts/hooks/commit_msg_check.py` and `tasks/lessons.md`.
+- **Decision numbers are ONE sequence spread over THREE files, so grep all three before
+  allocating.** `docs/work-inventory.md`, `docs/tape-svi-sprint-2026-08-06.md` and
+  `docs/ui-polish-sprint-2026-08-06.md` all carry `**Dnnn**` rows, and the sprint docs were opened
+  by continuing the inventory's count rather than starting their own. Grepping only the file you are
+  writing to therefore does not tell you the next free number. Measured 2026-08-13: the inventory
+  runs to **D194** while the tape/SVI sprint runs **D169 to D218**, so the two overlap by 26, and
+  **D193 and D194 already exist in both files with different content**. Those two duplicates are
+  left alone deliberately, because renumbering a shipped decision breaks every reference to it; they
+  are a known defect in the record, not a cleanup task. ⚠️ **The reason this bites rather than being
+  a tidiness point is that two sessions share this working tree with no branches**, so both append to
+  the same table and neither is warned. Allocate immediately before the `Edit`, not at the start of
+  the task: on 2026-08-13 a nine-number block was claimed by the other session inside a single turn.
+  Then commit the append path-scoped straight away, which shrinks the race to seconds.
 - **Async-first.** Wrap sync I/O with `asyncio.to_thread()`. Never block the event loop.
 - **No second Rithmic path.** All live Rithmic discovery/subscription goes through `rithmic.command` to the C# bridge. No direct WSS/Protobuf from Python.
 
