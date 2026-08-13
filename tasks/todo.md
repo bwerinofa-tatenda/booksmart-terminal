@@ -3386,3 +3386,61 @@ function does not return.
 `_calculate_from_chain` calls per pipeline run at 3 (top level + monthly + all); with `all` reused it
 is 2. Changing a number a test asserts is how a guard gets quietly unpinned, so M14 exists to prove
 it did not: disabling the throttle still fails that test, because a second run makes it 4.
+
+---
+
+## 2026-08-14. Pre-send state mutation in SubscriptionManager (operator-authorised)
+
+**Request.** "fix the pre-send removal defect too", after Codex confirmed it as a
+second defect separate from the §53 update_bits bug.
+
+**Root cause.** Every subscribe and unsubscribe mutates local state under
+`_subsLock` and *then* awaits `_sendFrame`. If the send throws, the mutation
+stands and the bridge's belief about Rithmic diverges from Rithmic, with nothing
+reporting it. Six sites, not the three Codex named:
+
+| method | template | mutation | consequence when the send throws |
+| --- | --- | --- | --- |
+| `SubscribeMarketData` | 100 | add `_activeSubscriptions` `:84` | believes subscribed; `alreadySent` `:86` blocks every retry, so the symbol is dark until reconnect |
+| `SubscribeDepthByOrder` | 117 | add `_activeMboSubscriptions` `:114` | same, for MBO |
+| `SubscribeOptionsByUnderlyingAsync` | 105 | add `_byUnderlyingSubs` `:207` | believes the chain is subscribed |
+| `UnsubscribeMarketData` | 100 | remove `:150-151` | believes released, still streaming |
+| `UnsubscribeDepthByOrder` | 117 | remove `:176-177` | same |
+| `UnsubscribeOptionsByUnderlyingAsync` | 105 | remove `:231` | same |
+
+The subscribe half is the worse one and neither Codex nor §55 named it: the
+dedup guard turns a one-off send failure into a permanent silence.
+
+**Decision: compensating rollback, not reordering.** Moving the mutation after
+the send would drop the atomicity that makes the dedup guard work, so two
+concurrent calls could both send. Instead keep the mutation under the lock and
+undo it if the send throws, then rethrow.
+
+**What is rolled back is the belief, not the intent.** `_activeSubscriptions`
+and `_activeMboSubscriptions` model what Rithmic is believed to hold, so they
+roll back. `_desiredFutures` / `_desiredMbo` model what was commanded, so they
+do not: after a failed unsubscribe the intent to unsubscribe still stands, and
+after a failed subscribe the intent to subscribe still stands and is what the
+reconnect replay uses to recover. `_byUnderlyingSubs` conflates the two, so it
+rolls back as a whole; keeping the entry is the conservative side, because
+losing it strands a chain at Rithmic with no local record.
+
+**Explicitly NOT in this change: reconciling the rejected response.** That needs
+the response attributed to a request, and `response_market_data_update.proto`
+carries no symbol. The route is `user_msg`, which this repo already uses for
+exactly this on the same socket (`FrontMonthResolver.cs:156,185-188` and
+`SubscriptionManager._pendingSearches:60-67`). Whether template 101 echoes it is
+**not measured and it matters**, and measuring it means putting a new field on a
+live market-data request. That is an operator decision, not mine. See §56.
+
+**Steps.**
+
+1. Red: two tests, subscribe and unsubscribe, each with a throwing sendFrame,
+   asserting the retry still puts a frame on the wire. Both must fail first.
+   → verify: the failure is the assertion, not a compile error.
+2. Apply the rollback at all six sites.
+   → verify: `dotnet test`, 204 + new tests green.
+3. Mutate each rollback, confirm the matching test dies, revert.
+   → verify: every rollback is load-bearing.
+4. §56 in `docs/heatmap-feasibility.md`, hand the echo measurement to the
+   operator finished-but-unapplied.
