@@ -631,3 +631,56 @@ entry above requires. If the read-back shows someone else's hunks: **do not rese
 force-push**, exactly as that entry says. Report it and leave their history alone. The recovery is
 theirs to choose, and reverting a refactor out from under a session that is mid red-first cycle is
 strictly worse than a wrong commit message.
+
+## 2026-08-13. My control proved the instrument worked. The property that mattered was whether it survives the event
+
+**Trigger:** none from the operator. Found while rooting T21, when the answer arrived from a
+different source and the armed recorder turned out to have been incapable of producing it.
+
+**What happened.** T21 asked what recreates the stack about four times a day. `docker events` could
+not answer from the buffer (three and a half minutes of retention, evicted by healthcheck noise), so
+I armed a standing recorder to catch the next occurrence. I had already been burned three times by
+recorders that started cleanly and captured nothing, so I insisted on a control: fire a throwaway
+`alpine` container, confirm its `create`/`start`/`die`/`destroy` lines land in the file with full
+attributes. They did. I recorded it as **ARMED AND PROVEN WORKING** and said "proven is doing real
+work in that sentence."
+
+It was not. The recorder was structurally blind to the only event class it existed to catch.
+`docker events` is a **client streaming from the daemon**, and the cause turned out to be
+`wsl --shutdown`, which **destroys the daemon**. The client is killed at the exact instant the events
+it is waiting for are emitted. It died in the 09:10:13Z recovery, captured none of the eight starts
+that followed 47 seconds later, and when I went back to it the file still held only the four control
+lines.
+
+**The control was not weak, it was aimed at the wrong property.** It tested *does this instrument
+record a container lifecycle event*, and the answer was an honest yes. The question was *does this
+instrument survive the mechanism that produces the events I am waiting for*, and nothing I ran
+touched that. A throwaway `alpine` container is exactly the case that cannot distinguish the two,
+because it produces the event without disturbing the daemon. The control and the real event differ
+in the one dimension that decides the outcome, and I chose that control precisely because it was
+easy to fire, which is the same thing as choosing the dimension away.
+
+**Why this is worse than no control.** An unarmed trap is obviously unarmed. A trap with a green
+control sits there looking armed, and its empty file reads as *no event occurred* rather than *the
+instrument was not there*. I had written that trap into the row myself, two paragraphs above the
+place I then fell into it: "an empty log is not evidence of no recreation until the process is
+confirmed alive." I wrote the caveat and still recorded the wrong verdict, because the control felt
+like it had discharged the doubt.
+
+**This is `positive-control-can-be-the-defect` in a second shape.** That entry is about a control
+built by loosening bad input until the guard admits it. This one is about a control built from a
+*convenient occurrence* rather than the real one. Both make green mean "the check and my assumption
+agree".
+
+**Rule.** A control must share with the real event the property the instrument could fail on, not
+just the property the instrument reports. Before recording an instrument as proven, name the failure
+mode you are ruling out, in one sentence, and check that the control could actually exhibit it. "It
+recorded something" is not the same claim as "it would have recorded *that*".
+
+**How to apply.** For any standing recorder or trap, ask what destroys the recorder, and whether the
+event and the destruction share a cause. If they do, the recorder is the wrong instrument and no
+amount of re-arming fixes it; go to something that persists independently of the thing being
+observed (a host-side scheduled task's own log, a monotone counter already in the database, a file
+timestamp). On this host specifically: **do not re-arm `docker events` to investigate anything in
+the wedge/auto-heal family.** The recovery is `wsl --shutdown`, so the client cannot outlive the
+event by construction.
