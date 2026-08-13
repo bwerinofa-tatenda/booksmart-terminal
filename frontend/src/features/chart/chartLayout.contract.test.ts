@@ -50,3 +50,41 @@ describe('chart layout: the control bar clears the time axis', () => {
     expect(bottom).toBeGreaterThanOrEqual(padB);
   });
 });
+
+/**
+ * The same defect on the other axis, found by review rather than by eye.
+ *
+ * `#chartwrap` is the whole canvas box, but the engine plots into `W - GUT` of it and
+ * spends the remaining `GUT` px on the price axis (`plotW: W - GUT`). A bar centred on
+ * the wrap with `left: 50%` therefore sits `GUT / 2` px right of the candles it belongs
+ * to, at every viewport width; a constant offset, not a responsive drift.
+ *
+ * The fix hardcodes half of a number that lives in TypeScript, so it gets the same
+ * treatment as `PAD_B` above: read BOTH from source and assert the relationship, so that
+ * changing `GUT` re-tests the centring instead of silently un-centring the bar.
+ *
+ * Note 136 and not 128. The DOM gutter div is 128px and the engine computes with 136;
+ * `chart.css:3-4` rules that the two are deliberately not reconciled. The bar is centred
+ * on what the engine DRAWS, so the engine's number is the one that binds here.
+ */
+describe('chart layout: the control bar is centred on the plot, not on the wrap', () => {
+  it('#chartctl offsets left by exactly half the price-axis gutter the engine reserves', () => {
+    const gut = readNumber(
+      join(SRC, 'features', 'chart', 'engine', 'ChartEngine.ts'),
+      /^const GUT = (\d+(?:\.\d+)?);/m,
+      'GUT',
+    );
+    const offset = readNumber(
+      join(SRC, 'features', 'chart', 'chart.css'),
+      /#chartctl \{[^}]*?\bleft:\s*calc\(\s*50%\s*-\s*(\d+(?:\.\d+)?)px\s*\)/,
+      '#chartctl left offset',
+    );
+
+    // Premise: both numbers were actually found and are meaningful, so the
+    // comparison below is not two zeroes agreeing with each other.
+    expect(gut).toBeGreaterThan(0);
+    expect(offset).toBeGreaterThan(0);
+
+    expect(offset * 2).toBe(gut);
+  });
+});

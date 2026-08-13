@@ -32,6 +32,14 @@ of them chose the more expensive option, and a later reader will otherwise assum
 
 ## U1. Chart bottom control bar
 
+⚠️ **CORRECTED 2026-08-13, after the operator saw it built.** "A single control bar" was
+transcribed literally into a single bordered container with 1px gaps, which renders as one
+segmented pill. The intent was **five individual buttons** sharing a row and a purpose, not a
+joined control. The chrome now sits on each button and the gap is 7px; the buttons were also
+enlarged (0.875rem glyphs in a 32px minimum box, from 0.625rem in 24px). Read "bar" below as
+"row", never as "container". The row keeps `role="group"`: that is a statement about what the
+controls have in common, and it was never what made them look joined.
+
 **Asked for.** A single control bar at the bottom of the chart replacing today's live button.
 Reading right to left as the operator specified: the live button (icon only, no text), then two
 scroll buttons, then two zoom buttons. So left to right the row is `-  +  <  >  ↻` (the zoom glyphs

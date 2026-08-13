@@ -492,18 +492,25 @@ describe('ChartEngine — drag-to-pan (FIX 2)', () => {
     let jumped = 0;
     engine.attachAffordances({ jumpLiveEl, onJumpLive: () => { jumped += 1; engine.applyLiveView(); } });
 
+    // `.on` is the paint hook and `aria-disabled` is the same state for anyone not
+    // reading colour, so they are written in one call and asserted together at every
+    // checkpoint. Splitting them is how they would drift.
+    expect(jumpLiveEl.getAttribute('aria-disabled')).toBe('true'); // at live → does nothing
+
     canvas.dispatchEvent(ptr('pointerdown', 300, 200));
     canvas.dispatchEvent(ptr('pointermove', 600, 200)); // drag right into history → off decreases
     canvas.dispatchEvent(ptr('pointerup', 600, 200));
     expect(engine.getVisibleRange().atLive).toBe(false);
     engine.draw();
     expect(jumpLiveEl.classList.contains('on')).toBe(true); // scrolled-away chip shows
+    expect(jumpLiveEl.getAttribute('aria-disabled')).toBe('false');
 
     jumpLiveEl.dispatchEvent(new MouseEvent('click'));
     expect(jumped).toBe(1);
     expect(engine.getVisibleRange().atLive).toBe(true); // re-engaged live
     engine.draw();
     expect(jumpLiveEl.classList.contains('on')).toBe(false);
+    expect(jumpLiveEl.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('crosshair hover is suppressed during a drag and resumes after release', () => {

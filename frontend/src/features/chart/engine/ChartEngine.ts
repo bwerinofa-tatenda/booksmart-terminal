@@ -731,7 +731,18 @@ export class ChartEngine {
   private syncAffordances(): void {
     const { jumpLiveEl, histPillEl } = this.affordances;
     if (jumpLiveEl) {
-      jumpLiveEl.classList.toggle('on', !isAtLive(this.view, this.bars.length));
+      const off = !isAtLive(this.view, this.bars.length);
+      jumpLiveEl.classList.toggle('on', off);
+      // The same state for a reader who does not get colour. `.on` paints
+      // `color: var(--accent)` and nothing else, so on its own it says nothing to a
+      // screen reader and nothing to a colour-blind eye. Written in this one call so
+      // the two can never disagree.
+      //
+      // `aria-disabled` and not the `disabled` property: this leaves the click path
+      // and the tab order exactly as they were, and `jumpToLive()` at the live edge
+      // is idempotent, so the attribute reports availability without changing any
+      // behaviour. It is an action button, so `aria-pressed` would be wrong.
+      jumpLiveEl.setAttribute('aria-disabled', off ? 'false' : 'true');
     }
     if (histPillEl) {
       if (this.historyState === 'loading') {

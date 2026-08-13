@@ -43,7 +43,12 @@ const STEPS = [
 
 // The four converted declarations, with the px each carried before conversion. At 100% the
 // page must still render exactly these numbers, or the conversion changed the design.
-const CHROME = { tf: 10, ohlc: 10.5, histpill: 9.5, jumplive: 10 };
+// `jumplive` was 10 until the U1 bar was rebuilt as five individual buttons and enlarged on
+// the operator's instruction; it moved to 0.875rem in the same change. The number is updated
+// here rather than left to fail, because this gate pins the REM RELATIONSHIP (does the size
+// track the root at 90/100/110%), not any particular design value. Freezing 10px forever
+// would make every deliberate resize look like a regression.
+const CHROME = { tf: 10, ohlc: 10.5, histpill: 9.5, jumplive: 14 };
 
 // Sub-pixel rounding only. Font sizes resolve to fractional px, so this can be tight.
 const EPS = 0.02;

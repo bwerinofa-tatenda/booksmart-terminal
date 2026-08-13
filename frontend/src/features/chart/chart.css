@@ -176,29 +176,42 @@
    22px tall over an opaque `--bg2`, so at `bottom: 10px` it covered the axis line
    and clipped the centre stamps. 36px clears the band with 10px to spare, at the
    cost of a permanent 22px strip over the plot, which R2 makes unavoidable wherever
-   the bar goes. `headless-uiscale.mjs` measures the clearance in a real browser. */
+   the bar goes. `headless-uiscale.mjs` measures the clearance in a real browser.
+
+   `left` is offset for the same class of reason. This element is positioned inside
+   `#chartwrap`, which is the whole canvas box, but the engine plots into `W - GUT` of
+   it and spends the remaining `GUT = 136` px on the price axis (`ChartEngine.ts:46`,
+   `plotW: W - GUT`). Centring on the wrap therefore puts the bar `GUT / 2 = 68` px
+   right of the candles at every width. 136 and not the 128 of `#lvl-gutter` above:
+   those two are deliberately unreconciled (see the file header), and the bar is
+   centred on what the engine DRAWS. `chartLayout.contract.test.ts` reads both numbers
+   from source so that moving `GUT` re-tests this instead of silently un-centring it. */
 #chartctl {
   position: absolute;
-  left: 50%;
+  left: calc(50% - 68px);
   transform: translateX(-50%);
   bottom: 36px;
   z-index: 20;
   display: inline-flex;
   align-items: center;
-  gap: 1px;
-  background: var(--bg2);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 2px;
+  gap: 7px;
 }
+/* The chrome sits on the BUTTON, not on the row. U1 was written as "a single control
+   bar" and was built literally: one bordered container with 1px gaps, which reads as a
+   single segmented pill rather than as five controls. The operator's intent was five
+   individual buttons, so the background, border and radius move down one level and the
+   gap opens to 7px. The row keeps `role="group"`, which is a statement about what the
+   controls have in common and was never what made them look joined. */
 #chartctl button {
-  min-width: 24px;
-  padding: 3px 7px;
-  border-radius: 3px;
-  font-size: 0.625rem;
+  min-width: 32px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  font-size: 0.875rem;
   line-height: 1;
   letter-spacing: 0.05em;
   color: var(--ink-mid);
+  background: var(--bg2);
+  border: 1px solid var(--line);
 }
 #chartctl button:hover {
   color: var(--ink);
@@ -209,6 +222,23 @@
    toggles it from the draw pass. Two ids so it outranks the :hover rule above. */
 #chartctl #jumplive.on {
   color: var(--accent);
+}
+/* The same state again for a reader who does not get hue (WCAG 1.4.1). The engine
+   writes `aria-disabled` in the same call that toggles `.on`, so the two are always
+   the same fact and this selector can never contradict the rule above. Two ids here
+   against the one in `#chartctl button:hover` above, and the id component decides a
+   specificity comparison on its own, so this also wins the hover state and needs no
+   `:hover` arm of its own. That matters: on hover the unavailable button would
+   otherwise repaint as live and promise an action it will not perform. */
+#chartctl #jumplive[aria-disabled='true'] {
+  opacity: 0.45;
+  /* Was `none`, which cancelled the hover fill correctly while the CONTAINER supplied
+     the background. Now that each button carries its own, `none` would punch a hole in
+     the row and read as a missing control rather than an unavailable one. Naming the
+     resting fill cancels the hover exactly as before. */
+  background: var(--bg2);
+  color: var(--ink-mid);
+  cursor: default;
 }
 
 /* Overlays popover (P4b) — master toggles + per-overlay gear back-navigation. */
