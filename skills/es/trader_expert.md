@@ -385,8 +385,15 @@ skill is *not trading*.
   EXCEPTION — archetype D requires `regime==MOMENTUM` outright (see the Exhaustion-Class
   Archetypes section).
 - Also still applies: SVI `signed_pressure_short` and `signed_pressure_long`
-  disagree in sign with `|signed_pressure_long| > 0.20` = stale-vs-fresh
-  divergence → require an additional independent dimension before proceeding.
+  disagree in sign while `|signed_pressure_short|` is past `neutral_threshold`
+  = stale-vs-fresh divergence → require an additional independent dimension
+  before proceeding. The two fields differ in LOOKBACK, not in side: short is
+  the mean bucket imbalance over the last 10 buckets, long over the last 50.
+  Sign disagreement alone is ordinary (33% to 37% of warm buckets, measured
+  2026-08-13), so what makes it actionable is live short-window pressure,
+  never the magnitude of `signed_pressure_long`. The
+  `|signed_pressure_long| > 0.20` that stood here until that date was met by
+  0 of 2,919 warm buckets across all three products.
   SVI `persistence_lag1 < 0.05` with the proposed direction = flow is not
   self-reinforcing → require an absorption/reversal trigger or NO SIGNAL.
   Liquidity void on the STOP side = violent stop-out risk → widen stop to the

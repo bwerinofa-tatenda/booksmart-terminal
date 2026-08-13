@@ -397,7 +397,7 @@ Confidence: MEDIUM · Probability: 0.55
 - BALANCE: 7541 is a stop-hunt magnet, pulls then chops — P: 0.10 — Invalidates primary if: pulling events at 7541 within 5 min (PULLING@7541#support)
 
 ## KEY EVIDENCE
-- SVI ABSORBING (signed_pressure_long +0.31, divergence=true) + 4 HELD absorptions at 7541 in 12 min → flow × absorption-at-level (two dims) → supports A
+- SVI ABSORBING (signed_pressure_short +0.11, divergence=true) + 4 HELD absorptions at 7541 in 12 min → flow × absorption-at-level (two dims) → supports A
 - Positive GEX, put wall 7536 / call wall 7556 + 3 DEFENDED_LEVEL STACKING events on the bid at 7540-7542 → options × book-liquidity → supports A
 - Range compression (5m -0.02%, 30m +0.03%) + CPI in 47 min → context for B
 - Resting cluster at 7544, void 7546-7551 (heatmap, 32t) → defines pain trade for B
@@ -712,8 +712,18 @@ Balance-Coiling) plus the participant-intent label mapped under it.
      it is a cross-reference. Suspect exhaustion when ALL of the following
      coincide:
        (a) SVI flow_regime is TRENDING_* with signed_pressure_long and
-           signed_pressure_short BOTH same-signed AND large in magnitude
-           (e.g. |signed_pressure_long| > 0.35);
+           signed_pressure_short BOTH same-signed, AND
+           |signed_pressure_short| at or past this product's
+           regime_pressure_threshold. That gate is where "large in
+           magnitude" is defined; it is per-product and already calibrated.
+           Do NOT put an absolute floor on |signed_pressure_long|. The two
+           pressure fields differ in LOOKBACK, not in side: short is the
+           mean bucket imbalance over the last 10 buckets, long over the
+           last 50, so long is about 2.1x the narrower by construction.
+           Measured 2026-08-13 over 6,639 production buckets,
+           |signed_pressure_long| on a TRENDING_* row never exceeded 0.073
+           on any product; the "> 0.35" that stood here until that date was
+           met by 0 of 27 such rows, which made this archetype dead;
        (b) At least TWO of the following SVI degradation signals are present:
              - run_length is unusually high (≥ ~15 same-sign buckets) —
                flow has been one-sided for an extended stretch;

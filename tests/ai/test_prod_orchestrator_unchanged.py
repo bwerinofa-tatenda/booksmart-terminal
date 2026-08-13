@@ -288,9 +288,26 @@ def _golden_ctx() -> dict:
 #     marker lines, but it renders only where a marker carries a `marker_state`,
 #     and the empty-panel dark prompt carries no markers at all. A USR move here
 #     would mean the state token leaked into a surface it has no business in.
-_GOLDEN_BRIEF_SYS = "d61f7bba31ed6bc0a46ea8c4b8dc153393ccde971d36425cbab5bc816036d0b4"
+# Re-pinned again 2026-08-13, later the same day (T10 fallout). ONLY the two SYS
+# hashes move, and that asymmetry is again this commit's check:
+#   * BOTH SYS hashes. Two numeric gates on `signed_pressure_long` were measured
+#     unreachable and replaced. `market_macro.md` gated its exhaustion archetype on
+#     `|signed_pressure_long| > 0.35`, met by 0 of 27 TRENDING_* rows, where the
+#     largest value ever seen on such a row is 0.073; it now keys "large in
+#     magnitude" off the product's own `regime_pressure_threshold`.
+#     `trader_expert.md` gated stale-vs-fresh divergence on `> 0.20`, met by 0 of
+#     2,919 warm buckets; it now keys off live `|signed_pressure_short|` past
+#     `neutral_threshold`, since sign disagreement alone runs 33% to 37%. The
+#     ABSORBING worked example also quoted `signed_pressure_long +0.31`, roughly
+#     6x the warm maximum, and now quotes a reachable `signed_pressure_short`
+#     value on the field that gate actually reads. Both files additionally state
+#     that short and long differ in LOOKBACK, not in side, which neither said.
+#   * BOTH USR hashes UNCHANGED and deliberately NOT re-pinned. Only skill BODIES
+#     were edited, and no builder code moved. A USR move here would mean an edit
+#     meant for the system prompt reached the user prompt.
+_GOLDEN_BRIEF_SYS = "4558b731e2d8fc0cdbf2e485b3de88eec09d1192fefe51997b2203252bf167a8"
 _GOLDEN_BRIEF_USR = "6fbc6693957f6fc26f51b320c9d748a770cfa89eef4dec25303b7da18b7c4fcc"
-_GOLDEN_SIGNAL_SYS = "cefd194234ec6acabb92f99417c06036665910dce912e4128050ce35d5cfe89f"
+_GOLDEN_SIGNAL_SYS = "f2731eb616753780c06495e30e97c151b61a6b28ccd420a0ca61c1cbb3a3af09"
 _GOLDEN_SIGNAL_USR = "4f15a4a75b42cd2e6b9f5fa88f5c281e162e9120660f0d0982ada68581080404"
 
 
