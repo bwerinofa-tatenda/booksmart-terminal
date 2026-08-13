@@ -684,3 +684,53 @@ observed (a host-side scheduled task's own log, a monotone counter already in th
 timestamp). On this host specifically: **do not re-arm `docker events` to investigate anything in
 the wedge/auto-heal family.** The recovery is `wsl --shutdown`, so the client cannot outlive the
 event by construction.
+
+## 2026-08-13. Suspicion of the other session deleted my own work from two commits
+
+**Trigger:** none from the operator. Found by accident, when a staging script refused to run and
+printed the fact that killed the assumption.
+
+**What happened.** Three entries above this one install a habit: on a shared working tree, treat
+every hunk in a file you did not just write as possibly the other session's, and filter it out
+before staging. I applied that habit to `docs/work-inventory.md` and dropped three hunk groups
+from `6ea0ff5` and `929568f` on the belief that they were theirs. **All of it was mine.** I had
+written every line of it earlier in the same session.
+
+**How it surfaced.** Not by review. `stage_oic_note.py` was built to graft one insert onto the
+`HEAD` blob, and it prints its anchor count before doing anything. It printed
+`anchor occurrences in HEAD blob: 0` and refused. That should have been impossible if the paragraph
+were already committed, so I read `HEAD:docs/work-inventory.md` and found it still carried the
+pre-execution OIC row, `not-started`, describing the work as pending. The hunks I had been treating
+as foreign contamination were the record of my own morning.
+
+**Attribution was decidable from the content the whole time, and I never looked.** The added lines
+cite `b54d0b8` and `7b55170`, two commits I had made about an hour earlier, and they spell out
+operator handoffs I wrote myself. No other session can reference my commit hashes before I make
+them. One `Read` of the added lines answers the question completely; instead I answered it from a
+feeling about who had been touching the file.
+
+**The two failure modes are not symmetric, and that asymmetry is the whole lesson.** Staging their
+work is loud: their diff vanishes from under them and they find out within the hour. Dropping mine
+is **silent**. The commit succeeds, the register reads as written because the working tree still
+shows the text, and the orphaned hunks sit there looking exactly like the other session's dirt,
+which makes the next pass drop them again for the same reason. I did it twice in a row. Nothing
+warns, and the working tree actively reinforces the mistake.
+
+**What it cost, and what it did not.** Nothing was lost; a later commit, `7ec571c`, carried all of
+it once I had verified each hunk. The cost is two commits that record less than they claim and a
+register that was briefly stale in `HEAD` while reading correct on disk. Had the session ended
+between those points, the OIC removal would have been recorded nowhere in history while looking
+complete in the tree.
+
+**Rule.** Ownership of a hunk is established by **reading it**, never by inference about who was
+active in the file. Before dropping any hunk as another session's, state which of its lines proves
+it is theirs. If no line proves it, it is not established, and the default in that case is to keep
+it, because a wrongly included hunk is recoverable and visible while a wrongly dropped one is
+invisible.
+
+**How to apply.** When a shared file has hunks you intend to filter, run `git show HEAD:<path>`
+first and confirm `HEAD` actually lacks the surrounding text. Then check the added lines for commit
+hashes, task IDs and phrasing that date them. Hashes are the strongest evidence available and cost
+one `git log --oneline` to check. Only after that reach for hunk filtering. And treat any script
+that refuses on a precondition as a finding rather than an obstacle: this one was right and I was
+about to override it.
