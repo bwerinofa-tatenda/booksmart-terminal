@@ -234,7 +234,13 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
       ds.subscribe(product, 'LIQUIDITY_MARKER', (ev) => {
         if (!isObject(ev)) return;
         const m = parseMarker(ev);
-        if (m) setMarkers((prev) => [m, ...prev].slice(0, MARKERS_CAP));
+        // Same merge as the hydrate below, rather than a bare prepend. The server replays
+        // its LIQUIDITY_MARKER ring to every new client, so a reconnect re-delivers frames
+        // this hook already holds; a prepend showed the duplicate twice and handed
+        // `CobModule` two rows with the same `key={m.id}`. Sorting by ts is the second
+        // half of it: a re-delivered older marker used to jump to the front on arrival
+        // order alone.
+        if (m) setMarkers((prev) => mergeMarkers(prev, [m]));
       }),
       ds.subscribe(product, 'KILLZONE_UPDATE', (ev) => {
         if (!isObject(ev)) return;

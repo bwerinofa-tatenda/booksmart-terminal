@@ -278,6 +278,63 @@ describe('useFlowLive: LIQUIDITY_MARKER history hydrate (T17)', () => {
     expect(result.current.markers[1]?.atKeyLevel).toBe(true);
   });
 
+  /**
+   * Both tests below drive the LIVE path with an EMPTY history reply, which is the gap the
+   * three above leave: each of them lands a hydrate, and the hydrate is the writer that
+   * dedupes and caps. Nothing exercised the live writer on its own, so its cap and its
+   * missing dedup were both invisible to a green suite.
+   */
+  const liveMarker = (iso: string, eventType: string, price: number) => ({
+    eventType: 'LIQUIDITY_MARKER',
+    timestamp: Date.parse(iso) / 1000,
+    event_type: eventType,
+    side: 'BID',
+    price_level: price,
+    volume_delta: 40,
+    at_key_level: false,
+    size_bucket: 'LARGE',
+  });
+
+  it('five live markers and no history: the four newest survive the cap', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('liquidity_markers', { rows: [] });
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+
+    act(() => {
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:00:00Z', 'STACKING', 4020));
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:01:00Z', 'PULLING', 4021));
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:02:00Z', 'STACKING', 4022));
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:03:00Z', 'PULLING', 4023));
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:04:00Z', 'STACKING', 4024));
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.markers.map((m) => m.price)).toEqual([4024, 4023, 4022, 4021]);
+  });
+
+  it('the same live marker delivered twice appears once', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('liquidity_markers', { rows: [] });
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+
+    // The server replays its LIQUIDITY_MARKER ring to every new client, so a reconnect
+    // re-delivers frames the client already holds. Same ts/price/type → same id, and
+    // `CobModule` renders these with `key={m.id}`, so a duplicate is a duplicate React key.
+    act(() => {
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:00:00Z', 'STACKING', 4020));
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:01:00Z', 'PULLING', 4021));
+      ds.emit('gc', 'LIQUIDITY_MARKER', liveMarker('2026-08-12T10:00:00Z', 'STACKING', 4020));
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.markers.map((m) => m.price)).toEqual([4021, 4020]);
+    expect(new Set(result.current.markers.map((m) => m.id)).size).toBe(2);
+  });
+
   it('a malformed history row is skipped, never coerced into a row', async () => {
     const ds = createFakeDataSource();
     ds.setHistoryReply('liquidity_markers', {
