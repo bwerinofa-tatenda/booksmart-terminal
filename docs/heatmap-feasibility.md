@@ -5652,3 +5652,75 @@ signal and the underlying state disagree. A counter that names the wrong event, 
 a 5 s blind window and a global flag, a subscription that reappears on a roll, and a book that is
 silently delta-only for most of the day. **This document's measurements are only as good as the
 instruments, so an instrument defect is a feasibility finding.**
+
+## 53. §46.3 is solved: the market-data unsubscribe has never worked (2026-08-13)
+
+**This is not fixed.** It is a defect in the C# bridge and the project rule is that the operator
+rules on the fix. The change and the test are given at the end so the decision is one word.
+
+§46.3 measured four times that a re-subscribe to a touched contract returns no `SNAPSHOT_IMAGE`, and
+concluded, correctly but without a cause, that "the image is withheld upstream". The cause is now
+measured, and it is not upstream policy. **We never actually unsubscribe.**
+
+**The proof chain, each link measured.**
+
+1. **Source.** `SubscriptionManager.SubscribeMarketData` builds its request with
+   `UpdateBits = updateBits` (`:86-93`, LastTrade | Bbo | OrderBook = 7).
+   `UnsubscribeMarketData` builds the same message type **without the field** (`:149-155`).
+   Protobuf omits an unset field, so the frame goes out with no update bits.
+2. **Rithmic rejects it, and names the field.** Every unsubscribe draws
+   `rithmic.subscription_error` carrying `rp_code "1010, update bits field is missing."`. That event
+   is emitted only by `HandleMarketDataResponse(ResponseMarketDataUpdate)`
+   (`MessageRouter.cs:373-385`), so it is the reply to the market-data request and to nothing else.
+   Observed 3 of 3 products at 21:00:02.885Z (ESU6), 21:00:12.743Z (NQU6), 21:00:20.203Z (GCZ6).
+3. **The bridge does not notice.** `:145` removes the key from `_activeSubscriptions` *before* the
+   frame is sent, and nothing reconciles that set against the response. Local state says
+   unsubscribed; Rithmic's says subscribed.
+4. **The subscription is still live 53 minutes later.** The bridge log from 20:21:59Z to 21:52:59Z
+   contains the three unsubscribes at 21:00 and **zero `rithmic.subscribe_market_data` events after
+   them**. At 21:53:24Z, ESU6 and NQU6 were still publishing MBP, and GCZ6 was quoting 4280.5 a
+   minute earlier. Data resumed at about 21:48 when the market reopened, with nothing re-subscribed.
+
+**The control is inside the measurement, which is what makes it strong.** The same command sends two
+unsubscribes microseconds apart, on one connection, for one symbol. `UnsubscribeDepthByOrder`
+returns `rp_code "0"` (`rithmic.dbo_subscription_ok`, `MessageRouter.cs:405-417`) and **MBO genuinely
+stops**: `mbo_active` reads `false`. `UnsubscribeMarketData` is rejected and **market data genuinely
+continues**. One accepted and took effect, one rejected and did not, under identical conditions. No
+appeal to market state, connection health or timing can explain that split.
+
+**What it explains.** A re-subscribe is not a new subscription, because the old one was never
+released, so no image is owed and none is sent. Deltas continue for the same reason. That is exactly
+the shape §46.3 recorded and could not account for: 465 messages and no image with the market
+trading, silence in the break. §46.3's own evidence contained the clue and it was not followed:
+it quoted the *subscribe* reaching Rithmic and asked why Rithmic stayed quiet, without ever checking
+the response to the *unsubscribe* that was supposed to have released the stream.
+
+**What it implies, and this is the part that matters for the POC.** The POC plan's operator decision
+4 asks the operator to accept that no re-seed lever exists and to design marking-only around that
+absence. **The lever may exist and be one field away.** If the unsubscribe carried `UpdateBits`,
+Rithmic should accept it, the stream should genuinely tear down, and the next subscribe should be a
+genuine new subscription owed a snapshot, which is what §46.3's fresh-contract controls (GCJ7 and
+GCM7 both returned images) say a genuine new subscription gets. *Not measured and it matters:* that
+last step is an inference from the fresh-contract behaviour, not an observation, and it cannot be
+observed without the fix.
+
+**Scope is wider than the heatmap.** Every unsubscribe path is affected. On a contract roll,
+`UnsubscribeMarketData(oldSymbol)` also fails, so the retired contract keeps streaming into a book
+keyed `(price, side)` with no instrument dimension. The stale-contract contamination is therefore
+worse than a reading of the Python docstring suggests: the old data is not merely left queued to
+drain, it keeps being produced. Subscriptions also accumulate at Rithmic for the life of a bridge
+session, which is a leak nothing currently reports.
+
+**The change, unapplied.** Add the field to `UnsubscribeMarketData`, matching the subscribe path:
+
+```csharp
+Request = RequestMarketDataUpdate.Types.Request.Unsubscribe,
+UpdateBits = updateBits,          // same LastTrade | Bbo | OrderBook mask
+```
+
+**The test that pins it**, and it has to be an integration test because the defect is a wire-format
+one that every unit-level fake will accept: unsubscribe a live contract, assert the response is
+`rp_code 0` rather than `1010`, then assert market data stops arriving for it. Red first: on today's
+code the response is `1010` and the data keeps coming, which is the assertion that must be seen to
+fail. The mutation is to drop `UpdateBits` again and confirm the test dies. Applying it needs a
+`rithmic-bridge` image rebuild, so it cannot ship with a container restart.
