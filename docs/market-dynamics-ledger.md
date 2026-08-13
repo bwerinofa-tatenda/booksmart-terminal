@@ -586,6 +586,54 @@ Two rules follow, and they cost nothing to apply. **Compute how many large margi
 would produce, before reading the output.** And **find a split the data already contains** (a
 contract roll, a product, a session) and check the candidate holds its sign across it.
 
+## 3.7 A hole in the tape is almost never the market being quiet
+
+**Manual:** both (study design, and the trading day itself). **Evidence:** *measured*, seven days of
+front-month trades on gold, S&P and Nasdaq futures. **Date:** 2026-08-13.
+
+Any study that works from recorded trades has to decide what a stretch with no prints means. Two
+readings sit on top of each other: nobody traded, or the recording stopped. They cannot be told
+apart by looking at one product, because both produce the same thing, which is nothing.
+
+**They separate on coincidence.** A recording failure hits every product in the same second. Genuine
+quiet cannot, because the products are not equally liquid; over one three-hour window the S&P traded
+**270,921** times against gold's **22,500**, a ratio near twelve to one. A lull long enough to leave
+a hole in gold's tape leaves no hole at all in the S&P's.
+
+Applied to seven days, the separation is total and there is nothing in between:
+
+- **Every** gap of **9.3 minutes or more, on every product, was shared by all three at once.** There
+  were no exceptions anywhere in the ranked list. All of them were recording failures or scheduled
+  closes.
+- The largest gap belonging to **one product alone** in the whole week was **1.90 minutes**. It was
+  gold, and so were the next four, all of them in the thin hour after the evening reopen.
+- **Nothing at all was observed between 1.90 and 9.3 minutes.**
+
+So the honest working numbers: **inside a session, gold goes at most about two minutes without a
+print, and the faster products do not stop at all.** A hole longer than that in a data set is a
+property of the recording, not of the market, and treating it as quiet puts a phantom lull into
+whatever is computed from it.
+
+Two conventions came out of the same measurement and are worth having separately. **The daily halt
+is not exactly one hour.** Measured at **60.0 to 71.8 minutes**, with the last print between 20:48
+and 20:59 UTC and the resume at 22:00 UTC; the variable part is the tail, since the tape thins out
+before the halt rather than stopping on a bell. **The weekend gap is 2,940 minutes**, about 49
+hours. Neither is a gap in any useful sense and both have to be excluded structurally, by knowing
+when the market is open, rather than by choosing a threshold big enough to swallow them. A threshold
+that swallows the halt has to clear 72 minutes, at which point it also swallows every real failure
+shorter than that, and most of them are.
+
+⚠️ **Front month only.** The deferred contracts trade **61 to 118 times in two days**, with gaps
+reaching **5.9 hours** that are entirely genuine. Everything above describes the contract currently
+being traded, and applying it to a back month reclassifies a normally illiquid instrument as broken.
+
+⚠️ **One trap, and it inverted the first answer.** Part of this trade history is reconstructed from
+minute bars rather than recorded live. Those reconstructed prints sit on **exact 60-second spacing**
+by construction, so pooling them put a suspiciously round 60.00 seconds at the top of the first
+distribution on all three products. A round constant recurring in an output usually means the input
+is what is being measured. See [3.2](#32-the-exchanges-own-record-contains-an-hour-the-live-tape-does-not),
+which is the same hazard from the other side.
+
 ---
 
 # 4. Open
