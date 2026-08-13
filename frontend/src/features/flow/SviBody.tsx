@@ -44,8 +44,11 @@ export function SviBody({ svi }: { svi: SviView | null }) {
 
   return (
     <>
-      {pressureGauge('PRESSURE · SHORT', svi?.pressShort ?? null)}
-      {pressureGauge('PRESSURE · LONG', svi?.pressLong ?? null)}
+      {/* FAST / SLOW, not SHORT / LONG: these are the 10-bucket and 50-bucket
+          lookbacks on the same statistic, and the panel shows flow_regime
+          values like DRIFT_LONG beside them, so the old labels read as sides. */}
+      {pressureGauge('PRESSURE · FAST', svi?.pressShort ?? null)}
+      {pressureGauge('PRESSURE · SLOW', svi?.pressLong ?? null)}
       {pressureGauge('PRESSURE · EMA', svi?.pressEma ?? null)}
       <div className="kv" style={{ marginTop: 10 }}>
         <div>

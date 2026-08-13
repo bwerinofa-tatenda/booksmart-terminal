@@ -434,7 +434,7 @@ describe('SviModule', () => {
     };
     const { container } = inRouter(<SviModule product="gc" svi={svi} />);
     expect(container.textContent).toContain('TRENDING↑');
-    expect(container.textContent).toContain('PRESSURE · SHORT');
+    expect(container.textContent).toContain('PRESSURE · FAST');
     expect(container.textContent).toContain('+0.31');
     expect(container.textContent).toContain('BUCKET VOL');
     expect(container.textContent).toContain('412 · 82%');

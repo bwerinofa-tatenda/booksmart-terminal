@@ -5,7 +5,7 @@ import { useThemeVersion } from '../../theme/theme';
 import './micro.css';
 
 export interface GaugeProps {
-  /** Left micro-label (e.g. "PRESSURE · SHORT"). */
+  /** Left micro-label (e.g. "PRESSURE · FAST"). */
   label: string;
   /** Right value label (e.g. "+0.31"). */
   valueLabel?: string;

@@ -22,8 +22,8 @@ import '../flow.css';
 
 const SVI_COLS: readonly DataTableColumn[] = [
   { key: 'ts', label: 'TS' },
-  { key: 'ps', label: 'P·S' },
-  { key: 'pl', label: 'P·L' },
+  { key: 'ps', label: 'P·FAST' },
+  { key: 'pl', label: 'P·SLOW' },
   { key: 'ema', label: 'EMA' },
   { key: 'regime', label: 'REGIME', align: 'left' },
   { key: 'run', label: 'RUN' },
@@ -33,7 +33,7 @@ const SVI_COLS: readonly DataTableColumn[] = [
 const ALERT_COLS: readonly DataTableColumn[] = [
   { key: 'ts', label: 'TS' },
   { key: 'transition', label: 'TRANSITION', align: 'left' },
-  { key: 'ps', label: 'P·S' },
+  { key: 'ps', label: 'P·FAST' },
 ];
 
 function signClass(v: number | null): string {
@@ -84,7 +84,7 @@ function SviRange({
       )}
       <div className="mod">
         <header>
-          <span className="t">SIGNED PRESSURE · SHORT (range)</span>
+          <span className="t">SIGNED PRESSURE · FAST (range)</span>
         </header>
         <div className="body">
           <Sparkline data={pressure} height={120} color="auto" />

@@ -472,8 +472,11 @@ def format_svi_snapshot(event: SVIUpdate) -> TelegramMessage:
         ["Buckets", f"{event.buckets_completed}"],
         ["Bucket volume", f"{event.bucket_volume:,}"],
         ["Signed imbalance", f"{event.signed_imbalance:+.3f}"],
-        ["Pressure short", f"{event.signed_pressure_short:+.3f}"],
-        ["Pressure long", f"{event.signed_pressure_long:+.3f}"],
+        # Fast/slow, not short/long: the two are the same statistic over a
+        # shorter and a longer bucket lookback, and this snapshot prints
+        # "Regime: DRIFT_SHORT" four rows above them.
+        ["Pressure fast", f"{event.signed_pressure_short:+.3f}"],
+        ["Pressure slow", f"{event.signed_pressure_long:+.3f}"],
         ["Cum signed volume", _format_signed_int(event.cum_signed_volume)],
         ["Persistence lag1", f"{event.persistence_lag1:+.3f}"],
         ["Run length", f"{event.run_length}"],

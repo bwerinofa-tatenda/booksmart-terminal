@@ -305,10 +305,21 @@ def _golden_ctx() -> dict:
 #   * BOTH USR hashes UNCHANGED and deliberately NOT re-pinned. Only skill BODIES
 #     were edited, and no builder code moved. A USR move here would mean an edit
 #     meant for the system prompt reached the user prompt.
+# Re-pinned a third time 2026-08-13, and this one is the MIRROR of the pin above
+# it, which is the whole check. Only the two USR hashes move now:
+#   * BOTH USR hashes. `prompt_builder` renders the SVI pressure line, and it now
+#     reads "Signed pressure (short and long are LOOKBACKS, not sides)". The
+#     operator read `signed_pressure_short` as sell-side pressure, which is the
+#     natural reading of the name, and nothing in the rendered panel said
+#     otherwise. This line renders even on the empty panel, because the fields
+#     default to 0 rather than being omitted, so the dark prompt moves too.
+#   * BOTH SYS hashes UNCHANGED and deliberately NOT re-pinned. No skill body was
+#     touched by this edit. A SYS move here would mean a builder change leaked
+#     into the embedded skills.
 _GOLDEN_BRIEF_SYS = "4558b731e2d8fc0cdbf2e485b3de88eec09d1192fefe51997b2203252bf167a8"
-_GOLDEN_BRIEF_USR = "6fbc6693957f6fc26f51b320c9d748a770cfa89eef4dec25303b7da18b7c4fcc"
+_GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
 _GOLDEN_SIGNAL_SYS = "f2731eb616753780c06495e30e97c151b61a6b28ccd420a0ca61c1cbb3a3af09"
-_GOLDEN_SIGNAL_USR = "4f15a4a75b42cd2e6b9f5fa88f5c281e162e9120660f0d0982ada68581080404"
+_GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
 
 
 def _sha(text: str) -> str:

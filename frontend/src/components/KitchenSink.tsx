@@ -285,9 +285,9 @@ export function KitchenSink() {
           </ModuleCard>
 
           <ModuleCard title="GAUGE + DEPTH BAR" moduleId="ks-gauge" span={6}>
-            <Gauge label="PRESSURE · SHORT" valueLabel="+0.31" value={0.65} />
+            <Gauge label="PRESSURE · FAST" valueLabel="+0.31" value={0.65} />
             <div style={{ height: 7 }} />
-            <Gauge label="PRESSURE · LONG" valueLabel="−0.24" value={0.38} color="bear" />
+            <Gauge label="PRESSURE · SLOW" valueLabel="−0.24" value={0.38} color="bear" />
             <div style={{ height: 7 }} />
             <Gauge label="BUCKET FILL" valueLabel="412 / 500" value={0.82} color="accent" />
             <div style={{ height: 12 }} />
