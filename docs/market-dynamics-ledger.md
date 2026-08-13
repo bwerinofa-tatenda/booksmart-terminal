@@ -689,6 +689,51 @@ hold the horizon steady and let the noise floor move, which is the opposite trad
 cost of a bucket size that changes at a session boundary, in warm-up and in comparability across the
 boundary, has not been quantified.
 
+## 2.12 A drift never argues with the tape; it only goes quiet, and the length of the quiet grades how dead it is
+
+**Manual:** trader. **Evidence:** *measured*. **Source:** production Timescale, `svi_metrics`, 30
+days to 2026-08-13, four contracts, 877 directional buckets under a confirmed drift, 149 quiet runs
+and 159 releases. **Date:** 2026-08-13.
+
+This sharpens 2.9, which established that a drift ends in balance rather than in reversal. The
+stronger form: while a drift is confirmed, a bucket that is not quiet essentially always points the
+drift's own way. ES **175 of 175**, NQ **265 of 265**, gold **431 of 437 (98.6%)**. Over thirty days
+neither index future produced a single bucket whose flow pressure argued with the drift running over
+it. A reversal inside a drift is not a rare event on this statistic; it is close to an absent one.
+
+That leaves quiet as the only exit, and it makes the length of a quiet spell the whole of the
+information about whether the drift is over. On gold, the share of quiet runs where the very next
+bucket points the drift's own way again:
+
+| quiet run length | runs | next bucket agrees | share |
+| --- | --- | --- | --- |
+| 2 | 11 | 9 | 82% |
+| 3 | 9 | 5 | 56% |
+| 4 | 6 | 4 | 67% |
+| 5 or more | 21 | 10 | 48% |
+
+Read those against the 98.6% base rate for an ordinary directional bucket under the same drift, not
+against a coin flip. Every row is a large fall from the base, so even two quiet buckets carry real
+information that the drift is weakening; by five the next bucket is close to even money.
+
+**The practical reading for a trader:** quiet under a drift is the signal, and one quiet bucket is
+not enough to read. Two is the first honest warning. By three, on gold, the drift is about as likely
+to be over as not.
+
+**And the machine that reads this for you already flaps hardest on gold.** Counting confirmed
+transitions out of a drift into neutral, and asking whether the same drift comes back within six
+buckets: ES **0 of 38**, NQ **3 of 58 (5.2%)**, gold **10 of 63 (15.9%)**. Gold's flow regime
+reverses its own exit about one time in six; on ES that never happened in thirty days.
+
+*Caveats.* Gold pools its two contracts. The two decisive cells hold eleven and nine runs, so the
+82%-against-56% contrast is a direction rather than an established difference; what is solid is that
+all four rows sit far below 98.6%. ES and NQ have too few short runs to tabulate, one and two at
+length two. "Quiet" here is `|signed_pressure_short| <= 0.05`, the neutral threshold the classifier
+itself uses, and not the classifier's full instant regime, which is not stored. The run count and the
+release count come from different constructions and do not have to agree: 149 quiet runs began under
+a drift over these thirty days (ES 28, gold 71, NQ 50), where 2.9's 103 is a shorter window with a
+warm-row filter.
+
 ---
 
 # 3. Data and history, for anyone designing a study
@@ -910,6 +955,11 @@ Things named as insights but not yet written up here.
   to join against. Note that this is now a section 1 problem only: the flow side of it was closed on
   2026-08-13 by 2.10, which joins the flow regime to the live trade tape and finds nothing at 15 or
   30 minutes. The order-book readings in section 1 have no equivalent join available.
-- **Which bucket target the products should be sized to.** 2.11 measures the three coherent answers
-  and shows today's numbers match none of them. The choice needs the trade horizon a reader of the
-  flow statistic is actually working on, which is an operator decision rather than a measurement.
+- **Which bucket target the products should be sized to. RULED 2026-08-13, and the ruling is the
+  operator's, not this file's.** The standard is **about five minutes in the active session**. 2.11
+  measures the coherent answers and prices each one; the choice needed the trade horizon a reader of
+  the flow statistic is working on, which is an operator decision rather than a measurement, and it
+  has now been made. By that standard ES (4.32 min) and NQ (3.43) already sit right and **gold (6.80)
+  is the outlier**. What remains open is only how gold gets there: cutting its confirmation count was
+  measured and refused, and cutting `bucket_volume` to 400 is costed but unruled. See D234 in
+  `docs/work-inventory.md` and 2.12 for the measurement that refused the cheap route.
