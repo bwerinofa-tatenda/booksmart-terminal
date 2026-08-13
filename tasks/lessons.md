@@ -968,3 +968,42 @@ reasoning from a count you measured is not a measurement.
 justifies it, in the same sentence. If that comparison cannot be written down, the item is not clean,
 it is unexamined, and it goes on the findings list as such. Same family as
 `positive-control-can-be-the-defect`: the arm nobody attacks is where the wrong answer survives.
+
+## 2026-08-13. A missing effect was blamed on the counterparty, and the failure was in our own request
+
+§46.3 spent a session establishing, over four measurements and two controlled pairs, that a
+re-subscribe to a touched contract gets no `SNAPSHOT_IMAGE`. It closed on "the image is withheld
+upstream", and every consequence drawn since, including a POC plan asking the operator to accept
+that no re-seed lever exists, rests on that sentence. It was wrong. The market-data **unsubscribe**
+is rejected by Rithmic with `1010, update bits field is missing`, because the bridge builds that one
+request without the field its own subscribe path sets. The stream is never released, so a later
+subscribe is not a new subscription and no image is owed.
+
+**Why it survived a careful investigation.** §46.3 did read the bridge log, and quoted from it. It
+followed the subscribe: it confirmed the request reached Rithmic, with `update_bits=7`, and asked
+why the answer was empty. **The one line it never looked at was the response to the unsubscribe**,
+which was sitting in the same log, two entries away, naming the exact missing field in plain
+English. The investigation was framed as "why is the answer to my question empty" when the available
+frame was "did the step before my question actually succeed". Nothing about the effort level would
+have fixed that; only the framing would.
+
+**The generalisable rule.** When an expected effect is missing, do not start from the request that
+should have produced it. **Start from the last request that was supposed to change state, and read
+its response.** A request whose reply you never read is an assumption, not a step. This is the
+request-level form of "no claim without a command": issuing a command is not the same as it
+succeeding, exactly as running a check is not the same as it working.
+
+**The tell that should have fired, and it is cheap to look for.** Two sibling operations that go out
+together and come back differently. Here `UnsubscribeDepthByOrder` returned `rp_code 0` and MBO
+genuinely stopped, while `UnsubscribeMarketData` returned `1010` and market data genuinely kept
+flowing, microseconds apart on one connection for one symbol. That asymmetry is a free control: it
+holds market state, connection health and timing constant, and it isolates the defect to the one
+request. **Where a code path does the same kind of thing twice, diff the two rather than reading
+either**, which is how the missing field was found in the end.
+
+**How to apply.** Any conclusion of the form "the counterparty did not send X" carries the response
+code of the call that was supposed to make X due. If that response was never captured, the
+conclusion is unproven and says so. And when a document records an unexplained upstream behaviour,
+treat the absent mechanism as an open item rather than a settled fact, because everything built on
+top will inherit its confidence and none of it will re-derive it. Related:
+`feedback-verify-the-premise-not-just-the-code`, `feedback-no-claim-without-a-command`.
