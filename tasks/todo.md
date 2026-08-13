@@ -2728,6 +2728,75 @@ Corrected 2026-08-12: this paragraph previously claimed a duplicate `#jumplive` 
 
 ---
 
+## U1 review findings, ruled 2026-08-11. Apply both.
+
+Two findings from the review of the shipped U1 control bar. Operator ruled "apply". Neither is a
+new feature; both are defects in what U1 already ships.
+
+### F1. `#chartctl` is centred on the wrong box
+
+`chart.css:180-184` positions the bar `left: 50%; transform: translateX(-50%)` inside `#chartwrap`.
+`#chartwrap` is the full canvas box. The **plot** is only `W - GUT` wide, because the engine reserves
+`GUT` px on the right for the price axis (`ChartEngine.ts:46`, `GUT = 136`, used as `plotW = W - GUT`
+at `:349` and `:838`). So the bar's centre sits at `W/2` while the candles' centre sits at
+`(W - 136)/2`, and the bar is **68px right of the plot centre at every viewport width**. The offset
+is a constant, not a responsive drift.
+
+Fix: `left: calc(50% - 68px)`, keeping the `translateX(-50%)`.
+
+That hardcodes half of a number that lives in TypeScript, which is the exact defect
+`chartLayout.contract.test.ts` was written to pin for `PAD_B`. So the fix carries a contract test in
+the same style and the same file: read `GUT` from `ChartEngine.ts`, read the offset from `chart.css`,
+assert `offset * 2 === GUT`. Moving either number then re-tests the relationship instead of quietly
+satisfying it.
+
+Not to be reconciled: the DOM gutter div is 128px while the engine computes with 136 (`chart.css:3-4`,
+"do not reconcile", §5 P4a). The bar is centred on what the **engine draws**, so 136 is the right
+number here and 128 is not.
+
+- Step 1 → verify: new contract assertion fails against the current `left: 50%`.
+- Step 2 → verify: it passes after the CSS change, and the existing `PAD_B` assertion still passes.
+
+### F2. The live button signals its only state by colour alone
+
+`ChartEngine.syncAffordances:731-735` toggles one class: `jumpLiveEl.classList.toggle('on', !isAtLive(...))`.
+The only thing `.on` paints is `color: var(--accent)` (`chart.css:210-212`). Two consequences, and the
+finding is both of them:
+
+- **Nothing in the accessibility tree changes.** The button reads identically to a screen reader
+  whether it will do something or nothing. It is an action button, not a toggle, so the correct
+  attribute is `aria-disabled`, not `aria-pressed`; the earlier note named both and only one is right.
+- **Nothing visual except hue changes**, so the state is invisible to a colour-blind reader
+  (WCAG 1.4.1).
+
+Fix: `syncAffordances` sets `aria-disabled` to the inverse of `.on` on the same element and in the
+same call, so the two can never disagree. CSS then gives `#chartctl #jumplive[aria-disabled='true']`
+a non-colour difference and drops its hover affordance.
+
+Deliberately NOT using the `disabled` property: `aria-disabled` leaves the click path intact, and
+`jumpToLive()` at the live edge is idempotent, so the button stays focusable and nothing in the
+engine's event wiring changes. A real `disabled` would remove it from the tab order and change
+behaviour, which is more than the finding asks for.
+
+- Step 1 → verify: extend the existing affordance test (`ChartEngine.test.ts:486`) to assert
+  `aria-disabled` tracks `.on` inversely; it fails because the attribute is never set.
+- Step 2 → verify: passes after the engine change.
+- Step 3 → verify: mutate `syncAffordances` (drop the attribute write) and confirm THAT test is what
+  goes red.
+
+### Scope held
+
+`GoldenChartPage.tsx:75` renders the same `ChartControlBar`, so there is no duplicate `#jumplive`
+markup to keep in step; it is DEV-only in any case (`router.tsx:18` gates it on `import.meta.env.DEV`).
+It takes both fixes for free, the engine driving the attribute and the CSS being shared. No edit
+needed there.
+
+Corrected 2026-08-12: this paragraph previously claimed a duplicate `#jumplive` at
+`GoldenChartPage.tsx:71-75`. There is none, and `rg jumplive frontend/src` finds the id only in
+`ChartControlBar.tsx:52`, `chart.css` and two tests.
+
+---
+
 ## Bridge subscription reconciliation in NatsFeed (2026-08-12)
 
 ### The defect, measured
@@ -2988,3 +3057,163 @@ inert and reads as a refuted hypothesis.
 **Tests, red first.** (a) a non-default threshold is honoured; (b) both snapshot branches publish the
 key; (c) the fallback holds at the 20 boundary when the key is absent. Mutations: restore the literal,
 drop the key from each branch separately, zero the fallback.
+
+---
+
+## A4 follow-through: align the prose ledger with the code ledger (2026-08-13)
+
+Operator instruction, after A4's dimension half shipped (`72e5006`, D192). Two asks: bring the
+static prompt prose into line with the four-dimension code ledger, and do the two frontend fixes.
+
+**The divergence, exactly.** The code-owned ledger (`fusion._COLLINEARITY_LEGEND`, rendered inside
+`<specialist_panel>`) is four rows: 1 FLOW, 2 BOOK-LIQUIDITY (incl. the absorption-at-levels
+sub-stream), 3 OPTIONS/GAMMA, 4 LARGE-PRINTS. The static prose teaches six on a different
+numbering: 1 FLOW, 2 BOOK-LIQUIDITY, 3 ABSORPTION-AT-LEVEL, 4 OPTIONS/GAMMA, 5 LARGE-PRINTS,
+6 VOLUME-PROFILE VALUE. So 3 folds into 2, 4 becomes 3, 5 becomes 4, and 6 becomes context.
+**The absorption row and the renumbering are older than A4**; fixing only A4's row would leave the
+prose wrong by one, so the whole ledger moves together.
+
+**Correcting my own report of 2026-08-12.** I called the divergence "latent, not live" because the
+rendered legend is authoritative and suppresses prompt_builder's legend when a panel is present
+(`prompt_builder.py:412`, `:536`). That half holds. What I missed is `_PANEL_SYSTEM_ADDENDUM`
+(`:1005`), appended to the SYSTEM prompt on exactly the panel path, which says "There are FIVE
+votable dimensions, not six" and enumerates VOLUME-PROFILE among them. The system prompt outranks
+the user message, so that is a live contradiction against the four-row legend.
+
+### Steps
+
+1. **Red first.** A test that the three product forks teach no dimension the code cannot represent:
+   scan `skills/{es,gc,nq}/{market_macro,trader_expert}.md` for a standalone ABSORPTION-AT-LEVEL
+   row, a VOLUME-PROFILE row, and the six-count. Expect red on all three.
+2. **One source of truth for the rows.** Extract the four numbered rows into a constant in
+   `fusion.py` and render `prompt_builder._dimensions_legend()` from it. The two copies have drifted
+   twice already; a third hand-maintained copy drifts again.
+3. **`prompt_builder.py`**: the no-panel `confluence_task` (`:426`), the legend note (`:952`), and
+   `_PANEL_SYSTEM_ADDENDUM` FIVE to FOUR with VP dropped (`:1005`).
+4. **`skills/{es,gc,nq}/market_macro.md`**: heading, numbered list, the `0-6` directive range.
+5. **`skills/{es,gc,nq}/trader_expert.md`**: the table, the ~1.5 paragraph, every `dimension N`
+   cross-reference in the framework sections.
+6. **`skills/{es,gc,nq}/options_flow.md`**: options is dimension 3, not 4.
+7. **Frontend `FusionStrip.tsx`**: `PIP_COUNT` 6 to 4, and the "co-located x1.5" badge, whose
+   multiplier reading is no longer true.
+
+### Completion criteria, fixed before starting
+
+* The new prose test passes on all three products and its mutation (restore one ABSORPTION row in
+  one product) is killed.
+* Nothing under `skills/` or `src/` states a dimension count other than four.
+* Full Python suite 0 failed, ruff clean, frontend suite green, `tsc --noEmit` clean.
+* The volume_profile SPECIALIST, its roster entry and its data sections are untouched: this is the
+  counting doctrine only, not the roster half the 2026-08-12 ruling declined.
+
+## T20 - restore the options dimension across a restart (2026-08-13)
+
+Operator ruled "go with your recommendation" on T20. **The recommendation was `hydrate_latest()`; the
+shape recorded with it was wrong in five places, and this spec is the corrected one.** Measured
+before writing, not reasoned: the corrections are all citations, and each one would have shipped a
+fix that looked applied and was inert or dishonest.
+
+### The defect, unchanged
+
+`OptionsEngine._latest_hedging_pressure` (`options/engine.py:100`) is a per-process sticky field,
+assigned only at `:191` (poll) and `:1234` (stream), never reset and never restored. Cold at every
+start. `context_engine.py:216` assigns it into ctx unconditionally, and `classify_options`
+(`mech_dimensions.py:854-856`) returns `None` on a non-dict, which `classify_panel_findings` fills as
+`no_own_input` (`:1212-1218`). NQ carries `rth_only=True` (`products/nq.py:81`), so it cannot repoll
+until the next NDX RTH window and stays dark for the whole overnight or weekend: 86 of 120 cycles,
+longest run 16.0 hours.
+
+### Five corrections to the recorded design
+
+1. ⛔ **`OptionsRepository` cannot read `hedging_pressure`.** It speaks `booksmart_data` only
+   (`options/repository.py:12-16` imports three models, none of them `HedgingPressureModel`);
+   `hedging_pressure` is `public` and is written by `BatchWriter` off the event bus from
+   `main.py:1510-1516`. The recorded "reads the row via the engine's repository" does not typecheck
+   against reality. **The read goes where the write already lives, in `main.py`**, and the engine
+   takes the row. That also keeps `public` schema knowledge out of `options/`.
+2. ⛔ **`Numeric` columns come back as `Decimal`, and `Decimal` is not `int` or `float`.**
+   `mech_dimensions.py:815`, `:817` and `:870` all test `isinstance(x, (int, float))`. A raw hydrate
+   therefore DEFERs on `wall_geometry_unavailable` before it ever reaches the gravity guard: the fix
+   would ship, the dimension would stay degraded, and the failure class would move to a third value
+   that reads as an unrelated bug. **Coerce to `float` at the boundary, and pin it with a test that
+   feeds `Decimal` in.**
+3. ⛔ **Do NOT hydrate `_latest_snapshot`.** Three independent reasons, any one sufficient. (a) It
+   cannot be rebuilt faithfully: `main.py:5041-5046` reads `snapshot["gex_ladder"]`, which is
+   persisted nowhere, and `snapshot["gex_basis"]`, which is a column but is absent from
+   `get_recent_snapshots`'s projection (`repository.py:181-198`). (b) `mech_dimensions.py:789-790`
+   records an invariant that snapshot and hedging are assigned together from one pipeline run and so
+   cannot describe different spots; hydrating from two tables at two timestamps breaks it. (c) It is
+   the arm that can only lose: `_wall_geometry_measured` (`:820-825`) passes when `ctx["options"]` is
+   absent and FAILS on a present snapshot with a bad `spot_price`, so hydrating the snapshot badly is
+   strictly worse than not hydrating it. Leaving it `None` is what happens today anyway.
+4. ⛔ **`options/startup.py` is the wrong hook.** All 49 lines of it build the feed; it is not async,
+   holds no repository and knows nothing about the database. Call the hydrate from the boot path in
+   `main.py`, after section 3 has awaited `init_postgres` + `wait_for_postgres` (`:1816-1842`) and
+   after the engine is constructed (`:2409-2422`).
+5. 🔴 **The freshness inheritance is a truthfulness trap and fixing it is mandatory, not polish.**
+   `context_engine.py:696-701` derives the hedging freshness from `meta["options"]`, and with no
+   options snapshot present `opts_meta` is `{}`, so it falls to `freshness="live"` and
+   `coverage_complete=True`. **A restored 16-hour-old read would be labelled live.** That is the same
+   manufacture-a-read defect A3 was killed for on the same day. The hydrated dict must carry its own
+   timestamp and the freshness block must use it when the snapshot is absent.
+
+### Build
+
+1. **`OptionsEngine.hydrate_latest(row: dict | None) -> bool`**, next to `seed_oi_baseline`
+   (`engine.py:1027-1084`), whose shape it copies: None-guard, tz-normalize, bounded age, structured
+   log, return a verdict. Validates the five keys `classify_options` needs
+   (`regime`, `direction`, `call_wall_strike`, `put_wall_strike`, `wall_gravity`), coerces `Decimal`
+   to `float`, refuses a row older than the bound, stamps `timestamp` (the row's own, ISO) and
+   `source: "persistence"`, and assigns `_latest_hedging_pressure`. Refuses to overwrite a value the
+   live pipeline has already set. Never touches `_latest_snapshot`.
+2. **`main.py`**: read the latest `public.hedging_pressure` row for the product symbol via
+   `get_pg_session`, in the boot path, and pass it to `hydrate_latest`. Failure logs and continues:
+   this is a degradation fix and must never be able to block a boot.
+3. **`context_engine.py`**: when `context["options"]` is absent but the hedging dict carries a
+   `timestamp`, grade the hedging block from that timestamp on the same structural horizon instead of
+   inheriting `live`, and report `source` from the dict rather than the hardcoded `"options_engine"`.
+
+### Completion criteria, fixed before starting
+
+* Red first, and shown red for the stated reason: a test that a cold `OptionsEngine` plus a persisted
+  row yields a `classify_options` Finding that is **not** `no_own_input`.
+* A `Decimal`-valued row is pinned by its own test. Without the coercion it must DEFER.
+* A restored read is NOT labelled `live`: a test asserts the freshness block reports its real age.
+* The stale-row bound is pinned in both directions, and the "do not overwrite a live value" arm too.
+* Every new guard mutated, killed, reverted, and reported per `pin-the-defect`.
+* `_latest_snapshot` is asserted to remain `None` after hydration, so correction 3 cannot silently
+  regrow.
+* `PYTHONPATH=src python -m pytest tests -q` 0 failed, `ruff check src scripts tests` clean.
+* `opus-reviewer` at max before the operator's deploy: this edits the live emission path.
+* Deploy is the operator's. `src/` is not bind-mounted, so it needs the image rebuild.
+
+### Built, `714a92b`
+
+Every criterion above is discharged. `5581 passed, 27 skipped`, ruff clean, 15 mutations applied and
+all 15 killed. Four things landed that the spec did not name, each because a measurement found them:
+
+1. **The prompt builder hardcoded the source too** (`prompt_builder.py:1879`). Correction 5 fixed
+   `context_engine.py` alone, which would have shipped inert at the surface that matters: the XML
+   attribute the model reads is built from a literal, not from the meta. Both are now the meta's.
+2. **`SELECT *` returns `id` and `created_at`**, which `hedging_pressure_update_to_row_dict` never
+   shows because it builds from the event. `created_at` is a `datetime` and the hedging payload is
+   JSON-serialised on the way to the dashboard, so leaking it is a `TypeError` at broadcast.
+   `HYDRATE_NON_PAYLOAD_COLUMNS` drops it, and a test asserts every table column is classified, so
+   the next column added to the table fails the suite by name.
+3. **`datetime.astimezone()` on a naive value assumes the HOST timezone**, not UTC. The first version
+   of the naive-timestamp test asserted only that the hydrate returned `True`, which a two-hour shift
+   still satisfies; the mutation survived. The test now asserts the restored instant.
+4. **A zero-wall row is reachable, not hypothetical.** `_compute_hedging_pressure` defaults both wall
+   strikes to `0` when the chain carried none, and that row persists. The wall guard had no test until
+   its mutation survived.
+
+The serializer needed no change, contrary to my own concern: `_ladder_bucket_hedging`
+(`serializers.py:848-861`) is only ever called with `bucket.get("hedging")`, never the top-level
+dict, so the two injected keys cannot reach the ladder's `components`.
+
+**Known seam gap, pre-existing and not introduced here.** The boot read itself has no test: it sits
+inline in `main()`, a 4,500-line async function with no seam, matching `_load_historical_delta_snapshot`
+(`main.py:4694`) which is equally untestable. What IS pinned is the contract either side of it: the
+schema test proves the `SELECT *` column set is fully classified, and `hydrate_latest` is tested
+against a row that has been through the real event and row-dict builders. The SQL string itself is
+unverified against a live database, because a production DB read is permission-blocked.
