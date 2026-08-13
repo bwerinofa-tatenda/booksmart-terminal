@@ -119,12 +119,29 @@ def _sha(text: str) -> str:
 # starts. The other five are unchanged and deliberately not re-pinned: no other
 # specialist quotes an SVI gate's calibration, so a second hash moving here would
 # mean the edit reached a file it had no business in.
+#
+# `svi` ALONE re-pinned a THIRD time 2026-08-13, closing the ambiguity the two
+# edits above kept circling. The file used short and long in both senses without
+# ever saying so: as LOOKBACKS in the window names and in
+# signed_pressure_short/long, and as SIDES in the flow_regime values and in the
+# CURRENT_BIAS the model emits. Ten lines separate the two uses. A convention
+# paragraph now states the split, both consequences of it (the 50-bucket field is
+# about 2.1x narrower by construction, so no threshold carries between windows;
+# and a sign disagreement is ordinary, 32.5% to 36.6% of warm buckets), and one
+# sentence that said "if you read those states on a short window" now says "on too
+# few buckets", which was the third sense in the same file.
+#
+# The other five are unchanged and deliberately not re-pinned. `cumulative_delta`
+# was checked and left alone on purpose: it uses "short windows" and "long
+# windows" for DURATIONS next to 4h/8h deltas, where no side reading is available,
+# so amending it would add noise to a file that has no defect. A second hash
+# moving here would mean the edit reached a file it had no business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
     "liquidity": "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
-    "svi": "3186afb5c06680d30198c450590afeefda609994b85dceceb967f34c06c3d88c",
+    "svi": "947e650a24e7aba4260e17fb2cf5b03151c99109e29fad708d015245f8c881d4",
     "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",
 }
 
