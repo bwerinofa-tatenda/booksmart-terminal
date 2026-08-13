@@ -504,6 +504,74 @@ def test_markers_render_window_seconds_inside_brackets():
     assert "400->220 75s]" in out
 
 
+def test_f16_markers_render_the_five_state_reading():
+    """The state has to reach the prompt or the doctrine describes nothing.
+
+    Two of the five states publish ``implication: NEUTRAL`` and they are
+    opposite kinds of event, a far stack naming a target against a far pull
+    carrying nothing. Without the state the model sees a column of NEUTRAL and
+    no reason for any of it.
+    """
+    pb = PromptBuilder()
+    out = pb._format_context_sections(
+        _dynamics_ctx(
+            active_stacking=[
+                {"price": 3344.0, "side": "BID", "delta": 250,
+                 "implication": "NEUTRAL", "marker_state": "MAGNET_TARGET",
+                 "size_bucket": "LARGE", "order_count": 7,
+                 "volume_before": 300, "volume_after": 550,
+                 "at_key_level": True, "window_seconds": 300},
+            ],
+        )
+    )
+    assert "NEUTRAL MAGNET_TARGET" in out
+
+
+def test_f16_absorption_renders_the_traded_size_and_other_states_do_not():
+    """Absorption is a size question; the other four states are decided without it.
+
+    A level that went away against four lots absorbed nothing, so the doctrine
+    tells the reader to grade it, and a number the doctrine names has to be in
+    the payload. Both arms come off ONE render so nothing but the state can
+    explain the difference.
+    """
+    pb = PromptBuilder()
+    out = pb._format_context_sections(
+        _dynamics_ctx(
+            active_stacking=[
+                {"price": 3344.0, "side": "BID", "delta": 250,
+                 "implication": "BULLISH", "marker_state": "DEFENDED_LEVEL",
+                 "size_bucket": "LARGE", "order_count": 7,
+                 "volume_before": 300, "volume_after": 550,
+                 "traded_volume": 999, "at_key_level": True,
+                 "window_seconds": 300},
+            ],
+            active_pulling=[
+                {"price": 3352.0, "side": "ASK", "delta": -180,
+                 "implication": "BEARISH", "marker_state": "ABSORPTION",
+                 "size_bucket": "MEDIUM", "order_count": 4,
+                 "volume_before": 400, "volume_after": 220,
+                 "traded_volume": 412, "at_key_level": True,
+                 "window_seconds": 75},
+            ],
+        )
+    )
+    assert "ABSORPTION 412trd" in out
+    # The stacking marker carries a traded volume too and must NOT print it:
+    # its state was decided without trades, so a size there would read as
+    # evidence for a classification that never looked at it.
+    assert "999trd" not in out
+    assert "DEFENDED_LEVEL LARGE" in out
+
+
+def test_f16_a_marker_from_the_old_scheme_renders_exactly_as_before():
+    """No state, no token. Rows written by the four-way flip must not shift."""
+    pb = PromptBuilder()
+    out = pb._format_context_sections(_dynamics_ctx())
+    assert "300->550 300s]" in out
+    assert "[BULLISH LARGE" in out
+
+
 def test_f15_markers_render_mbo_counts_line():
     pb = PromptBuilder()
     out = pb._format_context_sections(_dynamics_ctx())

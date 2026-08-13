@@ -1592,11 +1592,26 @@ Be specific about what data supports your conclusion.
                 carrying nothing. Without the state the model would see a column
                 of NEUTRAL and no reason for any of it.
 
+                ABSORPTION carries the traded size with it, and only that state
+                does. Absorption is a size question — a level that went away
+                against four lots absorbed nothing — and the doctrine tells the
+                reader to grade it, so the number has to be in the payload. The
+                other four states are decided without it: two ignore trades
+                entirely and PULL_UNFILLED means the size is zero by definition.
+
                 Absent for a marker written by the four-way sign flip, which
                 renders exactly as it did before.
                 """
                 state = entry.get("marker_state")
-                return f" {state}" if isinstance(state, str) and state else ""
+                if not isinstance(state, str) or not state:
+                    return ""
+                if state != "ABSORPTION":
+                    return f" {state}"
+                try:
+                    traded = int(entry.get("traded_volume") or 0)
+                except (TypeError, ValueError):
+                    traded = 0
+                return f" {state} {traded}trd" if traded > 0 else f" {state}"
 
             if stacking:
                 at_key = [s for s in stacking if s.get("at_key_level")]
