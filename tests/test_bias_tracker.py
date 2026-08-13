@@ -275,6 +275,64 @@ def test_evaluate_trigger_absorption_broken_matches_level_and_role():
     assert bt.evaluate_trigger(t, wrong_role) is False
 
 
+def _pulling_ctx(**marker) -> dict:
+    """One pulling marker at a key level, 3310.5, plus whatever F16 state is under test."""
+    return {"heatmap_dynamics": {"active_pulling": [
+        {"price": 3310.5, "at_key_level": True, **marker},
+    ]}}
+
+
+def test_a_pulling_token_does_not_fire_on_an_absorption_marker():
+    """`PULLING@` is documented as "the level you leaned on turned out not to be
+    real". ABSORPTION is the opposite fact: the level was FILLED, real size met
+    real trade and the passive side held. Firing an invalidation there kills the
+    lean on the very event that confirms it.
+    """
+    t = bt.parse_trigger("PULLING@3310.5#resistance")
+    assert bt.evaluate_trigger(t, _pulling_ctx(marker_state="ABSORPTION")) is False
+
+
+def test_a_pulling_token_does_not_fire_on_a_far_interest_fading_marker():
+    """Doctrine 6: far depth cannot be delete-checked, so a far pull is not
+    evidence that a level failed. F16 gives it NEUTRAL for that reason, and an
+    invalidation armed on unverifiable far depth is what spoofing exploits.
+    """
+    t = bt.parse_trigger("PULLING@3310.5#resistance")
+    assert bt.evaluate_trigger(t, _pulling_ctx(marker_state="INTEREST_FADING")) is False
+
+
+def test_a_pulling_token_fires_on_an_unfilled_pull():
+    """The arm that must survive. A filter that killed this would not be a fix,
+    it would be the token switched off.
+    """
+    t = bt.parse_trigger("PULLING@3310.5#resistance")
+    assert bt.evaluate_trigger(t, _pulling_ctx(marker_state="PULL_UNFILLED")) is True
+
+
+def test_a_pulling_token_does_not_fire_on_a_marker_carrying_no_state():
+    """``evaluate_trigger`` is conservative by construction: missing data returns
+    False rather than a fabricated flip. A marker with no ``marker_state`` is
+    missing data, and there is exactly one producer of this bucket
+    (``context_engine.py:155`` from ``LiquidityMarker.get_summary``) which always
+    sets it, so this shape means something upstream changed shape.
+    """
+    t = bt.parse_trigger("PULLING@3310.5#resistance")
+    assert bt.evaluate_trigger(t, _pulling_ctx()) is False
+
+
+def test_a_stacking_token_is_not_narrowed_by_the_pulling_state_filter():
+    """STACKING's two states are the same directional fact at two distances, not
+    opposites, so the filter is PULLING-scoped on purpose. A far build at a price
+    is still a build at that price.
+    """
+    t = bt.parse_trigger("STACKING@3310.5#resistance")
+    for state in ("DEFENDED_LEVEL", "MAGNET_TARGET"):
+        ctx = {"heatmap_dynamics": {"active_stacking": [
+            {"price": 3310.5, "at_key_level": True, "marker_state": state},
+        ]}}
+        assert bt.evaluate_trigger(t, ctx) is True, state
+
+
 def test_evaluate_trigger_delta_flip_majority():
     short = bt.parse_trigger("DELTA_FLIP:SHORT")
     # Majority of timeframes negative → SHORT fires.

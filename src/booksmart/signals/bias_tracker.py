@@ -655,7 +655,29 @@ def _eval_price_close(trigger: Trigger, ctx: dict) -> bool:
     return price > trigger.price if direction == "ABOVE" else price < trigger.price
 
 
+# The one pulling state that means what a ``PULLING@`` token is documented to
+# mean. F16 splits the pulling bucket three ways and the other two do not cancel
+# a lean: ``ABSORPTION`` says the level was FILLED, which normally confirms the
+# lean rather than killing it, and ``INTEREST_FADING`` is far from price, where
+# doctrine 6 says depth cannot be delete-checked at all.
+_PULL_MEANS_CANCELLED = "PULL_UNFILLED"
+
+
 def _eval_dynamics(trigger: Trigger, ctx: dict, *, kind: str) -> bool:
+    """Match a ``STACKING@`` / ``PULLING@`` token against the marker buckets.
+
+    ``PULLING`` additionally requires the F16 ``marker_state``, because the
+    bucket alone conflates a cancellation with its opposite. A marker carrying
+    no state does not match: this function is reached through
+    ``evaluate_trigger``, whose rule is that missing data returns False rather
+    than a fabricated flip, and there is exactly one producer of this bucket
+    (``context_engine.py:155``, from ``LiquidityMarker.get_summary``) which
+    always sets the field.
+
+    ``STACKING`` is deliberately NOT narrowed. Its two states, ``DEFENDED_LEVEL``
+    and ``MAGNET_TARGET``, are the same directional fact at two distances rather
+    than opposites, so a far build at a price is still a build at that price.
+    """
     if trigger.price is None:
         return False
     dynamics = ctx.get("heatmap_dynamics") or {}
@@ -664,6 +686,8 @@ def _eval_dynamics(trigger: Trigger, ctx: dict, *, kind: str) -> bool:
         if not isinstance(ev, dict):
             continue
         if not ev.get("at_key_level"):
+            continue
+        if kind == "PULLING" and ev.get("marker_state") != _PULL_MEANS_CANCELLED:
             continue
         if _near(_as_float(ev.get("price")), trigger.price):
             return True
