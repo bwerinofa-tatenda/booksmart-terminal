@@ -166,10 +166,30 @@ number from a contaminated sample, and this would pick a *statistic* from an unm
 
 So the ruling splits cleanly, and only the second half needs a new decision:
 
-- **C stands for the export and telemetry surfaces.** `context_engine.py:288` currently exports
-  `svi_signed_pressure_long` and nothing else from the pair into the AI snapshot, so the prompt sees
-  the redundant member and never sees `short`. Swapping or extending that needs no outcome model:
-  more independent information into a prompt is a strict improvement, and it is measured here.
+- **C stands for the export and telemetry surfaces**, and the surface is narrower than first
+  written here. ⚠️ **Correction, 2026-08-13, same day.** An earlier revision of this section said
+  `context_engine.py:288` exports `svi_signed_pressure_long` "and nothing else from the pair into
+  the AI snapshot, so the prompt sees the redundant member and never sees `short`". That is wrong,
+  because there are **two** SVI exports on `ContextEngine` and it named only one:
+  - `context_engine.py:142` sets `context["svi"] = await self.svi_tracker.get_current_state(...)`,
+    the **whole** dict, so `signed_imbalance`, `signed_pressure_short` and `signed_pressure_long`
+    are all in the live context (`tracker.py:582-584`). `prompt_builder.py:2167` reads
+    `signed_pressure_short` from it, and `trigger.py:127` reads `signed_pressure_long`.
+  - `context_engine.py:288` is inside `capture_session_snapshot` (`:251`), a **previous-session**
+    capture held as `_previous_session_snapshot` (`:115`). That one picks three fields, and `long`
+    is its only pressure term.
+
+  So the live prompt does see `short`. What sees only `long` is the session-over-session recap at
+  `prompt_builder.py:916-929`, which prints `- SVI: {regime} (long pressure ..., lag1 ...)` behind
+  an `if svi_pressure is not None` guard, so demoting `long` drops that whole line from the recap
+  rather than degrading it.
+
+  **And `long` has a real argument in that one place**, which it has nowhere else: the recap wants a
+  session-scale summary, and `long_window = 50` spans 4.2 to 5.6 h at median bucket duration against
+  a session of 6 to 8 h, where `short`'s 10 buckets span 0.84 to 1.12 h. *The hedge that belongs
+  here:* the capture happens at a session boundary, and this row's own depth finding is that the
+  long window is often not full (13 of 19 ES and 14 of 21 NQ sessions never reach depth 50), so it
+  is the right **shape** for the recap while frequently not being a 50-bucket window in fact.
 - **C is not yet justified for `tracker.py:330`.** The branch is dead on all three products
   (0 of 170) and no stored statistic is shown to predict continuation.
 
