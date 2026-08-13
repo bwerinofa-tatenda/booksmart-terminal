@@ -18,10 +18,15 @@ public sealed class SubscriptionManagerTests
     private readonly List<byte[]> _sentFrames = new();
     private readonly SubscriptionManager _subscriptions;
 
+    // Set by the send-failure tests to make the next _sendFrame throw. The frame
+    // is NOT recorded when it throws, because a send that threw did not happen.
+    private bool _sendThrows;
+
     public SubscriptionManagerTests()
     {
         _subscriptions = new SubscriptionManager((payload, ct) =>
         {
+            if (_sendThrows) throw new IOException("socket closed");
             _sentFrames.Add(payload);
             return Task.CompletedTask;
         });
@@ -226,6 +231,145 @@ public sealed class SubscriptionManagerTests
         Assert.True(unsub.HasUpdateBits,
             "unsubscribe must carry update_bits; Rithmic rejects it with rp_code 1010 otherwise");
         Assert.Equal(sub.UpdateBits, unsub.UpdateBits);
+    }
+
+    // ── A send that threw did not happen, so local state must not record it ──
+
+    // Every subscribe and unsubscribe mutates state under _subsLock and THEN
+    // awaits _sendFrame. If the send throws, the mutation stands and the bridge's
+    // belief diverges from Rithmic with nothing reporting it. The assertion in
+    // both tests is the retry: after a failed send, the next attempt must still
+    // put a frame on the wire. Without the rollback it does not, because the
+    // dedup guard short-circuits on state describing a send that never happened.
+
+    [Fact]
+    public async Task SubscribeMarketData_RetriesAfterAFailedSend()
+    {
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None));
+        Assert.Empty(_sentFrames);
+
+        // The failure was transient. The intent to subscribe still stands, so the
+        // retry has to reach the wire; otherwise one dropped frame leaves the
+        // symbol dark until the next reconnect, which is the worse half of this
+        // defect because `alreadySent` never lets the caller notice.
+        _sendThrows = false;
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe, req.Request);
+        Assert.Equal("GCZ6", req.Symbol);
+    }
+
+    [Fact]
+    public async Task UnsubscribeMarketData_RetriesAfterAFailedSend()
+    {
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+        _sentFrames.Clear();
+
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.UnsubscribeMarketData("GCZ6", "COMEX", CancellationToken.None));
+        Assert.Empty(_sentFrames);
+
+        // Rithmic never saw the unsubscribe, so it is still streaming this symbol.
+        // The retry must reach the wire; without the rollback wasActive is false
+        // and the call returns early, leaving the stream on forever.
+        _sendThrows = false;
+        await _subscriptions.UnsubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe, req.Request);
+        Assert.Equal("GCZ6", req.Symbol);
+    }
+
+    [Fact]
+    public async Task SubscribeDepthByOrder_RetriesAfterAFailedSend()
+    {
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.SubscribeDepthByOrder("ESU6", "CME", CancellationToken.None));
+
+        _sendThrows = false;
+        await _subscriptions.SubscribeDepthByOrder("ESU6", "CME", CancellationToken.None);
+
+        var req = RequestDepthByOrderUpdates.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(RequestDepthByOrderUpdates.Types.Request.Subscribe, req.Request);
+    }
+
+    [Fact]
+    public async Task UnsubscribeDepthByOrder_RetriesAfterAFailedSend()
+    {
+        await _subscriptions.SubscribeDepthByOrder("ESU6", "CME", CancellationToken.None);
+        _sentFrames.Clear();
+
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.UnsubscribeDepthByOrder("ESU6", "CME", CancellationToken.None));
+
+        _sendThrows = false;
+        await _subscriptions.UnsubscribeDepthByOrder("ESU6", "CME", CancellationToken.None);
+
+        var req = RequestDepthByOrderUpdates.Parser.ParseFrom(Assert.Single(_sentFrames));
+        Assert.Equal(RequestDepthByOrderUpdates.Types.Request.Unsubscribe, req.Request);
+    }
+
+    [Fact]
+    public async Task SubscribeOptionsByUnderlying_DoesNotRecordAFailedSend()
+    {
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.SubscribeOptionsByUnderlyingAsync(
+                "GCQ6", "COMEX", "20260728", 7, CancellationToken.None));
+
+        // The chain was never subscribed, so it must not be counted as active and
+        // must not be replayed on the next reconnect as though it were.
+        Assert.Equal(0, _subscriptions.ActiveOptionSubscriptionCount);
+    }
+
+    [Fact]
+    public async Task SubscribeOptionsByUnderlying_KeepsThePriorEntryWhenAnOverwriteFails()
+    {
+        await _subscriptions.SubscribeOptionsByUnderlyingAsync(
+            "GCQ6", "COMEX", "20260728", 7, CancellationToken.None);
+        _sentFrames.Clear();
+
+        // Re-subscribing the same chain is an indexer assignment, so it overwrites
+        // an entry Rithmic still holds. Rolling the failure back with a bare Remove
+        // would strand that chain; the prior entry has to come back intact.
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.SubscribeOptionsByUnderlyingAsync(
+                "GCQ6", "COMEX", "20260728", 15, CancellationToken.None));
+
+        Assert.Equal(1, _subscriptions.ActiveOptionSubscriptionCount);
+
+        // The stored mask is what a reconnect replays, so read it back that way:
+        // it must be the 7 Rithmic acknowledged, not the 15 that never landed.
+        _sendThrows = false;
+        await _subscriptions.ResubscribeByUnderlyingAsync(CancellationToken.None);
+
+        var replayed = RequestMarketDataUpdateByUnderlying.Parser.ParseFrom(
+            Assert.Single(_sentFrames));
+        Assert.Equal(7u, replayed.UpdateBits);
+    }
+
+    [Fact]
+    public async Task UnsubscribeOptionsByUnderlying_KeepsTheChainAfterAFailedSend()
+    {
+        await _subscriptions.SubscribeOptionsByUnderlyingAsync(
+            "GCQ6", "COMEX", "20260728", 7, CancellationToken.None);
+        _sentFrames.Clear();
+
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.UnsubscribeOptionsByUnderlyingAsync(
+                "GCQ6", "COMEX", "20260728", CancellationToken.None));
+
+        // Rithmic still holds the chain. Dropping the record here strands it with
+        // nothing on our side that knows it exists.
+        Assert.Equal(1, _subscriptions.ActiveOptionSubscriptionCount);
     }
 
     // ── Desired futures/MBO survive ClearAll and are replayed on reconnect ─

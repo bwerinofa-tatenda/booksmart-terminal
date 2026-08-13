@@ -74,6 +74,45 @@ public sealed class SubscriptionManager
         _isConnected = isConnected;
     }
 
+    /// <summary>
+    /// Send a frame, and undo the local state that recorded it if the send throws.
+    /// </summary>
+    /// <remarks>
+    /// Every subscribe and unsubscribe mutates its bookkeeping under a lock and
+    /// then awaits the send. The mutation has to come first, because it is what
+    /// makes the dedup guards atomic: moving it after the send would let two
+    /// concurrent calls both decide they were the first and both transmit. That
+    /// ordering leaves one hole, which this closes: a send that throws never
+    /// reached Rithmic, so any state describing it is a belief about the remote
+    /// that the remote does not share, and nothing downstream would ever notice.
+    /// The subscribe side is the worse half, because the dedup guard then reads
+    /// that state and short-circuits, so a single dropped frame keeps a symbol
+    /// dark until the next reconnect instead of being retried.
+    ///
+    /// Only the belief is rolled back, never the recorded intent. After a failed
+    /// unsubscribe the intent to unsubscribe still stands, and after a failed
+    /// subscribe the intent to subscribe still stands and is exactly what the
+    /// reconnect replay uses to recover, so <c>_desiredFutures</c> and
+    /// <c>_desiredMbo</c> are deliberately left alone by every caller here.
+    ///
+    /// The exception is rethrown: the caller asked for something that did not
+    /// happen. This does NOT cover a frame that was sent and then rejected by
+    /// Rithmic, which needs the response attributed back to its request. See
+    /// docs/heatmap-feasibility.md §56.
+    /// </remarks>
+    private static async Task SendOrRollbackAsync(Func<Task> send, Action rollback)
+    {
+        try
+        {
+            await send();
+        }
+        catch
+        {
+            rollback();
+            throw;
+        }
+    }
+
     public async Task SubscribeMarketData(string symbol, string exchange, CancellationToken ct)
     {
         var key = $"{symbol}:{exchange}";
@@ -98,7 +137,9 @@ public sealed class SubscriptionManager
             UpdateBits = MarketDataUpdateBits,
         };
 
-        await _sendFrame(request.ToByteArray(), ct);
+        await SendOrRollbackAsync(
+            () => _sendFrame(request.ToByteArray(), ct),
+            () => { lock (_subsLock) _activeSubscriptions.Remove(key); });
         _log.Information("{Event} {Symbol} {Exchange} {UpdateBits}",
             "rithmic.subscribe_market_data", symbol, exchange, MarketDataUpdateBits);
     }
@@ -136,7 +177,9 @@ public sealed class SubscriptionManager
             Request = RequestDepthByOrderUpdates.Types.Request.Subscribe,
         };
 
-        await _sendFrame(request.ToByteArray(), ct);
+        await SendOrRollbackAsync(
+            () => _sendFrame(request.ToByteArray(), ct),
+            () => { lock (_subsLock) _activeMboSubscriptions.Remove(key); });
         _log.Information("{Event} {Symbol} {Exchange}",
             "rithmic.subscribe_depth_by_order", symbol, exchange);
     }
@@ -161,7 +204,9 @@ public sealed class SubscriptionManager
             UpdateBits = MarketDataUpdateBits,
         };
 
-        await _sendFrame(request.ToByteArray(), ct);
+        await SendOrRollbackAsync(
+            () => _sendFrame(request.ToByteArray(), ct),
+            () => { lock (_subsLock) _activeSubscriptions.Add(key); });
         _log.Information("{Event} {Symbol} {Exchange} {UpdateBits}",
             "rithmic.unsubscribe_market_data", symbol, exchange, MarketDataUpdateBits);
     }
@@ -186,7 +231,9 @@ public sealed class SubscriptionManager
             Request = RequestDepthByOrderUpdates.Types.Request.Unsubscribe,
         };
 
-        await _sendFrame(request.ToByteArray(), ct);
+        await SendOrRollbackAsync(
+            () => _sendFrame(request.ToByteArray(), ct),
+            () => { lock (_subsLock) _activeMboSubscriptions.Add(key); });
         _log.Information("{Event} {Symbol} {Exchange}",
             "rithmic.unsubscribe_depth_by_order", symbol, exchange);
     }
@@ -203,12 +250,29 @@ public sealed class SubscriptionManager
         CancellationToken ct)
     {
         var key = $"{underlying}:{exchange}:{expirationYYYYMMDD}";
+        // Capture what was there rather than rolling back with a bare Remove: this
+        // is an indexer assignment, so re-subscribing a chain that is already
+        // registered overwrites an entry Rithmic still holds, and removing it on a
+        // failed send would strand that chain with no local record of it.
+        (string Underlying, string Exchange, string Expiration, uint UpdateBits)? previous;
         lock (_byUnderlyingLock)
+        {
+            previous = _byUnderlyingSubs.TryGetValue(key, out var existing) ? existing : null;
             _byUnderlyingSubs[key] = (underlying, exchange, expirationYYYYMMDD, updateBits);
+        }
 
-        await SendByUnderlyingRequestAsync(
-            underlying, exchange, expirationYYYYMMDD, updateBits,
-            RequestMarketDataUpdateByUnderlying.Types.Request.Subscribe, ct);
+        await SendOrRollbackAsync(
+            () => SendByUnderlyingRequestAsync(
+                underlying, exchange, expirationYYYYMMDD, updateBits,
+                RequestMarketDataUpdateByUnderlying.Types.Request.Subscribe, ct),
+            () =>
+            {
+                lock (_byUnderlyingLock)
+                {
+                    if (previous is { } prior) _byUnderlyingSubs[key] = prior;
+                    else _byUnderlyingSubs.Remove(key);
+                }
+            });
 
         _log.Information("{Event} {Underlying} {Exchange} {Expiration} {UpdateBits} {ActiveCount}",
             "rithmic.subscribe_options_by_underlying",
@@ -223,17 +287,18 @@ public sealed class SubscriptionManager
         string underlying, string exchange, string expirationYYYYMMDD, CancellationToken ct)
     {
         var key = $"{underlying}:{exchange}:{expirationYYYYMMDD}";
-        uint updateBits;
+        (string Underlying, string Exchange, string Expiration, uint UpdateBits) removed;
         lock (_byUnderlyingLock)
         {
-            if (!_byUnderlyingSubs.TryGetValue(key, out var entry)) return;
-            updateBits = entry.UpdateBits;
+            if (!_byUnderlyingSubs.TryGetValue(key, out removed)) return;
             _byUnderlyingSubs.Remove(key);
         }
 
-        await SendByUnderlyingRequestAsync(
-            underlying, exchange, expirationYYYYMMDD, updateBits,
-            RequestMarketDataUpdateByUnderlying.Types.Request.Unsubscribe, ct);
+        await SendOrRollbackAsync(
+            () => SendByUnderlyingRequestAsync(
+                underlying, exchange, expirationYYYYMMDD, removed.UpdateBits,
+                RequestMarketDataUpdateByUnderlying.Types.Request.Unsubscribe, ct),
+            () => { lock (_byUnderlyingLock) _byUnderlyingSubs[key] = removed; });
 
         _log.Information("{Event} {Underlying} {Exchange} {Expiration}",
             "rithmic.unsubscribe_options_by_underlying", underlying, exchange, expirationYYYYMMDD);
