@@ -63,6 +63,19 @@ anything.
   prompt builder. A config edit aimed at the wrong file ships inert and reads as a refuted hypothesis.
 - **A chain reports the first leg's error as the last leg's cause.** Specialist DEFERs blame DeepSeek
   for what is an OpenRouter rate-limit. Confirm the named component is the one that actually failed.
+- **`docker logs` silently returns a STALE capture once you ask for more lines than the current log
+  file holds**, measured 2026-08-13 on `booksmart-timescaledb-1`. `--tail` at 10/100/400/800 all
+  ended at the current `10:56:58`; at 1200/1600/3000 it returned **only the rotated file**, ending
+  at `00:28:51`, and handed back fewer lines than requested so the capture still looked complete.
+  Bare `docker logs` with no flag behaves like the large-N case. This is nastier than the `--since`
+  trap because nothing on the command line looks wrong, and it punishes the instinct to capture
+  generously; it cost one session a fabricated "Postgres never logged a startup" finding. **Start at
+  `--tail 200`, print the newest timestamp, and confirm it is near now before you widen.** A PID
+  change in the log lines is a second tell you are straddling a restart. Related: `--since` with a
+  naked timestamp is read as LOCAL time, so bucket on the log line's own UTC stamp rather than
+  filtering with docker. And do not pipe `docker logs ... 2>&1` through PowerShell, which reorders
+  and truncates it because Postgres writes to stderr; redirect at the OS level with
+  `cmd /c "docker logs ... > file 2>&1"` and read the file.
 - **Blocked probes, RE-MEASURED 2026-08-13, and this list was two-thirds wrong.** It said production
   DB reads via `docker compose exec psql`, `scripts/deploy.ps1` and `schtasks /Create` were all
   refused by the permission layer. Measured that day:
