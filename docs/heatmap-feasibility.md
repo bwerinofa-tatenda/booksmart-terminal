@@ -5502,17 +5502,33 @@ to protect against a case the architecture makes impossible.
 often, so leans live longer; the size is unmeasured and now live. It sits alongside the BREAKOUT
 before-and-after count on one replay, F16's other accepted consequence. Both need a container.
 
-**The second reader is the worse one and is NOT fixed.**
-`mech_dimensions._prospective_break` (`:639-651`) reads the same bucket and accepts any directional
-pulling entry as evidence a level is about to break. Under F16, `ABSORPTION` near price is
-directional, so a bid absorbed at 2345 (BULLISH) paired with a `DEFENDED_LEVEL` support below it
-(BULLISH) makes the function declare BREAKOUT / LONG. The actual fingerprint is an absorption hold:
-size was paid for and the level held, which is close to the opposite of a level about to give way.
-It feeds R2, R7 and the directive path, where `_eval_dynamics` decides one armed trigger, so the
-blast radius is larger. The operator's authorisation named `_eval_dynamics` only, so the change, its
-test and the one open question (whether `INTEREST_FADING` should be dropped there too, which it
-probably already fails on the directional test but that has not been probed) are finished but
-unapplied in `tasks/f16-five-state-2026-08-13.md`.
+**The second reader is the worse one. FIXED in `d9b2fdc`, and writing it up properly is what found
+what it actually was.** `mech_dimensions._prospective_break` reads the same bucket and accepted any
+directional pulling entry as evidence a level is about to break, which under F16 admits `ABSORPTION`.
+
+The first writeup of it, one section above and in the task file, got two things wrong, and the
+correction is the reason this is recorded here rather than only in the task file:
+
+- **It called the defect pre-existing.** It is not. Before `f8d74e0` every pull took one sign per
+  side, identical to today's `PULL_UNFILLED`, so the bucket held no inverted arm and the function was
+  consistent. F16 introduced the contradiction three commits ago, in tree and not deployed.
+- **It left an open question that was answerable by reading.** `INTEREST_FADING` publishes NEUTRAL
+  and the existing membership test already drops it. The function's own docstring says so.
+
+**The defect is self-contradiction, not coarseness.** `_break_bias` rules a realized break of a
+RESISTANCE LONG and of a SUPPORT SHORT. `PULL_UNFILLED` matches on both sides; `ABSORPTION` inverts
+on both. So the published finding could be `state=BREAKOUT, role=SUPPORT, bias=LONG`, and R2 reads
+that role. `ABSORPTION_WALL` has higher precedence and is the correct state for this input, but
+`_absorption_wall` takes no `dynamics`, so a marker cannot reach it.
+
+**The pattern, which is why it belongs in this register.** Both of the errors above came from
+describing a defect at the moment it was spotted and not re-deriving it when the fix was written. The
+first survived because "this pre-dates F16" is the comfortable claim and nothing forced a check
+against the pre-F16 code, which was one `git show` away. The second survived because "unprobed" was
+recorded as a status when the probe was reading twenty lines. **A finding written to be handed over
+should be re-derived before it is acted on, not carried forward on the strength of having been
+written down.** That is the same shape as the compatibility-shim lesson above: a plausible claim
+about a mechanism, never checked against the mechanism.
 
 **A third reader is not a defect**, recorded so it is not re-found as one:
 `trigger.py._check_dynamics` (`:237-259`) writes `PULLING_AT_LEVEL:{price}` attribution labels

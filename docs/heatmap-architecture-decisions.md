@@ -1871,13 +1871,30 @@ the BREAKOUT before/after count in the queued-measurement list.
   build at that price. Only the pulling bucket holds members that contradict each other. A mutation
   applying the filter to both kinds dies on exactly one test.
 
-**A second reader of the same bucket is NOT fixed and is the higher-consequence one.**
-`mech_dimensions._prospective_break` (`:639-651`) accepts any directional pulling entry as evidence
-a level is about to break, and `ABSORPTION` near price is directional. A bid absorbed at 2345
-(BULLISH) plus a `DEFENDED_LEVEL` support below (BULLISH) makes it declare BREAKOUT / LONG, when the
-fingerprint is an absorption hold. It feeds R2, R7 and the directive path, so its blast radius is
-larger than `_eval_dynamics`, and the operator's authorisation named `_eval_dynamics` only. The
-change, the test and the one open question (whether `INTEREST_FADING` should also be dropped there)
-are finished but unapplied in `tasks/f16-five-state-2026-08-13.md`. A third site,
-`trigger.py._check_dynamics`, writes a coarse `PULLING_AT_LEVEL` attribution label; it is
-descriptive rather than decisional and is recorded there as not a defect.
+**A second reader of the same bucket, FIXED 2026-08-13 in `d9b2fdc`, and it was worse than first
+reported.** `mech_dimensions._prospective_break` accepted any directional pulling entry as evidence a
+level is about to break, and `ABSORPTION` near price is directional. Two things in the first writeup
+of it were wrong:
+
+- **It does not pre-date F16; F16 introduced it.** Before `f8d74e0` every pull took one sign per
+  side, identical to today's `PULL_UNFILLED`, so the pulling bucket had no inverted arm and this
+  function was consistent. `ABSORPTION` is the first pulling state whose sign deliberately inverts.
+- **The open question about `INTEREST_FADING` was answerable by reading and the answer is no
+  change.** It publishes NEUTRAL, and the `_IMPLICATION_BIAS` membership test already drops it.
+
+**And the defect is not coarseness, it is self-contradiction.** `_break_bias` rules that a realized
+break of a RESISTANCE is LONG and of a SUPPORT is SHORT. `PULL_UNFILLED` matches that on both sides;
+`ABSORPTION` inverts it on both. So the finding could read `state=BREAKOUT,
+primary_level_role=SUPPORT, bias=LONG`, a support about to give way and go long, with R2 reading that
+role. Precedence does not catch it: `ABSORPTION_WALL` is tested first and is the right state, but
+`_absorption_wall` takes no `dynamics`, so a marker never reaches it. Routing markers there was
+considered and deliberately not done, since that state's bar is the absorption indicator's own events
+plus a level-reaction repetition.
+
+The filter names the one bad state rather than whitelisting good ones, which is the opposite default
+from the `PULLING@` fix and deliberate: a stateless row was written by the four-way flip and is a
+correct reading. Seven mutations, seven killed; the whitelist form dies on five tests, so the choice
+is pinned rather than argued.
+
+A third site, `trigger.py._check_dynamics`, writes a coarse `PULLING_AT_LEVEL` attribution label; it
+is descriptive rather than decisional and is recorded in the task file as not a defect.
