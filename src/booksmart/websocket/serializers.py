@@ -166,6 +166,7 @@ def serialize_svi(event: SVIUpdate) -> dict:
         "signed_pressure_short": event.signed_pressure_short,
         "signed_pressure_long": event.signed_pressure_long,
         "signed_pressure_ema": event.signed_pressure_ema,
+        "composition_buy_pct": event.composition_buy_pct,
         "cum_signed_volume": event.cum_signed_volume,
         "persistence_lag1": event.persistence_lag1,
         "persistence_lag_k": event.persistence_lag_k,

@@ -278,6 +278,9 @@ class SVIMetricModel(Base):
     snr = Column(Numeric(8, 4), nullable=True)
     instant_regime = Column(Text, nullable=True)
     regime_age_seconds = Column(Numeric(10, 2), nullable=True)
+    # Nullable because rows written before migration 0034 have no value, and
+    # because the tracker itself reports None until a bucket has closed.
+    composition_buy_pct = Column(Numeric(5, 4), nullable=True)
 
 
 class VolumeProfileSnapshotModel(Base):
@@ -677,6 +680,7 @@ def svi_update_to_row_dict(event: SVIUpdate) -> dict:
         "snr": event.snr,
         "instant_regime": event.instant_regime,
         "regime_age_seconds": event.regime_age_seconds,
+        "composition_buy_pct": event.composition_buy_pct,
     }
 
 

@@ -45,6 +45,12 @@ _REGIME_RANK = {
 # large finite SNR instead of dividing by zero.
 _SNR_EPSILON = 1e-9
 _DRIFT_MIN_EPSILON = 0.02
+# Window for the published buy/sell composition. A module constant rather than a
+# config field on purpose: SVIConfig is pinned by a write-once golden snapshot, so
+# a new field costs a deliberate gate break, and the value is product-blind by
+# design. Three buckets is three buckets everywhere; what that buys in minutes
+# differs by product because the clock is volume, not time.
+_COMPOSITION_BUCKETS = 3
 
 
 @dataclass
@@ -251,6 +257,7 @@ class SVITracker:
             signed_pressure_short=signed_pressure_short,
             signed_pressure_long=signed_pressure_long,
             signed_pressure_ema=self._ema,
+            composition_buy_pct=self._composition_buy_pct(),
             cum_signed_volume=self._cum_signed_volume,
             persistence_lag1=persistence_lag1,
             persistence_lag_k=persistence_lag_k,
@@ -327,8 +334,11 @@ class SVITracker:
         rather than an omission. A branch used to sit at the top of this method
         holding a confirmed DRIFT through a NEUTRAL close when the 50-bucket
         pressure was still directional and the 10-bucket pressure had not turned.
-        It was deleted 2026-08-13 with `signed_pressure_long`, which it was the
-        last decision-path consumer of. Three measurements, all over 30 days of
+        It was deleted 2026-08-13, and with it this method's `signed_pressure_long`
+        parameter. That statistic is NOT retired: `_classify_regime` still reads it
+        at `aligned = flat_short * long > 0`, which gates ABSORBING, and
+        `signals/trigger.py` still reads it for the 0.25 extremes pool. Only this
+        method stopped using it. Three measurements, all over 30 days of
         production across four contracts, and each one alone is sufficient:
 
         * Its two conditions were a contradiction ANDed with a tautology. On the
@@ -427,6 +437,31 @@ class SVITracker:
         if not buckets:
             return 0.0
         return sum(bucket.signed_imbalance for bucket in buckets) / len(buckets)
+
+    def _composition_buy_pct(self) -> float | None:
+        """Share of the last ``_COMPOSITION_BUCKETS`` buckets' volume that bought.
+
+        Only CLOSED buckets count. The bucket still filling contributes nothing,
+        which is the property worth knowing: on gold a bucket takes minutes, so
+        the reading is deliberately a few minutes stale rather than jumping on
+        every print. ``None`` until one has closed, because 0.0 and 0.5 are both
+        real readings and neither can double as "no data yet".
+
+        **This is exactly ``(1 + _signed_pressure(3)) / 2``, measured, not
+        assumed.** ``_close_bucket`` trims overflow back to ``bucket_volume``, so
+        every closed bucket carries identical total volume and the sum-over-sum
+        below coincides with the mean of the per-bucket buy shares. Do not
+        describe it as volume-weighted in contrast to a mean; here the two are
+        the same number. What makes it worth its own field is the WINDOW: no
+        published pressure runs over three buckets (``short_window`` is 10 on
+        gold, 50 for the long one), and the panel renders it as a buy/sell split
+        rather than a signed number.
+        """
+        buckets = list(self._completed_buckets)[-_COMPOSITION_BUCKETS:]
+        total = sum(bucket.total_volume for bucket in buckets)
+        if total == 0:
+            return None
+        return sum(bucket.buy_volume for bucket in buckets) / total
 
     @staticmethod
     def _ema_update(prev: float | None, x: float, alpha: float) -> float:
@@ -570,6 +605,11 @@ class SVITracker:
                 "signed_pressure_short": 0.0,
                 "signed_pressure_long": 0.0,
                 "signed_pressure_ema": None,
+                # Computed, not a literal None like the zeros around it. The
+                # method owns the empty-window answer, so this branch cannot
+                # drift away from it, and the method's own guard stays reachable
+                # from a test instead of being unkillable dead code.
+                "composition_buy_pct": self._composition_buy_pct(),
                 "cum_signed_volume": self._cum_signed_volume,
                 "persistence_lag1": 0.0,
                 "persistence_lag_k": [0.0 for _ in range(self.config.k_persistence)],
@@ -599,6 +639,7 @@ class SVITracker:
             "signed_pressure_short": update.signed_pressure_short,
             "signed_pressure_long": update.signed_pressure_long,
             "signed_pressure_ema": update.signed_pressure_ema,
+            "composition_buy_pct": update.composition_buy_pct,
             "cum_signed_volume": update.cum_signed_volume,
             "persistence_lag1": update.persistence_lag1,
             "persistence_lag_k": list(update.persistence_lag_k),

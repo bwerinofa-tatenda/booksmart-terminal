@@ -695,6 +695,11 @@ class SVIUpdate:
     snr: float = 0.0
     instant_regime: str = ""
     regime_age_seconds: float = 0.0
+    # Share of the last three CLOSED buckets' volume that was buying, 0..1. The
+    # bucket still filling contributes nothing. ``None`` until one has closed:
+    # 0.0 and 0.5 are both real readings, so neither can stand in for "no data
+    # yet". Defaulted so history rows predating the column deserialize.
+    composition_buy_pct: float | None = None
 
 
 @dataclass

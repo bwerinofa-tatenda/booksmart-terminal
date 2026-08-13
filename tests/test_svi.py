@@ -787,6 +787,10 @@ class TestSVITracker:
             "signed_pressure_short",
             "signed_pressure_long",
             "signed_pressure_ema",
+            # The 3-bucket buy share the panel's third gauge now reads. Declared
+            # here on both state branches, like warm_up_buckets above: this guard
+            # is what forced the addition to be declared rather than to arrive.
+            "composition_buy_pct",
             "cum_signed_volume",
             "persistence_lag1",
             "persistence_lag_k",
@@ -1552,3 +1556,122 @@ class TestSVIGapCoverage:
         all_recent = await tracker.get_recent_buckets("GCM5", n=50)
         assert len(all_recent) == 5
         assert [b["end_price"] for b in all_recent] == [100.0, 101.0, 102.0, 103.0, 104.0]
+
+
+class TestSVICompositionBuyPct:
+    """The 3-bucket buy/sell composition that replaces PRESSURE · SLOW on the panel.
+
+    Definition, in one place: ``sum(buy_volume) / sum(total_volume)`` over the last
+    three CLOSED buckets.
+
+    An earlier version of this docstring claimed the sum-over-sum form made it
+    volume-weighted and therefore different from the mean of the three buckets'
+    buy shares. That is false here and was measured to be false: ``_close_bucket``
+    trims overflow back to ``bucket_volume``, so every closed bucket carries the
+    same volume and the two forms are the same number. It is in fact exactly
+    ``(1 + signed_pressure(3)) / 2``. What is distinct is the WINDOW and the
+    render, not the arithmetic, so the tests below pin the window and the
+    closed-only rule and do NOT pretend to discriminate a weighting that has no
+    effect.
+    """
+
+    @pytest.mark.asyncio
+    async def test_window_is_the_last_three_buckets(self, event_bus: EventBus) -> None:
+        """Five buckets whose 1-, 2-, 3- and 5-bucket ratios are all different.
+
+        buy/sell per bucket: (10,0) (0,10) (2,8) (8,2) (7,3), bucket_volume 10.
+          last 1 bucket   ->  7/10 = 0.70
+          last 2 buckets  -> 15/20 = 0.75
+          last 3 buckets  -> 17/30 = 0.5667   <- the only correct answer
+          all 5 buckets   -> 27/50 = 0.54
+        Any other window therefore fails this assertion rather than passing by
+        coincidence, which is the whole reason the splits are shaped this way.
+        """
+        updates: list[SVIUpdate] = []
+        event_bus.subscribe(SVIUpdate, updates.append)
+        tracker = SVITracker(event_bus, _config())
+
+        await _feed_split_buckets(tracker, [(10, 0), (0, 10), (2, 8), (8, 2), (7, 3)])
+
+        assert updates[-1].composition_buy_pct == pytest.approx(17 / 30)
+
+    @pytest.mark.asyncio
+    async def test_the_bucket_still_filling_is_excluded(
+        self, event_bus: EventBus
+    ) -> None:
+        """Only closed buckets count, so a fresh print cannot move the gauge.
+
+        (2,8) then (8,2) closes two buckets at 10/20 = 0.50. A further 9-lot BUY
+        does not close a third, and if it were counted the reading would be
+        19/29 = 0.655, so the two answers are far apart. This is the property
+        that makes the bar deliberately a few minutes stale rather than jumpy,
+        and it is what the volume-clock buys.
+
+        Asserted on the last PUBLISHED update because the open bucket produces
+        no update of its own: the check is that the reading did not change, and
+        that no third bucket closed. Then one more lot DOES close the third
+        bucket, which is what makes the ``get_current_state`` assertions worth
+        keeping: the warm branch carries the published value rather than
+        recomputing it, so a single reading there pins the wiring and nothing
+        else. Two readings either side of a close pin that it tracks.
+        """
+        updates: list[SVIUpdate] = []
+        event_bus.subscribe(SVIUpdate, updates.append)
+        tracker = SVITracker(event_bus, _config())
+
+        await _feed_split_buckets(tracker, [(2, 8), (8, 2)])
+        await tracker.on_trade(_trade(side=Side.BUY, volume=9, price=100.0))
+
+        assert tracker._total_buckets_completed == 2
+        assert tracker._current_bucket.buy_volume == 9
+        assert updates[-1].composition_buy_pct == pytest.approx(0.5)
+        state = await tracker.get_current_state("GCM5")
+        assert state["composition_buy_pct"] == pytest.approx(0.5)
+
+        # One more lot fills that bucket to 10 and closes it, giving three closed
+        # buckets of (2,8), (8,2), (10,0) = 20 buying of 30. The reading moves ONLY
+        # here, which is what separates "the open bucket is excluded" from "the
+        # state is frozen": a warm branch returning a constant would pass the
+        # assertion above and fail this one.
+        await tracker.on_trade(_trade(side=Side.BUY, volume=1, price=100.0))
+
+        assert tracker._total_buckets_completed == 3
+        state = await tracker.get_current_state("GCM5")
+        assert state["composition_buy_pct"] == pytest.approx(20 / 30)
+
+    @pytest.mark.asyncio
+    async def test_partial_window_uses_the_buckets_that_exist(
+        self, event_bus: EventBus
+    ) -> None:
+        """Fewer than three closed buckets reports over what closed, not None.
+
+        This matches _signed_pressure, which also slices ``[-window:]`` and does
+        not wait for a full window. (3,7) then (8,2) is 11/20 = 0.55.
+        """
+        updates: list[SVIUpdate] = []
+        event_bus.subscribe(SVIUpdate, updates.append)
+        tracker = SVITracker(event_bus, _config())
+
+        await _feed_split_buckets(tracker, [(3, 7), (8, 2)])
+
+        assert updates[0].composition_buy_pct == pytest.approx(0.3)
+        assert updates[-1].composition_buy_pct == pytest.approx(0.55)
+
+    @pytest.mark.asyncio
+    async def test_is_none_before_any_bucket_closes(self, event_bus: EventBus) -> None:
+        """The cold get_current_state branch reports None, not 0.0 and not 0.5.
+
+        Zero is a real reading (an all-sell window) and 0.5 is a real reading
+        (a balanced one), so neither can double as "no data yet". The panel
+        needs to render an empty gauge rather than a full bearish or a
+        half-full one on a tracker that has seen nothing.
+        """
+        tracker = SVITracker(event_bus, _config())
+
+        state = await tracker.get_current_state("GCM5")
+        assert state["composition_buy_pct"] is None
+
+        # And it is populated on the warm branch once a bucket has closed.
+        await _feed_split_buckets(tracker, [(6, 4)])
+        warm = await tracker.get_current_state("GCM5")
+        assert warm["composition_buy_pct"] == pytest.approx(0.6)

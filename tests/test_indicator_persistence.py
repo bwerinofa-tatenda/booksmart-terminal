@@ -366,6 +366,10 @@ def _svi_update() -> SVIUpdate:
         snr=1.9,
         instant_regime="BALANCED",
         regime_age_seconds=120.0,
+        # Deliberately not the default None: a None expectation below would pass
+        # against a row dict that hardcoded None, so it would not prove the value
+        # is carried. The digits are unique among this event's numbers.
+        composition_buy_pct=0.5675,
     )
 
 
@@ -740,6 +744,7 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "snr": 1.9,
                             "instant_regime": "BALANCED",
                             "regime_age_seconds": 120.0,
+                            "composition_buy_pct": 0.5675,
                         },
                     )
                 ],

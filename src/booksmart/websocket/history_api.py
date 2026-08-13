@@ -254,6 +254,7 @@ def normalize_svi_history(row: SVIMetricModel) -> dict:
         "signed_pressure_short": _f(row.signed_pressure_short),
         "signed_pressure_long": _f(row.signed_pressure_long),
         "signed_pressure_ema": _f(row.signed_pressure_ema),
+        "composition_buy_pct": _f(row.composition_buy_pct),
         "cum_signed_volume": _i(row.cum_signed_volume),
         "persistence_lag1": _f(row.persistence_lag1),
         "persistence_lag_k": row.persistence_lag_k,
