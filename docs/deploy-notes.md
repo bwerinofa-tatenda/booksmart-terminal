@@ -23,7 +23,17 @@ ES/NQ alone. Audit per container, not per stack.
 
 ## BEFORE
 
-- [ ] **🔴 LIVE HAZARD opened 2026-08-13: ES and NQ cannot start on the image now running.
+- [x] **✅ CLOSED 2026-08-13 by the `3456347-dirty` deploy, verified rather than assumed.** The
+  probe below is the one that was red; it is now green on all three products, run against the new
+  containers: ES `regime_pressure_threshold = 0.065`, NQ `0.075`, GC `None` (no key in its
+  template, so the dataclass default stands). Health gate passed on 5 containers, and
+  `timescaledb` and `nats` stayed `Running` rather than being recreated, so no tape was paid for
+  it. 📌 **The reusable part is the shape, not this key.** A bind-mounted config and an image-baked
+  schema are two halves of one change that go live at different times, and the yaml half is
+  always the faster one. Land them in one deploy, or the window between them is a period where
+  every product carrying the new key cannot start. Original note follows.
+
+  **🔴 LIVE HAZARD opened 2026-08-13: ES and NQ cannot start on the image now running.
   Do not restart either product until the T9 code ships.** `config/` is a bind mount and
   `src/` is not, so the two halves of the in-flight T9 change went live at different times.
   `config/templates/{es,nq}-draft.yaml` gained `svi.regime_pressure_threshold` at 05:40 UTC;
