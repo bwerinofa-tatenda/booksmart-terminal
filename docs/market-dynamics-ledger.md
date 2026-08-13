@@ -629,6 +629,32 @@ threshold read against it would have to move with the clock. The volume bucket i
 holds that floor still. **That is the actual argument for the current design**, and it is a better one
 than the horizon argument, which the current numbers do not satisfy anyway.
 
+**And the volume bucket turns out to hold price range nearly constant too, which is the argument
+nobody had made for it.** This one is *derived*, not directly measured: it combines the volume ratios
+above with the fixed-window range ratios in 2.6 under the square-root scaling that 2.6 itself
+measured, so it inherits the error in both.
+
+At a fixed clock window the New York morning gives 1.68x the range of the all-hours typical window on
+ES and 1.57x on NQ; that ratio is the session's volatility per unit time. Under today's fixed
+contract bucket the New York morning bucket fills 4.33x faster on ES, so it covers sqrt(4.33) = 2.08
+times less time-derived travel. The two nearly cancel:
+
+| Product | volatility lift, NY morning | bucket fills faster by | range per bucket varies by |
+|---|---|---|---|
+| ES | 1.68x | 4.33x | **1.24x** |
+| NQ | 1.57x | 3.21x | **1.14x** |
+
+Against a **fixed 15 minute bucket**, whose range would vary by the full 1.68x and 1.57x. So a
+contract-counted bucket spans about a quarter more range in a quiet period than a busy one, where a
+clock-counted bucket spans two thirds more. **The volume clock is closer to constant on both axes at
+once**, on information and on price opportunity, because volume and volatility rise together while
+range takes only the square root of the time the bucket gives back.
+
+Gold does not follow, and 2.2 is why: its volume peaks in the London cut, so its New York morning
+volume is barely above its all-hours figure while its range lift is 1.20x, and its bucket covers
+about 1.18x *more* range in New York rather than less. Small in either direction, and the opposite
+sign from the index futures.
+
 **Three internally coherent targets, so the choice can be seen as a choice** (*convention*, not
 measured):
 
