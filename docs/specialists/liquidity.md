@@ -119,23 +119,51 @@ Your **role class** is, in order:
    Genuine resting orders stay and get filled; phantom walls vanish the instant
    price nears and nothing trades. You compute the pull half (S6_PHANTOM,
    `phantom_prices`, and the `pulled` flag on `heatmap_removed_levels` — `pulled`
-   = vanished without trading, `swept` = consumed by prints); the *no-print* half
-   is best confirmed by the Cumulative Delta signed-volume cross-read (zero signed
-   volume at the level = true spoof). Demote any tier-A target that phantoms.
+   = vanished without trading, `swept` = consumed by prints). **For the stacking
+   and pulling markers, the no-print half is now computed too** (F16, 2026-08-13):
+   `PULL_UNFILLED` IS pull-on-approach with no prints, and `ABSORPTION` is the same
+   pull with prints against it, so on a marker the cross-read is no longer needed to
+   tell a spoof from a level that was eaten. Everywhere else — S6_PHANTOM,
+   `phantom_prices`, `heatmap_removed_levels` — the *no-print* half is still best
+   confirmed by the Cumulative Delta signed-volume cross-read (zero signed volume at
+   the level = true spoof). Demote any tier-A target that phantoms.
 3. **Iceberg = REFILL/repetition, not size.** A one-time wall yields once; an
    iceberg defends through *repeated* absorption at the same price
    (`test_count`, S5_WATCH grind, S4_BALANCE). Never infer an iceberg from a
    single large block; on this MBP feed you see "tests held," not literal
    refills.
-4. **Stacking reinforces, pulling abandons.** A wall building fast at a key level
-   = committed defence (BULLISH below / BEARISH above by position). A wall fading
-   *before* a test = defence stepping aside → breakout imminent.
+4. **Stacking reinforces, pulling abandons — but only near price, and a pull that
+   traded means the opposite.** Ruled F16, 2026-08-13; the four-way sign flip this
+   replaced is recorded in `docs/heatmap-architecture-decisions.md`. Two questions
+   come before the direction: how far the level sits from price, and whether
+   anything traded there. The producer answers both and hands the reader the answer
+   as `marker_state`, one of five readings.
+   - **`MAGNET_TARGET`** — size building FAR from price. A target, not a defence;
+     `implication: NEUTRAL`, and its own price is the target.
+   - **`DEFENDED_LEVEL`** — size building NEAR price. Committed defence: BULLISH
+     below price, BEARISH above.
+   - **`INTEREST_FADING`** — size leaving FAR from price. `implication: NEUTRAL`;
+     nothing was tested, because price never got there.
+   - **`PULL_UNFILLED`** — size leaving NEAR price with nothing traded there. The
+     level was cancelled, not consumed, so it was never real. This is the
+     defence-stepping-aside read, now confirmed rather than assumed: BULLISH above
+     price, BEARISH below.
+   - **`ABSORPTION`** — size leaving NEAR price with trades against it. The level
+     was eaten, not abandoned, which **inverts** the reading above: a bid eaten near
+     price is BULLISH, an offer eaten near price is BEARISH. Graded by the traded
+     size, which the prompt prints as `412trd`.
+
+   The two NEUTRAL states are a directional abstention, not a downgrade of the
+   observation: the level is still a real place on the map.
 5. **Front-run the wall, never sit on it.** Place 2–3 ticks in front
    (`placement_price`), never *at* the wall price.
 6. **Near is trustworthy; far is suspect.** Liquidity near the BBO is weighted
    and verifiable; far depth (`far_unverified` > $50, beyond `distance_clip`) is
    noisy, frequently spoofed, and cannot be delete-checked. Do not act on it
-   until price approaches.
+   until price approaches. On the stacking and pulling markers this stopped being
+   advice the reader applies and became a producer-side gate (F16): the cut is
+   `distance_ticks < near_max_ticks`, the same measurement `clustering.py` makes
+   for key levels, so a marker and a key level at one price report one distance.
 7. **Persistence is the genuineness filter.** A wall lasting one second is noise;
    require it to persist across frames (`persistence_pct`) and — the durable test
    — across hourly checkpoints that survive the CME reset (`persistence_8h`).
@@ -536,9 +564,9 @@ families AND a real field, or is flagged a GAP. Folklore culled at the end.
 | # | Claim | Source family | Real field(s) |
 |---|---|---|---|
 | 1 | Resting size is a magnet; a wall is only proven on touch. | Bookmap heatmap guide; quantstrategy depth guide | `heatmap_targets_ranked` (tier A/B/C, nearest-first), `score`, `largest_resting_level`, `level_reaction.state` TRACKING→APPROACH→TEST |
-| 2 | Strongest fake test = PULL-ON-APPROACH + NO PRINTS. | Bookmap bait-walls; Bookmap true-liquidity; arXiv 2504.15908 (spoofing, passive-area placement) | `level_reaction` **S6_PHANTOM**, `phantom_prices[]` → tier-A demotion; `heatmap_removed_levels` **pulled** (vs `swept`) corroborates the pull half (no-print half = GAP-1) |
+| 2 | Strongest fake test = PULL-ON-APPROACH + NO PRINTS. | Bookmap bait-walls; Bookmap true-liquidity; arXiv 2504.15908 (spoofing, passive-area placement) | `level_reaction` **S6_PHANTOM**, `phantom_prices[]` → tier-A demotion; `heatmap_removed_levels` **pulled** (vs `swept`) corroborates the pull half (no-print half = GAP-1, now closed **for markers only** by `marker_state` `PULL_UNFILLED` vs `ABSORPTION`) |
 | 3 | Iceberg = refill/repetition, not size. | Bookmap iceberg guide; quantstrategy replenishment | `level_reaction.test_count`, **S5_WATCH**, **S4_BALANCE** (refill counting = GAP-2) |
-| 4 | Stacking reinforces; pulling abandons → breakout. | Bookmap; grokipedia stacking; LOB academia | `active_stacking`/`active_pulling` (`at_key_level`, `implication`, `size_bucket`, `delta`), `trend` building/thinning |
+| 4 | Stacking reinforces; pulling abandons → breakout — near price, and inverted when the pull traded (F16). | Bookmap; grokipedia stacking; LOB academia | `active_stacking`/`active_pulling` (`marker_state`, `distance_ticks`, `at_key_level`, `implication`, `size_bucket`, `delta`, `traded_volume`), `trend` building/thinning |
 | 5 | Terminal trichotomy: rejection / break / trap. | arongroups stop-hunts; Bookmap; false-breakout sources | `level_reaction` **S1**/**S2**/**S3**_CONFIRMED |
 | 6 | Near depth trustworthy + weighted; far depth spoof-prone, front-run not sit-on. BBO queue imbalance is a one-tick-ahead predictor in large-tick books (GC), but only over the next 1–2 mid-changes and only at the touch. | quantstrategy depth; arXiv 2507.22712 (flickering liquidity); Gould & Bonart (queue-imbalance, large-tick) | `distance_category`, `near_resting_depth_ratio` (large-tick touch nudge only), COB top-5 within $100, `far_unverified`/`block_far_unverified`, `placement_price` |
 | 7 | Persistence/duration is the genuineness filter; composite > single-session. | arXiv imbalance ("require persistence"); market-profile composite-POC | `persistence_pct`, `persistence_8h`, `score` multipliers |
@@ -548,11 +576,17 @@ families AND a real field, or is flagged a GAP. Folklore culled at the end.
 
 ### GAPS (techniques we cannot currently compute — feature requests, never baked in)
 
-- **GAP-1 — No-print confirmation of phantom.** Heatmap is blind to whether
-  aggressive volume transacted at the level; S6_PHANTOM is computed from
-  pull-on-approach only. *Feature:* cross-wire signed transacted volume at the
-  level into the phantom verdict (partly served by the Cumulative Delta signed-
-  volume cross-input #1, and by the `swept` vs `pulled` flag on
+- **GAP-1 — No-print confirmation of phantom. PARTLY CLOSED 2026-08-13, for the
+  stacking/pulling markers only.** The marker path now carries its own trade count
+  (`traded_volume`, task A) and splits on it (`PULL_UNFILLED` vs `ABSORPTION`, task
+  B), so for a marker the no-print question is answered at the producer. It is
+  **unsigned** volume, so it says whether anything traded, not who lifted whom;
+  that is enough for this gap and not enough to replace the signed cross-read.
+  Still open for S6_PHANTOM and `heatmap_removed_levels`: the heatmap remains blind
+  to whether aggressive volume transacted at the level, and S6_PHANTOM is still
+  computed from pull-on-approach only. *Feature:* cross-wire signed transacted
+  volume at the level into the phantom verdict (partly served by the Cumulative
+  Delta signed-volume cross-input #1, and by the `swept` vs `pulled` flag on
   `heatmap_removed_levels`). Blind spot #2.
 - **GAP-2 — True iceberg refill counting.** On MBP feed `order_count` / MBO
   add-delete-modify are synthetic ("one order per level"); we infer icebergs from

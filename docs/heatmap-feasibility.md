@@ -2800,8 +2800,17 @@ an MBP level-change metric in the same change rather than silently dropped.
 
 `frontend/src/features/chart/overlays/vpProfile.ts:108-109` already computes `buy` and `sell`
 separately from `bar.bidVolume` and `bar.askVolume`, and spreads each side through the bin grid
-independently. A split buy/sell profile with a total behind it is therefore a rendering change to an
-existing overlay, not a new data path.
+independently. The delta profile is therefore a rendering change to an existing overlay, not a new
+data path.
+
+**Corrected 2026-08-13 by ruling F12c.** This section originally concluded that "a split buy/sell
+profile with a total behind it" was the cheap change. The data-path finding survives; the design does
+not. The operator ruled that **the volume profile draws total volume only**, with no buy against sell
+split in any form, because the delta profile already answers that question and drawing it twice spends
+the gutter twice on one fact. The overlay keeps computing the two sides apart, since `seed_bar`
+spreads each side separately and their remainders divide differently, so the profile renders
+`buy + sell` per bin rather than spreading a pre-summed total. The delta profile is the consumer that
+needs the two sides kept apart.
 
 **Three surfaces want the right-hand strip, and two of them are the same information:**
 
@@ -5372,3 +5381,100 @@ It is **wrong** for the third: `CommandListener.cs:96-97`, the `subscribe` case,
 `if (cmd.DataTypes?.Contains("mbo") == true)`. Two ungated paths, not three. It does not change the
 conclusion, since the connect loop alone is sufficient to keep MBO flowing, but a future reader chasing
 the C# half should know which site is already correct.
+
+## 48. §34 corroborated independently at nine times the sample, and what it still cannot settle (2026-08-13)
+
+A second session ran a long MBP capture overnight without knowing §34 had been written, and it
+reproduces §34 exactly. Recording it here as corroboration, not as a finding: **§34 is the section
+that owns this result** and nothing below changes it.
+
+*Measured 2026-08-13, 960 s of continuous capture inside the `booksmart` container, subscribing to
+`rithmic.mbp.>` and decoding every message.* **166,671 messages, 0 decode errors.**
+
+| | §34 (2026-08-12) | this capture (2026-08-13) |
+|---|---|---|
+| messages | 18,723 across two windows | 166,671 across one 16-minute window |
+| widest array, any side, any message | 1 | **1** |
+| largest payload | 85 bytes quoted | **97 bytes** |
+| by product | GC / NQ / ES all 1 | GCZ6 99,722, NQU6 53,438, ESU6 13,511, all 1 |
+
+The level-count histogram is degenerate: `1 level -> 166671 messages`, no other bucket. Sampled every
+120 s throughout, the widest array never moved off 1 at any point in the window. The update_type
+histogram is 7 (SOLO) 94,468, 4 (BEGIN) 35,571, 6 (END) 35,571, 5 (MIDDLE) 1,061; BEGIN and END are
+equal to the message, which is what a well-formed bracketed stream should look like.
+
+**What it does not settle, and why the run was inconclusive on its own question.** The capture was
+started to hunt a `SNAPSHOT_IMAGE` (update_type 3) and saw **zero** in 166,671 messages. That is not
+evidence of absence: `rithmic.status` reported `reconnects: 3` at both ends of the window, so no
+reconnect occurred and no subscribe was issued, which are the only two events that would produce one.
+§35 and §36 had already answered this by the harder route: a duplicate subscribe never reaches
+Rithmic, so the negative was a bridge artefact, and the snapshot when it does arrive is the full book
+in one message at about 20 KB. **Read §36 as the answer.** This section only confirms that a steady
+stream carries no snapshots, which is the uninteresting half.
+
+### 48.1 Correction: the host cannot reach NATS BY DESIGN, and the first explanation given was wrong
+
+The probes in this section all had to run inside a container, because `localhost:4222` times out from
+the host. That was first written up as the compose-drift trap in `AGENTS.md`, auto-heal restarting a
+container rather than recreating it so a `ports:` change never lands. **That explanation is wrong and
+is retracted here.** It was reached by reading `docker ps` and `docker-compose.yml` and stopping,
+which is exactly the shape of a premise not verified.
+
+What the evidence actually says, measured 2026-08-13:
+
+- `docker inspect booksmart-nats-1` returns `HostPortBindings={}`, and `Created=2026-08-12T18:09`.
+  The `ports: - "4222:4222"` line in `docker-compose.yml:150-151` was committed on 2026-08-05 in
+  `44fbdbe`. A container created a week *after* the line, with no binding at all, cannot be a
+  container that missed a recreate.
+- The compose labels name the real cause. The stack is built from **two** files:
+  `docker-compose.yml` and `deploy/docker-compose.caddy.yml`.
+- `deploy/docker-compose.caddy.yml:29-33` clears them deliberately:
+
+  ```yaml
+  nats:
+    ports: !reset []
+  timescaledb:
+    ports: !reset []
+  ```
+
+  Its own comment gives the reason: the base compose publishes nats (4222/8222, no auth) and
+  timescaledb (5432, default password) for local dev, and on a public VPS that contradicts "Caddy is
+  the only exposed service", so the prod overlay wipes the host mappings. `!reset []` is a Compose
+  merge reset rather than an append. It is a P10 security-review decision, not drift.
+
+**Consequence for anyone probing this stack.** Restarting or recreating `nats` will not publish the
+port, and a recreate on the live stack was very nearly done on that wrong premise. Probes run inside
+a container (`docker compose exec booksmart python ...`), which is the correct method here and not a
+workaround. `timescaledb` on 5432 is closed for the same reason and by the same two lines.
+
+**What still stands from the original note.** Nothing about the drift trap; only the operational fact
+that host-side NATS tooling does not work against the production stack.
+
+## 49. F16 is built end to end, and writing its doctrine found a live-path defect (2026-08-13)
+
+F16's three tasks all landed today: the trade input (`efab316`), the five-state mapping (`f8d74e0`),
+and the doctrine everywhere it exists. The design calls and the full surface list are in
+`docs/heatmap-architecture-decisions.md` and `tasks/f16-five-state-2026-08-13.md`; three things
+belong here because they change what a later session should expect from the running system.
+
+**The producer now enforces near/far, so doctrine 6 stopped being reader advice.** A marker beyond
+`near_max_ticks` arrives as `MAGNET_TARGET` or `INTEREST_FADING` and carries `implication: NEUTRAL`.
+The direction the four-way sign flip used to invent for far depth is no longer offered to anyone,
+which is the whole point: it was a direction taken on a level price had not approached and could not
+be delete-checked against.
+
+**GAP-1 is partly closed, for the markers only.** The marker path carries its own trade count and
+splits on it, so for a marker the no-print question is answered at the producer rather than by the
+Cumulative Delta cross-read. It is UNSIGNED volume, so it says whether anything traded, not who
+lifted whom. S6_PHANTOM and `heatmap_removed_levels` are untouched and the gap stands there.
+
+**The defect. `bias_tracker._eval_dynamics` matches a `PULLING@` token on `at_key_level` and price
+proximity only, never on `marker_state`.** Probed and confirmed: the token fires identically on
+`PULL_UNFILLED`, on `ABSORPTION` and on `INTEREST_FADING`. Since the doctrine says a `PULLING@` at
+the level a lean rested on cancels that lean, and `ABSORPTION` there means the level was FILLED, the
+invalidation fires on the event that confirms the read. This pre-dates F16 - the bucket always mixed
+the three - and only became fixable once a field distinguished them. It is NOT fixed, because
+narrowing the token makes every armed invalidation fire less often and leans live longer, and the
+size of that is unmeasured. The change and its three tests are finished but unapplied in the task
+file. The BREAKOUT before-and-after count on one replay is still the queued measurement for F16's
+accepted consequence, and it still needs a container.

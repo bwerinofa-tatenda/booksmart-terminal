@@ -275,9 +275,22 @@ def _golden_ctx() -> dict:
 #     `ai.dimension_ledger.DIMENSION_ROWS` as the panel's legend rather than from
 #     its own drifted copy.
 # A SYS-only or USR-only move here would mean half the change did not land.
-_GOLDEN_BRIEF_SYS = "9daed09de2a250a1d95e2a85de8b83f5406add7b7f187eb56b21ee6a181d65fc"
+# Re-pinned 2026-08-13 (F16 task C — the stack/pull doctrine). ONLY the two SYS
+# hashes move, and that asymmetry is this commit's check:
+#   * BOTH SYS hashes — market_macro.md and trader_expert.md are embedded verbatim
+#     into the brief / signal system prompts, and both taught the four-way
+#     side x dominant sign flip that F16 replaced. They now teach the five
+#     marker_state readings, including the two that abstain (MAGNET_TARGET and
+#     INTEREST_FADING carry NEUTRAL and score 0) and the inversion (ABSORPTION is
+#     the opposite sign to PULL_UNFILLED at the same price).
+#   * BOTH USR hashes UNCHANGED and deliberately NOT re-pinned. Only skill BODIES
+#     were edited. `prompt_builder._state_token` does add a state token to the
+#     marker lines, but it renders only where a marker carries a `marker_state`,
+#     and the empty-panel dark prompt carries no markers at all. A USR move here
+#     would mean the state token leaked into a surface it has no business in.
+_GOLDEN_BRIEF_SYS = "d61f7bba31ed6bc0a46ea8c4b8dc153393ccde971d36425cbab5bc816036d0b4"
 _GOLDEN_BRIEF_USR = "6fbc6693957f6fc26f51b320c9d748a770cfa89eef4dec25303b7da18b7c4fcc"
-_GOLDEN_SIGNAL_SYS = "def1d50647a18a2bf049f2c86bfe321873de081dcb0beec881f0ee22a3775fbb"
+_GOLDEN_SIGNAL_SYS = "cefd194234ec6acabb92f99417c06036665910dce912e4128050ce35d5cfe89f"
 _GOLDEN_SIGNAL_USR = "4f15a4a75b42cd2e6b9f5fa88f5c281e162e9120660f0d0982ada68581080404"
 
 

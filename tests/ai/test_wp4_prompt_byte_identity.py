@@ -98,10 +98,18 @@ def _sha(text: str) -> str:
 # every one of them named the retired leg. `tests/ai/test_skill_dimension_ledger.py`
 # now derives the leg count from `_FLOW_LEGS`, so the next retirement fails there
 # first with the reason, and only then here with a hash.
+#
+# `liquidity` ALONE re-pinned 2026-08-13 (F16 task C — the stack/pull doctrine).
+# Its doctrine 4 was the four-way side x dominant sign flip and now names the five
+# `marker_state` readings; doctrines 2 and 6 and the CRB states moved with it, as
+# did the absorption half's control-shift and refill caveats. The other FIVE are
+# unchanged and deliberately not re-pinned: no other specialist carries stack/pull
+# doctrine, so a second hash moving here would mean the edit reached a file it had
+# no business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
-    "liquidity": "f3d28df8359ea34dcafa52e1af49ca0b81512a9c95e6eb23092e6859e57aeae8",
+    "liquidity": "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
     "svi": "a0e3ff8dc73244a2d5216084d2fb170d8d22912cc1bee8e1a965f7628739b118",
     "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",

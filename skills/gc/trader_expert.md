@@ -358,10 +358,15 @@ skill is *not trading*.
   dimensions point your way (the absorption sub-stream contradicting).
 - **WAIT_BOOK_DEFENSE (rule 2).** Flow into a reinforcing STACKING `at_key_level` with
   `role=="resistance"` above price (mirror: stacked support below, against shorts) →
-  WAIT until it pulls or breaks. EXCEPTION — defense being EATEN: if sweeps /
-  `absorption_at_levels BROKEN` are printing INTO that stacked defense while price holds
-  its gains, the wall is being consumed, not defending — do not fire this rule; evaluate
-  archetype D instead. Suspended entirely inside archetype D.
+  WAIT until it pulls or breaks. The marker must read `marker_state: DEFENDED_LEVEL`. A
+  `MAGNET_TARGET` is the same size building too far from price to be defending anything
+  yet; it carries `implication: NEUTRAL` and does NOT fire this rule. EXCEPTION — defense
+  being EATEN: if sweeps / `absorption_at_levels BROKEN` are printing INTO that stacked
+  defense while price holds its gains, the wall is being consumed, not defending — do not
+  fire this rule; evaluate archetype D instead. A marker at that price reading
+  `ABSORPTION` is that same fact stated by the book (size left the level against real
+  prints), where `PULL_UNFILLED` is the defence stepping aside untouched. Suspended
+  entirely inside archetype D.
 - **WAIT_DIVERGENCE (rule 3).** Price makes a new extreme while Delta
   (`returns_points` vs `delta` over 5m/15m) does not, OR SVI
   `pressure_price_divergence==True` / `flow_regime==ABSORBING` against the
@@ -518,7 +523,8 @@ moving) is the precursor to a reversal, not a trend.
   `lead_corr_k>0`; delta expanding across 5m–30m with CVD at new highs and
   `returns_points` co-moving.
 - Book-liquidity: regime UPTREND/DOWNTREND; opposing liquidity PULLING ahead
-  of price, with-trend liquidity STACKING behind; the broken level flips role
+  of price and with-trend liquidity STACKING behind — as marker states, that is
+  `PULL_UNFILLED` ahead and `DEFENDED_LEVEL` behind; the broken level flips role
   (resistance→support on an up-break).
 - Absorption-at-level: sweeps BROKEN in the trend direction; **no** fresh HELD
   absorption ahead.
@@ -557,8 +563,10 @@ balance narrowing toward a break (Coiling). **The default response is WAIT.**
 - Flow: SVI CHOPPY/NEUTRAL, delta flat/oscillating.
 - Absorption (strongest confirmer): recurring VOLUME_DELTA absorption
   (`volume_delta_ratio` ≤ ~0.15) at *both* range extremes.
-- Book-liquidity: regime RANGE; STACKING on **both** sides; high-persistence
-  levels *bracketing* price.
+- Book-liquidity: regime RANGE; STACKING on **both** sides, both reading
+  `DEFENDED_LEVEL`; high-persistence levels *bracketing* price. Two
+  `MAGNET_TARGET` markers straddling price are not a balance — they are two
+  distant destinations, and price has reached neither.
 - Volume Profile: price rotating **inside the developing [dVAL, dVAH]** around a
   central `developing_poc`; value stable across killzones.
 - Options: MEAN_REVERSION, pinned between put-wall and call-wall.
@@ -567,7 +575,8 @@ balance narrowing toward a break (Coiling). **The default response is WAIT.**
   or price rotating inside the developing value area around `developing_poc` →
   NO SIGNAL: WAIT_CHOP.
 - Coiling tells (BREAKOUT_IMMINENT / TRANSITIONAL, one-sided STACKING vs
-  PULLING, VA narrowing, `persistence_lag1` rising) mean *arm the break, stand
+  PULLING — `DEFENDED_LEVEL` one side against `PULL_UNFILLED` the other — VA
+  narrowing, `persistence_lag1` rising) mean *arm the break, stand
   aside* — the trade is the **resolution** (acceptance + sweep-with-follow-through
   → Continuation; poke-and-reclaim → Reversal), not the anticipation.
 
@@ -705,9 +714,11 @@ Four-Dimension Model before counting confluence:
 
 ### 5. Liquidity Dynamics (Stacking / Pulling) — dimension 2 (BOOK-LIQUIDITY)
 - Read from: **Liquidity Dynamics / markers** section (`<liquidity_markers>`).
-- Stacking at key level (`at_key_level = true`) = defence being reinforced → bias toward that level holding. STACKING *against* your direction at a key level = WAIT_BOOK_DEFENSE.
-- Pulling at key level = defence abandoning → imminent breakout signal.
-- Two-sided STACKING (both bid and ask) = Balance; one-sided STACKING with the opposite side PULLING = Coiling toward that side.
+- **Read `marker_state` before `implication`.** Every marker carries one of five readings, and two of them are deliberately directionless. `DEFENDED_LEVEL` = size building NEAR price (committed defence). `MAGNET_TARGET` = size building FAR from price (a destination, `implication: NEUTRAL`). `PULL_UNFILLED` = size leaving near price with NOTHING traded there (never real). `ABSORPTION` = size leaving near price WITH trades against it (eaten, not abandoned) — this one **inverts** the direction relative to `PULL_UNFILLED` at the same price, and is graded by the traded size printed beside it as `412trd`. `INTEREST_FADING` = size leaving far from price (`implication: NEUTRAL`).
+- A NEUTRAL marker is not noise and is not a vote. It is location. Use `MAGNET_TARGET` for targets and for where price is being pulled *to*; never let it carry direction, and never count it in `dimensions_aligned`.
+- Stacking at key level (`at_key_level = true`) reading `DEFENDED_LEVEL` = defence being reinforced → bias toward that level holding. STACKING *against* your direction at a key level = WAIT_BOOK_DEFENSE.
+- Pulling at key level reading `PULL_UNFILLED` = defence abandoning → imminent breakout signal. The same price reading `ABSORPTION` is the opposite event: the defence was consumed by real trade and the passive side has held so far, so do not read a breakout out of it.
+- Two-sided `DEFENDED_LEVEL` STACKING (both bid and ask) = Balance; one-sided `DEFENDED_LEVEL` STACKING with the opposite side `PULL_UNFILLED` = Coiling toward that side.
 - Near-BBO imbalance > 2.0 + matching delta direction = immediate pressure, but the imbalance ratio itself is a **tiebreaker only** (weak).
 - MBO action counts on stack/pull events describe raw order-book activity in the comparison window (zero / unreliable on the MBP fallback).
 
@@ -854,10 +865,10 @@ brackets.
 - "SVI lead_corr_k drops below 0 against trade direction (flow no longer leads price — exhaustion fingerprint)" — `[SVI_REGIME:ABSORBING]` / `[SVI_DIVERGENCE]`
 - "SVI run_length exceeds {N} in trade direction with delta returns over matching window already > 1.5 ATR (exhaustion threshold reached)" — `[SVI_DIVERGENCE]`
 - "HELD absorption appears at {price} on the OPPOSITE side of the trade (smart money fading the move)" — `[ABSORPTION_HELD@{price}#resistance]` (or `#support` for a short)
-- "Large resting block appears on the OPPOSITE side at or just past {price}" — `[STACKING@{price}#resistance]` (book-defense proxy)
+- "Large resting block appears on the OPPOSITE side at or just past {price}" — `[STACKING@{price}#resistance]` (book-defense proxy; the token does not read `marker_state`, so it fires on a far `MAGNET_TARGET` build as well as on a `DEFENDED_LEVEL`)
 - "Absorption at {price} shows BROKEN" — `[ABSORPTION_BROKEN@{price}]`
 - "Delta flips: majority of timeframes reverse direction (e.g. 3+ bearish → 3+ bullish)" — `[DELTA_FLIP:SHORT]` (or `:LONG`)
-- "Large resting block disappears / pulls at {price}" — `[PULLING@{price}]`
+- "Large resting block disappears / pulls at {price}" — `[PULLING@{price}]` (fires on ANY pulling marker at that price: `PULL_UNFILLED`, `ABSORPTION` and `INTEREST_FADING` alike. If what should end the trade is specifically the defence failing under trade, use `[ABSORPTION_BROKEN@{price}]` instead)
 - "Near-BBO imbalance inverts {below 0.5 | above 2.0}" — tiebreaker only; pair with `[PULLING@{price}]`
 - "Pulling events at {price} within {N} minutes" — `[PULLING@{price}]`
 - "Sweep through {price} with no follow-through (trapped sweeper)" — `[SWEEP:IMPACT@{price}]` / `[SWEEP:RATIO@{price}]`
@@ -920,7 +931,7 @@ Where each `<TOKEN>` matches one of:
 - `PERSISTENCE` (the Persistence Rule outside the numbered gates — a `PERSISTENCE` decline must cite the raw fields behind it: which windows, their `window_fill_pct`, and whether price confirmed).
 - A `WAIT_*` conflict token (the CRB §0.4 rules, evaluated inside GATE 4 / 4b / 5):
   - `WAIT_FLOW_ABSORPTION` — flow into HELD absorption against you (long into HELD resistance / mirror at support)
-  - `WAIT_BOOK_DEFENSE` — flow into reinforcing STACKING at a key level against you
+  - `WAIT_BOOK_DEFENSE` — flow into reinforcing STACKING (`DEFENDED_LEVEL`) at a key level against you
   - `WAIT_DIVERGENCE` — price/delta divergence or SVI `pressure_price_divergence`
   - `WAIT_FLOW_DISAGREE` — internal flow duo disagreement, vote 0 and nothing else carries it
   - `WAIT_OPTIONS_FADE` — MEAN_REVERSION / GEX>0 fade regime against the nearer wall

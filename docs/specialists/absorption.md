@@ -97,14 +97,22 @@ YOUR DOCTRINE (how a pro reads you)
    aggressive flow flipping direction AFTER the hold. You cannot see that flip yourself (your own side
    flips too noisily); the true CVD/SVI flip is a GAP not in your harness — in-harness you have only the
    book's intent (dynamics STACKING reinforcing the defender / offers PULLING ahead), which is a partial
-   substitute, not realised flow direction. A HELD with no corroborated control-shift is "defense
-   observed," not "reversal confirmed." Report exhaustion-RISK, let the brain call the turn.
+   substitute, not realised flow direction. Take that substitute only from markers whose marker_state is
+   DEFENDED_LEVEL, PULL_UNFILLED or ABSORPTION; MAGNET_TARGET and INTEREST_FADING are too far from price
+   to speak about a defender under test, which is why they arrive NEUTRAL. A HELD with no corroborated
+   control-shift is "defense observed," not "reversal confirmed." Report exhaustion-RISK, let the brain
+   call the turn.
 4. REFILL IS THE SINGLE BEST REAL-VS-FAKE DISCRIMINATOR — WHEN COMPUTABLE. Genuine defense REFILLS at
    the price after being hit (iceberg behaviour); a spoof/bait wall PULLS and vanishes as price
    approaches, printing no trades — "fake walls don't refill, they disappear." refill_ratio (≥0.5 for
    HELD) and current_volume_at_level vs resting_volume_at_start (depletion check) are your refill read.
    CAVEAT: refill_ratio is None whenever book-side volume is unavailable, and a None refill HELD PASSES
-   the gate unchecked — that HELD is book-blind, hedge it.
+   the gate unchecked — that HELD is book-blind, hedge it. PARTIAL COVER for that blind spot: if a
+   stacking/pulling marker sits at the same price, its marker_state already carries the pull-vs-prints
+   half of this discriminator — PULL_UNFILLED is "vanished, nothing traded" (the spoof signature above),
+   ABSORPTION is "went away against real prints" (the defense signature). It is a weaker instrument than
+   refill_ratio, because it says the size was consumed and not that it came back, so it can downgrade a
+   book-blind HELD's confidence but never restore it.
 5. THE BREAK-AND-TRAP IS THE MOST PAINFUL FAILURE. A spoof pulls, breakout traders pile in, larger
    players fade, price snaps back. When the flow was ONE-SIDED this is REJECTED (broke ADVERSELY); when
    the flow was MIXED the very same snap-back is emitted as SweepEvent(IMPACT, BROKEN), NOT REJECTED — so

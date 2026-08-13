@@ -683,6 +683,26 @@ volume profile overlay rather than gaining its own. Consequence: the profile is 
 `frontend/src/features/chart/overlays/vpProfile.ts`, not a new overlay module, which is both cheaper
 and the reason C2 is a constraint rather than a fork.
 
+### Constraint C3. Both profiles carry a greyscale option, and the two are set separately
+
+Operator ruling, 2026-08-13. **Colour on the volume profile and colour on the delta profile are two
+independent settings, each with a greyscale option of its own.** Not one switch covering both.
+
+The separation is the whole of the requirement, so it is worth saying why it is not fussiness. The
+two profiles encode different kinds of quantity. Volume is unsigned: one number per price, and
+greyscale costs it nothing, because a single quantity maps onto lightness without losing anything.
+Delta is signed: buy against sell, and its colour is carrying the sign, not the magnitude. Greyscale
+on a signed quantity has to find somewhere else to put the sign, which is a real design question and
+is why a trader may well want colour on one and grey on the other at the same time. A single shared
+switch forecloses that combination for no gain.
+
+This sits under C2, which ruled that the profile inherits the existing VP overlay settings surface
+rather than gaining its own. C3 does not reopen C2: the two greyscale toggles go into that same
+existing surface. It is two settings in an existing panel, not a new panel.
+
+Where this lands in the work: it is a property of the profile the renderer draws, so it belongs to
+the parked volume/delta profile sprint and does not touch anything on the heatmap critical path.
+
 ### F12b. RECORDED, not ruled. Alternative placements for the resting-size bars
 
 The recommendation in §31.7's successor (cob bars inside the widened gutter, profile on the left)
@@ -1433,3 +1453,371 @@ that cannot be done yet.
   yet a schema with field widths.
 
 Planning should not wait on either.
+
+### F16, amendment 2026-08-13: the direction column, and two operator answers
+
+**The ruling above, of 2026-08-12, stands and is not superseded.** A second session drafted a rival
+F16 ruling on 2026-08-13, reached the same five states independently, and it has been deleted rather
+than merged. There is one F16 ruling and it is the one above. What follows is only the part that
+ruling left open, plus two answers the operator gave on 2026-08-13.
+
+**Why anything was left open.** The five states name a *reading* of an event. `implication` on the
+wire is a *direction*, and `ai/mech_dimensions.py:470` maps it through
+`{"BULLISH": "LONG", "BEARISH": "SHORT"}`. "Magnet, a target at 4470" is not in that domain, so the
+states cannot be written to the column as they stand. The operator ruled the mapping on 2026-08-13:
+
+| State | `implication` emitted | Against today |
+|---|---|---|
+| STACKING, far | NEUTRAL, plus a target level carried separately | changed; today emits a full direction |
+| STACKING, near | BULLISH below mid / BEARISH above | unchanged |
+| PULLING, far | NEUTRAL, nothing emitted | changed |
+| PULLING, near, no trades at the level | BULLISH above / BEARISH below, high confidence | same sign, now confirmed rather than assumed |
+| PULLING, near, trades at the level | INVERTS: a bid eaten near price is BULLISH | flips today's label |
+
+Two states keep today's sign, one inverts, two abstain. Today's code emits a direction for 100% of
+events; this emits one for roughly 60%.
+
+**A consequence accepted with the ruling, not discovered after it.** `mech_dimensions.py:624-628`
+requires the stacking and pulling `implication` to AGREE before BREAKOUT is declared. More NEUTRAL
+means fewer BREAKOUT declarations, so R7 (`mech_directive.py:580-588`) fires less often. This is a
+conservatism change to the live directive and it is part of what was ruled.
+
+**(c) The persisted column, and a correction to how it was put to the operator.** The operator
+approved the scheme stamp. That approval was given against the weaker half of the problem: the
+question was framed as "how do we keep two labelling schemes from mixing in one query", and the
+stamp answers exactly that. The schema check recorded above found the harder half, which was not in
+front of the operator when the question was asked: `liquidity_dynamics` never persists the mid
+price, so neither `side` nor `distance_ticks` can be recomputed from a stored row, and **no scheme
+stamp recovers them**. The stamp makes the discontinuity readable; only a persisted mid price makes
+a row re-labelable. Every row written before that column exists is permanently outside any
+retrospective study of this change. Both ship; if only one ships first it is the mid price, and the
+stamp is the cheap rider on the same migration.
+
+**(d) The doctrine files: their own task.** Confirmed by the operator 2026-08-13.
+
+**The task split, ruled 2026-08-13.** Three tasks, none of which needs the renderer:
+
+1. **The mapping.** The producer at `dynamics.py:268-292`, the four sites that act on the label, the
+   two pass-through display sites, and the migration carrying the mid-price column plus the scheme
+   stamp.
+2. **The fill-versus-cancel discrimination** (§32.4, §32.5). Its own task by operator ruling, because
+   it is a different question: the mapping decides what a label means, this decides whether the
+   label's input was measured correctly. Cheap route first, MBP plus trades, no MBO.
+3. **The doctrine prose.** `skills/specialists/liquidity.md` doctrines 4 and 6 and the CRB states,
+   then the six product prompt files. Their worked examples must be audited, not only their rules:
+   an example that is now NEUTRAL teaches the wrong thing.
+
+Tasks 1 and 2 both write `dynamics.py`, so they are sequential. Task 3 is independent and ships on a
+container restart, since `./skills:/app/skills` is a bind mount.
+
+### F12b. RULED by the operator, 2026-08-13. The gutter, and two granularity changes.
+
+Four arrangements were drawn to scale against NQ geometry. The ruling is a fifth, assembled from
+option C's axis and option A's slot; it is drawn as option D in the layout study artifact.
+
+**Ruled.** Plot at the left, then a **110 px volume-profile band**, then the **74 px price axis with
+resting size drawn as a tint behind the numbers**, then the label gutter. No chrome on the left edge.
+
+- The resting-size band is **deleted, not moved**. Resting size survives as the axis backdrop, which
+  is what option C proposed and what buys the width.
+- The profile takes the slot the resting band vacated, at **110 px rather than that band's 90 px**,
+  because a session profile carrying a buy/sell split needs more room than a live size bar does.
+  *Superseded twice. Revision 3 put the profile back in the gutter at 105 px, and the operator ruled
+  on 2026-08-13 that the profile is total volume with no split at all, so the reason given here for
+  the extra width no longer holds. See the total-volume ruling below.*
+- The **RESTING chips come out of the label gutter**, since the axis backdrop now carries that
+  information.
+- **Price rows move from 1.00 to the real NQ tick of 0.25.** Ruled as wanted, with the cost stated:
+  at the same chart height a row falls from 15.5 px to 9.3 px, so the axis prints a number every
+  fourth row and a tick on the rest, and the visible span drops from 24 points to 10.
+- **The time axis gets one step finer.** Intent only. The step has to be a whole multiple of the
+  heatmap's column bucket or labels land between columns, so the renderer sets the value.
+
+**Why the collision does not simply move.** The profile and the axis backdrop are now adjacent, which
+is the adjacency this study was opened to avoid. They are separated twice rather than once: the
+backdrop is a flat 34% tint behind text while the profile is a solid two-tone bar in its own band,
+and they grow in opposite directions, the profile leftward into the plot and the tint rightward
+toward the labels.
+
+**Correction to the width table that was put in front of the operator.** The first version reported
+264 / 264 / 174 px of right-side chrome and concluded that options A and B cost the same. The
+arithmetic was off by 10 px in every row, and the "plot width lost" column omitted the profile band
+that A and C place on the **left** edge. Recomputed from the grid templates: A costs 120 left plus
+274 right = **394 px**, B costs **274 px** all on the right, C costs 120 + 184 = **304 px**, and the
+ruled layout costs **294 px**, all on the right. A and B match on the right side only. Of the three
+that give the profile its own band, the ruled one is the narrowest. The conclusion that survived the
+correction is the one about visual form, not the one about space.
+
+**Consequence for the responsive fallback, which changes with that correction.** C was offered as the
+narrow-viewport fallback while it looked like the cheapest. It is not, and it also spends its budget
+on the left edge. Below roughly 1100 px of chart width the profile drops to an in-plot overlay
+(option B) rather than moving to the far side.
+
+**Left open, deliberately.** The label gutter's final width once the RESTING chips are gone
+(`RESTING 412` was the widest chip in it; 110 px is now generous and about 86 px would do), and the
+time-axis step, which follows the renderer rather than leads it.
+
+**Not affected.** The heatmap renders inside the plot band in all four arrangements, so this can be
+revisited after the renderer ships without touching it. Profile and delta profile inherit the
+existing volume-profile overlay settings, so this decides placement only, not configuration.
+
+### F12b, revision 2, 2026-08-13. The operator supplied a reference axis, and it moved four things.
+
+The entry above was written from a drawing. The operator then supplied a screenshot of the axis they
+actually wanted, and four of its clauses are superseded. **Where the two differ, this revision wins.**
+
+**1. The price step comes from pixels, not from the instrument tick. This is the substantive change.**
+The entry above read "more granular" as "go to the 0.25 NQ tick", drew 40 rows at 9.3 px each, and
+then had to print a number on every fourth row with a bare tick on the rest. The reference shows the
+opposite: **every row prints its own price**, majors carry the weight and minors recede, and it reads
+cleanly because the row is never allowed to get short. The rule to build is therefore: hold row
+height at a legibility floor of about 16 px, then take the finest step from a fixed ladder
+(0.25, 0.5, 1, 2, 5, 10, 25) that still fills the height. That also makes the axis dynamic across
+timeframes for free, which was the second half of what the operator asked for. The 9.3 px drawing and
+the label-every-fourth-row rule are both withdrawn.
+
+**2. Resting size is an intensity wash, not a bar.** Graded the way the heatmap grades: one hue per
+side, a full-cell fill whose alpha carries the size, plus a saturated 3 px edge mark so a small level
+stays findable. This is strictly better than what the entry above argued. That version drew a short
+bar behind the numbers and defended it by saying the bar and the profile grew in opposite directions,
+so they could be told apart. **A wash removes the argument instead of winning it**: it has no length
+at all, so a quantity read by intensity cannot be confused with one read by length. It is also the
+encoding the heatmap two bands away already uses, so the axis reads in the chart's own visual
+language rather than introducing a second one. The mirrored-growth reasoning is withdrawn.
+
+**3. The profile is 105 px, not 110.** Operator's number. Total right-side chrome falls to
+105 + 74 + 110 = **289 px**, against C's 304 and A's 394. The value area is shaded between VAH and
+VAL and the POC bar is drawn taller.
+
+**4. The RESTING chips come back, narrowly.** Reversed on the operator's second thought, and the
+reversal is not a return to the old state: **only the highest resting level on each side keeps a
+chip.** The wash shows where size sits and roughly how much; the chip supplies the actual number on
+the one level that matters. A chip on every resting row is what made the gutter unreadable to begin
+with. Consequence: the label gutter stays at 110 px, and the note above about shrinking it to 86 px
+is withdrawn, since `RESTING 412` is again the widest chip in it.
+
+Unchanged from the entry above: the band order, the deletion of the resting band, the time-axis
+intent with its step left to the renderer, and the corrected width table.
+
+### F12b, revision 3, 2026-08-13. The wash is withdrawn. Bars get their own band.
+
+The operator supplied a second reference, this time of the three right-hand bands as they want them,
+and it retires the central idea of revision 2. **Where revisions 2 and 3 differ, this one wins.**
+
+**What revision 2 got wrong, in the operator's own reading of it.** "Bars inside the price axis" was
+taken to mean bars drawn underneath the price text, which became the intensity wash. That was not
+what was asked for, and once drawn it was rejected on sight by the person who asked for it. The
+defect is real and worth keeping: a tint faint enough to read numbers through cannot express much
+size, and it destroys the exact figure, which is the thing a trader actually wants off a wall. **An
+encoding that cannot carry the number is not a cheaper version of one that can.**
+
+**Ruled band order. The profile does not move; everything outside it does:**
+
+    plot + time axis | profile 105 | axis 74 | resting 90 | labels 110
+
+- **Resting bars get their own 90 px band, outside the axis.** Right-anchored, growing left, with the
+  size printed immediately to the left of each bar. Red above the last trade, green below.
+- **The price axis is clean.** No wash, no backdrop. Every row prints its price, majors emphasised,
+  minors receding, last trade highlighted. The pixel-floor step rule from revision 2 stands unchanged
+  and is the one thing from it that survives intact.
+- **No RESTING chips, permanently.** The bars band prints the size itself, so a chip repeating it one
+  gutter over is duplication. This reverses revision 2's reversal and settles it.
+- **The value area is carried by the profile bars, not by a band behind them.** Bars inside the value
+  area are drawn at full strength and bars outside it recede; the POC bar is taller.
+- **VAH, POC and VAL are named inside the profile band**, not in the label gutter, each in the colour
+  its line carries across the plot. **All three get a dashed line**, where before only VAH and VAL
+  had one, and POC keeps its own colour. The label gutter is left holding only what has no other
+  representation anywhere on the chart: GEX HI, PDH, PDL, SESSION LOW.
+
+**The width cost, stated rather than buried.** 105 + 74 + 90 + 110 = **379 px**, all of it on the
+right, none on the left edge, so the plot stays one contiguous block. Against B's 274, C's 304 and
+A's 394 it is the second most expensive of the five. What it buys is the printed size figure and a
+profile that is not lying on top of the heatmap. The 105 px profile band is the whole of the gap, so
+the narrow-viewport fallback is to drop the profile into the plot as an overlay, which turns this
+into option B on width.
+
+**Three things were drawn here that nobody asked for, and all three are withdrawn.** The profile was
+moved to the left edge, its labels were moved into the label gutter rather than out of it, and every
+gutter chip was given a leader line. The instruction was narrow and read the other way: shade the
+bars, move the profile's labels *into the profile section*, keep the dashed VAH and VAL lines and add
+one for POC. **The lesson is the same one revision 2 recorded**: the failure was not a bad design
+call, it was answering a question the operator did not ask while the one they did ask stayed open.
+
+**The collision this whole entry exists for is settled by separation, not by encoding.** The profile
+and the resting bars sit on either side of the price axis, the one band between them that shares
+neither their form nor their direction. They remain the same visual form, so keeping something
+between them is the durable fix.
+
+### F12b, revision 4, 2026-08-13. Two changes to the ruled drawing, and one test drawn beside it
+
+**Changed in the ruled layout, E.**
+
+- **The profile's level names lose their outlines.** VAH, POC and VAL keep their colours and keep the
+  solid backing that lifts them off the bar behind them. The backing is doing a second job now, which
+  is why it stays: it punches the gap the dashed line needs to stay readable where the name crosses it.
+- **The VAH, POC and VAL lines carry across the profile band, not only the plot.** They are drawn at
+  the same y the plot uses, the centre of the row, so a level reads as one line running the width of
+  the chart rather than as a mark in the plot and a separate mark in the profile.
+
+**Drawn beside it as a test, not ruled: F.** F is E in every respect but one. Every chip outline in
+the chart comes off, in the label gutter as well as the profile, and every colour is kept. Nothing
+else moves, so the only difference on the page is the difference under test.
+
+**What the outline was doing, recorded so the trade is visible rather than a matter of taste.** It
+gave every chip the same silhouette whatever the length of its text, which is what let the gutter be
+scanned as a column instead of read line by line. Without it the chips are ragged and a short name
+carries visibly less weight than a long one, where before the two were the same object at different
+widths. Against that: seven outlines in a 110 px band is a lot of line for four pieces of
+information, and taking them away leaves the colour to do the work alone, which is the honest test of
+whether the colour was ever load bearing. POC is unaffected either way, since it is a filled chip
+rather than an outlined one.
+
+### F12b, revision 5, RULED 2026-08-13. Option F is the final gutter design
+
+**F is ruled and the layout is locked.** The operator's words: the labels without borders are perfect,
+add a colour-matched dash to each label, lock this in as the final design. E stays in the study as the
+drawing F was ruled against, and is marked superseded there rather than deleted.
+
+The ruled arrangement, left to right: **plot with the heatmap and the time axis, then the volume
+profile at 105 px in the gutter against the plot, then the price axis at 74 px, then the resting-size
+band at 90 px, then the label gutter at 110 px.** Inside the label gutter every outline is gone, every
+colour is kept, and each label carries a short dash in its own colour immediately to its left. VAH,
+POC and VAL are named inside the profile band, not in the label gutter, and their dashed lines run the
+full width of the plot and the profile.
+
+**Why the dash settles the trade revision 4 left open.** The objection to bare chips was that the
+outline had given every chip the same silhouette whatever its text length, which is what let the
+gutter be scanned as a column rather than read line by line. The dash returns exactly that and nothing
+else: it is the same width on every row, so the left edge lines up again, at the cost of nine pixels
+of stroke where an outline cost a whole perimeter. It also carries information the outline never did.
+The dash is the same stroke the plot draws a level line with, in the level's own colour, so the label
+and its line on the chart read as one object rather than as a name that happens to sit at the same
+height. That makes the colour load bearing in both places at once, which is what revision 4 said the
+test was actually for.
+
+**Rendering note for the build.** The dash is one element per label row, fixed width, `border-top: 1px
+dashed currentColor`, its colour taken from the same table the chip's text colour comes from. POC is a
+filled chip rather than a coloured-text one and takes the dash in the POC colour like everything else.
+
+### F12c. RULED by the operator, 2026-08-13. The volume profile is total volume, with no buy/sell split
+
+**Ruled.** The volume profile draws **one unsigned total per price bin**. It does not draw buy against
+sell, either as two bars or as one bar split into two colours. The operator's reason, and it is the
+right one: the buy against sell question is already answered by the delta profile, so putting it in
+both places spends the gutter twice on one fact.
+
+**Two statements written before this ruling are now wrong and are corrected.**
+
+- `docs/heatmap-feasibility.md` §31.7 read that a split buy/sell profile with a total behind it was
+  "a rendering change to an existing overlay, not a new data path". The data-path half of that is
+  still true and still useful. The design half is superseded: the split is not wanted.
+- The width reasoning in the original F12b entry above justified 110 px on the grounds that a profile
+  "carrying a buy/sell split needs more room". That reason is gone. The width is 105 px and it stands
+  on the revision 3 gutter ruling, not on this.
+
+**What it does not change.** `frontend/src/features/chart/overlays/vpProfile.ts:106-123` keeps
+computing `buy` and `sell` separately and spreading each side through the bin grid independently. That
+is not a split *view*, it is how `seed_bar` distributes volume, and the two sides' remainders divide
+differently, so summing after the spread is not the same number as spreading the sum. The profile
+renders `buy + sell` per bin. The delta profile is the consumer that needs the two apart.
+
+**It makes C3 clean on the volume side.** A greyscale option on a signed quantity has to encode sign
+somewhere, which on a single-hue ramp means either a midpoint or two ramps. An unsigned total has no
+sign to encode, so the volume profile's greyscale is a plain single ramp. The delta profile keeps the
+harder problem, and C3 already sets the two independently.
+
+### F16, ordering confirmed by the operator 2026-08-13. No half build
+
+The amendment above ordered the mapping first and the fill-versus-cancel discrimination second. **That
+order is reversed.** The trade input lands first, the mapping second, the doctrine third. Put to the
+operator with the measurement below and confirmed the same day, including the doctrine's position at
+the end.
+
+**The measurement that forced it.** Two inputs decide the five states and they are in very different
+shape. Near/far is free: `near_max_ticks` is already a field of `HeatmapConfig` itself
+(`indicators/liquidity/config.py:37`, default 100, per-product override at `products/templates.py:116`),
+and `dynamics.py` already holds that config and already holds the mid at `:121`. Trades-at-price has
+no path at all: `LiquidityMarker` has exactly two inputs, `on_frame` (`:110`) and `on_mbo_event`
+(`:176`), and its only caller `LiquidityHeatmap` has `on_book_update` (`heatmap.py:163`) and
+`on_mbo_event` (`:160`). The chain is book-only from end to end.
+
+So three of the five states are buildable today and two are not, and **the two that are not are the
+two that carry opposite signs from each other**. Without the trades binary, PULLING-near is not less
+precise, it is undecidable. Shipping the mapping first would force that branch either to abstain or
+to keep today's sign, and today's sign is precisely the one the ruling inverts on the absorption
+branch. A half build would emit a confident direction that the finished build reverses, which is
+worse than the four-way flip it replaces, because the four-way flip is at least consistent.
+
+**The doctrine runs last for the same class of reason.** Prose describing states the code does not
+yet emit misleads the LLM more than stale prose does: the stale version is at least a true
+description of what the producer is sending.
+
+### F16, tasks A and B BUILT 2026-08-13. Three decisions the ruling did not settle
+
+Task A shipped as `efab316` (the trade input), task B as `f8d74e0` (the five states), task C the
+same day (the doctrine, everywhere it exists). Three calls were made inside the build that the ruling
+left open, recorded here rather than only in the commit messages.
+
+**1. `marker_state` is the "target level carried separately", and no target-price field was added.**
+The ruling says STACKING-far emits NEUTRAL "plus a target level carried separately". A far stack's
+target is its own price, which the event already carries as `price_level`. A second field holding the
+same float would be a column that can only ever disagree with another column. `marker_state ==
+"MAGNET_TARGET"` is what tells a consumer to read `price_level` as a target rather than as the site
+of an event, and it does the same job for the other four states at no extra cost.
+
+**2. Medium distance is grouped with far.** `clustering.py` has a three-band ladder
+(`near_max_ticks`, `medium_max_ticks`); F16's mapping is a binary. The cut is `distance_ticks <
+near_max_ticks`, matching `clustering.py:866` exactly so a marker and a key level at one price report
+one distance. Doctrine 6's test is whether price has approached, and medium is by construction not
+approached, so medium abstains. That is the conservative direction, and it is a decision rather than
+something the ruling settled.
+
+**3. The state reaches the LLM prompt and the Telegram card in task B, not task C.** Task C owns the
+doctrine prose; the field itself is a producer surface. Shipping the states without them would have
+put a column of unexplained NEUTRAL in front of the model, which is worse than either the old
+labelling or the finished one. `_state_token` in `prompt_builder.py` renders nothing for an event
+written by the old scheme, so no old-shaped payload changes.
+
+**What the build confirmed rather than assumed.** `mech_dimensions.py` needed no behaviour change:
+`_prospective_break` reads `if implication not in _IMPLICATION_BIAS: continue`, and the agreement test
+below it compares against a value already inside that domain, so NEUTRAL abstains through the
+existing membership test. Two tests now pin it, because the abstention is load-bearing where it used
+to be unreachable. Two NEUTRAL markers AGREE with each other on a string comparison, so the
+membership test is the only thing standing between a far-book pair and a BREAKOUT with a direction
+invented from levels price has not approached.
+
+**Still unmeasured, and it is the accepted consequence, not a defect.** More NEUTRAL means fewer
+BREAKOUT declarations and R7 firing less often. The before-and-after count on one replay has to run
+inside a container, so it joins the queued measurements. Nothing in the build is evidence about the
+size of that change.
+
+### F16 task C, the doctrine. What it found that the ruling did not anticipate
+
+The doctrine went into seven model-facing files under `skills/`, four design sources and references
+under `docs/`, and two golden-hash test files. Three things came out of writing it that are worth
+keeping.
+
+**A prerequisite change to the payload, not just the prose.** The doctrine grades ABSORPTION by size,
+because a level that went away against four lots absorbed nothing. Task A added `traded_volume` for
+exactly that reason and it had no renderer, so `_state_token` now prints `412trd` on ABSORPTION and
+on nothing else. The other four states are decided without the number: two ignore trades entirely,
+and `PULL_UNFILLED` means it is zero by definition.
+
+**ABSORPTION's sign is per-emission, and the doctrine had to say so.** The existing conflict rule
+already carried a defence-being-EATEN exception, which reads as bullish for a resistance being
+consumed. F16 calls that same event BEARISH while the level is still above the mid. Both are right
+and they are the same fact at different moments: once price gets through, that price sits below the
+mid and the next marker there reads the other way. The sign comes from where the level sits when the
+marker is emitted. Left unstated, a reader would have taken the two as contradicting.
+
+**The `PULLING@` invalidation fires on the event that confirms the read.** `bias_tracker._eval_dynamics`
+matches only on `at_key_level` and price proximity, so a `PULLING@` token fires identically on
+`PULL_UNFILLED` (the level was never real), `ABSORPTION` (the level was FILLED, which usually
+confirms a lean) and `INTEREST_FADING` (far from price, NEUTRAL). Probed and confirmed. This
+pre-dates F16, since the bucket always mixed the three, but `marker_state` is the first field that
+could tell them apart. NOT FIXED: narrowing the token makes every armed invalidation fire less often
+and leans live longer, which is a live-behaviour change whose size is unmeasured, so it is the
+operator's call. The change and the tests that pin it are finished but unapplied in
+`tasks/f16-five-state-2026-08-13.md`. The prompt files describe what the token actually does rather
+than what it ought to do, and point at `ABSORPTION_BROKEN@` and the level-reaction terminals for an
+invalidation that should test an outcome rather than the disappearance of size.
