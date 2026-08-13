@@ -5,14 +5,29 @@ and `docs/heatmap-architecture-decisions.md`. It went to a two-model council and
 with five blockers; the review is `docs/heatmap-poc-plan-council-review.md` and it stands unedited.
 
 Rev 2 is this document, written 2026-08-13 against the council's eight-item "What the plan should be
-instead" list. It also folds in three things that happened *after* the council reviewed, all recorded in
+instead" list. It also folds in three things that happened *after* the council reviewed, recorded in
 `docs/heatmap-feasibility.md` §45 and §46:
 
 - The MBO/MBP `_levels` collision (their blocker 2) is **fixed**, red-first, in `ca993d8`.
 - Their prescribed fix for blocker 4 was measured to be wrong as written (§46.3).
 - Their open question 4 is answered (§46.6).
 
-**Status: NOT approved and NOT started.**
+**The after-the-council delta is §45 through §50, not §45 and §46.** Four more sections landed after
+this rev was written, and a reviewer told the delta stops at §46 would not read them. None of the
+four moves a decision in this plan, which is the claim to attack rather than to accept:
+
+- **§47** is this rewrite and the six facts establishing it. Reconciled by construction.
+- **§48** reproduces §34 independently at 166,671 messages against §34's 18,723, from a session that
+  did not know §34 existed. It **corroborates and moves nothing**; §34 still owns the result. It
+  matters here because it is the strongest evidence under the wire-format decisions, and it arrived
+  after the review that examined them.
+- **§49** and **§50** are F16, the five-state stack/pull build. A **different surface**: backend
+  label semantics in `dynamics.py`, the prompt doctrine and the bias tracker, none of which this
+  plan touches. Confirmed by search, not by assumption; this document mentions `marker_state`
+  nowhere.
+
+**Status: NOT approved and NOT started.** Rev 1 was REJECTed by the council. Rev 2 answers that
+rejection and **has not itself been reviewed by anyone**, so nothing here is settled or locked.
 
 ---
 
