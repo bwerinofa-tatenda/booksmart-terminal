@@ -84,6 +84,9 @@ class SVITemplate:
     directional_min_buckets: int | None = None
     # ES/NQ extension.
     divergence_min_price_move: float | None = None
+    # T9. The TRENDING gate. It had no key here, so all three products
+    # inherited the gold default and TRENDING was unreachable on ES.
+    regime_pressure_threshold: float | None = None
 
 
 @dataclass(frozen=True)

@@ -38,6 +38,7 @@ svi:
   warm_up_buckets: 20
   directional_min_buckets: 5
   divergence_min_price_move: 0.25  # [1 tick; H]
+  regime_pressure_threshold: 0.075 # [p95 |spl_short|, measured 7d/n=553 2026-08-13; GC default 0.13 sits between NQ p95 and p99 (0.1412), so TRENDING passed 9 of 553; T9; M]
 
 large_trades:
   threshold_contracts: 15        # [notional parity: 15 = $8.24M ~= GC 20 = $8.10M; NOT p99.75 (measured p99.75 is NQ 6, GC 10) — D162; M band 10-25]

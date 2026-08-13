@@ -11,9 +11,13 @@ class SVIConfig:
 
     Toggling ema_enabled mid-run is not supported.
     Regime thresholds were calibrated 2026-06 against a 1,072-bucket prod
-    svi_metrics sample: the pressure gate sits near p95 of
-    |signed_pressure_short|, the divergence gate below the observed |spl| max
-    of 0.074, and the chop gate above the ~0.5 iid sign-flip baseline.
+    svi_metrics sample, and that sample was gold only: the pressure gate sits
+    near p95 of |signed_pressure_short|, the divergence gate below the observed
+    |spl| max of 0.074, and the chop gate above the ~0.5 iid sign-flip baseline.
+    Those are the GOLD figures and they remain the defaults here. ES and NQ set
+    their own regime_pressure_threshold in their templates, because one number
+    cannot sit at p95 on three products (T9); the rest of the ladder is still
+    gold-derived on all three and has not been re-measured.
     The TRENDING gate is pressure + SNR + aligned: the lag-1 persistence
     conjunct was removed 2026-06-11 because demeaned-residual autocorrelation
     collapses on steady trends (constant-mean imbalance -> lag1 ~ 0), so the
@@ -46,6 +50,18 @@ class SVIConfig:
     NEUTRAL/DRIFT_* become reachable (CHOPPY/TRENDING need
     warm_up_buckets, ABSORBING needs snr_window)."""
     regime_pressure_threshold: float = 0.13
+    """The TRENDING gate, conjoined with regime_snr_threshold and alignment
+    (``tracker.py:511-527``). This default is the GOLD value and is not a
+    cross-product one. Re-measured 2026-08-13 over 7 days of svi_metrics it
+    still sits at GC's p95 of |signed_pressure_short| (0.1316, n=698), which is
+    where the calibration note above intends it. The same 0.13 sat beyond ES's
+    p99 (p95 0.0647, p99 0.1059) and between NQ's p95 and p99 (0.0753, 0.1412),
+    so it passed 1 of 353 ES buckets and 9 of 553 NQ ones against 36 of 698 on
+    GC, and TRENDING was effectively unreachable on ES. ES and NQ now carry
+    their own value; see tests/test_svi_pressure_calibration.py. This gate is
+    the binding conjunct of the three: over the same sample the SNR conjunct
+    passed 15.8% to 39.4%, so moving regime_snr_threshold would not have
+    restored TRENDING."""
     regime_snr_threshold: float = 0.40
     snr_drift_threshold: float = 1.0
     """Minimum absolute SNR for consistency-driven DRIFT classification."""
