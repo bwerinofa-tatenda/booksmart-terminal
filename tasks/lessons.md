@@ -734,3 +734,43 @@ hashes, task IDs and phrasing that date them. Hashes are the strongest evidence 
 one `git log --oneline` to check. Only after that reach for hunk filtering. And treat any script
 that refuses on a precondition as a finding rather than an obstacle: this one was right and I was
 about to override it.
+
+## 2026-08-13. I recommended the mitigation the system had already applied three times
+
+**Trigger:** none from the operator. Found an hour later while re-measuring the same incident,
+because a routine `docker-autoheal-state.json` read did not match what I had written.
+
+**What happened.** I opened T25 on a live feed incident and measured the symptom hard: four lag
+readings against wall clock, eleven heartbeat round trips, container CPU, and a check that the log
+capture was current rather than the rotated file. Then I wrote the remedy half from nothing:
+"**NOTHING HAS BEEN RESTARTED**", and a mitigation of "restart the bridge, known to buy hours".
+
+**Both halves were wrong.** `recoveryCount` was 25, not the 22 the register still quoted, and the
+auto-heal had wedged and recovered the whole stack **four times that day**: 09:10, 12:32, 13:57 and
+15:14. All eight containers carried `StartedAt` 15:14:10 with `Created` unchanged and
+`RestartCount=0`. So my very first lag reading, the 330 s one, was taken **25 minutes after a full
+stack restart**, and the lag then grew to 488 s. The remedy I was recommending had already run,
+immediately before my baseline, and had not worked.
+
+**The sentence had two readings and I wrote the ambiguous one.** I meant "I have not restarted
+anything", which was true and is a scope statement about my own actions. It reads as "the stack has
+not restarted", which is a claim about the system and was false. In a row where every other
+sentence is a measurement, the reader has no way to tell that one sentence switched voice. That is
+worse than an unmarked guess, because the surrounding rigour vouches for it.
+
+**The missing control is embarrassingly cheap.** Before recommending an action, ask whether it has
+already happened. One file read answered it. I never asked, because the mitigation felt like the
+conclusion of the diagnosis rather than a claim of its own, and conclusions do not get controls.
+
+**Rule.** A proposed remedy is a claim and takes a command like any other. Before writing "the fix
+is X", check whether X has already occurred in the window you measured, and say what you found. And
+never write a first-person scope statement in the same voice as a measurement: write "I have not
+restarted anything" and, separately, what the system actually did.
+
+**How to apply.** When filing any incident row, the evidence for the remedy goes next to the
+evidence for the symptom, or the remedy is marked as untested. On this repo the specific checks are
+`C:\booksmart-logs\docker-autoheal-state.json` for `recoveryCount` and `lastRecoveryUtc`, and
+`docker inspect` for `StartedAt` against `Created` and `RestartCount`. Both are read-only, both take
+seconds, and either one alone would have caught this. Same family as
+`deploy-verify-the-premise-not-just-the-code`: the premise here was not about the code, it was about
+what had already been done to the running system.
