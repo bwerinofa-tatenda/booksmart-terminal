@@ -590,3 +590,44 @@ pooling, ask which column says whether the statistic is defined on that row; bef
 or exit code as exculpatory, prove the other value was reachable; and argue blast radius by diffing
 outputs, never by counting call sites. And when a close is about to record a "never", that is the
 sentence that earns an independent review.
+
+---
+
+## 2026-08-13. A clean `git status` expires; the staging window is where the other session gets in
+
+**Trigger:** none from the operator. Found by reading the diff back, which is the habit the entry
+above installed. It fired exactly as designed.
+
+**What happened.** Before editing I ran `git status --porcelain` over the files I intended to touch,
+including `src/booksmart/main.py`, and it came back clean. I then edited, ran the full suite (about
+7 minutes), edited a note, and committed path-scoped. The commit carried **the other session's
+`_resolve_options_provider` refactor**, which I never wrote, under my `fix(db):` message.
+
+**This is a different mechanism from the entry above it, and that is why it got through.** That one
+is about two commits contending for `index.lock` and the `HEAD` ref, and it announces itself with a
+non-zero exit. This one is silent: no contention, no error, exit 0. The other session simply wrote
+`main.py` at some point inside the long gap between my status check and my `git add`. A pathspec
+scopes which *files* I contribute; it does nothing about *when* their contents were read, and
+`git add <file>` stages the file as it is at that instant, not as it was when I last looked.
+
+**The clean status was the trap, not the protection.** It made the file feel mine for the rest of
+the task. The longer the task, the staler that reading, and a full test run is 7 minutes of staleness
+bought in one command.
+
+**What it cost, and what it did not.** Nothing was lost or broken. Their refactor was
+behaviour-preserving and their own test file stayed dirty in the tree, so their work-in-progress
+survived intact; one of their tests was red at the time, which is their deliberate red-first work on
+OIC removal rather than damage from me. The cost is a misattributed commit, and the confusion the
+other session meets when they go to commit and find their source already gone from their diff.
+
+**Rule.** Re-check `git status` for the exact paths **immediately before `git add`**, not at the
+start of the task, and diff what you are about to stage (`git diff -- <paths>`) rather than trusting
+an earlier clean reading. Treat any gap containing a long-running command as long enough for the
+other session to have written the file.
+
+**How to apply.** On this tree, `git add` and `git commit` belong in the same call, with a
+`git diff --stat -- <paths>` in front of them in that same call. Then read the commit back, as the
+entry above requires. If the read-back shows someone else's hunks: **do not reset, amend or
+force-push**, exactly as that entry says. Report it and leave their history alone. The recovery is
+theirs to choose, and reverting a refactor out from under a session that is mid red-first cycle is
+strictly worse than a wrong commit message.
