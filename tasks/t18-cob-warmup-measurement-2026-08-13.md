@@ -121,10 +121,28 @@ Two further facts that bound how much this matters:
 - `reset_market_runtime_state` has two callers: `main.py:4665` on feed reconnect (`feed_gap=True`)
   and `:5548` on market-feed disconnect (`reason=None`), which is the routine daily CME break.
 
-So heatmap clears come only from reconnects, market-close teardowns and process starts. At the
-reconnect rates on the row (GC 0.3/day) and with no COMEX break for metals, those three sources look
-too few to produce the observed rate at a 12 to 18 minute window. That gap is the finding, and it is
-yours; I have not touched it.
+So heatmap clears come only from reconnects, market-close teardowns and process starts.
+
+## The unsourced clears look like your own D220
+
+D208 records "at least 2.0 clears/day on GC and 2.6 on NQ have no identified source". D220, on the
+T6 row, records **22 auto-heal recoveries in 8 days**, which is **2.75/day**. Those are the same
+number, and a `wsl --shutdown` recovery restarts the product containers, which constructs a fresh
+`HeatmapDynamics` with an empty deque and therefore reads UNKNOWN with no `reset_session()` call
+involved at all.
+
+The direct confirmation is that D220 names the **09:10:10Z** event as one of those recoveries, and
+09:10:10Z is exactly the restart whose 17m56s warm-up is measured in the table above. So one of the
+unsourced clears has now been observed end to end, and its cost is 18m14s of UNKNOWN.
+
+That is why "no reset writes a row" was the wrong place to look: these clears are not resets. They
+are process starts, and they leave no reset to instrument. Counting them wants the process-start
+path, not `reset_session()`.
+
+One caveat, stated because it does not fully close: 2.75 clears/day at 12 to 18 minutes each is
+about 41 minutes/day, and that alone does not obviously reach the `book_regime_unknown` share T16
+reports. Whether it does depends on what that percentage is a share **of** (cycles, or degraded
+liquidity findings), which I did not chase. If it is the latter the arithmetic is comfortable.
 
 ## Incidental
 
