@@ -27,8 +27,10 @@ ES/NQ alone. Audit per container, not per stack.
   Do not restart either product until the T9 code ships.** `config/` is a bind mount and
   `src/` is not, so the two halves of the in-flight T9 change went live at different times.
   `config/templates/{es,nq}-draft.yaml` gained `svi.regime_pressure_threshold` at 05:40 UTC;
-  the schema that accepts it is an uncommitted edit to `src/booksmart/products/templates.py`
-  and is not in the deployed `395f2ea`. Measured in the running container, not inferred:
+  the schema that accepts it lives in `src/booksmart/products/templates.py` and is not in the
+  deployed `395f2ea`. It was an uncommitted edit when this note was opened; it is committed at
+  `57e20c7` as of 05:50 UTC, with its tests and the measurement behind the numbers, so what is
+  left is a rebuild rather than a decision. Measured in the running container, not inferred:
   ```bash
   docker exec booksmart-booksmart-es-1 python -c "from booksmart.products.profiles import load_profile; from booksmart.products.templates import load_template; load_template(load_profile('config/profiles/es-draft.yaml').instance.template)"
   ```
@@ -42,7 +44,9 @@ ES/NQ alone. Audit per container, not per stack.
   crash loop rather than a recovery, and T15 (`booksmart-es` SIGKILL 137, undiagnosed) is why
   that is a live risk rather than a theoretical one.
   **Ship the code and the yaml together, or revert the yaml.** Tick this box only once
-  `templates.py` is in the deployed image.
+  `templates.py` is in the deployed image. The code half is now committed, so the next image
+  build closes this whichever way the deploy is driven; until that build lands the probe above
+  is still the check, and it still raises.
 
 - [x] **RETIRED 2026-08-10: the GC roll pin is COMMITTED, so it is no longer what makes the tree dirty.**
   Every clause of the original note was false by the 2026-08-10 deploy of `faad4a3-dirty`.
