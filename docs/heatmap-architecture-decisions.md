@@ -1493,6 +1493,36 @@ a row re-labelable. Every row written before that column exists is permanently o
 retrospective study of this change. Both ship; if only one ships first it is the mid price, and the
 stamp is the cheap rider on the same migration.
 
+> **The stamp shipped 2026-08-13 in `314810e` as something else, and this is the ruling for that.**
+> The paragraph above is left as written because it is the record of what was approved.
+>
+> The approved stamp answered "how do we keep two labelling schemes from mixing in one query", and
+> that question turned out to be answered already by migration 0032. `marker_state IS NULL` means the
+> four-way flip wrote the row and `NOT NULL` means the five states did, with no third case:
+> `_classify_marker_state` returns a state on all five branches and its call site is unconditional,
+> and there is exactly one write path into the table. A `label_scheme` version integer on top would
+> be a second answer to a solved question.
+>
+> **What was still open is a different question, and the version integer would not have closed it.**
+> The state turns on `distance_ticks < config.near_max_ticks`, and that threshold is per-product
+> config: ES 32, NQ 250, GC the 100 default. A query pooling the three products is already pooling
+> three different cuts, today, before any scheme change. `./config:/app/config` is a bind mount, so a
+> template edit moves the cut for every subsequent row on a container restart, with no code change
+> and no schema change, and nothing bumps a version integer on a yaml edit.
+>
+> **So 0033 persists `near_max_ticks` rather than a scheme version.** It closes the drift with no
+> discipline required, and it does more than record the cut: with `mid_price` (0030),
+> `distance_ticks` (0032) and this, a row is re-labelable at ANY threshold rather than only the one
+> in force, which is what a research store needs. Two docstrings were corrected with it, in 0032 and
+> in `core/types.py`, both of which claimed a row was re-labelable from the distance and the mid
+> alone. That claim was wrong.
+>
+> **Reversible at zero cost, stated because this re-scopes an approved item.** 0031, 0032 and 0033
+> are all unapplied and the live table carries none of their columns (measured against production
+> 2026-08-13), so no F16 row exists. Rewriting 0033 as a version integer, or dropping it, is free
+> until the rebuild. Eight mutations applied and killed, two of them defect classes this repo has
+> shipped: a hardcoded threshold in place of config, and a migration naming the wrong schema.
+
 **(d) The doctrine files: their own task.** Confirmed by the operator 2026-08-13.
 
 **The task split, ruled 2026-08-13.** Three tasks, none of which needs the renderer:
