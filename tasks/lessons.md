@@ -1007,3 +1007,35 @@ conclusion is unproven and says so. And when a document records an unexplained u
 treat the absent mechanism as an open item rather than a settled fact, because everything built on
 top will inherit its confidence and none of it will re-derive it. Related:
 `feedback-verify-the-premise-not-just-the-code`, `feedback-no-claim-without-a-command`.
+
+## 2026-08-14. A tool that produced nothing was blamed twice before I read why
+
+**What happened.** `codex exec` was launched twice for a cross-check the operator had asked for.
+Both runs produced zero bytes and I recorded them as failures: the first as "the agent timed out",
+the second as "the process died with empty output". Neither was true. The CLI's first line of output
+is `Reading additional input from stdin...`, and in this harness stdin is neither a terminal nor
+closed, so the process blocks there forever and never reaches the prompt. The fix is one redirect,
+`< /dev/null`. Between the two attempts and a five-minute smoke test that hit the same wall, this
+cost roughly twenty minutes and a wrong line in a status report.
+
+**The specific error, and it is the one AGENTS.md already warns about in a different costume.** The
+blocked-probe entry there says a wrong database name, an MSYS path rewrite and a real refusal are
+indistinguishable from the error text alone, so re-test before repeating that a probe is blocked.
+This is the same failure with no error text at all. **Zero bytes of output is not a diagnosis, it is
+the absence of one.** I treated an empty file as evidence about the tool when it was evidence about
+nothing, and the actual explanation was in the first line the tool wrote, which I had not read
+because the output was piped through `tail` and `tail` shows nothing until the pipe closes.
+
+**Two mechanical rules that would each have caught it.**
+
+- **Redirect a long-running probe to a file, do not pipe it to `tail`.** A pipe to `tail`, `head` or
+  `sort` hides everything until exit, so a hung process and a silent one look identical. Written to
+  a file, the banner is readable one second in and says exactly what it is waiting for.
+- **Close stdin on any non-interactive CLI invocation.** `< /dev/null` costs nothing when it is not
+  needed. Tools that read stdin when it is not a TTY are common, and the failure mode is always a
+  silent hang rather than an error.
+
+**How to apply.** Before reporting that a command failed, confirm it produced a diagnosis and quote
+it. If the output is empty, that is a defect in the observation, not a result, and the next step is
+to re-run it so the output is actually visible rather than to explain the emptiness. Related:
+`feedback-no-claim-without-a-command`, and the blocked-probe list in `AGENTS.md`.
