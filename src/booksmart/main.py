@@ -5794,10 +5794,14 @@ async def main() -> None:
     # recorded it has rolled. The 08-06 incident is unreachable precisely because
     # a log line was the only record of it.
     #
-    # Read them as a pair. seed.completed separates the two failure modes that
-    # look identical downstream: 1 with replay_rows 0 is the T6 signature, the
-    # query ran and the tape was not there; 0 means the seed timed out or threw
-    # and never reached a count at all.
+    # Read them as a set of three, and seed.suites_failed is what makes the other
+    # two readable. seed.completed 0 means the seed timed out or threw and never
+    # reached a count at all. seed.completed 1 with replay_rows 0 and
+    # suites_failed 0 is the T6 signature, the query ran and the tape was not
+    # there. The same pair with suites_failed above 0 is a DIFFERENT fact with a
+    # different remedy: the suites threw and were swallowed, so nothing was ever
+    # queried. Those two were indistinguishable until T22, which is how a
+    # recovery that lost every indicator's warm-up read as a clean empty seed.
     try:
         seed_summary = await asyncio.wait_for(
             replay_seeder.seed(datetime.now(timezone.utc), boundary=seed_boundary),
@@ -5806,6 +5810,7 @@ async def main() -> None:
         monitoring.set_gauge("seed.completed", 1.0)
         monitoring.set_gauge("seed.replay_rows", float(seed_summary["replay_rows"]))
         monitoring.set_gauge("seed.svi_buckets", float(seed_summary["svi_buckets"]))
+        monitoring.set_gauge("seed.suites_failed", float(seed_summary["suites_failed"]))
     except asyncio.TimeoutError:
         startup_runtime_flags.set_seeding_active(False)
         monitoring.set_gauge("seed.completed", 0.0)

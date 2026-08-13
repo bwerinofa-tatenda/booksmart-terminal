@@ -120,7 +120,16 @@ class ReplaySeeder:
             # back empty on all three products and the only record was a log line
             # that has since aged out of retention.
             "replay_rows": 0,
+            # T22: how many suites threw and were swallowed by ``_run_suite``.
+            # This is what makes the pair above readable: ``replay_rows == 0``
+            # with no failed suite is an empty tape, and the same zero with
+            # failed suites is a seed that never reached the database. On the
+            # 09:10:10Z auto-heal recovery all five died on
+            # ``CannotConnectNowError`` and the summary was byte-identical to a
+            # clean seed of an empty tape.
+            "suites_failed": 0,
         }
+        failed_suites: list[str] = []
 
         runtime_flags.set_seeding_active(True)
         logger.info(
@@ -141,6 +150,7 @@ class ReplaySeeder:
                     "trade_indicators",
                     self._seed_trade_indicators(futures_replay_end, instrument),
                     default={},
+                    failed=failed_suites,
                 )
                 summary["delta_trades"] = int(trade_stats.get("delta_trades", 0))
                 summary["svi_buckets"] = int(trade_stats.get("svi_buckets", 0))
@@ -162,18 +172,26 @@ class ReplaySeeder:
                     "large_trades",
                     self._seed_large_trades(instrument),
                     default=0,
+                    failed=failed_suites,
                 )
                 await self._run_suite(
                     "clusterer",
                     self._seed_clusterer(now_utc, instrument),
                     default=0,
+                    failed=failed_suites,
                 )
 
-            await self._run_suite("options_oi", self._seed_options_oi(now_utc), default=0)
+            await self._run_suite(
+                "options_oi",
+                self._seed_options_oi(now_utc),
+                default=0,
+                failed=failed_suites,
+            )
             summary["uoa_trades"] = await self._run_suite(
                 "uoa",
                 self._seed_uoa(now_utc),
                 default=0,
+                failed=failed_suites,
             )
         finally:
             try:
@@ -181,8 +199,18 @@ class ReplaySeeder:
             finally:
                 runtime_flags.set_seeding_active(False)
 
+        summary["suites_failed"] = len(failed_suites)
         elapsed = time.perf_counter() - started
-        logger.info("seed.complete duration_seconds=%.3f", elapsed)
+        logger.info(
+            "seed.complete duration_seconds=%.3f suites_failed=%d",
+            elapsed,
+            len(failed_suites),
+        )
+        if failed_suites:
+            logger.warning(
+                "seed.incomplete suites=%s: these indicators start cold this process",
+                ",".join(failed_suites),
+            )
         logger.info(
             "Seeded: delta 8h/%d trades, svi %d buckets, vp %s, absorption 60m, "
             "uoa %d trades",
@@ -207,7 +235,7 @@ class ReplaySeeder:
             await asyncio.sleep(0)
         logger.debug("seed.pending_async_tasks_remaining count=%d", len(pending))
 
-    async def _run_suite(self, suite: str, operation, *, default):
+    async def _run_suite(self, suite: str, operation, *, default, failed: list[str]):
         started = time.perf_counter()
         try:
             result = await operation
@@ -215,6 +243,12 @@ class ReplaySeeder:
             raise
         except Exception:
             logger.warning("seed.%s_failed", suite, exc_info=True)
+            # T22/T6: the swallow keeps one dead suite from costing the others,
+            # but a caller that is never told cannot tell a seed that queried and
+            # found nothing from one that never reached the database. The name
+            # goes back to ``seed`` so the summary, the completion log and the
+            # gauge can all say which it was.
+            failed.append(suite)
             return default
         logger.info(
             "seed.%s_complete duration_seconds=%.3f",

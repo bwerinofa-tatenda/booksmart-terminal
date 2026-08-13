@@ -1189,6 +1189,80 @@ async def test_seed_reports_a_zero_yield_when_the_replay_finds_no_trades():
         await engine.dispose()
 
 
+# ── T22 / T6: "queried and found nothing" is not "never got to query" ────────
+#
+# ``_run_suite`` wraps every suite in ``except Exception: return default``, so a
+# seed in which every suite died still reported ``seed.complete`` and a summary
+# of zeroes. Measured on the 09:10:10Z auto-heal recovery: all three products
+# logged five ``seed.*_failed`` lines carrying
+# ``CannotConnectNowError('the database system is starting up')`` and then a
+# ``seed.complete`` with ``duration_seconds`` 0.021 to 0.041, against about 1.1
+# to 1.3 s on a healthy seed.
+#
+# Two gauges are published from this summary and their documented reading is
+# "seed.completed 1 with replay_rows 0 means the query ran and the tape was not
+# there". That reading is only true if a dead suite is distinguishable from an
+# empty one, and until now it was not: both produced exactly the same summary.
+#
+# ``wait_for_postgres`` (``e3700f6``) closed the timing hole that caused the
+# 09:10 occurrence. The silence is the separate half and outlives it: ANY suite
+# failure, from any cause, still reports as a clean seed.
+
+
+class _RefusingSession:
+    """A session factory that fails the way a starting Postgres fails."""
+
+    def __init__(self) -> None:
+        self.attempts = 0
+
+    @asynccontextmanager
+    async def __call__(self):
+        self.attempts += 1
+        raise RuntimeError("the database system is starting up")
+        yield  # pragma: no cover - unreachable, keeps this a generator
+
+
+async def test_a_seed_whose_suites_all_died_does_not_report_a_clean_seed():
+    factory = _RefusingSession()
+    event_bus = EventBus()
+    bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+    seeder = ReplaySeeder(
+        factory,
+        bundle,
+        SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+    )
+
+    summary = await seeder.seed(NOW)
+
+    assert factory.attempts > 0, "the suites must have reached the database at all"
+    # Four, not the incident's five: ``options_oi`` reaches ``booksmart_data``
+    # through the options engine's own repository rather than through this
+    # factory, so refusing ``public`` cannot touch it. In production both stores
+    # were starting, which is why all five died there.
+    assert summary["suites_failed"] == 4
+    assert summary["replay_rows"] == 0
+
+
+async def test_a_healthy_seed_reports_no_failed_suites():
+    """The control. Without it, a hardcoded non-zero count would pass the test
+    above and mark every future healthy seed as broken."""
+    engine, session_factory = await _make_session_factory()
+    try:
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        summary = await seeder.seed(NOW)
+
+        assert summary["suites_failed"] == 0
+    finally:
+        await engine.dispose()
+
+
 async def test_seed_reports_every_replayed_row_when_the_tape_is_there():
     """The positive arm, built from the same producer as the healthy-path test.
 
