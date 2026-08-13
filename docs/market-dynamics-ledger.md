@@ -668,9 +668,21 @@ measured):
 The first row is nearly flat across products because the median trade is about one contract
 everywhere; it is the choice that equalises statistical precision. The third differs from the second
 by a factor of four on the index futures and barely at all on gold, which is the 8.1x against 3.1x
-session spread showing up again. **Today's numbers are consistent with none of the three**, and this
-ledger does not rule on which target is right; that is a design decision, and it needs the horizon a
-reader of the flow statistic is actually trading before it can be made.
+session spread showing up again.
+
+⚠️ **There is a fourth target and it is the one actually in use, which the three rows above do not
+show.** The ES and NQ templates label their bucket `0.43% of ADV, measured`, with gold's 500 named as
+the anchor it was fitted to. So the shipped rule is **a constant fraction of the average day's
+volume**, about 233 buckets per trading day on every product, and by that rule today's numbers are
+correct rather than arbitrary. The reason it does not settle the question is that an ADV fraction is
+a normalisation and not a horizon: because the products distribute volume across the day very
+differently, the same fraction of the day buys **different amounts of time in the session that
+matters**. In the active session one bucket runs about 4.3 minutes on ES, 3.4 on NQ and 6.8 on gold,
+a two-fold spread, and gold is the long one precisely because its 3.1x session spread is the flattest
+of the three.
+
+This ledger does not rule on which target is right. That is a design decision and it needs the
+horizon a reader of the flow statistic is actually working on, which no measurement here supplies.
 
 *Not measured and it matters:* whether a per-session bucket would help or hurt in practice. It would
 hold the horizon steady and let the noise floor move, which is the opposite trade to today's, and the
