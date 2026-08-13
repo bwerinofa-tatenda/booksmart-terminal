@@ -5452,6 +5452,9 @@ that host-side NATS tooling does not work against the production stack.
 
 ## 49. F16 is built end to end, and writing its doctrine found a live-path defect (2026-08-13)
 
+**Read §49.1 before the rest of this section.** Everything below is true of the tree. None of it is
+true of the running system, and for part of one day the live prompt said otherwise.
+
 F16's three tasks all landed today: the trade input (`efab316`), the five-state mapping (`f8d74e0`),
 and the doctrine everywhere it exists. The design calls and the full surface list are in
 `docs/heatmap-architecture-decisions.md` and `tasks/f16-five-state-2026-08-13.md`; three things
@@ -5475,61 +5478,80 @@ the level a lean rested on cancels that lean, and `ABSORPTION` there means the l
 invalidation fired on the event that confirms the read. This pre-dates F16 - the bucket always mixed
 the three - and only became fixable once a field distinguished them.
 
+### 49.1 CORRECTION: F16 is in the tree and not in the system, and the prompt said otherwise for a day (2026-08-13)
+
+**Nothing above is deployed.** `src/` needs an image rebuild and has not had one. Measured that day
+in all three product containers: **zero** files under `/app/src/booksmart/indicators/liquidity/`
+mention `marker_state`. No live marker carries a state, the four-way sign flip is still what runs,
+and every "now" in the paragraphs above describes the tree.
+
+**The doctrine half shipped anyway, because `skills/` is a bind mount.** `./skills:/app/skills` is
+mounted on all three product services and `_load_skill` runs on every prompt build, so the seven
+skill files `d98be62` touched reached the live model with no deploy and no restart. For part of
+2026-08-13 the prompt told the model that a far marker "arrives as `MAGNET_TARGET`", that
+`implication: NEUTRAL` is enforced before it sees it, and that the unwanted direction "is never
+offered" - about an emitter that stamps none of it. That is worse than the doctrine being absent,
+because it withdraws a direction the model was in fact still being handed, so the far-depth reads it
+was meant to suppress went out unlabelled instead.
+
+**Withdrawn in two commits**, `6c25e41` for `skills/specialists/liquidity.md` and `1ecdc01` for the
+six product skills. The three later commits on those files are preserved, and the golden pins were
+recomputed rather than reverse applied, because a pin is a function of the whole assembled prompt
+and has no per-commit share to give back. Verified after: zero files under `/app/skills/` in any of
+the three containers carry any of the five state names, against a positive control on the same path
+of 15 files found and `STACKING` in 7.
+
+**Re-apply both at deploy, in the same change as the image rebuild**, by reverting those two
+commits. Until then the live doctrine is the four-way sign flip, which is what the live code does.
+
+**The rule this sets for the rest of the heatmap work**, since F17 onward keeps touching both
+halves: a change spanning `src/` and a bind mount ships in two pieces on two clocks, and the
+bind-mounted piece has no gate at all. Decide at write time which half goes live immediately, and
+say in the commit how the two get back in step.
+
 ---
 
 ## 50. The `PULLING@` fix is applied, and applying it found a second, worse reader (2026-08-13)
 
-The operator authorised the fix on 2026-08-13 and it shipped as `c90ecfd`: `PULLING@` now matches
-`PULL_UNFILLED` only. Five tests through the public `parse_trigger` / `evaluate_trigger` path, three
-of them red beforehand; six mutations applied and all six killed. Two of those mutations die on
-exactly one test each, which is the part worth keeping, because it means those two tests pin
-decisions rather than describing them: dropping the `kind == "PULLING"` scope so the filter also
-narrows `STACKING@` dies on the STACKING test alone, and restoring the drafted stateless-marker
-fallback dies on the no-state test alone.
+Both readers are fixed in the tree and neither fix is deployed. §49.1 applies to this section too.
 
-**The drafted fix was wrong in one place and applying it is what exposed that.** The draft admitted
+**Reader one, fixed in `c90ecfd`** with the operator's authorisation: `PULLING@` now matches
+`PULL_UNFILLED` only. Five tests through the public `parse_trigger` / `evaluate_trigger` path, three
+of them red beforehand; six mutations applied and all six killed, two of them dying on exactly one
+test each, which is what says those two tests pin decisions rather than describe them.
+
+**The drafted fix was wrong in one place, and applying it is what exposed that.** The draft admitted
 a marker carrying no `marker_state`, so that a trigger armed before the deploy would not go silently
 dead. That premise does not hold: `context_engine.py:151-155` rebuilds `heatmap_dynamics` on every
 snapshot from an in-memory `get_heatmap_summary` call, so no persisted row reaches the bucket and a
-pre-F16 marker cannot appear in it. The fallback was guarding an input that cannot occur, and the
-module's own rule (missing data returns False, never a fabricated flip) already covers it. This is a
-small instance of a pattern worth naming for the heatmap work generally: **a compatibility shim is a
-claim about a data path, and the claim needs the same probe as any other.** Written from a plausible
-deploy story rather than from the producer, it would have shipped a permanent widening of the guard
-to protect against a case the architecture makes impossible.
+pre-F16 marker cannot appear in it. The fallback guarded an input the architecture makes impossible,
+and the module's own rule, that missing data returns False rather than a fabricated flip, already
+covered it. **A compatibility shim is a claim about a data path and needs the same probe as any
+other claim.** Written from a plausible deploy story rather than from the producer, it would have
+permanently widened the guard against a case that cannot occur.
 
-**The queued measurement grew by one.** Narrowing the token makes armed invalidations fire less
-often, so leans live longer; the size is unmeasured and now live. It sits alongside the BREAKOUT
-before-and-after count on one replay, F16's other accepted consequence. Both need a container.
+**Reader two is the worse one, fixed in `d9b2fdc`.** `mech_dimensions._prospective_break` reads the
+same bucket and accepted any directional pulling entry as evidence a level is about to break, which
+under F16 admits `ABSORPTION`. **The defect is self-contradiction, not coarseness.** `_break_bias`
+rules a realized break of a RESISTANCE LONG and of a SUPPORT SHORT; `PULL_UNFILLED` matches on both
+sides and `ABSORPTION` inverts on both, so the published finding could be `state=BREAKOUT,
+role=SUPPORT, bias=LONG`, and R2 reads that role. `ABSORPTION_WALL` has higher precedence and is the
+correct state for this input, but `_absorption_wall` takes no `dynamics`, so a marker cannot reach
+it.
 
-**The second reader is the worse one. FIXED in `d9b2fdc`, and writing it up properly is what found
-what it actually was.** `mech_dimensions._prospective_break` reads the same bucket and accepted any
-directional pulling entry as evidence a level is about to break, which under F16 admits `ABSORPTION`.
-
-The first writeup of it, one section above and in the task file, got two things wrong, and the
-correction is the reason this is recorded here rather than only in the task file:
-
-- **It called the defect pre-existing.** It is not. Before `f8d74e0` every pull took one sign per
-  side, identical to today's `PULL_UNFILLED`, so the bucket held no inverted arm and the function was
-  consistent. F16 introduced the contradiction three commits ago, in tree and not deployed.
-- **It left an open question that was answerable by reading.** `INTEREST_FADING` publishes NEUTRAL
-  and the existing membership test already drops it. The function's own docstring says so.
-
-**The defect is self-contradiction, not coarseness.** `_break_bias` rules a realized break of a
-RESISTANCE LONG and of a SUPPORT SHORT. `PULL_UNFILLED` matches on both sides; `ABSORPTION` inverts
-on both. So the published finding could be `state=BREAKOUT, role=SUPPORT, bias=LONG`, and R2 reads
-that role. `ABSORPTION_WALL` has higher precedence and is the correct state for this input, but
-`_absorption_wall` takes no `dynamics`, so a marker cannot reach it.
-
-**The pattern, which is why it belongs in this register.** Both of the errors above came from
-describing a defect at the moment it was spotted and not re-deriving it when the fix was written. The
-first survived because "this pre-dates F16" is the comfortable claim and nothing forced a check
-against the pre-F16 code, which was one `git show` away. The second survived because "unprobed" was
-recorded as a status when the probe was reading twenty lines. **A finding written to be handed over
-should be re-derived before it is acted on, not carried forward on the strength of having been
-written down.** That is the same shape as the compatibility-shim lesson above: a plausible claim
-about a mechanism, never checked against the mechanism.
+**Two corrections to the first writeup of reader two**, kept because both errors are the recurring
+kind. It is **not** pre-existing: before `f8d74e0` every pull took one sign per side, identical to
+today's `PULL_UNFILLED`, so the bucket held no inverted arm and the function was consistent; F16
+introduced the contradiction. And the open question it left was answerable by reading, since
+`INTEREST_FADING` publishes NEUTRAL and the existing membership test already drops it, as the
+function's own docstring says. Both survived because a finding was carried forward on the strength
+of having been written down. **Re-derive a finding before acting on it**, which is the same shape as
+the shim above: a plausible claim about a mechanism, never checked against the mechanism.
 
 **A third reader is not a defect**, recorded so it is not re-found as one:
 `trigger.py._check_dynamics` (`:237-259`) writes `PULLING_AT_LEVEL:{price}` attribution labels
 without reading the state. Nothing branches on the label, so it is coarse rather than false.
+
+**Two queued measurements, both needing a container.** Narrowing the token makes armed invalidations
+fire less often, so leans live longer, and the size is unmeasured. Alongside it, the BREAKOUT
+before-and-after count on one replay, F16's other accepted consequence.
