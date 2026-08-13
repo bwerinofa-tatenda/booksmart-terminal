@@ -104,7 +104,7 @@ finding arriving on a second instrument.** → **T18**, whose two sub-items are 
 threshold and neither about this.
 
 🔴 **CORRECTED 2026-08-13 (D213). The refutation above stands, but the numbers it argues from do not,
-and the cause it points at is wrong.** The cadence pair is unusable: `heatmap.py:167` caps capture at
+and the cause it points at is wrong.** The cadence pair is unusable: `heatmap.py:175` caps capture at
 **10.0 frames/s** (`_frame_interval_s = 0.1` from `indicators/liquidity/config.py:19`), so ES's
 "10.43/s" is above the cap and cannot be a book-frame rate, and the 4.8-minute warm-up derived from
 it is below the 5.00-minute physical floor for 3000 frames. Measured directly instead, restart to
