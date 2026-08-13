@@ -5602,3 +5602,53 @@ blocked probe before repeating that it is blocked.** The failure mode is that a 
 a shell path rewrite and a real refusal are indistinguishable from the error text, so an untested
 inference and a measured wall read identically in a report. Add the compositional form to it: a wall
 inferred from two facts, neither of which was a wall on its own, is not a measurement.
+
+## 52. Four facts the POC council established about the book and the bridge (2026-08-13)
+
+The two-model council on the POC plan measured against the live stack and traced the C# bridge. Four
+of its findings are facts about this system rather than defects in that plan, so they are recorded
+here where the next plan will find them. The plan defects stay in the plan.
+
+**1. The routine daily CME break clears the order book, and no image follows.** *Measured, plus
+mechanism.* `disconnect_market_feeds` calls `reset_market_runtime_state`, which calls
+`order_book.clear()` (`main.py:5456`), and the log line one line later is the `Market feeds
+disconnected: %s` that the council observed at 20:15:09Z and again at 21:00:12Z with the bridge
+reporting `reconnects: 0`. The reopen re-subscribes on the same connection, and §46.3 measured on two
+controlled pairs that a same-connection unsubscribe-then-subscribe returns **no** snapshot. Combined
+with the zero type-3 messages in steady state that §48 found across 166,671 messages and that the
+council re-confirmed on all three products, this says: **twice a day the book is emptied and then
+rebuilt from deltas alone, with no image to anchor it.** That is a book-integrity fact independent of
+any heatmap, and nothing today marks or reports it.
+
+**2. `_queue_overflow_drops_by_type` counts events that were not dropped.** *Mechanism, traced.*
+`nats_feed.py:984-988` increments the counter on `QueueFull` **before** deciding what to shed. A BBO
+then sheds and returns (`:1004-1006`), but everything else evicts the oldest event (`:1008-1012`,
+counted separately and by the *evicted* event's type) and re-enqueues at `:1016-1017`, which cannot
+fail because a slot was just freed. So an MBP arriving at a full queue **always survives while
+stamping `_queue_overflow_drops_by_type["mbp"] += 1`**, and the event actually lost is usually a
+trade, landing in `_dropped_from_queue_by_type["trade"]`. Any future analysis that reads the overflow
+counter as evidence of book corruption is reading a metric that means the opposite. The two counters
+that do evidence it are `_dropped_from_queue_by_type["mbp"]` and `_deserialize_drops_by_type["mbp"]`.
+
+**3. The bridge publishes status every 5 s; the 1 Hz figure is internal sampling.**
+*Mechanism, traced.* `Program.cs:143` samples metrics at 1 Hz, but `NatsPublisher.cs:373` is
+`await Task.Delay(TimeSpan.FromSeconds(5), ct)`, so 5 s is the cadence anything in Python can
+observe. Any reconnect completing inside that window is invisible on `rithmic.status`. Also
+`metrics.MboActive` is one global boolean over all instruments (`Program.cs:136`), so it cannot
+report a single product's state: ES or GC keep it true while NQ is not subscribed.
+
+**4. The bridge's DepthByOrder lifecycle is asymmetric across the three commands.** *Mechanism,
+traced.* `CommandListener.cs`: **subscribe** gates `SubscribeDepthByOrder` on
+`cmd.DataTypes?.Contains("mbo")` (`:96-97`), **unsubscribe** calls `UnsubscribeDepthByOrder`
+unconditionally (`:106`), and **roll** calls `SubscribeDepthByOrder` on the new symbol
+unconditionally (`:121`). So a Python-side decision to stop requesting MBO does not produce the
+stable state one would expect: the bridge keeps its subscription until the first unsubscribe tears
+it down, and the next contract roll silently arms it again. **A capability withdrawn on the Python
+side is not withdrawn at the bridge; it oscillates with the session and roll calendar.** Worth
+knowing before any future change that stops requesting a data type.
+
+**What these four have in common**, and why they are together: each is a place where the observable
+signal and the underlying state disagree. A counter that names the wrong event, a status topic with
+a 5 s blind window and a global flag, a subscription that reappears on a roll, and a book that is
+silently delta-only for most of the day. **This document's measurements are only as good as the
+instruments, so an instrument defect is a feasibility finding.**
