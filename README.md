@@ -23,7 +23,7 @@ Trading intelligence platform for futures: real-time orderflow analysis, options
 ## What It Does
 
 - **Orderflow analysis**: Rithmic MBO/MBP feed → absorption & sweep detection, hybrid buy/sell program detection (threshold + BOCPD), multi-timeframe delta (5m to 8h), liquidity heatmap, large-trade follow-through, volume profile, SVI (flow toxicity)
-- **Options analytics**: GEX, gamma walls, zero-gamma level, hedging pressure (live Rithmic via NATS or delayed OIC/iVolatility fallback)
+- **Options analytics**: GEX, gamma walls, zero-gamma level, hedging pressure (live Rithmic via NATS for GC, delayed CBOE index chains for ES/NQ)
 - **Unusual Options Activity (UOA)**: volume-spike detection with rolling ADV baseline. Signals carry a severity and a directional bias
 - **AI signals**: 6 per-indicator AI specialists fan out → deterministic fusion → a single fused bias brief feeds both the market brief (macro) and a fixed-cadence signal loop (micro) that generates trade entries with bias, confirmation, and invalidation. A downgrade-only signal veto pass runs after it
 - **Mechanical directive**: the fused panel is reduced to a bias/conviction directive by explicit, testable rules rather than by the model. The mechanical path is canonical. The LLM ("brain") output stays alongside it as a diff reference, so we can compare the two per cycle
@@ -108,7 +108,7 @@ RITHMIC_CONTRACT_OVERRIDE=           # operator override (e.g. "GCQ6:COMEX"); em
 RITHMIC_ROOT_SYMBOL=GC               # used by env/calendar fallbacks when bridge unavailable
 
 # ── Options ───────────────────────────────────────────────────────────────
-# Runtime default: rithmic (valid options: rithmic | oic)
+# Runtime default: the active product's options arm (valid: rithmic | cboe)
 OPTIONS_PROVIDER=rithmic
 # Product root passed to the live streaming options subscription (OptionsConfig)
 OPTIONS_RITHMIC_UNDERLYING=GC
@@ -117,11 +117,6 @@ RITHMIC_OPTIONS_UNDERLYING_CONTRACT=GCM6
 RITHMIC_STRIKE_BAND_DOLLARS=200
 # Live Rithmic support is currently monthly OG products only
 RITHMIC_MAX_DAYS_TO_EXPIRY=45
-OIC_EMAIL=
-OIC_PASSWORD=
-OIC_USER_ID=OIC_test
-# Static token; leave blank to auto-login
-OIC_BEARER_TOKEN=
 
 # ── AI ────────────────────────────────────────────────────────────────────
 AI_DEFAULT_PROVIDER=deepseek         # claude | deepseek | grok | gemini | openrouter | alibaba
@@ -292,7 +287,7 @@ Expected log sequence:
 | Provider | Source | Data | Setup |
 |----------|--------|------|-------|
 | `rithmic` (default) | CME GC options via `rithmic-bridge` + NATS | Real-time streaming, greeks computed client-side | `FEED_MODE=nats`. Provider selection and live root symbol come from `OptionsConfig` (`OPTIONS_PROVIDER`, `OPTIONS_RITHMIC_UNDERLYING`), while live discovery/filter settings come from `RithmicOptionsConfig` via `RITHMIC_*`. Live symbology is currently filtered to monthly `OG` products |
-| `oic` | iVolatility / OIC (GLD proxy) | Delayed, greeks provided | `OIC_EMAIL` + `OIC_PASSWORD` or `OIC_BEARER_TOKEN` |
+| `cboe` | CBOE index chains basis-translated to futures points (`_SPX`→ES, `_NDX`→NQ) | Delayed, greeks provided | `CBOE_BASE_URL` (+ optional `CBOE_API_KEY`). Selected automatically for ES/NQ from the product's options arm; an unset base URL boots the feed degraded rather than guessing a host |
 
 The UOA pipeline is **trade-fed** on the live Rithmic/NATS path (block, short-dated OTM, and volume-spike detection). It falls back to **degraded mode** (volume-spike detection only) on snapshot-based feeds. See `docs/uoa-live-limitations.md`.
 
@@ -363,7 +358,7 @@ C# rithmic-bridge (Docker) ──── Rithmic WSS/Protobuf ──── CME / 
         ├─ rithmic.mbo.GCM6.COMEX   ──→ NatsFeed ──→ MBOHandler   ──→ LiquidityMarker
         └─ rithmic.mbp.GCM6.COMEX   ──→ NatsFeed ──→ OrderBook    ──→ Aggregated depth snapshots
 
-Options Feed (Rithmic via NATS or OIC) ──→ OptionsEngine ──→ GEX / Walls / HedgingPressure
+Options Feed (Rithmic via NATS, or CBOE) ─→ OptionsEngine ──→ GEX / Walls / HedgingPressure
                                            └─→ NatsOptionsFeed (trade callback) ──→ UOADetector ──→ UOASignalProvider
 
 News / Calendar ───────────────→ EconomicCalendar (Forex Factory XML + news feeds)
@@ -499,7 +494,7 @@ npx tsc --noEmit  # typecheck
 
 **Bridge connected but no data in Python.** Confirm NATS is healthy (`docker compose ps nats`) and `NATS_URL` matches. Check `bridge.connected` and `bridge.heartbeat_rtt_ms` in monitoring logs.
 
-**Options feed disabled at startup.** Look for `Options auth misconfigured` in logs. Set `OIC_BEARER_TOKEN` or both `OIC_EMAIL` and `OIC_PASSWORD`.
+**Options feed disabled at startup.** Look for `Options feed startup failed for provider=` in logs. On `rithmic` the usual cause is NATS being unreachable; on `cboe` it is an unset `CBOE_BASE_URL` or an options arm that is not a `CboeIndexOptionsSpec`. Either way the app continues in degraded mode without options.
 
 **Options status says no instruments discovered, or weekly contracts are missing.** The live parser currently supports monthly `OG` GC option symbols only. Weekly product codes are intentionally filtered until weekly symbology is standardized across live feed and UOA/ADV paths.
 

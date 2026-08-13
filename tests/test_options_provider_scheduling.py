@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from pydantic import ValidationError
 
 from booksmart.config import OptionsProvider, load_options_config
 from booksmart.core.event_bus import EventBus
@@ -25,13 +26,6 @@ from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionTyp
 
 CONFIG_ENV_VARS = [
     "OPTIONS_PROVIDER",
-    "OIC_EMAIL",
-    "OPTIONS_OIC_EMAIL",
-    "OIC_PASSWORD",
-    "OPTIONS_OIC_PASSWORD",
-    "OIC_BEARER_TOKEN",
-    "OPTIONS_BEARER_TOKEN",
-    "IVOL_BEARER_TOKEN",
     "RITHMIC_USER",
     "RITHMIC_PASSWORD",
 ]
@@ -78,7 +72,7 @@ def _make_streaming_feed():
 
 
 def _make_polling_feed():
-    """Create a mock non-streaming (OIC) feed."""
+    """Create a mock non-streaming (CBOE) feed."""
     feed = MagicMock()
     feed.is_streaming.return_value = False
     feed.provides_greeks.return_value = True
@@ -145,12 +139,12 @@ class TestDefaultProviderRithmic:
         config = load_options_config()
         assert config.provider == OptionsProvider.RITHMIC
 
-    def test_options_config_explicit_oic_still_works(self, monkeypatch):
-        """OPTIONS_PROVIDER=oic still selects OIC."""
+    def test_options_config_rejects_oic(self, monkeypatch):
+        """OPTIONS_PROVIDER=oic no longer validates (D217 removal)."""
         _clear_env(monkeypatch)
         monkeypatch.setenv("OPTIONS_PROVIDER", "oic")
-        config = load_options_config()
-        assert config.provider == OptionsProvider.OIC
+        with pytest.raises(ValidationError):
+            load_options_config()
 
     def test_options_config_explicit_rithmic(self, monkeypatch):
         """OPTIONS_PROVIDER=rithmic explicitly selects Rithmic."""
@@ -176,17 +170,17 @@ class TestFactoryDefaultFallback:
         feed = create_options_feed(config=load_options_config())
         assert feed is not None
 
-    def test_factory_explicit_oic_creates_oic_feed(self, monkeypatch):
-        """Factory with provider='oic' creates OIC feed when credentials exist."""
+    def test_factory_rejects_oic_provider(self, monkeypatch):
+        """The factory has no oic branch left, so the name is unknown (D217)."""
         _clear_env(monkeypatch)
-        monkeypatch.setenv("OIC_BEARER_TOKEN", "test-token")
 
-        from booksmart.options.feeds.factory import create_options_feed
+        from booksmart.options.feeds.factory import (
+            OptionsProviderError,
+            create_options_feed,
+        )
 
-        feed = create_options_feed(provider="oic", config=load_options_config())
-        from booksmart.options.feeds.oic_feed import OICOptionsFeed
-
-        assert isinstance(feed, OICOptionsFeed)
+        with pytest.raises(OptionsProviderError, match="Unknown options provider: oic"):
+            create_options_feed(provider="oic", config=load_options_config())
 
     def test_factory_fallback_string_is_rithmic(self, monkeypatch):
         """Verify the fallback string in the factory is 'rithmic'."""

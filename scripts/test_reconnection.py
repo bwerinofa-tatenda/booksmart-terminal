@@ -263,8 +263,6 @@ async def start_backend_process() -> subprocess.Popen[str] | None:
     try:
         env = _os.environ.copy()
         env.setdefault("FEED_MODE", "synthetic")
-        env.setdefault("OPTIONS_OIC_EMAIL", "test@test.com")
-        env.setdefault("OPTIONS_OIC_PASSWORD", "test")
 
         proc = subprocess.Popen(
             [sys.executable, "-m", "booksmart"],

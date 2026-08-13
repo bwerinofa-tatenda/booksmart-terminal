@@ -536,8 +536,6 @@ class RithmicOptionsSpec:
     expiry_timezone: str = "America/Chicago"
     strike_interval_near: float = 10.0
     strike_interval_far: float = 50.0
-    oic_proxy_symbol: str = "GLD"
-    oic_stock_id: int = 18838
 
 
 @dataclass(frozen=True)

@@ -39,7 +39,7 @@ _FIXTURE = Path(__file__).parent / "fixtures" / "golden_config_gc.json"
 _GC_DEFAULT = TEMPLATES_DIR / "gc-default.yaml"
 
 _SCRUB_PREFIXES = (
-    "TELEGRAM_", "RITHMIC_", "OPTIONS_", "OIC_", "IVOL_", "BOOKSMART_",
+    "TELEGRAM_", "RITHMIC_", "OPTIONS_", "BOOKSMART_",
     "BARS_", "AI_", "CBOE_", "NATS_", "WS_AUTH_", "LARGE_TRADE_", "HEATMAP_",
     "ABSORPTION_", "SVI_", "VOLUME_PROFILE_", "ANTHROPIC_", "DEEPSEEK_",
     "GROK_", "GEMINI_", "OPENROUTER_", "ALIBABA_", "DASHSCOPE_",

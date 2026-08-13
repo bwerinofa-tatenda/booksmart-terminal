@@ -30,7 +30,6 @@ class FeedMode(str, Enum):
 class OptionsProvider(str, Enum):
     """Options data provider selection."""
 
-    OIC = "oic"  # iVolatility/OIC (GLD, delayed, provides greeks)
     RITHMIC = "rithmic"  # CME GC options (real-time, compute greeks)
     CBOE = "cboe"  # CBOE index chains (SPX->ES, NDX->NQ; delayed, provides greeks) — WP7b
 
@@ -108,34 +107,11 @@ class OptionsConfig(BaseSettings):
     # Provider selection (env: OPTIONS_PROVIDER)
     provider: OptionsProvider = OptionsProvider.RITHMIC
 
-    # OIC/iVolatility settings
-    oic_email: str = Field(
-        default="",
-        validation_alias=AliasChoices("OIC_EMAIL", "OPTIONS_OIC_EMAIL"),
-    )
-    oic_password: str = Field(
-        default="",
-        validation_alias=AliasChoices("OIC_PASSWORD", "OPTIONS_OIC_PASSWORD"),
-    )
-    oic_user_id: str = Field(
-        default="OIC_test",
-        validation_alias=AliasChoices("OIC_USER_ID", "OPTIONS_OIC_USER_ID"),
-    )
-    bearer_token: str = Field(
-        default="",
-        validation_alias=AliasChoices(
-            "OIC_BEARER_TOKEN",
-            "OPTIONS_BEARER_TOKEN",
-            "IVOL_BEARER_TOKEN",
-        ),
-    )
-    # OIC proxy symbol (GLD) — spec-derived default; env OPTIONS_SYMBOL still wins.
-    symbol: str = Field(default_factory=lambda: _gc_options_spec().oic_proxy_symbol)
-    stock_id: int = 18838
-    region_id: int = 1
+    # Options-analytics instrument label. Blank means "use the product default",
+    # which main.py resolves from the active arm (rithmic -> rithmic_underlying,
+    # cboe -> spec underlying_symbol). Env OPTIONS_SYMBOL still wins.
+    symbol: str = ""
     fetch_interval_min: int = 20
-    schedule_start_utc: str = "14:40"
-    schedule_end_utc: str = "22:30"
 
     # Root symbol passed into the streaming Rithmic/NATS options subscription.
     # Connection details and live discovery/filter settings are loaded

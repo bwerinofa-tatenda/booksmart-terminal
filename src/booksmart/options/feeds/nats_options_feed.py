@@ -96,7 +96,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # Option-symbol grammar (WP7b symbology injection). A ``symbology`` object
         # exposes ``.parse(symbol) -> dict | None`` (the WP1c ``GCOptionSymbology``
         # pattern). ``None`` binds the module-level GC ``parse_option_symbol`` — so
-        # the GC/OIC feed stays byte-identical AND pays no extra call layer. The
+        # the GC feed stays byte-identical AND pays no extra call layer. The
         # ES/NQ UOA tap passes its spec symbology so CME symbols parse.
         # The whole object is also kept for B1a/B1b strategy discovery
         # (``candidate_monthly_contracts`` / ``settlement_contract`` via getattr);

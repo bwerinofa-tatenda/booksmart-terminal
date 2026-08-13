@@ -3,7 +3,6 @@
 from .base import BaseOptionsFeed
 from .cboe_feed import CboeOptionsFeed
 from .factory import OptionsProviderError, create_options_feed, create_uoa_tap_feed
-from .oic_feed import OICOptionsFeed
 from .replay_feed import ReplayOptionsFeed
 
 # NatsOptionsFeed requires nats-py + msgpack (optional locally, always in Docker)
@@ -16,7 +15,6 @@ __all__ = [
     "BaseOptionsFeed",
     "CboeOptionsFeed",
     "NatsOptionsFeed",
-    "OICOptionsFeed",
     "ReplayOptionsFeed",
     "create_options_feed",
     "create_uoa_tap_feed",

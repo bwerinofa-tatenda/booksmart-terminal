@@ -1,7 +1,7 @@
 """End-to-end GEX integration tests for OptionsEngine with greeks enrichment.
 
 Tests that OptionsEngine correctly:
-1. Works with feeds that provide greeks (OIC-like)
+1. Works with feeds that provide greeks (CBOE-like)
 2. Works with feeds that don't provide greeks (Rithmic-like)
 3. Produces comparable GEX values between both approaches
 4. Emits hedging pressure events correctly
@@ -24,8 +24,8 @@ from booksmart.options.feeds.base import BaseOptionsFeed
 from booksmart.options.types import FeedStatus, OptionQuote, OptionsChainSnapshot, OptionType
 
 
-class MockOICFeed(BaseOptionsFeed):
-    """Mock feed that provides greeks (simulates OIC/iVolatility)."""
+class MockGreeksFeed(BaseOptionsFeed):
+    """Mock feed that provides greeks (simulates the CBOE chain feed)."""
 
     def __init__(self, chain: OptionsChainSnapshot) -> None:
         self._chain = chain
@@ -61,7 +61,7 @@ class MockOICFeed(BaseOptionsFeed):
             streaming=False,
             market_open=True,
             last_update=datetime.now(timezone.utc),
-            provider="oic",
+            provider="cboe",
         )
 
 
@@ -145,7 +145,7 @@ def make_chain_with_greeks(fixture: dict) -> OptionsChainSnapshot:
         spot_price=fixture["spot_price"],
         quotes=quotes,
         timestamp=now,
-        provider="oic",
+        provider="cboe",
     )
 
 
@@ -201,8 +201,8 @@ class TestGEXIntegration:
         return make_chain_without_greeks(fixture_data)
 
     @pytest.fixture
-    def oic_feed(self, chain_with_greeks: OptionsChainSnapshot) -> MockOICFeed:
-        return MockOICFeed(chain_with_greeks)
+    def greeks_feed(self, chain_with_greeks: OptionsChainSnapshot) -> MockGreeksFeed:
+        return MockGreeksFeed(chain_with_greeks)
 
     @pytest.fixture
     def rithmic_feed(self, chain_without_greeks: OptionsChainSnapshot) -> MockRithmicFeed:
@@ -213,28 +213,28 @@ class TestGEXIntegration:
         return OptionsEngineConfig(symbol="GC")
 
 
-class TestOICFeedWithGreeks(TestGEXIntegration):
-    """Tests for OIC feed that provides greeks."""
+class TestGreeksProvidingFeed(TestGEXIntegration):
+    """Tests for a feed that provides greeks."""
 
     @pytest.mark.asyncio
-    async def test_engine_runs_with_oic_feed(
-        self, oic_feed: MockOICFeed, config: OptionsEngineConfig
+    async def test_engine_runs_with_greeks_feed(
+        self, greeks_feed: MockGreeksFeed, config: OptionsEngineConfig
     ) -> None:
-        """OptionsEngine runs successfully with OIC feed."""
-        engine = OptionsEngine(feed=oic_feed, config=config)
+        """OptionsEngine runs successfully with a greeks-providing feed."""
+        engine = OptionsEngine(feed=greeks_feed, config=config)
         await engine.run()
 
         snapshot = await engine.get_latest_snapshot()
         assert snapshot is not None
         assert "total_gex" in snapshot
-        assert snapshot["provider"] == "oic"
+        assert snapshot["provider"] == "cboe"
 
     @pytest.mark.asyncio
-    async def test_oic_gex_values_reasonable(
-        self, oic_feed: MockOICFeed, config: OptionsEngineConfig
+    async def test_greeks_feed_gex_values_reasonable(
+        self, greeks_feed: MockGreeksFeed, config: OptionsEngineConfig
     ) -> None:
-        """GEX values from OIC feed are in reasonable range."""
-        engine = OptionsEngine(feed=oic_feed, config=config)
+        """GEX values from a greeks-providing feed are in reasonable range."""
+        engine = OptionsEngine(feed=greeks_feed, config=config)
         await engine.run()
 
         snapshot = await engine.get_latest_snapshot()
@@ -245,11 +245,11 @@ class TestOICFeedWithGreeks(TestGEXIntegration):
         assert snapshot["put_wall_strike"] > 0
 
     @pytest.mark.asyncio
-    async def test_oic_hedging_pressure_computed(
-        self, oic_feed: MockOICFeed, config: OptionsEngineConfig
+    async def test_greeks_feed_hedging_pressure_computed(
+        self, greeks_feed: MockGreeksFeed, config: OptionsEngineConfig
     ) -> None:
-        """Hedging pressure is computed for OIC feed."""
-        engine = OptionsEngine(feed=oic_feed, config=config)
+        """Hedging pressure is computed for a greeks-providing feed."""
+        engine = OptionsEngine(feed=greeks_feed, config=config)
         await engine.run()
 
         hedging = await engine.get_latest_hedging_pressure()
@@ -320,92 +320,92 @@ class TestRithmicFeedWithoutGreeks(TestGEXIntegration):
 
 
 class TestGEXParity(TestGEXIntegration):
-    """Tests comparing GEX output between OIC (provider greeks) and Rithmic (computed greeks)."""
+    """Compares GEX output between a greeks-providing feed and a greeks-computing (Rithmic) feed."""
 
     @pytest.mark.asyncio
     async def test_gex_both_feeds_produce_values(
         self,
-        oic_feed: MockOICFeed,
+        greeks_feed: MockGreeksFeed,
         rithmic_feed: MockRithmicFeed,
         config: OptionsEngineConfig,
     ) -> None:
-        """Both OIC and Rithmic feeds produce non-zero GEX values.
+        """Both the greeks-providing and Rithmic feeds produce non-zero GEX values.
 
         Note: Exact parity requires identical greeks. The fixture greeks are
         approximations, so we verify both produce reasonable non-zero values
         with the same sign (both positive or both negative).
         """
-        oic_engine = OptionsEngine(feed=oic_feed, config=config)
+        greeks_engine = OptionsEngine(feed=greeks_feed, config=config)
         rithmic_engine = OptionsEngine(feed=rithmic_feed, config=config)
 
-        await oic_engine.run()
+        await greeks_engine.run()
         await rithmic_engine.run()
 
-        oic_snapshot = await oic_engine.get_latest_snapshot()
+        greeks_snapshot = await greeks_engine.get_latest_snapshot()
         rithmic_snapshot = await rithmic_engine.get_latest_snapshot()
 
-        assert oic_snapshot is not None
+        assert greeks_snapshot is not None
         assert rithmic_snapshot is not None
 
-        oic_gex = oic_snapshot["total_gex"]
+        greeks_gex = greeks_snapshot["total_gex"]
         rithmic_gex = rithmic_snapshot["total_gex"]
 
-        assert oic_gex != 0.0, "OIC GEX should be non-zero"
+        assert greeks_gex != 0.0, "Greeks-providing feed GEX should be non-zero"
         assert rithmic_gex != 0.0, "Rithmic GEX should be non-zero"
 
-        if abs(oic_gex) > 1.0 and abs(rithmic_gex) > 1.0:
-            assert (oic_gex > 0) == (rithmic_gex > 0), (
-                f"GEX sign mismatch: OIC={oic_gex:.2f}, Rithmic={rithmic_gex:.2f}"
+        if abs(greeks_gex) > 1.0 and abs(rithmic_gex) > 1.0:
+            assert (greeks_gex > 0) == (rithmic_gex > 0), (
+                f"GEX sign mismatch: greeks_feed={greeks_gex:.2f}, Rithmic={rithmic_gex:.2f}"
             )
 
     @pytest.mark.asyncio
     async def test_hedging_direction_matches(
         self,
-        oic_feed: MockOICFeed,
+        greeks_feed: MockGreeksFeed,
         rithmic_feed: MockRithmicFeed,
         config: OptionsEngineConfig,
     ) -> None:
-        """Hedging direction is consistent between OIC and Rithmic."""
-        oic_engine = OptionsEngine(feed=oic_feed, config=config)
+        """Hedging direction is consistent between the greeks-providing feed and Rithmic."""
+        greeks_engine = OptionsEngine(feed=greeks_feed, config=config)
         rithmic_engine = OptionsEngine(feed=rithmic_feed, config=config)
 
-        await oic_engine.run()
+        await greeks_engine.run()
         await rithmic_engine.run()
 
-        oic_hedging = await oic_engine.get_latest_hedging_pressure()
+        greeks_hedging = await greeks_engine.get_latest_hedging_pressure()
         rithmic_hedging = await rithmic_engine.get_latest_hedging_pressure()
 
-        assert oic_hedging is not None
+        assert greeks_hedging is not None
         assert rithmic_hedging is not None
 
-        oic_regime = oic_hedging["regime"]
+        greeks_regime = greeks_hedging["regime"]
         rithmic_regime = rithmic_hedging["regime"]
-        assert oic_regime == rithmic_regime, (
-            f"Regime mismatch: OIC={oic_regime}, Rithmic={rithmic_regime}"
+        assert greeks_regime == rithmic_regime, (
+            f"Regime mismatch: greeks_feed={greeks_regime}, Rithmic={rithmic_regime}"
         )
 
     @pytest.mark.asyncio
     async def test_wall_strikes_similar(
         self,
-        oic_feed: MockOICFeed,
+        greeks_feed: MockGreeksFeed,
         rithmic_feed: MockRithmicFeed,
         config: OptionsEngineConfig,
     ) -> None:
-        """Call/put wall strikes are similar between OIC and Rithmic."""
-        oic_engine = OptionsEngine(feed=oic_feed, config=config)
+        """Call/put wall strikes are similar between the greeks-providing feed and Rithmic."""
+        greeks_engine = OptionsEngine(feed=greeks_feed, config=config)
         rithmic_engine = OptionsEngine(feed=rithmic_feed, config=config)
 
-        await oic_engine.run()
+        await greeks_engine.run()
         await rithmic_engine.run()
 
-        oic_snapshot = await oic_engine.get_latest_snapshot()
+        greeks_snapshot = await greeks_engine.get_latest_snapshot()
         rithmic_snapshot = await rithmic_engine.get_latest_snapshot()
 
-        assert oic_snapshot is not None
+        assert greeks_snapshot is not None
         assert rithmic_snapshot is not None
 
-        assert oic_snapshot["call_wall_strike"] == rithmic_snapshot["call_wall_strike"]
-        assert oic_snapshot["put_wall_strike"] == rithmic_snapshot["put_wall_strike"]
+        assert greeks_snapshot["call_wall_strike"] == rithmic_snapshot["call_wall_strike"]
+        assert greeks_snapshot["put_wall_strike"] == rithmic_snapshot["put_wall_strike"]
 
 
 class TestGreeksSink(TestGEXIntegration):

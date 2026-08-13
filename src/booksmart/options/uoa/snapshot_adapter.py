@@ -74,9 +74,10 @@ class UOASnapshotAdapter:
     ) -> None:
         self._config = config or DEFAULT_UOA_CONFIG
         self._adv_warmup_snapshots = adv_warmup_snapshots
-        # Shared rolling-ADV source (P9.16). When wired (OIC snapshot path), the
-        # adapter uses this fetcher's rolling/seed baseline as the per-symbol
-        # denominator instead of building its own per-snapshot warmup baseline.
+        # Shared rolling-ADV source (P9.16). When wired, the adapter uses this
+        # fetcher's rolling/seed baseline as the per-symbol denominator instead
+        # of building its own per-snapshot warmup baseline. Nothing in main.py
+        # wires this adapter today; the OIC snapshot path that did was removed.
         self._adv_fetcher = adv_fetcher
         self._adv_cache: dict[str, float] = {}
         self._volume_states: dict[str, SymbolVolumeState] = {}

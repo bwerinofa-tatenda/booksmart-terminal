@@ -7,7 +7,7 @@ Asserts the second, engine-less ``NatsOptionsFeed`` tap:
     product contract multiplier (so premium math is spec-correct);
   * forwards parsed trades to the shared detector callback;
   * the CBOE analytics feed is NEVER handed a ``uoa_adapter`` (the provider gate
-    stays OIC-only).
+    that attached one was OIC-only, and went with OIC in D217).
 """
 
 from __future__ import annotations
@@ -198,10 +198,11 @@ def test_cboe_feed_never_receives_uoa_adapter():
         )
     )
     engine = OptionsEngine(feed=cboe, config=OptionsEngineConfig())
-    # The main.py provider gate attaches a UOASnapshotAdapter ONLY for provider=oic;
-    # cboe is not oic, so the engine's uoa_adapter stays None (snapshot hook inert).
+    # main.py attached a UOASnapshotAdapter ONLY for provider=oic, and that gate
+    # went with the provider (D217). No provider wires one now, so the engine's
+    # uoa_adapter stays None and the snapshot hook is inert.
     assert engine.uoa_adapter is None
-    assert OptionsProvider.CBOE != OptionsProvider.OIC
+    assert [p.value for p in OptionsProvider] == ["rithmic", "cboe"]
 
 
 # ── De-gold (council B): calendar/hours threading + discovery + settlement ──

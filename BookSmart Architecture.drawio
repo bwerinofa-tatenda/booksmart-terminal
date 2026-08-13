@@ -24,7 +24,7 @@
         <mxCell id="hls-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="AI Providers&#xa;Claude / DeepSeek&#xa;Grok / Gemini&#xa;OpenRouter" vertex="1">
           <mxGeometry height="80" width="160" x="630" y="390" as="geometry" />
         </mxCell>
-        <mxCell id="hls-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="OIC Options (fallback)" vertex="1">
+        <mxCell id="hls-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="CBOE Options (ES/NQ)" vertex="1">
           <mxGeometry height="60" width="150" x="60" y="600" as="geometry" />
         </mxCell>
         <mxCell id="hls-8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Economic Calendar API" vertex="1">

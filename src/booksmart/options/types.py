@@ -78,7 +78,7 @@ class OptionsChainSnapshot:
         spot_price: Current underlying price
         quotes: List of option quotes in the chain
         timestamp: Snapshot timestamp (UTC)
-        provider: Data provider name (e.g., "oic", "rithmic")
+        provider: Data provider name (e.g., "rithmic", "cboe")
         spot_source: Provenance of ``spot_price`` — "live" (fresh futures BBO),
             "stale" (last BBO older than the staleness window), or "fallback"
             (hard-coded default used before any live BBO). The engine only runs

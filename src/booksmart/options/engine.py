@@ -133,7 +133,7 @@ class OptionsEngine:
         """Execute the full options pipeline once.
 
         Fetches chain from feed, calculates metrics, and emits events.
-        For polling feeds (OIC), call this on schedule.
+        For polling feeds (CBOE), call this on schedule.
         For streaming feeds (Rithmic), call this from the stream consumer.
         """
         if not self.feed:
@@ -246,9 +246,10 @@ class OptionsEngine:
                     logger.exception("greeks_sink failed")
             self._push_oi(persist_quotes)
 
-            # UOA snapshot hook (snapshot/polling provider, e.g. OIC): the
-            # trade-fed detector is streaming-only, so a snapshot provider
-            # derives volume-spike-only UOA here. Shares the ADVFetcher instance.
+            # UOA snapshot hook: the trade-fed detector is streaming-only, so a
+            # snapshot provider derives volume-spike-only UOA here. Shares the
+            # ADVFetcher instance. No provider wires an adapter today (the OIC
+            # path that did was removed), so this stays None outside tests.
             if self.uoa_adapter and self.event_bus:
                 try:
                     for event in self.uoa_adapter.process_snapshot(chain):

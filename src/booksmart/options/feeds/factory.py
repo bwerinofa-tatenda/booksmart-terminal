@@ -19,11 +19,6 @@ class OptionsProviderError(Exception):
     """Raised when options provider initialization fails."""
 
 
-
-class OptionsAuthConfigError(OptionsProviderError):
-    pass
-
-
 def _first_non_empty(*values: str) -> str:
     for value in values:
         cleaned = value.strip()
@@ -45,7 +40,7 @@ def create_options_feed(
     3. Default to "rithmic"
 
     Args:
-        provider: Provider name ("oic" or "rithmic"). If None, uses env var or default.
+        provider: Provider name ("rithmic" or "cboe"). If None, uses env var or default.
         config: OptionsConfig instance. If None, loads from environment.
         options_spec: The active product's resolved options arm (council #2). When
             provided, the CBOE feed uses it directly instead of resolving through
@@ -62,69 +57,14 @@ def create_options_feed(
 
     logger.info("Creating options feed: provider=%s", selected_provider)
 
-    if selected_provider == "oic":
-        return _create_oic_feed(config)
     if selected_provider == "rithmic":
         return _create_nats_options_feed(config)
     if selected_provider == "cboe":
         return _create_cboe_feed(config, options_spec=options_spec)
     raise OptionsProviderError(
         f"Unknown options provider: {selected_provider}. "
-        f"Valid options: 'oic', 'rithmic', 'cboe'"
+        f"Valid options: 'rithmic', 'cboe'"
     )
-
-
-def _create_oic_feed(config: "OptionsConfig | None" = None) -> BaseOptionsFeed:
-    """Create OIC/iVolatility options feed."""
-    from .oic_feed import OICOptionsFeed
-
-    if config is None:
-        from ...config import load_options_config
-
-        config = load_options_config()
-
-    # Check for required credentials
-    email = _first_non_empty(
-        config.oic_email,
-        os.getenv("OIC_EMAIL", ""),
-        os.getenv("OPTIONS_OIC_EMAIL", ""),
-    )
-    password = _first_non_empty(
-        config.oic_password,
-        os.getenv("OIC_PASSWORD", ""),
-        os.getenv("OPTIONS_OIC_PASSWORD", ""),
-    )
-    bearer_token = _first_non_empty(
-        config.bearer_token,
-        os.getenv("OIC_BEARER_TOKEN", ""),
-        os.getenv("OPTIONS_BEARER_TOKEN", ""),
-        os.getenv("IVOL_BEARER_TOKEN", ""),
-    )
-
-    if not bearer_token and (not email or not password):
-        raise OptionsAuthConfigError(
-            "configure OIC_BEARER_TOKEN or both OIC_EMAIL and OIC_PASSWORD"
-        )
-
-    try:
-        feed = OICOptionsFeed(
-            email=email or None,
-            password=password or None,
-            user_id=config.oic_user_id,
-            bearer_token=bearer_token or None,
-            stock_id=config.stock_id,
-            region_id=config.region_id,
-            poll_interval_minutes=config.fetch_interval_min,
-        )
-        logger.info(
-            "OIC feed created: symbol=%s, poll_interval=%d min",
-            config.symbol,
-            config.fetch_interval_min,
-        )
-        return feed
-
-    except Exception as e:
-        raise OptionsProviderError(f"Failed to create OIC feed: {e}") from e
 
 
 def _create_nats_options_feed(config: "OptionsConfig | None" = None) -> BaseOptionsFeed:
@@ -298,7 +238,7 @@ def create_uoa_tap_feed(
 
 def get_available_providers() -> list[str]:
     """Return list of available options providers."""
-    return ["oic", "rithmic", "cboe"]
+    return ["rithmic", "cboe"]
 
 
 def validate_provider(provider: str) -> bool:

@@ -180,7 +180,7 @@ async def test_default_engine_persists_gc_multiplier():
 
 # ── A2: blank OPTIONS_SYMBOL still relabels ES/NQ; GC unchanged ───────────────
 def test_load_options_config_reads_blank_symbol_as_empty(monkeypatch):
-    """Precondition for A2: a blank OPTIONS_SYMBOL env resolves to "" (not GLD)."""
+    """Precondition for A2: a blank OPTIONS_SYMBOL env resolves to ""."""
     from booksmart.config import load_options_config
 
     monkeypatch.setenv("OPTIONS_SYMBOL", "")
@@ -226,13 +226,13 @@ def test_blank_options_symbol_gc_resolves_product_default(monkeypatch):
     assert resolved != ""
 
 
-def test_gc_default_gld_label_unchanged():
-    """GC byte-identity: the pre-existing default-"GLD" resolution is untouched —
-    the guard change only ADDS the blank branch, it does not alter the GLD path."""
+def test_gld_is_no_longer_a_default_sentinel():
+    """"GLD" was the OIC proxy default, so the resolver treated it as "unset" and
+    relabelled it. OIC is gone (D217) and blank is the only default, so "GLD" is
+    now an ordinary explicit OPTIONS_SYMBOL and must be left alone."""
     from booksmart.main import _resolve_options_analytics_label
 
     gc_arm = get_product("GC").options
-    # rithmic arm, default proxy "GLD" → configured rithmic underlying (unchanged).
-    assert _resolve_options_analytics_label("GLD", "rithmic", "GC", gc_arm) == "GC"
-    # an EXPLICIT non-default OPTIONS_SYMBOL is still left untouched.
+    assert _resolve_options_analytics_label("GLD", "rithmic", "GC", gc_arm) == "GLD"
+    # an EXPLICIT OPTIONS_SYMBOL was always left untouched, and still is.
     assert _resolve_options_analytics_label("SPY", "cboe", "GC", get_product("ES").options) == "SPY"

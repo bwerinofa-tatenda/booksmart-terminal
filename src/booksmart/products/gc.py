@@ -56,9 +56,9 @@ GC = ProductSpec(
     ),
     # GC options facts, transcribed verbatim from ``options/feeds/config.py``:
     # monthly OG root; the 25 live-probed weekly product codes (2026-06-04);
-    # 12:30 America/Chicago termination wall time; near/far strike intervals; and
-    # the OIC "GLD" proxy (stock_id 18838). Feeds the spec-derived defaults on
-    # ``OptionsConfig`` / ``RithmicOptionsConfig`` (env still wins).
+    # 12:30 America/Chicago termination wall time; near/far strike intervals.
+    # Feeds the spec-derived defaults on ``OptionsConfig`` /
+    # ``RithmicOptionsConfig`` (env still wins).
     options=RithmicOptionsSpec(
         underlying="GC",
         exchange="COMEX",
@@ -75,8 +75,6 @@ GC = ProductSpec(
         expiry_timezone="America/Chicago",
         strike_interval_near=10.0,
         strike_interval_far=50.0,
-        oic_proxy_symbol="GLD",
-        oic_stock_id=18838,
     ),
     # Persona prose (WP1d frame + WP4 nouns/vocab), transcribed VERBATIM from the
     # prompt pack §2.1 so every parameterized code-side persona render stays

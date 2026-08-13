@@ -330,20 +330,12 @@
   },
   "options_config": {
     "provider": "rithmic",
-    "region_id": 1,
     "rithmic_underlying": "GC",
-    "schedule_end_utc": "22:30",
-    "schedule_start_utc": "14:40",
     "spot_stale_seconds": 300.0,
-    "stock_id": 18838,
-    "symbol": "GLD"
+    "symbol": ""
   },
   "options_engine_config": {
-    "region_id": 1,
-    "schedule_end_utc": "22:30",
-    "schedule_start_utc": "14:40",
-    "stock_id": 18838,
-    "symbol": "GLD"
+    "symbol": ""
   },
   "price_regime_thresholds": {
     "10m": {

@@ -50,6 +50,24 @@ AUTHORIZED MOVES (the "documented" half of that rule — append, never rewrite):
      ``::test_ema_span_guard_binds_only_when_the_ema_is_on``, and the resolved
      per-product value by
      ``test_svi.py::TestSVITracker::test_each_product_template_resolves_a_live_pressure_ema``.
+  4. 2026-08-13, the OIC provider REMOVED (D217, operator-ruled). Six keys leave
+     both ``options_config`` and ``options_engine_config`` (``region_id``,
+     ``stock_id``, ``schedule_start_utc``, ``schedule_end_utc``, and via the
+     exclusion lists ``oic_user_id``/``bearer_token``), and ``symbol`` moves
+     ``"GLD"`` → ``""``. This is a deletion, not a moved value: OIC was the
+     iVolatility provider using GLD as a gold proxy, and every one of those keys
+     existed only to configure it. ``symbol`` survives because it is the
+     options-analytics label; its default was the OIC proxy symbol, and blank now
+     means "use the product default", which ``main.py`` resolves from the active
+     arm. ``fetch_interval_min`` survives too (CBOE polls on it) and stays
+     excluded. The two secret-shaped OIC fields were never IN the fixture, so
+     dropping them from ``_OPTIONS_EXCLUDE``/``_ENGINE_EXCLUDE`` changes no key.
+     Removal is pinned by
+     ``test_options_provider_scheduling.py::TestArmCompatibilityGuard`` (boot
+     guard), ``test_config_env_aliases.py::test_oic_credential_env_names_bind_nothing``
+     and ``::test_options_provider_enum_rejects_oic`` (config), and
+     ``test_wp10_review_fixes.py::test_gld_is_no_longer_a_default_sentinel``
+     (the label default).
 
 Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 5 ``load_*_config()`` factory outputs (there is NO ``load_buysell_config``).
@@ -82,7 +100,7 @@ Deliberately EXCLUDED from the sweep (documented, NOT silently skipped):
     Covered by the Δ2 spec unit test instead.
   - The ``*Settings`` env-overlay classes (``LargeTradeSettings`` … ) are covered
     by their ``load_*_config`` factory outputs (clean env ⇒ all-None overlay).
-  - ``OptionsAuthConfigError`` is an exception class, not a config.
+  - ``OptionsProviderError`` is an exception class, not a config.
 
 FIXTURE EXCLUSIONS (§2.4 — values covered by dedicated later-WP unit tests):
   - secret-shaped fields (credentials, tokens, api keys, passphrases);
@@ -109,7 +127,7 @@ _FIXTURE = Path(__file__).parent / "fixtures" / "golden_config_gc.json"
 # env_prefix PLUS the bare AliasChoices names non-excluded fields read (e.g.
 # ``alibaba_base_url`` ← DASHSCOPE_BASE_URL / ALIBABA_BASE_URL).
 _SCRUB_PREFIXES = (
-    "TELEGRAM_", "RITHMIC_", "OPTIONS_", "OIC_", "IVOL_", "BOOKSMART_",
+    "TELEGRAM_", "RITHMIC_", "OPTIONS_", "BOOKSMART_",
     "BARS_", "AI_", "CBOE_", "NATS_", "WS_AUTH_", "LARGE_TRADE_", "HEATMAP_",
     "ABSORPTION_", "SVI_", "VOLUME_PROFILE_", "ANTHROPIC_", "DEEPSEEK_",
     "GROK_", "GEMINI_", "OPENROUTER_", "ALIBABA_", "DASHSCOPE_",
@@ -187,14 +205,12 @@ def _build_snapshot() -> dict:
     from booksmart.telegram.formatters import format_brief_message
 
     # Secret-shaped + intentional-delta field exclusions (§2.4).
-    _OPTIONS_EXCLUDE = ("oic_email", "oic_password", "oic_user_id", "bearer_token",
-                        "fetch_interval_min")
+    _OPTIONS_EXCLUDE = ("fetch_interval_min",)
     _RITHMIC_EXCLUDE = ("user", "password", "options_underlying_contract")
     _AI_EXCLUDE = ("anthropic_api_key", "deepseek_api_key", "grok_api_key",
                    "gemini_api_key", "openrouter_api_key", "alibaba_api_key")
     _WS_EXCLUDE = ("passphrase_hash", "secret")
-    _ENGINE_EXCLUDE = ("oic_email", "oic_password", "oic_user_id", "bearer_token",
-                       "fetch_interval_min")
+    _ENGINE_EXCLUDE = ("fetch_interval_min",)
 
     gc_heatmap = HeatmapConfig()
     # heatmap.py CobConfig construction site: block_min_size + verified_band_dollars

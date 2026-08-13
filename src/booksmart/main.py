@@ -1644,14 +1644,13 @@ def _resolve_options_analytics_label(
 ) -> str:
     """Resolve the options-analytics instrument label (council #6, WP10 A2).
 
-    The OIC/iVolatility default proxy is ``"GLD"``; a blank ``OPTIONS_SYMBOL``
-    env (shipped in ``.env.example``) resolves to ``""`` via pydantic. Both mean
-    "use the product default", so both relabel to the real underlying: the
-    rithmic arm uses the configured underlying (GC — byte-identical), the CBOE
-    arm (ES/NQ) uses the spec ``underlying_symbol``. An explicit non-default
-    ``OPTIONS_SYMBOL`` (anything other than ``"GLD"``/``""``) is left untouched.
+    A blank ``OPTIONS_SYMBOL`` env (shipped in ``.env.example``) resolves to
+    ``""`` via pydantic, and that is also the field default, so ``""`` means
+    "use the product default" and relabels to the real underlying: the rithmic
+    arm uses the configured underlying (GC), the CBOE arm (ES/NQ) uses the spec
+    ``underlying_symbol``. An explicit ``OPTIONS_SYMBOL`` is left untouched.
     """
-    if current_symbol in ("GLD", ""):
+    if not current_symbol:
         if effective_options_provider == "rithmic":
             return rithmic_underlying
         if effective_options_provider == "cboe" and options_spec is not None:
@@ -2307,7 +2306,7 @@ async def main() -> None:
         **{k: v for k, v in options_settings.model_dump().items() if k in _engine_fields}
     )
     # fetch_interval_min precedence env > template(options_engine) > default (WP7b —
-    # single-sourced so the polling scheduler + OIC/CBOE feed read one value). The
+    # single-sourced so the polling scheduler + CBOE feed read one value). The
     # env value is already folded into options_settings (default 20); the template
     # pin (gc-default 30 / ES-NQ 10) applies only when the env override is unset.
     _oe_tmpl = analysis_template.options_engine
@@ -2332,12 +2331,12 @@ async def main() -> None:
         _arm_source, _env_provider, product_spec.product_id
     )
 
-    # Label options analytics with the real underlying instead of the OIC default
-    # "GLD" (or a blank OPTIONS_SYMBOL, which pydantic reads as ""), so persisted
-    # snapshots and emitted OptionsUpdate/HedgingPressureUpdate carry the real
-    # instrument. The rithmic arm uses the configured underlying (GC —
-    # byte-identical); the CBOE arm (ES/NQ) uses the spec underlying_symbol. An
-    # explicit non-default OPTIONS_SYMBOL is left untouched.
+    # Label options analytics with the real underlying when OPTIONS_SYMBOL is
+    # blank (the field default, and what pydantic reads from an empty env), so
+    # persisted snapshots and emitted OptionsUpdate/HedgingPressureUpdate carry
+    # the real instrument. The rithmic arm uses the configured underlying (GC);
+    # the CBOE arm (ES/NQ) uses the spec underlying_symbol. An explicit
+    # OPTIONS_SYMBOL is left untouched.
     options_config.symbol = _resolve_options_analytics_label(
         options_config.symbol,
         effective_options_provider,
@@ -2449,18 +2448,6 @@ async def main() -> None:
     # denominator. Set post-construction (engine built above).
     options._greeks_sink = uoa_detector.update_greeks
     options._oi_sink = uoa_detector.update_open_interest
-
-    # Snapshot/polling providers (OIC) have no trade stream, so the engine's
-    # snapshot UOA hook derives volume-spike-only UOA via the snapshot adapter.
-    if effective_options_provider == "oic":
-        from .options.uoa.snapshot_adapter import UOASnapshotAdapter
-
-        options.uoa_adapter = UOASnapshotAdapter(
-            config=_uoa_config, adv_fetcher=adv_fetcher
-        )
-        logger.info(
-            "Options provider=oic: UOA snapshot adapter wired (volume-spike only)"
-        )
 
     # Seed the detector with hardcoded options ADV so volume-spike
     # detection works from day 1.  The ADVFetcher will transition to a
@@ -3741,7 +3728,7 @@ async def main() -> None:
         except Exception:
             logger.exception("Startup recovery: catch-up brief generation failed")
 
-    # Options scheduling: only schedule polling for non-streaming feeds (OIC)
+    # Options scheduling: only schedule polling for non-streaming feeds (CBOE)
     # Streaming feeds (Rithmic) handle their own scheduling via subscribe_chain/stream
     if options_feed and not options_feed.is_streaming():
         # Poll cadence single-sourced from OptionsEngineConfig.fetch_interval_min

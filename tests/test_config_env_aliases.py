@@ -24,15 +24,6 @@ CONFIG_ENV_VARS = [
     "AI_GEMINI_API_KEY",
     "OPENROUTER_API_KEY",
     "AI_OPENROUTER_API_KEY",
-    "OIC_EMAIL",
-    "OPTIONS_OIC_EMAIL",
-    "OIC_PASSWORD",
-    "OPTIONS_OIC_PASSWORD",
-    "OIC_USER_ID",
-    "OPTIONS_OIC_USER_ID",
-    "OIC_BEARER_TOKEN",
-    "OPTIONS_BEARER_TOKEN",
-    "IVOL_BEARER_TOKEN",
     "OPTIONS_RITHMIC_UNDERLYING",
     "RITHMIC_UNDERLYING",
     "TELEGRAM_DELTA_RETURNS_MODE",
@@ -153,61 +144,46 @@ def test_ai_config_defaults_to_empty_when_unset(monkeypatch):
     assert config.openrouter_api_key == ""
 
 
-# ── OIC / Options alias tests ──────────────────────────────────────────────
+# ── Options alias tests ────────────────────────────────────────────────────
 
 
-def test_options_config_prefers_authoritative_oic_token_name(monkeypatch):
+def test_oic_credential_env_names_bind_nothing(monkeypatch):
+    """The retired OIC credential env names no longer reach OptionsConfig.
+
+    They were live until the D217 removal: a populated .env.prod meant
+    OPTIONS_PROVIDER=oic could build a working iVolatility feed. Setting them
+    now must leave no trace on the config object.
+    """
     _clear_config_env(monkeypatch)
-    monkeypatch.setenv("IVOL_BEARER_TOKEN", "legacy-token")
-    monkeypatch.setenv("OPTIONS_BEARER_TOKEN", "prefixed-token")
-    monkeypatch.setenv("OIC_BEARER_TOKEN", "authoritative-token")
+    for name in (
+        "OIC_EMAIL",
+        "OIC_PASSWORD",
+        "OIC_USER_ID",
+        "OIC_BEARER_TOKEN",
+        "IVOL_BEARER_TOKEN",
+        "OPTIONS_BEARER_TOKEN",
+        "OPTIONS_STOCK_ID",
+        "OPTIONS_REGION_ID",
+    ):
+        monkeypatch.setenv(name, "should-be-ignored")
 
     config = load_options_config()
 
-    assert config.bearer_token == "authoritative-token"
+    for field in (
+        "oic_email",
+        "oic_password",
+        "oic_user_id",
+        "bearer_token",
+        "stock_id",
+        "region_id",
+    ):
+        assert not hasattr(config, field), f"{field} survived the OIC removal"
 
 
-def test_options_config_accepts_documented_and_prefixed_oic_auth_names(monkeypatch):
-    _clear_config_env(monkeypatch)
-    monkeypatch.setenv("OIC_EMAIL", "doc@example.com")
-    monkeypatch.setenv("OPTIONS_OIC_PASSWORD", "prefixed-password")
-    monkeypatch.setenv("OIC_USER_ID", "OIC_doc")
-
-    config = load_options_config()
-
-    assert config.oic_email == "doc@example.com"
-    assert config.oic_password == "prefixed-password"
-    assert config.oic_user_id == "OIC_doc"
-
-
-def test_options_config_falls_back_to_legacy_ivol_token(monkeypatch):
-    """IVOL_BEARER_TOKEN is accepted when the authoritative name is absent."""
-    _clear_config_env(monkeypatch)
-    monkeypatch.setenv("IVOL_BEARER_TOKEN", "legacy-only")
-
-    config = load_options_config()
-    assert config.bearer_token == "legacy-only"
-
-
-def test_options_config_falls_back_to_prefixed_token(monkeypatch):
-    """OPTIONS_BEARER_TOKEN works when OIC_BEARER_TOKEN is absent."""
-    _clear_config_env(monkeypatch)
-    monkeypatch.setenv("OPTIONS_BEARER_TOKEN", "prefixed-only")
-
-    config = load_options_config()
-    assert config.bearer_token == "prefixed-only"
-
-
-def test_options_config_defaults_when_no_auth(monkeypatch):
-    """Defaults are sane when no OIC env vars are set."""
-    _clear_config_env(monkeypatch)
-
-    config = load_options_config()
-
-    assert config.oic_email == ""
-    assert config.oic_password == ""
-    assert config.oic_user_id == "OIC_test"  # default
-    assert config.bearer_token == ""
+def test_options_provider_enum_rejects_oic():
+    """``oic`` is no longer a selectable provider value."""
+    with pytest.raises(ValueError):
+        OptionsProvider("oic")
 
 
 def test_options_config_accepts_documented_rithmic_underlying_name(monkeypatch):
@@ -321,8 +297,8 @@ def test_feed_mode_enum_loaded_from_env(monkeypatch, mode_str: str, expected: Fe
 @pytest.mark.parametrize(
     "provider_str,expected",
     [
-        ("oic", OptionsProvider.OIC),
         ("rithmic", OptionsProvider.RITHMIC),
+        ("cboe", OptionsProvider.CBOE),
     ],
 )
 def test_options_provider_enum_loaded_from_env(

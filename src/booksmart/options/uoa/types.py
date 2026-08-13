@@ -119,7 +119,7 @@ class OptionTrade:
         underlying_price: Underlying futures price at trade time, if known
         contract_multiplier: Dollars-per-point of the option contract, set by the
             feed from the product spec (GC 100, ES 50, NQ 20). Default 100 keeps
-            the GC/OIC path byte-identical.
+            the GC path byte-identical.
     """
 
     timestamp: datetime

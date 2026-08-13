@@ -71,8 +71,10 @@ def test_gc_options_is_rithmic_spec_arm():
     assert GC.options.expiry_timezone == "America/Chicago"
     assert GC.options.strike_interval_near == 10.0
     assert GC.options.strike_interval_far == 50.0
-    assert GC.options.oic_proxy_symbol == "GLD"
-    assert GC.options.oic_stock_id == 18838
+    # The OIC proxy fields (oic_proxy_symbol / oic_stock_id) were removed with
+    # the provider itself (D217); the arm must not carry them any more.
+    assert not hasattr(GC.options, "oic_proxy_symbol")
+    assert not hasattr(GC.options, "oic_stock_id")
 
 
 def test_gc_option_symbology_wraps_underlying_functions():

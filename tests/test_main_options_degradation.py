@@ -39,27 +39,6 @@ def test_initialize_options_feed_success_does_not_mark_degraded(monkeypatch):
     assert status_updates == []
 
 
-def test_initialize_options_feed_auth_error_enters_degraded_mode(monkeypatch):
-    settings = _OptionsSettings("oic")
-    status_updates: list[tuple[bool, str]] = []
-
-    def _raise_auth_error(provider, config):
-        del provider, config
-        raise options_startup.OptionsAuthConfigError("missing credentials")
-
-    monkeypatch.setattr(options_startup, "create_options_feed", _raise_auth_error)
-
-    result = options_startup.initialize_options_feed(
-        options_settings=settings,
-        set_options_status=lambda connected, message: status_updates.append((connected, message)),
-    )
-
-    assert result is None
-    assert status_updates == [
-        (False, "Options feed unavailable (provider=oic): missing credentials")
-    ]
-
-
 def test_initialize_options_feed_provider_error_enters_degraded_mode(monkeypatch):
     settings = _OptionsSettings("rithmic")
     status_updates: list[tuple[bool, str]] = []

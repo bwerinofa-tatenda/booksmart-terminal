@@ -230,7 +230,7 @@ class RithmicOptionsConfig(BaseSettings):
 
     Loads the live Rithmic/NATS options root symbol, connection settings,
     and discovery filters from `RITHMIC_*` environment variables.
-    Provider selection and OIC credentials are owned separately by
+    Provider selection is owned separately by
     `booksmart.config.OptionsConfig`.
     """
 

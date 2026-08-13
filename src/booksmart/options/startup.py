@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Callable
 
-from .feeds.factory import OptionsAuthConfigError, OptionsProviderError, create_options_feed
+from .feeds.factory import OptionsProviderError, create_options_feed
 
 if TYPE_CHECKING:
     from ..config import OptionsConfig
@@ -36,23 +36,6 @@ def initialize_options_feed(
         feed = create_options_feed(provider=provider, config=options_settings, **extra)
         logger.info("Options feed created: provider=%s", provider)
         return feed
-    except OptionsAuthConfigError as exc:
-        if provider == "oic":
-            logger.warning(
-                "Options auth misconfigured for provider=%s: %s. "
-                "Use OIC_BEARER_TOKEN or OIC_EMAIL/OIC_PASSWORD. "
-                "Continuing in degraded mode without options feed.",
-                provider,
-                exc,
-            )
-        else:
-            logger.warning(
-                "Options auth misconfigured for provider=%s: %s. "
-                "Continuing in degraded mode without options feed.",
-                provider,
-                exc,
-            )
-        set_options_status(False, build_options_unavailable_message(provider, str(exc)))
     except OptionsProviderError as exc:
         logger.warning(
             "Options feed startup failed for provider=%s: %s. "

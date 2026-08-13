@@ -331,7 +331,7 @@ async def test_run_stream_swallows_worker_exception_and_advances_clock(monkeypat
 
 
 class _PollingFeed:
-    """Single-chain polling feed stub for ``run`` (the CBOE/OIC path)."""
+    """Single-chain polling feed stub for ``run`` (the CBOE path)."""
 
     def __init__(self, chain: OptionsChainSnapshot) -> None:
         self._chain = chain
