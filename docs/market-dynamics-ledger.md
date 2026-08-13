@@ -507,9 +507,18 @@ price moving in the drift's own direction at 15 and 30 minutes after the bucket.
 | GC Z6 | fade | 24 | 16 | 0.458 | 0.429 |
 | GC Z6 | in drift | 170 | 20 | 0.459 | 0.544 |
 
-**Every cell straddles a coin flip, and the fade arm is on both sides of it on every product.** ES
-fades continued 55% and 64% of the time; NQ fades continued 50% and 42%. If there were an effect the
-two horizons on one product would at least agree in sign, and they do not.
+**The fade arm sits on both sides of its own control on every product.** ES fades continued 55% and
+64% against an in-drift 45% and 48%; NQ fades continued 50% and 42% against an in-drift 51%. If there
+were an effect the two horizons on one product would at least agree in sign, and they do not.
+
+⚠️ **Read these against the in-drift column, not against 50%.** The market rose on most days in this
+window, so the rate at which price agrees with any directional label by accident is not one half; on
+the same products over an overlapping period it was measured at 49.3% to 51.9%, and reading a 56%
+against 50% instead of against that is how the same project reached the opposite conclusion on a
+different surface. See `docs/trader-manual/findings/overnight-continuation-2026-08-04.md`. The
+comparison here is safe because both arms sign by the regime's own direction over the same sessions,
+so the drift affects them equally; **but the accidental-agreement rate for this specific pairing was
+not computed**, so no single cell should be quoted on its own.
 
 **The size of the move says the same thing more plainly.** Averaged over the fade arm, the *signed*
 15-minute move is **-0.05 ES points against an absolute move of 9.35**, and **0.01 NQ points against
@@ -563,6 +572,15 @@ Read the gold row carefully: its busiest quarter hour is in the **London** cut, 
 one, because the COMEX pit opens at 12:20 UTC and that falls inside the London window. This is the
 same cut-placement hazard as 2.2 and it is the reason gold's profile looks nothing like the index
 futures'.
+
+⚠️ **Those max/min figures are lower bounds, and the cut width is why.** An earlier study measured
+the same thing by hour of day rather than by session, on five minute bars, front month only, and
+found a far wider spread: the typical ES bar runs from 418 contracts at 19:00 ET to 16,648 at 10:00,
+about **40x**, and gold from 126 at 16:00 to 833 at 09:00, about **6.6x**. See
+`docs/trader-manual/findings/volume-thresholds-2026-08-05.md`. The two measurements do not conflict;
+averaging over a nine-hour Asia block flattens the extremes that an hourly cut keeps. **Use the
+hourly study for the true size of the intraday swing and the table above only for the session-level
+comparison it was built for.** The conclusion below is strengthened, not weakened, by the difference.
 
 **The consequence is arithmetic and there is no way around it.** One constant per product cannot
 give a 15 minute bucket in every session when the volume through 15 minutes moves by a factor of
@@ -838,11 +856,17 @@ Things named as insights but not yet written up here.
     marker work, the flow-statistic selection pass, and the liquidity warm-up measurement. Those
     produced 1.1 to 1.5, 2.7, 2.8 and 3.4 to 3.6.
   - **Done:** the study-design carries from memory, 3.1 to 3.3.
+  - **Ruled, 2026-08-13: `docs/trader-manual/findings/` is NOT copied into this file.** Its
+    twenty-four studies are already durable, already carry their own method and limits sections, and
+    already sit where a manual author looks. This ledger exists to catch measurements that would
+    otherwise die with a context window, and those did not die. Duplicating them would create two
+    records that drift apart, and the newer copy would be the lossy one. **Treat that directory as
+    the second source and read both**; an entry here that touches a surface a study covers should
+    cite the study by path, as 2.10 and 2.11 now do. The reverse also holds: those two entries were
+    each corrected by a study on first contact, so the check is worth running in both directions.
   - **Not started:** the decision logs in `docs/work-inventory.md` and the two sprint documents,
-    which between them hold over two hundred numbered decisions; the calibration measurements; the
-    regime ladder work; and `docs/trader-manual/findings/`, which already holds about twenty study
-    write-ups in their own format and needs a judgement about what should be duplicated here rather
-    than left where it is.
+    which between them hold over two hundred numbered decisions; the calibration measurements; and
+    the regime ladder work.
 - **Outcome attribution for everything in section 1.** Every direction tag there is mechanism. There
   is no measurement of what price did afterwards, and there cannot be one until trade records exist
   to join against. Note that this is now a section 1 problem only: the flow side of it was closed on
