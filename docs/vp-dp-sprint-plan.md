@@ -4,6 +4,8 @@
 
 **Item IDs use a `V` namespace.** `T` belongs to `docs/tape-svi-sprint-2026-08-06.md` and `#nnn` is the inventory's sequence. Decisions below are numbered `VD1` to `VD14` locally. When they are transcribed into the `## DECISION LOG` in `docs/work-inventory.md` they need real `Dnnn` numbers, and per `AGENTS.md` the number must be grepped across all three carrying files (`docs/work-inventory.md`, `docs/tape-svi-sprint-2026-08-06.md`, `docs/ui-polish-sprint-2026-08-06.md`) and allocated **immediately before** the edit, not now. Measured 2026-08-13, the highest in use is **D218** in the tape/SVI sprint.
 
+⚠️ **Reconciled with `docs/chart-gutter-redesign-plan.md` on 2026-08-13; read that document's final section before starting any work item.** The two plans were written in parallel and collided on eight files. The operator ruled: the gutter plan's **G12 is deleted**, so `frontend/src/features/chart/engine/profileBand.ts` is created once and this sprint owns all of it, including the value-area opacity, the taller POC bar and the three name tags. The gutter plan keeps the `[4, 4]` dashing of the three level lines and the dedicated levels-payload field that feeds it, which is **not** the same field as `VpBandSpec`'s copy of the same three prices. The ruled order is this sprint's Phase A, then the whole gutter plan, then Phase B, which is what §7.4 below already said.
+
 ---
 
 ## READ FIRST. Four findings that change the shape of the work
@@ -472,6 +474,8 @@ Defaults: `vpProfileBand: true`, `vpGrey: false`, `vpDeltaGrey: false`. Each tak
 
 *Files:* new `frontend/src/features/chart/engine/profileBand.ts`, new `frontend/src/features/chart/engine/profileBand.test.ts`.
 
+**This sprint creates the file and owns all of it.** The gutter redesign's G12 also created it and was deleted in the 2026-08-13 reconciliation, so there is nothing to extend and nothing to merge with. The container concerns G12 held (value-area opacity, the taller POC bar, the three name tags) are already specified below and in V9. The gutter plan supplies the band rect and the `profileInline` flag through its `bands()` function and draws nothing inside the slot.
+
 *Change:* export a pure function that takes the band rect, the bins, the POC/VAH/VAL, the y map and the palette flags, and returns the rects and tags to draw. No canvas, no DOM, so it is fully testable.
 
 ```ts
@@ -509,6 +513,10 @@ Geometry, per §4.3 and VD3:
 *Change:*
 - `LevelsData` gains `vpBand?: VpBandSpec | null`, where `VpBandSpec` carries the bins, the three levels, and the three resolved gear booleans.
 - `composeLevels` builds it from the `vp` it already receives plus `settings.keyLevelsGear`, returning `null` when `vpProfileBand` is off or `bins` is empty. Settings resolution stays in compose, where every other gear is resolved, so `OverlayFlags` (`engine/types.ts:147-155`) is not touched and no new master toggle appears.
+
+**`vpBand` is also the gutter redesign's gate**, by the 2026-08-13 reconciliation: its revised GD2 reads `levels.vpBand !== null && W >= PROFILE_MIN_W` and it adds no payload field of its own. So this null-return is load-bearing for both plans, and returning an empty `VpBandSpec` rather than `null` when the gear is off would silently give the gutter a 379 px layout with nothing in it.
+
+⚠️ **`VpBandSpec`'s three levels are NOT the gutter plan's dedicated three-level field, and the two must not be merged.** That plan's G13 puts POC, VAH and VAL on the levels payload separately, because its §7.3 rules the `[4, 4]` dashing applies whether or not the band is present, while `vpBand` is null exactly when it is not. The two read the same `vp` source so they cannot disagree; the only failure available is someone deleting one as redundant, and G13 carries a mutation test for that. `VpBandSpec`'s copy exists for the value-area classification in V5 and the tags in V9, both of which only run when the band is drawn.
 - `drawProfileBand(dc)` is called from `ChartEngine.draw()` **immediately before `drawLevelLines(dc)` at `:943`**, that is, in the pre-price layer.
 
 **VD12. Pre-price layer, not the `registerOverlay` seam.** Rationale: registered overlays draw at `ChartEngine.ts:1014`, after the candles and after `drawLargeTrades`. F12b revision 4 requires the VAH, POC and VAL dashed lines to be visible across the band (`:1688-1690`), and those lines are drawn by `drawLevelLines` at `:943`. A registered overlay would paint over them. Drawing the bars first also puts the in-plot form behind the candles, which reads better than over them.
@@ -547,7 +555,13 @@ Geometry, per §4.3 and VD3:
 
 *Change:* the three names move out of the DOM label gutter (`ChartEngine.renderGutter`, `:1103-1147`) and are drawn inside the band by `drawProfileBand`, with the solid backing and no outline (F12b revision 4, `:1685-1687`), POC in its own colour. The label gutter then holds only GEX HI, PDH, PDL and SESSION LOW (`:1659-1660`).
 
+**The `pushGutter` exclusion is this item's, by the 2026-08-13 reconciliation.** The gutter redesign's §7.4 specified it too and has handed it over, because it is the same edit as moving the names in and cannot be verified without them.
+
+⚠️ **The exclusion is conditional, and reading the sentence above as unconditional loses the three names entirely.** Exclude only when `vpBand !== null`; with the gear off there is no band to name them in and they must keep their chips exactly as today. Both viewport arms draw the band whenever the gear is on (VD6 puts the narrow form in the last 105 px of the plot), so the gear is the only condition that matters.
+
 *Red test:* assert the gutter items pushed via `pushGutter` no longer contain POC, VAH or VAL, and that the band's tag list does.
+
+*Second red test, pinning the conditional:* with `vpProfileBand` off, all three are still pushed to the gutter. Without it the exclusion can be written unconditionally and nothing fails.
 
 ### 6.1 Palette, using only tokens that exist
 
@@ -588,6 +602,8 @@ The band order, the axis ladder, the resting band and the label gutter are a cha
 
 **VD14. This sprint owns the profile's contents and its in-plot form. The gutter redesign owns `GUT`, the band allocation, the price-axis ladder, the resting band, the label gutter and the per-label dash. Phase B is this sprint's adaptation once the gutter redesign publishes the band rect.**
 
+**Sharpened by the 2026-08-13 reconciliation, which moved the boundary rather than restating it.** "Contents" now means the whole of `profileBand.ts` and everything drawn inside the 105 px slot, because that plan's G12 is deleted; it builds the **slot**, not the container. Two things move the other way: the `[4, 4]` dashing of the three level lines and the dedicated levels-payload field it reads are the gutter plan's G13, since §7.3 there rules the dashing unconditional and this sprint's `vpBand` is not. The full ruling is at the end of `docs/chart-gutter-redesign-plan.md`.
+
 ### 7.3 What that hands off, specifically
 
 The gutter redesign owns, and this sprint must not touch:
@@ -596,6 +612,9 @@ The gutter redesign owns, and this sprint must not touch:
 - `yLabels` and `GRID_STEPS` in `engine/axes.ts:13`, `:83-89`, which today draw seven labels on a six-interval fractional grid and must become the pixel-floor ladder of F12b revision 2 (16 px floor, ladder 0.25/0.5/1/2/5/10/25).
 - The resting-size band at 90 px, replacing the in-plot cob bars at `levelsOverlay.ts:142-150`.
 - The label gutter's dash-per-row rendering (F12b revision 5, `:1728-1730`).
+- **Added by the 2026-08-13 reconciliation:** the `[4, 4]` dashing of the VAH, POC and VAL lines, and the dedicated field on the levels payload that feeds it. That is the gutter plan's G13. This sprint's V8 changes the `x1` argument on the same three `hline` calls and the ruled order puts G13 first, so the two are sequential rather than concurrent. Do not source the dash from `vpBand`.
+
+**And one thing the handoff runs the other way.** `frontend/src/features/chart/engine/profileBand.ts` is created once, here, by V5 and V6. The gutter plan's G12 also created it and is deleted.
 
 **One trap for whoever writes the gutter plan.** The profile's rows come from the VP bin grid (`cluster_ticks x tick_size`, so $2.00 on GC) and the axis rows come from the pixel-floor ladder. **These are different steps and they will not line up.** The layout study drives both from one `m.ROWS` (`gutter-contention.html:1117`, `:1126`), which makes them look aligned; that is a study simplification, not a requirement. Re-binning the profile onto the axis ladder would move it off the house math that `vpProfile.ts` deliberately mirrors, and must not be done.
 
@@ -732,7 +751,7 @@ python -m ruff check src scripts tests
 | VD11 | No separate on/off for the delta profile | the operator asked for the pair read together; one line to add later |
 | VD12 | The band draws in the pre-price layer, not via `registerOverlay` | registered overlays run after the level lines and would paint over the rev-4 dashed lines |
 | VD13 | No new colour tokens and no CSS change | `readTokens()` already provides everything the palette needs |
-| VD14 | This sprint owns the profile and its in-plot form; the gutter redesign owns `GUT`, the ladder, the resting band and the label gutter | avoids a collision on `ChartEngine.ts` between two sessions on one working tree |
+| VD14 | This sprint owns the whole of `profileBand.ts` and everything drawn in the 105 px slot; the gutter redesign owns `GUT`, the slot, the ladder, the resting band, the label gutter, and the dashing of the three level lines | avoids a collision on `ChartEngine.ts` between two sessions on one working tree; sharpened by the 2026-08-13 reconciliation, which deleted the gutter plan's G12 |
 
 ## Appendix B. Files this sprint touches
 

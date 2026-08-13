@@ -8,6 +8,8 @@ Item namespace is **`G`**, which collides with nothing: `U` belongs to `docs/ui-
 
 **Nothing here is implemented.** No file was modified in producing this plan.
 
+⚠️ **Read the reconciliation at the end of this document before starting any work item.** This plan and `docs/vp-dp-sprint-plan.md` were written in parallel and collided on eight files. The operator ruled the resolution on 2026-08-13: **G12 is deleted**, G13 absorbs the half of it that belongs here, GD2's gate is revised, and the ruled order is VP/DP Phase A, then this plan, then VP/DP Phase B. The affected items are edited in place, and the reconciliation section is what they were edited against.
+
 ---
 
 ## 0. Read this before you read the artifact
@@ -262,9 +264,11 @@ export function bands(W: number, hasProfile: boolean): Bands;
 
 ### 3.4 GD2: the profile band is present only when there is a series to draw
 
-**Decision.** `hasProfile` is `profileOverlayEnabled && profileSeries !== null && W >= PROFILE_MIN_W`. All three must hold.
+**Decision.** `hasProfile` is `levels.vpBand !== null && W >= PROFILE_MIN_W`. Both must hold.
 
-**Rationale.** Section 2.8 measured that no per-bin series exists in the repo today, and section 11 puts building that series in a different plan. Gating the band on the series means this plan ships a complete, correct 274 px layout on day one and the 379 px layout appears by itself the moment the series lands. That is the "grow in layers" rule in `AGENTS.md`: no half-migrated state, and nothing worse than today ever ships.
+**REVISED 2026-08-13 by the reconciliation at the end of this document.** The original read `profileOverlayEnabled && profileSeries !== null && W >= PROFILE_MIN_W`, against a `profileSeries` field this plan would have added to the levels payload itself. That field is deleted. `vpBand` is `docs/vp-dp-sprint-plan.md`'s V6 field on `LevelsData`, resolved in `compose.ts` from `settings.keyLevelsGear.vpProfileBand` and a non-empty bin list, which is where every other gear in this codebase is resolved. The gear check and the data check therefore live in one place and this plan reads one boolean.
+
+**Rationale.** Section 2.8 measured that no per-bin series exists in the repo today. Under the ruled order the VP/DP sprint's Phase A ships first, so by the time this plan runs the series exists and `vpBand` is non-null whenever the gear is on. The gate still earns its place twice over: the gear can be off, and the narrow arm turns the band off by width. And if the order is ever reversed, `vpBand` is simply always null, this plan ships a complete correct 274 px layout on day one, and the 379 px layout appears by itself the moment the series lands. That is the "grow in layers" rule in `AGENTS.md` holding in both directions: no half-migrated state, and nothing worse than today ever ships.
 
 ### 3.5 GD3: no band dividers
 
@@ -492,9 +496,13 @@ Each of the three gets a short text tag placed inside the 105 px band at its own
 
 POC keeps its own colour. VAH and VAL take the recessive ink.
 
+**Drawn by `docs/vp-dp-sprint-plan.md`, not by this plan.** The three tags come out of that sprint's V5 layout function and are placed by its V9. Sections 7.1 and 7.2 stay here because they are the transcription of the ruling and this plan's band table depends on them, but neither is a work item of this plan. See the reconciliation at the end of this document.
+
 ### 7.2 The value area is carried by the bars
 
 No shaded band behind the candles and no shaded band inside the profile. Rows inside the value area draw their bar at full opacity; rows outside draw at reduced opacity; the POC row draws taller as well as at full opacity. The artifact's values are `.pbar { opacity: .34 }`, `.row.inva .pbar { opacity: 1 }` and `.row.pocrow .pbar { height: 88%; opacity: 1 }` (`gutter-contention.html:1105-1173`). Carry 0.34, 1.0 and the taller POC bar directly.
+
+Same handover as 7.1: the VP/DP sprint's V5 owns this classification and already carries these three values, citing the same artifact lines. If the two ever disagree, the artifact settles it.
 
 ### 7.3 The dashed lines across the plot
 
@@ -508,9 +516,11 @@ The lines run the full plot width and continue across the profile band, so a nam
 
 ### 7.4 Where the three levels come from
 
-`frontend/src/features/chart/overlays/keyLevels.ts:90-94` already pushes POC, VAH and VAL as key levels, and `keyLevels.ts:199` resolves the class. Today the POC, VAH and VAL identity survives only inside the label string, so the drawing code cannot tell them apart from any other level. Give the three a dedicated field on the levels payload, following the pattern already used for `heat` at `keyLevels.ts:165`, which sets an optional field by post-assignment after the drafts are built. That gives the renderer the three prices directly, without string matching.
+`frontend/src/features/chart/overlays/keyLevels.ts:90-94` already pushes POC, VAH and VAL as key levels, and `keyLevels.ts:199` resolves the class. Today the POC, VAH and VAL identity survives only inside the label string, so the drawing code cannot tell them apart from any other level. Give the three a dedicated field on the levels payload, following the pattern already used for `heat` at `keyLevels.ts:165`, which sets an optional field by post-assignment after the drafts are built. That gives the renderer the three prices directly, without string matching. **This field is G13's, and it survives the reconciliation.** It was originally added by G12, which is deleted.
 
-When the profile band is present, these three are excluded from `pushGutter` so they do not appear twice. When it is absent, they keep their chips exactly as today.
+⚠️ **It is NOT the same thing as the three levels inside `vpBand`, and merging them breaks 7.3.** The VP/DP sprint's `VpBandSpec` also carries POC, VAH and VAL, for the band's own value-area classification and its tags. The two look like duplicates and are not, because their conditions differ: `vpBand` is null whenever the gear is off or the band is collapsed, while 7.3 rules that the dashing applies **whether or not the profile band is present**. Deduplicating the field into `vpBand` would silently make the dash conditional on the band. Both read the same `vp` source, so there is no risk of them disagreeing, only of one being deleted as redundant.
+
+**The `pushGutter` exclusion moves to the VP/DP sprint's V9.** When the profile band names the three inside itself, they are excluded from `pushGutter` so they do not appear twice; when it does not, they keep their chips exactly as today. That exclusion is the same edit as moving the names into the band, it cannot be verified without the names being there, and V9 already specifies and tests it. This plan does not touch `pushGutter` for these three.
 
 ---
 
@@ -752,29 +762,48 @@ Rewrite `frontend/src/features/chart/chartLayout.contract.test.ts`: the `offset 
 
 ---
 
-### G12. Profile band container
+### G12. DELETED 2026-08-13. `profileBand.ts` belongs entirely to the VP/DP sprint
 
-**Changes.** New `frontend/src/features/chart/engine/profileBand.ts` drawing the container specified in sections 3 and 7: bars from a supplied series, the three opacity levels, the taller POC bar, the three name tags, and the inline variant for the narrow arm. Add the optional per-bin series and the three level prices to the levels payload, following the `heat` post-assignment pattern at `overlays/keyLevels.ts:165`.
+**The number is left standing rather than reused**, so that anything already referring to G12 lands here instead of on a different item. There are 13 work items, not 14.
 
-**The series itself is not built here.** `hasProfile` is false when it is null (GD2), so this module ships drawing nothing until the parallel plan supplies it. Section 11, and see the editor's note at the end of this document about the shared filename.
+**What it was.** A new `frontend/src/features/chart/engine/profileBand.ts` drawing the band container: bars from a supplied series, the three opacity levels, the taller POC bar, the three name tags, and the inline variant for the narrow arm. Plus two fields on the levels payload, the per-bin series and the three level prices.
 
-**Red before green: MIXED.** The presence gate and the value-area classification are behaviour; the drawing is layout.
+**Why it goes.** `docs/vp-dp-sprint-plan.md`'s V5 and V6 create the same file, and G12 was written as a stub for them by its own admission: it shipped "drawing nothing until the parallel plan supplies it". It existed because this plan needed something to prove the 105 px slot is real. What it actually needs for that is a boolean, not a module, and its own test said so: "with a null series nothing is drawn and `bands()` reports 274; with a series the bars appear and `bands()` reports 379" is the 274/379 arithmetic, which **G1 already asserts on both arms** at three widths. Nothing was lost in deleting it.
 
-**Test that pins it.** `profileBand.test.ts`: with a null series nothing is drawn and `bands()` reports 274; with a series the bars appear and `bands()` reports 379; rows inside the value area take the full alpha and rows outside take 0.34; the POC row is taller; the three tags sit at `px2y` of their prices.
+**Where each half went.**
 
-**Mutation.** Invert the value-area membership test and confirm the alpha case fails. Set `hasProfile` unconditionally true and confirm the null-series case fails. Revert, re-run the file.
+| G12 held | Now owned by |
+|---|---|
+| `profileBand.ts` and its tests, the whole file | VP/DP V5 (pure layout) and V6 (draw) |
+| Value-area alpha, taller POC bar | VP/DP V5, which already carries 0.34 / 1.0 from the same artifact lines |
+| The three name tags | VP/DP V9 |
+| The per-bin series field on the levels payload | VP/DP V6's `vpBand`, resolved in `compose.ts` |
+| The three level prices as a dedicated field | **G13**, kept here, and section 7.4 explains why it must not be folded into `vpBand` |
+| The 274 against 379 assertion | **G1**, where it already was |
+| The presence gate | GD2, revised, now reading `vpBand !== null` |
 
-**Verify.** `npm run test -- --run src/features/chart/engine/profileBand.test.ts` and `npx tsc --noEmit`.
+**The inline variant for the narrow arm is not orphaned by this.** VD6 in the VP/DP plan rules that the narrow form draws the same geometry in the last 105 px of the plot at reduced alpha, and VD7 makes the band rect a parameter of the layout function from its first commit. Both arms are that sprint's, and this plan supplies `profileInline` and the rect through `bands()`.
 
 ---
 
-### G13. Dash VAH, POC and VAL
+### G13. Dash VAH, POC and VAL, and give them a dedicated field
 
-**Changes.** In `levelsOverlay.ts`, pass `[4, 4]` rather than `[]` for the three profile levels, using the dedicated field added in G12 rather than matching on the label string. `levelsOverlay.ts:105` keeps `[]` for every other level.
+**Changes.** Two, and the field comes first because the dash depends on it.
 
-**Red before green: NO.** A dash array is appearance, and `AGENTS.md` exempts it. **Unverified:** whether `overlays/draw.test.ts` already asserts on `setLineDash` calls was not checked; if it does, that assertion changes and the change is mechanical.
+1. Give POC, VAH and VAL a dedicated field on the levels payload per section 7.4, following the `heat` post-assignment pattern at `overlays/keyLevels.ts:165`. **Inherited from the deleted G12**, and read 7.4's warning before touching it: this field is deliberately separate from `vpBand`'s copy of the same three prices, because the dash is unconditional and `vpBand` is not.
+2. In `levelsOverlay.ts`, pass `[4, 4]` rather than `[]` for those three, off the new field rather than by matching on the label string. `levelsOverlay.ts:105` keeps `[]` for every other level.
+
+**Red before green: MIXED, which is a change from this item's original reading.** A dash array is appearance and `AGENTS.md` exempts it. The dedicated field is not appearance: it is a payload change with a wrong answer available, namely attaching the wrong price or attaching nothing and falling back to string matching. Write that half red first.
+
+**Test that pins it.** The three prices arrive on the field and match what `keyLevels.ts:90-94` pushed; a level that is not one of the three leaves the field alone; and the dashed lines draw at `[4, 4]` **with the profile band absent**, which is the assertion that pins 7.3 and is the one a later deduplication into `vpBand` would break.
+
+**Mutation.** Source the three prices from `vpBand` instead of the dedicated field, then run with the gear off. The unconditional-dash test must fail. Revert, re-run the file.
+
+**Unverified:** whether `overlays/draw.test.ts` already asserts on `setLineDash` calls was not checked; if it does, that assertion changes and the change is mechanical.
 
 **Verify.** `npm run test -- --run src/features/chart/overlays/draw.test.ts` and a browser check that the three dashed lines are tellable apart from GEX at `[6, 4]`.
+
+**Ordering against the VP/DP sprint.** V8 (Phase B) changes the `x1` argument on these same three `hline` calls. Different argument, same call sites, and the ruled order puts G13 before V8, so they are sequential and do not collide.
 
 ---
 
@@ -869,7 +898,7 @@ Then run the `trace-to-request` skill separately from the defect review, against
 
 ## 11. Deliberately not in scope
 
-- **The volume profile's own content, and the delta profile entirely.** This plan builds the 105 px **container**: where it sits, when it collapses, how the value area and the three levels are drawn inside it, and the gate that hides it when there is no data. What fills it is `docs/vp-dp-sprint-plan.md`. The seam is one field on the levels payload; GD2 makes the band appear by itself when that field is populated, so neither plan blocks the other.
+- **Everything drawn inside the profile band, and the delta profile entirely.** **REVISED 2026-08-13.** This plan builds the 105 px **slot**, not the container. It owns where the slot sits, how wide it is, when it collapses to the inline arm, and the boolean that chooses between the 379 px and 274 px layouts. What is drawn inside the slot is all `docs/vp-dp-sprint-plan.md`'s: the bars, the value-area opacity, the taller POC bar and the three name tags. The seam is `LevelsData.vpBand`, which that plan's V6 resolves in `compose.ts` and this plan's GD2 reads as a single boolean. The original wording claimed the container, the value area and the tags for this plan, and that was the collision the reconciliation removed.
 
   For the VP/DP plan's benefit: `frontend/src/features/chart/overlays/vpProfile.ts:100` already builds the per-price `bins` Map and `:129-137` discards it, so exporting the series is a return-shape change rather than a new computation. And `docs/heatmap-architecture-decisions.md:1732-1757` (F12c) rules the volume profile is one unsigned total per bin with no buy/sell split in any form.
 
@@ -900,14 +929,51 @@ Four things could force a hard stop:
 
 ---
 
-## Editor's note, added on transcription
+## Reconciliation with the VP/DP sprint, ruled 2026-08-13
 
-Three cross-plan facts that neither planner could see, because the two plans were written in parallel and each was blind to the other's output. These are not part of either plan's design and are recorded here so the collision is found now rather than at implementation.
+The two plans were written in parallel by planners blind to each other's output, and they collided on eight files. The operator ruled the resolution on 2026-08-13. **This section is the ruling; where it and a work item above disagree, this section wins**, and the items it touches have been edited in place to match.
 
-**1. Both plans create `frontend/src/features/chart/engine/profileBand.ts`.** This plan's **G12** builds it as the band container: the presence gate, the value-area opacity, the taller POC bar and the three name tags. `docs/vp-dp-sprint-plan.md`'s **V5** and **V6** build it as the layout and draw pass for the volume and delta bars, including the 65 px / 40 px sub-band split and the zero rule. The two are complementary and their split is exactly the one both plans describe in prose, but they land in one file and neither is written as an extension of the other. **Reconcile before either V5 or G12 starts.** The cheap reading is that G12's container work becomes the file's outer draw function and V5's `profileBandLayout` becomes the pure layout function it calls; both plans already put a pure layout function at the centre, so the shapes fit.
+### What was measured
 
-**2. The two plans disagree about who owns the 105 px band's presence.** G12 gates it on a `profileSeries` field reaching the levels payload; V6 gates it on `keyLevelsGear.vpProfileBand` resolved in `compose.ts` plus a non-empty `bins`. These are the same gate stated twice, and one of them should be deleted. The `compose.ts` form is the one that matches how every other gear is resolved in this codebase.
+Intersecting the two plans' work-item sections gave **8 shared files**. Four were hard collisions: `profileBand.ts` and its test, `engine/types.ts`, `ChartEngine.ts`, and `levelsOverlay.ts`. A fifth turned up while writing this section, the `pushGutter` exclusion for the three profile levels, which both plans specified.
 
-**3. One path is wrong in section 11 above and has been corrected in transcription.** The settings module is `frontend/src/store/overlaySettings.ts`, not `frontend/src/features/chart/store/overlaySettings.ts`. The VP/DP plan read that file directly and cites line numbers from it.
+### The ruling: no merge, two deletions, one order
 
-Two smaller cross-references that are consistent and need no action: this plan's §7.4 and V6 both put the three profile levels on the levels payload as a dedicated field, following the `heat` post-assignment pattern; and this plan's §2.8 and VP/DP's §2.1 independently measured that `vpProfile.ts` computes bins and discards them.
+**Merging the two plans into one was considered and rejected.** Three reasons. The VP/DP sprint's V1 is Python on the live emission path (`serialize_volume_profile_state` feeding `volume_profile_ws_loop`, `main.py:5184-5198`, broadcast to every client every 30 s on all three products), routed to `xhigh` while everything else in both plans is `high`; a merge puts a live WebSocket frame change inside a sprint whose close is a golden-fixture regeneration and browser checks. This plan's section 10 carries six items explicitly undecided, so it is not ready to be anyone's blocker. And the VP/DP sprint's Phase A is the ruled narrow-viewport form, which ships standalone and is permanently needed, so it is not a stopgap.
+
+**The collision existed because G12 was a stub reaching into the other sprint.** It said so itself: it shipped "drawing nothing until the parallel plan supplies it". This plan needed a way to prove the 105 px slot is real, and reached for a module when what it needed was a boolean.
+
+| | Ruling |
+|---|---|
+| **G12** | **Deleted.** `profileBand.ts` is created once, by V5 and V6. The number is left standing as a tombstone. |
+| **G13** | **Kept here**, and it inherits G12's dedicated three-level field, which is the half of G12 that is genuinely this plan's. |
+| **GD2** | **Revised** to `levels.vpBand !== null && W >= PROFILE_MIN_W`. The `profileSeries` payload field is deleted; `compose.ts` owns the gear resolution, as it does for every other gear. |
+| **`pushGutter` exclusion** | **VP/DP V9's**, removed from section 7.4 here. It is the same edit as moving the names into the band and cannot be verified without them. |
+| **Order** | VP/DP Phase A, then this whole plan, then VP/DP Phase B. Already ruled by that plan's §7.4 and unchanged by this. |
+
+**The order gets strictly better under the ruling**, because this plan is then verified against a profile that actually draws rather than against G12's stub, which is what the VP/DP plan's §7.4 point 2 already anticipated.
+
+**What remains shared, re-measured after the edits rather than asserted.** The text scan drops from 8 files to 5, and one of those 5 is `profileBand.ts` appearing only in G12's tombstone above, so **four are real**. None is a conflict, because the ruled order makes every one of them sequential:
+
+| File | This plan | VP/DP | Why it is safe |
+|---|---|---|---|
+| `engine/ChartEngine.ts` | G4, G5 and the band wiring | V6, one call at `:943` | V6's call lands first, then G4 rewrites the layout around it |
+| `engine/types.ts` | G4 puts band x-ranges on `DrawContext` | V6 adds `vpBand` to `LevelsData` | Different interfaces in one file, in order |
+| `chartLayout.contract.test.ts` | G11 rewrites the `offset * 2 === gut` assertion | V7 adds one, in Phase B | G11 is finished before Phase B opens |
+| `overlays/draw.test.ts` | G3, G6 and G13 | V6 cites it as the canvas-mock precedent, and may add to it | In order, and V6's use may be a read only |
+
+The point is not that the count fell. It is that **no two items on the same file can now be in flight at once**, which is what the two-sessions-one-tree hazard in "Risks and escalation" is actually about. Before the ruling the two plans could have run in parallel and `profileBand.ts` would have been created twice.
+
+**What this costs:** this plan can no longer start first or run in parallel with the VP/DP sprint. Given section 10's six open items, that was not available anyway.
+
+### The correction inside the reconciliation
+
+The transcription note this section replaces listed the two plans' handling of the three profile levels as "consistent and needing no action", on the grounds that both put them on the levels payload as a dedicated field. **That was wrong, and it is the subtlest item here.** V6 carries them inside `VpBandSpec`, which is null whenever the gear is off or the band is collapsed, while section 7.3 rules the dashing applies whether or not the band is present. They are two fields with two lifetimes, not one field stated twice. Section 7.4 now carries the warning, and G13's mutation test exists specifically to catch a later deduplication of them.
+
+### One path correction, unchanged from the transcription note
+
+The settings module is `frontend/src/store/overlaySettings.ts`, not `frontend/src/features/chart/store/overlaySettings.ts`. The VP/DP plan read that file directly and cites line numbers from it.
+
+### Consistent, no action
+
+This plan's §2.8 and the VP/DP plan's §2.1 independently measured that `vpProfile.ts` computes per-price bins and discards them.
