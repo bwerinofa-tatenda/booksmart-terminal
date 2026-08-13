@@ -1659,6 +1659,37 @@ def _resolve_options_analytics_label(
     return current_symbol
 
 
+_ARM_ALLOWED_PROVIDERS = {"rithmic": ("rithmic", "oic"), "cboe": ("cboe",)}
+
+
+def _resolve_options_provider(
+    arm_source: str | None,
+    env_provider: str,
+    product_id: str,
+) -> str:
+    """Resolve the effective options provider from the product arm and env.
+
+    The provider DEFAULTS from the active product's options arm
+    (``RithmicOptionsSpec`` -> rithmic, ``CboeIndexOptionsSpec`` -> cboe), so
+    ES/NQ build the CBOE analytics feed without an env edit (the pre-fix default
+    was always rithmic, so ES/NQ silently ran the GC Rithmic feed).
+    ``OPTIONS_PROVIDER`` still overrides, but a value incompatible with the
+    product arm is rejected loudly at boot rather than resolving to a feed the
+    product cannot use.
+    """
+    if not env_provider:
+        return arm_source or "rithmic"
+    allowed = _ARM_ALLOWED_PROVIDERS.get(arm_source, ())
+    if arm_source is not None and env_provider not in allowed:
+        raise ValueError(
+            f"OPTIONS_PROVIDER={env_provider!r} is incompatible with the active "
+            f"product {product_id!r} options arm ({arm_source}); "
+            f"allowed for this arm: {list(allowed)}. Leave OPTIONS_PROVIDER "
+            f"unset to use the product default."
+        )
+    return env_provider
+
+
 async def main() -> None:
     """Main entry point — initialises all components and runs the event loop."""
 
@@ -1785,13 +1816,21 @@ async def main() -> None:
 
     # ── 3. Database ─────────────────────────────────────────────────────────
     from .core.booksmart_data import init_booksmart_data
-    from .core.database import init_postgres
+    from .core.database import init_postgres, wait_for_postgres
 
     postgres_ready = False
     try:
         await init_postgres(settings.database_url)
-        postgres_ready = True
-        logger.info("PostgreSQL connected")
+        # The engine is lazy, so it proves nothing on its own. An auto-heal
+        # restart starts this process alongside Postgres rather than after it,
+        # because the daemon's restart policy ignores compose `depends_on`.
+        postgres_ready = await wait_for_postgres()
+        if postgres_ready:
+            logger.info("PostgreSQL connected")
+        else:
+            logger.warning(
+                "PostgreSQL did not become ready, running without database"
+            )
     except Exception:
         logger.warning("PostgreSQL not available — running without database")
 
@@ -2288,20 +2327,10 @@ async def main() -> None:
     # loudly at boot. The whole options feed is gated on features.options.
     _opt_arm = product_spec.options
     _arm_source = getattr(_opt_arm, "source", None)  # "rithmic" | "cboe" | None
-    _ARM_ALLOWED_PROVIDERS = {"rithmic": ("rithmic", "oic"), "cboe": ("cboe",)}
     _env_provider = (os.getenv("OPTIONS_PROVIDER") or "").strip().lower()
-    if _env_provider:
-        _allowed = _ARM_ALLOWED_PROVIDERS.get(_arm_source, ())
-        if _arm_source is not None and _env_provider not in _allowed:
-            raise ValueError(
-                f"OPTIONS_PROVIDER={_env_provider!r} is incompatible with the active "
-                f"product {product_spec.product_id!r} options arm ({_arm_source}); "
-                f"allowed for this arm: {list(_allowed)}. Leave OPTIONS_PROVIDER "
-                f"unset to use the product default."
-            )
-        effective_options_provider = _env_provider
-    else:
-        effective_options_provider = _arm_source or "rithmic"
+    effective_options_provider = _resolve_options_provider(
+        _arm_source, _env_provider, product_spec.product_id
+    )
 
     # Label options analytics with the real underlying instead of the OIC default
     # "GLD" (or a blank OPTIONS_SYMBOL, which pydantic reads as ""), so persisted

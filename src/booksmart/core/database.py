@@ -5,7 +5,9 @@ Provides engine factories, session factories, and health checks.
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
@@ -110,15 +112,60 @@ async def get_pg_session() -> AsyncGenerator[AsyncSession, None]:
         await session.close()
 
 
-async def pg_health_check() -> bool:
-    """Return True if the PostgreSQL connection is healthy."""
+async def pg_health_check(*, log_failures: bool = True) -> bool:
+    """Return True if the PostgreSQL connection is healthy.
+
+    ``log_failures=False`` is for callers that expect to fail repeatedly and
+    handle it themselves, such as :func:`wait_for_postgres` polling a server
+    that is still starting. Monitoring keeps the default so its gauge still
+    carries the traceback.
+    """
     try:
         async with get_pg_session() as session:
             result = await session.execute(text("SELECT 1"))
             return result.scalar() == 1
     except Exception:
-        logger.exception("PostgreSQL health check failed")
+        if log_failures:
+            logger.exception("PostgreSQL health check failed")
         return False
+
+
+async def wait_for_postgres(
+    *, timeout_s: float = 60.0, interval_s: float = 1.0
+) -> bool:
+    """Poll until PostgreSQL answers a trivial query, or the budget expires.
+
+    :func:`init_postgres` builds a SQLAlchemy engine, and an engine is lazy: it
+    opens no connection, so it succeeds against a server that is still starting
+    and every consumer then discovers the truth separately.
+
+    That gap is not hypothetical. After a ``wsl --shutdown`` auto-heal the
+    daemon restarts containers from ``restart: unless-stopped``, which ignores
+    the compose ``depends_on`` graph, so the product process does not wait for
+    the database the way ``docker compose up`` makes it wait. Measured
+    2026-08-13: all eight containers started inside 58 ms, GC started 7.2 ms
+    after timescaledb, and Postgres accepted connections 23.7 s later. The seed
+    ran 4.3 s too early and lost its entire warm-up.
+
+    On the healthy path the first attempt succeeds and this costs one round
+    trip. Returns True if the server answered inside the budget.
+    """
+    deadline = time.monotonic() + timeout_s
+    attempts = 0
+    while True:
+        attempts += 1
+        if await pg_health_check(log_failures=False):
+            if attempts > 1:
+                logger.info("PostgreSQL ready after %d attempts", attempts)
+            return True
+        if time.monotonic() >= deadline:
+            logger.warning(
+                "PostgreSQL not ready within %.0fs (%d attempts)",
+                timeout_s,
+                attempts,
+            )
+            return False
+        await asyncio.sleep(interval_s)
 
 
 async def close_postgres() -> None:

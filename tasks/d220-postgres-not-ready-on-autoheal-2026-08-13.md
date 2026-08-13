@@ -94,73 +94,71 @@ it does not wait for a server that answers `CannotConnectNowError`.
 There is no readiness wait anywhere: `wait_for_db`, `_wait_for_postgres` and any connect-retry return
 nothing across `src/booksmart`.
 
-## The fix, finished but unapplied
+## The fix, applied
 
-Handed over rather than applied because it is a behaviour change on the live startup path of three
-products plus the watchdog, red-first testing is binding for it, and it is code, so it needs the
-image rebuild rather than a container restart. That is an operator call.
+**Written and gated in-tree. NOT deployed:** this is code rather than bind-mounted config, so it
+needs the image rebuild to take effect. Until that runs, production still has the defect.
 
-**Seam.** `core/database.py`, next to the engine it validates. One function, used by both boot paths.
+**Seam.** `core/database.py`, next to the engine it validates. `pg_health_check` was already there
+doing exactly the right round trip (`SELECT 1`, returns bool, never raises), so the wait is a poll
+over it rather than new connection code:
 
 ```python
 async def wait_for_postgres(*, timeout_s: float = 60.0, interval_s: float = 1.0) -> bool:
-    """Round-trip a trivial query until the server answers, or the budget expires.
-
-    `init_postgres` builds a lazy engine and never connects, so an auto-heal
-    restart hands the engine to consumers while Postgres is still replaying WAL.
-    Returns True if the server answered.
-    """
     deadline = time.monotonic() + timeout_s
+    attempts = 0
     while True:
-        try:
-            async with get_pg_engine().connect() as conn:
-                await conn.execute(text("SELECT 1"))
+        attempts += 1
+        if await pg_health_check(log_failures=False):
+            if attempts > 1:
+                logger.info("PostgreSQL ready after %d attempts", attempts)
             return True
-        except Exception:
-            if time.monotonic() >= deadline:
-                return False
-            await asyncio.sleep(interval_s)
+        if time.monotonic() >= deadline:
+            logger.warning(...)
+            return False
+        await asyncio.sleep(interval_s)
 ```
 
-**Call site**, replacing the body of `main.py:1790-1796`:
+`pg_health_check` gained one keyword, `log_failures: bool = True`. Without it a 24 s wait prints 24
+tracebacks at boot. The default preserves monitoring's existing behaviour exactly, and a test pins
+that so the new keyword cannot quietly silence the health gauge.
 
-```python
-postgres_ready = False
-try:
-    await init_postgres(settings.database_url)
-    postgres_ready = await wait_for_postgres()
-    if postgres_ready:
-        logger.info("PostgreSQL connected")
-    else:
-        logger.warning("PostgreSQL did not become ready within 60s")
-except Exception:
-    logger.warning("PostgreSQL not available, running without database")
-```
+Call sites: `main.py:1791` sets `postgres_ready` from the wait instead of from the bare init, and
+`watchdog.py:60` branches to `watchdog.db_not_ready` instead of claiming `db_connected`
+unconditionally. Placing it before `init_booksmart_data` covers both stores, since both point at the
+same server from the same `settings.database_url`.
 
-`watchdog.py:60` calls `init_postgres` too and wants the same two lines.
+**Tests.** `tests/test_database_wait_for_postgres.py`, 5 guards, written and run **red first**
+(they failed on the missing function, not on an assertion). Plus one in `test_monitoring.py` for the
+watchdog branch. Four mutations, each applied, killed and reverted separately:
 
-Reusing the engine already built avoids a second pool. Placing the wait before
-`init_booksmart_data` covers both stores, since both point at the same server from the same
-`settings.database_url`.
+| mutation | test that died |
+|---|---|
+| collapse the loop to a single attempt | `test_retries_while_the_database_system_is_starting_up` |
+| poll noisily (drop `log_failures=False`) | `test_the_wait_does_not_log_a_traceback_per_failed_attempt` |
+| drop the `if log_failures:` guard | `test_health_check_still_logs_by_default` |
+| restore the unconditional `db_connected` | `test_db_not_ready_is_logged_rather_than_claimed_connected` |
 
-**Tests, red first.** Fake the engine so `connect` raises `CannotConnectNowError` for the first N
-calls and then succeeds.
+Each mutation killed exactly one test and left the others green, so no guard is riding on another.
 
-1. `test_wait_for_postgres_retries_while_starting_up`: returns True, and connect was attempted more
-   than once.
-2. `test_wait_for_postgres_gives_up_at_deadline`: always raises, returns False inside the budget.
-3. `test_boot_reports_not_ready_when_server_never_arrives`: `postgres_ready` is False and the
-   warning is logged rather than the "connected" line.
+Gates: **5545 passed, 27 skipped**, ruff clean over `src scripts tests`.
 
-**Mutation that proves the guard is load-bearing:** collapse the loop to a single attempt. Test 1
-must fail. Without that, test 1 passes against today's code, which is exactly the defect.
+**One thing the tests do not pin, stated rather than hidden.** The `main.py` call site has no honest
+seam: it sits inside a single very large `main()` with no injection point, so `postgres_ready` being
+set from the wait is covered by reading, not by a test. The logic it depends on is pinned in
+`database.py`; the wiring is not.
 
-**Tradeoff to sanction, because it is a real behaviour change.** Today the app boots immediately and
-broken. With this it boots up to 60 s later and working. On a normal `docker compose up` the
-healthcheck gate has already run, so the first attempt succeeds and the cost is one round trip. Only
-the auto-heal path pays, and there it pays about 24 s, which is the point. If you would rather it
-never block, the alternative is to leave `postgres_ready` honest (set it from the round trip) and let
-each consumer degrade, but that keeps losing the seed on every recovery.
+**Behaviour change to be aware of.** Before, the app booted immediately and broken. Now it waits up
+to 60 s and boots working. On a normal `docker compose up` the healthcheck gate has already passed,
+so the first attempt succeeds and the cost is a single round trip; only the auto-heal path pays, and
+there it pays about 24 s, which is the whole point. The 60 s ceiling means a genuinely dead database
+delays the degraded boot by a minute rather than blocking it.
+
+**Three tests broke on the way and the reason is worth keeping.** `TestWatchdogDeadManDelivery`
+patches `watchdog.asyncio.sleep` to raise `CancelledError` as the loop's exit. That is the *same
+module object* `database.wait_for_postgres` sleeps on, so the wait aborted the run before the first
+check. Patching `wait_for_postgres` in those tests fixes it. Any future code that sleeps during boot
+will hit the same trap.
 
 ## Probe hazard found on the way, and it is general
 

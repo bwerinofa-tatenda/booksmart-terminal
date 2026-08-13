@@ -1265,7 +1265,7 @@ class TestWatchdogDeadManDelivery:
     """
 
     @staticmethod
-    async def _run_one_check(group_id: str):
+    async def _run_one_check(group_id: str, db_ready: bool = True):
         """Drive ``run_watchdog`` through exactly one stale-heartbeat check.
 
         Returns ``(bot mock, list of structlog event names)``. Events come from
@@ -1304,6 +1304,12 @@ class TestWatchdogDeadManDelivery:
             patch.object(watchdog, "load_config", return_value=MagicMock()),
             patch.object(watchdog, "TelegramConfig", return_value=tg),
             patch.object(watchdog, "init_postgres", new_callable=AsyncMock),
+            # The readiness wait sleeps on the same `asyncio` module object the
+            # loop's exit is patched through, so leaving it real would raise
+            # CancelledError before the first check instead of after it.
+            patch.object(
+                watchdog, "wait_for_postgres", AsyncMock(return_value=db_ready)
+            ),
             patch.object(watchdog, "get_pg_session", return_value=db_ctx),
             patch.object(watchdog, "Bot", return_value=bot),
             # Resolved by a function-local import, so patch the products module.
@@ -1316,6 +1322,22 @@ class TestWatchdogDeadManDelivery:
                     await watchdog.run_watchdog()
 
         return bot, [entry["event"] for entry in logs]
+
+    @pytest.mark.asyncio
+    async def test_db_not_ready_is_logged_rather_than_claimed_connected(self):
+        """An auto-heal restart brings this process up while Postgres replays WAL.
+
+        `init_postgres` builds a lazy engine and never connects, so the old
+        unconditional `watchdog.db_connected` was a claim the boot could not
+        support: measured 2026-08-13, the product process logged the equivalent
+        line 21.3 s before the server accepted connections.
+        """
+        _, events = await self._run_one_check(
+            group_id="-1004419477368", db_ready=False
+        )
+
+        assert "watchdog.db_not_ready" in events
+        assert "watchdog.db_connected" not in events
 
     def test_group_id_default_is_empty(self, monkeypatch):
         """No env var → no group, never the retired supergroup."""

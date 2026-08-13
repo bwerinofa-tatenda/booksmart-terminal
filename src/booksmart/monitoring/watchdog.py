@@ -23,7 +23,7 @@ from sqlalchemy import text
 from telegram import Bot
 
 from ..config import TelegramConfig, load_config
-from ..core.database import get_pg_session, init_postgres
+from ..core.database import get_pg_session, init_postgres, wait_for_postgres
 from ..core.timezone import format_local
 from ..telegram.formatters import format_watchdog_dead_man_alert
 
@@ -56,9 +56,14 @@ async def run_watchdog() -> None:
     # heartbeat.
     instrument = _spec.root_symbol
 
-    # Initialise database
+    # Initialise database. The engine is lazy, so init alone proves nothing and
+    # an auto-heal restart brings this process up alongside Postgres rather than
+    # after it (the daemon's restart policy ignores compose `depends_on`).
     await init_postgres(settings.database_url)
-    logger.info("watchdog.db_connected")
+    if await wait_for_postgres():
+        logger.info("watchdog.db_connected")
+    else:
+        logger.warning("watchdog.db_not_ready")
 
     # Initialise Telegram bot directly (no BookSmartBot to avoid heavy imports)
     bot: Bot | None = None
