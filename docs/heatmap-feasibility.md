@@ -5779,3 +5779,38 @@ the fix is to index the payload as a list against the `_K_*` constants, where `[
 `update_type`, and to bucket on that field rather than on a total. Recorded here rather than
 retried immediately because the bridge fix in §53 changes what the reopen will do; measuring the
 old behaviour now would answer a question about a version we are about to replace.
+
+## 55. Codex cross-checked §53 and found a second defect the fix does not touch (2026-08-14)
+
+Run against the repo read-only at high effort, on the four questions that could overturn the fix.
+Verdicts: the causal claim **CONFIRMED**; sending the same mask on unsubscribe **CONFIRMED** as the
+in-repo pattern, since template 105 retrieves the mask it stored at subscribe time and re-sends it,
+and the full mask is exactly the set being removed rather than an additive instruction; the
+pre-send local removal **CONFIRMED as a separate defect**; and the fix **UNPROVEN operationally**,
+because a unit test cannot show a live `rp_code 0` and a stream that actually stops. That last one
+is the same boundary §53 already draws and is not a new objection.
+
+**The finding worth acting on is the third.** All three unsubscribe paths drop their local state
+before the frame is sent, and none of them reconcile on the response:
+
+| path | template | removes at | sends at |
+| --- | --- | --- | --- |
+| `UnsubscribeMarketData` | 100 | `:150-151` | `:164` |
+| `UnsubscribeDepthByOrder` | 117 | `:176-177` | `:189` |
+| `UnsubscribeOptionsByUnderlyingAsync` | 105 | `:231` | `:234` |
+
+So the §53 defect had two independent causes and the fix removes one. The malformed frame is gone;
+the pattern that let a rejected frame pass unnoticed is not. Any future rejection, or a send that
+throws, still leaves the bridge's view and Rithmic's view divergent with nothing reporting it.
+
+**Reconciling is not a small change, and this is the part Codex understated.** It said template-101
+responses are only logged. They are, at `MessageRouter.cs:373-385`, but the reason is structural:
+`response_market_data_update.proto` declares three fields, `template_id`, `user_msg` and `rp_code`,
+and **no symbol and no exchange**. The handler cannot attribute a response to a request because the
+descriptor gives it nothing to attribute with. The three errors on 2026-08-13 were tied to their
+three unsubscribes by timestamp alone. A reconciliation fix therefore starts at the descriptor, not
+at the handler, and whether Rithmic puts a symbol on the wire that this descriptor is discarding as
+an unknown field is **not measured and it matters**; proto2 drops unknown fields silently, so the
+field could be arriving today and be invisible.
+
+Not fixed, and not in this change's scope. Raised for the operator as the next decision.
