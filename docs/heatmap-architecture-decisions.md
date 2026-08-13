@@ -1811,13 +1811,43 @@ mid and the next marker there reads the other way. The sign comes from where the
 marker is emitted. Left unstated, a reader would have taken the two as contradicting.
 
 **The `PULLING@` invalidation fires on the event that confirms the read.** `bias_tracker._eval_dynamics`
-matches only on `at_key_level` and price proximity, so a `PULLING@` token fires identically on
+matched only on `at_key_level` and price proximity, so a `PULLING@` token fired identically on
 `PULL_UNFILLED` (the level was never real), `ABSORPTION` (the level was FILLED, which usually
 confirms a lean) and `INTEREST_FADING` (far from price, NEUTRAL). Probed and confirmed. This
 pre-dates F16, since the bucket always mixed the three, but `marker_state` is the first field that
-could tell them apart. NOT FIXED: narrowing the token makes every armed invalidation fire less often
-and leans live longer, which is a live-behaviour change whose size is unmeasured, so it is the
-operator's call. The change and the tests that pin it are finished but unapplied in
-`tasks/f16-five-state-2026-08-13.md`. The prompt files describe what the token actually does rather
-than what it ought to do, and point at `ABSORPTION_BROKEN@` and the level-reaction terminals for an
-invalidation that should test an outcome rather than the disappearance of size.
+could tell them apart. **FIXED 2026-08-13 in `c90ecfd`, on the operator's authorisation**: the token
+now matches `PULL_UNFILLED` only. The prompt files still describe what the token does rather than
+what it ought to do, and point at `ABSORPTION_BROKEN@` and the level-reaction terminals for an
+invalidation that should test an outcome rather than the disappearance of size; that guidance is
+unaffected, since it was never about the two states the token now declines.
+
+**The accepted consequence is unmeasured and is now live.** Narrowing the token makes every armed
+invalidation fire less often, so leans live longer. The size of that is not measured, and it joins
+the BREAKOUT before/after count in the queued-measurement list.
+
+**Two rulings taken while applying it, both departures from the drafted fix, both reversible.**
+
+- **A marker carrying no `marker_state` does NOT match**, where the draft admitted one. The draft's
+  reason was that a row written before F16 would make an armed trigger go silently dead across the
+  deploy, and that reason was wrong about where the bucket comes from: `context_engine.py:151-155`
+  rebuilds `heatmap_dynamics` per snapshot from an in-memory `get_heatmap_summary` call, so no
+  persisted row reaches it and no pre-F16 marker can appear in it. The fallback therefore guarded an
+  impossible input. `evaluate_trigger` already returns False on missing data rather than a
+  fabricated flip, so the conservative behaviour falls out of the module instead of being
+  special-cased. A mutation restoring the fallback dies on exactly one test, which is what pins the
+  ruling rather than merely recording it.
+- **`STACKING@` is NOT narrowed.** Its two states, `DEFENDED_LEVEL` and `MAGNET_TARGET`, are the
+  same directional fact at two distances rather than opposites, so a far build at a price is still a
+  build at that price. Only the pulling bucket holds members that contradict each other. A mutation
+  applying the filter to both kinds dies on exactly one test.
+
+**A second reader of the same bucket is NOT fixed and is the higher-consequence one.**
+`mech_dimensions._prospective_break` (`:639-651`) accepts any directional pulling entry as evidence
+a level is about to break, and `ABSORPTION` near price is directional. A bid absorbed at 2345
+(BULLISH) plus a `DEFENDED_LEVEL` support below (BULLISH) makes it declare BREAKOUT / LONG, when the
+fingerprint is an absorption hold. It feeds R2, R7 and the directive path, so its blast radius is
+larger than `_eval_dynamics`, and the operator's authorisation named `_eval_dynamics` only. The
+change, the test and the one open question (whether `INTEREST_FADING` should also be dropped there)
+are finished but unapplied in `tasks/f16-five-state-2026-08-13.md`. A third site,
+`trigger.py._check_dynamics`, writes a coarse `PULLING_AT_LEVEL` attribution label; it is
+descriptive rather than decisional and is recorded there as not a defect.

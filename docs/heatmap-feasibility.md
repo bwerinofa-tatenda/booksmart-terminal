@@ -5468,13 +5468,52 @@ splits on it, so for a marker the no-print question is answered at the producer 
 Cumulative Delta cross-read. It is UNSIGNED volume, so it says whether anything traded, not who
 lifted whom. S6_PHANTOM and `heatmap_removed_levels` are untouched and the gap stands there.
 
-**The defect. `bias_tracker._eval_dynamics` matches a `PULLING@` token on `at_key_level` and price
-proximity only, never on `marker_state`.** Probed and confirmed: the token fires identically on
+**The defect. `bias_tracker._eval_dynamics` matched a `PULLING@` token on `at_key_level` and price
+proximity only, never on `marker_state`.** Probed and confirmed: the token fired identically on
 `PULL_UNFILLED`, on `ABSORPTION` and on `INTEREST_FADING`. Since the doctrine says a `PULLING@` at
 the level a lean rested on cancels that lean, and `ABSORPTION` there means the level was FILLED, the
-invalidation fires on the event that confirms the read. This pre-dates F16 - the bucket always mixed
-the three - and only became fixable once a field distinguished them. It is NOT fixed, because
-narrowing the token makes every armed invalidation fire less often and leans live longer, and the
-size of that is unmeasured. The change and its three tests are finished but unapplied in the task
-file. The BREAKOUT before-and-after count on one replay is still the queued measurement for F16's
-accepted consequence, and it still needs a container.
+invalidation fired on the event that confirms the read. This pre-dates F16 - the bucket always mixed
+the three - and only became fixable once a field distinguished them.
+
+---
+
+## 50. The `PULLING@` fix is applied, and applying it found a second, worse reader (2026-08-13)
+
+The operator authorised the fix on 2026-08-13 and it shipped as `c90ecfd`: `PULLING@` now matches
+`PULL_UNFILLED` only. Five tests through the public `parse_trigger` / `evaluate_trigger` path, three
+of them red beforehand; six mutations applied and all six killed. Two of those mutations die on
+exactly one test each, which is the part worth keeping, because it means those two tests pin
+decisions rather than describing them: dropping the `kind == "PULLING"` scope so the filter also
+narrows `STACKING@` dies on the STACKING test alone, and restoring the drafted stateless-marker
+fallback dies on the no-state test alone.
+
+**The drafted fix was wrong in one place and applying it is what exposed that.** The draft admitted
+a marker carrying no `marker_state`, so that a trigger armed before the deploy would not go silently
+dead. That premise does not hold: `context_engine.py:151-155` rebuilds `heatmap_dynamics` on every
+snapshot from an in-memory `get_heatmap_summary` call, so no persisted row reaches the bucket and a
+pre-F16 marker cannot appear in it. The fallback was guarding an input that cannot occur, and the
+module's own rule (missing data returns False, never a fabricated flip) already covers it. This is a
+small instance of a pattern worth naming for the heatmap work generally: **a compatibility shim is a
+claim about a data path, and the claim needs the same probe as any other.** Written from a plausible
+deploy story rather than from the producer, it would have shipped a permanent widening of the guard
+to protect against a case the architecture makes impossible.
+
+**The queued measurement grew by one.** Narrowing the token makes armed invalidations fire less
+often, so leans live longer; the size is unmeasured and now live. It sits alongside the BREAKOUT
+before-and-after count on one replay, F16's other accepted consequence. Both need a container.
+
+**The second reader is the worse one and is NOT fixed.**
+`mech_dimensions._prospective_break` (`:639-651`) reads the same bucket and accepts any directional
+pulling entry as evidence a level is about to break. Under F16, `ABSORPTION` near price is
+directional, so a bid absorbed at 2345 (BULLISH) paired with a `DEFENDED_LEVEL` support below it
+(BULLISH) makes the function declare BREAKOUT / LONG. The actual fingerprint is an absorption hold:
+size was paid for and the level held, which is close to the opposite of a level about to give way.
+It feeds R2, R7 and the directive path, where `_eval_dynamics` decides one armed trigger, so the
+blast radius is larger. The operator's authorisation named `_eval_dynamics` only, so the change, its
+test and the one open question (whether `INTEREST_FADING` should be dropped there too, which it
+probably already fails on the directional test but that has not been probed) are finished but
+unapplied in `tasks/f16-five-state-2026-08-13.md`.
+
+**A third reader is not a defect**, recorded so it is not re-found as one:
+`trigger.py._check_dynamics` (`:237-259`) writes `PULLING_AT_LEVEL:{price}` attribution labels
+without reading the state. Nothing branches on the label, so it is coarse rather than false.
