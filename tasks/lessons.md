@@ -828,3 +828,53 @@ a wrong movement there would have meant. That asymmetry note is the only check t
 in the files it names; on this revert it caught nothing, which is the correct outcome and not a
 reason to skip it next time. Same family as `feedback-no-claim-without-a-command`: "this change is
 contained" is a claim about the running system, and it takes a command like any other.
+
+## 2026-08-13. Eight refuted candidates are not an identification, and the answer was written in a code comment
+
+**Trigger:** none from the operator. Found while finally running the instrument D147 had named and
+nobody had run.
+
+**The situation.** #68 is the ES event-queue overflow. D147 localised it well: the consumer drains
+**nothing** rather than slowly, loop lag stays at 1.1 to 4.0 s so it is not CPU starvation of the
+loop, and eight candidate causes were tested and refuted. It then closed with a mechanism: *"the
+consumer task is parked on an await in the per-event body"*. That last clause was the only part that
+was wrong, and it was the only part that mattered, because it is what a fix would have been aimed
+at. The register already recorded that #68 had cost **three re-rootings**. This was the fourth.
+
+**The defect. The mechanism was reached by elimination and then written down as a finding.** Nothing
+in D147 observed an await. Eight things were shown not to be the cause, one plausible story was left
+standing, and the story was recorded in the same voice as the measurements around it. A reader
+cannot tell from the row which parts were seen and which part was inferred, because the row does not
+say. That is what let it survive three reviews.
+
+**Three separate free routes to the real answer were open the whole time.**
+
+1. **The profiler.** D147's own closing line was *"Next instrument (operator call): py-spy against
+   the live ES container"*. It took one sidecar container, no privileged mode, no product change and
+   no restart: `docker run --rm --pid=container:<target> --cap-add SYS_PTRACE ... py-spy`. It shows
+   the main thread `active+gil`, executing Python, which refutes "parked on an await" outright.
+2. **Data already stored.** The episodes are **20 minutes apart** on ES and NQ, with NQ ten minutes
+   behind. That period was computable from `system_metrics` on any day, with one query and no
+   instrument at all. A periodic symptom names a scheduled cause, and nothing had ever plotted it.
+3. **A comment in the file.** `main.py:3785` has said since 2026-07-27 that the CBOE options poll is
+   *"a 4-7 min GIL-bound compute"* and that two of them together starved the NATS read path. The
+   answer was sitting in the source, in English, in the same repository, for sixteen days.
+
+**Name the reasoning error, because it will recur in a different costume.** Elimination narrows the
+space; it does not select a point in it. The strength of eight refutations feels like it transfers
+to the survivor, and it does not, because the true cause only has to be a candidate I never listed.
+Here it never was: no one had asked "what runs on a timer", so no timer was on the list to refute.
+
+**Rule.** When a diagnosis ends by elimination, **say so in the row and do not promote the survivor
+to the mechanism.** Write "the remaining candidate is X; X has not been observed" and leave the item
+open, rather than writing X as the cause. And before recording any mechanism, spend one grep asking
+whether the code already describes the thing, because a comment written by whoever built it outranks
+a story assembled from the outside.
+
+**How to apply.** Two checks, both cheap, both of which would have closed this on day one. **For any
+recurring symptom, measure the period before theorising** and compare it against every scheduled job
+in the process; a constant interval is a signature and it points straight at the scheduler. **And run
+the instrument the previous row asked for before adding a new theory to it.** A row that names its
+own next instrument and then accumulates further reasoning instead is the shape this failure takes.
+Same family as `feedback-no-claim-without-a-command` and the `diagnose` skill's Phase 1: a mechanism
+nobody has seen is a hypothesis, whatever it is written next to.
