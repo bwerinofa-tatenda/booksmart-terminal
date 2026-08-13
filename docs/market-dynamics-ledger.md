@@ -116,6 +116,63 @@ of what price did after each of the five readings, because BookSmart does not re
 there is no outcome column to join against. Every direction above is reasoning about mechanism, and
 should be written as such.
 
+## 1.4 "Near price" turns out to be one half hour of travel, on all three products
+
+**Manual:** trader. **Evidence:** *measured*. **Source:** the near cut in each product's own
+configuration, against 30 days of live trades from production Timescale, weekdays only, all hours.
+**Date:** 2026-08-13.
+
+Entry 1.2 turns on a near/far cut and says nothing about where the cut sits. It sits in a very
+different place on each product, and the three land on the same thing once you normalise them the
+right way.
+
+| Product | "near" cut | median 30-minute high-low range | ratio |
+|---|---|---|---|
+| ES | 8.00 index points | 8.25 index points | 0.97 |
+| NQ | 62.50 index points | 62.75 index points | 1.00 |
+| Gold | 10.00 dollars per ounce | 9.60 dollars per ounce | 1.04 |
+
+Three products, cuts that differ nearly eightfold in raw terms, and every one of them lands within
+4% of that product's own median half-hour travel. Normalising by price instead does **not** work:
+as a fraction of the last price the three cuts read 0.10%, 0.21% and 0.23%, a spread of 2.2x. Range
+is the variable that collapses them; price is not.
+
+**What a trader takes from it.** The question "is this level near enough to matter" is really the
+question "can price plausibly reach it inside my holding time". A level roughly one half-hour's
+normal travel away is reachable; one several times that is scenery, and the fact that it is stacking
+or pulling cannot be checked, because price will not go and test it inside the window you care
+about.
+
+*Hedge, and it is a real one:* whether the three cuts were chosen this way on purpose is not
+recorded anywhere I can find, so the agreement may be a coincidence of three separate judgement
+calls rather than a designed rule. The measurement stands either way; the intent behind it does not.
+
+## 1.5 The book's character turns over on a clock of tens of minutes
+
+**Manual:** trader. **Evidence:** *measured*, small sample. **Source:** container logs on the
+running stack, gold, one day, plus four boots across three products. **Date:** 2026-08-13.
+
+Two timescales, both measured on the same day, both larger than a trader expects.
+
+**Time between changes.** With a known liquidity regime running normally, gold's regime changed
+after 37.7, 27.0, 17.2 and 13.3 minutes. So the book's overall character (is size building, is it
+leaving, is it balanced) holds for something like a quarter hour to three quarters of an hour at a
+time. It is not a tick-by-tick property and reading it as one is reading noise.
+
+**Time to form an opinion at all.** From depth first flowing to the first readable regime took
+12m32s, 13m21s, 15m12s and 17m56s across four starts. Two starts of the *same* product on the same
+day differed by 34%, with depth flowing normally in both cases.
+
+The two facts together are one lesson: **there is no fixed number of book updates that equals a
+duration.** The mapping from book events to wall-clock moves by a third from one hour to the next on
+one product, so any rule phrased as "after N updates" is a rule with a floating time budget, and any
+rule phrased as "after N minutes" is a rule with a floating evidence budget. Pick which one you
+actually mean.
+
+*Not measured and it matters:* four starts on one day, and the inter-change gaps are one product on
+one day. This is a magnitude, not a distribution. It is enough to rule out "seconds" and enough to
+rule out "hours", and it should be written with that hedge intact.
+
 ---
 
 # 2. Flow and the volume clock
@@ -307,6 +364,89 @@ strong, meaning fresh flow is genuinely pushing against the accumulated picture.
 on the disagreement alone will fire a third of the time; a rule that keys on the magnitude of the
 slow reading will effectively never fire, for the construction reason in 2.4.
 
+## 2.6 What fifteen and thirty minutes actually give you
+
+**Manual:** both. **Evidence:** *measured*. **Source:** production Timescale, `trades`, 30 days,
+live tape, weekdays excluded Saturday, every clock window that carried a print. **Date:**
+2026-08-13.
+
+High minus low inside a fixed clock window. This is the raw material for any decision about a
+holding time, a target, or a stop, and it is worth having before either is chosen.
+
+| Product | 15 min, median | 15 min, p90 | 30 min, median | 30 min, p90 | 30 min NY morning, median |
+|---|---|---|---|---|---|
+| ES | 6.00 pts | 13.75 | 8.25 pts | 20.00 | 13.88 pts |
+| NQ | 44.50 pts | 98.50 | 62.75 pts | 133.35 | 98.50 pts |
+| Gold | 6.95 usd | 13.00 | 9.60 usd | 20.36 | 11.50 usd |
+
+**Three readings a trader can use directly.**
+
+*Doubling the time does not double the range.* Fifteen to thirty minutes buys 1.38x, 1.41x and
+1.38x more travel on ES, NQ and gold, not 2x. All three sit on the square root of two, 1.414, which
+is what a pure random walk gives, and it is the arithmetic behind why holding twice as long for
+twice the target does not work.
+
+*The tail is about 2.2x the median, consistently.* p90 over median is 2.29 (ES), 2.21 (NQ) and 1.87
+(gold) at fifteen minutes. So roughly one half hour in ten delivers a bit over twice the normal
+range, and the other nine deliver the normal range or less. Any plan that needs the p90 window to
+work is a plan that works one time in ten.
+
+*Session matters more than the clock.* The New York morning half hour gives ES 13.88 points against
+8.25 all-hours, a 1.68x lift, and NQ 98.50 against 62.75, 1.57x. Gold's lift is only 1.20x, which
+is consistent with 2.2: gold's activity concentrates around the pit open in the London cut rather
+than in the New York morning. Choosing the session moves the available range further than choosing
+between a fifteen and a thirty minute hold does.
+
+## 2.7 A directional flow reading does not predict the next flow
+
+**Manual:** trader. **Evidence:** *measured*, small effective sample. **Source:** warm buckets
+across four contracts, forward flow over the next five buckets, with a control. **Date:**
+2026-08-13.
+
+The question was whether being in a confirmed directional flow regime, and in the particular state
+where the machine is deciding whether to hold that regime, says anything about whether the flow
+keeps going.
+
+| Contract | in the deciding state | flow continues | all directional rows (control) | difference |
+|---|---|---|---|---|
+| ES | 21 rows, 6 sessions | 0.619 | 0.492 | +0.127 |
+| Gold (Q6) | 29 rows, 8 sessions | 0.483 | 0.557 | -0.074 |
+| Gold (Z6) | 40 rows, 13 sessions | 0.350 | 0.400 | -0.050 |
+| NQ | 57 rows, 13 sessions | 0.421 | 0.371 | +0.050 |
+
+**Both signs appear and the mean difference is about +0.01.** Both columns sit near a coin flip.
+The largest deviation, ES at 0.619, is about 0.6 standard errors from a coin flip at that sample
+size, which is nothing.
+
+The trader claim this supports is narrow and worth stating plainly: **a flow regime is a description
+of what has just happened, not a forecast of what happens next.** It tells you the character of the
+last hour of trade. Reading it as a prediction of the next hour is unsupported here, and the control
+is what makes that a finding rather than a shrug, because being in a directional regime at all
+performs the same as being in the specific state that was supposed to be informative.
+
+*Not measured and it matters:* the outcome measured is **flow**, not price. Whether price continues
+in the flow's direction is the question a trader actually has, and it needs a join to bar data that
+carries its own contamination rules (see 3.1 and 3.2). It has not been run. Nothing above should be
+read as evidence about price.
+
+## 2.8 The slow reading you see at a session's end is usually not a slow reading
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-13.
+
+The slow flow window needs fifty buckets to be what it claims to be. **13 of 19 ES sessions and 14
+of 21 NQ sessions never reached fifty buckets at all.** So on roughly two sessions in three, the
+number labelled as the session-scale reading is an average over fewer buckets than its name implies,
+computed over whatever the session happened to deliver.
+
+This is 2.1 stated as a consequence: the window is defined in volume and the session is defined in
+clock time, and on most days the volume does not arrive. It matters most exactly where the slow
+reading is most tempting to use, which is the end-of-session summary, because that is the moment the
+window is least likely to be full.
+
+Practical form: any slow reading should be read together with how many buckets are actually behind
+it. A slow number with fifteen buckets behind it and a slow number with fifty behind it are
+different measurements wearing the same label.
+
 ---
 
 # 3. Data and history, for anyone designing a study
@@ -361,16 +501,77 @@ Research depth is capped at the life of the contract currently trading, roughly 
 index futures, because expired contracts are deleted upstream. Truncating a study to the front
 month makes the sample smaller, not cleaner. Archive before expiry or the window is simply gone.
 
+## 3.4 Rolling-window rows are not independent observations
+
+**Manual:** risk (study design). **Evidence:** *measured*. **Date:** 2026-08-13.
+
+Any statistic published on a rolling window republishes almost the same number on the next row.
+Consecutive rows of the fifty-bucket flow statistic share **49 of their 50 buckets**. So a table
+reporting 170 rows is not reporting 170 observations, and a confidence interval computed from the
+row count is wrong by roughly the window length.
+
+Measured on the same data, 93, 340 and 212 warm rows on the three products resolved to **6, 15 and 7
+sessions**. That is the number that belongs in a standard error, and it is what makes a 30-point
+margin unreadable on this data rather than obviously significant.
+
+The general form, which applies to every rolling indicator and not just this one: **count the
+independent units, not the rows.** For a session-anchored window that unit is the session.
+
+## 3.5 Scoring a mechanism against its own output
+
+**Manual:** risk (study design). **Evidence:** *measured*, worked example. **Date:** 2026-08-13.
+
+A measurement of whether a hold rule was right asked whether the regime was still the same direction
+five buckets later. It came back at 0.077 to 0.154, which reads as an emphatic no.
+
+That measure is worthless, and the reason is worth carrying: **the regime is the output of the
+machine the rule lives inside.** When the rule declines to hold, the regime changes *because* it
+declined. The measure was scoring the rule against its own consequence, and it would have returned a
+damning number no matter what the market did.
+
+Re-run against the tape instead, using forward flow over a window disjoint from every window the
+inputs are computed over, the same rows gave **0.350 to 0.619**. A factor of four apart, and only
+one of them is about the market.
+
+The check that catches it: for any outcome variable, ask what would move it besides the market. If
+the mechanism under test is on that list, the measurement is circular.
+
+## 3.6 A large margin from a small sample is what chance looks like
+
+**Manual:** risk (study design). **Evidence:** *measured*, worked example. **Date:** 2026-08-13.
+
+Twenty-eight candidate splits were computed across four contracts at 6 to 13 independent sessions
+each, where the standard error on a margin is roughly 0.28 to 0.41. Under a pure null, about **9 of
+28** margins should exceed one standard error. **Observed: 5.** Fewer large margins than chance
+alone produces, which is the honest reading of a screen that found nothing.
+
+The single cleanest demonstration is a pair. The best-scoring candidate produced a margin of
+**-0.381 on one gold contract and +0.400 on the next**. Same product, same configuration, same code,
+two contracts, two of the largest margins in the whole table, opposite signs. That is exactly what a
+chance survivor looks like, and it was only visible because the contract roll split gold into two
+pools. Pooling them would have shown one moderate margin and read as a weak positive.
+
+Two rules follow, and they cost nothing to apply. **Compute how many large margins chance alone
+would produce, before reading the output.** And **find a split the data already contains** (a
+contract roll, a product, a session) and check the candidate holds its sign across it.
+
 ---
 
 # 4. Open
 
 Things named as insights but not yet written up here.
 
-- **A backfill pass over earlier sessions.** The operator asked for past insights too. Sections 1
-  and 2 are this session's; section 3 is a partial carry from memory. The remaining sources are the
-  decision logs in `docs/work-inventory.md` and the sprint documents, the calibration measurements,
-  and the regime ladder work. Not started.
+- **A backfill pass over earlier sessions.** The operator asked for past insights too. Partly done,
+  and the boundary is worth stating because the first version of this line overstated it.
+  - **Done:** the three most recent sessions' own task records, swept 2026-08-13. The five-state
+    marker work, the flow-statistic selection pass, and the liquidity warm-up measurement. Those
+    produced 1.1 to 1.5, 2.7, 2.8 and 3.4 to 3.6.
+  - **Done:** the study-design carries from memory, 3.1 to 3.3.
+  - **Not started:** the decision logs in `docs/work-inventory.md` and the two sprint documents,
+    which between them hold over two hundred numbered decisions; the calibration measurements; the
+    regime ladder work; and `docs/trader-manual/findings/`, which already holds about twenty study
+    write-ups in their own format and needs a judgement about what should be duplicated here rather
+    than left where it is.
 - **Outcome attribution for everything in section 1.** Every direction tag there is mechanism. There
   is no measurement of what price did afterwards, and there cannot be one until trade records exist
   to join against.
