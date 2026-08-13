@@ -878,3 +878,48 @@ the instrument the previous row asked for before adding a new theory to it.** A 
 own next instrument and then accumulates further reasoning instead is the shape this failure takes.
 Same family as `feedback-no-claim-without-a-command` and the `diagnose` skill's Phase 1: a mechanism
 nobody has seen is a hypothesis, whatever it is written next to.
+
+## 2026-08-13. "Consistent, needs no action" is a claim, and I shipped two wrong ones in a day
+
+**Trigger:** none from the operator. Both were caught by me, one a day late and one about ninety
+seconds after writing it, which is the only reason this is a lesson rather than a defect in a plan
+document somebody else would have built from.
+
+**The situation.** Two chart plans were written in parallel by planners blind to each other. I
+transcribed both and added a cross-plan note listing what collided. The note found three collisions,
+then closed with a paragraph headed **"Two smaller cross-references that are consistent and need no
+action"**. One of those two was the worst collision of the set.
+
+**Instance one.** Both plans put POC, VAH and VAL on the levels payload as a dedicated field,
+following the same existing pattern. I compared the two field *shapes*, saw they matched, and wrote
+"consistent". The shapes do match. The **conditions** do not: one plan's copy lives inside a band
+spec that is null whenever the feature's gear is off, and the other plan rules that the dashed lines
+those levels drive are drawn **whether or not the band is present**. So the two fields have different
+lifetimes and merging them, which is exactly what a reader told they are duplicates would do, makes
+an unconditional line style silently conditional. A field-shape comparison structurally cannot see
+this. Nothing about the two declarations differs; only the code path that populates them does.
+
+**Instance two, ninety seconds later, in the fix for instance one.** Writing the reconciliation I
+stated that the shared-file count "drops from 8 to `ChartEngine.ts` and `chartLayout.contract.test.ts`".
+I had measured the 8 and had not re-measured the remainder; I had reasoned it. Re-running the same
+script said 5, of which 4 were real. I was about to commit a wrong number into the document whose
+whole purpose is to be the authority on that number.
+
+**The pattern, and it is specific enough to act on. A cross-check that returns "no action" gets a
+fraction of the scrutiny of one that returns "collision", because a collision has to be argued and a
+clean result feels like the absence of work.** That asymmetry is backwards: the finding gets reviewed
+by whoever has to act on it, and the clean result gets reviewed by nobody. It is the same shape as a
+grep whose PASS condition is empty output, which this repo already knows fails silently.
+
+**Rule.** State the property you actually compared, not the conclusion. "The two field declarations
+have the same shape" is checkable and is what I did; "the two are consistent and need no action" is
+an inference I did not earn. For anything that looks like a duplicate, compare **when each one is
+populated**, not just what it holds, because two identical declarations on different conditions are
+the failure that reads as redundancy. And re-measure any number that changed as a result of your own
+edits, in the same turn, with the same command that produced the original; a count you derived by
+reasoning from a count you measured is not a measurement.
+
+**How to apply.** Any "no action needed" line in a review, note or plan carries the comparison that
+justifies it, in the same sentence. If that comparison cannot be written down, the item is not clean,
+it is unexamined, and it goes on the findings list as such. Same family as
+`positive-control-can-be-the-defect`: the arm nobody attacks is where the wrong answer survives.
