@@ -41,6 +41,82 @@ Sources: `staging_specialist_findings`, `staging_fusion_panels`, `staging_mech_d
 | liquidity | 25.9% | TWO_SIDED 13, BREAKOUT 8, CONTINUATION 6 | `book_regime_unknown` 7 |
 | options | 25.9% | **BALANCE 27** | `no_own_input` 6 |
 
+### ES and NQ specialist detail, added 2026-08-13 (T16)
+
+This is the gap listed under "Not measured" below, now filled. Window: **7 days to
+2026-08-13T05:25Z, 2,166 rows, 120 panels each on ES and NQ and 121 on GC.** GC is re-run on the
+same window and the same query so the three are like for like; its 24h figures above are left as
+written. Every row is still `provider=mech / model=mech-dimensions-v1`, so **no LLM leg ran on any
+of the 2,166**, consistent with `AI_SPECIALIST_ENABLED=false` on all three containers.
+
+**ESU6:CME, degraded 49.6% (357/720):**
+
+| key | deg | states | dominant failure_class |
+|---|---|---|---|
+| volume_profile | **100.0%** | BALANCE 120 | `developing_va_disabled` 120 |
+| svi | 70.0% | NEUTRAL 110, CHOPPY 6, DRIFT_SHORT 2 | `stale_clock` 45, `warmup` 39 |
+| liquidity | 44.2% | TWO_SIDED 91, BREAKOUT 17, CONTINUATION 12 | `book_regime_unknown` 53 |
+| options | 38.3% | BALANCE 107, CONTINUATION 13 | `no_own_input` 46 |
+| cumulative_delta | 33.3% | BALANCED 120 | `reward_check_unavailable` 40 |
+| large_trades | 11.7% | NEUTRAL 65, TWO_SIDED 54, ABSORBED 1 | `absorption_at_levels_absent` 13 |
+
+**NQU6:CME, degraded 53.2% (383/720). The worst of the three, and it is options that makes it so:**
+
+| key | deg | states | dominant failure_class |
+|---|---|---|---|
+| volume_profile | **100.0%** | BALANCE 120 | `developing_va_disabled` 120 |
+| options | **71.7%** | BALANCE 111, CONTINUATION 9 | `no_own_input` **86** |
+| svi | 55.0% | NEUTRAL 107, CHOPPY 6, DRIFT_SHORT 4 | `warmup` 43, `stale_clock` 23 |
+| liquidity | 38.3% | TWO_SIDED 62, BREAKOUT 50, CONTINUATION 8 | `book_regime_unknown` 46 |
+| cumulative_delta | 36.7% | BALANCED 120 | `reward_check_unavailable` 44 |
+| large_trades | 17.5% | NEUTRAL 63, TWO_SIDED 57 | `absorption_at_levels_absent` 21 |
+
+**GCZ6:COMEX on the same 7d window, as the control: degraded 43.1% (313/726).** `volume_profile`
+100.0%, `svi` 45.5%, `cumulative_delta` 33.1%, `liquidity` 32.2%, `options` 29.8%,
+`large_trades` 18.2%.
+
+**Ranking: NQ 53.2% > ES 49.6% > GC 43.1%.** The `svi` column is the one cross-check available and
+it lands where `work-inventory.md`'s A3 row independently measured it (ES 70.0 against 71.2, NQ 55.0
+against 55.2, GC 45.5 against 46.4), which is what makes the rest of the table trustworthy.
+
+**Two failure classes were then separated by SHAPE, because the count alone does not say which
+mechanism produced it.** A gate that resets on process start makes a few long contiguous runs; an
+input that is intermittently absent makes many short ones. Gaps-and-islands over `generated_at`:
+
+| key / failure_class | | runs | total | longest | mean |
+|---|---|---|---|---|---|
+| liquidity / `book_regime_unknown` | ES | 27 | 53 | 12 | 2.0 |
+| | GC | 24 | 39 | 6 | 1.6 |
+| | NQ | 27 | 46 | 9 | 1.7 |
+| options / `no_own_input` | ES | 25 | 46 | 9 | 1.8 |
+| | GC | 18 | 26 | 6 | 1.4 |
+| | NQ | **14** | **86** | **21** | **6.1** |
+
+⚠️ **`book_regime_unknown` is NOT the T18 warm-up gate, on any product, and this refutes a
+prediction made before the probe ran.** ES carries 3.5x GC's book-frame cadence (10.43/s against
+2.95/s) and a 4.8-minute warm-up against GC's 17.0, so ES was predicted to degrade LESS than GC
+here. It degrades MORE, 44.2% against 32.2%. The shape says why the cadence argument does not
+apply: 120 panels over 7 days is a cycle roughly every **84 minutes**, so a 4.8-minute warm-up can
+cover at most one cycle per restart, and 53 UNKNOWN cycles would need about 53 restarts. The runs
+are short and scattered instead, so the gate is re-opening during normal running. **That points at
+book-feed availability rather than at the 3000-frame threshold, and it is the ES/NQ gateway-outage
+finding arriving on a second instrument.** → **T18**, whose two sub-items are both about the
+threshold and neither about this.
+
+🔴 **NQ options is a real product-coverage defect and it is the headline of this item.** The input
+is absent on **86 of 120 cycles**, and unlike every other cell in the table it arrives in long
+blocks: 14 runs, the longest 21 consecutive cycles, which at ~84 minutes apiece is about **29
+hours** of NQ carrying no options input at all. ES is 46 in 25 short runs and GC 26 in 18, both the
+scattered shape. `no_own_input` is deliberately distinct from `classifier_error` (council F19,
+`mech_dimensions.py:1186-1191`), so this is a genuinely absent input, **not** a classifier crash
+misreported as an empty market. **Surfaced, not patched**, per the no-autonomous-fix rule.
+
+📌 **`volume_profile` still runs and still writes on all three.** 361 of the 2,166 rows are a
+dimension that A4 (`72e5006`) removed from `_DIM_OF_KEY`, so it no longer votes. That is the
+operator's scope ruling of 2026-08-12 working as intended, not drift; the failure class is
+`developing_va_disabled` on every row, which matches `developing_va_enabled: false` in all three
+templates. Worth knowing before anyone reads the 100% as a fault.
+
 **GC directives, same 24h, 26 cycles:** `bias=NEUTRAL` 26/26, `conviction=WAIT` 26/26,
 `regime=BALANCE` 26/26, `dimensions_aligned=0` 26/26. Only **13 of 26 fired any rule** (R6 x6, R3 x6,
 R4 x1). The other 13 are not vetoes, they fell through to the BALANCE default.
@@ -149,5 +225,9 @@ shadow implementation to promote: it was not built.
 ## Not measured
 
 - Whether SVI `stale_clock` (9 of 27) is a real feed defect or expected during Asia hours.
-- ES / NQ specialist-level detail (directive level only: ES 96.2% WAIT, NQ 97.4% WAIT).
+- ~~ES / NQ specialist-level detail (directive level only: ES 96.2% WAIT, NQ 97.4% WAIT).~~
+  ✅ **MEASURED 2026-08-13 (T16); the tables are in "Measured" above.** What it found that this
+  document did not predict: NQ is the worst product (53.2%) and `options` is why, absent on 86 of
+  120 cycles in blocks up to 21 cycles long. Still not measured, and it is the next question rather
+  than this one: **why** the NQ options input goes away for ~29 hours at a time.
 - Whether `options` is always BALANCE beyond this 24h window.
