@@ -1039,3 +1039,34 @@ because the output was piped through `tail` and `tail` shows nothing until the p
 it. If the output is empty, that is a defect in the observation, not a result, and the next step is
 to re-run it so the output is actually visible rather than to explain the emptiness. Related:
 `feedback-no-claim-without-a-command`, and the blocked-probe list in `AGENTS.md`.
+
+---
+
+## 2026-08-14. A probe that returns early through a guard reports a clean number for the wrong code
+
+**What happened.** Measuring what the options poll still costs on the event loop, I called the real
+`insert_snapshot_with_strikes` with no database configured, on the reasoning that this exercises the
+production instrument rather than a transcription of its loop. It returned 14 to 19 ms and I
+published that in D233 as the loop-side persist cost. It is not. `bd_ready()` is false in a bare
+process, so the function returns at `repository.py:95` having run only the pre-session payload walk;
+the second walk over all 4,900 rows at `:133-136`, the SQLite id branch at `:141-148` and the
+`session.execute` at `:149` never ran. Re-measured against the in-memory store the suite already
+provides (`tests/conftest.py:48`), the real figure is 135 to 147 ms. Wrong by an order of magnitude.
+
+**Why it got past me, and this is the part worth keeping.** Every existing rule fired green. A
+command was run, not inferred. The production function was called, not a copy of it. The number was
+stable across four runs, which reads as a signal of a sound measurement and is actually just a
+deterministic early return. The output carried no error, because a fail-open guard returning 0 is
+the designed behaviour, not a fault. So this is not another instance of "no claim without a
+command"; the command ran, and it worked, and it measured different code than the one I named.
+
+**Rule.** When a probe calls a real function that has a readiness guard, a fail-open path or a
+degraded mode, prove which branch executed before quoting the number. The cheap proofs: assert the
+return value is the success value rather than the sentinel (`rc=0` was printed and I read past it),
+count the side effects the function is supposed to have, or set the guard true using the fixture the
+test suite already has. A degraded return is a measurement of the guard, not of the work.
+
+**How to apply.** Before a number from a hand-built probe goes into a decision row, name the last
+line of the function you believe executed. If you cannot, the probe is not finished. Related:
+`feedback-use-the-existing-instrument`, since the fix here was to stop improvising the environment
+and use `tests/conftest.py:48`, which existed the whole time.
