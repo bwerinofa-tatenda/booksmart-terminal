@@ -285,7 +285,14 @@ class ContextEngine:
         if self.svi_tracker:
             svi_state = await self.svi_tracker.get_current_state(instrument)
             if svi_state and svi_state.get("buckets_completed", 0) > 0:
+                # Both pressure terms, and the depth they were computed over.
+                # long is the session-scale one and is why it is in a recap at
+                # all; short is what the session ENDED on. Depth goes with them
+                # because the 50-bucket window is frequently not full at a
+                # session boundary, so long alone claims a span it may not have.
+                snapshot["svi_signed_pressure_short"] = svi_state.get("signed_pressure_short", 0)
                 snapshot["svi_signed_pressure_long"] = svi_state.get("signed_pressure_long", 0)
+                snapshot["svi_buckets_completed"] = svi_state.get("buckets_completed", 0)
                 snapshot["svi_persistence_lag1"] = svi_state.get("persistence_lag1", 0)
                 snapshot["svi_flow_regime"] = svi_state.get("flow_regime", "N/A")
 

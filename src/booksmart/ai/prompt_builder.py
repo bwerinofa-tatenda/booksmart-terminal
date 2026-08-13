@@ -919,13 +919,22 @@ Be specific about what data supports your conclusion.
         if cvd is not None:
             lines.append(f"- Session CVD: {cvd:+d}")
 
+        svi_pressure_short = prev.get("svi_signed_pressure_short")
         svi_pressure = prev.get("svi_signed_pressure_long")
         svi_persistence = prev.get("svi_persistence_lag1")
         svi_regime = prev.get("svi_flow_regime")
-        if svi_pressure is not None:
+        svi_depth = prev.get("svi_buckets_completed")
+        if svi_pressure is not None and svi_pressure_short is not None:
+            # Field names kept, because the skills reference them by name. The
+            # window is named beside each one because short and long here are
+            # LOOKBACKS, not sides, and this line sits near a flow_regime whose
+            # own values (DRIFT_LONG, TRENDING_SHORT) use the same two words for
+            # sides. The prompt cannot ask which was meant.
             lines.append(
-                f"- SVI: {svi_regime or 'N/A'} "
-                f"(long pressure {svi_pressure:+.3f}, lag1 {svi_persistence or 0:+.3f})"
+                f"- SVI: {svi_regime or 'N/A'} over {svi_depth} buckets "
+                f"(signed_pressure_short [fast window] {svi_pressure_short:+.3f}, "
+                f"signed_pressure_long [slow window] {svi_pressure:+.3f}, "
+                f"lag1 {svi_persistence or 0:+.3f})"
             )
 
         # Hedging pressure
