@@ -382,26 +382,34 @@ class BackfillOrchestrator:
         minute_bar_count = 0
         synthetic_trade_count = 0
 
-        if data_type == "trade" and await self._live_trades_present(
-            instrument=instrument, start_ts=start_ts, end_ts=end_ts
-        ):
-            # Live trades already own this sub-range, so the history request would
-            # be fetched and then thrown away by `_write_synthetic_trades`. On the
-            # measured startup that was 159 of 160 chunks on GC, 26.7 of the 27.5
-            # minutes SVI spends cold. The check is one indexed LIMIT 1; asking it
-            # before the fetch instead of after costs nothing and skips the fetch.
-            logger.info(
-                "backfill.synthetic_trades_skipped instrument=%s start=%s end=%s "
-                "reason=live_trades_present",
-                instrument,
-                start_ts.isoformat(),
-                end_ts.isoformat(),
-            )
-            return True, 0, 0, True
-
         for attempt in range(2):
             try:
                 write_coverage = True
+                if data_type == "trade" and await self._live_trades_present(
+                    instrument=instrument, start_ts=start_ts, end_ts=end_ts
+                ):
+                    # Live trades already own this sub-range, so the history request
+                    # would be fetched and then thrown away by
+                    # `_write_synthetic_trades`. On the measured startup that was 159
+                    # of 160 chunks on GC, 26.7 of the 27.5 minutes SVI spends cold.
+                    # The check is one indexed LIMIT 1; asking it before the fetch
+                    # instead of after costs nothing and skips the fetch.
+                    #
+                    # It sits INSIDE the try deliberately. Before the hoist this same
+                    # query ran within `_write_synthetic_trades`, so a transient
+                    # database failure took the retry below and, if it persisted,
+                    # counted as one failed chunk. Hoisted above the try it escaped
+                    # `_fill_chunk` and `fill()` instead, abandoning every remaining
+                    # chunk and suppressing `backfill.summary` entirely on a blip the
+                    # run could otherwise absorb.
+                    logger.info(
+                        "backfill.synthetic_trades_skipped instrument=%s start=%s "
+                        "end=%s reason=live_trades_present",
+                        instrument,
+                        start_ts.isoformat(),
+                        end_ts.isoformat(),
+                    )
+                    return True, 0, 0, True
                 if data_type == "minute_bar":
                     minute_bars, minute_status = await self._fetch_bars(
                         symbol=instrument,
@@ -607,9 +615,14 @@ class BackfillOrchestrator:
         if await self._live_trades_present(
             instrument=instrument, start_ts=start_ts, end_ts=end_ts
         ):
+            # Distinct reason from the pre-fetch skip on purpose. Both sites used to
+            # log `reason=live_trades_present`, so a skip that cost a full fetch and
+            # withheld coverage was indistinguishable from one that cost a LIMIT 1
+            # and did not. The pre-fetch string is left alone because it is the one
+            # quoted as the measurement of record; this rare race gets the new name.
             logger.info(
                 "backfill.synthetic_trades_skipped instrument=%s start=%s end=%s "
-                "reason=live_trades_present",
+                "reason=live_trades_arrived_during_fetch",
                 instrument,
                 start_ts.isoformat(),
                 end_ts.isoformat(),

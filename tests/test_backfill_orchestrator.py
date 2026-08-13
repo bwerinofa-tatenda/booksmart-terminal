@@ -907,6 +907,134 @@ async def test_fill_chunks_to_24h_retries_once_and_leaves_failed_chunk_unrecorde
         await engine.dispose()
 
 
+async def test_fill_minute_bar_gap_still_fetches_when_live_trades_cover_it(monkeypatch):
+    """The hoisted live-trades check is gated on ``data_type == "trade"``, and this
+    pins the gate rather than the check.
+
+    Nothing else in the suite puts a minute_bar gap next to a live trade row, so
+    deleting ``data_type == "trade" and`` left every test green. It is not a
+    theoretical mutation: a minute_bar gap exists BECAUSE the live feed owned those
+    minutes, so live TRADES cover the same range by construction. Lose the gate and
+    every minute_bar chunk skips, the history repair stops, and the run still reads
+    healthy, because a high ``chunks_skipped_live`` beside a low ``chunks_fetched``
+    is exactly what a correct trade run looks like.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+        )
+        fetcher = _FakeFetcher()
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=([_bar(chunk_start)], {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        # The live tape owns this range. For a TRADE gap that is grounds to skip;
+        # for a minute_bar gap it is the ordinary case and must change nothing.
+        async with session_factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO trades (ts, instrument, price, volume, side, "
+                    "trade_id, source) VALUES "
+                    "(:ts, 'GCQ6', 2300.0, 1, 1, 'live-1', 'live')"
+                ),
+                {"ts": datetime(2026, 6, 15, 10, 1, 30, tzinfo=timezone.utc)},
+            )
+
+        gap = Gap(
+            data_type="minute_bar",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        assert stats.chunks_skipped_live == 0  # the gate held: a bar gap never skips
+        assert stats.chunks_fetched == 1
+        assert len(fetcher.calls) == 1  # the history request WAS paid for
+        assert [
+            (row.data_type, _as_utc(row.start_ts), _as_utc(row.end_ts))
+            for row in await _coverage_rows(session_factory)
+        ] == [("minute_bar", chunk_start, chunk_end)]
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_survives_a_live_trades_check_that_raises(monkeypatch):
+    """A DB blip inside the hoisted check must cost ONE chunk, not the whole run.
+
+    Before the hoist this query lived inside ``_write_synthetic_trades``, which runs
+    inside ``_fill_chunk``'s try, so a transient failure got one retry and then
+    counted as a failed chunk while the loop carried on. Hoisted above the try it
+    escapes ``fill()`` entirely: every remaining chunk is abandoned,
+    ``duration_seconds`` and ``last_run`` are never set, and ``backfill.summary`` is
+    never emitted. That last one matters operationally, because the deploy runbook
+    reads the absence of that line as "the old image is running", so a transient
+    blip presents as a failed deploy.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 17, 0, 0, tzinfo=timezone.utc),
+        )
+        fetcher = _FakeFetcher()
+        first_start = datetime(2026, 6, 15, 0, 0, tzinfo=timezone.utc)
+        first_end = datetime(2026, 6, 16, 0, 0, tzinfo=timezone.utc)
+        second_start = first_end
+        second_end = datetime(2026, 6, 16, 6, 0, tzinfo=timezone.utc)
+
+        # Only the SECOND chunk gets a response. The first must never reach the
+        # fetch, and `_FakeFetcher` raises on a missing response, so if it somehow
+        # does the test fails rather than passing for the wrong reason.
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=second_start,
+            end_ts=second_end,
+            response=([_bar(second_start + timedelta(minutes=1))], {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        calls = {"n": 0}
+
+        async def _flaky_live_trades_present(*, instrument, start_ts, end_ts):
+            calls["n"] += 1
+            if calls["n"] <= 2:  # both attempts on the first chunk
+                raise RuntimeError("db blip during the live-trades check")
+            return False
+
+        orchestrator._live_trades_present = _flaky_live_trades_present
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=first_start,
+            end_ts=second_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        # The blip is charged to its own chunk and the run continues.
+        assert stats.chunks_failed == 1
+        assert stats.chunks_fetched == 1
+        assert calls["n"] == 3  # two attempts on the first chunk, then the second
+        # The summary is emitted, which is what the runbook reads.
+        assert stats.duration_seconds > 0
+        assert orchestrator.last_run is stats
+    finally:
+        await engine.dispose()
+
+
 def _minute_range(start: datetime, count: int) -> list[datetime]:
     return [start + timedelta(minutes=i) for i in range(count)]
 
