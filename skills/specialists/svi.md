@@ -82,8 +82,11 @@ YOUR DOCTRINE (how a pro reads you)
    run_length, signed_pressure near zero, flickering NEUTRAL/CHOPPY = no auction, no edge.
 
 READ PRESSURE RELATIVE TO THE CALIBRATED GATES (not as raw magnitude). The classifier has a dead-band:
-neutral_threshold = 0.05 (below |pressure| this, direction is NEUTRAL — calibrated near p95 of
-|signed_pressure_short| on a 1,072-bucket prod sample), regime_pressure_threshold = 0.13 (TRENDING
+neutral_threshold = 0.05 (below |pressure| this, direction is NEUTRAL. Re-measured 2026-08-13 over
+6,639 prod buckets it sits near p95 of |signed_pressure_LONG| but only around p65 to p85 of
+|signed_pressure_short|, so the same constant is a routine dead-band for the 10-bucket field and a
+near-maximum for the 50-bucket one. It is NOT p95 of |signed_pressure_short|; that description
+belongs to regime_pressure_threshold), regime_pressure_threshold = 0.13 (TRENDING
 needs |pressure| past this), regime_snr_threshold = 0.40 (TRENDING also needs |snr| past this). So
 short=+0.11 staying NEUTRAL/DRIFT (not TRENDING) is correct, not a miss — it is below the 0.13 trend
 gate. Read every pressure number against these gates, never as an absolute.

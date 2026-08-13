@@ -106,12 +106,25 @@ def _sha(text: str) -> str:
 # unchanged and deliberately not re-pinned: no other specialist carries stack/pull
 # doctrine, so a second hash moving here would mean the edit reached a file it had
 # no business in.
+#
+# `svi` ALONE re-pinned again 2026-08-13, later the same day, for a different
+# reason: the file misattributed a calibration. It said `neutral_threshold = 0.05`
+# was "calibrated near p95 of |signed_pressure_short|". Measured that day over
+# 6,639 production buckets, 0.05 sits near p95 of |signed_pressure_LONG| and only
+# around p65 to p85 of |signed_pressure_short|; the p95-of-short description
+# belongs to `regime_pressure_threshold = 0.13`, which `svi/config.py` documents
+# and which was re-measured at GC's 0.1316. The sentence mattered beyond tidiness
+# because it was quoted as the provenance for why `tracker.py:330`'s DRIFT-hold
+# branch is dead, and a wrong provenance for a real defect is how a re-rooting
+# starts. The other five are unchanged and deliberately not re-pinned: no other
+# specialist quotes an SVI gate's calibration, so a second hash moving here would
+# mean the edit reached a file it had no business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
     "liquidity": "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
-    "svi": "a0e3ff8dc73244a2d5216084d2fb170d8d22912cc1bee8e1a965f7628739b118",
+    "svi": "3186afb5c06680d30198c450590afeefda609994b85dceceb967f34c06c3d88c",
     "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",
 }
 
