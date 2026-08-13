@@ -486,6 +486,19 @@ class LiquidityMarkerEvent:
     signal_horizon: SignalHorizon = SignalHorizon.SESSION
     window_seconds: float = 60.0
     sample_count: int = 0
+    trade_count: int = 0
+    """Prints at this price inside the window, snapped to the tick grid.
+
+    F16 splits PULLING-near on this: a level that went away with trades against
+    it was consumed, one that went away with none was cancelled, and the two
+    carry opposite directions. Zero is a real reading, not "unknown".
+    """
+    traded_volume: int = 0
+    """Contracts traded at this price inside the window.
+
+    Carried alongside the count because absorption is a size question: a count
+    alone cannot tell one lot from a five-hundred-lot sweep.
+    """
 
 
 @dataclass

@@ -5964,6 +5964,10 @@ async def main() -> None:
                         volume_profile.on_trade(event)
                         await svi.on_trade(event)
                         level_reaction_monitor.on_trade(event)
+                        # The tape's only route into the marker chain, which is
+                        # otherwise book-only. F16 needs it to tell a level that
+                        # was consumed from one that was cancelled.
+                        heatmap.on_trade(event)
 
                         # Cross active signals against the latest print for
                         # TARGET_HIT / STOP_HIT, throttled to once per trade second.

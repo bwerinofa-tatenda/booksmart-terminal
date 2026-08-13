@@ -174,6 +174,12 @@ class LiquidityDynamicsModel(Base):
     mbo_add_count = Column(Integer)
     mbo_delete_count = Column(Integer)
     mbo_modify_count = Column(Integer)
+    # Prints at this price inside the window. F16 splits PULLING-near on the
+    # count: consumed versus cancelled, which carry opposite directions.
+    # Nullable and not backfilled, because rows written before the tape reached
+    # this producer have no reading, and 0 here means "none traded".
+    trade_count = Column(Integer, nullable=True)
+    traded_volume = Column(Integer, nullable=True)
     size_bucket = Column(Text)
     signal_horizon = Column(Text)
     window_seconds = Column(Numeric(8, 2))
@@ -546,6 +552,8 @@ def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:
         "mbo_add_count": event.mbo_add_count,
         "mbo_delete_count": event.mbo_delete_count,
         "mbo_modify_count": event.mbo_modify_count,
+        "trade_count": event.trade_count,
+        "traded_volume": event.traded_volume,
         "size_bucket": event.size_bucket,
         "signal_horizon": event.signal_horizon.value,
         "window_seconds": event.window_seconds,

@@ -160,6 +160,14 @@ class LiquidityHeatmap:
     def on_mbo_event(self, action: str) -> None:
         self._marker.on_mbo_event(action)
 
+    def on_trade(self, ev) -> None:
+        """Forward a print so the marker can tell a consumed level from a cancelled one.
+
+        This is the only path by which the tape reaches the marker: everything
+        else arriving here is book state.
+        """
+        self._marker.on_trade(ev)
+
     def on_book_update(self, order_book) -> None:
         self._order_book = order_book
 

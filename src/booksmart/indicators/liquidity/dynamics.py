@@ -64,6 +64,14 @@ class LiquidityMarker:
         self._accumulators: dict[float, _PriceAccumulator] = {}
         self._last_mid_price: float = 0.0
 
+        # Trades that printed inside the live window, keyed on the tick grid.
+        # Kept OUT of _PriceAccumulator on purpose: that dataclass is the book
+        # delta, and a price can trade without its resting size changing at all.
+        # Folding trades in would also inflate `accumulator_count`, which the
+        # flush log publishes as a census of levels the book moved at (#121).
+        self._window_trade_count: dict[float, int] = {}
+        self._window_trade_volume: dict[float, int] = {}
+
         memory_cap = max(
             50,
             int(config.marker_window_minutes * 60.0
@@ -172,6 +180,42 @@ class LiquidityMarker:
         return (bid_com, bid_vol, ask_com, ask_vol, mid_price)
 
     # ── MBO Counting ─────────────────────────────────────────────────────────
+
+    def _tick_key(self, price: float) -> float:
+        """Snap a price onto the tick grid so book and tape can be compared.
+
+        Book levels and trade prints reach this class down different decoders,
+        so the same nominal level can arrive as two different floats. An exact
+        dict lookup would then miss silently: every marker would read zero
+        trades, the discrimination would be inert, and nothing would raise.
+        """
+        tick = self.config.tick_size or 0.01
+        return round(round(price / tick) * tick, 6)
+
+    def on_trade(self, ev) -> None:
+        """Record that a price actually traded inside the live window.
+
+        F16 splits PULLING-near on this: a level that went away with prints
+        against it was consumed (absorption), one that went away with none was
+        cancelled. The two carry OPPOSITE directions, so the counter below is
+        what makes that branch decidable at all.
+
+        Defensive like ``level_reaction.on_trade``, its sibling on the same tape:
+        this runs inside the feed loop, and a marker input must never be able to
+        take the loop down.
+        """
+        try:
+            price = getattr(ev, "price", None)
+            volume = int(getattr(ev, "volume", 0) or 0)
+            if price is None or volume <= 0:
+                return
+            key = self._tick_key(float(price))
+            self._window_trade_count[key] = self._window_trade_count.get(key, 0) + 1
+            self._window_trade_volume[key] = (
+                self._window_trade_volume.get(key, 0) + volume
+            )
+        except Exception:
+            logger.debug("liquidity.on_trade failed", exc_info=True)
 
     def on_mbo_event(self, action: str) -> None:
         if not action:
@@ -291,6 +335,12 @@ class LiquidityMarker:
             size_bucket = self._classify_size(abs(acc.net_impact))
             self._magnitude_history.append(float(abs(acc.net_impact)))
 
+            # Snapped through the same helper the tape was recorded with, so
+            # the two sides of the lookup cannot disagree about the grid.
+            trade_key = self._tick_key(price)
+            trade_count = self._window_trade_count.get(trade_key, 0)
+            traded_volume = self._window_trade_volume.get(trade_key, 0)
+
             entry = {
                 "price": price,
                 "delta": acc.net_impact,
@@ -305,6 +355,8 @@ class LiquidityMarker:
                 "side": side,
                 "implication": implication,
                 "window_seconds": window_seconds,
+                "trade_count": trade_count,
+                "traded_volume": traded_volume,
             }
             if dominant == "STACKING":
                 self._recent_stacking.append(entry)
@@ -340,6 +392,8 @@ class LiquidityMarker:
                     signal_horizon=self._marker_horizon,
                     window_seconds=window_seconds,
                     sample_count=mbo_add + mbo_del + mbo_mod,
+                    trade_count=trade_count,
+                    traded_volume=traded_volume,
                 )
             )
 
@@ -362,6 +416,10 @@ class LiquidityMarker:
         )
 
         self._accumulators.clear()
+        # Per window, like the MBO counters above. A trade that outlived its own
+        # window would make every later marker at that price read as filled.
+        self._window_trade_count.clear()
+        self._window_trade_volume.clear()
         self._window_bid = dict(bid_levels)
         self._window_ask = dict(ask_levels)
 
@@ -532,6 +590,8 @@ class LiquidityMarker:
         self._last_sub_comparison_mono = None
         self._window_start_mono = None
         self._accumulators.clear()
+        self._window_trade_count.clear()
+        self._window_trade_volume.clear()
         self._recent_stacking.clear()
         self._recent_pulling.clear()
         self._magnitude_history.clear()

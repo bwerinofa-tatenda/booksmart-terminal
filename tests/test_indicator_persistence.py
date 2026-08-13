@@ -119,6 +119,10 @@ def _marker_event() -> LiquidityMarkerEvent:
         mbo_add_count=3,
         mbo_delete_count=1,
         mbo_modify_count=2,
+        # Values chosen not to collide with any other number in this fixture, so
+        # a mapping wired to the wrong attribute fails rather than coincides.
+        trade_count=6,
+        traded_volume=52,
         size_bucket="LARGE",
         signal_horizon=SignalHorizon.SESSION,
         window_seconds=60.0,
@@ -439,6 +443,8 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "mbo_add_count": 3,
                             "mbo_delete_count": 1,
                             "mbo_modify_count": 2,
+                            "trade_count": 6,
+                            "traded_volume": 52,
                             "size_bucket": "LARGE",
                             "signal_horizon": "SESSION",
                             "window_seconds": 60.0,
