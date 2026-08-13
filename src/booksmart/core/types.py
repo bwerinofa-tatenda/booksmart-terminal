@@ -476,7 +476,7 @@ class LiquidityMarkerEvent:
     stacking_count: int = 0
     pulling_count: int = 0
     dominant: str = "STACKING"
-    implication: str = ""  # "BULLISH" / "BEARISH"
+    implication: str = ""  # "BULLISH" / "BEARISH" / "NEUTRAL" — see marker_state
     bucket_start: float | None = None
     bucket_end: float | None = None
     mbo_add_count: int = 0
@@ -498,6 +498,26 @@ class LiquidityMarkerEvent:
 
     Carried alongside the count because absorption is a size question: a count
     alone cannot tell one lot from a five-hundred-lot sweep.
+    """
+    marker_state: str = ""
+    """F16's five-state reading: which of the five this event is.
+
+    One of MAGNET_TARGET, DEFENDED_LEVEL, INTEREST_FADING, PULL_UNFILLED,
+    ABSORPTION (``indicators/liquidity/dynamics.py``). It sits beside
+    ``implication`` rather than replacing it because neither recovers the other.
+    Two states publish NEUTRAL and they are different events: a far stack names a
+    target at its own price, a far pull carries nothing. A consumer reading only
+    ``implication`` cannot tell those apart.
+
+    Empty means the four-way sign flip wrote this event, which is also what a
+    NULL column means on a row written before the mapping shipped.
+    """
+    distance_ticks: int | None = None
+    """Ticks from the mid to this level, the near/far input to the state.
+
+    Persisted so a stored row stays re-labelable: with this and ``mid_price`` a
+    row's state can be recomputed, without it the near/far cut is unrecoverable
+    once the mid has moved.
     """
 
 

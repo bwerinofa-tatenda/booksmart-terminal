@@ -437,8 +437,16 @@ def classify_cumulative_delta(
 #   * ``heatmap_dynamics.regime`` in {RANGE, UPTREND, DOWNTREND,
 #     BREAKOUT_IMMINENT, TRANSITIONAL, UNKNOWN} (``dynamics.py:453-473``);
 #   * ``heatmap_dynamics.active_stacking/active_pulling[*].implication`` in
-#     {BULLISH, BEARISH} — the producer's own "STACKING below = BULLISH,
-#     PULLING above = BULLISH" reading of doctrine 4 (``dynamics.py:274-280``);
+#     {BULLISH, BEARISH, NEUTRAL} — F16's five states, ruled 2026-08-13
+#     (``dynamics.py._classify_marker_state``). NEUTRAL is new and it is a
+#     substantial share of events: the producer emits a direction for roughly
+#     60% of markers where it used to emit one for 100%. Everything below that
+#     reads ``implication`` gates on ``_IMPLICATION_BIAS``, whose domain is
+#     {BULLISH, BEARISH}, so NEUTRAL abstains rather than defaulting to a side;
+#     that abstention is deliberate and is the accepted conservatism of F16, not
+#     an oversight. The companion ``marker_state`` says WHICH of the five, and
+#     nothing in this module reads it yet;
+
 #   * ``level_reaction.tracked[*].scenario`` / ``test_count``
 #     (``level_reaction.py:1148-1178``).
 #
@@ -468,6 +476,10 @@ def classify_cumulative_delta(
 # BREAKOUT_IMMINENT regime with no stacking/pulling geometry publishes bias
 # NEUTRAL rather than inventing a side.
 
+# NEUTRAL is deliberately absent, not missing. Membership of this dict is the
+# test every caller applies, so leaving NEUTRAL out is what makes a far stack or
+# a far pull abstain instead of taking a side. Adding it would give F16's two
+# abstaining states a direction, which is exactly what the ruling removed.
 _IMPLICATION_BIAS = {"BULLISH": "LONG", "BEARISH": "SHORT"}
 
 
@@ -612,6 +624,13 @@ def _prospective_break(dynamics: dict) -> tuple[bool, dict | None, str]:
     stepping aside -> breakout imminent." Both markers are required to be AT a
     key level, which is the doctrine's own wording, and their producer-assigned
     ``implication`` must agree — one-sided marker noise is not a breakout read.
+
+    Since F16 the producer also emits NEUTRAL, for a far stack and a far pull.
+    The membership test below drops those, so a breakout is now declared only
+    off markers near price, which is doctrine 6 ("do not act on it until price
+    approaches") reaching the directive path for the first time. Fewer BREAKOUT
+    declarations means R7 (``mech_directive.py:580-588``) fires less often. That
+    conservatism was accepted with the ruling; it is a consequence, not a bug.
 
     ``regime == "BREAKOUT_IMMINENT"`` alone also selects the STATE, but carries
     NO direction: it is a book-skew label and the spec forbids reading direction

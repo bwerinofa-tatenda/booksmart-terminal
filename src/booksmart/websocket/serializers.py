@@ -259,6 +259,8 @@ def serialize_liquidity_marker(event: LiquidityMarkerEvent) -> dict:
         "pulling_count": event.pulling_count,
         "dominant": event.dominant,
         "implication": event.implication,
+        "marker_state": event.marker_state,
+        "distance_ticks": event.distance_ticks,
         "mbo_add_count": event.mbo_add_count,
         "mbo_delete_count": event.mbo_delete_count,
         "mbo_modify_count": event.mbo_modify_count,

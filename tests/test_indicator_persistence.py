@@ -123,6 +123,11 @@ def _marker_event() -> LiquidityMarkerEvent:
         # a mapping wired to the wrong attribute fails rather than coincides.
         trade_count=6,
         traded_volume=52,
+        # F16's five states. DEFENDED_LEVEL is the reading that matches the rest
+        # of this fixture: a STACKING marker 5 ticks below the mid, so near, and
+        # BULLISH because it is below.
+        marker_state="DEFENDED_LEVEL",
+        distance_ticks=5,
         size_bucket="LARGE",
         signal_horizon=SignalHorizon.SESSION,
         window_seconds=60.0,
@@ -445,6 +450,8 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "mbo_modify_count": 2,
                             "trade_count": 6,
                             "traded_volume": 52,
+                            "marker_state": "DEFENDED_LEVEL",
+                            "distance_ticks": 5,
                             "size_bucket": "LARGE",
                             "signal_horizon": "SESSION",
                             "window_seconds": 60.0,

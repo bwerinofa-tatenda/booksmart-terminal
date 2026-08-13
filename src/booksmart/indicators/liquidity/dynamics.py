@@ -30,6 +30,22 @@ _BBO_NEAR_TICKS = 10
 
 _RegimeScalar = tuple[float, float, float, float, float]
 
+# F16's five states, ruled 2026-08-13. Names describe the READING, not the
+# mechanism, because the doctrine files and the LLM prompt teach the reading.
+#
+# The state is emitted alongside ``implication`` rather than replacing it,
+# because the two answer different questions and one cannot be recovered from
+# the other. Two states publish NEUTRAL and they are not the same event: a far
+# stack is a magnet naming a target at its own price, a far pull is interest
+# leaving. A consumer that saw only NEUTRAL could not separate "no opinion" from
+# "an opinion of a kind this column cannot hold", which is the same aliasing the
+# specialist DEFER states were caught in.
+MAGNET_TARGET = "MAGNET_TARGET"
+DEFENDED_LEVEL = "DEFENDED_LEVEL"
+INTEREST_FADING = "INTEREST_FADING"
+PULL_UNFILLED = "PULL_UNFILLED"
+ABSORPTION = "ABSORPTION"
+
 
 @dataclass
 class _PriceAccumulator:
@@ -192,6 +208,67 @@ class LiquidityMarker:
         tick = self.config.tick_size or 0.01
         return round(round(price / tick) * tick, 6)
 
+    def _distance_ticks(self, price: float) -> int:
+        """How far this level sits from the mid, in ticks.
+
+        Same measurement ``clustering.py:865`` already makes for key levels, so
+        a marker and a key level at one price report one distance.
+        """
+        tick = self.config.tick_size or 0.01
+        return round(abs(price - self._last_mid_price) / tick)
+
+    def _classify_marker_state(
+        self,
+        *,
+        dominant: str,
+        distance_ticks: int,
+        above_mid: bool,
+        traded: bool,
+    ) -> tuple[str, str]:
+        """F16's five states, and the direction each one publishes.
+
+        This replaces a four-way sign flip that read one input, the side of the
+        mid, and so encoded the OBSTACLE model on every arm. Two inputs are added
+        and the order they are tested in is the ruling:
+
+        1. **Distance first.** Doctrine 6: far depth is "noisy, frequently
+           spoofed, and cannot be delete-checked. Do not act on it until price
+           approaches." A far level publishes no direction whatever else is true
+           of it, so a print 200 ticks away can never be read as absorption.
+        2. **Then fill versus cancel, on the pulling arm only.** The question is
+           about a level that went AWAY: was it eaten or withdrawn? A level that
+           grew has not gone anywhere, so the stacking arm never reaches it.
+
+        The two NEUTRAL states are distinct and both are returned, because a far
+        stack carries real information of a kind ``implication`` cannot hold: it
+        names a target at its own price. Only the state separates that from a far
+        pull, which carries nothing.
+
+        The near/far cut is ``config.near_max_ticks``, exclusive, matching
+        ``clustering.py:866`` so the two surfaces agree about one level. Its
+        "medium" band goes with far here: the doctrine's test is whether price
+        has approached, and medium is by construction not approached. That is the
+        conservative direction, and it is a decision recorded in the F16 register
+        rather than one the ruling made.
+        """
+        near = distance_ticks < self.config.near_max_ticks
+
+        if dominant == "STACKING":
+            if not near:
+                return MAGNET_TARGET, "NEUTRAL"
+            return DEFENDED_LEVEL, ("BEARISH" if above_mid else "BULLISH")
+
+        if not near:
+            return INTEREST_FADING, "NEUTRAL"
+        if traded:
+            # Absorption. A bid eaten near price means buyers took the other
+            # side of real selling and price is still here, which is the
+            # opposite of what the four-way flip called the same event.
+            return ABSORPTION, ("BEARISH" if above_mid else "BULLISH")
+        # Never real: the level went away untouched. Same direction the flip
+        # gave, now reached having checked rather than assumed.
+        return PULL_UNFILLED, ("BULLISH" if above_mid else "BEARISH")
+
     def on_trade(self, ev) -> None:
         """Record that a price actually traded inside the live window.
 
@@ -318,10 +395,6 @@ class LiquidityMarker:
 
             dominant = "STACKING" if acc.net_impact > 0 else "PULLING"
             side = "SELL" if price > self._last_mid_price else "BUY"
-            if side == "BUY":
-                implication = "BULLISH" if dominant == "STACKING" else "BEARISH"
-            else:
-                implication = "BEARISH" if dominant == "STACKING" else "BULLISH"
 
             matched_kl = next(
                 (kl for kl in key_levels
@@ -341,6 +414,14 @@ class LiquidityMarker:
             trade_count = self._window_trade_count.get(trade_key, 0)
             traded_volume = self._window_trade_volume.get(trade_key, 0)
 
+            distance_ticks = self._distance_ticks(price)
+            marker_state, implication = self._classify_marker_state(
+                dominant=dominant,
+                distance_ticks=distance_ticks,
+                above_mid=price > self._last_mid_price,
+                traded=trade_count > 0,
+            )
+
             entry = {
                 "price": price,
                 "delta": acc.net_impact,
@@ -357,6 +438,8 @@ class LiquidityMarker:
                 "window_seconds": window_seconds,
                 "trade_count": trade_count,
                 "traded_volume": traded_volume,
+                "marker_state": marker_state,
+                "distance_ticks": distance_ticks,
             }
             if dominant == "STACKING":
                 self._recent_stacking.append(entry)
@@ -394,6 +477,8 @@ class LiquidityMarker:
                     sample_count=mbo_add + mbo_del + mbo_mod,
                     trade_count=trade_count,
                     traded_volume=traded_volume,
+                    marker_state=marker_state,
+                    distance_ticks=distance_ticks,
                 )
             )
 

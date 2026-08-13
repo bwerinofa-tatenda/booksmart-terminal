@@ -326,6 +326,52 @@ def test_markers_away_from_a_key_level_are_not_a_breakout():
     assert classify_liquidity(ctx, None, NOW).state == "TWO_SIDED"
 
 
+def test_neutral_markers_are_not_a_breakout():
+    """F16's abstaining states must not reach the directive path.
+
+    Since the five-state mapping the producer emits NEUTRAL for a far stack and
+    a far pull, which is doctrine 6 ("do not act on it until price approaches")
+    reaching this classifier for the first time. Two NEUTRAL markers AGREE with
+    each other on a string comparison, so the only thing stopping a far-book
+    breakout declaration is the ``_IMPLICATION_BIAS`` membership test. This pins
+    that test: adding NEUTRAL to that dict, or comparing the two markers before
+    checking membership, turns this green case back into a BREAKOUT with a
+    direction invented from levels price has not approached.
+
+    The consequence is accepted, not accidental: fewer BREAKOUT declarations
+    means R7 (``mech_directive.py:580-588``) fires less often.
+    """
+    ctx = _ctx(
+        regime="TRANSITIONAL",
+        pulling=[_marker(3450.0, "NEUTRAL", side="SELL", minute=20)],
+        stacking=[_marker(3400.0, "NEUTRAL", side="BUY", minute=19)],
+    )
+    f = classify_liquidity(ctx, None, NOW)
+    assert f.state == "TWO_SIDED"
+    assert f.bias == "NEUTRAL"
+
+
+def test_a_neutral_pull_does_not_block_a_directional_one_behind_it():
+    """The abstention drops the marker, it does not abort the search.
+
+    ``_prospective_break`` walks pulls newest first. A ``return`` where the
+    ``continue`` belongs would let one far pull suppress a real breakout read
+    from a nearer marker in the same window, which after F16 is the common case
+    rather than a rare one.
+    """
+    ctx = _ctx(
+        regime="TRANSITIONAL",
+        pulling=[
+            _marker(3450.0, "NEUTRAL", side="SELL", minute=20),
+            _marker(3450.0, "BULLISH", side="SELL", minute=19),
+        ],
+        stacking=[_marker(3400.0, "BULLISH", side="BUY", minute=18)],
+    )
+    f = classify_liquidity(ctx, None, NOW)
+    assert f.state == "BREAKOUT"
+    assert f.bias == "LONG"
+
+
 def test_pulling_alone_is_not_a_breakout():
     ctx = _ctx(regime="TRANSITIONAL",
                pulling=[_marker(3450.0, "BULLISH", minute=20)])

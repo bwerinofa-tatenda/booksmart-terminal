@@ -367,6 +367,11 @@ def normalize_liquidity_marker_history(row: LiquidityDynamicsModel) -> dict:
         "pulling_count": row.pulling_count,
         "dominant": row.dominant,
         "implication": row.implication,
+        # NULL marker_state marks a row written by the four-way sign flip, which
+        # labelled the same event differently. Served rather than defaulted, so
+        # a client can split on the scheme instead of pooling opposite labels.
+        "marker_state": row.marker_state,
+        "distance_ticks": row.distance_ticks,
         "mbo_add_count": row.mbo_add_count,
         "mbo_delete_count": row.mbo_delete_count,
         "mbo_modify_count": row.mbo_modify_count,

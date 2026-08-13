@@ -724,6 +724,12 @@ def format_liquidity_marker_event(event: LiquidityMarkerEvent) -> TelegramMessag
     lines.append(field("Dominant", event.dominant))
     if event.implication:
         lines.append(field("Implication", event.implication))
+    # F16's reading, printed because "Implication: NEUTRAL" on its own tells a
+    # reader nothing. Two states publish NEUTRAL and they are opposite kinds of
+    # event: a far stack naming a target, a far pull carrying nothing. Absent on
+    # an event written by the four-way sign flip, which prints as it did before.
+    if getattr(event, "marker_state", ""):
+        lines.append(field("Reading", event.marker_state))
     return _html_message(lines)
 
 

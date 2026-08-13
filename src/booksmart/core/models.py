@@ -180,6 +180,12 @@ class LiquidityDynamicsModel(Base):
     # this producer have no reading, and 0 here means "none traded".
     trade_count = Column(Integer, nullable=True)
     traded_volume = Column(Integer, nullable=True)
+    # F16's five-state reading and its near/far input. Nullable: a NULL
+    # `marker_state` is how a row written under the four-way sign flip is told
+    # from one written under the five states, which is what makes the
+    # discontinuity readable in a query. See migration 0032.
+    marker_state = Column(Text, nullable=True)
+    distance_ticks = Column(Integer, nullable=True)
     size_bucket = Column(Text)
     signal_horizon = Column(Text)
     window_seconds = Column(Numeric(8, 2))
@@ -554,6 +560,8 @@ def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:
         "mbo_modify_count": event.mbo_modify_count,
         "trade_count": event.trade_count,
         "traded_volume": event.traded_volume,
+        "marker_state": event.marker_state,
+        "distance_ticks": event.distance_ticks,
         "size_bucket": event.size_bucket,
         "signal_horizon": event.signal_horizon.value,
         "window_seconds": event.window_seconds,

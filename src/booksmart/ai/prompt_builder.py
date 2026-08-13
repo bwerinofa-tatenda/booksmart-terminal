@@ -1583,11 +1583,27 @@ Be specific about what data supports your conclusion.
                 except (TypeError, ValueError):
                     return ""
 
+            def _state_token(entry: dict) -> str:
+                """F16's five-state reading, when the producer emitted one.
+
+                Printed because ``implication`` alone became ambiguous with the
+                five states: two of them publish NEUTRAL and they are opposite
+                kinds of event, a far stack naming a target against a far pull
+                carrying nothing. Without the state the model would see a column
+                of NEUTRAL and no reason for any of it.
+
+                Absent for a marker written by the four-way sign flip, which
+                renders exactly as it did before.
+                """
+                state = entry.get("marker_state")
+                return f" {state}" if isinstance(state, str) and state else ""
+
             if stacking:
                 at_key = [s for s in stacking if s.get("at_key_level")]
                 stack_str = ", ".join(
                     f"{s.get('price', 0):.2f} {s.get('side', '?')} +{s.get('delta', 0)} "
-                    f"[{s.get('implication', '?')} {s.get('size_bucket', '?')} "
+                    f"[{s.get('implication', '?')}{_state_token(s)} "
+                    f"{s.get('size_bucket', '?')} "
                     f"{s.get('order_count', 0)}ord "
                     f"{s.get('volume_before', 0)}->{s.get('volume_after', 0)}"
                     f"{_window_token(s)}]"
@@ -1600,7 +1616,8 @@ Be specific about what data supports your conclusion.
                 at_key = [p for p in pulling if p.get("at_key_level")]
                 pull_str = ", ".join(
                     f"{p.get('price', 0):.2f} {p.get('side', '?')} {p.get('delta', 0)} "
-                    f"[{p.get('implication', '?')} {p.get('size_bucket', '?')} "
+                    f"[{p.get('implication', '?')}{_state_token(p)} "
+                    f"{p.get('size_bucket', '?')} "
                     f"{p.get('order_count', 0)}ord "
                     f"{p.get('volume_before', 0)}->{p.get('volume_after', 0)}"
                     f"{_window_token(p)}]"
