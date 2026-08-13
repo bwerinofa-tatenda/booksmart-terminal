@@ -236,6 +236,39 @@ class TestMonitoringService:
         msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "BOOKSMART STOPPING" in msg
 
+    def test_set_backfill_metrics_publishes_each_field_to_its_own_gauge(self):
+        """Six fields, six gauges, and no field wired to the wrong one.
+
+        `set_backfill_metrics` had no test at all, and it is the only thing that
+        makes a startup backfill visible to anything other than a log grep. The
+        deploy runbook reads these gauges to decide whether a new image is
+        actually running, so a field crossed with its neighbour would report a
+        confident wrong number rather than an obvious absence. Every value below
+        is distinct for that reason: with six equal values a swap is invisible.
+        """
+        svc, _, registry = self._make_service()
+
+        svc.set_backfill_metrics(
+            gaps_found=163,
+            chunks_fetched=1,
+            chunks_failed=2,
+            chunks_skipped_live=161,
+            duration_seconds=6.393,
+            synthetic_trades_written=7,
+        )
+
+        published = {
+            p.metric_name: p.value for p in registry.flush() if p.component == "backfill"
+        }
+        assert published == {
+            "gaps_found": 163.0,
+            "chunks_fetched": 1.0,
+            "chunks_failed": 2.0,
+            "chunks_skipped_live": 161.0,
+            "duration_seconds": 6.393,
+            "synthetic_trades_written": 7.0,
+        }
+
     @staticmethod
     def _patch_db(market_open: bool):
         """Return a combined context manager that patches DB + market hours."""
