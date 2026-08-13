@@ -228,6 +228,9 @@ session is being evaluated against a flow measure that may not have updated for 
 stop decisions taken off a flow reading are taken off information whose age varies by a factor of
 seven depending on the clock.
 
+What size the bucket *ought* to be is the natural next question and it is measured in 2.11, along
+with the reason it has no single answer.
+
 ## 2.2 Gold dies after the COMEX pit close, and session totals are hostage to where you cut
 
 **Manual:** trader. **Evidence:** *measured*, with a large caveat that is itself the finding.
@@ -474,9 +477,161 @@ absent in this data: when the tape goes quiet under a drift it usually stays qui
 The practical reading: **treat a drift going quiet as the drift ending, not as a pause in it.** The
 measured base rate does not support waiting it out.
 
-*Not measured and it matters:* this is about the flow statistic ending, not about price. Whether
-price kept going after the flow regime faded is the question a trader has, and see 2.7, it has not
-been measured.
+Everything above is about the flow statistic ending, not about price. That was the open half of this
+entry and it has since been measured; see 2.10.
+
+## 2.10 Price does nothing measurable when a drift fades, and nothing measurable while it runs
+
+**Manual:** trader. **Evidence:** *measured*, and the finding is a null with a stated detection
+limit. **Source:** production Timescale, `svi_metrics` joined to `trades` at `source = 'live'`, four
+contracts, 30 days to 2026-08-13. **Date:** 2026-08-13.
+
+This closes the caveat 2.9 left open. The question was whether price keeps travelling in the drift's
+direction after the flow reading fades. Price is taken from the live trade tape rather than from
+`minute_bars`, which avoids both traps in section 3: no `source` pooling and no contract pooling,
+because `instrument` here is the contract itself.
+
+Two arms. **Fade** is the bucket where a confirmed drift released to neutral. **In drift** is every
+bucket while the drift was still running, which is the control, and it matters because without it a
+number near a half looks like a finding rather than like the base rate. Continuation is scored as
+price moving in the drift's own direction at 15 and 30 minutes after the bucket.
+
+| Contract | arm | n at 15m | sessions | continued at 15m | continued at 30m |
+|---|---|---|---|---|---|
+| ES U6 | fade | 11 | 7 | 0.545 | 0.636 |
+| ES U6 | in drift | 78 | 11 | 0.449 | 0.483 |
+| NQ U6 | fade | 24 | 13 | 0.500 | 0.417 |
+| NQ U6 | in drift | 156 | 17 | 0.506 | 0.514 |
+| GC Q6 | fade | 10 | 8 | 0.600 | 0.500 |
+| GC Q6 | in drift | 101 | 10 | 0.545 | 0.566 |
+| GC Z6 | fade | 24 | 16 | 0.458 | 0.429 |
+| GC Z6 | in drift | 170 | 20 | 0.459 | 0.544 |
+
+**Every cell straddles a coin flip, and the fade arm is on both sides of it on every product.** ES
+fades continued 55% and 64% of the time; NQ fades continued 50% and 42%. If there were an effect the
+two horizons on one product would at least agree in sign, and they do not.
+
+**The size of the move says the same thing more plainly.** Averaged over the fade arm, the *signed*
+15-minute move is **-0.05 ES points against an absolute move of 9.35**, and **0.01 NQ points against
+44 to 49**. The signed average is a rounding error on the size of the moves actually occurring. The
+market is moving a great deal; it is simply not moving one way.
+
+**The detection limit, which is the honest part of this entry.** The unit of independence here is the
+session, not the row, for the reason in 3.4. The fade arm has **7 to 16 sessions per contract**, so
+the standard error on a rate is roughly 0.13 to 0.19. Only a continuation rate above about 0.75 or
+below about 0.25 would have been visible. **This rules out a large effect; it does not rule out a
+small one**, and no realistic amount of further data on this system would settle a small one.
+
+The trader reading: **the flow regime ending is information about flow, not a price forecast.** Use
+it as 2.9 says, as the reason to stop treating the drift as live. Do not use it as an entry or an
+exit trigger in its own right, and note that "in drift" is no better; being inside a running drift
+predicts the next 15 minutes of price no better than the fade does.
+
+## 2.11 A bucket sized in contracts and a bucket sized in time cannot both be held constant
+
+**Manual:** both. **Evidence:** *measured*, with the design conclusion labelled as *convention*
+where it is a choice rather than a fact. **Source:** production Timescale, `trades` at
+`source = 'live'`, 30 days to 2026-08-13, Saturdays excluded, same session cuts as 2.1. **Date:**
+2026-08-13.
+
+2.1 records that a bucket is not a unit of time. This entry is what follows from that once you ask
+what size the bucket ought to be.
+
+**Start with where today's numbers land.** Pooled over all hours, the volume that actually passes
+through a 15 and a 30 minute window:
+
+| Product | bucket today | median volume, 15 min | median volume, 30 min |
+|---|---|---|---|
+| ES | 4,000 | 3,207 | 6,725 |
+| NQ | 1,500 | 2,045 | 4,197 |
+| GC (Z6) | 500 | 787 | 1,606 |
+
+So on the pooled median, ES's bucket spans about 19 minutes, NQ's about 11 and gold's about 9.5.
+**The three products are not sitting at a common horizon**, and nothing in the configuration says
+they were meant to.
+
+**But the pooled median is the least useful number here, because the spread across sessions is
+larger than the spread across products.** The volume in a 15 minute window, by session:
+
+| Product | Asia | London | NY morning | NY afternoon | max / min |
+|---|---|---|---|---|---|
+| ES | 1,722 | 3,339 | 13,899 | 8,184 | **8.1x** |
+| NQ | 1,530 | 1,749 | 6,566 | 4,013 | **4.3x** |
+| GC (Z6) | 757 | 1,103 | 815 | 351 | **3.1x** |
+
+Read the gold row carefully: its busiest quarter hour is in the **London** cut, not the New York
+one, because the COMEX pit opens at 12:20 UTC and that falls inside the London window. This is the
+same cut-placement hazard as 2.2 and it is the reason gold's profile looks nothing like the index
+futures'.
+
+**The consequence is arithmetic and there is no way around it.** One constant per product cannot
+give a 15 minute bucket in every session when the volume through 15 minutes moves by a factor of
+eight. Whatever single number is chosen, the bucket is a short-horizon instrument in New York and a
+multi-hour one overnight, exactly as 2.1's fill-time table already showed from the other direction.
+
+**Why "make the bucket proportional to how fast the tape runs" does not close the question.** It
+resolves the cross-product comparison and leaves the cross-session one untouched, because the tape
+speed being corrected for is itself a session-dependent quantity. Measured on clock windows in the
+New York morning, ES runs **2.12 times** NQ's volume per unit time (13,899 against 6,566); their
+buckets today stand at 2.67 times. Bringing that ratio to 2.12 would put the two products on a common
+horizon in the New York morning and, because their session profiles differ (8.1x against 4.3x), on
+different horizons everywhere else.
+
+**The structural reason the question has no single answer.** Two quantities scale differently with
+time, and a bucket definition has to pick one to hold constant:
+
+- **Volume is linear in time.** Doubling the window from 15 to 30 minutes multiplies median volume by
+  2.10 on ES, 2.05 on NQ and 2.04 on gold. Straight lines through the origin, on all three.
+- **Price range goes as the square root of time.** The same doubling buys 1.38, 1.41 and 1.38 times
+  the travel; see 2.6. That is a random walk, and it is why 2.6 records that choosing the *session*
+  moves the available range further, 1.57x to 1.68x on the index futures, than choosing 30 minutes
+  over 15 does.
+
+A volume bucket is therefore a unit of roughly **constant information**: the same number of contracts
+and, because the median trade is close to one contract on every product, roughly the same number of
+trades, which is what sets the statistic's noise floor. A time bucket is a unit of roughly **constant
+price opportunity**. Since one grows as *t* and the other as *sqrt(t)*, holding one constant
+necessarily lets the other vary, and there is no bucket size that does both.
+
+**The cost of switching to a time-constant bucket, stated in the units that matter.** Trades per 15
+minute window, and the noise floor a sample of that many independent trades implies:
+
+| Product | Asia | London | NY morning | NY afternoon |
+|---|---|---|---|---|
+| ES trades | 1,439 | 2,806 | 10,703 | 6,219 |
+| ES floor | 0.0264 | 0.0189 | 0.0097 | 0.0127 |
+| NQ trades | 1,406 | 1,578 | 6,209 | 3,678 |
+| NQ floor | 0.0267 | 0.0252 | 0.0127 | 0.0165 |
+| GC trades | 684 | 975 | 695 | 307 |
+| GC floor | 0.0382 | 0.0320 | 0.0379 | 0.0571 |
+
+A time-constant bucket would swing the ES noise floor by **2.7 times** between Asia and the New York
+morning, so the same numerical imbalance would mean different things at different hours and every
+threshold read against it would have to move with the clock. The volume bucket in use today is what
+holds that floor still. **That is the actual argument for the current design**, and it is a better one
+than the horizon argument, which the current numbers do not satisfy anyway.
+
+**Three internally coherent targets, so the choice can be seen as a choice** (*convention*, not
+measured):
+
+| Target | ES | NQ | GC |
+|---|---|---|---|
+| Equal trades per bucket | ~1,900 | ~1,600 | ~1,700 |
+| Equal 15 min span, all hours pooled | 3,207 | 2,045 | 787 |
+| Equal 15 min span, New York morning | 13,899 | 6,566 | 815 |
+| **In use today** | **4,000** | **1,500** | **500** |
+
+The first row is nearly flat across products because the median trade is about one contract
+everywhere; it is the choice that equalises statistical precision. The third differs from the second
+by a factor of four on the index futures and barely at all on gold, which is the 8.1x against 3.1x
+session spread showing up again. **Today's numbers are consistent with none of the three**, and this
+ledger does not rule on which target is right; that is a design decision, and it needs the horizon a
+reader of the flow statistic is actually trading before it can be made.
+
+*Not measured and it matters:* whether a per-session bucket would help or hurt in practice. It would
+hold the horizon steady and let the noise floor move, which is the opposite trade to today's, and the
+cost of a bucket size that changes at a session boundary, in warm-up and in comparability across the
+boundary, has not been quantified.
 
 ---
 
@@ -634,6 +789,43 @@ distribution on all three products. A round constant recurring in an output usua
 is what is being measured. See [3.2](#32-the-exchanges-own-record-contains-an-hour-the-live-tape-does-not),
 which is the same hazard from the other side.
 
+## 3.8 A rate computed over the system's own events is weighted by how often they happen
+
+**Manual:** neither directly; this is study design. **Evidence:** *measured*, as a worked pair of
+answers to one question. **Date:** 2026-08-13.
+
+The volume-clock statistics are stored one row per bucket close. That makes `svi_metrics` the obvious
+place to ask how fast a product's tape runs, and the obvious calculation, `bucket_volume` divided by
+the median seconds a bucket took, gives an answer that is wrong in a way nothing in the output
+reveals.
+
+**The sample is bucket-weighted.** A fast hour closes many buckets and contributes many rows; a slow
+hour closes few and contributes few. So the median row is drawn disproportionately from fast
+conditions, and any between-product or between-session ratio built on it is compressed toward one.
+
+Measured both ways on the same 30 days, ES against NQ in the New York morning:
+
+| Method | one row is | ES / NQ |
+|---|---|---|
+| `bucket_volume` / median bucket duration | a bucket close | **1.48x** |
+| volume summed in fixed 15 minute clock windows | a quarter hour | **2.12x** |
+
+The second is the answer to the question "which tape runs faster", because that question is about
+clock time. The first answers "per bucket close", which is a different question and one nobody was
+asking. The gap is not small: 1.48 and 2.12 support different conclusions about whether the two
+products' bucket sizes are proportionate to their speed.
+
+**The general rule, and the tell.** Before reporting any rate or ratio, say what one row of the
+sample is. If a row is an event the system emitted, the statistic is weighted by the frequency of
+that event. The tell is that the denominator is a duration the system chose rather than one imposed
+from outside: bucket duration, time between alerts, time between regime changes. Impose the window
+before computing the rate.
+
+This is the same family as [3.5](#35-scoring-a-mechanism-against-its-own-output), which is about
+scoring a mechanism on rows the mechanism selected, and as 3.4, which is about rows that are not
+independent. All three are cases of the sampling frame being inherited from the system under study
+rather than chosen.
+
 ---
 
 # 4. Open
@@ -653,4 +845,9 @@ Things named as insights but not yet written up here.
     than left where it is.
 - **Outcome attribution for everything in section 1.** Every direction tag there is mechanism. There
   is no measurement of what price did afterwards, and there cannot be one until trade records exist
-  to join against.
+  to join against. Note that this is now a section 1 problem only: the flow side of it was closed on
+  2026-08-13 by 2.10, which joins the flow regime to the live trade tape and finds nothing at 15 or
+  30 minutes. The order-book readings in section 1 have no equivalent join available.
+- **Which bucket target the products should be sized to.** 2.11 measures the three coherent answers
+  and shows today's numbers match none of them. The choice needs the trade horizon a reader of the
+  flow statistic is actually working on, which is an operator decision rather than a measurement.
