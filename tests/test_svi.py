@@ -897,7 +897,7 @@ class TestSVIConfirmationMachine:
     by LONG/SHORT family before TRENDING escalation."""
 
     def _advance(self, tracker: SVITracker, instant: str, ts: datetime) -> SVIAlert | None:
-        return tracker._advance_regime_machine(instant, ts, "GCM5", 0.3, 0.3, 0.2, 1.0)
+        return tracker._advance_regime_machine(instant, ts, "GCM5", 0.3, 0.2, 1.0)
 
     def test_warmup_adopts_first_label_silently(self, event_bus: EventBus) -> None:
         tracker = SVITracker(event_bus, _config())
@@ -949,26 +949,55 @@ class TestSVIConfirmationMachine:
         assert tracker._confirmed_regime == "DRIFT_LONG"
         assert alert is not None
 
-    def test_directional_hysteresis_holds_drift_through_neutral_pause(
+    def test_a_drift_survives_two_quiet_closes_and_dies_on_the_third(
         self, event_bus: EventBus
     ) -> None:
+        """The release path is the ordinary confirmation count, nothing else.
+
+        Pins the count from the DRIFT side, which is the direction the release
+        travels; `test_default_count_confirms_on_three` pins it from the NEUTRAL
+        side. Both are needed: a change to `confirmation_buckets_default` has to
+        break something on the path it actually alters.
+        """
         tracker = SVITracker(event_bus, _config())
         ts = datetime(2026, 5, 11, tzinfo=timezone.utc)
         self._advance(tracker, "DRIFT_LONG", ts)
 
-        for offset in range(1, 5):
-            alert = tracker._advance_regime_machine(
-                "NEUTRAL",
-                ts + timedelta(seconds=offset),
-                "GCM5",
-                0.0,
-                0.10,
-                0.0,
-                0.0,
+        for offset in (1, 2):
+            tracker._advance_regime_machine(
+                "NEUTRAL", ts + timedelta(seconds=offset), "GCM5", 0.0, 0.0, 0.0
+            )
+        assert tracker._confirmed_regime == "DRIFT_LONG"
+
+        alert = tracker._advance_regime_machine(
+            "NEUTRAL", ts + timedelta(seconds=3), "GCM5", 0.0, 0.0, 0.0
+        )
+
+        assert tracker._confirmed_regime == "NEUTRAL"
+        assert alert is not None
+        assert alert.previous_regime == "DRIFT_LONG"
+
+    def test_a_quiet_close_between_drift_closes_does_not_end_the_drift(
+        self, event_bus: EventBus
+    ) -> None:
+        """The hysteresis that survives: an isolated quiet close resets nothing,
+        because the next DRIFT close clears the pending counter.
+
+        This is what the deleted slow-window branch was reaching for, and the
+        confirmation counter already provides it without consulting a statistic.
+        """
+        tracker = SVITracker(event_bus, _config())
+        ts = datetime(2026, 5, 11, tzinfo=timezone.utc)
+        self._advance(tracker, "DRIFT_LONG", ts)
+
+        for offset, instant in enumerate(
+            ["NEUTRAL", "DRIFT_LONG", "NEUTRAL", "DRIFT_LONG", "NEUTRAL"], start=1
+        ):
+            tracker._advance_regime_machine(
+                instant, ts + timedelta(seconds=offset), "GCM5", 0.0, 0.0, 0.0
             )
 
         assert tracker._confirmed_regime == "DRIFT_LONG"
-        assert alert is None
 
     def test_escalation_confirms_on_two(self, event_bus: EventBus) -> None:
         """DRIFT -> TRENDING outranks the confirmed regime, so it confirms in 2."""
@@ -1023,10 +1052,10 @@ class TestSVIConfirmationMachine:
         self._advance(tracker, "NEUTRAL", ts)
         for offset in (1, 2):
             tracker._advance_regime_machine(
-                "DRIFT_LONG", ts + timedelta(seconds=offset), "GCM5", 0.3, 0.3, 0.2, 1.5
+                "DRIFT_LONG", ts + timedelta(seconds=offset), "GCM5", 0.3, 0.2, 1.5
             )
         alert = tracker._advance_regime_machine(
-            "DRIFT_LONG", ts + timedelta(seconds=3), "GCM5", 0.3, 0.3, 0.2, 1.5
+            "DRIFT_LONG", ts + timedelta(seconds=3), "GCM5", 0.3, 0.2, 1.5
         )
 
         assert alert is not None

@@ -224,7 +224,6 @@ class SVITracker:
             timestamp,
             instrument,
             signed_pressure_short,
-            signed_pressure_long,
             persistence_lag1,
             snr,
         )
@@ -313,7 +312,6 @@ class SVITracker:
         timestamp: datetime,
         instrument: str,
         signed_pressure_short: float,
-        signed_pressure_long: float,
         persistence_lag1: float,
         snr: float,
     ) -> SVIAlert | None:
@@ -324,18 +322,36 @@ class SVITracker:
         oscillation does not reset uninterrupted directional evidence. A newly
         confirmed family enters as DRIFT; TRENDING still requires the escalation
         count. State always updates on confirmation; cooldown only gates alerts.
-        """
-        if instant == "NEUTRAL" and self._confirmed_regime in {"DRIFT_LONG", "DRIFT_SHORT"}:
-            direction = _direction_family(self._confirmed_regime)
-            long_still_directional = abs(signed_pressure_long) > self.config.neutral_threshold
-            short_not_opposite = (
-                signed_pressure_short >= -self.config.neutral_threshold
-                if direction == "LONG"
-                else signed_pressure_short <= self.config.neutral_threshold
-            )
-            if long_still_directional and short_not_opposite:
-                instant = self._confirmed_regime
 
+        The confirmation count is the ONLY hysteresis here, and that is a ruling
+        rather than an omission. A branch used to sit at the top of this method
+        holding a confirmed DRIFT through a NEUTRAL close when the 50-bucket
+        pressure was still directional and the 10-bucket pressure had not turned.
+        It was deleted 2026-08-13 with `signed_pressure_long`, which it was the
+        last decision-path consumer of. Three measurements, all over 30 days of
+        production across four contracts, and each one alone is sufficient:
+
+        * Its two conditions were a contradiction ANDed with a tautology. On the
+          186 rows where it was consulted, the 50-bucket test passed 0 times (its
+          gate is `neutral_threshold`, 0.05, and the field's maximum there was
+          0.0487; the 50-bucket window is about 2.1x narrower by construction, so
+          a threshold sized for the 10-bucket field is unreachable on it) and the
+          not-turned test passed 186 times, because a close already classified
+          NEUTRAL cannot carry strong opposite pressure.
+        * The case it was built for is close to absent. Of 103 quiet runs that
+          began under a running DRIFT, only 9 were exactly three closes long; 56
+          ran five or longer. Quiet under a DRIFT does not blink, it persists.
+        * Being in the state carries no forward information. Continuation of flow
+          ran 0.350 to 0.619 against a control of 0.371 to 0.557, both signs; and
+          continuation of PRICE at 15 and 30 minutes ran 0.417 to 0.636 against a
+          control of 0.449 to 0.566, again both signs. So no statistic put here
+          would be a predictor, and a count is an honest policy knob where a
+          predictor is not.
+
+        Re-adding a gate on a stored statistic needs new evidence, not a new
+        threshold. The measurements are in `docs/market-dynamics-ledger.md` 2.7
+        and 2.9.
+        """
         confirmed_family = _direction_family(self._confirmed_regime)
         instant_family = _direction_family(instant)
         directional_family_change = (
