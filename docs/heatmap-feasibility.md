@@ -5808,9 +5808,100 @@ responses are only logged. They are, at `MessageRouter.cs:373-385`, but the reas
 `response_market_data_update.proto` declares three fields, `template_id`, `user_msg` and `rp_code`,
 and **no symbol and no exchange**. The handler cannot attribute a response to a request because the
 descriptor gives it nothing to attribute with. The three errors on 2026-08-13 were tied to their
-three unsubscribes by timestamp alone. A reconciliation fix therefore starts at the descriptor, not
-at the handler, and whether Rithmic puts a symbol on the wire that this descriptor is discarding as
-an unknown field is **not measured and it matters**; proto2 drops unknown fields silently, so the
-field could be arriving today and be invisible.
+three unsubscribes by timestamp alone.
+
+⚠️ **The sentence that stood here was wrong, and §56 replaces it.** It concluded that a
+reconciliation fix therefore starts at the descriptor. It does not. The refuting fact is in the list
+of three fields two sentences above, and I wrote that list without seeing it: `user_msg` **is** the
+correlation channel. It sits on the request and the response at the same field number, and this repo
+already uses it that way on this exact socket. No descriptor change is needed.
 
 Not fixed, and not in this change's scope. Raised for the operator as the next decision.
+
+## 56. The pre-send mutation is fixed at six sites, and the reject half is one measurement away (2026-08-14)
+
+Operator instruction: "fix the pre-send removal defect too". Applied, pushed at `c935b0b`.
+
+**It was six sites, not the three Codex named, and the three it missed are the worse half.** Every
+subscribe also mutates before it sends:
+
+| method | template | mutation | consequence when the send throws |
+| --- | --- | --- | --- |
+| `SubscribeMarketData` | 100 | add `_activeSubscriptions` | believes subscribed; the `alreadySent` guard then blocks every retry |
+| `SubscribeDepthByOrder` | 117 | add `_activeMboSubscriptions` | same, for MBO |
+| `SubscribeOptionsByUnderlyingAsync` | 105 | add `_byUnderlyingSubs` | believes the chain is subscribed |
+| `UnsubscribeMarketData` | 100 | remove | believes released, still streaming |
+| `UnsubscribeDepthByOrder` | 117 | remove | same |
+| `UnsubscribeOptionsByUnderlyingAsync` | 105 | remove | same |
+
+On the unsubscribe side a failed send leaves a stream running that nobody is reading. On the
+subscribe side the dedup guard reads exactly the state the failed send left behind and
+short-circuits, so one dropped frame keeps a symbol **dark until the next reconnect** and no retry
+can reach the wire. That is the more damaging direction and neither Codex nor §55 named it.
+
+**Compensating rollback, not reordering.** Moving the mutation after the send would drop the
+atomicity that makes the dedup guards work, so two concurrent callers could both decide they were
+first and both transmit. The mutation stays under the lock and is undone in a `catch`, in one
+`SendOrRollbackAsync` helper shared by all six, for the same reason `MarketDataUpdateBits` is one
+constant: six copies of a rule drift, one does not.
+
+**Only the belief rolls back, never the intent.** `_activeSubscriptions` and
+`_activeMboSubscriptions` model what Rithmic is believed to hold, so they roll back.
+`_desiredFutures` and `_desiredMbo` model what was commanded and are deliberately left alone: after a
+failed unsubscribe the intent to unsubscribe still stands, and after a failed subscribe the intent to
+subscribe still stands and is exactly what the reconnect replay uses to recover.
+`_byUnderlyingSubs` conflates the two, so it restores the **previous** entry rather than removing the
+key, because the subscribe path is an indexer assignment and a bare remove would strand a chain
+Rithmic still holds.
+
+Red first, then a mutation per guard, each applied, killed and reverted:
+
+| mutation | died |
+| --- | --- |
+| red, before the fix | all six, each on its own assertion |
+| helper swallows instead of rethrowing | all six, on `Assert.ThrowsAsync` |
+| neuter `SubscribeMarketData` rollback | that test only |
+| neuter `SubscribeDepthByOrder` rollback | that test only |
+| neuter `UnsubscribeMarketData` rollback | that test only |
+| neuter `UnsubscribeDepthByOrder` rollback | that test only |
+| drop the `else Remove` branch, options subscribe | that test only |
+| naive bare `Remove` instead of restoring the prior entry | the overwrite test only |
+| neuter `UnsubscribeOptionsByUnderlyingAsync` rollback | that test only |
+
+Each per-site mutation killed exactly one test, which is the evidence that the tests discriminate
+between sites rather than one broad test covering for the rest. The eighth row is a guard that the
+red run could not have pinned, because before the fix there was no rollback to be naive about; it
+exists because writing the comment about the overwrite case exposed a branch no test reached. 211 of
+211 green with everything reverted.
+
+### The reject half, finished but unapplied
+
+A frame that was **sent and then rejected** is still unreconciled, and that is the case that actually
+bit us on 2026-08-13. It needs the response attributed back to its request.
+
+**§55 said that starts at the descriptor. That was wrong.** `user_msg` is `repeated string 132760` on
+both `request_market_data_update.proto` and `response_market_data_update.proto`, and it is the
+correlation channel. **No descriptor change is needed**, and the mechanism is not a hypothesis about
+Rithmic: this repo already depends on it, on this exact socket. `RithmicConnection.cs:63-64` builds
+`SubscriptionManager` and `FrontMonthResolver` from the same `SendFrameAsync`, and both correlate
+through `user_msg`, at `FrontMonthResolver.cs:156` and `:185-188` for template 113 to 114, and in
+`SubscriptionManager._pendingSearches` (`:60-67`, whose own comment says "echoed via user_msg") for
+109 to 110.
+
+**The one fact that is missing**, and it is *not measured and it matters*: whether template **101**
+echoes it. 109 and 113 do. 101 is a different response and nothing here has ever put a `user_msg` on
+a template-100 request, so the empty `user_msg` on the three rejections proves nothing either way.
+There was nothing to echo.
+
+**Why I did not just build it.** Measuring means putting a new field on a live market-data request.
+If Rithmic rejects a template-100 subscribe carrying `user_msg`, every product goes dark, and
+shipping a mechanism that silently does nothing is the exact defect class §53 just closed.
+
+**The staged version that makes it safe, for the operator to accept or decline.** Put the correlation
+id on the **unsubscribe only**, first. The downside is bounded by what is already true: that path has
+never worked, so a rejection costs nothing that is not already lost. Then one deploy answers it,
+because `HandleMarketDataResponse` already logs `user_msg`. A non-empty echo carrying our id means
+the full reconciliation is buildable and safe to extend to the subscribe path; an empty one means the
+route is closed and the answer cost one field on a call that was already failing.
+
+Not applied. It changes what goes on the wire to a live venue, so it is the operator's call.
