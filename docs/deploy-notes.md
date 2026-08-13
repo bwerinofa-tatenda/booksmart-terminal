@@ -23,6 +23,27 @@ ES/NQ alone. Audit per container, not per stack.
 
 ## BEFORE
 
+- [ ] **🔴 LIVE HAZARD opened 2026-08-13: ES and NQ cannot start on the image now running.
+  Do not restart either product until the T9 code ships.** `config/` is a bind mount and
+  `src/` is not, so the two halves of the in-flight T9 change went live at different times.
+  `config/templates/{es,nq}-draft.yaml` gained `svi.regime_pressure_threshold` at 05:40 UTC;
+  the schema that accepts it is an uncommitted edit to `src/booksmart/products/templates.py`
+  and is not in the deployed `395f2ea`. Measured in the running container, not inferred:
+  ```bash
+  docker exec booksmart-booksmart-es-1 python -c "from booksmart.products.profiles import load_profile; from booksmart.products.templates import load_template; load_template(load_profile('config/profiles/es-draft.yaml').instance.template)"
+  ```
+  raises `TemplateError: unknown key(s) ['regime_pressure_threshold'] in template section
+  'svi'`, and NQ raises the same on `nq-draft.yaml`. **Control:** GC's `config/profiles/gc.yaml`
+  carries no such key and loads fine in `booksmart-booksmart-1`, which is what rules out an
+  unrelated image fault.
+  **The three processes started at `05:24:18Z` read their templates before the yaml was
+  written, so all three are running normally right now.** The hazard is the *next* process.
+  Both containers carry `restart: unless-stopped`, so a crash or a watchdog restart becomes a
+  crash loop rather than a recovery, and T15 (`booksmart-es` SIGKILL 137, undiagnosed) is why
+  that is a live risk rather than a theoretical one.
+  **Ship the code and the yaml together, or revert the yaml.** Tick this box only once
+  `templates.py` is in the deployed image.
+
 - [x] **RETIRED 2026-08-10: the GC roll pin is COMMITTED, so it is no longer what makes the tree dirty.**
   Every clause of the original note was false by the 2026-08-10 deploy of `faad4a3-dirty`.
   `git status --porcelain --untracked-files=no` does not list `docker-compose.yml`;
@@ -182,7 +203,7 @@ ES/NQ alone. Audit per container, not per stack.
 
 ## AFTER
 
-- [ ] **T19 / #161 (`cc25aef`) — startup backfill should collapse from ~27 minutes to seconds.
+- [x] **T19 / #161 (`cc25aef`) — startup backfill should collapse from ~27 minutes to seconds.
   The prediction is on record and it is falsifiable.** `_live_trades_present` now runs before
   `_fetch_bars`, so a range the live tape already owns is skipped without a history request. On the
   2026-08-12 18:42 start GC fetched 160 chunks in 1600.5 s and discarded 159 of them; ES 164/162,
@@ -212,7 +233,18 @@ ES/NQ alone. Audit per container, not per stack.
        AND created_at > now() - interval '1 hour' GROUP BY instrument;"
   ```
 
-- [ ] **Confirm the deploy actually landed — image vs HEAD, not exit code.**
+  ✅ **RAN 2026-08-13, and the prediction held with room.** Deployed as `395f2ea-dirty`, all
+  three products up at `05:24:18Z`. `backfill.summary` on the first start of the new image:
+  GC `gaps=162 chunks_fetched=1 chunks_skipped_live=161 duration_seconds=6.393`, ES
+  `167 / 3 / 164 / 16.647`, NQ `166 / 3 / 163 / 11.480`, against 1600.5 / 1634.3 / 1596.4 s,
+  so **250x / 98x / 139x**. `chunks_failed=0` and `synthetic_trades=0` on all three.
+  `seed.complete` follows container start by **44 s (GC), 56 (ES), 36 (NQ)** where it was
+  about 1651. ✅ **The honesty guard held, and it is the check that mattered:**
+  `data_coverage` gained **zero** `source=backfill, data_type=trade` rows in the hour after
+  the deploy, only `backfill/minute_bar` and live rows, so no live-owned range was stamped
+  repaired to buy the speed.
+
+- [x] **Confirm the deploy actually landed — image vs HEAD, not exit code.**
   A zero exit does not prove the running image contains your commit. This diff is the only
   proof, and it should print nothing:
   ```bash
@@ -224,6 +256,16 @@ ES/NQ alone. Audit per container, not per stack.
   ```
   Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
   are), so this genuinely compares the image against the working tree.
+
+  ✅ **RAN 2026-08-13. The image is exactly `395f2ea`, and the check needs a caveat on this
+  tree.** All 222 `.py` files under `/app/src` were hashed against the working tree: 220 match
+  byte for byte and 2 differ, `indicators/svi/config.py` and `products/templates.py`. Both are
+  the OTHER session's uncommitted edits, written at 05:35 and 05:36 UTC, eleven minutes after
+  the deploy. Hashed against `395f2ea` instead, both match the container exactly, so nothing
+  is undeployed. 📌 **The command as written compares the image to a tree a second session is
+  actively editing, so it reports that session's work in progress as `STILL UNDEPLOYED`.**
+  Diff against the deployed commit rather than the working tree, or read every hit against
+  `git status` before believing it.
 
 - [ ] **T3 (`69d9d9b`) changes what ends a bridge session. Read three log events, not one.**
   The bridge no longer reconnects on a slow heartbeat reply; it reconnects when NO frame of any
