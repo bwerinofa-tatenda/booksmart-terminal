@@ -316,9 +316,28 @@ def _golden_ctx() -> dict:
 #   * BOTH SYS hashes UNCHANGED and deliberately NOT re-pinned. No skill body was
 #     touched by this edit. A SYS move here would mean a builder change leaked
 #     into the embedded skills.
-_GOLDEN_BRIEF_SYS = "4558b731e2d8fc0cdbf2e485b3de88eec09d1192fefe51997b2203252bf167a8"
+# Re-pinned 2026-08-13 (f16 five-state doctrine withdrawn from the live prompt):
+#   * skills/ is a bind mount and _load_skill runs per prompt build, so d98be62
+#     reached the live model with no deploy, while src/ still runs the four-way
+#     sign flip it needs an image rebuild to replace. Measured in all three
+#     containers that day: zero files under /app/src/booksmart/indicators/
+#     liquidity/ mention marker_state, against seven under /app/skills/ naming
+#     MAGNET_TARGET. The six product skill bodies are reverted to the deployed
+#     doctrine until the rebuild ships; market_macro.md moved BRIEF_SYS and
+#     trader_expert.md moved SIGNAL_SYS.
+#   * The three later commits on these files are PRESERVED, not reverted. d98be62
+#     was excised by a three-way reverse apply and the one conflict, the ABSORBING
+#     worked example, was resolved to keep d7e6215's signed_pressure_short +0.11
+#     while dropping d98be62's DEFENDED_LEVEL. Verified by hash: the working tree
+#     against d98be62^ is byte-identical to the three later commits combined.
+#   * BOTH USR hashes UNCHANGED and deliberately NOT re-pinned. Only skill BODIES
+#     were reverted and no builder code moved, so `_state_token` still renders
+#     wherever a marker carries a `marker_state`; it simply never does on the
+#     deployed emitter. A USR move here would mean the revert reached a
+#     user-prompt surface.
+_GOLDEN_BRIEF_SYS = "9052b45492f271f525ba474d95874f8c875e368cbdc037fe501b86933f5f4101"
 _GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
-_GOLDEN_SIGNAL_SYS = "f2731eb616753780c06495e30e97c151b61a6b28ccd420a0ca61c1cbb3a3af09"
+_GOLDEN_SIGNAL_SYS = "6987393141ef333cab5d66dd9da4ad48c42cb6c0f55916ce9481ffe61873d96b"
 _GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
 
 

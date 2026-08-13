@@ -136,10 +136,21 @@ def _sha(text: str) -> str:
 # windows" for DURATIONS next to 4h/8h deltas, where no side reading is available,
 # so amending it would add noise to a file that has no defect. A second hash
 # moving here would mean the edit reached a file it had no business in.
+# Re-pinned 2026-08-13 (f16 five-state doctrine withdrawn from the live prompt):
+# skills/ is a bind mount and _load_skill runs per prompt build, so d98be62 reached
+# the live specialist with no deploy, while src/ still runs the four-way sign flip
+# it needs an image rebuild to replace. Measured in all three containers that day:
+# zero files under /app/src/booksmart/indicators/liquidity/ mention marker_state.
+# liquidity.md item 6 therefore promised a filter the code does not apply, so the
+# skill body is reverted to the deployed doctrine until the rebuild ships.
+#   * Only `liquidity` moves. The other five are unchanged and deliberately not
+#     re-pinned, which is the check that the revert stayed in the one file it
+#     names. A second hash moving here would mean it reached a file it had no
+#     business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
-    "liquidity": "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400",
+    "liquidity": "f3d28df8359ea34dcafa52e1af49ca0b81512a9c95e6eb23092e6859e57aeae8",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
     "svi": "947e650a24e7aba4260e17fb2cf5b03151c99109e29fad708d015245f8c881d4",
     "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",
