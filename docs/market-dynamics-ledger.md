@@ -447,6 +447,37 @@ Practical form: any slow reading should be read together with how many buckets a
 it. A slow number with fifteen buckets behind it and a slow number with fifty behind it are
 different measurements wearing the same label.
 
+## 2.9 A drifting flow regime dies of sustained quiet, not of a blip
+
+**Manual:** trader. **Evidence:** *measured*. **Source:** production Timescale, `svi_metrics`, warm
+rows, four contracts, 103 quiet runs and 84 regime exits. **Date:** 2026-08-13.
+
+How a mild directional flow regime actually ends.
+
+**It lasts 4 to 5 buckets at the median**, with a maximum of 12 to 15 across the four contracts.
+Priced in time using 2.1's fill rates, that is roughly 8 to 15 minutes in an active New York
+morning and considerably longer in Asia. So a drift is a thing of about one trade horizon, not a
+thing of a whole session.
+
+**It ends in balance, not in reversal.** Of 84 exits from a confirmed drift, **73 went to neutral**.
+Three escalated to a strong trend, three flipped to the opposite drift, four went to chop and one to
+absorption. **Directional flow does not usually turn around; it fades out.** A trader waiting for
+the opposite signal as their exit cue is waiting for something that happens about one time in
+twenty-eight.
+
+**And the quiet that ends it is sustained, not brief.** Of 103 runs of consecutive quiet buckets
+that began while a drift was running, **56 ran five buckets or longer**, and the longest ran 34 and
+47 buckets on the two index futures. Only 9 of the 103 were exactly three long. So the failure mode
+people design hysteresis against, a real drift killed by a couple of quiet buckets, is close to
+absent in this data: when the tape goes quiet under a drift it usually stays quiet.
+
+The practical reading: **treat a drift going quiet as the drift ending, not as a pause in it.** The
+measured base rate does not support waiting it out.
+
+*Not measured and it matters:* this is about the flow statistic ending, not about price. Whether
+price kept going after the flow regime faded is the question a trader has, and see 2.7, it has not
+been measured.
+
 ---
 
 # 3. Data and history, for anyone designing a study
