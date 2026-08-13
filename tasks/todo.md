@@ -3217,3 +3217,172 @@ inline in `main()`, a 4,500-line async function with no seam, matching `_load_hi
 schema test proves the `SELECT *` column set is fully classified, and `hydrate_latest` is tested
 against a row that has been through the real event and row-dict builders. The SQL string itself is
 unverified against a live database, because a production DB read is permission-blocked.
+
+---
+
+## #68 - cut the options poll's compute so it stops shedding the tape (2026-08-13)
+
+**Approved:** operator, "no continue with the recommended order, also correct the wrong claims".
+Deployment stays on hold by the same operator's earlier ruling; this lands in the tree only.
+
+### What this is fixing, from the poll's own log
+
+`options.pipeline_timing` has been emitting the answer all along and nobody read it. Two ES polls:
+
+```
+19:47  gex_ms=156,576  hedging_ms=8.1  buckets_ms=290,629  strikes=4,908  total_ms=447,213
+19:27  gex_ms=164,846  hedging_ms=1.1  buckets_ms=170,575  strikes=4,916  total_ms=335,422
+```
+
+The arithmetic closes on `_zero_gamma_profile`: 300 grid levels x ~4,900 contributing strikes is
+about 1.47M scalar `scipy.stats.norm.pdf` calls per profile run, and the profile runs three times
+per poll (top level, `0dte` bucket, `all` bucket). That comprehension holds the GIL, so the NATS
+read path is starved for minutes and the queue sheds; in the worse windows the server cuts the
+client, which purges the queue uncounted and clears the book.
+
+Three changes, in the order the operator approved. None of them is the separate process; that
+decision is deferred to architectural merit once the compute is no longer absurd.
+
+### Step 1 - the `all` bucket recomputes what the top-level pass already produced
+
+`_run_pipeline_blocking` calls `_calculate_from_chain(chain, now)` at `engine.py:1228`, then hands
+the enriched quotes to `_compute_buckets`, whose `"all"` predicate is `lambda q: True`
+(`engine.py:1026`). Same quote set, same spot, same `now`, and `_ZERO_GAMMA_BUCKETS` admits `"all"`
+(`engine.py:998`), so the whole profile is built a second time over the identical input. That is
+about 156s of the 290s `buckets_ms`, roughly a third of the entire poll, for no numerical change.
+
+Fix: pass the already-computed snapshot in and reuse it for that one bucket. The bucket's `hedging`
+is still recomputed, because the top-level call passes `oi_shift` and the bucket deliberately does
+not (`engine.py:1237` vs `engine.py:1049`); hedging is 1 to 8ms, so nothing is gained by touching it
+and the numbers stay exactly as they are.
+
+**Not a duplicate and left alone:** the `0dte` bucket. It is a genuine subset with its own profile.
+
+### Step 2 - `_zero_gamma_profile` is a scalar comprehension over a 2-D grid
+
+`engine.py:683-695` loops levels x contribs in pure Python, calling `b76_gamma` per element, which
+calls scalar `norm.pdf` (`greeks.py:47`). `dealer_flow.py:66-78` already does the same mathematics
+as a `(n_levels, n_legs)` broadcast, so the vectorised form is the pattern the module next door
+uses, not a new one.
+
+The arithmetic is reproduced operation for operation so the numbers do not move: `discount_div` is
+`exp(-0.0 * t) == 1.0` exactly, and `strike_gex` is `gamma * weight * multiplier * level**2 * 0.01`
+with the put sign applied last. `norm.pdf` is called ONCE on the whole array rather than reimplemented,
+so the per-element value is identical by construction and only the summation order changes.
+
+**The gain is not asserted, it is measured.** The number goes in the Outcome section below.
+
+### Step 3 - the poll path throws away the metric that already exists
+
+`report_pipeline_duration_ms` is wired, alerts above threshold, and is called only from `run_stream`
+(`engine.py:1364-1365`). The poll path discards `total_ms` and `breakdown` into `_`-prefixed names
+at `engine.py:210-211`. So the one product slow enough to need `options.pipeline_duration_ms` is the
+only one that never emits it. One line, loop-side for the same reason `run_stream` states.
+
+### Step 4 - three claims in the code that are wrong or misleading
+
+* `engine.py:199-206` says "This POLLING path never got the fix" with the fix on the next statement.
+  The offload landed 2026-07-27 in `6fc42e9`, which is an ancestor of the deployed image `3456347`.
+  Read today it says the opposite of what the code does.
+* `engine.py:656-658` sizes the profile at "~300 quotes x 201 levels ... acceptable pure-Python" and
+  points at a 500ms integration test. Both predate the CBOE arm: it is 300 LEVELS by ~4,900 quotes,
+  the 500ms threshold is now 2000ms (`test_gex_integration.py:526`), and it is not acceptable.
+* `main.py:3769` reads "gc-default pins 30; ES/NQ templates 10" as though that were the cadence.
+  `OPTIONS_FETCH_INTERVAL_MIN` wins over the template (`main.py:2313-2318`), and ES polled at
+  19:07 / 19:27 / 19:47 today, so the live figure is 20. The precedence is already stated correctly
+  at `main.py:2308-2311`; only the second, abbreviated copy misleads.
+
+### Red before green, and what each test is for
+
+Steps 1, 3 and 4 change behaviour or text and get a red-first test. Step 2 is a refactor whose whole
+point is that the numbers do NOT move, so it cannot be made red on correctness; it gets a wall-clock
+complexity guard that IS red first (the thing being changed is the cost), plus an equivalence test
+against a reference implementation of the current arithmetic.
+
+* `test_zero_gamma_vectorised.py::test_profile_matches_scalar_reference` - equivalence to `rel=1e-9`
+  over a book carrying calls, puts, mixed IV and mixed time to expiry.
+* `test_zero_gamma_vectorised.py::test_cboe_scale_profile_is_not_quadratic_python` - 300 levels x
+  2,000 contribs under 2000ms. Red first, and the red number is recorded rather than predicted.
+  Same doctrine as `test_full_pipeline_under_2s`: a complexity guard, not a latency SLA.
+* `test_gex_buckets.py::test_all_bucket_reuses_precomputed_snapshot` - the `all` view does not
+  re-enter `_calculate_from_chain` when the caller already has it, and the value is unchanged.
+* `test_pipeline_offload.py::test_run_reports_pipeline_duration_loop_side` - the poll path reports
+  to monitoring, on the loop thread, with the breakdown attached.
+
+### Completion criteria, fixed before starting
+
+* Each of the four tests shown red for its stated reason before the corresponding edit.
+* Every new guard mutated, killed, reverted, and reported per `pin-the-defect`.
+* The step-2 speed-up stated as a measured before/after, not an estimate.
+* `buckets["all"]["snapshot"]` still equals the standalone result for the callers that pass no
+  precomputed snapshot, so `test_bucket_inherits_profile` and `test_all_bucket_equals_standalone_chain_result`
+  stay green untouched.
+* `PYTHONPATH=src python -m pytest tests -q` 0 failed, `ruff check src scripts tests` clean.
+* Deploy is the operator's and is on hold. `src/` is not bind-mounted, so this needs the image rebuild.
+
+### Outcome
+
+**Step 2 measured, not estimated.** Same book both times, 300 levels x 2,000 contribs, same machine:
+
+| | profile call |
+|---|---|
+| scalar comprehension | **60,152 ms** |
+| single numpy broadcast | **54.0 ms** |
+
+**1,114x.** I had predicted "three to four orders of magnitude" from the array shape; it is three, and
+the measurement is what belongs in the record. Re-measured at the real ES shape, 300 levels x 4,908
+contribs: **175.6 ms**, against the ~147s the scalar form needs there, so **837x** on production's own
+numbers.
+
+**A cost the scalar loop did not have, measured rather than waved past.** The broadcast allocates
+**80.7 MiB** of transient float64 at that ES scale (`tracemalloc`, peak over baseline), freed on
+return. The docker memo has the VM at roughly 6.93 GiB of 7.756 GiB, so this is about 1% of it, for
+175ms, twice per poll rather than three times. Accepted as the trade, not hidden: it is recorded in
+the method's own docstring so the next person to widen the grid sees that the arrays scale with the
+product of both dimensions. Chunking would remove it and is not worth the complexity for a 175ms call. The red run also settles the production arithmetic
+independently: 600,000 scalar `norm.pdf` calls in 60,152ms is 100.3us each, and ES's ~1.47M calls at
+that rate is 147s against the `gex_ms=156,576` its own log reported. The inference chain that led
+here is now closed by measurement at both ends.
+
+Step 1 removes one of the three profile runs per poll outright. Step 2 makes each of the remaining
+two effectively free. On the 19:47 ES poll's own numbers, `gex_ms` 156,576 + `buckets_ms` 290,629
+carried roughly 447s of which the profile was the overwhelming majority; what is left is the greeks
+enrichment and the per-strike accumulation.
+
+**Not claimed:** that this closes #68. The drop counts have to fall on the running system before
+anyone says that, and this is not deployed. What is claimed is that the dominant GIL-holding cost is
+gone and the metric to watch it is now wired on the path that lacked it.
+
+### Mutations, 14 applied, 13 killed, 1 surviving by design
+
+Applied through a harness that reverts in a `finally`, because two sessions share this tree.
+
+| | Mutation | Verdict |
+|---|---|---|
+| M1 | put sign dropped from the profile | killed |
+| M2 | `level**2` weakened to `level` | killed |
+| M3 | per-quote weight dropped | killed |
+| M4 | d1 variance term `0.5*iv*iv*t` weakened to `0.5*iv*t` | killed |
+| M5 | `multiplier` dropped | **survives, by design** |
+| M6 | empty-contribs sentinel returns 0.0 instead of None | killed |
+| M7 | no-crossing sentinel returns the grid floor instead of None | killed |
+| M8 | per-element evaluation restored via `np.vectorize` | killed (48.4s) |
+| M9 | reuse branch taken but recomputes anyway | killed |
+| M10 | reuse applied to every bucket, not just `all` | killed |
+| M11 | poll-path metric call removed | killed |
+| M11b | reuse fires when the caller passed nothing | killed |
+| M12 | breakdown dropped from the poll report | killed |
+| M13 | metric reported from the worker thread instead of the loop | killed |
+| M14 | pipeline throttle disabled | killed |
+
+**M5 survives and no test should kill it.** A uniform positive factor on the profile cannot move a
+sign change, and the crossing is this function's only output, so `multiplier` and the `0.01` are
+unobservable by construction. Everything observable is per-element and M1 to M4 cover it. Recorded
+rather than papered over, because a test written to kill M5 would have to assert on an internal the
+function does not return.
+
+**One existing test's expected value moved, deliberately.**
+`test_options_provider_scheduling.py::test_run_stream_throttles_second_snapshot` counted
+`_calculate_from_chain` calls per pipeline run at 3 (top level + monthly + all); with `all` reused it
+is 2. Changing a number a test asserts is how a guard gets quietly unpinned, so M14 exists to prove
+it did not: disabling the throttle still fails that test, because a second run makes it 4.
