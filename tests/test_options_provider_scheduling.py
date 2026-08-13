@@ -85,6 +85,56 @@ def _make_polling_feed():
     return feed
 
 
+# ── 0. Boot compatibility guard (D217) ───────────────────────────────────────
+
+
+class TestArmCompatibilityGuard:
+    """`_resolve_options_provider` is the boot guard that decides which
+    OPTIONS_PROVIDER values a product's options arm will accept.
+
+    Until 2026-08-13 the rithmic arm accepted ``"oic"``, which meant GC (whose
+    arm IS rithmic) could be pointed at the retired iVolatility feed by one env
+    line, against credentials that were still live in `.env.prod`. That made
+    GC's options analytics run off a GLD ETF proxy. OIC is removed, so the arm
+    must now REJECT it rather than resolve it.
+    """
+
+    def test_rithmic_arm_rejects_oic(self):
+        from booksmart.main import _resolve_options_provider
+
+        with pytest.raises(ValueError, match="incompatible with the active"):
+            _resolve_options_provider("rithmic", "oic", "GC")
+
+    def test_cboe_arm_rejects_oic(self):
+        from booksmart.main import _resolve_options_provider
+
+        with pytest.raises(ValueError, match="incompatible with the active"):
+            _resolve_options_provider("cboe", "oic", "NQ")
+
+    def test_rithmic_arm_still_accepts_rithmic(self):
+        from booksmart.main import _resolve_options_provider
+
+        assert _resolve_options_provider("rithmic", "rithmic", "GC") == "rithmic"
+
+    def test_cboe_arm_still_accepts_cboe(self):
+        from booksmart.main import _resolve_options_provider
+
+        assert _resolve_options_provider("cboe", "cboe", "ES") == "cboe"
+
+    def test_unset_env_falls_back_to_the_arm(self):
+        from booksmart.main import _resolve_options_provider
+
+        assert _resolve_options_provider("cboe", "", "ES") == "cboe"
+        assert _resolve_options_provider("rithmic", "", "GC") == "rithmic"
+
+    def test_cross_arm_value_is_still_rejected(self):
+        """The guard's original purpose must survive the OIC removal."""
+        from booksmart.main import _resolve_options_provider
+
+        with pytest.raises(ValueError, match="incompatible with the active"):
+            _resolve_options_provider("cboe", "rithmic", "NQ")
+
+
 # ── 1. Default Provider Tests ────────────────────────────────────────────────
 
 

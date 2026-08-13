@@ -1659,7 +1659,7 @@ def _resolve_options_analytics_label(
     return current_symbol
 
 
-_ARM_ALLOWED_PROVIDERS = {"rithmic": ("rithmic", "oic"), "cboe": ("cboe",)}
+_ARM_ALLOWED_PROVIDERS = {"rithmic": ("rithmic",), "cboe": ("cboe",)}
 
 
 def _resolve_options_provider(
