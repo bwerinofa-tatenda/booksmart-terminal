@@ -108,6 +108,12 @@ export interface SviEvent {
   signed_pressure_short: number;
   signed_pressure_long: number;
   signed_pressure_ema: number;
+  /** Buy share of the last three CLOSED buckets' volume. Every closed bucket
+   *  carries the same volume, so this is equally the mean of their three buy
+   *  shares; do not read it as volume-weighted in contrast to a mean, because
+   *  here the two are the same number. `null` until a bucket has closed, and
+   *  absent on a backend predating the field. */
+  composition_buy_pct: number | null;
   cum_signed_volume: number;
   persistence_lag1: number;
   persistence_lag_k: number;

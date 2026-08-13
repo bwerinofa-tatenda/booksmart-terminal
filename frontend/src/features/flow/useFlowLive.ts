@@ -38,8 +38,15 @@ const MARKERS_CAP = 4; // 4 newest markers (pin)
 export interface SviView {
   regime: string | null;
   pressShort: number | null;
-  pressLong: number | null;
+  // No `pressLong`. The PRESSURE · SLOW gauge that was its only reader is gone,
+  // so parsing it here would be dead weight. `signed_pressure_long` itself is
+  // NOT retired: it stays on the wire and in the contract, still gates
+  // ABSORBING in the classifier, and SviDetail reads it straight off the
+  // history row rather than through this view.
   pressEma: number | null;
+  /** Buy share of the last three closed buckets, 0..1. `null` before the first
+   *  bucket closes and on a backend that predates the field. */
+  compositionBuyPct: number | null;
   runLength: number | null;
   flipRate: number | null;
   persistLag1: number | null;
@@ -89,8 +96,8 @@ function parseSvi(ev: Record<string, unknown>): SviView {
   return {
     regime: str(ev.flow_regime),
     pressShort: finiteNumber(ev.signed_pressure_short),
-    pressLong: finiteNumber(ev.signed_pressure_long),
     pressEma: finiteNumber(ev.signed_pressure_ema),
+    compositionBuyPct: finiteNumber(ev.composition_buy_pct),
     runLength: finiteNumber(ev.run_length),
     flipRate: finiteNumber(ev.sign_flip_rate),
     persistLag1: finiteNumber(ev.persistence_lag1),

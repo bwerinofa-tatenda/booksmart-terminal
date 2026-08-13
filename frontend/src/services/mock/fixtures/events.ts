@@ -177,6 +177,10 @@ function buildSvi(product: ProductId, rng: Rng): Record<string, unknown> {
     signed_pressure_short: roundTo(randFloat(rng, -1, 1), 2),
     signed_pressure_long: roundTo(randFloat(rng, -1, 1), 2),
     signed_pressure_ema: roundTo(randFloat(rng, -1, 1), 2),
+    // A share in 0..1, not a signed pressure. Kept off the extremes: three
+    // consecutive buckets that are 95% one-sided is not a tape mock mode
+    // should teach the eye to expect.
+    composition_buy_pct: roundTo(randFloat(rng, 0.3, 0.7), 4),
     cum_signed_volume: randInt(rng, -5000, 5000),
     persistence_lag1: roundTo(randFloat(rng, -1, 1), 2),
     persistence_lag_k: roundTo(randFloat(rng, -1, 1), 2),

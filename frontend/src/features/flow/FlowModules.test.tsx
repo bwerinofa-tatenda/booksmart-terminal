@@ -419,26 +419,58 @@ describe('SessionCvdModule', () => {
 });
 
 describe('SviModule', () => {
+  const baseSvi: SviView = {
+    regime: 'TRENDING_LONG',
+    pressShort: 0.31,
+    pressEma: 0.27,
+    compositionBuyPct: 0.5833,
+    runLength: 14,
+    flipRate: 0.08,
+    persistLag1: 0.62,
+    divergence: false,
+    bucketVolume: 412,
+    windowFillPct: 0.82,
+  };
+
   it('renders the render-map badge, gauges, and a bucket-vol label without a 500 target', () => {
-    const svi: SviView = {
-      regime: 'TRENDING_LONG',
-      pressShort: 0.31,
-      pressLong: 0.24,
-      pressEma: 0.27,
-      runLength: 14,
-      flipRate: 0.08,
-      persistLag1: 0.62,
-      divergence: false,
-      bucketVolume: 412,
-      windowFillPct: 0.82,
-    };
-    const { container } = inRouter(<SviModule product="gc" svi={svi} />);
+    const { container } = inRouter(<SviModule product="gc" svi={baseSvi} />);
     expect(container.textContent).toContain('TRENDING↑');
     expect(container.textContent).toContain('PRESSURE · FAST');
     expect(container.textContent).toContain('+0.31');
+    // COMPOSITION replaced PRESSURE · SLOW, and both halves print.
+    expect(container.textContent).toContain('COMPOSITION · 3 BKT');
+    expect(container.textContent).toContain('B 58% · S 42%');
+    expect(container.textContent).not.toContain('PRESSURE · SLOW');
     expect(container.textContent).toContain('BUCKET VOL');
     expect(container.textContent).toContain('412 · 82%');
     expect(container.textContent).not.toContain('/ 500');
     expect(container.textContent).toContain('NONE'); // divergence
+  });
+
+  it('derives the sell half from the rounded buy half, so the two sum to 100', () => {
+    // 60 lots buying in an ES 3-bucket window (3 x 4000) is 0.005, which lands
+    // exactly on a half-percent. Math.round takes a .5 upward, so rounding the
+    // two halves independently takes BOTH up and prints `B 1% · S 100%`.
+    // Measured over every reachable reading, 78 of ES's 12001 do that; GC and NQ
+    // cannot reach it at all, which is why the bug hides on the products most
+    // watched and shows on the one with the largest bucket.
+    const { container } = inRouter(
+      <SviModule product="es" svi={{ ...baseSvi, compositionBuyPct: 60 / 12000 }} />,
+    );
+    expect(container.textContent).toContain('B 1% · S 99%');
+    expect(container.textContent).not.toContain('S 100%');
+  });
+
+  it('renders a null composition as a dash, never as a coerced 0%', () => {
+    // Every svi_metrics row written before migration 0034 carries NULL here, and
+    // the closed-market seed fetches limit:1, so a deploy into a closed market
+    // renders THIS branch first. 0 is a real all-sell reading, so `B 0%` would
+    // be a lie rather than a blank.
+    const { container } = inRouter(
+      <SviModule product="gc" svi={{ ...baseSvi, compositionBuyPct: null }} />,
+    );
+    expect(container.textContent).toContain('COMPOSITION · 3 BKT');
+    expect(container.textContent).toContain('—');
+    expect(container.textContent).not.toContain('B 0%');
   });
 });

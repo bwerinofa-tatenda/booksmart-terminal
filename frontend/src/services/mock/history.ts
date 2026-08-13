@@ -266,6 +266,7 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
     signed_pressure_short: roundTo(randFloat(rng, -1, 1), 2),
     signed_pressure_long: roundTo(randFloat(rng, -1, 1), 2),
     signed_pressure_ema: roundTo(randFloat(rng, -1, 1), 2),
+    composition_buy_pct: roundTo(randFloat(rng, 0.3, 0.7), 4),
     cum_signed_volume: randInt(rng, -5000, 5000),
     persistence_lag1: roundTo(randFloat(rng, -1, 1), 2),
     persistence_lag_k: roundTo(randFloat(rng, -1, 1), 2),
