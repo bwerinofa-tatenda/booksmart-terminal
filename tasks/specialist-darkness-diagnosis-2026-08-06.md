@@ -103,13 +103,47 @@ book-feed availability rather than at the 3000-frame threshold, and it is the ES
 finding arriving on a second instrument.** → **T18**, whose two sub-items are both about the
 threshold and neither about this.
 
+🔴 **CORRECTED 2026-08-13 (D213). The refutation above stands, but the numbers it argues from do not,
+and the cause it points at is wrong.** The cadence pair is unusable: `heatmap.py:167` caps capture at
+**10.0 frames/s** (`_frame_interval_s = 0.1` from `indicators/liquidity/config.py:19`), so ES's
+"10.43/s" is above the cap and cannot be a book-frame rate, and the 4.8-minute warm-up derived from
+it is below the 5.00-minute physical floor for 3000 frames. Measured directly instead, restart to
+first regime row: warm-up is **ES 13.7 / GC 16.5 / NQ 10.2 min** (medians, 25-26 clean observations
+per product), implying **3.64 / 3.03 / 4.90 f/s**. So ES does not carry 3.5x GC's cadence; it carries
+**1.2x**, and the prediction that ES should degrade less than GC never had the size it was given.
+
+**The cause is process restart, not book-feed availability.** The clear-path enumeration in T18 was
+missing one: `heatmap.py:78` constructs `LiquidityMarker` inside `LiquidityHeatmap.__init__`, so
+every process start begins with `_current_regime = "UNKNOWN"` and an empty deque. Counted from
+`system_metrics` over the same 7 days: **ES 27 restarts, GC 29, NQ 28**, about 4 per day per product.
+**84 of 84** detected restarts are immediately followed by a recovery row at `sample_count` ~3000, and
+70/81/82 % of all recoveries fall within 120 minutes of one. So "53 UNKNOWN cycles would need about
+53 restarts" was the right shape of argument against a 4.8-minute warm-up, but against the real
+13.7-minute warm-up and ~27 real restarts it no longer refutes the gate. The gate is the per-event
+cost and the restart rate is the event count; **only the second one is 4 per day.**
+
 🔴 **NQ options is a real product-coverage defect and it is the headline of this item.** The input
 is absent on **86 of 120 cycles**, and unlike every other cell in the table it arrives in long
-blocks: 14 runs, the longest 21 consecutive cycles, which at ~84 minutes apiece is about **29
-hours** of NQ carrying no options input at all. ES is 46 in 25 short runs and GC 26 in 18, both the
+blocks: 14 runs, the longest 21 consecutive cycles, ~~which at ~84 minutes apiece is about **29
+hours** of~~ **pinned to 2026-08-09T22:00:00.222Z to 2026-08-10T13:00:00.155Z, so 16.0 hours** of NQ
+carrying no options input at all (the 84 min/cycle figure does not hold across the weekend gap). ES
+is 46 in 25 short runs and GC 26 in 18, both the
 scattered shape. `no_own_input` is deliberately distinct from `classifier_error` (council F19,
 `mech_dimensions.py:1186-1191`), so this is a genuinely absent input, **not** a classifier crash
 misreported as an empty market. **Surfaced, not patched**, per the no-autonomous-fix rule.
+
+✅ **ROOTED 2026-08-13 (D210), and it now owns a register row, T20.** The absent key is
+**`hedging_pressure`, not `options`**, which is why tracing the options feed came back clean:
+`mech_dimensions.py:835-837` returns `None` unless `ctx["hedging_pressure"]` is a dict, filled as
+`no_own_input` at `:1196-1198`, and `context_engine.py:216-217` assigns it unconditionally so a
+`None` propagates. The source is `options/engine.py:101`, a per-process sticky field assigned only
+at `:191` (poll path) and `:1234` (stream path), **never reset and never hydrated from
+persistence** — cold at every process start, sticky forever after. The multiplier is
+`products/nq.py:81` `rth_only=True`, gating `is_poll_window_open` (09:15 to 16:30 ET), so NQ cannot
+repopulate until the next NDX RTH window while GC repopulates from the Rithmic stream and ES from a
+near-24x5 poll window. **It is a cold start times an RTH gate, not a coverage defect**, and the
+"product-coverage" framing above is wrong. Arithmetic closes on restarts: ES 46/24 = 1.9 lost each,
+GC 25/17 = 1.5, NQ 87/13 = 6.7.
 
 📌 **`volume_profile` still runs and still writes on all three.** 361 of the 2,166 rows are a
 dimension that A4 (`72e5006`) removed from `_DIM_OF_KEY`, so it no longer votes. That is the
