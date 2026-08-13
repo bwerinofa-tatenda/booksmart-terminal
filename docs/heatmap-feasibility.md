@@ -5711,16 +5711,36 @@ worse than a reading of the Python docstring suggests: the old data is not merel
 drain, it keeps being produced. Subscriptions also accumulate at Rithmic for the life of a bridge
 session, which is a leak nothing currently reports.
 
-**The change, unapplied.** Add the field to `UnsubscribeMarketData`, matching the subscribe path:
+**The change, applied 2026-08-13 on operator authorisation.** The mask is now a single private
+constant, `MarketDataUpdateBits` (`LastTrade | Bbo | OrderBook`), read by the subscribe and the
+unsubscribe alike, so the two cannot drift apart again; drifting apart is what produced the defect,
+and holding the value at one site is what stops a later edit from reopening it.
 
-```csharp
-Request = RequestMarketDataUpdate.Types.Request.Unsubscribe,
-UpdateBits = updateBits,          // same LastTrade | Bbo | OrderBook mask
-```
+**The test that pins it is a unit test**, which corrects the first version of this section: it
+claimed an integration test was unavoidable because every unit-level fake would accept a malformed
+frame. That was wrong. `SubscriptionManager` takes its `sendFrame` as a constructor delegate, so the
+test collects the real serialised bytes and parses them back with
+`RequestMarketDataUpdate.Parser.ParseFrom`. There is no fake in the path; the assertion is made
+against the same wire image Rithmic would have received. Two assertions, because the descriptors are
+proto2 and the accessor cannot tell an absent field from one set to zero: `unsub.HasUpdateBits` for
+presence, and `Assert.Equal(sub.UpdateBits, unsub.UpdateBits)` for the value.
 
-**The test that pins it**, and it has to be an integration test because the defect is a wire-format
-one that every unit-level fake will accept: unsubscribe a live contract, assert the response is
-`rp_code 0` rather than `1010`, then assert market data stops arriving for it. Red first: on today's
-code the response is `1010` and the data keeps coming, which is the assertion that must be seen to
-fail. The mutation is to drop `UpdateBits` again and confirm the test dies. Applying it needs a
-`rithmic-bridge` image rebuild, so it cannot ship with a container restart.
+Red first, then two mutations, each applied, killed and reverted:
+
+| step | result |
+| --- | --- |
+| red, before the fix | fails on `HasUpdateBits`, message `unsubscribe must carry update_bits; Rithmic rejects it with rp_code 1010 otherwise` |
+| fix applied | 204 of 204 green |
+| mutation 1, drop `UpdateBits` | kills the presence assertion |
+| mutation 2, send `LastTrade` alone | kills the equality assertion, `Expected: 7, Actual: 1` |
+
+Mutation 2 is the one worth having. The presence guard sits in front of the equality guard, and a
+guard in front can leave the one behind it unpinned; sending a wrong-but-present mask passes the
+first assertion and dies on the second, so both are load-bearing.
+
+An integration test is still worth writing, but it now proves a different thing: that Rithmic
+answers `rp_code 0` and the data actually stops. The unit test proves our frame is well formed. The
+integration test would prove the counterparty agrees, and it cannot run before the image is rebuilt.
+
+**Applying it needs a `rithmic-bridge` image rebuild**, so it does not ship with a container restart;
+deployment is held at the operator's instruction.
