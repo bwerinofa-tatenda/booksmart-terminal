@@ -5555,3 +5555,50 @@ without reading the state. Nothing branches on the label, so it is coarse rather
 **Two queued measurements, both needing a container.** Narrowing the token makes armed invalidations
 fire less often, so leans live longer, and the size is unmeasured. Alongside it, the BREAKOUT
 before-and-after count on one replay, F16's other accepted consequence.
+
+## 51. How a probe reaches production, measured rather than assumed (2026-08-13)
+
+Every measurement in this document had to get at a running system somehow, and the POC plan's
+verification steps were written against a transport that cannot run. The transports are worth
+recording once, because the next plan will need them and because getting this wrong reads as a
+blocked probe rather than as a mistake.
+
+**Two transports are closed, and both are closed harder than expected.**
+
+- **A file under `scripts/` cannot run in a product container.** The Dockerfile's `COPY` block is
+  `pyproject.toml`, `src/`, `alembic/`, `alembic.ini`, `skills/`, `config/`, and stops there.
+  `scripts/` is also mounted nowhere: `rg '\./scripts|/app/scripts' *.yml` returns no matches. So it
+  is absent from the image *and* absent from every compose file, which is one more door shut than
+  `AGENTS.md` records.
+- **The NATS host port does not exist in production.** `deploy/docker-compose.caddy.yml:29-30` sets
+  `nats: ports: !reset []`, wiping the merged mapping, and `deploy/HARDENING.md:91-95` documents
+  that as the intent. This is not a variant configuration that a deploy might skip:
+  `scripts/deploy.ps1:16` hardcodes `-f docker-compose.yml -f deploy/docker-compose.caddy.yml`, so
+  the reset is unconditional on the only deploy path. A host-side subscriber has nothing to attach
+  to.
+
+**One transport is open, and it is enough.** *Measured.* Inline Python inside a product container
+needs no file in the image and no published port:
+
+```
+docker compose --env-file .env.prod -p booksmart exec -T booksmart-nq python -c "<code>"
+```
+
+Run against the live stack it printed `CONNECTED nats://nats:4222` and then a real frame,
+`rithmic.mbp.ESU6.CME` at 85 bytes, inside an 8 s wait. The container sits on the compose network,
+where NATS is reachable by service name regardless of what the host mapping does. Alongside it,
+`exec -T timescaledb psql` is open for the database half, re-measured the same day in `AGENTS.md`.
+
+So the full matrix is: **no script files, no host port, and inline `python -c` from inside a
+container carries everything.** A verification step that wants the bus should be written in that
+form from the start.
+
+**The general rule this is the second instance of.** Two true facts about a system compose into a
+false conclusion very easily. Here, *`scripts/` is not in the image* and *the host port is reset*
+are both correct, and *therefore this cannot be measured in production* does not follow, because
+neither fact touches the path that actually works. `AGENTS.md` already carries the standing form of
+this after two-thirds of its blocked-probe list turned out to be wrong on re-test: **re-test a
+blocked probe before repeating that it is blocked.** The failure mode is that a wrong database name,
+a shell path rewrite and a real refusal are indistinguishable from the error text, so an untested
+inference and a measured wall read identically in a report. Add the compositional form to it: a wall
+inferred from two facts, neither of which was a wall on its own, is not a measurement.
