@@ -3444,3 +3444,13 @@ live market-data request. That is an operator decision, not mine. See §56.
    → verify: every rollback is load-bearing.
 4. §56 in `docs/heatmap-feasibility.md`, hand the echo measurement to the
    operator finished-but-unapplied.
+
+**Review (2026-08-14).** All four steps done. Scope grew from three sites to six
+once the subscribe half was read; the extra three are the more damaging
+direction and are in the same commit rather than deferred. One extra test was
+added mid-task, for the overwrite case, because writing the rollback comment
+exposed a branch no test reached. Nine mutations, each applied, killed and
+reverted; every per-site mutation killed exactly one test. 211 of 211 green at
+`c935b0b`. The reject half is unbuilt on purpose and handed over in §56 with
+the staged measurement that de-risks it. Needs a `rithmic-bridge` image rebuild
+to take effect.
