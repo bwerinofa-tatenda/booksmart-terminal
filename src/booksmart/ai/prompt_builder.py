@@ -1874,9 +1874,13 @@ Be specific about what data supports your conclusion.
                     f"net_vanna={hp.get('net_vanna', 0):+,.0f}, "
                     f"net_charm={hp.get('net_charm', 0):+,.0f}"
                 )
+            # T20: source comes from the meta, not a constant. A payload restored
+            # across a restart is attributed to persistence so the model discounts
+            # it; a live pipeline value still reads "options_engine".
             sections.append(
                 f'<hedging_pressure freshness="{hpm.get("freshness", "live")}" '
-                f'source="options_engine" dimension="options">\n{body}\n</hedging_pressure>'
+                f'source="{hpm.get("source", "options_engine")}" '
+                f'dimension="options">\n{body}\n</hedging_pressure>'
             )
 
             # Expiry-filter buckets (overlapping views; the top-level block above

@@ -7,6 +7,7 @@ import logging
 import math
 import time
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from typing import TYPE_CHECKING, Callable
 
 from ..core.event_bus import EventBus
@@ -39,6 +40,32 @@ class OptionsEngine:
 
     # Throttle constants
     PIPELINE_INTERVAL_SEC: int = 30 * 60  # 30 minutes
+
+    # T20: a restart empties ``_latest_hedging_pressure`` and only a pipeline run
+    # refills it, so a product that cannot poll outside RTH stays dark for the
+    # whole overnight. ``hydrate_latest`` restores it from persistence within this
+    # bound. 24 h matches ``seed_oi_baseline``'s cut and is NOT a new tolerance:
+    # the system already serves a 6.67 h-old in-process value as HEALTHY, so this
+    # only restores parity with in-process behaviour across the restart.
+    HYDRATE_MAX_AGE: timedelta = timedelta(hours=24)
+
+    # The keys ``classify_options`` reads (``mech_dimensions.py:858-871``). A row
+    # missing any of them cannot produce an answer, so it is refused rather than
+    # restored: restoring it would only move the failure class sideways, turning
+    # "no input" into "unusable input" while the outage continues.
+    HYDRATE_REQUIRED_KEYS: tuple[str, ...] = (
+        "regime",
+        "direction",
+        "call_wall_strike",
+        "put_wall_strike",
+        "wall_gravity",
+    )
+
+    # Table columns that are storage bookkeeping rather than payload
+    # (``core/models.py:219-237``). The read takes the whole row, so these are
+    # dropped here; ``created_at`` in particular is a ``datetime`` and the
+    # hedging payload is JSON-serialised on the way to the dashboard.
+    HYDRATE_NON_PAYLOAD_COLUMNS: frozenset[str] = frozenset({"id", "symbol", "created_at"})
 
     # GEX weighting constants
     DTE_VOLUME_PREFERRED_MAX: int = 1  # DTE<=1 weights by volume (OI is structurally stale)
@@ -1082,6 +1109,85 @@ class OptionsEngine:
             snapshot_ts.isoformat(),
         )
         return seeded
+
+    async def hydrate_latest(self, row: dict | None, now: datetime | None = None) -> bool:
+        """Restore ``_latest_hedging_pressure`` from a persisted row (T20).
+
+        ``row`` is a ``public.hedging_pressure`` row as SQLAlchemy returns it. The
+        engine does not read it itself: that table is written by ``BatchWriter``
+        off the event bus from ``main.py``, and ``OptionsRepository`` speaks only
+        the ``booksmart_data`` schema, so the read stays where the write already
+        lives and the engine takes the result.
+
+        Three things this deliberately does NOT do.
+
+        * **It never touches ``_latest_snapshot``.** ``gex_ladder`` is persisted
+          nowhere, so a rebuilt snapshot would be a fiction; snapshot and hedging
+          are assigned together from one pipeline run and consumers rely on them
+          describing the same spot (``mech_dimensions.py:789-790``); and
+          ``_wall_geometry_measured`` PASSES on an absent snapshot while FAILING
+          on a present one with a bad ``spot_price``, so that arm can only lose.
+        * **It never overwrites a live value.** If the pipeline has already run,
+          its value is current and this one is not.
+        * **It never lets a restored read pass as live.** The payload carries its
+          own ``timestamp`` and ``source``, because the freshness block inherits
+          from the options snapshot and would otherwise grade an absent snapshot
+          as ``live`` (``context_engine.py:696-701``).
+
+        Returns True when the value was restored.
+        """
+        if not row:
+            logger.info("options.hydrate_skipped: no persisted row")
+            return False
+
+        if self._latest_hedging_pressure is not None:
+            logger.info("options.hydrate_skipped: live value already present")
+            return False
+
+        timestamp = row.get("timestamp")
+        if not isinstance(timestamp, datetime):
+            logger.info("options.hydrate_skipped: row timestamp missing")
+            return False
+        row_ts = (
+            timestamp if timestamp.tzinfo is not None else timestamp.replace(tzinfo=timezone.utc)
+        ).astimezone(timezone.utc)
+
+        reference_now = now or datetime.now(timezone.utc)
+        if row_ts < reference_now - self.HYDRATE_MAX_AGE:
+            logger.info("options.hydrate_skipped: row stale row_ts=%s", row_ts.isoformat())
+            return False
+
+        # ``Numeric`` columns come back as ``Decimal``, and every downstream guard
+        # tests ``isinstance(x, (int, float))``, which ``Decimal`` fails. Coercing
+        # here is what makes the restore reach the classifier instead of moving it
+        # onto a different DEFER.
+        payload = {
+            key: float(value) if isinstance(value, Decimal) else value
+            for key, value in row.items()
+            if key not in self.HYDRATE_NON_PAYLOAD_COLUMNS
+        }
+
+        for key in self.HYDRATE_REQUIRED_KEYS:
+            if payload.get(key) is None:
+                logger.info("options.hydrate_skipped: row missing %s", key)
+                return False
+        for key in ("call_wall_strike", "put_wall_strike"):
+            wall = payload.get(key)
+            if not isinstance(wall, (int, float)) or isinstance(wall, bool) or wall <= 0:
+                logger.info("options.hydrate_skipped: unusable %s", key)
+                return False
+
+        payload["timestamp"] = row_ts.isoformat()
+        payload["source"] = "persistence"
+        self._latest_hedging_pressure = payload
+
+        logger.info(
+            "options.hydrated symbol=%s row_ts=%s age_s=%d",
+            self.config.symbol,
+            row_ts.isoformat(),
+            int((reference_now - row_ts).total_seconds()),
+        )
+        return True
 
     async def get_latest_snapshot(self) -> dict | None:
         return self._latest_snapshot

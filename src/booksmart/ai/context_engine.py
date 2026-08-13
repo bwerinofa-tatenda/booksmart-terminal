@@ -547,6 +547,26 @@ class ContextEngine:
             return f"{int(data_age_seconds / 60)}m"
         return "stale"
 
+    @staticmethod
+    def _iso_age_seconds(value, now: datetime) -> float | None:
+        """Age in seconds of an ISO timestamp, or None when there isn't one.
+
+        None means "this payload states no age of its own", which is the live
+        case: ``_compute_hedging_pressure`` emits no timestamp. Returning None
+        rather than 0 keeps that case on the inherited grade instead of
+        asserting freshness the payload never claimed.
+        """
+        if not value:
+            return None
+        try:
+            if isinstance(value, str):
+                value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if value.tzinfo is None:
+                value = value.replace(tzinfo=timezone.utc)
+            return max(0.0, (now - value).total_seconds())
+        except (ValueError, TypeError, AttributeError):
+            return None
+
     def _compute_freshness_meta(self, context: dict, now: datetime) -> dict:
         """Build per-section freshness metadata for prompt builder XML attributes.
 
@@ -690,15 +710,28 @@ class ContextEngine:
                 "coverage_complete": age_s < 2 * interval,  # stale beyond 2x horizon
             }
 
-        # Hedging pressure — derived from options, same staleness
+        # Hedging pressure — derived from options, same staleness.
+        #
+        # T20: a payload restored by ``OptionsEngine.hydrate_latest`` arrives with
+        # no snapshot beside it, so there is no ``meta["options"]`` to inherit and
+        # the defaults below would label a 16-hour-old read "live". A restored
+        # payload carries its own ``timestamp`` and ``source``, and is graded on
+        # the same structural horizon the snapshot would have been graded on.
         hp = context.get("hedging_pressure")
         if hp:
             opts_meta = meta.get("options", {})
-            meta["hedging_pressure"] = {
+            hp_meta = {
                 "freshness": opts_meta.get("freshness", "live"),
-                "source": "options_engine",
+                "source": hp.get("source", "options_engine"),
                 "coverage_complete": opts_meta.get("coverage_complete", True),
             }
+            own_age_s = self._iso_age_seconds(hp.get("timestamp"), now)
+            if own_age_s is not None:
+                interval = OptionsEngine.PIPELINE_INTERVAL_SEC
+                hp_meta["freshness"] = self._structural_freshness_label(own_age_s, interval)
+                hp_meta["data_age_seconds"] = int(own_age_s)
+                hp_meta["coverage_complete"] = own_age_s < 2 * interval
+            meta["hedging_pressure"] = hp_meta
 
         # Calendar
         if context.get("calendar"):

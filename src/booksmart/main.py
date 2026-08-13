@@ -2426,6 +2426,40 @@ async def main() -> None:
         "active" if options_feed else "none",
     )
 
+    # T20: the hedging payload is a per-process field that only a pipeline run
+    # fills, so every restart starts the options dimension deferring on
+    # ``no_own_input``. NQ polls RTH-only, so a restart outside the NDX window
+    # leaves it deferring until the next session. The read lives here because
+    # this table is written from here (``_persist_hedging`` above) and
+    # ``OptionsRepository`` speaks only the ``booksmart_data`` schema.
+    # ``hydrate_latest`` owns every guard: age, required keys, and never
+    # overwriting a value the pipeline already produced.
+    if postgres_ready:
+        try:
+            from sqlalchemy import text
+
+            async with get_pg_session() as session:
+                result = await session.execute(
+                    text(
+                        """
+                        SELECT *
+                        FROM hedging_pressure
+                        WHERE symbol = :symbol
+                        ORDER BY timestamp DESC
+                        LIMIT 1
+                        """
+                    ),
+                    {"symbol": options_config.symbol},
+                )
+                hedging_row = result.mappings().first()
+            await options.hydrate_latest(dict(hedging_row) if hedging_row else None)
+        except Exception:
+            # A cold options dimension is the pre-T20 behaviour, so a failed
+            # restore degrades to it rather than blocking the boot.
+            logger.warning(
+                "options.hydrate_failed — dimension starts cold", exc_info=True
+            )
+
     # ── 7b. UOA Detection ────────────────────────────────────────────────────
     # Detector thresholds + options ADV seed resolve from the active product's
     # template (council #3): ES/NQ get their OWN block/volume/short-dated ladder
