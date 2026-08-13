@@ -1736,15 +1736,81 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 
 ### Future / not scheduled
 
-- **Remove OIC/iVolatility**, ✅ **STILL OPEN**: `options/oic_feed.py` is 261 lines, still wired via
-  `factory.py:_create_oic_feed`, reading 5 `OIC_*`/`IVOL_*` keys that all still exist in `.env.prod`.
-  Dormant in practice (`OPTIONS_PROVIDER` unset → factory defaults to `rithmic`). Left: strip the path,
-  the factory branch, and the 5 env keys. `not-started`
+- **Remove OIC/iVolatility**, ✅ **STILL OPEN**, and **D217, 2026-08-13, re-scoped: this row understated
+  it and the understatement is the finding.** `not-started`
+
+  **"Dormant in practice" was wrong, and so was "inert" (D210, T20 at `:775`, corrected here).** The
+  path is **dormant but reachable, by one env line**. `main.py:2291` reads
+  `_ARM_ALLOWED_PROVIDERS = {"rithmic": ("rithmic", "oic"), "cboe": ("cboe",)}` (verified by Read, not
+  by the agent that found it). GC's arm **is** `rithmic`, so `OPTIONS_PROVIDER=oic` **passes** the boot
+  compatibility guard for GC and flows to `factory.py:65` → `_create_oic_feed`. The credential gate at
+  `factory.py:104` opens on a bearer token **or** email+password, and `.env.prod` supplies a non-empty
+  `OIC_EMAIL` and `OIC_PASSWORD` (names and emptiness only; no value was read). The code is already
+  loaded in every process: `options/feeds/__init__.py:6` imports `OICOptionsFeed` **eagerly**, unlike
+  `NatsOptionsFeed` at `:10-13` which sits behind `try/except ImportError`. So uncommenting one line
+  and restarting the GC container puts a live process on iVolatility polling a **GLD** chain and
+  labelling GC's options analytics off an ETF proxy. That is what makes this worth doing rather than
+  cosmetic.
+
+  **Two counts in the old text were wrong.** "5 env keys" is **7** in `.env.prod` (`OIC_EMAIL`,
+  `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER_TOKEN`, `IVOL_BEARER_TOKEN`, `OPTIONS_STOCK_ID`,
+  `OPTIONS_REGION_ID`) and **9** in `.env.example` (add the two `OPTIONS_SCHEDULE_*`). The sibling
+  bullet's `base.py:456` citation for `oic_proxy_symbol` is stale; it is **`base.py:539-540`**.
+
+  **The credential is the urgent half, and it is not a code problem.** All five services declare
+  `env_file: .env.prod` (`docker-compose.yml:4, 58, 95, 133, 169`), so `docker inspect` finds all seven
+  names in every container's `Config.Env` — **including the C# `rithmic-bridge`, which contains no OIC
+  code at all**. Deleting the Python narrows nothing. **The pending action is a vendor-side rotation
+  and revocation, with the env deletion as bookkeeping after it.** Doing the code first would leave a
+  live secret sitting there looking handled.
+
+  **Not blocked on the CBOE/GLD backup** (the memory pairs them; the register and the code do not).
+  `_create_cboe_feed` (`factory.py:167`) reads `CBOE_BASE_URL`/`CBOE_API_KEY` and the product spec, and
+  touches no `oic_*` field. Deleting the OIC branch leaves it byte-identical. The memory's "after UOA
+  enablement" precondition has no register form and is superseded: ES/NQ UOA already ships via the CME
+  trade tap (`factory.py:216`).
+
+  **Scope.** Delete outright: `options/feeds/oic_feed.py` (261 lines) and `options/auth.py` (91),
+  whose **sole** importer is `oic_feed.py:13` (the only other `auth` import in `src/` is
+  `booksmart.websocket.auth`, unrelated) and which is the repo's **only** `PyJWT` consumer
+  (`auth.py:79` against `pyproject.toml:30`). Edit: `factory.py:65-66, 77-127, 48, 73, 301`;
+  `feeds/__init__.py:6, 19`; `startup.py:40-47`; `main.py:2291, 2426-2434`; the `OIC` enum member
+  (`config.py:33`); six credential fields duplicated across **both** `OptionsConfig` and
+  `OptionsEngineConfig`; `oic_proxy_symbol`/`oic_stock_id` on `RithmicOptionsSpec`. **Keep** `symbol`
+  and `fetch_interval_min` — both are live for CBOE. `schedule_start_utc`/`schedule_end_utc` have zero
+  readers anywhere in `src/` and are genuinely orphaned. **No migration is needed**; `rg -i` over
+  `alembic/` returns nothing.
+
+  **Ordering constraint that will bite:** the product-spec fields must go **after** the config fields,
+  because `config.py:133` reads `oic_proxy_symbol` until then. Reversed, it is an import-time
+  `AttributeError` on every boot. `src/` is **not** bind-mounted, so every code step needs an image
+  rebuild; the env step needs only a restart.
+
+  **Blocked / operator-only, finished but unapplied:** (1) the vendor-side credential rotation;
+  (2) the `.env.prod` edit, 7 keys, per the standing prohibition; (3) an **AUTHORIZED MOVES** entry on
+  `test_config_golden_snapshot.py:9` — `tests/fixtures/golden_config_gc.json:333-346` pins `stock_id`,
+  `region_id`, both `schedule_*` and `symbol: "GLD"` for both classes, and the fixture is WRITE-ONCE
+  ("STOP and reconcile; do NOT regenerate"), so step 3 **will** trip it by design, following the
+  D130/#120 precedent already in that docstring; (4) the `UOASnapshotAdapter` disposition — its only
+  construction site in `src/` is the `provider == "oic"` gate at `main.py:2429`, but the class itself
+  has **no** OIC dependency, so removing OIC makes it pre-existing dead code, which AGENTS.md says to
+  mention rather than delete. Recommend leaving the class and its ~40 tests and deleting only the
+  wiring; deleting it is a STOP condition and needs one word either way.
+
+  **Separate defect surfaced, not patched:** `README.md:389` claims `UOASnapshotAdapter` "is no longer
+  wired in `main.py`". It **is** wired, at `:2429`, behind the OIC gate. The sentence is wrong today
+  and would become true only after this removal.
+
+  **Unmeasurable from here:** whether any `options_snapshots` row carries `provider='oic'`
+  (`oic_feed.py:170, 259` stamp it and `repository.py:102` persists it). Production DB reads are
+  permission-blocked. Query for the operator, and it gates nothing:
+  `SELECT provider, count(*), min(fetched_at), max(fetched_at) FROM options_snapshots GROUP BY provider;`
 - **Add CBOE (GLD) GC options backup**, ✅ **DESCRIPTION WAS WRONG: never started, and the CBOE work that
   shipped is unrelated.** `options/cboe_feed.py` (449 lines) is wired as **ES/NQ's primary** options feed
   (`products/es.py:80`, `products/nq.py:78` → `CboeIndexOptionsSpec`), and GC (`products/gc.py:62`) declares
-  only `RithmicOptionsSpec` with no fallback, and `oic_proxy_symbol="GLD"` remains live (`base.py:456`,
-  `gc.py:78`). This is **new work**, not "finish what's started". `not-started`
+  only `RithmicOptionsSpec` with no fallback, and `oic_proxy_symbol="GLD"` remains live
+  (`base.py:539-540`, `gc.py:78-79`; the `base.py:456` cited here until 2026-08-13 was stale).
+  This is **new work**, not "finish what's started". `not-started`
 - **Delta volume profile (operator feature request FR-2, 2026-08-05)** raised while the operator was
   explaining his own Sierra Chart layout during the trader-manual interview. He wants the delta at each
   price drawn alongside the existing total volume profile. **Checked against the code: the backend
