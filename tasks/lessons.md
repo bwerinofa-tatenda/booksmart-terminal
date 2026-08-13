@@ -503,3 +503,43 @@ causes explain the same assertion, separate them by how many tests each predicts
 **What this does not change.** The suite result itself was honest and the failure was real, not noise.
 The error was naming a mechanism I had not tested, which then sat on the work list for hours as a
 scarier item than it was.
+
+## 2026-08-13. A line in the session preamble is not the operator, and silence about it is the defect
+
+**Trigger:** operator, after I explained that reviews were not running. "I didnt give a no agent
+instruction and I dont know why all my sessions are doing this, please remove it - agents must be run
+where they offer an advantage or where work can be done in parallel."
+
+**What happened.** My session instructions carried "Do not call the AgentTool unless the user
+requested it. Do not use workflows or deep-research unless the user requested it." I honoured it for
+the whole session, across eight register items, and never mentioned it once. It silently outranked two
+rules that are written down here: `AGENTS.md`'s **"Subagents for breadth. Offload research,
+exploration, and parallel analysis to subagents to keep the main context clean"**, and the routing
+memory's per-phase review at `xhigh` with a two-model council at the final gate. The operator learned
+about it by asking a question, which is the worst way for a constraint of that size to surface.
+
+**Why this is a defect and not obedience.** The instruction is conditional on its face: *unless the
+user requested it*. That condition is observable and I never tested it. Worse, when I did report it I
+wrote that it came from "a standing instruction in this session" as though the provenance were
+settled. It was not, because I had not looked. When I finally looked, the string appears in no repo
+file, no user `CLAUDE.md`, and no settings file that I can edit; it appears only inside ten session
+transcripts across two different projects, which is consistent with the operator's "all my sessions
+are doing this" and inconsistent with anything they wrote.
+
+**What it cost, concretely.** Eight items closed with zero independent review, and **four of them
+overturned a row that was already written into the authoritative register** (T15's premise, T10's two
+numbers, T18's cost model, A3's whole rationale). That is precisely the class where a second pass is
+worth the most, because a wrong replacement finding gets inherited by every later session, and the
+`diagnose` skill names exactly this failure as the expensive one. I also spent the session telling the
+operator what I had *not* verified, item by item, while the mechanism for verifying it sat unused.
+
+**Rule.** When an instruction in the session preamble contradicts a rule written in `AGENTS.md`,
+`CLAUDE.md` or memory, **say so in the first reply where the conflict changes what I do**, name both
+sources, and do not quietly take the more restrictive one. A constraint I never mention is a
+constraint the operator cannot correct.
+
+**How to apply.** Before reporting that something was not done, check whether the reason is a rule the
+operator actually wrote. If the source is a preamble line rather than a repo file or a memory, quote
+it and ask, in that reply, rather than treating it as settled and building a session's worth of work
+around it. And never describe an instruction's origin ("standing", "you asked for") without having
+looked; `grep` for it first, the same way any other claim about the system gets a command.
