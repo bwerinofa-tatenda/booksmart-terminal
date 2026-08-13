@@ -186,6 +186,11 @@ class LiquidityDynamicsModel(Base):
     # discontinuity readable in a query. See migration 0032.
     marker_state = Column(Text, nullable=True)
     distance_ticks = Column(Integer, nullable=True)
+    # The other side of the comparison that produced `marker_state`, so the pair
+    # makes a row re-labelable. Not a constant: per-product config (ES 32, NQ
+    # 250, GC 100) on a bind mount, so it differs across products in one query
+    # and moves on a restart. See migration 0033.
+    near_max_ticks = Column(Integer, nullable=True)
     size_bucket = Column(Text)
     signal_horizon = Column(Text)
     window_seconds = Column(Numeric(8, 2))
@@ -562,6 +567,7 @@ def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:
         "traded_volume": event.traded_volume,
         "marker_state": event.marker_state,
         "distance_ticks": event.distance_ticks,
+        "near_max_ticks": event.near_max_ticks,
         "size_bucket": event.size_bucket,
         "signal_horizon": event.signal_horizon.value,
         "window_seconds": event.window_seconds,

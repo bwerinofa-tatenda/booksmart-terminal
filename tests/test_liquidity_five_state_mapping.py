@@ -273,6 +273,34 @@ async def test_the_stored_row_carries_the_state_and_the_distance():
     assert row["implication"] == "NEUTRAL"
 
 
+async def test_the_stored_row_carries_the_threshold_it_was_labelled_against():
+    """``marker_state`` is not readable without the cut that produced it.
+
+    ``near_max_ticks`` is per-product config, ES 32 / GC 100 / NQ 250, and
+    ``./config:/app/config`` is a bind mount, so it moves on a container restart
+    with no code change and no schema change. A row that stores the distance but
+    not the threshold cannot be re-labelled: pooling three products, or one
+    product across a config edit, silently mixes rows decided by different cuts,
+    and nothing in the row says so.
+
+    Read at two thresholds rather than one, because a single reading passes
+    just as well against a hardcoded default.
+    """
+    at_default = liquidity_marker_event_to_row_dict((await _run(stacking=True))[_FAR_BELOW])
+    at_wide = liquidity_marker_event_to_row_dict(
+        (await _run(stacking=True, near_max_ticks=250))[_FAR_BELOW]
+    )
+    assert at_default["near_max_ticks"] == 100
+    assert at_wide["near_max_ticks"] == 250
+
+    # The pair is what makes a row re-labelable, and this is the worked example:
+    # one distance, two cuts, opposite states. Given only the first two columns a
+    # reader recovers the third; given only the state, nothing.
+    assert at_default["distance_ticks"] == at_wide["distance_ticks"] == 200
+    assert at_default["marker_state"] == "MAGNET_TARGET"
+    assert at_wide["marker_state"] == "DEFENDED_LEVEL"
+
+
 async def test_the_recent_marker_entries_carry_the_state():
     """``active_stacking`` / ``active_pulling`` are what the AI path reads.
 

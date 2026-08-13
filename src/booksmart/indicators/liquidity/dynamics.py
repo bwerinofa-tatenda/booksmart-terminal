@@ -479,6 +479,7 @@ class LiquidityMarker:
                     traded_volume=traded_volume,
                     marker_state=marker_state,
                     distance_ticks=distance_ticks,
+                    near_max_ticks=self.config.near_max_ticks,
                 )
             )
 

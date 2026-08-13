@@ -128,6 +128,11 @@ def _marker_event() -> LiquidityMarkerEvent:
         # BULLISH because it is below.
         marker_state="DEFENDED_LEVEL",
         distance_ticks=5,
+        # The cut the distance above was tested against. 5 < 37 is what makes
+        # this marker near, so the two numbers have to travel together; 37 is off
+        # every real product value (ES 32, GC 100, NQ 250) so a mapping wired to
+        # config rather than to the event fails here instead of coinciding.
+        near_max_ticks=37,
         size_bucket="LARGE",
         signal_horizon=SignalHorizon.SESSION,
         window_seconds=60.0,
@@ -452,6 +457,7 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "traded_volume": 52,
                             "marker_state": "DEFENDED_LEVEL",
                             "distance_ticks": 5,
+                            "near_max_ticks": 37,
                             "size_bucket": "LARGE",
                             "signal_horizon": "SESSION",
                             "window_seconds": 60.0,

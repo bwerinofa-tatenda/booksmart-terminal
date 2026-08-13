@@ -515,9 +515,24 @@ class LiquidityMarkerEvent:
     distance_ticks: int | None = None
     """Ticks from the mid to this level, the near/far input to the state.
 
-    Persisted so a stored row stays re-labelable: with this and ``mid_price`` a
-    row's state can be recomputed, without it the near/far cut is unrecoverable
-    once the mid has moved.
+    Persisted because the near/far cut is unrecoverable once the mid has moved:
+    the mid a marker was judged against is not the mid at read time.
+
+    It is half of what a stored row needs, not the whole of it. Recomputing the
+    state also needs the threshold this was compared against, which is
+    ``near_max_ticks`` below.
+    """
+    near_max_ticks: int | None = None
+    """The threshold ``distance_ticks`` was tested against, from live config.
+
+    The two together are what make a stored row re-labelable, and the threshold
+    is the half that is easy to assume and wrong to assume. It is per-product
+    config, ES 32 / NQ 250 / GC 100, on a bind mount, so it differs between
+    products inside one query and moves on a container restart with no code
+    change. A reader that applies today's config to an older row silently
+    re-labels it.
+
+    ``None`` means the event predates the field and its cut is not recoverable.
     """
 
 

@@ -10,10 +10,18 @@ other. Two of the five states publish NEUTRAL and they are different events: a
 far stack is a magnet naming a target at its own price, a far pull is interest
 leaving. A query that saw only ``implication`` could not separate them.
 
-``distance_ticks`` is what keeps a stored row re-labelable. With it and the
-``mid_price`` column migration 0030 added, the near/far cut can be recomputed
-from the row; without it the cut is unrecoverable the moment the mid moves,
-because the mid a marker was judged against is not the mid at read time.
+``distance_ticks`` is one of the three things a stored row needs to stay
+re-labelable. Without it the cut is unrecoverable the moment the mid moves,
+because the mid a marker was judged against is not the mid at read time, and
+``mid_price`` from migration 0030 is what lets the distance be checked at all.
+
+The third is the THRESHOLD the distance was tested against, and this migration
+does not carry it. ``near_max_ticks`` is per-product config on a bind mount, so
+it differs across products in one query and moves on a restart; migration 0033
+adds it. Until both are present a row records what the distance was and not what
+counted as near, so it is not in fact re-labelable. An earlier draft of this
+docstring said the cut "can be recomputed from the row" on the strength of
+``distance_ticks`` and ``mid_price`` alone, which is wrong.
 
 Nullable, and NOT backfilled, and here the NULL earns its keep twice over. It is
 the scheme discontinuity made readable: a row with a NULL ``marker_state`` was
