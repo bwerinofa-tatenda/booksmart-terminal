@@ -1,0 +1,1412 @@
+<title>Gutter Contention</title>
+
+<style>
+  /* ---------- tokens: complete light palette on bare :root ---------- */
+  :root {
+    --ground:      #ECEFF4;
+    --surface:     #FFFFFF;
+    --surface-2:   #F5F7FA;
+    --ink:         #131922;
+    --ink-2:       #4E5766;
+    --ink-3:       #7C8698;
+    --rule:        #D5DAE3;
+    --rule-soft:   #E6EAF0;
+
+    /* accents taken from the heatmap's own ramp, not chosen at random */
+    --heat-lo:     #24407F;
+    --heat-mid:    #E0912B;
+    --heat-hi:     #FFD469;
+    --bid:         #1F8A5B;
+    --ask:         #C4453D;
+    --flag:        #B4562A;
+
+    /* the chart figure keeps its own ground in both themes, because that is
+       what the product actually looks like */
+    --plot:        #0A0D13;
+    --plot-2:      #111721;
+    --plot-ink:    #C9D2E0;
+    --plot-ink-2:  #6E7A8D;
+    --plot-rule:   #1E2734;
+
+    --shadow: 0 1px 2px rgba(19,25,34,.06), 0 8px 24px rgba(19,25,34,.07);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:    #0B0E14;
+      --surface:   #131923;
+      --surface-2: #182031;
+      --ink:       #E3E9F3;
+      --ink-2:     #A3AEC0;
+      --ink-3:     #77839A;
+      --rule:      #26303F;
+      --rule-soft: #1C2431;
+
+      --heat-lo:   #4C74C8;
+      --heat-mid:  #F0A63F;
+      --heat-hi:   #FFE49B;
+      --bid:       #35B37B;
+      --ask:       #E4675E;
+      --flag:      #E08050;
+
+      --shadow: 0 1px 2px rgba(0,0,0,.5), 0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:    #0B0E14;
+    --surface:   #131923;
+    --surface-2: #182031;
+    --ink:       #E3E9F3;
+    --ink-2:     #A3AEC0;
+    --ink-3:     #77839A;
+    --rule:      #26303F;
+    --rule-soft: #1C2431;
+
+    --heat-lo:   #4C74C8;
+    --heat-mid:  #F0A63F;
+    --heat-hi:   #FFE49B;
+    --bid:       #35B37B;
+    --ask:       #E4675E;
+    --flag:      #E08050;
+
+    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 10px 30px rgba(0,0,0,.45);
+  }
+
+  /* ---------- type ---------- */
+  :root {
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 56px 28px 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 52px;
+  }
+
+  /* ---------- masthead ---------- */
+  .mast { display: flex; flex-direction: column; gap: 16px; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--flag);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .eyebrow span { color: var(--ink-3); }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(30px, 5vw, 46px);
+    font-weight: 600;
+    letter-spacing: -.025em;
+    line-height: 1.06;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .standfirst {
+    font-size: 18.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 63ch;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* ---------- sections ---------- */
+  section { display: flex; flex-direction: column; gap: 20px; }
+
+  h2 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  h2 em {
+    font-style: normal;
+    font-family: var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  h3 {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    margin: 0;
+  }
+
+  p { margin: 0; max-width: 68ch; text-wrap: pretty; }
+  p.lead { color: var(--ink-2); }
+
+  code {
+    font-family: var(--mono);
+    font-size: .885em;
+    background: var(--surface-2);
+    border: 1px solid var(--rule-soft);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  strong { font-weight: 650; color: var(--ink); }
+
+  /* ---------- figure card ---------- */
+  .opt {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .opt.ruled { border-color: var(--flag); border-width: 1px; border-left-width: 3px; }
+
+  .opt-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .1em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .tag.rec { background: var(--flag); border-color: var(--flag); color: #fff; }
+  .opt-head .who {
+    font-size: 13.5px;
+    color: var(--ink-3);
+    margin-left: auto;
+    font-family: var(--mono);
+  }
+
+  .opt-note {
+    padding: 0 22px;
+    margin: 14px 0 0;
+    font-size: 14.5px;
+    color: var(--ink-2);
+    max-width: 76ch;
+  }
+
+  .stage-scroll { overflow-x: auto; padding: 20px 22px 8px; }
+
+  /* ---------- the mock chart ---------- */
+  .stage {
+    display: grid;
+    min-width: 780px;
+    background: var(--plot);
+    border: 1px solid var(--plot-rule);
+    border-radius: 6px;
+    overflow: hidden;
+    height: 372px;
+  }
+
+  .band { position: relative; min-width: 0; }
+
+  .band + .band { border-left: 1px solid var(--plot-rule); }
+  .band.no-rule + .band { border-left: none; }
+
+  .plotband { background: var(--plot); }
+  .plotband canvas { display: block; width: 100%; height: 100%; }
+
+  .rows { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .row { flex: 1 1 0; position: relative; }
+
+  /* price axis */
+  .axis { background: var(--plot-2); }
+  .axis .row {
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--plot-ink-2);
+  }
+  .axis.fine .row { font-size: 10px; padding-right: 7px; }
+  .axis .row.mid {
+    background: var(--heat-mid);
+    color: #0A0D13;
+    font-weight: 700;
+  }
+  /* every row prints its price; the major carries the emphasis, the minor recedes */
+  .axis .row.tick { color: var(--plot-ink); font-weight: 650; }
+
+  /* cob resting bars */
+  .cob .row { display: flex; align-items: center; }
+  .cobar {
+    height: 62%;
+    border-radius: 1px;
+    opacity: .92;
+  }
+  .cob.rev .row { justify-content: flex-end; }
+  .cobsize {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--plot-ink-2);
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+
+  /* cob bars used as an axis BACKGROUND (options C and D) */
+  .axis.behind .row { justify-content: flex-end; }
+  .axis.behind .bg {
+    position: absolute; inset: 0;
+    display: flex; align-items: center;
+  }
+  .axis.behind .bg i { display: block; height: 70%; opacity: .30; }
+  .axis.behind .lab { position: relative; z-index: 1; }
+
+  /* D draws resting size as a full-cell INTENSITY wash, the heatmap's own
+     encoding, plus a saturated edge mark so a faint level stays findable.
+     A wash has no length, so it cannot be misread as a bar. */
+  .axis.wash .bg { position: absolute; inset: 0; display: block; }
+  .axis.wash .edge {
+    position: absolute; right: 0; top: 14%; bottom: 14%;
+    width: 3px; border-radius: 1px;
+  }
+
+  /* the step ladder */
+  .ladder { display: flex; gap: 16px; padding: 20px 22px 22px; overflow-x: auto; }
+  .lad { display: flex; flex-direction: column; gap: 9px; flex: 0 0 auto; }
+  .lad .strip {
+    width: 96px; height: 220px;
+    background: var(--plot-2);
+    border: 1px solid var(--plot-rule);
+    border-radius: 5px;
+    position: relative; overflow: hidden;
+  }
+  .lad .cap {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--ink-3); text-align: center;
+  }
+  .lad .cap b {
+    display: block; color: var(--ink); font-size: 12px;
+    letter-spacing: 0; text-transform: none;
+  }
+  .lad.here .strip { border-color: var(--flag); }
+  .lad.here .cap b { color: var(--flag); }
+
+  /* level labels gutter */
+  .labels { background: var(--plot-2); }
+  .labels .row { display: flex; align-items: center; padding-left: 7px; }
+  /* the borderless chip's only mark: a colour-matched dash, same stroke the
+     plot uses for a level line, so the two read as one object */
+  .labels .ldash {
+    flex: none; width: 9px; margin-right: 5px;
+    border-top: 1px dashed currentColor;
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .04em;
+    padding: 1.5px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .labels.fine .chip { padding: 0 4px; font-size: 9px; line-height: 1.5; }
+
+  /* volume / delta profile */
+  .profile { background: var(--plot); }
+  .profile .row { display: flex; align-items: center; }
+  .profile.right .row { justify-content: flex-end; }
+  .pbar { height: 66%; display: flex; }
+  .pbar i { display: block; height: 100%; }
+  .profile.gutter { background: var(--plot-2); }
+  .profile.gutter .pbar { height: 74%; }
+  /* the value area is carried by the BARS, not by a band behind them:
+     inside it the bar is full strength, outside it the bar recedes */
+  .profile .pbar { opacity: .34; }
+  .profile .row.inva .pbar { opacity: 1; }
+  .profile .row.pocrow .pbar { height: 88%; opacity: 1; }
+  /* the profile names its own levels, inside its own band */
+  .profile .ptag {
+    position: absolute; left: 5px; z-index: 2;
+    transform: translateY(-50%);
+    font-family: var(--mono); font-size: 9px; font-weight: 650;
+    letter-spacing: .06em;
+    padding: 1px 4px; border-radius: 3px;
+    /* no border: the backing alone lifts the name off the bar, and it punches
+       the hole the dashed line needs to stay readable underneath it */
+    background: var(--plot-2);
+  }
+  /* the VAH / POC / VAL lines do not stop at the plot edge: they carry across
+     the profile band as well, so a level reads as one line, not two marks */
+  .profile .pline {
+    position: absolute; left: 0; right: 0; z-index: 1;
+    border-top: 1px dashed currentColor;
+  }
+
+  /* time axis (option D only) */
+  .timeaxis {
+    position: relative;
+    background: var(--plot-2);
+    border-top: 1px solid var(--plot-rule);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .timeaxis .tmaj {
+    position: absolute; top: 6px;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: var(--plot-ink);
+    white-space: nowrap;
+  }
+  .timeaxis .tmaj::before {
+    content: ""; position: absolute; left: 50%; top: -6px;
+    width: 1px; height: 5px; background: var(--plot-ink-2);
+  }
+  .timeaxis .tmin {
+    position: absolute; top: 0;
+    width: 1px; height: 3px;
+    background: var(--plot-rule);
+  }
+  .tfill { background: var(--plot-2); border-top: 1px solid var(--plot-rule); }
+
+  /* band caption ruler */
+  .ruler {
+    display: grid;
+    min-width: 780px;
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .ruler div {
+    padding-top: 7px;
+    border-top: 1px solid var(--rule);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ruler div.hot { color: var(--flag); border-top-color: var(--flag); }
+
+  /* ---------- collision callout ---------- */
+  .collide {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .collide > div { background: var(--surface); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .collide h4 {
+    margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--ink-3); font-weight: 600;
+  }
+  .collide p { font-size: 14.5px; color: var(--ink-2); }
+  .swatchline { display: flex; align-items: center; gap: 9px; }
+  .swatchline b {
+    display: block; height: 9px; border-radius: 1px;
+  }
+
+  /* ---------- table ---------- */
+  .tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 14.5px; }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--rule-soft); }
+  thead th {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .11em;
+    text-transform: uppercase; color: var(--ink-3); font-weight: 600;
+    background: var(--surface-2);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  tr.win td { background: color-mix(in srgb, var(--flag) 7%, var(--surface)); }
+  .verdict { font-family: var(--mono); font-size: 12px; }
+
+  /* ---------- correction / recommendation ---------- */
+  .rec {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--flag);
+    border-radius: 10px;
+    padding: 22px 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: var(--shadow);
+  }
+  .rec ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+  .rec li { color: var(--ink-2); max-width: 72ch; }
+
+  .fix {
+    background: var(--surface-2);
+    border: 1px dashed var(--rule);
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .fix h4 {
+    margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--flag); font-weight: 650;
+  }
+  .fix p { font-size: 14.5px; color: var(--ink-2); }
+
+  .foot {
+    font-family: var(--mono); font-size: 11.5px; color: var(--ink-3);
+    border-top: 1px solid var(--rule); padding-top: 18px;
+    display: flex; flex-wrap: wrap; gap: 6px 20px;
+  }
+
+  :focus-visible { outline: 2px solid var(--flag); outline-offset: 2px; border-radius: 3px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="eyebrow">
+      Layout study<span>NQU6 · CME</span><span>heatmap feasibility · F12b</span><span>ruled 2026-08-13</span>
+    </div>
+    <h1>Gutter Contention</h1>
+    <p class="standfirst">
+      The resting-size bars, the volume profile and the level labels all want the same
+      vertical strip beside the price axis, and the heatmap is about to want it too.
+      Three arrangements were drawn against real NQ geometry; the ruling is a fifth, assembled
+      from them after two of its ideas were drawn and rejected. A sixth drawing, F, is not an
+      arrangement at all: it is the ruled one with every outline stripped out, held beside it so
+      that the one thing under test is the only thing that differs.
+    </p>
+  </header>
+
+  <section>
+    <h2>The collision <em>why this needed a ruling and not a preference</em></h2>
+    <p class="lead">
+      The resting-size bars and the volume profile are not two features competing for room.
+      They are <strong>the same visual form</strong>, a horizontal bar indexed by price whose length
+      is proportional to a quantity, carrying two unrelated quantities. Put both against the axis
+      and a reader cannot tell which bar means what, however they are coloured.
+    </p>
+    <div class="collide">
+      <div>
+        <h4>Resting size</h4>
+        <div class="swatchline"><b style="width:78px;background:var(--bid)"></b></div>
+        <p>What is <em>sitting</em> in the book at this price, right now. Replaced on every
+          snapshot. Bid green, ask red.</p>
+      </div>
+      <div>
+        <h4>Volume profile</h4>
+        <div class="swatchline"><b style="width:78px;background:var(--ink-3)"></b></div>
+        <p>What has <em>traded</em> at this price over the session, as one unsigned total.
+          Accumulates, never shrinks. The buy against sell question is the delta profile's, not
+          this one's.</p>
+      </div>
+      <div>
+        <h4>The problem</h4>
+        <p>Same axis, same form, same direction of growth. The only honest separations are
+          <strong>opposite edges</strong>, <strong>opposite growth directions</strong>, or
+          <strong>one at a time</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Option E · superseded by F <em>bars in their own band, axis clean, profile unmoved</em></h2>
+    <div class="opt">
+      <div class="opt-head">
+        <span class="tag">Superseded by F</span>
+        <h3>Profile, axis, resting, labels</h3>
+        <span class="who">operator ruling, rev 3</span>
+      </div>
+      <p class="opt-note">
+        The volume profile stays exactly where it was, in the gutter against the plot at 105 px.
+        What changes is everything outside it: the price axis comes next, then the resting bars get
+        their own 90 px band, then the labels. Bars are anchored on the right and grow left, with the
+        size printed immediately to the left of each bar, so the number is read off the bar rather
+        than repeated in a chip, and the RESTING chips come out of the label gutter for good. Every
+        price row prints its price, majors emphasised and minors receding.
+      </p>
+      <div class="stage-scroll">
+        <div class="stage" id="stageD"></div>
+        <div class="ruler" id="rulerD"></div>
+      </div>
+      <p class="opt-note">
+        <strong>The profile names its own levels now.</strong> VAH, POC and VAL are drawn inside the
+        profile band rather than in the label gutter, each in the colour its dashed line carries
+        across the plot, and POC gets a dashed line of its own where before only VAH and VAL had one.
+        The label gutter is left with the levels that have no other representation on the chart. The
+        value area is carried by the profile bars themselves, full strength inside it and receding
+        outside, rather than by a shaded band sitting behind them.
+      </p>
+      <p class="opt-note" style="margin-bottom:18px">
+        <strong>The wash was drawn and rejected, which is worth recording.</strong> The previous
+        revision put resting size behind the price numbers as an intensity tint, reading "bars inside
+        the price axis" as bars underneath the text. On the page it does not hold up: a tint faint
+        enough to read numbers through cannot express much size, and the exact figure, the thing
+        actually wanted off a wall, disappears altogether. Its own 90 px band returns both.
+      </p>
+    </div>
+
+    <div class="opt ruled">
+      <div class="opt-head">
+        <span class="tag rec">Ruled 2026-08-13 &middot; FINAL</span>
+        <h3>F &middot; the same layout, no outlines, a colour-matched dash per label</h3>
+        <span class="who">operator ruling, rev 5</span>
+      </div>
+      <p class="opt-note">
+        E and F are the same drawing in every respect but the label gutter. E keeps the outline around
+        each chip; <strong>F removes every outline, keeps every colour, and gives each label a dash in
+        its own colour</strong>. Nothing else moves. <strong>This is the locked final design</strong>;
+        E is kept above only as the drawing it was ruled against.
+      </p>
+      <div class="stage-scroll">
+        <div class="stage" id="stageF"></div>
+        <div class="ruler" id="rulerF"></div>
+      </div>
+      <p class="opt-note" style="margin-bottom:18px">
+        <strong>The dash pays back what the outline was doing.</strong> The outline gave every chip the
+        same silhouette regardless of how long its text was, which is what let the gutter be scanned as
+        a column rather than read line by line. Removing it left the names ragged, so a short one like
+        <code>PDH</code> carried much less weight than <code>SESSION LOW</code>. The dash restores the
+        column without restoring the ink: it is the same width on every row, so the left edge lines up
+        again, and it costs nine pixels of stroke where an outline cost a full perimeter. It also says
+        something the outline never did. The dash is the stroke the plot draws a level line with, in
+        the level's own colour, so a label and its line on the chart now read as one object rather than
+        as a name that happens to sit at the same height.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>The step comes from pixels, not from the tick <em>how it stays clean as it gets finer</em></h2>
+    <p class="lead">
+      The screenshot settled this. Every row prints its own price, the majors carry the weight and the
+      minors recede, and it reads cleanly because <strong>the row is never allowed to get short</strong>.
+      That is the rule to build, and it makes the axis dynamic for free: hold the row height at a
+      legibility floor of about 16 px, then take the finest step from a fixed ladder
+      (0.25, 0.5, 1, 2, 5, 10, 25) that still fills the available height. The step moves with the
+      zoom; the look never changes.
+    </p>
+    <div class="opt">
+      <div class="opt-head">
+        <span class="tag">One rule, four zooms</span>
+        <h3>Row height held, step chosen</h3>
+        <span class="who">12 rows at 18.3 px each</span>
+      </div>
+      <div class="ladder" id="ladder"></div>
+    </div>
+    <div class="collide">
+      <div>
+        <h4>What the earlier drawing got wrong</h4>
+        <p>The first version of D read "more granular" as "go to the instrument tick" and drew 40 rows
+          of 0.25 at <strong>9.3 px each</strong>, which forced a number onto every fourth row and a
+          bare tick onto the rest. That is the cramped result the screenshot rules out. The tick is
+          not the input; the available height is.</p>
+      </div>
+      <div>
+        <h4>Time axis, one step finer</h4>
+        <p>Drawn with a label every 30 s and a minor tick every 10 s. The real step is not a free
+          choice: it has to be a whole multiple of the heatmap's column bucket, or labels land between
+          columns. That number is fixed by the renderer, so this ruling sets the intent and the
+          renderer sets the value.</p>
+      </div>
+      <div>
+        <h4>What the label gutter is left holding</h4>
+        <p>Two sets of chips leave it. The RESTING chips go because the bars band prints
+          <code>412</code> and <code>388</code> beside the bars themselves, and the profile levels go
+          because the profile names them. What remains is what has no other representation anywhere
+          on the chart: GEX HI, PDH, PDL, SESSION LOW. Four chips in 110 px.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Option A · split the edges <em>bars right, profile left</em></h2>
+    <div class="opt">
+      <div class="opt-head">
+        <span class="tag">Superseded</span>
+        <h3>Widened gutter</h3>
+        <span class="who">my proposal</span>
+      </div>
+      <p class="opt-note">
+        Profile anchors the left edge of the plot; resting bars keep the gutter between plot and
+        axis; labels sit outside the axis. Nothing shares a form with its neighbour, and the
+        VAH/POC/VAL lines extend from the profile across the plot without crossing the bars.
+      </p>
+      <div class="stage-scroll">
+        <div class="stage" id="stageA"></div>
+        <div class="ruler" id="rulerA"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Option B · bars outside the axis <em>your first alternative</em></h2>
+    <div class="opt">
+      <div class="opt-head">
+        <span class="tag">Superseded</span>
+        <h3>Bars right of the price axis</h3>
+        <span class="who">your proposal</span>
+      </div>
+      <p class="opt-note">
+        The axis moves inward against the plot; resting bars and the level labels share the
+        outside. The plot gets its full width back, and the profile has to come inside the plot
+        as a right-aligned overlay, which is where it meets the bars again, one axis apart.
+      </p>
+      <div class="stage-scroll">
+        <div class="stage" id="stageB"></div>
+        <div class="ruler" id="rulerB"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Option C · bars behind the axis <em>your second alternative, taken up then dropped</em></h2>
+    <div class="opt">
+      <div class="opt-head">
+        <span class="tag">Drawn, then dropped</span>
+        <h3>Bars as axis background</h3>
+        <span class="who">your proposal</span>
+      </div>
+      <p class="opt-note">
+        Resting size becomes a tint behind the price numbers. This is the only one of the first three
+        that genuinely buys width; it deletes a whole band. The cost is that the bars must stay faint
+        enough to read numbers through, which caps how much size they can express and loses the printed
+        figure. The ruled layout took this up for one revision, then dropped it for exactly that.
+      </p>
+      <div class="stage-scroll">
+        <div class="stage" id="stageC"></div>
+        <div class="ruler" id="rulerC"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What each one costs <em>corrected, and now including D</em></h2>
+    <div class="fix">
+      <h4>Correction to the first version of this table</h4>
+      <p>
+        The earlier table reported 264 / 264 / 174 px of right-side chrome and claimed A and B cost
+        the same width. Two things were wrong. The arithmetic was off by 10 px in every row, and the
+        "plot width lost" column silently omitted the profile band that A and C place on the
+        <em>left</em> edge, which is 120 px of chart the plot does not get. Recomputed from the grid
+        templates the figures below are, A costs 394 px in total, not 264. A and B match on the right
+        side only. The conclusion that survives is the one about form, not the one about space.
+      </p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Arrangement</th>
+            <th class="num">Left chrome</th>
+            <th class="num">Right chrome</th>
+            <th class="num">Total lost to plot</th>
+            <th>Profile lives</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="win">
+            <td><strong>E</strong> · profile, axis, resting, labels</td>
+            <td class="num">0</td>
+            <td class="num">379 px</td>
+            <td class="num">379 px</td>
+            <td>gutter, own band</td>
+            <td class="verdict">ruled</td>
+          </tr>
+          <tr>
+            <td><strong>A</strong> · widened gutter</td>
+            <td class="num">120 px</td>
+            <td class="num">274 px</td>
+            <td class="num">394 px</td>
+            <td>left edge, own band</td>
+            <td class="verdict">most expensive</td>
+          </tr>
+          <tr>
+            <td><strong>B</strong> · bars outside axis</td>
+            <td class="num">0</td>
+            <td class="num">274 px</td>
+            <td class="num">274 px</td>
+            <td>inside plot, right-aligned</td>
+            <td class="verdict">cheapest, collides</td>
+          </tr>
+          <tr>
+            <td><strong>C</strong> · bars behind axis</td>
+            <td class="num">120 px</td>
+            <td class="num">184 px</td>
+            <td class="num">304 px</td>
+            <td>left edge, own band</td>
+            <td class="verdict">D's parent</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lead">
+      The ruled arrangement is not the cheapest, and it is worth being plain about that. E costs
+      <strong>379 px</strong>, against B's 274, C's 304 and A's 394, and unlike A and C it spends
+      none of it on the left edge, so the plot stays one contiguous block. What the difference buys
+      is specific: resting size keeps an exact printed number instead of a tint, and the profile
+      keeps its own band instead of lying on top of the heatmap. B is still the cheapest and still
+      the worst to read. The 105 px profile band is the whole of the gap, so dropping it into the
+      plot as an overlay turns E into B on width, which is what should happen on a narrow viewport.
+    </p>
+  </section>
+
+  <section>
+    <h2>The ruling, and what it leaves open</h2>
+    <div class="rec">
+      <p><strong>Build D. Keep B in reserve for narrow viewports, not C.</strong></p>
+      <ul>
+        <li>E settles the original collision by separation rather than by encoding: the profile and
+          the resting bars sit on either side of the price axis, which is the one band between them
+          that shares neither form nor direction. They remain the same visual form, so keeping
+          something between them is the durable fix.</li>
+        <li>The responsive fallback changes with the correction above. C was proposed as the narrow
+          fallback while it looked like the cheapest; it is not, and it also spends its budget on the
+          left edge. Below roughly 1100 px of chart width, E drops the profile to an in-plot overlay,
+          which is B, rather than moving it to the far side.</li>
+        <li>The heatmap is unaffected. It renders inside the plot band in all four options, so this
+          can be revisited after the renderer ships without touching it.</li>
+        <li>Set here: band order axis, resting, labels; resting bars at 90 px, right-anchored, size
+          printed beside the bar; profile 105 px, unmoved, in the gutter against the plot; every price
+          row labelled, with the step taken from a pixel floor rather than the instrument tick; the
+          value area carried by the profile bars; no RESTING chips; VAH, POC and VAL named inside the
+          profile band, with a dashed line each across the plot and POC keeping its colour. Left to
+          the renderer: the time-axis step, which has to be a whole multiple of the column
+          bucket.</li>
+        <li>Profile and delta profile inherit the existing volume-profile overlay settings, so this
+          decides placement only, not configuration.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>E drawn at 22 rows · step 1.00, held above a 16 px row floor · A/B/C at 24 rows</span>
+    <span>Mid 29,911.00 from a live rithmic.mbp.NQU6.CME sample</span>
+    <span>Mockup, not a screenshot</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- two price models, drawn at the same 372 px of height ---------------
+  // COARSE is the ladder A/B/C were drawn on. SCREEN is the ruled axis.
+
+  var COARSE = {
+    ROWS: 24, TOP: 29924, STEP: 1, MID: 13, LABEL_EVERY: 4, fine: false,
+    REST: [0,0,18,44,412,96,22,0,31,58,7,0,124,0,66,19,388,74,12,0,26,9,0,0],
+    VOL:  [4,9,17,26,38,52,71,96,128,171,214,268,331,296,247,203,168,131,97,68,44,27,15,7],
+    LABELS: {
+      1:  ["GEX HI",      "hi"],
+      4:  ["RESTING 412", "bid"],
+      7:  ["PDH",         "n"],
+      10: ["VAH",         "n"],
+      13: ["POC",         "poc"],
+      16: ["RESTING 388", "ask"],
+      18: ["VAL",         "n"],
+      21: ["PDL",         "n"],
+      23: ["SESSION LOW", "n"]
+    }
+  };
+
+  // SCREEN is the ruled axis, matching the reference screenshot: every row
+  // prints its price, the major carries the emphasis, and the STEP is picked so
+  // a row never drops below the legibility floor. 22 rows into 372 px is 16.9 px.
+  var SCREEN = {
+    ROWS: 22, TOP: 29924, STEP: 1, MID: 13, LABEL_EVERY: 4, fine: true,
+    POC: 12, VAH: 9, VAL: 17,
+    REST: [0,0,96,0,412,0,22,0,31,58,7,0,124,0,66,190,388,74,12,0,26,9],
+    VOL:  [6,12,21,34,51,72,98,129,166,209,251,292,331,318,288,254,271,214,168,121,74,38],
+    // no RESTING chips (the bars band prints the size itself) and no profile
+    // levels (the profile band names its own)
+    LABELS: {
+      1:  ["GEX HI",      "hi"],
+      6:  ["PDH",         "n"],
+      20: ["PDL",         "n"],
+      21: ["SESSION LOW", "n"]
+    }
+  };
+
+  [COARSE, SCREEN].forEach(function (m) {
+    m.MAXREST = Math.max.apply(null, m.REST);
+    m.MAXVOL  = Math.max.apply(null, m.VOL);
+    m.BUYP = [];
+    for (var i = 0; i < m.ROWS; i++) {
+      m.BUYP.push(0.34 + 0.30 * (i / (m.ROWS - 1)) + 0.05 * Math.sin(i * 1.3));
+    }
+  });
+
+  function css(v) {
+    return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  }
+
+  function priceAt(m, i) { return m.TOP - i * m.STEP; }
+
+  function fmt(m, p) {
+    return p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ---- band builders ------------------------------------------------------
+
+  function rowsShell(m, cls) {
+    var d = document.createElement("div");
+    d.className = "rows " + (cls || "");
+    for (var i = 0; i < m.ROWS; i++) {
+      var r = document.createElement("div");
+      r.className = "row";
+      d.appendChild(r);
+    }
+    return d;
+  }
+
+  function plotBand(m) {
+    var b = document.createElement("div");
+    b.className = "band plotband";
+    var c = document.createElement("canvas");
+    b.appendChild(c);
+    b._paint = function () { paintHeat(c, b, m); };
+    return b;
+  }
+
+  // the heatmap texture: columns of price-by-time liquidity, brightest where a
+  // wall rests. Canvas rather than hand-authored cells.
+  function paintHeat(canvas, host, m) {
+    var w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    var g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    var lo = css("--heat-lo"), mid = css("--heat-mid"), hi = css("--heat-hi");
+    var COLS = Math.max(40, Math.floor(w / 7));
+    var cw = w / COLS, rh = h / m.ROWS;
+
+    for (var x = 0; x < COLS; x++) {
+      var age = x / COLS;                       // 0 oldest .. 1 newest
+      for (var y = 0; y < m.ROWS; y++) {
+        var base = m.REST[y] / m.MAXREST;
+        // walls drift and breathe across time so it reads as a real texture
+        var wobble = 0.55 + 0.45 * Math.sin(x * 0.34 + y * 1.7);
+        var near = 1 - Math.min(1, Math.abs(y - m.MID) / (m.ROWS * 0.62));
+        var v = base * wobble * (0.45 + 0.55 * age) + near * 0.05 * wobble;
+        if (v <= 0.012) continue;
+        v = Math.min(1, v);
+        g.fillStyle = ramp(v, lo, mid, hi);
+        g.globalAlpha = 0.20 + 0.80 * v;
+        g.fillRect(x * cw, y * rh, cw + 0.6, rh + 0.6);
+      }
+    }
+    g.globalAlpha = 1;
+
+    // last-trade line
+    g.strokeStyle = css("--heat-mid");
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(0, (m.MID + 0.5) * rh);
+    g.lineTo(w, (m.MID + 0.5) * rh);
+    g.stroke();
+
+    // VAH / POC / VAL extending from the profile, per the brief
+    var vp = m.POC !== undefined
+      ? [[m.VAH, .55, "--plot-ink"], [m.POC, .95, "--heat-mid"], [m.VAL, .55, "--plot-ink"]]
+      : [[10, .45, "--plot-ink-2"], [13, .9, "--plot-ink-2"], [18, .45, "--plot-ink-2"]];
+    vp.forEach(function (p) {
+      g.strokeStyle = css(p[2]);
+      g.globalAlpha = p[1];
+      g.setLineDash([4, 4]);
+      g.beginPath();
+      g.moveTo(0, (p[0] + 0.5) * rh);
+      g.lineTo(w, (p[0] + 0.5) * rh);
+      g.stroke();
+      g.setLineDash([]);
+      g.globalAlpha = 1;
+    });
+  }
+
+  function ramp(t, lo, mid, hi) {
+    var a, b, k;
+    if (t < 0.55) { a = lo; b = mid; k = t / 0.55; }
+    else { a = mid; b = hi; k = (t - 0.55) / 0.45; }
+    return mixHex(a, b, k);
+  }
+
+  function mixHex(a, b, k) {
+    var A = hex(a), B = hex(b);
+    return "rgb(" + Math.round(A[0] + (B[0] - A[0]) * k) + ","
+                  + Math.round(A[1] + (B[1] - A[1]) * k) + ","
+                  + Math.round(A[2] + (B[2] - A[2]) * k) + ")";
+  }
+
+  function hex(s) {
+    s = s.replace("#", "");
+    if (s.length === 3) s = s[0]+s[0]+s[1]+s[1]+s[2]+s[2];
+    return [parseInt(s.substr(0,2),16), parseInt(s.substr(2,2),16), parseInt(s.substr(4,2),16)];
+  }
+
+  function cobBand(m, reversed) {
+    var b = document.createElement("div");
+    b.className = "band cob" + (reversed ? " rev" : "");
+    var rows = rowsShell(m);
+    for (var i = 0; i < m.ROWS; i++) {
+      var sz = m.REST[i];
+      if (!sz) continue;
+      var bar = document.createElement("div");
+      bar.className = "cobar";
+      bar.style.width = Math.max(3, Math.round(88 * sz / m.MAXREST)) + "%";
+      bar.style.background = i > m.MID ? "var(--bid)" : "var(--ask)";
+      var lab = document.createElement("span");
+      lab.className = "cobsize";
+      lab.textContent = sz;
+      if (reversed) { rows.children[i].appendChild(lab); rows.children[i].appendChild(bar); }
+      else { rows.children[i].appendChild(bar); rows.children[i].appendChild(lab); }
+    }
+    b.appendChild(rows);
+    return b;
+  }
+
+  // mode "bar":  resting size as a short bar behind the numbers (option C)
+  // mode "wash": resting size as a full-cell INTENSITY wash (the ruled option D).
+  //              A wash has no length, so it cannot be read as a bar, and it is
+  //              the same encoding the heatmap two bands away already uses.
+  function axisBand(m, mode) {
+    var bar = mode === "bar", wash = mode === "wash";
+    var b = document.createElement("div");
+    b.className = "band axis"
+      + (bar || wash ? " behind" : "")
+      + (wash ? " wash" : "")
+      + (m.fine ? " fine" : "");
+    var rows = rowsShell(m);
+    for (var i = 0; i < m.ROWS; i++) {
+      var r = rows.children[i];
+      var sz = m.REST[i];
+      var hue = i > m.MID ? "var(--bid)" : "var(--ask)";
+      if (sz && wash) {
+        var t = sz / m.MAXREST;
+        var bgw = document.createElement("div");
+        bgw.className = "bg";
+        bgw.style.background = hue;
+        // gamma below 1 so a small level is still visible without the big one
+        // saturating; the number has to stay readable through it
+        bgw.style.opacity = (0.06 + 0.44 * Math.pow(t, 0.58)).toFixed(3);
+        r.appendChild(bgw);
+        var ed = document.createElement("div");
+        ed.className = "edge";
+        ed.style.background = hue;
+        ed.style.opacity = (0.34 + 0.66 * Math.pow(t, 0.5)).toFixed(3);
+        r.appendChild(ed);
+      } else if (sz && bar) {
+        var bg = document.createElement("div");
+        bg.className = "bg";
+        var fill = document.createElement("i");
+        fill.style.width = Math.max(4, Math.round(96 * sz / m.MAXREST)) + "%";
+        fill.style.background = hue;
+        fill.style.marginLeft = "auto";
+        bg.appendChild(fill);
+        r.appendChild(bg);
+      }
+      var lab = document.createElement("span");
+      lab.className = "lab";
+      lab.textContent = fmt(m, priceAt(m, i));
+      r.appendChild(lab);
+
+      // every row prints. the major carries the emphasis, the minor recedes.
+      if (i === m.MID) r.classList.add("mid");
+      else if (i % m.LABEL_EVERY === 1) r.classList.add("tick");
+    }
+    b.appendChild(rows);
+    return b;
+  }
+
+  var CHIP_COLOR = {
+    bid: "var(--bid)", ask: "var(--ask)", hi: "var(--heat-hi)",
+    poc: "var(--heat-mid)", va: "var(--plot-ink)", n: "var(--plot-ink-2)"
+  };
+
+  function labelBand(m, bare) {
+    var b = document.createElement("div");
+    b.className = "band labels" + (m.fine ? " fine" : "");
+    var rows = rowsShell(m);
+    Object.keys(m.LABELS).forEach(function (k) {
+      var i = +k, spec = m.LABELS[k], kind = spec[1];
+      var col = CHIP_COLOR[kind] || CHIP_COLOR.n;
+
+      if (bare) {
+        // With the outline gone, the dash is what says "this row is a level".
+        // It carries the label's own colour and the same dashed stroke the
+        // plot draws, so the gutter and the chart name the level the same way.
+        var dash = document.createElement("i");
+        dash.className = "ldash";
+        dash.style.color = col;
+        rows.children[i].appendChild(dash);
+      }
+
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = spec[0];
+      if (kind === "poc") {
+        chip.style.background = col;
+        chip.style.color = "#0A0D13";
+        chip.style.fontWeight = "700";
+      } else {
+        chip.style.color = col;
+        // `bare` is the F test: the outline goes, the colour stays
+        if (!bare) chip.style.border = "1px solid " + col;
+        else chip.style.padding = "1.5px 0";
+      }
+      rows.children[i].appendChild(chip);
+    });
+    b.appendChild(rows);
+    return b;
+  }
+
+  function profileBand(m, alignRight, overlay, gutter) {
+    var b = document.createElement("div");
+    b.className = "band profile" + (alignRight ? " right" : "") + (gutter ? " gutter" : "");
+    if (overlay) {
+      b.className = "rows profile" + (alignRight ? " right" : "");
+      b.style.position = "absolute";
+      b.style.inset = "0";
+      b.style.background = "transparent";
+      b.style.pointerEvents = "none";
+    }
+    var rows = overlay ? b : rowsShell(m);
+    if (overlay) {
+      for (var q = 0; q < m.ROWS; q++) {
+        var rr = document.createElement("div");
+        rr.className = "row";
+        rr.style.display = "flex";
+        rr.style.alignItems = "center";
+        rr.style.justifyContent = alignRight ? "flex-end" : "flex-start";
+        b.appendChild(rr);
+      }
+    }
+    for (var i = 0; i < m.ROWS; i++) {
+      var bar = document.createElement("div");
+      bar.className = "pbar";
+      bar.style.width = Math.max(2, Math.round(90 * m.VOL[i] / m.MAXVOL)) + "%";
+      if (alignRight) bar.style.flexDirection = "row-reverse";
+      var buy = document.createElement("i");
+      buy.style.width = Math.round(m.BUYP[i] * 100) + "%";
+      buy.style.background = "var(--bid)";
+      buy.style.opacity = overlay ? ".5" : ".85";
+      var sell = document.createElement("i");
+      sell.style.width = (100 - Math.round(m.BUYP[i] * 100)) + "%";
+      sell.style.background = "var(--ask)";
+      sell.style.opacity = overlay ? ".5" : ".85";
+      bar.appendChild(buy); bar.appendChild(sell);
+      if (m.VAH !== undefined && i >= m.VAH && i <= m.VAL) {
+        rows.children[i].classList.add("inva");
+      }
+      if (i === m.POC) rows.children[i].classList.add("pocrow");
+      rows.children[i].appendChild(bar);
+    }
+    if (!overlay) b.appendChild(rows);
+
+    // VAH / POC / VAL are named here, not in the label gutter, each in the
+    // colour its dashed line carries across the plot
+    if (!overlay && m.VAH !== undefined) {
+      [[m.VAH, "VAH", "--plot-ink", .55],
+       [m.POC, "POC", "--heat-mid", .95],
+       [m.VAL, "VAL", "--plot-ink", .55]].forEach(function (t) {
+        // the same y the plot draws its dashed line at: (row + 0.5) * rowHeight
+        var y = ((t[0] + 0.5) / m.ROWS * 100) + "%";
+
+        var line = document.createElement("i");
+        line.className = "pline";
+        line.style.color = "var(" + t[2] + ")";
+        line.style.opacity = t[3];
+        line.style.top = y;
+        b.appendChild(line);
+
+        var tag = document.createElement("span");
+        tag.className = "ptag";
+        tag.textContent = t[1];
+        tag.style.color = "var(" + t[2] + ")";
+        tag.style.top = y;
+        b.appendChild(tag);
+      });
+    }
+    return b;
+  }
+
+  // the step ladder: same rule, four zooms. Row height is held, so what moves
+  // is the step, not the look.
+  var LAD_ROWS = 12, LAD_MID = 6;
+  var LAD_REST = [412,0,22,0,31,58,7,0,124,0,66,190];
+  var LAD_MAX = 412;
+
+  function miniAxis(step) {
+    var strip = document.createElement("div");
+    strip.className = "strip";
+    var rows = document.createElement("div");
+    rows.className = "rows";
+    var top = 29911 + LAD_MID * step;
+    for (var i = 0; i < LAD_ROWS; i++) {
+      var r = document.createElement("div");
+      r.className = "row";
+      r.style.display = "flex";
+      r.style.alignItems = "center";
+      r.style.justifyContent = "flex-end";
+      r.style.paddingRight = "7px";
+      r.style.fontFamily = "var(--mono)";
+      r.style.fontSize = "10px";
+      r.style.fontVariantNumeric = "tabular-nums";
+      r.style.position = "relative";
+
+      var lab = document.createElement("span");
+      lab.style.position = "relative";
+      lab.style.zIndex = "1";
+      lab.textContent = (top - i * step)
+        .toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      r.appendChild(lab);
+
+      if (i === LAD_MID) {
+        r.style.background = "var(--heat-mid)";
+        r.style.color = "#0A0D13";
+        r.style.fontWeight = "700";
+      } else if (i % 4 === 2) {
+        r.style.color = "var(--plot-ink)";
+        r.style.fontWeight = "650";
+      } else {
+        r.style.color = "var(--plot-ink-2)";
+      }
+      rows.appendChild(r);
+    }
+    strip.appendChild(rows);
+    return strip;
+  }
+
+  function buildLadder() {
+    var host = document.getElementById("ladder");
+    if (!host) return;
+    [
+      { step: 0.25, note: "tight zoom",   span: "3.00 pts" },
+      { step: 0.5,  note: "",             span: "6.00 pts" },
+      { step: 1,    note: "drawn above",  span: "12.00 pts" },
+      { step: 5,    note: "wide zoom",    span: "60.00 pts" }
+    ].forEach(function (cfg) {
+      var card = document.createElement("div");
+      card.className = "lad" + (cfg.note === "drawn above" ? " here" : "");
+      card.appendChild(miniAxis(cfg.step));
+      var cap = document.createElement("div");
+      cap.className = "cap";
+      var b = document.createElement("b");
+      b.textContent = "step " + cfg.step.toFixed(2);
+      cap.appendChild(b);
+      cap.appendChild(document.createTextNode(cfg.span + (cfg.note ? " · " + cfg.note : "")));
+      card.appendChild(cap);
+      host.appendChild(card);
+    });
+  }
+
+  function timeAxisBand(cfg) {
+    var d = document.createElement("div");
+    d.className = "timeaxis";
+    var j;
+    for (j = 0; j < cfg.minors; j++) {
+      var mn = document.createElement("b");
+      mn.className = "tmin";
+      mn.style.left = ((j + 0.5) / cfg.minors * 100) + "%";
+      d.appendChild(mn);
+    }
+    for (j = 0; j < cfg.labels.length; j++) {
+      var mj = document.createElement("span");
+      mj.className = "tmaj";
+      mj.style.left = ((j + 0.5) / cfg.labels.length * 100) + "%";
+      mj.textContent = cfg.labels[j];
+      d.appendChild(mj);
+    }
+    return d;
+  }
+
+  // ---- assemble -----------------------------------------------------------
+
+  function build(stageId, rulerId, spec) {
+    var stage = document.getElementById(stageId);
+    var ruler = document.getElementById(rulerId);
+    stage.style.gridTemplateColumns = spec.cols;
+    ruler.style.gridTemplateColumns = spec.cols;
+
+    if (spec.timeAxis) {
+      stage.style.gridTemplateRows = "1fr 26px";
+      spec.bands.forEach(function (b) { b.el.style.gridRow = "1"; });
+    }
+    spec.bands.forEach(function (b) { stage.appendChild(b.el); });
+
+    if (spec.timeAxis) {
+      var ta = timeAxisBand(spec.timeAxis);
+      ta.style.gridRow = "2";
+      ta.style.gridColumn = spec.timeAxis.col || "1";
+      stage.appendChild(ta);
+      (spec.timeAxis.fillers || ["2 / -1"]).forEach(function (gc) {
+        var fill = document.createElement("div");
+        fill.className = "tfill";
+        fill.style.gridRow = "2";
+        fill.style.gridColumn = gc;
+        stage.appendChild(fill);
+      });
+    }
+
+    spec.bands.forEach(function (b) {
+      var d = document.createElement("div");
+      d.textContent = b.caption;
+      if (b.hot) d.className = "hot";
+      ruler.appendChild(d);
+    });
+    return stage;
+  }
+
+  var plots = [];
+
+  // E (superseded by F): profile 105 | plot + time axis | axis 74 | resting 90 | labels 110
+  (function () {
+    var m = SCREEN;
+    var plot = plotBand(m);
+    plots.push(plot);
+    build("stageD", "rulerD", {
+      cols: "1fr 105px 74px 90px 110px",
+      timeAxis: {
+        col: "1", fillers: ["2 / -1"],
+        minors: 24,
+        labels: ["09:31:00","09:31:30","09:32:00","09:32:30",
+                 "09:33:00","09:33:30","09:34:00","09:34:30"]
+      },
+      bands: [
+        { el: plot,             caption: "plot + heatmap + time axis" },
+        { el: profileBand(m, true, false, true), caption: "profile 105", hot: true },
+        { el: axisBand(m),      caption: "axis 74" },
+        { el: cobBand(m, true), caption: "resting 90", hot: true },
+        { el: labelBand(m),     caption: "labels 110" }
+      ]
+    });
+  })();
+
+  // F: E exactly, with every chip outline removed and every colour kept
+  (function () {
+    var m = SCREEN;
+    var plot = plotBand(m);
+    plots.push(plot);
+    build("stageF", "rulerF", {
+      cols: "1fr 105px 74px 90px 110px",
+      timeAxis: {
+        col: "1", fillers: ["2 / -1"],
+        minors: 24,
+        labels: ["09:31:00","09:31:30","09:32:00","09:32:30",
+                 "09:33:00","09:33:30","09:34:00","09:34:30"]
+      },
+      bands: [
+        { el: plot,             caption: "plot + heatmap + time axis" },
+        { el: profileBand(m, true, false, true), caption: "profile 105" },
+        { el: axisBand(m),      caption: "axis 74" },
+        { el: cobBand(m, true), caption: "resting 90" },
+        { el: labelBand(m, true), caption: "labels 110, no outlines", hot: true }
+      ]
+    });
+  })();
+
+  // A: profile | plot | cob | axis | labels
+  (function () {
+    var m = COARSE;
+    var plot = plotBand(m);
+    plots.push(plot);
+    build("stageA", "rulerA", {
+      cols: "120px 1fr 90px 74px 110px",
+      bands: [
+        { el: profileBand(m, true), caption: "profile 120" },
+        { el: plot,                 caption: "plot + heatmap" },
+        { el: cobBand(m, false),    caption: "resting 90", hot: true },
+        { el: axisBand(m),          caption: "axis 74" },
+        { el: labelBand(m),         caption: "labels 110" }
+      ]
+    });
+  })();
+
+  // B: plot (with profile overlay) | axis | cob | labels
+  (function () {
+    var m = COARSE;
+    var plot = plotBand(m);
+    plots.push(plot);
+    plot.appendChild(profileBand(m, true, true));
+    build("stageB", "rulerB", {
+      cols: "1fr 74px 90px 110px",
+      bands: [
+        { el: plot,               caption: "plot + heatmap + profile overlay" },
+        { el: axisBand(m),        caption: "axis 74" },
+        { el: cobBand(m, true),   caption: "resting 90", hot: true },
+        { el: labelBand(m),       caption: "labels 110" }
+      ]
+    });
+  })();
+
+  // C: profile | plot | axis(with bars behind) | labels
+  (function () {
+    var m = COARSE;
+    var plot = plotBand(m);
+    plots.push(plot);
+    build("stageC", "rulerC", {
+      cols: "120px 1fr 74px 110px",
+      bands: [
+        { el: profileBand(m, true),      caption: "profile 120" },
+        { el: plot,                      caption: "plot + heatmap" },
+        { el: axisBand(m, "bar"),        caption: "axis 74 + bars", hot: true },
+        { el: labelBand(m),              caption: "labels 110" }
+      ]
+    });
+  })();
+
+  buildLadder();
+
+  function repaint() { plots.forEach(function (p) { if (p._paint) p._paint(); }); }
+
+  window.addEventListener("resize", repaint);
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", repaint);
+  }
+  requestAnimationFrame(repaint);
+  setTimeout(repaint, 60);
+})();
+</script>

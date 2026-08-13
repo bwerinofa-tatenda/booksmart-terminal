@@ -87,6 +87,7 @@ docs/*
 !docs/market-dynamics-ledger.md
 !docs/market-brief-pipeline.html
 !docs/signal-generation-pipeline.html
+!docs/gutter-contention.html
 !docs/emission-decision.md
 !docs/specialist-live-workflow-plan.md
 !docs/specialists/
