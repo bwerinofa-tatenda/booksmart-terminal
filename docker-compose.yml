@@ -52,6 +52,15 @@ services:
       - ./skills:/app/skills
       - ./config:/app/config
     restart: unless-stopped
+    # T15/D204: the daemon default StopTimeout on this host is 1 SECOND, on every
+    # container including stock images and a bare `docker run`, so a stop SIGKILLs
+    # mid-teardown and exit 137 is the guaranteed outcome rather than an anomaly.
+    # main.py's teardown is a serial run of ~30 task cancels and ~10 awaits, one of
+    # which declares `wait_for(batch_writer_task, timeout=5.0)`, so the app's own
+    # budget for a SINGLE step is 5x the whole grace. 30s covers the teardown with
+    # headroom: the loop is normally parked on `await shutdown_event.wait()`, so a
+    # clean stop should finish far inside it and the grace is never reached.
+    stop_grace_period: 30s
 
   booksmart-es:
     build: .
@@ -89,6 +98,8 @@ services:
       - ./skills:/app/skills
       - ./config:/app/config
     restart: unless-stopped
+    # T15/D204: see the GC service above. Identical teardown, identical budget.
+    stop_grace_period: 30s
 
   booksmart-nq:
     build: .
@@ -126,6 +137,8 @@ services:
       - ./skills:/app/skills
       - ./config:/app/config
     restart: unless-stopped
+    # T15/D204: see the GC service above. Identical teardown, identical budget.
+    stop_grace_period: 30s
 
   watchdog:
     build: .
@@ -144,6 +157,9 @@ services:
     volumes:
       - ./config:/app/config
     restart: unless-stopped
+    # T15/D204: same image as the product services but only the monitoring loop
+    # runs here, so the teardown is much shorter. 15s is headroom, not a fix.
+    stop_grace_period: 15s
 
   nats:
     image: nats:2-alpine
@@ -185,6 +201,9 @@ services:
       retries: 3
       start_period: 90s
     restart: unless-stopped
+    # T15/D204: the bridge already exits 143 on a whole-stack stop (D54), so it
+    # handles SIGTERM and finishes inside even the 1s default. 15s is headroom.
+    stop_grace_period: 15s
 
   timescaledb:
     image: timescale/timescaledb:2.26.1-pg16
@@ -205,3 +224,12 @@ services:
     # crash (WSL2 bind-mount flakiness) left the DB down for hours while every
     # app container kept running against it.
     restart: unless-stopped
+    # T15/D204: this is the expensive one. StopSignal is SIGINT and the 1s default
+    # kills Postgres before it writes a shutdown checkpoint, so it comes back on
+    # "database system was not properly shut down" and replays WAL. Measured twice:
+    # 57.7s and 61.5s from container start to ready, the second with 221 "the
+    # database system is starting up" refusals and a redo lsn matching the last
+    # periodic checkpoint, which proves no shutdown checkpoint was written. On a
+    # quiet market it has also exited 0 under the same 1s (D54), so this is
+    # load-dependent rather than deterministic. 120s is sized for the checkpoint.
+    stop_grace_period: 120s
