@@ -543,3 +543,50 @@ operator actually wrote. If the source is a preamble line rather than a repo fil
 it and ask, in that reply, rather than treating it as settled and building a session's worth of work
 around it. And never describe an instruction's origin ("standing", "you asked for") without having
 looked; `grep` for it first, the same way any other claim about the system gets a command.
+
+## 2026-08-13. A proxy reported as the quantity it stands for, four times in one session
+
+**Trigger:** the four reviews that ran the moment the no-agent constraint was lifted. Three of the
+four rows I had closed that day did not survive: T10's central measurement, T18's cost model and its
+ruling, and T15's two decisive inferences. A3's verdict survived but its argument did not.
+
+**What happened, and it is one error wearing four costumes.** In each case I held a number and
+reported it as the quantity I actually wanted, without checking what stood between them.
+
+- **T18.** I computed `cycles * 84 / recoveries` and called it "what a clear actually costs". The
+  same row says `recoveries` is a **floor** on clears. Total time over a floor is a **ceiling**, so
+  I reported a ceiling as a measurement, compared it to a per-clear warm-up as if like for like, and
+  issued "sub-item 2 must not be worked" from the comparison. It is a live lever.
+- **T10.** I pooled `svi_metrics` without splitting on `buckets_completed`, the stored column that
+  says whether the long window was full at all. **74 % of the ES sample had a statistic that was not
+  yet defined**, and 81 rows had long literally equal to short. I recorded "B never" from it.
+- **T15.** I inferred "exit 137 rather than 143 clears the application" without testing whether 143
+  was *available*. It was not: `add_signal_handler` replaces SIGTERM's default disposition, so 137 is
+  guaranteed for any overrun, including the blocked-loop case I claimed to have excluded.
+- **A3.** I argued blast radius from counting call sites instead of diffing the output. Right
+  direction, **3x wrong size**, and the emission claim on top of it was simply false.
+
+**The tell, and it is the part worth carrying.** Three of the four errors ran in the direction that
+made my finding **more decisive**: a ceiling read as a floor, a mixture read as a property, an exit
+code read as exculpatory, a one-branch change read as an emission risk. That is not noise. And each
+wrong close then produced a recorded **"never"** or **"must not"**, which is the most expensive thing
+this register can contain, because it inherits and it forecloses.
+
+**What it cost.** Nothing shipped, because the no-autonomous-fix rule held every one of these to
+surfaced-not-patched. That rule is what turned four wrong closes into four register corrections
+instead of four bad commits. But two "never"s sat in the authoritative register for several hours,
+and one of them (T10's option B) had already been mirrored into a second document.
+
+**Rule.** Before a number becomes a finding, name the quantity you actually want and say in one
+sentence what stands between them. If the answer is a floor, a mixture, an unavailable alternative,
+or a proxy, **the finding is not measured yet.** A number that makes the conclusion more decisive
+gets the second look, not the first pass.
+
+**How to apply.** The check was cheap in all four cases and none of them needed new machinery: one
+column split (`and buckets_completed >= 50`), one two-child experiment, one field-level diff, one
+look at whether the denominator was already labelled a floor **in the same row**. Specifically: never
+divide by a count you have called a floor without writing "ceiling" next to the result; before
+pooling, ask which column says whether the statistic is defined on that row; before reading a signal
+or exit code as exculpatory, prove the other value was reachable; and argue blast radius by diffing
+outputs, never by counting call sites. And when a close is about to record a "never", that is the
+sentence that earns an independent review.
