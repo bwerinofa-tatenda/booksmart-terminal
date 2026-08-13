@@ -120,21 +120,47 @@ should be written as such.
 
 # 2. Flow and the volume clock
 
-## 2.1 A volume bucket is not a unit of time, and the spread is enormous
+## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
 
-**Manual:** both. **Evidence:** *measured*. **Source:** production Timescale, `svi_metrics`,
-30 days to 2026-08-13, Saturdays excluded, CME day starting 22:00 UTC. **Date:** 2026-08-13.
+**Manual:** both. **Evidence:** *measured*. **Source:** production Timescale, `svi_metrics`, 30
+days to 2026-08-13, Saturdays excluded. Session cuts in UTC, stated so the numbers can be
+reproduced: Asia 22:00 to 07:00, London 07:00 to 13:30, NY morning 13:30 to 18:00, NY afternoon
+18:00 to 21:00. **Date:** 2026-08-13.
 
-SVI buckets close on 500 contracts, not on a clock. Median seconds to fill one bucket:
+Buckets close on a contract count, not a clock, and **the count is per product**: ES 4,000, NQ
+1,500, gold 500. That is an eight-fold spread, read from the `bucket_volume` the rows themselves
+carry, so it is what ran and not what a template says. Median seconds to fill one bucket:
 
-| Product | Asia | London | NY morning | NY afternoon |
-|---|---|---|---|---|
-| ES | 1393 | 980 | 201 | 260 |
-| NQ | 661 | 707 | 103 | 186 |
-| GC (Z6) | 365 | 364 | 154 | 603 |
+| Product | bucket | Asia | London | NY morning | NY afternoon |
+|---|---|---|---|---|---|
+| ES | 4,000 | 1393 | 745 | 188 | 226 |
+| NQ | 1,500 | 661 | 546 | 105 | 189 |
+| GC (Z6) | 500 | 365 | 226 | 285 | 861 |
 
-The NY morning to Asia ratio is 6.9x on ES, 6.4x on NQ, 2.4x on GC. The ES Asia 90th percentile is
-**4055 seconds, which is 68 minutes for a single bucket.**
+⚠️ **A fill time on one product is not comparable with another's**, because the buckets are not the
+same size. ES trades faster than NQ on the tape and still takes longer per bucket, purely because
+its bucket is 2.7 times larger. Within one product, across sessions, the comparison is sound; across
+products it is not, and reading this table as "ES is slower than gold" is an error this ledger made
+on its first pass.
+
+The within-product spread is the finding. ES fills 7.4 times faster in the New York morning than in
+Asia, NQ 6.3 times. The ES Asia 90th percentile is **4055 seconds, which is 68 minutes for a single
+bucket.**
+
+What that means for the two rolling windows, in minutes, at the median fill rate:
+
+| Product | | Asia | London | NY morning | NY afternoon |
+|---|---|---|---|---|---|
+| ES | fast, 10 buckets | 232 | 124 | **31** | **38** |
+| | slow, 50 buckets | 1161 | 620 | 157 | 188 |
+| NQ | fast, 10 buckets | 110 | 91 | **17** | **31** |
+| | slow, 50 buckets | 551 | 455 | 87 | 157 |
+| GC | fast, 10 buckets | 61 | 38 | 48 | 144 |
+| | slow, 50 buckets | 304 | 188 | 238 | 718 |
+
+**The fast window on the index futures already spans a 15 to 40 minute trade horizon during New
+York**, which is the window a trader on that horizon should be reading. Overnight the same window
+covers two to four hours and is a different instrument entirely, wearing the same name.
 
 The trader consequence: "the current bucket" is a live number in New York and close to a stale one
 overnight. Any display of an in-progress volume-clock statistic needs the elapsed time or the close
@@ -145,31 +171,38 @@ session is being evaluated against a flow measure that may not have updated for 
 stop decisions taken off a flow reading are taken off information whose age varies by a factor of
 seven depending on the clock.
 
-## 2.2 Gold's tape barely changes across sessions. The index futures' tape changes by 4x
+## 2.2 Gold dies after the COMEX pit close, and session totals are hostage to where you cut
 
-**Manual:** trader. **Evidence:** *measured*. **Source:** production Timescale, `trades`, same
-window as 2.1. Median contracts per session per day. **Date:** 2026-08-13.
+**Manual:** trader. **Evidence:** *measured*, with a large caveat that is itself the finding.
+**Source:** production Timescale, `trades`, `source = 'live'`, same window and same session cuts as
+2.1. Median contracts per session per day. **Date:** 2026-08-13.
 
-| Product | Asia | London | NY morning | NY afternoon |
-|---|---|---|---|---|
-| ES | 48,043 | 71,555 | 185,649 | 130,638 |
-| NQ | 40,829 | 34,706 | 92,706 | 52,942 |
-| GC (Z6) | 23,790 | 17,416 | 27,434 | 8,740 |
+| Product | days | Asia | London | NY morning | NY afternoon |
+|---|---|---|---|---|---|
+| ES | 17 to 22 | 39,098 | 104,115 | 209,767 | 80,173 |
+| NQ | 17 to 22 | 35,914 | 50,649 | 88,672 | 36,215 |
+| GC (Z6) | 8 to 10 | 14,009 | 31,142 | 12,742 | 3,179 |
 
-ES trades 3.9x as much in the New York morning as in Asia. Gold trades 1.15x. **Gold's
-participation is nearly flat across the twenty-four hours, and then it falls off a cliff in the New
-York afternoon**, where it does its lowest volume of the four sessions, 8,740 against ES's 130,638.
-ES's afternoon is its second busiest session; gold's is its quietest by a wide margin.
+⚠️ **Read the caveat before the numbers.** These are clock cuts, not product session definitions.
+The COMEX gold pit opens at 12:20 UTC, which falls inside the London cut, so gold's busiest hours
+are counted as London here. An earlier pass of this entry used different boundaries, got gold at
+23,790 / 17,416 / 27,434 / 8,740, and concluded that **"gold's participation is nearly flat across
+the twenty-four hours". That conclusion is withdrawn.** It was an artefact of where the cuts fell:
+on these boundaries gold's busiest session is 9.8 times its quietest, a wider spread than ES's 5.4.
+Session totals are the least robust number in this ledger. Treat any claim built on them as
+provisional until someone defines sessions per product.
 
-Two things a trader should take from this. Gold does not have a "dead" overnight session in the way
-the index futures do, so the instinct that overnight gold is thin is wrong as stated. And gold's
-genuinely thin window is the one that feels most active on an index screen.
+What survives both cuts, and is worth a chapter:
 
-Note that 2.1 and 2.2 do not scale together: ES fills a bucket 6.9x faster in New York but only
-trades 3.9x the volume. That is not a contradiction. Volume per session is a total and the sessions
-are not the same length, so a long low-intensity session can accumulate a respectable total while
-every individual bucket takes forever. *Mechanism*, not measured; session lengths were not measured
-here.
+- **Gold's New York afternoon is genuinely dead.** 3,179 contracts against ES's 80,173, and it is
+  gold's quietest window on either set of boundaries. The mechanism is the COMEX pit close at 13:30
+  New York time; what trades after it is the electronic residue. ES's afternoon, by contrast, is a
+  real session.
+- **The index futures concentrate into the New York morning** and gold does not concentrate there at
+  all: gold's New York morning, 12,742, is below its Asia.
+
+Also note the gold sample is thin, 8 to 10 days against 17 to 22 for the index futures, because
+GCZ6 only recently became the front month. See 3.1.
 
 *Control run:* the flow tracker sees 79% to 85% of recorded ES tape, 88% to 99% of NQ, 96% to 101%
 of GC, so the bucket figures are honest against the tape the system recorded. Whether the recorded
@@ -201,6 +234,44 @@ Session dependence is real but smaller than the gap between products, and it has
 direction: gold's imbalance is highest in Asia, ES's is highest in the New York afternoon. So one
 number per product is defensible; one number per product per session is not supported by the
 spread measured here.
+
+**Ruled 2026-08-13:** the neutral band is each product's own p67, so about a third of buckets carry
+a directional tag. ES 0.089, NQ 0.092, gold 0.152.
+
+### The control that had to be run, and what it found
+
+The obvious objection is that this is not about gold at all: gold's bucket is 500 contracts against
+ES's 4,000, so a gold bucket averages fewer trades and a mean over fewer draws is wider. If that
+were the whole story, the "per product" band would be an artefact of bucket sizing and the right fix
+would be to resize the buckets, not to calibrate the band. Measured:
+
+| Product | trades per bucket | mean trade size | independent-trades floor | measured spread | ratio |
+|---|---|---|---|---|---|
+| ES | 3,112 | 1.29 | 0.018 | 0.067 | 3.8x |
+| NQ | 1,380 | 1.09 | 0.027 | 0.064 | 2.4x |
+| GC (Z6) | 434 | 1.15 | 0.048 | 0.108 | 2.2x |
+
+The floor is what the spread would be if every trade's side were an independent coin, which falls as
+one over the square root of the trade count. The last two columns are measured on fully warm buckets
+only, which is why they are narrower than the all-buckets table above; depth fifty is only reached
+in active sessions.
+
+**Two findings, and the second answers the objection.**
+
+*Aggressive flow arrives in runs, not independently.* Every product's measured spread is 2.2 to 3.8
+times the independent-trades floor. Buying does not arrive one trade at a time and uncorrelated with
+the last one; it comes in bursts, and that clustering is most of what the imbalance statistic
+measures. This is the mechanism a trader is actually reading when they read a lopsided bucket.
+
+*The per-product gap is real and is not the bucket size.* Sampling predicts gold should be 2.7 times
+wider than ES; it measures 1.6 times. And NQ, which holds 2.3 times fewer trades per bucket than ES,
+measures very slightly **narrower**, which is the opposite of what sampling requires. So resizing
+buckets would not remove the difference, and calibrating the band per product is the right answer
+rather than a workaround.
+
+*Incidental, and worth knowing:* the median trade on all three products is **one contract**, and the
+mean is between 1.09 and 1.29. The tape is overwhelmingly single-lot, and the large prints a trader
+watches for are a thin tail on top of that.
 
 ## 2.4 Two windows on one series are not two sides
 
