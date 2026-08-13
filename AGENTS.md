@@ -63,9 +63,23 @@ anything.
   prompt builder. A config edit aimed at the wrong file ships inert and reads as a refuted hypothesis.
 - **A chain reports the first leg's error as the last leg's cause.** Specialist DEFERs blame DeepSeek
   for what is an OpenRouter rate-limit. Confirm the named component is the one that actually failed.
-- **Blocked probes.** Production DB reads via `docker compose exec psql`, `scripts/deploy.ps1` and
-  `schtasks /Create` are refused by the permission layer. Name the blocked command and hand it to the
-  operator. Never substitute inference for it silently.
+- **Blocked probes, RE-MEASURED 2026-08-13, and this list was two-thirds wrong.** It said production
+  DB reads via `docker compose exec psql`, `scripts/deploy.ps1` and `schtasks /Create` were all
+  refused by the permission layer. Measured that day:
+  - **`docker compose exec psql` is NOT blocked.** `docker compose --env-file .env.prod -p booksmart
+    exec -T timescaledb psql -U booksmart -d booksmart -c "..."` runs and returns rows. The stale
+    entry was costing every session a direct DB read and pushing it into heredoc workarounds.
+    **The database is `booksmart`, not `booksmart_data`**, and the tables are in schema `public`;
+    `booksmart_data` is neither a database nor a schema here, so a probe naming it fails with
+    `database "booksmart_data" does not exist` and reads as a permission block if you do not look.
+  - **`schtasks /Query` is NOT blocked**, but **run it from PowerShell, not the Bash tool** - Git
+    Bash rewrites `/TN` into a path (`Invalid argument/option - 'C:/Program Files/Git/Query'`),
+    which also looks like a refusal and is not one. `/Create` remains untested and is presumed blocked.
+  - **`scripts/deploy.ps1` remains blocked** and is the one entry that survives unchanged.
+
+  Name the blocked command and hand it to the operator. Never substitute inference for it silently.
+  **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
+  MSYS path rewrite and a real refusal are indistinguishable from the error text alone.
 
 **Where requests live on this project** - `trace-to-request` step 1, most authoritative first: the
 operator's own words in the conversation → the task and any `#nnn` in the commits → the
