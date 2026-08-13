@@ -15,7 +15,7 @@ All configuration uses Pydantic `BaseSettings`. Each class has an `env_prefix` (
 | Class | `env_prefix` | Purpose |
 |---|---|---|
 | `Settings` | _(none)_ | Root: feed mode, logging, data root, DB URL, replay options |
-| `OptionsConfig` | `OPTIONS_` | Options provider selection, OIC credentials, polling cadence |
+| `OptionsConfig` | `OPTIONS_` | Options provider selection, analytics label, polling cadence, spot-staleness window |
 | `AIConfig` | `AI_` | Provider API keys, default + macro/micro provider/model selection |
 | `TelegramConfig` | `TELEGRAM_` | Bot token, group/thread IDs, runtime-mutable input defaults |
 | `NatsFeedConfig` | `NATS_` | NATS URL, instruments, status/warmup timing |
@@ -92,17 +92,10 @@ Providers are registered at startup only when the matching key is non-empty (`pr
 
 | Variable | Aliases | Default | Description |
 |---|---|---|---|
-| `OPTIONS_PROVIDER` | — | `rithmic` | `oic` (iVolatility/GLD polling) or `rithmic` (NATS-via-bridge streaming) |
-| `OIC_EMAIL` | `OPTIONS_OIC_EMAIL` | _(empty)_ | iVolatility login email |
-| `OIC_PASSWORD` | `OPTIONS_OIC_PASSWORD` | _(empty)_ | iVolatility login password |
-| `OIC_USER_ID` | `OPTIONS_OIC_USER_ID` | `OIC_test` | iVolatility account user ID |
-| `OIC_BEARER_TOKEN` | `OPTIONS_BEARER_TOKEN`, `IVOL_BEARER_TOKEN` | _(empty)_ | Static iVolatility bearer token; preferred over email/password |
-| `OPTIONS_SYMBOL` | — | `GLD` | OIC underlying symbol |
-| `OPTIONS_STOCK_ID` | — | `18838` | OIC numeric stock identifier |
-| `OPTIONS_REGION_ID` | — | `1` | OIC region identifier |
-| `OPTIONS_FETCH_INTERVAL_MIN` | — | `20` | OIC polling cadence (minutes); only used when feed is non-streaming |
-| `OPTIONS_SCHEDULE_START_UTC` | — | `14:40` | OIC polling start time (UTC) |
-| `OPTIONS_SCHEDULE_END_UTC` | — | `22:30` | OIC polling end time (UTC) |
+| `OPTIONS_PROVIDER` | _(none)_ | `rithmic` | `rithmic` (CME options through the C# bridge and NATS, streaming) or `cboe` (CBOE index chains, delayed polling). Normally leave it unset: `main.py` resolves the provider from the active product's options arm (GC to `rithmic`, ES and NQ to `cboe`), and an env value incompatible with that arm is rejected at boot. |
+| `OPTIONS_SYMBOL` | _(none)_ | _(empty)_ | Options-analytics instrument label. Blank means "use the product default", which `main.py` resolves to the configured Rithmic underlying on the rithmic arm and to the spec's `underlying_symbol` on the CBOE arm. Set it only to override the persisted and emitted label. |
+| `OPTIONS_FETCH_INTERVAL_MIN` | _(none)_ | `20` | Poll cadence in minutes; used only when the feed is non-streaming (CBOE). Env wins over the analysis template's `options_engine.fetch_interval_min`, which wins over this default. |
+| `OPTIONS_SPOT_STALE_SECONDS` | _(none)_ | `300.0` | Spot-price staleness window. A snapshot built from an older spot is tagged `spot_source="stale"` and the pipeline skips that cycle instead of pricing GEX off a frozen spot. |
 | `OPTIONS_RITHMIC_UNDERLYING` | `RITHMIC_UNDERLYING` | `GC` | Root symbol for the streaming options subscription |
 
 `RithmicOptionsConfig` is loaded separately and controls the live streaming filter:
@@ -112,6 +105,15 @@ RITHMIC_OPTIONS_UNDERLYING_CONTRACT=GCM6   # Front-month contract
 RITHMIC_STRIKE_BAND_DOLLARS=200            # Width around spot to subscribe
 RITHMIC_MAX_DAYS_TO_EXPIRY=45              # Filter to monthly OG products
 ```
+
+The CBOE feed's endpoint settings are read directly by `_create_cboe_feed()` in `src/booksmart/options/feeds/factory.py`, so they carry no `OPTIONS_` prefix and belong to no `BaseSettings` class:
+
+| Variable | Default | Description |
+|---|---|---|
+| `CBOE_BASE_URL` | _(empty)_ | Base URL of the delayed-quotes host; the path comes from the product spec's `endpoint_path`. No live endpoint is baked into the code, and an unset value boots the CBOE feed in a degraded no-data state rather than guessing a host. |
+| `CBOE_API_KEY` | _(empty)_ | Optional `Authorization: Bearer` header, for a paid endpoint of the same shape. |
+
+⚠ The free CBOE delayed-quotes endpoint's Terms of Service bar automated use. Setting `CBOE_BASE_URL` to it is an explicit operator acceptance of that risk. Never commit a live URL to the repository.
 
 **Default**: `OPTIONS_PROVIDER=rithmic` routes to `NatsOptionsFeed` via `_create_nats_options_feed()`. There is **no** direct async-rithmic options feed in tree — Rithmic protocol handling lives entirely in the C# sidecar. See Section 12.
 

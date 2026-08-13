@@ -8,7 +8,7 @@
 
 **File:** `src/booksmart/options/engine.py`
 
-`OptionsEngine` is the central coordinator of the options analytics sub-system. It sits between the options data feed and every downstream consumer: the `OptionsRepository` (SQLite persistence), the `UOASnapshotAdapter` (unusual activity detection), and the `EventBus` (frontend delivery).
+`OptionsEngine` is the central coordinator of the options analytics sub-system. It sits between the options data feed and every downstream consumer: the `OptionsRepository` (SQLite persistence), the optional `UOASnapshotAdapter` (snapshot-derived unusual activity detection), and the `EventBus` (frontend delivery).
 
 The engine's dependency graph:
 
@@ -19,6 +19,7 @@ BaseOptionsFeed
  OptionsEngine ──────► OptionsRepository (SQLite)
        │
        ├──────────────► UOASnapshotAdapter ──► UOADetector ──► UOASignalProvider
+       │                (injection point; no provider wires it)
        │
        └──────────────► EventBus ──► HedgingPressureUpdate
                                  └──► OptionsUpdate
@@ -26,7 +27,9 @@ BaseOptionsFeed
 
 All dependencies are injected via constructor and default to `None`. The engine is deliberately schedule-agnostic: it does not create any timers or background tasks itself. It is the caller's responsibility (either `main.py` or the feed's streaming loop) to invoke `run()` at the appropriate cadence.
 
-**Design Decision:** Separating scheduling from the engine's pipeline logic means the same `run()` method is called by the APScheduler cron job (OIC polling path) and by the NATS streaming consumer (NATS path). No branching is needed inside the engine itself.
+`uoa_adapter` is the one dependency that is never supplied in production. Nothing in `main.py` passes it, so the snapshot-derived UOA branch inside `run()` stays `None` and is inert outside tests. Live UOA is driven by the option trade stream instead (Section 15). The parameter and the `UOASnapshotAdapter` class are kept for feeds that deliver snapshots without an individual-trade stream.
+
+**Design Decision:** Separating scheduling from the engine's pipeline logic means the same `run()` method is called by the APScheduler interval job (the CBOE polling path) and by the NATS streaming consumer (the Rithmic path). No branching is needed inside the engine itself.
 
 ### Throttle Constants
 
@@ -39,7 +42,7 @@ The 30-minute pipeline interval prevents hammering the options repository and GE
 
 ---
 
-## 12.2 Feed Factory Pattern (`create_options_feed`) — OIC vs. NatsOptionsFeed Selection
+## 12.2 Feed Factory Pattern (`create_options_feed`): NatsOptionsFeed vs. CboeOptionsFeed Selection
 
 **File:** `src/booksmart/options/feeds/factory.py`
 
@@ -57,16 +60,9 @@ selected_provider = (
 )
 ```
 
-The string `"rithmic"` as the default is a naming legacy — it now routes to `_create_nats_options_feed()`, which creates a `NatsOptionsFeed` backed by the C# sidecar. **There is no direct async-rithmic options feed in the Python tree** — the legacy `RithmicOptionsFeed` was removed during the bridge migration. The Python side speaks NATS only; all Rithmic protocol handling lives in `services/rithmic-bridge/` (Section 4 + Section 29). When `OPTIONS_PROVIDER=rithmic`, the factory dispatches to NATS; the only way to bypass the bridge is to switch `OPTIONS_PROVIDER=oic` and connect to iVolatility instead.
+The string `"rithmic"` as the default is a naming legacy — it now routes to `_create_nats_options_feed()`, which creates a `NatsOptionsFeed` backed by the C# sidecar. **There is no direct async-rithmic options feed in the Python tree** — the legacy `RithmicOptionsFeed` was removed during the bridge migration. The Python side speaks NATS only; all Rithmic protocol handling lives in `services/rithmic-bridge/` (Section 4 + Section 29). When `OPTIONS_PROVIDER=rithmic`, the factory dispatches to NATS. The only other accepted value is `cboe`, which builds a `CboeOptionsFeed` against the CBOE delayed-quotes endpoint and does not involve the bridge at all (Section 13.1). `get_available_providers()` returns exactly these two names.
 
-**Error hierarchy:**
-
-| Exception | When raised |
-|---|---|
-| `OptionsAuthConfigError` | Missing OIC credentials (`OIC_BEARER_TOKEN` or email+password) |
-| `OptionsProviderError` | Any other initialization failure (network, config, unknown provider name) |
-
-Both inherit from `OptionsProviderError`. Callers that want to catch *any* options feed failure can catch the parent; those that want to distinguish auth problems (actionable by the operator) from infrastructure problems (require debugging) can catch the child.
+**Errors:** there is one exception, `OptionsProviderError`, and it has no subclasses. The factory raises it for an unknown provider name, for a `cboe` request whose active product carries an options arm that is not a `CboeIndexOptionsSpec`, and for anything a feed constructor raises (both provider branches wrap constructor exceptions in it). Callers therefore catch a single type; see Section 13.3 for the recovery pattern and the degraded-startup behaviour.
 
 **Assumptions:** `_create_nats_options_feed()` assumes the NATS server is reachable at `NATS_URL` (default `nats://nats:4222`). In development without the sidecar running, `NatsOptionsFeed.connect()` will raise — but it will not raise at factory creation time. This lazy-failure model is intentional: it allows the main process to start and log a clean error rather than crashing at import time.
 
@@ -95,16 +91,16 @@ The two concrete implementations diverge on these predicates:
 
 | Feed | `is_streaming()` | `provides_greeks()` | Underlying | Cadence |
 |---|---|---|---|---|
-| `OICOptionsFeed` | `False` | `True` | GLD (ETF) | 20-minute poll |
+| `CboeOptionsFeed` | `False` | `True` | CBOE index chains (`_SPX` to ES, `_NDX` to NQ) | Scheduled poll, `fetch_interval_min` |
 | `NatsOptionsFeed` | `True` | `False` | GC (futures) | Real-time via NATS |
 
 **Design Decision:** `is_streaming()` tells `OptionsEngine.run()` (and `main.py`) how to consume the feed. Polling feeds are invoked by the APScheduler cron job and `run()` is called manually. Streaming feeds are consumed by starting an `asyncio.Task` that calls `run_stream()` in a loop, and the engine's `run()` is called from within the stream consumer each time a new snapshot arrives.
 
-**OIC vs. NATS:** OIC provides Greeks (delta, gamma, IV) pre-computed from iVolatility's models. NATS options data comes from Rithmic's exchange feed which only provides price and volume — no Greeks. For NATS, `OptionsEngine._calculate_from_chain()` checks `feed.provides_greeks()` and if `False`, instantiates `GreeksCalculator` locally to compute Black-Scholes Greeks on each quote before running GEX. This adds ~2ms of CPU per chain update but avoids a dependency on a third-party Greeks provider.
+**CBOE vs. NATS:** the CBOE delayed-quotes payload carries vendor Greeks (delta, gamma, IV) per leg, so `CboeOptionsFeed.provides_greeks()` returns `True`. NATS options data comes from Rithmic's exchange feed, which supplies only price and volume, so `NatsOptionsFeed.provides_greeks()` returns `False`. `OptionsEngine._calculate_from_chain()` reads that predicate: when it is `False` it instantiates `GreeksCalculator` locally and calls `enrich_quote()` on each quote before running GEX. This costs CPU per chain update but avoids depending on a third party for the Greeks.
 
-**Warning:** The `run_stream()` method on `OICOptionsFeed` is not implemented (raises `NotImplementedError`). Calling it is a bug. The guard in `main.py` checks `feed.is_streaming()` before starting the stream task. If you add a new feed type, you must implement both `is_streaming()` returning the correct value and the corresponding consumption path.
+**Warning:** `CboeOptionsFeed.stream()` yields nothing and returns immediately, so consuming it as a stream silently produces no data rather than raising. The guard in `main.py` checks `feed.is_streaming()` before starting the stream task and registers the polling job instead. If you add a new feed type, you must implement both `is_streaming()` returning the correct value and the corresponding consumption path.
 
-**Scalability:** The polling path (OIC) is trivially scalable — it is a single HTTP request every 20 minutes. The streaming path (NATS) involves a persistent subscription and per-message deserialization. At current GC options chain sizes (~500 strikes × 2 sides = 1,000 quotes), deserialization takes < 1ms. If the chain expands (e.g. weekly options added), the bottleneck will be `GreeksCalculator.enrich_quote()` called 1,000+ times per update. The fix would be to batch-vectorize the Black-Scholes computation with NumPy.
+**Scalability:** the polling path (CBOE) is one HTTP request per interval, but the work that follows it is not cheap. The parse plus the engine's GEX and dealer-flow profile computation is GIL-bound and runs for minutes on a full index chain, which is why `main.py` phase-offsets the two products' `options_fetch` jobs: ES and NQ computing on the same instant starved the NATS read path. The streaming path (NATS) involves a persistent subscription and per-message deserialization. At current GC options chain sizes (~500 strikes × 2 sides = 1,000 quotes), deserialization takes < 1ms. If the chain expands (e.g. weekly options added), the bottleneck will be `GreeksCalculator.enrich_quote()` called 1,000+ times per update. The fix would be to batch-vectorize the Black-Scholes computation with NumPy.
 
 ---
 

@@ -55,7 +55,7 @@ Each pair is registered with both 21:00/21:05 UTC and 22:00/22:05 UTC variants. 
 
 | Job ID | Trigger | Function | Condition |
 |---|---|---|---|
-| `options_fetch` | Interval every 30 minutes | `OptionsEngine.run` | Only registered when `options_feed.is_streaming() == False` (i.e., OIC fallback path). Streaming feeds (NATS) are driven by `options.run_stream()` instead, an asyncio task created at startup, **not** an APScheduler job. |
+| `options_fetch` | Interval, every `OptionsEngineConfig.fetch_interval_min` minutes: `OPTIONS_FETCH_INTERVAL_MIN` beats the analysis template's `options_engine.fetch_interval_min`, which beats the field default of 20 (the ES and NQ templates pin 10) | `OptionsEngine.run` | Only registered when `options_feed.is_streaming() == False`, which is the CBOE polling path. Streaming feeds (NATS) are driven by `options.run_stream()` instead, an asyncio task created at startup, **not** an APScheduler job. |
 
 ---
 

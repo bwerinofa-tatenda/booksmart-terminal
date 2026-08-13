@@ -1,50 +1,64 @@
 # Section 13 — Options Data Providers
 
-> **Scope:** This section covers the three concrete `BaseOptionsFeed` implementations — `OICOptionsFeed`, `NatsOptionsFeed`, and `ReplayOptionsFeed` — and the authentication and configuration layer that supports them. It also covers the error hierarchy (`OptionsAuthConfigError`, `OptionsProviderError`) and their recovery semantics.
+> **Scope:** This section covers the three concrete `BaseOptionsFeed` implementations (`CboeOptionsFeed`, `NatsOptionsFeed`, and `ReplayOptionsFeed`) and the configuration layer that supports them. It also covers `OptionsProviderError` and its recovery semantics.
 
 ---
 
-## 13.1 OIC / iVolatility Feed (`oic_feed.py`) — Authentication, Polling Cadence, Session Window
+## 13.1 CBOE Index Options Feed (`cboe_feed.py`): Endpoint, Basis Translation, Polling Cadence, Session Window
 
-**File:** `src/booksmart/options/feeds/oic_feed.py`
+**File:** `src/booksmart/options/feeds/cboe_feed.py`
 
-`OICOptionsFeed` polls the iVolatility private API (`private-authorization.ivolatility.com`) for GLD (SPDR Gold ETF) options chain data. It operates on equity market hours (09:30–16:00 ET, weekdays only) and provides pre-computed Greeks (delta, gamma, IV) from iVolatility's own models.
+`CboeOptionsFeed` polls the CBOE delayed-quotes JSON payload (`…/delayed_quotes/options/{ticker}.json`) for the index chain named by the active product's `CboeIndexOptionsSpec`: `_SPX` for ES, `_NDX` for NQ. The payload is delayed by about 15 minutes and carries vendor Greeks (delta, gamma, IV), so `provides_greeks()` returns `True` and the engine does not recompute them.
 
-### Authentication
+The feed serves the `OptionsEngine` analytics path only, which is GEX, walls, zero-gamma and hedging pressure. It never reaches the UOA detector. ES/NQ UOA comes from CME options-on-futures trade prints through a separate Rithmic tap, which is a second `NatsOptionsFeed` built by `create_uoa_tap_feed()` in `feeds/factory.py`.
 
-Two auth paths are supported:
+### Endpoint Configuration
 
-1. **Static bearer token** — if `OIC_BEARER_TOKEN` is set, `_get_token()` returns it directly without any HTTP call. This is the preferred production mode: obtain the token once, store it in `.env`, rotate as needed.
+The adapter is endpoint-agnostic. No live URL is baked into the code. `_create_cboe_feed()` reads two variables:
 
-2. **Email/password login** — `OICAuth` performs a POST to the iVolatility login endpoint and caches the token for the session. The `auth.py` module handles this flow and retries on 401 responses by refreshing the token.
+| Variable | Required | Effect |
+|---|---|---|
+| `CBOE_BASE_URL` | No | Base URL of the delayed-quotes host. The path is appended from `spec.endpoint_path`. |
+| `CBOE_API_KEY` | No | Sent as an `Authorization: Bearer` header when non-empty. |
 
-**Design Decision:** The static-token path was added after experiencing iVolatility login throttling during development. When the login endpoint returns `429`, the entire polling cycle fails. Caching a long-lived bearer token bypasses the login endpoint entirely.
+With `CBOE_BASE_URL` unset, `connect()` logs a warning and `_fetch_payload()` returns `None` on every call, so the feed boots in a degraded no-data state rather than guessing a host.
 
-```python
-if self._static_token:
-    self._auth = None          # No OICAuth object needed
-else:
-    self._auth = OICAuth(...)  # Will login on first call
-```
+**Warning:** the free CBOE delayed-quotes endpoint's Terms of Service bar automated use. Pointing `CBOE_BASE_URL` at it is an explicit operator acceptance of that risk; the paid endpoint of the same shape is the compliant path. Never commit a live URL to the repository.
+
+### Basis Translation
+
+CBOE quotes index strikes (SPX, NDX). Everything downstream of the feed runs in futures points, so the adapter translates strikes additively before it builds the snapshot:
+
+1. `F0` is the ATM put-call parity forward, `K + C_mid − P_mid`, taken on the nearest 0-DTE or 1-DTE expiry, falling back to the nearest expiry overall.
+2. `basis` is the own-futures price at the payload timestamp minus `F0`.
+3. The raw basis joins a rolling window of the last 5 fetches and the median of that window is used. This smooths the skew between the 15-minute-delayed parity leg and the live futures price.
+4. The median is clamped to ±3× a carry estimate (`index × (SOFR − dividend yield) × t`) so a single bad parity leg cannot inject a wild basis. The carry inputs are safety bounds, not product calibration.
+5. Every strike gets `+ basis`.
+
+The own-futures price source is not resolved by the factory. `main.py` injects it after construction with `set_futures_price_source(feed.latest_bbo_mid)`. Without that injection every snapshot resolves as stale.
+
+`spot_source` is `"live"` only when both legs are fresh, meaning a valid ATM call and put on one strike, and a futures price no older than `spot_stale_seconds` (env `OPTIONS_SPOT_STALE_SECONDS`, default 300). Otherwise it is `"stale"` and `OptionsEngine.run()` skips the whole cycle, so nothing is persisted or broadcast, rather than pricing GEX off a frozen spot.
 
 ### Polling Cadence
 
-The default poll interval is 20 minutes (`poll_interval_minutes=20`). This is a deliberate trade-off: iVolatility data is delayed by approximately 15 minutes during equity hours, so refreshing more frequently wastes API quota without improving data freshness. Operators may lower this to 10 minutes for improved responsiveness near session open/close, but below 5 minutes risks rate-limiting.
+`is_streaming()` returns `False`, so `main.py` registers an APScheduler interval job (`job_id="options_fetch"`) that calls `OptionsEngine.run()`. The interval is `OptionsEngineConfig.fetch_interval_min`, resolved env-first: `OPTIONS_FETCH_INTERVAL_MIN` beats the analysis template's `options_engine.fetch_interval_min`, which beats the field default of 20 minutes. The spec's own `poll_minutes` (10 for both ES and NQ) is passed to the feed constructor but the scheduler is what actually drives the cadence.
 
-The `_poll_loop()` internal task runs until `disconnect()` is called. It enqueues each fetched `OptionsChainSnapshot` into `_snapshot_queue`, which `run_stream()` yields to callers.
+The job also carries a phase offset, taken from the template's `fetch_phase_offset_min`. ES and NQ come up from one `compose up`, so both added `options_fetch` in the same second and every fire landed on the same instant. The CBOE run is a multi-minute GIL-bound compute, and the two products computing together starved the NATS read path badly enough for the server to cut the feed.
+
+`CboeOptionsFeed.stream()` yields nothing and returns immediately. It exists only to satisfy the `BaseOptionsFeed` interface.
 
 ### Session Window
 
-`OICOptionsFeed` checks equity market hours before each poll:
+Two predicates, both driven by `spec.rth_only` and both DST-aware through `ZoneInfo("America/New_York")`:
 
-```python
-ET_TZ = ZoneInfo("America/New_York")
-# Polls only during 09:00 – 16:10 ET, weekdays
-```
+| Predicate | `rth_only=True` (NQ, `_NDX`) | `rth_only=False` (ES, `_SPX`) |
+|---|---|---|
+| `is_market_open()` | 09:30 to 16:15 ET, weekdays | any weekday (near-24×5 GTH) |
+| `is_poll_window_open()` | 09:15 to 16:30 ET, weekdays | any weekday |
 
-Outside equity hours, the poll returns the most recently cached snapshot rather than making an API call. This prevents spurious "no data" responses during CME overnight sessions when GLD is not trading.
+`main.py` wraps the scheduled job in an `is_poll_window_open()` check **only** for a CBOE feed whose `rth_only` is `True`, because an off-hours NDX poll is wasted. The practical consequence is that NQ's options dimension has no fresh data overnight or at the weekend, while ES's polls all week.
 
-**Warning:** OIC data is GLD (ETF), not GC (futures). Strike prices differ from GC by the ETF's per-share gold equivalent. The `OptionsEngine` GEX computation uses `spot_price` from the chain, which for OIC will be the GLD ETF price. This is appropriate for GLD-referenced GEX but not for absolute GC price levels. The frontend header shows the GEX regime (BULLISH / BEARISH / NEUTRAL) which is directional and not affected by this scale difference.
+**Warning:** the analytics chain is an index chain, not options on the futures contract the rest of the pipeline trades. The basis translation is what lines the strikes up with ES/NQ price levels, and it depends on a futures price the feed does not own. A missing or stale futures leg does not produce shifted levels, it produces `spot_source="stale"` and no output at all.
 
 ---
 
@@ -152,34 +166,45 @@ Individual BBO updates arrive fast during active option markets. Assembling a fu
 
 ---
 
-## 13.3 `OptionsAuthConfigError` vs. `OptionsProviderError` — Error Hierarchy and Recovery
+## 13.3 `OptionsProviderError`: Failure Handling and Degraded Startup
 
-**File:** `src/booksmart/options/feeds/factory.py`
+**Files:** `src/booksmart/options/feeds/factory.py` (where it is defined and raised), `src/booksmart/options/startup.py` (where it is caught)
 
+`OptionsProviderError` is the only options-feed exception. It has no subclasses. It covers every feed-creation failure: an unknown provider name, an options spec that does not match the requested provider, and anything a feed constructor raises.
+
+`create_options_feed()` raises it directly for an unknown provider name:
+
+```python
+raise OptionsProviderError(
+    f"Unknown options provider: {selected_provider}. "
+    f"Valid options: 'rithmic', 'cboe'"
+)
 ```
-OptionsProviderError
-    └── OptionsAuthConfigError
-```
 
-`OptionsAuthConfigError` is raised when credentials are structurally absent (no token, no email+password). This is an operator configuration problem that cannot be resolved by retrying. The startup sequence in `main.py` catches this and logs a WARNING with the specific missing variable names, then continues startup without options analytics. The system degrades gracefully: GEX, hedging pressure, and UOA are all unavailable but trades, delta, and absorption still function.
+`_create_cboe_feed()` raises it when the active product's options arm is not a `CboeIndexOptionsSpec`, and both provider branches wrap any constructor exception in it.
 
-`OptionsProviderError` (base class) covers all other initialization failures: invalid provider name, network error during NATS connect, OIC connection refused. These may be transient and warrant a retry with exponential backoff if the system is restarted.
-
-**Recovery Pattern:**
+**Recovery pattern.** `initialize_options_feed()` is the only caller that catches it. On failure it logs a warning, records the unavailable status for the monitoring surface, and returns `None`:
 
 ```python
 try:
-    options_feed = create_options_feed()
-    await options_feed.connect()
-except OptionsAuthConfigError as e:
-    logger.warning("Options disabled: missing credentials — %s", e)
-    options_feed = None
-except OptionsProviderError as e:
-    logger.error("Options feed failed to initialize: %s", e)
-    options_feed = None
+    feed = create_options_feed(provider=provider, config=options_settings, **extra)
+    logger.info("Options feed created: provider=%s", provider)
+    return feed
+except OptionsProviderError as exc:
+    logger.warning(
+        "Options feed startup failed for provider=%s: %s. "
+        "Continuing in degraded mode without options feed.",
+        provider,
+        exc,
+    )
+    set_options_status(False, build_options_unavailable_message(provider, str(exc)))
+
+return None
 ```
 
-When `options_feed is None`, `OptionsEngine.run()` returns immediately on the first line, producing no output and no error noise.
+Startup then continues with `options_feed=None`. `OptionsEngine.run()` returns on its first check (`if not self.feed`), producing no output and no error noise. GEX, hedging pressure and the options dimension are unavailable; trades, delta and absorption still function.
+
+**The constructors are lazy, so a clean creation proves nothing about reachability.** `_create_nats_options_feed()` does not open the NATS connection, and `_create_cboe_feed()` does not contact the CBOE endpoint. Both defer the network to `connect()` and to the first fetch. This is intentional: the main process starts and logs a clean error instead of crashing at construction time. It also means a feed that was created without raising can still have no data source behind it.
 
 ---
 
@@ -197,4 +222,4 @@ The recording format is one JSON object per line, each representing a complete `
 
 **Assumptions:** The recording file must have been produced from the same version of `OptionsChainSnapshot` schema. Field additions in newer versions will be silently ignored; field removals will cause `KeyError` during replay. The `loop=True` mode replays the file indefinitely — useful for extended integration test runs but will produce stale timestamps after the first pass.
 
-**Warning:** `ReplayOptionsFeed.provides_greeks()` returns `True` if the recorded data contains non-null `delta` / `gamma` fields, and `False` otherwise. This mirrors whether the original recording came from OIC (provides Greeks) or NATS (does not). The engine will call `GreeksCalculator` appropriately. Do not hard-code the return value without checking the recording source.
+**Warning:** `ReplayOptionsFeed.provides_greeks()` returns `True` if the recorded data contains non-null `delta` / `gamma` fields, and `False` otherwise. This mirrors whether the original recording came from a source that supplies Greeks (CBOE) or from NATS (which does not). The engine will call `GreeksCalculator` appropriately. Do not hard-code the return value without checking the recording source.

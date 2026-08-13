@@ -149,7 +149,7 @@ Here is the sequence with rationale for each stage's position:
 | **5b — Instrument provider** | `ActiveInstrumentProvider.from_env()` resolves the active GC contract | Instrument string is needed by multiple indicators and the options engine |
 | **6 — Indicators** | `AbsorptionDetector`, `DeltaTracker`, `DetectionManager`, `LiquidityMarker`, `LiquidityHeatmap`, `VPINCalculator` | All take `event_bus` as constructor argument; they subscribe internally and begin buffering on first event |
 | **6b — Killzone scheduler** | `KillzoneScheduler()` | `OptionsEngine` depends on it; must precede stage 7 |
-| **7 — Options** | `initialize_options_feed()`, `OptionsEngine`, `UOADetector`, `UOASignalProvider`, `ADVFetcher`, `UOASnapshotAdapter` (when feed is streaming) | Options feed creation degrades gracefully — `OptionsAuthConfigError` and other failures are caught upstream and the engine runs with `feed=None` |
+| **7 — Options** | `initialize_options_feed()`, `OptionsEngine`, `UOADetector`, `UOASignalProvider`, `ADVFetcher` | Options feed creation degrades gracefully: `OptionsProviderError` is caught in `initialize_options_feed()` and the engine runs with `feed=None` |
 | **8 — Calendar** | `EconomicCalendar()` | Calendar feeds into `ContextEngine`; constructed before AI stage |
 | **10 — AI engine** | `ProviderManager`, `ContextEngine`, `PromptBuilder`, `AIOrchestrator` | All analysis components must exist first so `ContextEngine` can hold references to them |
 | **11 — Telegram bot** | `BookSmartBot` | Needs `orchestrator` and `killzone_scheduler`; carries every thread ID + runtime-mutable input default. See Section 28 |

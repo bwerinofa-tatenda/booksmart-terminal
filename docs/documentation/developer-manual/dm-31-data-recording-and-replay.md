@@ -52,7 +52,7 @@ Replays options chain snapshots from a JSONL file. The recording format is one `
 - UOA detector validation against known-good historical chains.
 - `OptionsEngine` pipeline testing with controlled inputs.
 
-`ReplayOptionsFeed.provides_greeks()` returns `True` or `False` based on whether the first recorded snapshot contains non-null `delta` values — correctly inferring the original feed type (OIC provides Greeks; NATS does not, so `OptionsEngine` runs the local `GreeksCalculator` instead).
+`ReplayOptionsFeed.provides_greeks()` returns `True` or `False` based on whether the first recorded snapshot contains non-null `delta` or `gamma` values, correctly inferring the original feed type (CBOE provides Greeks; NATS does not, so `OptionsEngine` runs the local `GreeksCalculator` instead).
 
 Recording these files is currently a manual scripting exercise (see `scripts/record_gc_options.py` if present).
 

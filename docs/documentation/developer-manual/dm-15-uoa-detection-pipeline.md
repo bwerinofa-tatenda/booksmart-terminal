@@ -67,7 +67,7 @@ Both paths share the same `UOAEvent` type defined in `types.py` and the same dow
 
 **File:** `src/booksmart/options/uoa/snapshot_adapter.py`
 
-`UOASnapshotAdapter` is the entry point for feeds that deliver periodic options chain snapshots (BBO quotes + cumulative volume + open interest) rather than a stream of individual trades. It is the path for snapshot-only feeds (OIC, replay). Since Options Phase 2 the live Rithmic/NATS feed instead drives the trade-level path (15.3) via its trade callback, so it is no longer restricted to this degraded mode; the snapshot adapter remains the fallback for feeds without an individual-trade stream.
+`UOASnapshotAdapter` is the entry point for feeds that deliver periodic options chain snapshots (BBO quotes + cumulative volume + open interest) rather than a stream of individual trades. Nothing wires it today: `OptionsEngine.uoa_adapter` stays `None` outside tests, because the live Rithmic/NATS feed drives the trade-level path (15.3) through its trade callback instead. The adapter is kept as the path for a snapshot-only feed that has no individual-trade stream.
 
 ### How It Works
 

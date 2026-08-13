@@ -154,13 +154,13 @@
 
 [**12. Options Engine Architecture**](developer-manual/dm-12-options-engine-architecture.md)
 12.1 `OptionsEngine` — Orchestration of Feed, Repository, and UOA Adapter
-12.2 Feed Factory Pattern (`create_options_feed`) — OIC vs. NatsOptionsFeed Selection
+12.2 Feed Factory Pattern (`create_options_feed`): NatsOptionsFeed vs. CboeOptionsFeed Selection
 12.3 Streaming vs. Polling Feeds — When Each Is Used and Why
 
 [**13. Options Data Providers**](developer-manual/dm-13-options-data-providers.md)
-13.1 OIC / iVolatility Feed (`oic_feed.py`) — Authentication, Polling Cadence, Session Window
+13.1 CBOE Index Options Feed (`cboe_feed.py`): Endpoint, Basis Translation, Polling Cadence, Session Window
 13.2 NATS Options Feed (`nats_options_feed.py`) — Real-Time GC Options Chain via NATS
-13.3 `OptionsAuthConfigError` vs. `OptionsProviderError` — Error Hierarchy and Recovery
+13.3 `OptionsProviderError`: Failure Handling and Degraded Startup
 13.4 Replay Options Feed (`replay_feed.py`) — Historical Testing
 
 **14. Greeks and Valuation**
