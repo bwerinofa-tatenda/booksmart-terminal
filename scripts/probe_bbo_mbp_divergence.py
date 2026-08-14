@@ -263,6 +263,23 @@ async def main() -> int:
         print()
         print("   The dwell threshold must sit ABOVE p99 on a healthy connection,")
         print("   or the detector fires on ordinary BBO/MBP interleaving.")
+        print()
+        print("   Candidate thresholds. An episode longer than the threshold is a")
+        print("   FALSE re-seed on this healthy connection, and every re-seed costs")
+        print("   the 0.6s to 23.6s un-seeded window measured in the study.")
+        print()
+        print("     threshold   false re-seeds   per hour   blind time per hour")
+        for t_ms in (25, 50, 100, 200, 300, 500, 750, 1000):
+            n = sum(1 for e in ordered if e * 1000.0 > t_ms)
+            per_hour = n * 3600.0 / WATCH
+            # 0.6s is the FASTEST re-seed measured, so this column is the
+            # optimistic bound on lost coverage, not the expected one.
+            blind = per_hour * 0.6
+            print(f"     {t_ms:6d} ms   {n:14d}   {per_hour:8.1f}   {blind:15.1f}s")
+        print()
+        print("   Read the last column against 3600s. A threshold whose blind time")
+        print("   is a material fraction of the hour is not usable, however good")
+        print("   its detection latency looks.")
     else:
         print("   no divergence observed at all; re-run longer before trusting that")
     await nc.close()
