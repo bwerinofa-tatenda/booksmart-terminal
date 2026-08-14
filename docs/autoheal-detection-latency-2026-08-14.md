@@ -85,6 +85,62 @@ needs to be in the append-only log, not only in the state file.
 3. **Enable the Task Scheduler Operational log** on this host, so the next occurrence has a launch
    history to read.
 
+## Outcome, 2026-08-14 22:20Z. One shipped, one blocked at the ACL, one wrong as written
+
+The operator approved all three. Below is what each actually became, because the second one did
+not survive being read against the script.
+
+**1 is DONE and confirmed on a real scheduled run.** `2709c0a`, pinned red-first by five Pester
+tests at `2a6b8a3` (0/5 before, 5/5 after; the seam is the script's own `-DryRun` / `-LogPath` /
+`-StatePath`, so they drive the real script end to end and never reach `wsl --shutdown`). The run
+at `22:19:44.57Z` wrote `previousRunStartedUtc: 22:14:44.29Z`, 5 min 00.3 s apart, so the launch
+history now reads off the log with no `schtasks` and no state file. The same commit stamps
+`elapsedSeconds` on every record, inside `Write-Event` rather than at each call site, so a record
+added later cannot omit it.
+
+**3 is BLOCKED and needs an elevated shell.** Measured, not assumed:
+
+```
+wevtutil gl Microsoft-Windows-TaskScheduler/Operational   ->  enabled: false
+wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true
+    Failed to save configuration or activate log ... Access is denied.   (exit 5)
+```
+
+The channel's own ACL is why: `channelAccess` grants `0x7` to `BA` (Builtin Administrators) and
+`0x3` to `IU`, so a non-elevated session can read the configuration and not write it. **Operator
+step, one line in an elevated PowerShell**, and it needs no restart of anything:
+
+```powershell
+wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true
+wevtutil gl Microsoft-Windows-TaskScheduler/Operational | Select-String "enabled"
+```
+
+**2 is WRONG AS WRITTEN, and both options it offers are unusable.** Recorded rather than quietly
+substituted, because what was approved was a recommendation.
+
+- *"Cut the probe budget so a wedged run fits inside 5 minutes" is not achievable.* The probe loop
+  is bounded at `Probes*20 + (Probes-1)*ProbeIntervalSec` = 100 s and measured 144 s. The recovery
+  after it is bounded at roughly 838 s: `wsl --shutdown` 120, engine wait 420, container settle 180,
+  health check 20, caddy restart 98. No probe budget makes a *recovering* run fit a 5-minute tick,
+  because the probe loop was never what overran it.
+- *Cutting the per-probe timeout is the wrong trade anyway.* The 20 s is what separates `timeout`
+  from `error`, and a direct `docker ps` was measured hanging **62,414 ms** before returning its
+  500. Under memory pressure this engine goes slow before it goes wedged, so a shorter timeout buys
+  false positives, and one false positive is an unnecessary `wsl --shutdown` across the whole stack.
+- *"Lengthen the interval" directly worsens detection latency*, which is the number this document
+  exists to reduce.
+
+**What actually blocks the decision is a missing measurement, and that is what shipped instead.**
+The run that started 16:09:30Z wrote `wedge-detected` at 16:15:07Z: 337 s, of which `probeSeconds`
+accounts for 144. **193 s are unaccounted, and where they sit decides the question.** If they are
+inside the probe path, a cooldown-suppressed run (which otherwise exits in about 100 s) also
+overruns its tick, and the halved cadence is real and persistent rather than confined to an active
+recovery. If they are outside it, then dropped launches are `IgnoreNew` behaving correctly and are
+worth about 5 minutes of a 60 minute gap, which is what the section above already says.
+
+`elapsedSeconds` on every record is what answers it. The firing-behaviour change comes back with a
+number behind it, at the next wedge.
+
 ## Wedge #33, and it has a different shape
 
 Detected 17:56:29Z, `downSeconds` 351, `probes: timeout,timeout,timeout`, `probeSeconds` 100.
