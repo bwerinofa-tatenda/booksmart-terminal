@@ -468,6 +468,16 @@ The difficulty is not evenly spread, and it is not where it usually is.
   bridge already receives the exchange's own aggregated book on template 156, so the reconstruction
   can be diffed against an independent source continuously rather than trusted. That control is the
   single highest-value thing in the plan and it is nearly free.
+
+  ⚠️ **The last two sentences are WITHDRAWN, 2026-08-14. The proposed control is circular, and §62
+  replaces it.** Template 156 *is* the MBP feed
+  (`services/rithmic-bridge/src/Rithmic/MessageRouter.cs:115`, `case 156: // OrderBook (MBP)`), and on
+  a live feed the level view is built from MBP alone. `process_mbo_event` returns immediately when an
+  MBP source has been seen (`src/booksmart/feeds/rithmic/order_book.py:61-62`), and its own docstring
+  at `:52-59` gives the reason: `_update_level` applies a DELTA while `_set_mbp_level` writes an
+  ABSOLUTE, both keyed on `(price, side)` in the same `self._levels` dict, so letting both run makes an
+  MBO ADD inflate a level MBP owns. So diffing the live level view against template 156 compares MBP
+  with itself. The paragraph above is MBO-era and was correct when the book was an MBO reconstruction.
 - **Phase 3 is unfamiliar, not deep.** The renderer is one quad, one texture and a palette lookup.
   What costs time is that WebGL2 fails opaquely, this repo has no prior WebGL to copy, and the
   existing headless Playwright checks would need a software GL path to run at all. Budget for
@@ -6126,3 +6136,153 @@ blits, and fired every interactive path, and it still shipped a CSS defect that 
 word per line: a two-column grid holding three grid items, so the body text auto-placed into the 15 px
 marker column. The harness was real and it proved what it measured. **A verification harness should say what
 it does not cover**, or its green reads as coverage it never had.
+
+---
+
+## 61. F12 is not ruled, and "the background of the main chart" needs a mechanism nobody has named (2026-08-14)
+
+The operator asked me to double-check a recollection: that the heatmap was decided to sit in the background
+of the main chart, and that the "waiting for a verdict" note against it was stale. The stale half is right;
+the ruling half is not in the record. Checking it turned up a mechanism question and a geometry problem,
+and the geometry problem is the one that matters.
+
+### 61.1 The record does not contain that ruling, and it is not a filing error
+
+*Measured.* Both documents still carry F12 as open, in their own words:
+
+- `docs/heatmap-architecture-decisions.md:505` heads the entry "**F12. Which surface it lives on. STILL
+  DEFERRED, but the design half is already answered**", and `:507` reads "Ruling: still deferred, and still
+  deliberately not mine."
+- `docs/heatmap-poc-plan.md:112-119` lists F12 as blocking ambiguity 1, and `:782` records D19, which mounts
+  Phase 3 on a dev-only route specifically to keep F12 open.
+
+What *was* ruled in this area is **F12b** and **F12c**, at `docs/heatmap-architecture-decisions.md:1543`
+onwards: five revisions of the gutter drawing, ending in option F, plus the volume profile being one
+unsigned total per bin. Those rule what the gutter looks like, not which surface hosts the heatmap. F12 and
+F12b are one character apart and the F12b thread is far longer and much more recently touched, which is a
+sufficient explanation for the recollection without anyone having decided anything.
+
+**So the operator's correction stands on its first half.** The "waiting for a verdict" framing is stale;
+no council verdict is outstanding against F12. It is waiting on an operator ruling, which is a different
+thing and has been true since the entry was written.
+
+### 61.2 The naive reading of "background of the main chart" is the configuration this study already named as a blocker
+
+*Mechanism.* The heatmap is specified as WebGL2 in a canvas of its own: `docs/heatmap-poc-plan.md:171`
+("rendered on a WebGL2 ring texture in a dedicated canvas") and `:1529` (`HeatmapEngine.ts`, "its own
+`<canvas>`, WebGL2 context"). The chart is canvas-2D. Putting the first behind the second, sized and scrolled
+with it, is a second canvas synced to the chart's, and that is forbidden by name in two places:
+
+- `frontend/src/features/chart/engine/ChartEngine.ts:15-17`: "Overlays draw onto THIS canvas inside the
+  single pass (a second synced canvas is FORBIDDEN, v1 hybrid bug class)."
+- `frontend/src/features/chart/engine/types.ts:170-172` restates it on `DrawContext` itself.
+
+This study's own line `:78` already classified that arrangement as a design blocker. So the naive reading of
+the recollection is the one arrangement the record actively refuses.
+
+### 61.3 A third configuration exists, and neither document considers it
+
+`docs/heatmap-poc-plan.md:115-119` weighs exactly two readings: a standalone `HeatmapEngine` on its own route
+(fine), and a heatmap panel inside the chart section sharing the chart's price axis (the forbidden pattern).
+There is a third, and it is what makes the operator's recollection buildable.
+
+*Mechanism.* The engine already has a seam for drawing into its own pass:
+
+- `frontend/src/features/chart/engine/ChartEngine.ts:307`, `registerOverlay(overlay: Overlay)`, "Register an
+  overlay draw fn into the single pass (D22 seam)".
+- `frontend/src/features/chart/engine/types.ts:215-217`: `Overlay` is `{ draw: (dc: DrawContext) => void }`.
+- `frontend/src/features/chart/engine/types.ts:173-174`: `DrawContext.ctx` is a `CanvasRenderingContext2D`.
+
+`drawImage` on a 2D context accepts an `HTMLCanvasElement` whatever context that element carries, including a
+WebGL2 one. So the heatmap can render to a **detached** canvas that is never added to the document, and a
+registered overlay can blit it into the chart's single pass as the first overlay, under the candles. There is
+then one canvas in the DOM and nothing is synced to anything, so the rule as written is satisfied rather than
+worked around. The rule exists to stop two live canvases drifting out of alignment, and a blit inside the one
+pass cannot drift, because it happens at the moment the pass computes its own geometry.
+
+**Two costs, named rather than measured.** *Not measured and it matters.* One full-plot `drawImage` per chart
+frame, whose cost scales with plot area and is a GPU-to-GPU copy in the common case but a readback in the bad
+case. And the overlay ordering becomes load-bearing: registered after any other overlay, the heatmap paints
+over the thing it is supposed to sit behind.
+
+### 61.4 The span mismatch is the real problem with mounting it on the chart, and nothing in either document records it
+
+*Measured.* This is the finding worth carrying forward, and it is independent of which mechanism above wins.
+
+- The finest chart timeframe is `1M`, 60 seconds, at `frontend/src/features/chart/aggregate.ts:19`
+  (`TF_SECONDS`).
+- The heatmap ring is 2,400 columns at 50 ms per column, from D3 and D4 in `docs/heatmap-poc-plan.md:237-267`.
+  That is **120 seconds** of tape at full depth.
+
+**So the heatmap's entire history is two candles wide on the finest chart timeframe.** On a chart showing 200
+bars it would occupy one percent of the plot width, which is not a background; it is a smear against the right
+edge. The two surfaces are built to different time bases and the mismatch is roughly two orders of magnitude
+at typical zoom.
+
+That does not kill the idea, and it is not an argument for the standalone route either. It says the decision
+F12 actually needs is not "which page" but **"what does the heatmap's x axis do when it is mounted behind an
+axis that is not its own"**, and there are only a few answers: the ring grows to cover the visible span, the
+heatmap draws only over the last two candles and is honest about it, or the chart gains a sub-minute timeframe
+so the two bases can meet. Each has a different cost and none is recorded anywhere.
+
+**This is now the blocking half of F12.** The surface question was always going to be a preference. This one
+is arithmetic, and it was invisible while F12 was filed as "waiting on the operator", because nobody was
+asking what mounting it would actually require.
+
+---
+
+## 62. The phantom defence, replaced; and the re-seed lever's precondition is now satisfied (2026-08-14)
+
+§461-470 above proposed diffing the reconstructed book against template 156 and called it "the single
+highest-value thing in the plan". That is withdrawn as circular; the reasoning is in the marked note there.
+This section says what is left, and records a second measurement that unblocks Step 0.2a.
+
+### 62.1 What actually defends against a phantom level
+
+*Mechanism.* Strip the circular control and the position is thinner than the study claimed, but not empty.
+
+- **The MBO reconstruction is not dead, and it is not a control either.** It still runs, and it still builds
+  the book, on any feed carrying no MBP at all; `src/booksmart/feeds/rithmic/order_book.py:58-59` names the
+  simulator as exactly that case. So it is exercised in tests and unexercised in production. That is worth
+  knowing before anyone proposes reviving it as the independent source: on the live feed it has been mute
+  since the `_has_mbp_source` guard went in, so it carries no production evidence of its own correctness.
+- **The one genuinely independent source is the BBO stream**, which arrives as its own message rather than
+  being derived from the book. That is what D21 already uses, and it is the mechanism the 750 ms dwell
+  parameter belongs to.
+- **Its coverage is the limitation, and it is a real one.** *Not measured and it matters.* BBO compares the
+  **top of book only**. A phantom resting at a price ten ticks away from the touch is invisible to it, and a
+  phantom is most misleading precisely when it sits off the touch, because that is what renders as a wall.
+  So the defence covers the case that matters least and misses the case the whole concern was about.
+
+**What follows for the plan.** A level whose update is lost upstream stays stale until that price trades or
+updates again, and nothing currently detects that. The honest options are to accept it and say so in the
+renderer's own documentation, or to add a decay so a level that has not been confirmed within some window
+stops being drawn at full intensity. The second is a real design decision with a false-negative cost and it
+is not in any plan. Neither is free, and calling the old control "nearly free" is what hid the choice.
+
+### 62.2 Step 0.2a's precondition is satisfied. *Measured, 2026-08-14.*
+
+`docs/heatmap-poc-plan.md:128-132` says the re-seed question was never really answered, because every
+unsubscribe in the earlier measurements was rejected by Rithmic for a missing `update_bits` field, so the
+subscription never dropped and the following subscribe was a duplicate on a live stream, which is owed no
+image. It notes the lever "may work" with `cef154e` deployed. It is deployed:
+
+| link in the chain | value |
+|---|---|
+| `cef154e`, "send update_bits on market data unsubscribe" | committed 2026-08-13T22:10:04Z |
+| `c935b0b`, last touch of `SubscriptionManager.cs` | committed 2026-08-13T23:00:47Z |
+| bridge image built | 2026-08-14T05:55:00Z |
+| `booksmart-rithmic-bridge-1` created | 2026-08-14T08:26:50Z |
+| started, and still running | 2026-08-14T08:27:26Z, `Running=true` |
+
+The image postdates both commits and the container was created from that image, so this is not the
+config-ships-on-restart case; the code is genuinely in the running process. The source carries it at
+`services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:39-42` (`MarketDataUpdateBits`) and `:137`
+(`UpdateBits = MarketDataUpdateBits`), with the reason stated at `:33`: template 100 requires `update_bits`
+on both directions.
+
+**So the measurement is now available and it was not before.** What it costs is unchanged and is the reason
+it has not been run here: a working unsubscribe genuinely drops the product's trade and BBO feed for the
+0.6 s to 23.6 s seed latency the study measured, on a live product. That is an operator decision, not a
+session decision, and it is the only one of the open items that carries a cost to *measure* rather than a
+cost to implement.
