@@ -64,6 +64,13 @@ param(
 # Without the first field the last two are indistinguishable, and on 2026-08-10 that
 # cost about 45 minutes and two wrong conclusions during a live wedge.
 #
+# Both fields are ALSO in the append-only log now, on a `run-start` record written
+# once per run. The state file answers those three questions only while the wedge is
+# still happening, because both of its fields are single-valued and every run
+# overwrites them; the log answers them afterwards. That is the difference between
+# diagnosing wedge #32 at the time and being unable to diagnose it at all an hour
+# later, which is where 2026-08-14 ended up.
+#
 # Plain PowerShell 5.1, matching scripts\pg_backup.ps1: no `$ErrorActionPreference
 # = 'Stop'` (a native command's stderr would throw NativeCommandError even on a
 # clean exit); every external call is checked explicitly instead. Child processes
@@ -110,7 +117,17 @@ function Get-UtcStamp { return (Get-Date).ToUniversalTime().ToString("o") }
 
 function Write-Event {
     param([string]$Name, [hashtable]$Data)
-    $rec = [ordered]@{ ts = (Get-UtcStamp); event = $Name }
+    # elapsedSeconds is stamped here rather than passed by each caller, so a record
+    # added later cannot be added without it. It measures from $RunStartedUtc, which
+    # means any two records from one run give the cost of the work between them.
+    # `probeSeconds` could only ever answer that for the probe loop, and the run that
+    # detected wedge #32 spent 337 s reaching `wedge-detected` with probeSeconds at
+    # 144: 193 s that no record accounts for.
+    $rec = [ordered]@{
+        ts             = (Get-UtcStamp)
+        event          = $Name
+        elapsedSeconds = [int]([datetime]::UtcNow - $RunStartedUtc).TotalSeconds
+    }
     if ($Data) { foreach ($k in ($Data.Keys | Sort-Object)) { $rec[$k] = $Data[$k] } }
     $line = ($rec | ConvertTo-Json -Compress -Depth 4)
     Add-Content -LiteralPath $LogPath -Value $line -Encoding utf8
@@ -177,9 +194,15 @@ function Get-HealthCode {
 $lastHealthy = $null
 $lastRecovery = $null
 $recoveryCount = 0
+# Kept as the raw string rather than parsed. It is only ever echoed into the
+# run-start record, and echoing it verbatim is what makes one run's
+# previousRunStartedUtc compare equal to the previous run's runStartedUtc without
+# depending on a format round-trip.
+$previousRunStarted = $null
 if (Test-Path -LiteralPath $StatePath) {
     try {
         $s = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
+        if ($s.lastRunStartedUtc) { $previousRunStarted = [string]$s.lastRunStartedUtc }
         if ($s.lastHealthyUtc) { $lastHealthy = [datetime]::Parse($s.lastHealthyUtc).ToUniversalTime() }
         if ($s.lastRecoveryUtc) { $lastRecovery = [datetime]::Parse($s.lastRecoveryUtc).ToUniversalTime() }
         if ($s.recoveryCount) { $recoveryCount = [int]$s.recoveryCount }
@@ -210,6 +233,32 @@ function Save-State {
 # clears a state file that failed to parse above.
 Save-State -Healthy $lastHealthy -Recovery $lastRecovery -Count $recoveryCount
 
+# Emitted on EVERY run, healthy or not, and this reverses the earlier decision that
+# healthy runs write nothing. That decision was right about the cost - 288 lines a
+# day at a 5-minute cadence - and wrong about what it bought. Wedge #32 could not be
+# closed at all: the log held zero lines across 55 minutes of demonstrable outage,
+# and the one field that separates "the engine is down and the script is fine" from
+# "the task is not running" lived in a single-value state file that the next run
+# overwrote. So the diagnosis only ever worked WHILE the wedge was still happening.
+#
+# previousRunStartedUtc is what makes the series readable after the fact. Two
+# consecutive run-start records more than one interval apart mean Task Scheduler
+# refused a launch under its IgnoreNew policy (0x800710E0), which is a thing that
+# had to be inferred by comparing schtasks output against the state file at the
+# time, and now simply reads off the log.
+#
+# It must go here: after Save-State, so a crash between the two still leaves the
+# state file consistent, and before the probe loop, so a run that dies inside the
+# loop has already said it started.
+Write-Event 'run-start' @{
+    runStartedUtc         = $RunStartedUtc.ToString("o")
+    previousRunStartedUtc = $previousRunStarted
+    lastHealthyUtc        = $(if ($lastHealthy) { $lastHealthy.ToString("o") } else { $null })
+    probes                = $Probes
+    probeIntervalSec      = $ProbeIntervalSec
+    dryRun                = [bool]$DryRun
+}
+
 # -- probe --------------------------------------------------------------------
 $seen = @()
 $probeSw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -222,13 +271,19 @@ for ($i = 1; $i -le $Probes; $i++) {
 $probeSw.Stop()
 
 if ($seen -contains 'ok') {
-    # Healthy runs are deliberately NOT logged - at a 5-minute cadence that is 288
-    # lines a day of noise that would bury the wedge records. The state file carries
-    # a healthy run instead, in two fields that say different things: lastHealthyUtc
-    # advances only here, lastRunStartedUtc advanced before the probing began. An
-    # earlier version of this comment claimed lastHealthyUtc alone "carries the same
-    # information", which is what made a dying run indistinguishable from a healthy
-    # one, because it is the last good PROBE and not the last run.
+    # A healthy run writes no OUTCOME record - there is nothing to say beyond the
+    # run-start line above, and a second line per tick would double the cost for
+    # nothing. lastHealthyUtc still advances only here, and it is the last good
+    # PROBE rather than the last run, which is why it cannot stand in for
+    # lastRunStartedUtc: an earlier version of this comment claimed it carried the
+    # same information, and that is what made a dying run indistinguishable from a
+    # healthy one.
+    #
+    # This comment used to say healthy runs were deliberately unlogged ENTIRELY, on
+    # the 288-lines-a-day argument. That was the right cost and the wrong trade, and
+    # wedge #32 is what settled it: 55 minutes of demonstrable outage against zero
+    # log lines, unclosable afterwards. One compact line per tick is about 30 KB a
+    # day, and grep separates the wedge records from it in one pass.
     Save-State -Healthy ([datetime]::UtcNow) -Recovery $lastRecovery -Count $recoveryCount
     exit 0
 }
