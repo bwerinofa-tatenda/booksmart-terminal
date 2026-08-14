@@ -116,6 +116,8 @@ docs/*
 !docs/session-2026-08-14-open-items.md
 !docs/documentation/
 !docs/documentation/**
+!docs/*-review.md
+!docs/*-gate-*.md
 
 # Completed work, moved out of the docs/ root on 2026-08-11. The directory is
 # un-ignored so git descends into it, then its contents are re-ignored, so the
