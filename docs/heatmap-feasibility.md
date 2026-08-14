@@ -6737,3 +6737,36 @@ remaining product gap even though it leaves D7's open.
 3. Related and smaller: `scripts/probe_mbp_snapshot_depth.py` carries a safety note clearing the product feeds
    and the bar feed while never considering `recorder/capture.py`. That omission is what produced the rows, and
    the note will mislead the next session that reads it.
+
+### 66.5 Both decisions are now ruled (2026-08-14)
+
+Transcribed from `tasks/operator-rulings.md`, which is the register of record. It was held there for a
+few minutes because a council agent held this file open for reading at the moment the ruling was given.
+
+**Decision 1, the 289,141 rows: delete them, but fix the scoping first.** The evidence they were ever
+here survives in 66.2 above, which is the only reason deleting them is safe. Deleting before the fix
+just means measuring the leak again later.
+
+**Decision 2, the scoping gap: filter to the resolved front month, and also admit the next contract
+while both are legitimately live across a roll.** Not front-month-only, and not
+record-everything-and-filter-at-read. Note that this is *not* the "narrow fix" item 2 above proposed;
+comparing against the active contract alone is precisely the option that was rejected, and the reason
+is worth keeping because no code records it:
+
+- The roll is the one window research cannot rebuild afterwards. The history plant deletes expired
+  contracts (`rp_code 7`), so the live recorder holds the only surviving tail of the outgoing month.
+  An exact front-month match drops that tail mid-session, permanently.
+- An exact match rests the entire filter on the Rithmic front-month flag, which has **no liquidity
+  gate**. That flag flipping early is what darkened GC for four days. Admitting both contracts across
+  the roll turns an early flip into degraded data rather than lost data.
+- Recording everything and tagging would keep writing the rows decision 1 just approved for deletion,
+  making the cleanup recurring rather than a one-off.
+
+**What it costs.** A calendar lookup for the next contract, and roughly double the rows for the overlap
+window only. `src/booksmart/core/active_instrument.py` already resolves the front month three ways
+(calendar, live `rithmic.front_month` subscription, on-demand pull) and already owns the calendar, so
+this leans on existing machinery. The recorder currently holds only a bare `_instrument_root` string
+(`recorder/capture.py:83`) and will need the provider injected.
+
+**Still unwritten.** Both remain finished-but-unapplied under the no-autonomous-fixes rule. The shape
+is ruled; the code is not written.

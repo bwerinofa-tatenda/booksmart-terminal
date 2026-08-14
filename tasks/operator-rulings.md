@@ -52,7 +52,7 @@ are the dangerous replies, not the ones that take a paragraph.
 | Fix the `capture.py` root-prefix scoping (`"ESZ6".startswith("ES")`) | Root cause in `docs/heatmap-feasibility.md` §66; `src/booksmart/recorder/capture.py:112-121`, `:135-144` | **accepted, not done, implementation held** |
 | Hold off on implementation for now | This register | current state |
 | Parallelize agent work wherever the work is independent | Working practice | applied |
-| **Roll-window scope for the recorder: front month PLUS the next contract, during the roll only** | This register, in full, below the table. **Must be transcribed into `docs/heatmap-feasibility.md` §66.4** once the council releases that file | **ruled 2026-08-14, transcription pending** |
+| **Roll-window scope for the recorder: front month PLUS the next contract, during the roll only** | `docs/heatmap-feasibility.md` **§66.5**, transcribed 2026-08-14; full reasoning also below this table | applied. Code still unwritten, per the no-autonomous-fixes rule |
 
 ### The roll-window ruling, in full
 
