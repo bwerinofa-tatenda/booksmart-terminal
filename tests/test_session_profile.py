@@ -15,9 +15,9 @@ Proven here:
    template yields merge-factory configs byte-equal to the WP0 fixture (i.e. the
    profile indirection introduces no config drift).
 5. **Whitelist env-override scope + suppression** (loader + bot choke point).
-6. **ES/NQ delivery:** both products are live rather than ``observe``, the six
-   rate-bounded informational categories reach the product's Signals thread, and
-   the measured firehoses stay suppressed.
+6. **ES/NQ delivery:** both products are live rather than ``observe``, so the
+   regime advisories reach the Signals thread they already addressed; and the
+   other eleven categories stay suppressed, matching GC.
 """
 
 from __future__ import annotations
@@ -366,18 +366,24 @@ async def test_bot_none_thread_is_suppressed():
     bot._bot.send_message.assert_not_awaited()
 
 
-# ── ES/NQ delivery: live mode + the informational categories ──────────────────
+# ── ES/NQ delivery: live mode, so the regime advisories reach Signals ─────────
 
 _ES_PROFILE = _REPO_ROOT / "config" / "profiles" / "es-draft.yaml"
 _NQ_PROFILE = _REPO_ROOT / "config" / "profiles" / "nq-draft.yaml"
 
-# Bounded by a 600s snapshot loop, or measured under ~40/day on 2026-08-14.
-_INFORMATIONAL = ("svi", "delta", "liquidity", "hedging", "key_levels", "absorption")
+# The map GC already runs. ES and NQ match it exactly, modulo their own topic
+# ids, so the three products differ in routing only by which topics they own.
+_DELIVERED = ("briefs", "signals", "news", "monitoring")
 
-# Measured firehoses (uoa ran 798/day on ES) and the two categories an explicit
-# id guard disables. These must stay suppressed, or the assertions above would
-# also pass by whitelisting all fifteen.
+# Every other canonical category. Listed rather than derived, so whitelisting
+# one silently is a failing test rather than a silently widened profile.
 _STILL_SUPPRESSED = (
+    "svi",
+    "delta",
+    "liquidity",
+    "hedging",
+    "key_levels",
+    "absorption",
     "uoa",
     "large_trades",
     "liquidity_marker",
@@ -390,15 +396,21 @@ _STILL_SUPPRESSED = (
     ("profile_path", "product", "signals_thread", "briefs_thread"),
     [(_ES_PROFILE, "ES", 4, 2), (_NQ_PROFILE, "NQ", 10, 8)],
 )
-def test_es_nq_deliver_informational_categories_to_signals_thread(
+def test_es_nq_send_regime_advisories_to_signals_thread(
     monkeypatch, profile_path, product, signals_thread, briefs_thread
 ):
-    """ES/NQ send at all, and vol + trend reach the product's Signals topic.
+    """ES/NQ send at all, so REGIME WATCH, TREND CONFIRMED and VOL EXPANDED land.
 
-    Two independent suppressions had to lift together: ``mode: observe`` dropped
-    every non-brief send at ``bot.py:328``, and the delivery whitelist resolved
-    every unlisted category to ``None``. Fixing either alone still delivers
-    nothing, so both are asserted here.
+    Those three advisories are built by ``format_regime_watch_advisory`` and
+    handed to ``broadcast_signal_advisory``, which addresses ``signals`` - a
+    category both profiles already whitelisted. So the only thing that ever
+    suppressed them was ``mode: observe``, which drops every send that is not
+    marked ``allow_in_observe`` at ``bot.py:328``. Only the three brief
+    broadcasters carry that mark, which is why briefs arrived and these did not.
+
+    The suppressed list is asserted too: it is what separates this fix from
+    lifting the whitelist, which would have delivered the same three messages
+    and roughly 590 a day of other traffic nobody asked for.
     """
     _scrub_env(monkeypatch)
     inst = load_profile(profile_path).instance
@@ -406,16 +418,16 @@ def test_es_nq_deliver_informational_categories_to_signals_thread(
     assert inst.mode == "live", "observe drops every non-brief send at the choke point"
 
     resolved = resolve_delivery_threads(inst.delivery)
-    for category in _INFORMATIONAL:
-        assert resolved[category] == signals_thread, (
-            f"{product} {category} resolves to {resolved[category]!r}, so it is "
-            "suppressed at the send choke point"
-        )
+    assert resolved["signals"] == signals_thread, (
+        f"{product} advisories address signals_thread_id; it resolves to "
+        f"{resolved['signals']!r}, so the send is dropped for want of a thread"
+    )
+    assert resolved["briefs"] == briefs_thread
+    assert all(resolved[c] is not None for c in _DELIVERED)
     for category in _STILL_SUPPRESSED:
         assert resolved[category] is None, (
-            f"{product} {category} is a measured firehose or is id-guarded; it "
-            "must stay suppressed"
+            f"{product} {category} is outside the 2026-07-17 topology; it must "
+            "stay suppressed rather than share the Signals topic"
         )
-    assert resolved["briefs"] == briefs_thread
     assert resolved["news"] == 6
     assert resolved["monitoring"] == 1

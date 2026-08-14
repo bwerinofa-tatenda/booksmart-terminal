@@ -680,11 +680,12 @@ class BookSmartBot:
     async def broadcast_to_all_threads(self, text: str | TelegramMessage) -> None:
         """Send a message to every DISTINCT topic thread in the supergroup.
 
-        Categories may share a topic: ES and NQ point their whole informational
-        feed (svi, delta, liquidity, hedging, key_levels, absorption) at the
-        product's Signals thread, because the 2026-07-17 topology has no topic
-        of their own. Without the dedup below, one market-open notice arrives in
-        the ES Signals topic seven times.
+        The list below is of categories, not of topics, and nothing requires the
+        two to be one-to-one: the delivery whitelist is free to point several
+        categories at one topic id. Under the three profiles shipped today none
+        of them do, so the dedup is dormant; it is here because the first draft
+        of the ES/NQ fix pointed six categories at the Signals topic and this
+        method then delivered every market-open notice there seven times.
 
         ``None`` is skipped rather than deduped: it is a category the delivery
         whitelist suppresses, so it can never send, and passing it through would

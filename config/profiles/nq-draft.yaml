@@ -1,6 +1,6 @@
 meta:
   id: nq-draft
-  description: "NQ live - briefs, signals, and the informational feed"
+  description: "NQ live - briefs, signals, news, monitoring"
 
 instances:
   - instance_id: nq
@@ -15,22 +15,6 @@ instances:
         signals: 10
         news: 6
         monitoring: 1
-        # The informational feed shares the Signals topic: the 2026-07-17
-        # topology has no topic for these, and creating one would reverse the
-        # decision that slimmed the group. Nothing is buried - the NQ Signals
-        # topic's newest signal was 2026-07-30.
-        #
-        # Membership is by rate, measured 2026-08-14 over 7 days. In: bounded by
-        # a 600s snapshot loop (svi, delta, liquidity, hedging) or measured under
-        # ~40/day (key_levels 36.7, absorption 1.3). Out: uoa at 354/day, plus
-        # large_trades and liquidity_marker, which persist nothing and so have no
-        # measured ceiling.
-        svi: 10
-        delta: 10
-        liquidity: 10
-        hedging: 10
-        key_levels: 10
-        absorption: 10
     features:
       options: true
       news: fetch

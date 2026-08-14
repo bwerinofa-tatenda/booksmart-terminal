@@ -605,7 +605,7 @@ def test_es_print_threshold_shares_nqs_notional_parity_family(monkeypatch):
 
 
 def test_draft_profiles_load_live_uoa_on():
-    """Both drafts are live, and the informational feed shares the Signals topic.
+    """Both drafts are live, and route exactly the four categories GC routes.
 
     ``news`` stays ``fetch`` on purpose: topic 6 is shared by all three products
     and GC already broadcasts there, so flipping these would triplicate news.
@@ -619,12 +619,6 @@ def test_draft_profiles_load_live_uoa_on():
         "signals": 4,
         "news": 6,
         "monitoring": 1,
-        "svi": 4,
-        "delta": 4,
-        "liquidity": 4,
-        "hedging": 4,
-        "key_levels": 4,
-        "absorption": 4,
     }
     assert es.features.options is True
     assert es.features.news == "fetch"
@@ -642,12 +636,6 @@ def test_draft_profiles_load_live_uoa_on():
         "signals": 10,
         "news": 6,
         "monitoring": 1,
-        "svi": 10,
-        "delta": 10,
-        "liquidity": 10,
-        "hedging": 10,
-        "key_levels": 10,
-        "absorption": 10,
     }
     assert nq.features.options is True
     assert nq.features.news == "fetch"
