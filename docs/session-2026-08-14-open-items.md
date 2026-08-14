@@ -336,3 +336,89 @@ the narrowest of the three: `nq.py:81` sets `rth_only=True`, so its options poll
 
 **This sizes the remaining half of T20** (section 8, "the larger half"): the mechanical dimension
 votes full weight on a restored row, and on NQ that row is stale on roughly half of all recoveries.
+
+---
+
+## 12. Item 6 (T21) measured, and the question the script left open is settled
+
+**Probe:** all 123 records of `C:\booksmart-logs\docker-autoheal.jsonl`, 2026-08-06 to 08-14, with
+`probeSeconds` printed next to `downSeconds`.
+
+**Prediction stated first:** if `probeSeconds` is near 100 on the long records the loop holds its
+bound and the missing time is outside it; if it is near 2,000 the loop overran its own bounds.
+
+✅ **The loop holds. `probeSeconds` is 100 to 145 s on all 15 instrumented records**, against the
+~100 s the defaults predict. `docker_autoheal.ps1:250-256` records this as an open question and says
+one number on the record would settle it. It is settled: the probe loop is not where the time goes.
+
+**Detection latency, 31 wedges over 8 days:**
+
+| | |
+|---|---:|
+| `downSeconds` min / median / max | 22 / 521 / 4,226 |
+| past a 400 s bound | 22 of 31 |
+| past a generous 700 s worst case | 10 of 31 |
+
+700 s is the honest bound rather than 400: the last healthy probe can fall a full 300 s tick before
+the wedge starts, the next tick is up to 300 s after it, and probing costs about 100 s. Ten records
+are past even that.
+
+**The largest gap, 2,136 s on 08-14, is not explained, and the instrument that would explain it is
+switched off.**
+
+- Last healthy probe 04:59:56Z, wedge declared 05:35:32Z.
+- **Nothing at all was logged in between.** Every branch that reaches a decision either logs
+  (`wedge-detected`, `skipped`) or advances `lastHealthyUtc`. So no run completed for about seven
+  consecutive ticks.
+- ❌ **Host sleep is refuted by control.** No `Kernel-Power` 42/107 pair spans the window; the host
+  was awake. The only such pair in nine days is a 2 s transition on 08-12 at 06:25:52Z, which lands
+  on the exact second of that day's wedge detection.
+- The task is configured correctly and is firing: repeat every 5 minutes, no end, `Last Result 0`,
+  and both `lastRunStartedUtc` and `lastHealthyUtc` advanced on the current tick, so the state write
+  is not silently failing now.
+- The stack was flapping rather than flat: all three products published `system_metrics` at 05:03
+  to 05:04Z and again 05:16 to 05:19Z, and were dark 05:04 to 05:16Z and 05:19 to 05:37Z.
+
+⛔ **`Microsoft-Windows-TaskScheduler/Operational` is DISABLED** (`IsEnabled=False`), so it carries
+no record of whether the task fired. **Its silence is a false negative and must not be read as "the
+task did not run".** Enabling it is the one cheap change that makes the next occurrence decidable.
+It is a host setting, so it is handed over in section 13 rather than applied.
+
+**Three questions the script poses in its own comments, answered free from the same log:**
+
+- `:45-50` asks whether the stale host port-proxy "really does recur every time, which nobody
+  currently knows". **It recurs on 22 of 29 recoveries, 76 %.** Not every time, and common enough
+  that the HTTP check earns its place.
+- `:42-44` treats relaunching Docker Desktop as an escalation, assuming it usually rebuilds the VM
+  unprompted. **It did, on 28 of 29 recoveries**; `desktop-relaunched` fired once.
+- `engineBackSeconds` over the 29 recoveries: **median 49 s, max 207 s.** This is the number T22's
+  neighbour turns on, because it is how long the database can be unavailable to a product process
+  that has already started.
+
+**And the likely driver of the wedge rate itself, measured now:**
+
+| | |
+|---|---:|
+| containers resident | 6.84 GiB |
+| WSL VM total | 7.756 GiB |
+| `MemAvailable` | **277 MiB (3.5 %)** |
+| largest single container (`booksmart-nq-1`) | 2.871 GiB (37 %) |
+
+The script's header names a `.wslconfig` cap as one durable fix and says the wedge rate is the input
+that fix has to be argued from. The rate is now measured at **31 wedges in 8 days**, and the VM is
+running at 96.5 % memory use. That is the argument, and the direction is to raise the cap, not lower
+it.
+
+---
+
+## 13. Handed over, finished but unapplied
+
+Each of these is blocked on a rule rather than on effort, so it arrives with the exact command and
+the reason, and the decision is one word.
+
+| # | What | Exact action | Why I did not do it |
+|---|---|---|---|
+| A | Make the next wedge decidable | `wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true` (elevated) | Host system setting. Without it, section 12's central question cannot be answered on the next occurrence either |
+| B | Give the VM headroom | Raise `memory=` in `%USERPROFILE%\.wslconfig` above the current 8 GB default on this 16 GB host, then `wsl --shutdown` | Host system setting. Measured driver: 277 MiB available of 7.756 GiB |
+| C | iVolatility credential rotation | Rotate `OIC_*` and `IVOL_*` vendor-side at iVolatility | Vendor account action, operator only. Unchanged since section 8 and still the only outstanding security exposure |
+| D | `.env.prod` seven-key removal | The `sed` recorded on the OIC row of `docs/work-inventory.md` | Ruled deferred by the operator ("do not fully wipe it now"); pairs with C, and C is the half that matters |
