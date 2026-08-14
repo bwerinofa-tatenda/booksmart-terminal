@@ -62,6 +62,23 @@ def test_does_not_invoke_properties() -> None:
     assert not any(path.endswith("boom") for path in paths)
 
 
+class _RaisingRepr:
+    def __repr__(self) -> str:  # pragma: no cover - the point is it never runs
+        raise RuntimeError("census invoked __repr__")
+
+
+def test_does_not_invoke_repr_on_a_dict_key() -> None:
+    # Labelling a dict entry with its key is the one remaining place the walk
+    # would run application code. A key's __repr__ is arbitrary: it can take a
+    # lock, recompute, or raise straight out of the monitoring cycle. The
+    # property guard is worth nothing if the path label reintroduces the hole.
+    root = _Holder(mapping={_RaisingRepr(): list(range(40))})
+
+    result = census({"root": root})
+
+    assert any(entry.size == 40 for entry in result)
+
+
 def test_terminates_on_a_reference_cycle() -> None:
     a = _Holder(items=list(range(10)))
     b = _Holder(items=list(range(20)), peer=a)
