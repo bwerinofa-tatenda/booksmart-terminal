@@ -177,6 +177,17 @@ Done and verified means all of:
   clean at every phase boundary, against the recorded baseline. `PYTHONPATH=src` is mandatory: without
   it the editable install resolves `booksmart` to the sibling repo.
 
+  **Baseline, measured 2026-08-14 by Step 0.0: `5607 passed, 27 skipped in 420.56s, exit 0; ruff clean`,
+  at `4fd3502`.** Read with one caveat that is part of the measurement, not a hedge: the working tree
+  also carried the other session's uncommitted edits to `src/booksmart/options/feeds/cboe_feed.py`,
+  `src/booksmart/ai/specialists/registry.py`, `tests/options/test_cboe_feed.py` and
+  `tests/ai/test_skill_load_failure.py`. The number is therefore the tree's, not the commit's, and it
+  moves when that work lands. Re-run Step 0.0 rather than trusting this line if the gap is more than a
+  day.
+
+  The count moved **148 tests** from what rev 2 hard-coded, which is what G7 predicted and is more than
+  enough to fire Step 0.12's STOP on a plan that never re-measured.
+
   **The baseline is recorded by Step 0.0 at the actual start commit, and it travels with its SHA.**
   Rev 2 hard-coded "5459 passed, 27 skipped at `ca993d8`", which the tree had already left: the F16
   work landed seven commits after it, one of which (`c90ecfd`) alone added five tests. A count without
@@ -637,7 +648,7 @@ for council item 4.
   permanent latch on a spurious trigger would have been indefensible. And Step 0.2a is measuring
   whether a re-seed lever exists at all, so "cleared by re-seed" stops being a clause with no referent.
   If the lever does not exist, the honest response is the same STOP D10 names, not a decay.
-- **Attribution is by construction.** `main.py:5509` subscribes exactly one instrument per process
+- **Attribution is by construction.** `main.py:5512` subscribes exactly one instrument per process
   (`await feed.subscribe([active_instrument])`), so a `"mbp"` drop in the NQ process is NQ's. This is
   also why integrity contract **item 4's Python half is already satisfied**: the four dicts do not need a
   symbol dimension when the process already carries one. Item 4's remaining half is the C# side
@@ -973,7 +984,7 @@ Two jobs, both of which rev 2 assumed instead of doing.
   | `test_prompt_builder_render_fields.py` the omit test | `:515-518` | `:583-586` |
   | `main.py` `order_book = OrderBook()` | `:1862` | `:1900` |
   | `main.py` `product_spec.tick_size` | `:1992` | `:2030` |
-  | `main.py` `await feed.subscribe([active_instrument])` | `:5458` | `:5509` |
+  | `main.py` `await feed.subscribe([active_instrument])` | `:5458` | `:5512` (rev 3 first wrote `:5509`, also wrong) |
   | `indicators/liquidity/heatmap.py` | `:163-217`, `:311-330`, `:593-597` | `:171-…`, `:319-…`, `:601-609` |
 
   **`dynamics.py:342` is the one that bites**, and it is why this step exists rather than being a note.
