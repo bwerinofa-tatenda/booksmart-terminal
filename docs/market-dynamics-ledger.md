@@ -2266,3 +2266,152 @@ Things named as insights but not yet written up here.
   0.13 gate, so it would go on stating the old number. See D234 in `docs/work-inventory.md`.
   ⚠️ **2.13 also shows the standard cannot be met at any single size**: gold's own cash session runs
   a ten-to-one spread of bucket durations by hour, so 400 centres the median and nothing more.
+
+---
+
+# 5. Price, distance and stops
+
+## 5.1 Scaling a distance between products by tick size or by price gives the wrong answer, and only measured movement gives the right one
+
+**Manual:** both. **Evidence:** *measured*, each product's own 120-day minute-bar distribution, taken
+as the median across all 36 rungs of the movement ladder. **Date:** 2026-08-11.
+
+**Source:** `docs/work-inventory.md` D168.
+
+Multiplier against gold: **the S&P 1.000 in points and 0.400 in ticks; the Nasdaq 6.786 in points and
+2.714 in ticks.** Prices at the time were about the S&P 7,366, the Nasdaq 27,414 and gold 4,049.
+
+Two natural scalings both fail, and they fail in different ways:
+
+- **By tick.** The S&P and the Nasdaq share a 0.25 tick, so a tick-denominated rule hands them
+  **identical** distances for every point-denominated quantity, while their measured movement differs
+  about sixfold.
+- **By price.** The Nasdaq is 3.7 times the S&P in price and 6.8 times gold in movement, so the two
+  ratios are not the same number and neither substitutes for the other.
+
+So any distance a trader sets in points, a stop, a target, a proximity band, has to be scaled by
+**measured movement**, and the only defensible source for that is each instrument's own recent
+distribution. The coincidence worth knowing on its own is that **the S&P and gold move almost exactly
+the same number of points**, which makes them look interchangeable in a way tick value does not.
+
+## 5.2 Gold's distance grows as the square root of time out to about an hour, and slightly faster beyond it
+
+**Manual:** both. **Evidence:** *measured*, GCQ6, 60 days ending 2026-07-10, 56,072 bars. **Date:**
+2026-07-11.
+
+**Source:** `scripts/gc_regime_cdf.json`.
+
+Net displacement is the absolute difference between the close now and the close one window ago, with
+the anchor bar required to exist exactly so that no window straddles a gap. The median across nine
+horizons:
+
+| window | 5m | 10m | 15m | 30m | 1h | 4h | 8h | 12h | 24h |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| median move, $ | 2.0 | 2.9 | 3.5 | 4.9 | 7.0 | 14.6 | 22.8 | 30.3 | 45.8 |
+
+**From five minutes to one hour the median grows 3.5 times over twelve times the clock, against 3.46
+for a pure random walk.** That is agreement to under 2%. Over the full span it grows 22.9 times over
+288 times the clock against 17.0 for a random walk, an implied exponent of **0.55** rather than 0.50,
+so gold's longer moves compound a little faster than chance. That is what a mild trend looks like.
+
+**The shape of the distribution is constant over the same range and then compresses.** The ratio of
+p99 to p50 across the nine horizons runs 6.75, 6.69, 6.80, 7.02, 7.34, 6.74, 5.59, 4.27, 3.81. So out
+to four hours the tail sits a little under **seven times the median**, and only past eight hours does
+it fall in.
+
+⚠️ **The two longest rows cannot carry a p99.** The samples are rolling windows, so 42,591 of them at
+24 h over 60 days is about **sixty independent observations**; the 24 h p99 is one or two episodes,
+and the compression at 12 h and 24 h may be sampling rather than market. The 5 m to 1 h rows carry
+1,440 to 17,280 independent windows and are safe. One contract, one 60-day window, and gold trended
+through part of it.
+
+*Extends 2.6*, which gives range only, at 15 and 30 minutes only, on all three products. This is gold
+alone but covers nine horizons and adds displacement, which the ledger has nowhere else. It also
+**reproduces 2.6's headline independently**: derived from this file the 15-to-30-minute range step is
+11.9 / 8.5 = 1.40, against 2.6's measured 1.38 on a different source over a different window. *2.15
+runs the same scaling test on gold's net delta* and finds it very slightly slower than chance, which
+is the mirror of this entry.
+
+## 5.3 Gold covers about two and a half dollars of ground for every dollar it keeps, at every horizon a trader would hold for
+
+**Manual:** both. **Evidence:** *measured*, derived from two grids of one file. **Date:** 2026-07-11.
+
+**Source:** `scripts/gc_regime_cdf.json`, the displacement and range grids of all nine windows.
+
+Median range divided by median displacement, horizon by horizon: **2.50, 2.41, 2.43, 2.43, 2.43,
+2.41, 2.35, 2.17, 2.25** at 5m, 10m, 15m, 30m, 1h, 4h, 8h, 12h and 24h. The ratio is essentially flat
+at about **2.4 across three orders of magnitude in time**.
+
+Read plainly: a five-minute window that ends two dollars higher has usually swung five. **A target set
+from a range figure and a stop set from a displacement figure are not on the same scale**, and the
+correction between them is roughly a factor of 2.4 rather than something that has to be re-measured at
+each horizon.
+
+*This is also the honest reading of 5.2.* Displacement and range scale together, so the mild
+persistence 5.2 reports is not an artefact of having measured the wrong one.
+
+## 5.4 One contract is a different amount of money on each product, and the spread is about 50%
+
+**Manual:** risk. **Evidence:** *measured*, from the tape's own prices. **Date:** 2026-07-30.
+
+**Source:** `docs/work-inventory.md:331`, the D162 working.
+
+At prices of the S&P 7,372 at $50 a point, gold 4,049 at $100 and the Nasdaq 27,481 at $20, one
+contract carries about **$369k of notional on the S&P, $405k on gold and $550k on the Nasdaq**.
+**Derived:** the Nasdaq is **1.49 times** the S&P per contract.
+
+So a position of equal contract count across the three is not a position of equal size, and **the
+ordering is not the one a desk would guess from either price or tick value.** This is the arithmetic
+behind sizing a large-trade threshold by notional parity rather than by contract count.
+
+*2.23 cites this entry*: gold's tape is about 26 times sparser than the S&P's by print count, which is
+the opposite ordering from notional. *Pairs with 5.5*, which makes the same comparison in volatility
+rather than in money and does not agree about which product is the outlier.
+
+## 5.5 In percentage terms the S&P is half as volatile as the other two, and gold and the Nasdaq are near twins
+
+**Manual:** both. **Evidence:** *measured* for gold's own tape. ⚠️ **The S&P and Nasdaq figures are
+web-researched average-true-range readings rather than this system's measurements**, and their own
+source says so and grades them medium and medium-high confidence rather than high. **Date:**
+2026-07-06.
+
+**Source:** `docs/es-calibration-plan.md:73-75` and `docs/nq-calibration-plan.md:73-75`.
+
+Fourteen-day average true range as a fraction of price: **gold 2.87%, the Nasdaq 2.47%, the S&P
+1.33%.** In money the same readings are gold $120, the Nasdaq 100.3 points and the S&P 738 points,
+which is why the frame has to be declared before the numbers mean anything.
+
+**A threshold carried between products has to say which frame it is in.** The absolute frame and the
+percentage frame diverge by about **2.2 times on the S&P** and by almost nothing on the Nasdaq; the
+Nasdaq plan says as much directly, that the two families rarely fight there, unlike on the S&P.
+
+*Pairs with 5.4 and disagrees with it about which product is the outlier.* In money the Nasdaq is the
+extreme and gold and the S&P are close together; in volatility the S&P is the extreme and gold and the
+Nasdaq are close together. Neither reading is wrong. They answer different questions, and a sizing
+rule has to pick one on purpose rather than by accident.
+
+## 5.6 A stop smaller than the median five-minute bar is not a stop
+
+**Manual:** risk, and trader second. **Evidence:** *measured*, a replay of stored minute bars against
+every June gold signal that carried a numeric stop. **Date:** 2026-07-27.
+
+**Source:** `docs/work-inventory.md` D76.
+
+**115 of 115 stopped-out signals genuinely had price reach the stop**, a median **12.7 minutes** after
+emission, and 22 of the 24 that survived correctly never did. So the stop-outs were real trading
+outcomes rather than a bookkeeping fault.
+
+**The cause was the size of the stop.** The average stop was **4.29 points** against a **median
+five-minute gold range of 4.70 points**, so **58% of five-minute bars and 91.6% of fifteen-minute bars
+exceeded the whole stop on their own.** A stop set inside the ordinary range of the bar the trade is
+being held through is not protecting the position; it is guaranteeing an exit on noise, and the timing
+says that exit arrives about twelve minutes in.
+
+⚠️ **Two facts about how the population was distorted, and any re-measurement has to carry them.** A
+four-day burst produced **123 of that contract's lifetime 168 signals**, 73% of them, up to 15 in a
+single session slot; and **77 signals on the prior contract carried no stop at all**, so they could
+never be counted as stopped, which makes any ratio pooled across the two contracts meaningless.
+
+*This is the one place in the record where price was joined back to a stop.* Section 4 records that
+outcome attribution is missing across sections 1 and 2, and it still is. This entry is the exception,
+not a repeal.
