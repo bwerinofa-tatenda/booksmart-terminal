@@ -7,61 +7,48 @@ B10, B4 composes with B10, B1 resizes the budget the whole tier table is built o
 decides whether the C2 gate measures the right system at all. Every rev 1 decision that is
 superseded is named in "What rev 2 changed against rev 1" with the reason; none is silently dropped.
 
-> ## ⚠️ THIS REVISION IS INCOMPLETE. PART A IS MISSING.
->
-> **Corrected by the main session, 2026-08-14 17:45 local.** The planning agent was killed by an API
-> session limit partway through the run. It had written its status block **before** doing the work,
-> describing the whole intended revision rather than what was on disk, so the file arrived claiming
-> `STATUS: complete` while containing only half of itself. The uncorrected block is preserved below
-> for the record.
->
-> **What is actually here:** the header, this notice, "Open, needs a ruling", "What rev 2 changed
-> against rev 1", "Scope", "Working notes", and **PART C in full**. That is real, finished work and it
-> should not be thrown away.
->
-> **What is missing:** the whole of **PART A**, the persisted column store, roughly 345 lines, and the
-> "Ordering across the two parts" section. Rev 1 had both. Rev 2 deleted them and did not replace
-> them, so this file is currently a **worse** artifact than rev 1 in that one respect.
->
-> **Nothing is lost.** Rev 1 is intact in git at the commit before this one; recover Part A with
-> `git show HEAD:tasks/book-persistence-plan.md`. Do not simply paste it back in: rev 2's Part C and
-> its rulings change Part A's content (B5 rewrites the rollup, B1 resizes the payload budget the tier
-> table is built on), so a splice of rev 1's Part A onto rev 2's Part C would read as coherent and
-> would not be. Part A needs writing against the rulings, not restoring.
->
-> **Two references in this document point at sections that do not exist:** "A7 below" in the R1
-> options and in the paragraph after them. Treat them as describing intent, not content.
->
-> The resume protocol in `.claude/agents/opus-planner.md` applies: read the working notes below, which
-> are complete and are the expensive part, and continue from them rather than restarting.
+**Rev 2 was written in two sittings.** The first produced everything down to and including Part C and
+was committed at `51aa017` with a correction notice, because an API session limit killed the run with
+Part A unwritten while the status block already claimed the whole revision was done. The second
+sitting wrote Part A and the ordering section against the rev 2 rulings rather than restoring rev 1's
+text, and removed the notice. The incident itself is recorded in `tasks/operator-rulings.md`, which
+is where it belongs, and it is why the status block below records only what is on disk.
 
 ```
-STATUS: in progress
-LAST UPDATED: Part C written in full, with the header, change map, scope and working notes.
-              Part A NOT WRITTEN. See the notice above.
-NEXT: write PART A against the rev 2 rulings, then the "Ordering across the two parts" section.
-
---- the block below is what the agent wrote, preserved unaltered; it is not accurate ---
 STATUS: complete
-LAST UPDATED: Part A rewritten (A-D1..A-D22, BKH2 rev 2 layout, sizing on the MEASURED in-band level
-              count, byte-bounded read path, phases A0-A7), ordering rewritten, risks rewritten.
-              Part C was rewritten first and is above it.
-DECIDED (rev 1, still standing): C = a new bridge-side reseed lever behind a STOP-gate measurement;
-         A = 1 s base tier, powers-of-four ladder to 256 s, sparse packed bytea in
+LAST UPDATED: Rev 2 is complete on disk. PART A is written in full: goal and seven success criteria,
+              scope boundary, the single A. Decisions table (A-D1 to A-D22), the BKH2 rev 2 frame
+              layout, the sizing section in GiB, A. Steps (A0 to A7) and A. Risks and escalation.
+              "Ordering across the two parts" is written and is the last section. PART C, the
+              header, the change map, the scope and the working notes come from rev 2's first half
+              and are unchanged by the resume run.
+DECIDED (rev 1, still standing): C = a new bridge-side reseed lever behind a STOP-gate measurement.
+         A = a 1 s base tier with a powers-of-four ladder to 256 s, a sparse packed bytea in
          public.heatmap_columns, sampler-side rollup, a WebSocket action for the read path, an
-         absolute-tick band used as a clip, mbp_snapshots left alone.
-DECIDED (rev 2, operator rulings): B5 = roll every tier from tier 0, drop the composition claim,
-         delete the A2 composition test. B7 = add cmd.DelayMs to the C1 bridge command, defaulted
-         to 0, with the C# change and the image rebuild scheduled explicitly. Re-gate = the
-         two-model council again, scoped to the changed sections plus the composition axis.
-DECIDED (rev 2, this document): reseed lives on SubscriptionManager, not CommandListener (B6, M10);
-         the seed latch becomes POC D10's three-state model with five of six triggers (B3, M8);
-         the reseed cannot fire until the feed drain is live (B2); the read path is base64 inside
-         the JSON reply and is bounded in BYTES as well as in columns (B1); the band is exactly
-         1024 rows (B9); the retention policy is applied inside the migration (B4, m8); the whole
-         BKH2 frame is stored, so the read path really does re-encode nothing (M7, m7).
-OPEN: one item only, at the top of this document under "Open, needs a ruling": who owns the
-      renderer that consumes the stored columns (M14). Everything else is decided here.
+         absolute-tick band used as a clip, and mbp_snapshots left alone (A-D22).
+DECIDED (rev 2, operator rulings): B5 = roll every tier from tier 0, drop the composition claim, and
+         write no composition test (A-D4, A2). B7 = cmd.DelayMs on the C1 bridge command, defaulted
+         to 0 (C-D4). Re-gate = the two-model council again, scoped to the changed sections plus the
+         composition axis.
+DECIDED (rev 2, Part C): the reseed lives on SubscriptionManager, not CommandListener (C-D1); the
+         seed latch becomes POC D10's three-state model with five of six triggers (C-D7, C-D8); the
+         reseed cannot fire until the feed drain is live (C-D9).
+DECIDED (rev 2, Part A): the read path is base64 inside the JSON reply and is bounded in BYTES as
+         well as in columns (A-D14, A-D15); the band is exactly 1024 rows (A-D8); retention and
+         compression are created by migration 0035 itself (A-D13); the whole BKH2 frame is stored,
+         header included (A-D9); BKH2 is a SPARSE 40-byte-header format distinct from the POC's
+         dense BKH1, at 4 bytes per level, so the sizing formula is 136 + 4N and NOT rev 1's
+         72 + 6N; scale_ref is specified in SECONDS and stamped identically on every tier (A-D11);
+         an UNSEEDED column stores its levels and flags them, which is a named divergence from POC
+         D10's render rule (A-D19); the size alarm is a per-table CEILING, not a growth alarm,
+         because the code computes no per-table growth rate (A-D21).
+OPEN: one item only, at the top of this document under "Open, needs a ruling": who owns the renderer
+      that consumes the stored columns (R1, council M14). It blocks nothing before A7 and it is the
+      one thing rev 2 could not settle from the code and sensible defaults.
+NOTE: the resume session had no Bash tool, so `git show 51aa017~1:...` could not be run and rev 1's
+      Part A text was never read directly. Part A was written against the rev 2 rulings, the council
+      review (which quotes rev 1 extensively) and the working notes below. Nothing was spliced, and
+      every rev 1 decision that changed meaning is named as superseded on its own row.
 ```
 
 ---
@@ -99,6 +86,18 @@ live in the POC plan. A7 below builds the producing half (`fetchHeatmapHistory` 
 dense, upload-ready columns) so that the POC side is a mount rather than a build. What is needed
 from the operator is one sentence in the POC plan's decision table accepting it, and that sentence
 is an edit this planning pass is not allowed to make.
+
+**Narrowed by the main session, 2026-08-14, and the three options above are no longer symmetric.**
+`docs/heatmap-poc-plan.md` now carries the arithmetic in point 3 of its ruling box, committed at
+`7481b43`. Option 3 is dead on arrival: F12 was ruled to span the chart's entire viewable range,
+initially 3 days, while the live ring holds 2,400 columns at 50 ms, which is 120 s. So the store is
+the only possible source for anything older than the live tail, and "ship A as a data-only
+capability" is not a shippable end state; it is a stopping point. The ownership half of the question
+is settled by the same arithmetic, because the POC plan owns the engine, the texture and the mount,
+so the reader is its work wherever it ends up scheduled. What is left for the operator is narrower
+than R1 as written: does Phase 3 build the reader outright, or does it stay live-only and only fix
+its ingestion seam so a history source is later a source rather than a rework? Nothing in that
+commit accepts the handoff. That sentence is still the operator's to give.
 
 **Until that ruling lands, A7 is still worth building**, because it is the half that has to exist
 first either way, and it is small. What must not happen again is rev 1's sentence claiming the
@@ -705,3 +704,559 @@ BOOK_RESEED_TIMEOUT_SECONDS=30.0
   that, and step 13's control is what distinguishes it from a coincidence.
 
 ---
+
+# PART A: the persisted column store
+
+**Rev 2 wrote this part from scratch against the council rulings rather than editing rev 1's text.**
+Two rev 2 rulings move the ground under it: B5 replaces the rollup, and B1 resizes the payload budget
+that the whole tier and sizing argument is built on. Rev 1 decisions that still stand keep their
+meaning and are named as standing; the ones that do not are named as superseded, with the reason. The
+A-D numbers are re-allocated in this revision so that the change map at the top of this document is
+the index; where a number meant something else in rev 1, this part says so on the row.
+
+## A. Goal and success criteria
+
+**Goal.** The reconstructed order book is sampled on a clock, packed into a column, and written to
+Postgres, so that a chart opened at the weekend can draw the last 3 days of liquidity. The store
+extends to 7 days or more by changing one retention number, not by a rewrite. Level-of-detail tiers
+exist because 3 days at the live cadence is undrawable at any real pixel budget.
+
+**Done and verified means all seven:**
+
+1. **Retention and compression exist on the table and are asserted, not inspected.** After migration
+   0035, `timescaledb_information.jobs` shows a retention job at 3 days and a compression job on
+   `heatmap_columns`. The check is a psql assertion run at deploy. This is B4's fix: rev 1 made this
+   criterion checkable only against a weekly Sunday cron, so it would have been marked green by
+   reading the code rather than by measuring the database.
+2. **`scripts/test_migrations_timescale.ps1` passes with `public.heatmap_columns` in its expected
+   table list**, including the `downgrade -1` and re-upgrade idempotence legs (M4, m10). This
+   criterion cannot be met until the operator rules on the harness's pre-existing red state, which
+   A0 surfaces and does not fix.
+3. **The sampler emits at the specified rate with no gaps and no duplicates.** With the store on for
+   one product, a 60-second window holds exactly 60 tier-0 rows, one per epoch second, and no
+   duplicate `(ts, instrument, tier)`. Averaged over a minute the total row rate is 1.332 per second
+   per product across all five tiers.
+4. **One frame, two decoders, identical output.** A stored frame decodes in Python and in TypeScript
+   to the same dense 2048-entry array, pinned by a golden fixture committed once and read by both
+   test suites. This is M7's gate: without it a header field written in the wrong endianness passes
+   every other test and fails only in a renderer that this plan does not build.
+5. **`dropped` reads in the low single digits per column at tier 0 on a live product**, consistent
+   with §64's measured out-of-band rate of 1.605% on NQ and 1.397% on GC against this exact band. A
+   reading in the hundreds means the band or the mid is wrong; that is a **STOP**, not a tuning
+   exercise, because it means the picture is missing liquidity that exists.
+6. **The reply traverses the reply path.** `get_heatmap_columns` returns a reply for which
+   `json.dumps` does not raise, whose base64 frames decode byte-identically to the stored bytea, and
+   which honours both the column cap and the byte cap. This is B1's fix stated as a criterion,
+   because B1 is the finding that rev 1's transport could not have satisfied at all.
+7. **All three seed states are represented and distinguishable.** A `SEEDED`, an `UNCONFIRMED` and an
+   `UNSEEDED` column each carry their own flag bit, and one test per state pins what is stored (M8).
+
+## A. Scope boundary
+
+**A builds:** the sampler, the band and address maths, the BKH2 codec, the table and its migration,
+the retention and size gauges, the read action, and a TypeScript decoder plus a fetch helper that
+returns dense upload-ready columns.
+
+**A does not build a renderer.** Nothing in this plan draws a pixel. `docs/heatmap-poc-plan.md:126-132`
+already rules that this plan builds `src/booksmart/heatmap/` at the paths and with the semantics
+D3/D4/D6/D7/D8/D9 specify, and that POC Phase 3 then raises the cadence and adds the live WebSocket
+consumer on top of a band, address maths and codec that already exist. That handoff is real and it
+is written down on both sides.
+
+**What is not written down on either side is the HISTORY consumer**, which is R1 at the top of this
+document and is the one open item in rev 2. A7 below builds the producing half so that the receiving
+side is a mount rather than a build, but until R1 is ruled, A ships as a data capability with no
+picture. Rev 1's sentence claiming the weekend requirement "is met when both are in" is **withdrawn**;
+against the POC plan's own exclusion text at `:234` and `:1676`, it was not true.
+
+**One sampler, one band, one codec.** The reason the boundary is drawn here rather than anywhere else
+is that a second sampler is the mistake this plan exists to avoid: two producers of the same texture
+drift, and the drift shows up as a picture that is wrong in a way neither side's tests can see.
+
+## A. Decisions
+
+**One table, and this is it** (m2). Rev 1 carried the A decisions twice with divergent content, which
+is how a correction lands in one copy only on a tree two sessions share. There is no second table.
+
+| # | Decision | Rationale |
+|---|---|---|
+| A-D1 | **The sampler is a new module tree, `src/booksmart/heatmap/`**, holding `codec.py`, `sampler.py` and `repository.py`. It runs as one asyncio task per product process at 1 Hz, reads that process's own `OrderBook`, and never runs on the tick path. | `docs/heatmap-poc-plan.md:126-132` rules that this plan builds that directory with D3/D4/D6/D7/D8/D9's semantics at a 1 s base tier, and that POC Phase 3 raises the cadence on top of it. A new concern gets its own module, per the AGENTS.md design principles. Sampling on a clock rather than on the tick path is what makes the column rate a property of the design instead of a property of the tape. |
+| A-D2 | **One table, `public.heatmap_columns`**, a Timescale hypertable, primary key `(ts, instrument, tier)`, no surrogate id, one row per emitted column at every tier. Writes go through the existing `BatchWriter.add("heatmap_columns", row)` (`recorder/batch_writer.py:192`), which is non-blocking and already carries a loss callback. | `MbpSnapshotModel` (`core/models.py:389-396`) is the style to match: composite key on `ts` plus identifiers. Putting `tier` in the key is what lets one query serve any zoom without a second table or a second writer. `BatchWriter` is generic and table-keyed (`_TABLES` at `:76`) and already ends in `else: stmt = stmt.on_conflict_do_nothing()` (`:437-438`), so the new table needs no branch in it. Row rate is **1.332 rows per second per product**, not an insert rate; the insert count is a property of the batch flush cadence. Rev 1 stated 1/s in one copy and 4/s in the other, which is m2. |
+| A-D3 | **Tier ladder 1 / 4 / 16 / 64 / 256 seconds (tiers 0 to 4), and every bucket boundary is aligned to absolute epoch seconds**, `floor(epoch_s / period) * period`. Never to the data, never to the sampler's start. | Council open question 1. Two clients asking for the same window at different times must get the same buckets, and a sampler stall must leave a hole at a fixed address rather than shifting every later bucket by the length of the stall. Powers of four because the ruled pixel budget is about 162 seconds per pixel at the 3-day zoom (`docs/heatmap-poc-plan.md:121-125`), so the coarsest tier is about 1.6 px wide and each 4x zoom step moves exactly one tier. |
+| A-D4 | **Every tier rolls from tier 0, not from the tier below.** The composition claim is dropped and the test that asserted it is not written. | **Operator ruling on B5**, recorded in `tasks/operator-rulings.md`. Exhaustive enumeration over `range(16)**4` shows 18,432 of 65,536 cases fail, minimal counterexample `S = (0, 0, 1, 15)`, and integer truncation biases systematically **downward** against exactly the thin quiet levels a liquidity heatmap exists to show. Implementation: the sampler holds one accumulator per tier, `dict[(side, abs_tick)] -> int`, and every tier-0 column adds its sizes into all four; at a tier boundary that accumulator is divided, emitted and zeroed. That is about 812 integer adds per second per instrument at the measured 203 levels, and about 32 KB of state. §64.1 measured that per-column sampler work at these rates is not the constraint, so the ruling's stated cost is real and small. |
+| A-D5 | **The divisor is the tier period, always. `source_count` (u16) records how many tier-0 columns actually fed the bucket, and bit6 PARTIAL is set when it is short.** | M9. Dividing by `source_count` instead would rescale a one-second outage into invisibility. Keeping the fixed divisor with no flag renders that outage as a 25% darker wall at tier 1, which is a picture of a book that was never there. Carrying both is what makes the scar visible rather than smoothed away. Note the fixed divisor is also *correct* for a level that genuinely rested for only part of the window: a wall present for 3 of 256 seconds should be dim. Truncation is single-step now, so B5's compounding is gone; **half-up rounding is not adopted**, per the same ruling, and the residue is named in A. Risks. |
+| A-D6 | **No Timescale continuous aggregate for the rollup.** Rev 1's stated reason, that a CAGG "cannot aggregate a packed bytea", is **withdrawn as an impossibility claim** (M13); the decision stands on different ground. | The aggregation is not a SQL aggregate over a numeric column. Each source column carries its own `base_tick`, so two columns' payloads are not comparable until they are decoded and re-keyed to absolute ticks. Doing that in the database means a third copy of the codec, in SQL, kept byte-identical to the Python and TypeScript ones; A's own success criterion 4 exists because keeping **two** in step already needs a golden fixture. The sampler holds the levels in memory at the moment it needs them, so the rollup there costs nothing extra, and a CAGG refresh policy would re-read chunks that the compression policy has just compressed. |
+| A-D7 | **The producer hook is `OrderBook.get_resting_levels()`** (`feeds/rithmic/order_book.py:293-305`), which returns `(price, side, size, age_s)` for every resting level with no `n_levels` cap. **Not** `DepthStreamer._build_snapshot` (`websocket/depth_streamer.py:64-103`). | The band must be filled from the whole book and then clipped to the band, not from a pre-capped top-N. `_build_snapshot` goes through `get_depth(n_levels)` and is capped, so a level sitting 300 ticks out would never reach the sampler at all and the band would be measuring the cap rather than the book. |
+| A-D8 | **The band is exactly 1024 rows, offsets 0 to 1023, `base_tick = round(mid / tick_size) - 512`**, covering absolute ticks `[base_tick, base_tick + 1023]`, recomputed per column. A level outside is **dropped and counted, never clamped to the edge row**. | B9. `docs/heatmap-poc-plan.md:512` binds 1024 and rev 1's 1,025-row band disagreed with it, put every sizing number 0.1% off, and would have written index 1024 of a 1024-length `Uint16Array` in the decoder, which JavaScript drops silently rather than throwing. The mid sits at offset 512. **Measured adequate rather than assumed adequate:** §64 reports 1.605% of levels out of band on NQ and 1.397% on GC against this exact band, so `dropped` should read about 3 per column, not anywhere near its u16 ceiling. Clamping is refused because it piles distant liquidity onto one row and paints a wall that does not exist. |
+| A-D9 | **The whole BKH2 frame is stored, header included, in one `frame bytea` column, and the read path returns it byte for byte.** `row_count` stays in the frame. The `dropped` and `level_count` row columns are written **from** the corresponding frame fields at insert time. | M7: rev 1 stored the payload only and then claimed the read path "re-encodes nothing", which was false, because the header had to be packed on every read of every frame with nothing pinning its bytes. Storing the whole frame makes the claim true and makes a golden-bytes test possible on both ends. M2: `row_count` is back, at D6's offset 24. m7: writing the columns from the frame fields means the two cannot disagree, including when `dropped` saturates at 65,535, and success criterion 5 then reads the same number wherever it looks. |
+| A-D10 | **`mid` fallback chain, in order:** BBO mid, else best bid and ask mid, else best bid, else best ask, else the previous column's `mid_tick` for this instrument **if under 64 seconds old**, else emit a header-only frame with `row_count = 0` and the UNSEEDED bit set. | M5. `base_tick` is derived from `mid`, and A-D19 mandates persisting exactly the states in which there may be no BBO, so rev 1 left `base_tick` undefined in the one case it had legislated for. The first four links are copied from the in-repo precedent at `websocket/depth_streamer.py:70-81`. The last two are the extension that precedent does not need, because a streamer may return `None` and a persisted column may not. **64 seconds** because it covers a full reseed cycle (C-D11's 30 s timeout against §62.2's 23.6 s worst case) without emitting header-only frames during one, and D6 already defines the `row_count = 0` frame, so the hole is stored at a real address instead of being an absence a reader cannot tell from a sampler stall. |
+| A-D11 | **`scale_ref` is specified in seconds, not in columns, and is tier-independent: p99 of the non-zero in-band level sizes over the last 60 seconds of tier-0 columns, recomputed every 10 seconds, clamped to `[1, 65535]`. It is computed once at tier 0 and stamped on every tier's frame.** | M6. POC D8's "p99 of the last 50,000 samples, recomputed every 200 columns" is a **column-rate** specification: at the POC's 20 Hz it means a 12.3 s window recomputed every 10 s, and at A's 1 Hz base tier the identical words mean a **246 s window recomputed every 200 s**. Against §67's measured change interval at the RTH open, about 30 s on NQ and 54 s on GC, a 200 s recompute would track almost none of the movement. Seconds are therefore the unit, and the tier rate cannot move them. **Matching the time span rather than the sample count is deliberate:** at 1 Hz, 60 s gives about 12,000 size samples at the measured 203 levels per column, so the p99 knee rests on about 120 observations, and those 60 columns are far less autocorrelated than the POC's 246 columns spanning 12.3 s. **One `scale_ref` for all tiers** because the rollup is a mean of tier-0 sizes in the same units; giving each tier its own p99 would change the brightness of the same liquidity as the user zooms, which reads as a rendering fault. Do **not** carry §64.1's "GC is the fast one" framing: §67 measured the per-product ordering inverting at the open. |
+| A-D12 | **`band_ticks` is a column on the row, not a frame field**, integer, 1024 today. `row_count` remains the frame field. **And the migration instrument is `scripts/test_migrations_timescale.ps1`**, not a pytest. | M2: nothing rev 1 wrote to disk recorded how wide the band was, so its claim that widening later "needs no migration" was unsupported and `dropped` was uninterpretable across a widening. The two numbers are equal today and diverge only if a future band quantises more than one tick per row, which is exactly the change that would otherwise make the archive unreadable. The column is cheaper than a frame field and survives a codec change. M4: rev 1 named `tests/test_migration_0013.py` as precedent, whose own docstring at `:1-7` says it validates model metadata "WITHOUT connecting to a live database", so it cannot assert a hypertable, a chunk interval or a policy. The harness can, and it already does it for eight tables. ⚠️ **The harness is red today**, hard-coding `'0022'` as head at `:217-219` and `0021` as the downgrade target at `:238-240` against a repository head of `0034`. That is a pre-existing failure, it trips the AGENTS.md STOP condition, and A0 hands it to the operator rather than repairing it silently. |
+| A-D13 | **Retention and compression are created by migration 0035 itself**, not left to the weekly reconciler. The migration calls `add_compression_policy` and `add_retention_policy('heatmap_columns', INTERVAL '3 days')` in the same revision that creates the hypertable. `retention_heatmap_days: int = 3` is added to `Settings` beside the other ten `retention_*_days` fields (`config.py:535-550`), and `heatmap_columns` is added to `_retention_policy_targets` (`main.py:1086-1106`) so the weekly reconciler keeps the policy in step with the setting afterwards. | B4. `retention_reconcile_scheduled` is registered as a **weekly** cron, `day_of_week="sun", hour=2, minute=15` (`main.py:4305-4311`), with no startup call, so a Monday deploy would leave the new hypertable with no retention for up to six days on the production volume, and success criterion 1 could only ever be marked green by reading code. Creating the policy in the migration makes the criterion a psql assertion, which is what the A3 harness can check. m8 disappears as a side effect: the first-boot race between three containers cannot happen, because the policy already exists before any of them starts and the reconciler finds it present and matching. |
+| A-D14 | **Transport is base64 inside the existing JSON reply.** The action returns `{"instrument", "tier", "band_ticks", "truncated", "next_before", "columns": [{"ts", "b64"}, ...]}`. | B1, and rev 1 had no viable transport at all: `_send_reply` does `message = json.dumps(reply)` unconditionally (`websocket/server.py:1267`), the queued message dataclass is `message: str` (`:194-201`), and the msgpack path re-parses that string (`_encode_binary` at `:619-627`), so bytes cannot reach it by any route. `json.dumps({'frames': [b'BKH2']})` raises `TypeError`. The two alternatives were tested against the code and both are worse: a "separate binary push" keyed to `reqId` still has to travel through the same string-typed queue that the drain task owns (`:853-884`), so it is not a bypass; and teaching `_send_reply` a bytes path changes the shared message loop that every action rides, which is a much larger blast radius than this feature and needs its own review. Base64 costs 1.334x in the string plus CPU on both ends. The server passes **no** `compression` argument to `websockets.serve` (`:458-470`), so the library default applies and permessage-deflate should recover most of that on the wire; **that is confirmed by one observation at A5, not assumed** (council open question 3). |
+| A-D15 | **The reply is bounded in bytes as well as in columns.** `max_columns = 4096` (a module constant) and `heatmap_store_max_read_bytes = 8 MiB` of raw frame payload, whichever binds first; the reply carries `truncated: true` and `next_before` so the client pages. | B1's second half. A column cap alone does not bound a payload whose per-column size is `40 + 4N` with N unbounded by the request. At the measured N = 203 a full 4096-column reply is 3.33 MiB raw and 4.44 MiB base64; at a physically maximal one-sided N = 1024 the same request is 16.16 MiB raw and 21.5 MiB base64, which is the case the byte bound exists to stop. The byte cap starts binding before the column cap at about N = 502. 4096 columns is chosen because it serves the whole ruled 3-day span at tier 4 (1,012 columns) in one round trip and forces paging only when a client asks for a finer tier across a span the pixel budget could not draw anyway. Note `max_size = 2 * 1024 * 1024` at `:466` bounds **incoming** messages only and does not cap the reply, but a Python client using `websockets.connect` defaults to a 1 MiB incoming cap, so the A5 test must raise it or it will fail for the wrong reason. |
+| A-D16 | **`tick_size` resolves through `products/registry.py:57` (`get_product_for_symbol`) on the instrument named in the REQUEST**, and a request whose root does not resolve is rejected with `BadRequestError`. | M12. Each container runs one `WebSocketServer` bound to one instrument (`server.py:395`, `:405-411`), but all three products write into the same `heatmap_columns` table, so a cross-product request is expressible today. GC's tick size is 0.10 (`products/gc.py:36`) and ES and NQ are 0.25 (`es.py:62`, `nq.py:60`), so resolving from the serving side rather than the requested side puts the price axis out by a factor of 2.5 with no error raised. `server.py` carries no product spec today, so this is a new import; `get_product_for_symbol` already raises a loud `KeyError` on no match, which is the behaviour the rejection wants. |
+| A-D17 | **One join rule, stated once: the history query returns `ts <= t_join`, and the live ring supplies `ts > t_join`.** The pair is a partition: every timestamp belongs to exactly one side, and a column whose `ts` equals `t_join` exactly appears in the history side and never in the live side. Both A5 and A6 assert the same inequality. | B8: rev 1 specified `[from, t_join)` in its decision, `ts <= t_join` in A5's test and an inclusive-range mutation in A6's, so two of its own tests required opposite behaviour and whichever was written second would have been quietly changed to match the code. That is the exact mechanism the red-before-green rule exists to prevent, and the exact mechanism by which two green reviewed tests in this repo came to encode the bug they guarded. M3 dissolves rather than being answered: rev 1 derived a gap bound and asserted it at every tier, and it was false at tier 0 where a 60 s span renders to 26.7 px. There is no gap to bound, because the two ranges are complementary and exhaustive by construction. |
+| A-D18 | **The BatchWriter construction is hoisted, gated on `(recorder_enabled or heatmap_store_enabled)`.** Every downstream site stays keyed to `recorder_enabled` alone. | M1. `main.py:1850-1861` constructs it under `postgres_ready and feed_mode == NATS and recorder_enabled`, and roughly 25 sites read `batch_writer`; `:4239` guards on `bar_repo is None or batch_writer is None`. An unhedged hoist would silently start about twenty indicator-event write paths and the coverage audit whenever `RECORDER_ENABLED=false`. Production is unaffected today, because the flag is absent from `.env.prod` and `config.py:526` defaults it to `True`, but staging and any local run with the recorder off would change behaviour with nothing saying so. |
+| A-D19 | **Three seed states, one persistence rule each, read from C-D7's `seed_state()`.** `SEEDED`: normal column, no state bit. `UNCONFIRMED`: bit5 set, `row_count = 1024`, levels stored. `UNSEEDED`: **bit1 set, `row_count = 1024`, and the levels ARE stored.** | M8, and the third rule is a **deliberate, named divergence from POC D10**, which is a *render* rule and not a *storage* rule. D10 says an UNSEEDED frame goes on the live wire with `row_count = 0`; the archive is a different question, and discarding the levels the book did hold is destructive and irreversible for no gain. The bit travels with the frame, so a renderer can apply D10 at draw time by ignoring the payload when bit1 is set. This is also what makes M8's specific complaint go away: rev 1's A4 test 4 required `level_count == 0` for an unseeded book, and an unseeded book accumulates deltas as they arrive, so its level count is generally not zero and the test pinned a behaviour the code would never have. **BKH1 and BKH2 are different magics precisely so that a divergence like this is visible rather than latent.** |
+| A-D20 | **Two settings in the `heatmap_store_` namespace: `heatmap_store_enabled: bool = False` and `heatmap_store_max_read_bytes: int = 8388608`.** The store logs `heatmap.store_disabled` at WARNING once at startup when the flag is off, naming the flag. `retention_heatmap_days` joins the `retention_*` family instead. | m4 and m9. `Settings` has no env prefix (`config.py:506`, `:554`), so these read `HEATMAP_STORE_ENABLED` and `HEATMAP_STORE_MAX_READ_BYTES`. `HeatmapSettings` (`config.py:638-660`) does declare `env_prefix: "HEATMAP_"` for the liquidity-heatmap **indicator**, so a field named `store_enabled` added to *that* class later would bind the same variable; the standing guard is therefore **never add a `store_*` field to `HeatmapSettings`**. Defaulting off is m9's fix: the precondition is a hand-applied migration, and a `True` default is what turns a missed deploy step into a flood of failing inserts. The WARN is what stops "default off" from silently becoming "off forever", which is the failure mode a default-off flag actually has. |
+| A-D21 | **The growth claim is restated in GiB and the alarm moves to the table's own size gauge.** `heatmap_columns` is added to `_HYPERTABLE_SIZE_TABLES` (`monitoring/service.py:232-241`), which emits `db.hypertable_size.heatmap_columns` (`:632-647`), and one entry is appended to `self._thresholds` (`:279-288`) with `op: "gt"` at **8 GiB**. | B10 and m10, and rev 1's claim inverts rather than shifting. The existing gauge is computed in GiB, `(bytes_delta / 1024**3) * (86400 / elapsed)` (`:707-710`), against `db_growth_warn_gb_per_day: float = 2.0` (`config.py:551`). Under the binding 1024-row band this store's **maximum physically realisable** contribution is 1.361 GiB/day across three products, so it can never trip a 2.0 GiB/day whole-database alarm that also has to cover every other writer. Rev 1's "reachable rather than theoretical" backstop is withdrawn. ⚠️ **State the mechanism honestly:** `_HYPERTABLE_SIZE_TABLES` produces a **size** gauge, not a growth rate, so the council's phrase "alarm on that table's own growth" names a quantity the code does not compute. Rev 2 delivers a size **ceiling** instead, because it uses machinery that exists. 8 GiB is about 8.7x the measured 3-day steady state and above the 3-day maximal-occupancy case of 4.08 GiB, so it fires on a runaway (retention missing, band widened, ladder changed) and not on the design case. |
+| A-D22 | **`mbp_snapshots` and `recorder_mbp_enabled` are left exactly as they are.** Their removal is a separate operator decision and is not part of this work. | "Replace, do not accumulate" binds on a path *this* change supersedes. A's store is a different table with a different producer, and the MBP recorder is pre-existing code this work does not touch, which is squarely the AGENTS.md carve-out. It is also not dead code: it is a working recorder behind a flag, holding 2,045 archived rows, and dropping a hypertable is an irreversible data operation. §65.3 explains why flipping it on would not have solved this problem anyway: the rows are single-level deltas and `capture.py:236-240` keeps only the last row per sample bucket, discarding 54 of every 55 messages on NQ. Surfaced, not actioned. |
+
+### The BKH2 rev 2 frame
+
+**BKH2 is not BKH1.** POC D6 (`docs/heatmap-poc-plan.md:487-505`) defines BKH1 as a 32-byte header
+plus a **dense** interleaved `(bid_u16, ask_u16)` plane, because a dense plane uploads with one
+`texSubImage2D` and no scatter, which is the point of the live GPU path. BKH2 is the **stored**
+format: same header fields plus four the store needs, and a **sparse** payload. They carry different
+magics so that a divergence between them is visible in the first four bytes rather than latent. A6's
+decoder expands BKH2 into exactly the dense array BKH1 would have carried, so the POC's upload path
+takes A's output unchanged.
+
+```
+off  size  type   field          notes
+  0    4   u32    magic          wire bytes "BKH2"; as <I that is 0x32484B42
+  4    1   u8     version        = 2
+  5    1   u8     flags          bit0 RESYNC, bit1 UNSEEDED, bit2 SATURATED,
+                                 bit3 SUSPECT, bit4 DIVERGED, bit5 UNCONFIRMED,
+                                 bit6 PARTIAL
+  6    2   u16    symbol_id
+  8    4   u32    column_idx     day-relative, per POC D4
+ 12    8   u64    epoch_ms       bucket close, epoch-aligned per A-D3
+ 20    4   i32    base_tick      absolute tick index of row 0
+ 24    2   u16    row_count      1024, or 0 for a header-only frame
+ 26    2   u16    scale_ref      p99 of non-zero in-band level size, A-D11
+ 28    4   i32    mid_tick       mid price in ticks
+ 32    2   u16    level_count    sparse entries that follow
+ 34    2   u16    dropped        out-of-band levels this column, saturating
+ 36    1   u8     tier           0 to 4
+ 37    1   u8     reserved       zero
+ 38    2   u16    source_count   tier-0 columns that fed this bucket, A-D5
+ 40   ...         payload        level_count x (u16 addr, u16 size)
+```
+
+`addr = (side << 15) | row_offset`, with side 0 for bid and 1 for ask, and `row_offset` in 0 to 1023.
+
+**Why 4 bytes per entry and not 6.** A price is a bid or an ask, not both, except transiently in a
+locked or crossed book, so an `(offset, bid, ask)` triple wastes two bytes on very nearly every entry.
+Ten bits address the band and bit 15 is free, so the side rides in the address for nothing. A locked
+book is handled naturally as two entries at the same offset with different side bits. **This
+supersedes rev 1's `72 + 6N` sizing formula**, which the council verified as arithmetically
+self-consistent; it was consistent and it is now superseded on two grounds at once, the narrower
+entry and A-D9's decision to store the header.
+
+Header length 40 is a multiple of 4, so `new Uint16Array(buf, 40, level_count * 2)` is aligned with no
+copy, and a `Uint32Array` view would be too.
+
+### Sizing, in GiB, and what the size alarm actually covers
+
+**Column rate.** `86,400 x (1 + 1/4 + 1/16 + 1/64 + 1/256) = 115,087.5` columns per product per day
+across the five tiers. That is the same figure the council recomputed independently, so the ladder is
+confirmed unchanged from rev 1.
+
+**Stored bytes per column** `= 136 + 4N`, where N is the in-band non-zero level count. The 136 is
+derived rather than assumed: heap tuple header and null bitmap 24, line pointer 4, `ts` 8, `tier` 4
+after alignment, `band_ticks` 4, `level_count` 4, `dropped` 4, `instrument` 8, the bytea varlena
+header 4, the 40-byte frame header, and about 32 for the primary-key btree entry with fill-factor
+slack. The migration passes `create_default_indexes => FALSE` because the primary key already leads
+with `ts`, which removes Timescale's redundant second time index and one index write per insert.
+
+**Uncompressed, three products, against the measured level count and three stress cases.** N = 203 is
+**measured** (§64, 12,000 columns per product); the other three are stress cases, not scenarios.
+
+| N | bytes/column | MB/day/product | GiB/day, 3 products | GiB at 3 days | GiB at 7 days |
+|---:|---:|---:|---:|---:|---:|
+| **203 (measured)** | 948 | 109.10 | **0.3048** | **0.915** | 2.134 |
+| 512 | 2,184 | 251.35 | 0.7023 | 2.107 | 4.916 |
+| 1,024 (one-sided saturation) | 4,232 | 487.05 | 1.3608 | 4.082 | 9.525 |
+| 2,048 (fully crossed, unreachable) | 8,328 | 958.45 | 2.6779 | 8.034 | 18.74 |
+
+**Compression is applied following `alembic/versions/0016_retention_honesty_compression.py`, and the
+table above is uncompressed on purpose.** Timescale's columnar compression on an opaque bytea has no
+ratio this plan can predict, so any gain is headroom rather than a number the sizing depends on.
+
+**B10, restated correctly.** The whole-database gauge is `db.pgdata_growth_gb_per_day`
+(`monitoring/service.py:707-710`), computed in **GiB** despite its name, against
+`db_growth_warn_gb_per_day: float = 2.0` (`config.py:551`). Under A-D8's binding 1024-row band the
+store's maximum physically realisable contribution is the N = 1,024 row above, **1.361 GiB/day**, and
+that threshold also has to cover every other writer in the database. So the store **cannot** trip that
+alarm, and rev 1's presentation of it as a reachable safety net is withdrawn. The N = 2,048 row would
+trip it and is unreachable: it needs every one of 1,024 rows to hold a bid and an ask simultaneously,
+which is a fully crossed book across the entire band. A-D21's per-table ceiling is what replaces it.
+
+**One operational note on TOAST.** At the measured N the row is 948 bytes and the frame stays inline.
+Past about N = 480 the row crosses the roughly 2 KB `toast_tuple_target` and the bytea is compressed
+or moved out of line, which changes read cost. That is a property to know about, not a design
+dependency, and it is one more reason the byte cap in A-D15 is expressed in raw frame bytes.
+
+## A. Steps
+
+Every phase: the red test is committed alone first, then the code. **Each step names the test subset
+it runs.** The full Python suite takes 7m32s, so a red-before-green cycle against it costs about
+fifteen minutes per iteration; it is run at exactly two points below and nowhere else.
+
+⚠️ **Two rows of the change map at the top of this document cite rev 1's phase numbering, which rev 2
+re-allocated. A coverage check should follow this note, not those two cells.** M8's three seed-state
+tests are in **A2**, not A4, because rev 2 moved the sampler's tests into the sampler's own phase;
+rev 1's A4 was the sampler phase and rev 2's A4 is the deploy. m6's repair of the three
+`tests/test_coverage_audit.py` fixtures is in **A3 step 9**, not A4, because it belongs with the
+`_retention_policy_targets` edit that breaks them. m10's two additions are both in **A3 step 10**, and
+A4 only verifies the resulting gauge. Every other A-phase reference in the map lands where it says.
+
+### A0. Baseline, before anything is edited (m12)
+
+1. **Confirm the recorded baselines still apply.** `git rev-parse HEAD`. If it is not `458cfd1`,
+   re-run `PYTHONPATH=src python -m pytest tests -q` and record the new numbers. Recorded and clean:
+   Python **5621 passed, 27 skipped, 0 failed** at `458cfd1` in 451.89s; C# **211 passed, 0 failed,
+   0 skipped**, built in `mcr.microsoft.com/dotnet/sdk:8.0` because this host has the runtime and no
+   SDK. `PYTHONPATH=src` is not decoration: the editable install on this machine points at the
+   sibling repo `Projects/booksmart`, so a bare `python -m pytest` collects the wrong tree and the
+   comparison is meaningless.
+   → verify: the SHA and the counts are written into this file's working notes before A1 starts. **If
+   anything is red, STOP and hand it to the operator.**
+2. **Run `scripts/test_migrations_timescale.ps1` once, unmodified, and record what it does.**
+   → verify: it throws `Alembic head should be 0022` at `Assert-0022Applied` (`:217-219`), because
+   the repository head is `0034_svi_composition_buy_pct`. **STOP.** This is a test that was already
+   failing before this work started, which is an AGENTS.md STOP condition. Hand the operator the root
+   cause and the exact repair, which is two hard-coded revisions, `'0022'` at `:217-219` and `0021`
+   as the `downgrade -1` target at `:238-240`, both needing to track the current head. **Do not apply
+   it.** A3's verification cannot run until this is ruled, and A3 is the only phase it blocks.
+
+### A1. The codec, offline and pure
+
+3. **Red test, committed alone.** `tests/heatmap/test_codec.py`. The import of
+   `booksmart.heatmap.codec` goes **inside each test body**, so the red commit contains no stub (m5).
+   - `test_encode_golden_bytes`: a hand-built level set encodes to an exact byte string written as a
+     hex literal in the test. This is M7's gate and the Python half of success criterion 4.
+   - `test_header_field_offsets`: `struct.unpack_from` at every documented offset returns the
+     documented value, so a field reordering fails here rather than in a renderer nobody has built.
+   - `test_out_of_band_levels_are_dropped_not_clamped`: levels at `base_tick - 1` and
+     `base_tick + 1024` are absent from the payload, counted in `dropped`, and land on no edge row.
+   - `test_saturation_sets_bit2`: a size above 65,535 clamps and sets SATURATED.
+   - `test_roundtrip`: encode then decode returns the same `(side, abs_tick) -> size` map.
+   - `test_header_only_frame`: `row_count = 0` gives a 40-byte frame with an empty payload.
+   - `test_addr_packs_side_in_bit15`: a bid and an ask at the same row offset are two distinct
+     entries and both survive the round trip.
+   → verify: red, each test raising `ModuleNotFoundError` from inside its own body.
+   **Mutations that kill them:** write one header field big-endian, the golden test fails; clamp
+   instead of drop, the drop test fails; omit the SATURATED bit, that test fails; widen the entry back
+   to 6 bytes, the golden test fails on length.
+4. **Code.** `src/booksmart/heatmap/codec.py`, `encode_column` and `decode_column`.
+   → verify: `PYTHONPATH=src python -m pytest tests/heatmap -q`. Seconds, not the full suite.
+
+### A2. The sampler and the rollup
+
+**Depends on C3 step 9**, which puts `seed_state()` on `OrderBook`. A2 cannot be written before that
+lands; see the ordering section.
+
+5. **Red test, committed alone.** `tests/heatmap/test_sampler.py`, driving the sampler with a fake
+   clock and a stub book.
+   - `test_bucket_boundaries_are_epoch_aligned` (A-D3, council open question 1): the tier bucket for
+     a given epoch second is the same whether or not the preceding columns arrived.
+   - `test_tier_rolls_from_tier_zero` (A-D4, B5): sixteen tier-0 columns carrying one level, sizes
+     `[0,0,0,3]`, `[0,0,0,3]`, `[0,0,0,3]`, `[0,0,0,15]` by group of four. The direct rollup is
+     `24 // 16 = 1`; the cascade is `mean(3//4, 3//4, 3//4, 15//4) = (0+0+0+3)//4 = 0`. Assert the
+     emitted tier-2 value is **1**. That worked instance is verified by hand here; the council's own
+     exhaustive enumeration gives 18,432 failures in 65,536 with minimal counterexample
+     `S = (0, 0, 1, 15)`, and this test only needs one input on which the two differ.
+   - `test_missing_source_sets_partial_and_source_count` (A-D5, M9): withhold 2 of 16 tier-0 columns;
+     `source_count == 14`, bit6 PARTIAL set.
+   - `test_divisor_is_the_period_not_the_source_count` (A-D5): the same input divided by 14 gives a
+     different number; assert the emitted value is the one divided by 16.
+   - `test_mid_fallback_chain` (A-D10, M5): one case per link, including the carried mid expiring at
+     64 s into a header-only frame.
+   - `test_scale_ref_follows_seconds_not_columns` (A-D11, M6): advance the fake clock 60 s at 1 Hz
+     and assert exactly six recomputes and a 60-column window.
+   - `test_seed_state_flags` (A-D19, M8), **one test per state**: SEEDED carries no state bit;
+     UNCONFIRMED carries bit5 with `row_count = 1024` and its levels; UNSEEDED carries bit1 with
+     `row_count = 1024` and its levels.
+   - **No composition test exists, deliberately.** B5's ruling deleted it. It is named here as
+     absent so that a later reader does not add it back believing it was forgotten.
+   → verify: red, no such module.
+   **Mutations:** roll tier 2 from tier 1, the counterexample test fails; divide by `source_count`,
+   the divisor test fails; align buckets to the first sample rather than to the epoch, the alignment
+   test fails; set `row_count = 0` on UNSEEDED per POC D10's render rule, the UNSEEDED state test
+   fails, which is the guard on A-D19's deliberate divergence.
+6. **Code.** `src/booksmart/heatmap/sampler.py`: one 1 Hz task per product, the four tier
+   accumulators keyed on `(side, abs_tick)`, the `scale_ref` window, and the write through
+   `BatchWriter.add("heatmap_columns", row)`.
+   → verify: `PYTHONPATH=src python -m pytest tests/heatmap -q`.
+
+### A3. Migration 0035 and the table
+
+**Gated on A0 step 2 being ruled by the operator**, because the harness is the verification.
+
+7. **Model and table registration.** `HeatmapColumnModel` in `core/models.py` beside
+   `MbpSnapshotModel` (`:389-396`), same shape: composite primary key, no surrogate id. Add
+   `"heatmap_columns": HeatmapColumnModel` to `_TABLES` (`recorder/batch_writer.py:76`).
+   → verify: `PYTHONPATH=src python -m pytest tests/test_migration_0013.py -q`, which validates model
+   metadata and the revision chain without a database and is the right instrument for this half only.
+8. **Migration.** `alembic/versions/0035_heatmap_columns.py`: create the table; `create_hypertable`
+   with `chunk_time_interval => INTERVAL '6 hours'` and `create_default_indexes => FALSE`;
+   `add_compression_policy` after 12 hours, following
+   `alembic/versions/0016_retention_honesty_compression.py`; `add_retention_policy(INTERVAL '3 days')`
+   (A-D13). Downgrade drops the table.
+   Six hours gives 12 live chunks at a 3-day retention, about 86,000 rows and 82 MB each at the
+   measured N, so retention expires in 6-hour steps instead of dropping nothing until a default
+   7-day chunk ages out.
+   → verify: `alembic upgrade head` against a scratch database completes and the table exists.
+9. **Settings and the weekly reconciler.** `retention_heatmap_days: int = 3` in `Settings`
+   (`config.py:535-550`, beside the other ten `retention_*_days`); `heatmap_columns` added to
+   `_retention_policy_targets` (`main.py:1086-1106`).
+   **This BREAKS three existing tests, and that is scheduled work rather than a surprise** (m6, which
+   rev 2 disputes: the addition is not unpinned, it is over-pinned). `tests/test_coverage_audit.py`
+   drives `reconcile_retention_policies` through a `_FakeSession` whose `_rows_by_table.get(...)`
+   returns `None` for any table it does not enumerate (`:81-84`), and `None` means "no policy" and
+   therefore "add one". So `test_retention_reconcile_updates_changed_and_missing_policies` (`:188`),
+   `test_retention_reconcile_schema_qualifies_booksmart_data_table` (`:222`) and
+   `test_retention_reconcile_noops_when_policies_match` (`:243`) all fail on exact equality. Update
+   `_all_policies_match_rows()` (`:171-185`) and `_full_retention_settings()` (`:155-168`).
+   → verify: `PYTHONPATH=src python -m pytest tests/test_coverage_audit.py -q` green, with the three
+   assertions **extended** to include the new table rather than loosened to stop checking.
+10. **Monitoring and the harness list.** `"heatmap_columns"` into `_HYPERTABLE_SIZE_TABLES`
+    (`monitoring/service.py:232-241`); one threshold appended to `self._thresholds` (`:279-288`) on
+    key `db.hypertable_size.heatmap_columns`, `op: "gt"`, value 8 GiB in bytes, severity WARNING
+    (A-D21); `'public.heatmap_columns'` into `$expectedTables`
+    (`scripts/test_migrations_timescale.ps1:33-43`).
+    → verify: `scripts/test_migrations_timescale.ps1` green end to end, including the `downgrade -1`
+    and re-upgrade idempotence legs, which is success criterion 2. This is the run that needs A0's
+    STOP resolved first.
+
+### A4. Wire it in, deploy, turn it on
+
+11. **Red test, committed alone.** `tests/heatmap/test_store_wiring.py`.
+    - `test_batch_writer_constructed_when_only_heatmap_store_enabled`: with
+      `recorder_enabled=False, heatmap_store_enabled=True`, the writer exists.
+    - `test_recorder_only_sites_stay_off_when_recorder_disabled`: with the same configuration, the
+      `:4239` guard still evaluates to skip. This is M1's actual concern and it is pinned on the
+      guard's own predicate rather than by counting call sites.
+    - `test_sampler_not_started_when_store_disabled` and `test_warn_logged_when_store_disabled`
+      (A-D20, m9).
+    → verify: red.
+    **Mutations:** drop `or heatmap_store_enabled`, test 1 fails; extend the downstream gate to the
+    new flag as well, test 2 fails; start the sampler unconditionally, test 3 fails.
+12. **Code.** Hoist the BatchWriter construction (`main.py:1850-1861`) to
+    `(recorder_enabled or heatmap_store_enabled)`, leaving every downstream site on
+    `recorder_enabled`. Construct and start the sampler task when
+    `heatmap_store_enabled and postgres_ready and feed_mode == NATS`; otherwise log
+    `heatmap.store_disabled` once at WARNING, naming the flag.
+    → verify: **full suite**, `PYTHONPATH=src python -m pytest tests -q` plus
+    `python -m ruff check src scripts tests`, against A0's numbers. This is one of only two
+    full-suite runs in the plan.
+13. **Deploy, in this order, and the order is the migration-0028 hazard by name.** Apply migration
+    0035 to the production database **first**; then rebuild the product image; then
+    `docker compose up -d <one product>`; then set `HEATMAP_STORE_ENABLED=true` for that one service
+    and recreate it. A rebuild that lands before the migration means every insert fails.
+    → verify, and these are four of the seven success criteria at once: a 60-second window holds
+    exactly 60 tier-0 rows with no gap and no duplicate `(ts, instrument, tier)` (criterion 3);
+    `dropped` reads in the low single digits per column, consistent with §64's 1.4 to 1.6 percent
+    (criterion 5, and **a reading in the hundreds is a STOP**, because it means the band or the mid
+    is wrong and the picture is missing liquidity that exists); `timescaledb_information.jobs` shows
+    the retention and compression jobs (criterion 1); `db.hypertable_size.heatmap_columns` is
+    non-zero.
+14. **Then the other two products, one at a time**, with the same verification on each.
+15. **Harvest after 24 hours.** Compare the measured table size against the A. Sizing table's
+    prediction at the harvested N, and record the delta in `docs/heatmap-feasibility.md` and
+    `docs/market-dynamics-ledger.md`. Confirm the matching `!docs/<file>.md` lines are in
+    `.gitignore` first, because `docs/` is ignored.
+    → verify: both files tracked and modified; the delta stated as a number, not as "about right".
+
+**`.env` snippet for the operator (never written from code):**
+
+```
+# Persisted heatmap column store (A). Default is OFF, because the precondition
+# is migration 0035. Turn it on only after the migration has been applied.
+HEATMAP_STORE_ENABLED=true
+HEATMAP_STORE_MAX_READ_BYTES=8388608
+RETENTION_HEATMAP_DAYS=3
+```
+
+### A5. The read path
+
+16. **Red test, committed alone.** `tests/websocket/test_heatmap_history_action.py`.
+    - `test_reply_is_json_serialisable`: `json.dumps(reply)` does not raise. This is the direct pin
+      on B1, and the mutation that kills it is returning raw bytes, which fails with exactly the
+      `TypeError: Object of type bytes is not JSON serializable` the council demonstrated.
+    - `test_base64_frames_are_byte_identical_to_stored`: M7's read half, against the same golden
+      bytes A1 pinned.
+    - `test_range_is_closed_at_the_top`: a column whose `ts` equals `t_join` **is** returned by the
+      history side (A-D17, B8). The identical inequality is asserted from the other side in A6.
+    - `test_rejects_unresolvable_instrument_root`: `BadRequestError` (A-D16, M12).
+    - `test_tick_size_from_requested_instrument`: a GC request served by an NQ-bound server resolves
+      0.10 and not 0.25.
+    - `test_column_cap_truncates_and_returns_next_before`.
+    - `test_byte_cap_binds_before_column_cap_at_large_n` (A-D15).
+    → verify: red, unknown action.
+    **Mutations:** return bytes, test 1 fails; re-encode the frame instead of returning the stored
+    bytes, test 2 fails; make the range exclusive at the top, test 3 fails; resolve `tick_size` from
+    the serving instrument, test 5 fails; apply only the column cap, test 7 fails.
+17. **Code.** `src/booksmart/heatmap/repository.py` plus a `get_heatmap_columns` branch in
+    `_dispatch_history_action` (`websocket/server.py:1279`), which already handles `BadRequestError`
+    and `_UnknownAction` and already authenticates at `:1146`.
+    → verify: `PYTHONPATH=src python -m pytest tests/websocket -q`.
+18. **One live observation, not an assumption** (council open question 3). Connect a client, read the
+    negotiated WebSocket extensions, and confirm whether permessage-deflate is active; record the
+    on-wire size against the raw size for one real reply. Raise the client's incoming cap above its
+    1 MiB default first, or the observation fails for the wrong reason.
+    → verify: recorded in `docs/heatmap-feasibility.md`. **If deflate is not active, A-D14 does not
+    change**, because the alternatives were rejected on blast radius rather than on bytes; what
+    changes is that the 1.334x is paid in full on the wire, and that belongs in the record.
+
+### A6. The TypeScript decoder and the join
+
+19. **Red vitest, committed alone.** `frontend/src/features/heatmap/bkh2.test.ts`.
+    - The fixture is **a golden frame generated by the Python encoder and committed once**, read by
+      both test suites. That shared fixture is success criterion 4, and it is the only mechanism
+      that keeps two codecs in step; two independently written decoders with two independent
+      fixtures prove nothing about each other.
+    - `test_offset_1023_writes_the_last_row`: assert `dense[1023 * 2]` is the expected value and
+      `dense.length === 2048`. This is B9's exact hazard: a typed-array out-of-range write is
+      silently dropped in JavaScript, so rev 1's 1,025-row band would have lost the top row of every
+      column with no error raised anywhere.
+    - `test_header_only_frame_yields_all_zero_dense` (A-D10's last link).
+    - `test_unseeded_bit_is_surfaced_not_applied`: the decoder returns the flags and does **not**
+      zero the payload, because applying POC D10's render rule is the renderer's job (A-D19).
+    - `test_join_dedupes_at_t_join`: history `ts <= t_join`, live `ts > t_join`, a column exactly at
+      `t_join` appears once. Same inequality as A5's test, stated once in A-D17.
+20. **Code.** `frontend/src/features/heatmap/bkh2.ts`, returning `{header, dense}` where `dense` is a
+    `Uint16Array(2048)` in BKH1's interleaved order, so the POC's `texSubImage2D` path takes it
+    unchanged.
+    → verify: `cd frontend && npx vitest run src/features/heatmap`, plus
+    `npm run check:no-legacy-client`, because new frontend files are exactly where a `client/`
+    reference creeps back in. **eslint carries 16 pre-existing errors in this tree**, so a clean lint
+    is not available as a gate here; vitest is.
+
+### A7. `fetchHeatmapHistory`, the producing half of the handoff
+
+21. **Red vitest, committed alone.** `frontend/src/features/heatmap/fetchHeatmapHistory.test.ts`,
+    against a mocked client: pages on `next_before` until the range is covered, stops at a page cap,
+    returns decoded dense columns in `ts` order, and surfaces a `BadRequestError` reply as an error
+    rather than as an empty array.
+22. **Code.** `frontend/src/features/heatmap/fetchHeatmapHistory.ts`.
+    → verify: `cd frontend && npx vitest run src/features/heatmap`.
+23. **STOP. A ends here and draws nothing.** R1 at the top of this document is the ruling that gives
+    these columns a consumer. Until it lands, A7's output has no caller and A ships as a data
+    capability with no picture. **Do not add a renderer here to close the loop**; that is option 2 of
+    R1 and it was rejected, because it builds the POC plan's engine a second time.
+
+## A. Risks and escalation
+
+- **`xhigh` is required for A3 and A4, with `opus-reviewer`.** A3 is a schema migration against the
+  production Timescale volume at `D:/booksmart-data/pgdata`; A4 changes the live product process and
+  starts a new writer inside it. Both sit squarely on the escalation surfaces. A1, A2, A5, A6 and A7
+  are `high`. Separately, the **plan-level re-gate is the two-model council**, per the operator's
+  ruling, scoped to the changed sections plus the composition axis; rev 2's Part A is entirely new,
+  so all of it is in that scope.
+- **A test was already failing before this work started.** A0 step 2's STOP: the migration harness
+  hard-codes `0022` as head against a repository head of `0034`. A3's verification is unavailable
+  until the operator rules on the two-line repair. This is not a risk implementation can absorb by
+  working around it; the harness *is* success criterion 2.
+- **The downgrade is destructive and the data is not re-derivable.** `downgrade` drops
+  `heatmap_columns` and every column collected since the upgrade. The book is persisted nowhere else:
+  `mbp_snapshots` cannot reconstruct it (§65.3, single-level deltas with 54 of 55 discarded), and the
+  history plant deletes expired contracts. The harness exercises `downgrade -1` on a throwaway
+  container on port 5439 with a scratch volume. **Never run `alembic downgrade` against production to
+  undo this.** If the table must go, that is an operator decision with an export first.
+- **The sizing rests on a lower bound.** §64's probe was passive and unseeded, so both 203 levels per
+  column and the 1.5% out-of-band rate are **lower** bounds; a seeded book holds more levels and more
+  of them may fall outside the band. C3 step 14's harvest converts the bound into a number, and it is
+  ordered **before** A4 for exactly that reason. If the seeded count is much higher, the sizing table
+  moves, A-D15's byte cap binds sooner, and the TOAST crossover near N = 480 may be crossed. None of
+  that breaks the design; all of it has to be re-run rather than assumed.
+- **Truncation still rounds down, once.** B5's compounding is gone, but one integer division still
+  loses a level whose time-weighted mean is below 1: at tier 4 a size-1 level resting for 3 of 256
+  seconds renders as absent. That is a property of an integer palette, it is single-step and bounded,
+  and half-up rounding is **not** adopted per the operator's ruling. Named here so it is not
+  rediscovered later as a defect.
+- **A-D19 diverges from POC D10 on purpose**, and a renderer written against D10 that is fed BKH2
+  without checking bit1 will draw a book that was never confirmed to exist. The mitigation is that
+  the bit travels in the frame and A6's fourth test pins that the decoder surfaces it rather than
+  applying it. The residual exposure belongs to R1's renderer, which is not this plan's to write.
+- **The store adds a writer to a live product process.** It is off by default (A-D20) and it never
+  runs on the tick path (A-D1), but it does make the system more active on a live path, which the
+  standing "no shadow launch" ruling says must be flagged before it ships. Flagged.
+- **Migration required (A3) and a product image rebuild required (A4).** No bridge change, no Rithmic
+  path change, no `BaseFeed` or `BaseOptionsFeed` change, no protobuf shape change. No STOP condition
+  other than the harness one above is engaged by Part A.
+- **The alarm A-D21 delivers is a size ceiling, not a growth alarm.** Stated twice on purpose,
+  because it is the kind of distinction a summary rounds off. A slow leak that stays under 8 GiB will
+  not fire it. The 3-day retention is the actual size control; the ceiling catches the retention
+  policy being absent or the band being widened without re-planning.
+- **Two sessions share this working tree with no branches.** Commits are path-scoped;
+  `docs/work-inventory.md` and `.gitignore` are never staged wholesale; a `Dnnn`, if one is needed,
+  is allocated from `docs/work-inventory.md` immediately before the edit that uses it.
+- **R1 is unresolved and A ships with no consumer for its output.** That is a known, named and
+  accepted state. It is the one thing in this plan a reviewer should not read as an oversight.
+
+---
+
+## Ordering across the two parts
+
+**Nothing below starts until two things happen:** the operator lifts the standing implementation hold
+(`tasks/operator-rulings.md`, "Hold off on implementation for now"), and rev 2 passes the re-gate,
+which the operator ruled is the **two-model council again**, scoped to the changed sections plus the
+composition axis. Rev 2's Part A is entirely new, so all of it is in that scope.
+
+### The dependencies that actually bind
+
+Most of the two parts are independent. Four links are real:
+
+1. **A2 depends on C3 steps 8 and 9.** The sampler reads `OrderBook.seed_state()`, which is C-D7's
+   three-state model, and A-D19 writes one flag bit per state. This is the only hard code dependency
+   between the parts, and it runs C to A, not A to C.
+2. **A4 wants C3 step 14's harvest.** The sizing rests on §64's passive, unseeded lower bound of 203
+   levels per column; the harvest on a seeded book is what turns that into a number.
+3. **A3 depends on A0 step 2 being ruled**, because the migration harness is its verification and the
+   harness is red today for a pre-existing reason.
+4. **A7 wants R1 ruled**, not to be built, but for its output to have a caller.
+
+Everything else can run in either order or at the same time.
+
+### The one scheduling decision worth stating
+
+**Pull C3 steps 8 and 9 ahead of C2.** Part C numbers its steps in its own dependency order, which
+puts the `OrderBook` seed-state work after the C2 gate. The cross-part schedule moves it before,
+because A2 blocks on it and it is gate-independent: steps 8 and 9 add state and `mark_unseeded()`
+calls at existing trigger sites, they touch neither the bridge nor the subscription behaviour, and
+they carry their own red tests. Nothing in Part C forbids the move.
+
+**The consequence is the important part: a failed C2 gate does not stop A.** C2 gates the *reseed*,
+not the *state model*. If Rithmic withholds the second image, C3 steps 10 to 13 do not ship and C
+stops there, while C3 steps 8 and 9 stay, because they are correct regardless and A needs them. A
+then proceeds with two honest caveats rather than one: columns persisted in the first minutes after a
+Python restart are an under-filled book and say so per column through their flag bits, and the sizing
+stands on §64's lower bound with no seeded harvest to confirm it. A does not become wrong without C.
+It becomes less complete, and every column records which.
+
+### The schedule
+
+| Order | Work | Runs at | Blocked by |
+|---|---|---|---|
+| 1 | **C0 and A0 baselines**, one run serving both, plus A0 step 2's harness observation | `high` | the implementation hold, the re-gate |
+| 2 | **A0 step 2 STOP handed to the operator** (harness stale head) | operator | step 1 |
+| 3 | **C1**, bridge `reseed` plus `cmd.DelayMs`, deployed inert | `xhigh` | step 1 |
+| 3p | **A1**, the codec, in parallel with C1; no dependency on C at all | `high` | step 1 |
+| 4 | **C3 steps 8 and 9**, the three-state seed model, pulled ahead of the gate | `xhigh` | step 1 |
+| 5 | **C2**, the deciding measurement. **STOP GATE** | `xhigh` | step 3 |
+| 6a | **C3 steps 10 to 13**, the reseed module and the live rollout, only if the gate passed | `xhigh` | step 5 |
+| 6b | **A2**, the sampler and the rollup | `high` | steps 3p, 4 |
+| 7 | **A3**, migration 0035 and the table | `xhigh` | steps 2, 6b |
+| 8 | **C3 step 14**, harvest D7's seeded geometry into the feasibility doc and the ledger | `high` | step 6a |
+| 9 | **A4**, wire in, deploy, turn on, harvest the 24-hour size | `xhigh` | steps 6b, 7, and 8 where it exists |
+| 10 | **A5**, the read path plus the deflate observation | `high` | steps 7, 9 |
+| 11 | **A6**, the TypeScript decoder and the join | `high` | steps 3p, 10 |
+| 12 | **A7**, `fetchHeatmapHistory`; then STOP | `high` | step 11 |
+| any | **R1 ruled**, so A7's output has a consumer | operator | wanted by 12, blocks nothing before it |
+
+### If the two tracks are worked by two sessions
+
+They touch disjoint files with **one** exception: `src/booksmart/main.py`. C3 step 11 edits
+`connect_market_feeds` (`:5509`) and the first statement of `process_feed` (`:5883`); A4 step 12 edits
+the BatchWriter construction (`:1850-1861`) and adds the sampler task. Two sessions share this tree
+with no branches and neither is warned about the other's in-flight edits, so **those two steps must
+not run at the same time.** Everything else in the two tracks can.
+
+The second collision is documentary rather than code: `docs/heatmap-feasibility.md` receives C2's
+result, C3's harvest, A4's size delta and A5's deflate observation, and it is the file a council agent
+was reading when an earlier ruling had to be routed elsewhere to avoid editing underneath a reader.
+Append to it; never rewrite a section of it while another agent holds it.
