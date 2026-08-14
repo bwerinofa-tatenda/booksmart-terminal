@@ -93,8 +93,12 @@ Measured during the same incident, and it is a detection lead rather than a heat
 fact. `public.minute_bars` froze at `13:28:00` on all three products. The earliest
 Docker Engine failure observable from outside was `13:41:44Z` (502 Bad Gateway; a
 `docker exec` at `13:40:04Z` had still succeeded), and the autoheal did not fire until
-`13:51:56Z`. After recovery the lag returned to 0.4 minutes, which is what rules out a
-constant write lag and makes the 12-minute figure real.
+`13:51:56Z`. After recovery, six samples at 75-second intervals read 0.4, 1.6, 1.9,
+1.2, 1.4 and 1.7 minutes behind, with the newest bar advancing one minute per
+wall-clock minute. That sawtooth is what a minute-close writer should produce, and it
+is a different shape from the pre-wedge reading, where the timestamp sat frozen at
+`13:28:00` while the lag grew monotonically past 12 minutes. So the 12-minute figure
+is a stall, not a constant write lag.
 
 So bar staleness led the engine's own unreachability by about 12 minutes and the
 autoheal's detection by about 24. Whether the pipeline stalled first or both share an
