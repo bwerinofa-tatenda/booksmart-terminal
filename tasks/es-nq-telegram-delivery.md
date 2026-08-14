@@ -191,6 +191,30 @@ never been shown to be valid topics for those bots. Briefs prove the token, the
 chat id and the send machinery, because they reach threads 2 and 8; they prove
 nothing about 4 and 10. That gap is now closed.
 
+### How to tell a quiet topic from a broken one
+
+Measured 2026-08-14 14:3xZ, after a run of ONSET and VOL_SHIFT events all
+carrying `advisory_sent=false` made the fix look like it had failed. It had not.
+`decide()` declines most candidates **by design**, and without the denominator
+the false rows read as a fault. Send rate by kind, 7 days, ES and NQ:
+
+| kind | headline | ES sent/total | NQ sent/total |
+|---|---|---|---|
+| ONSET | REGIME WATCH | 19/55 (34.5%) | 16/56 (28.6%) |
+| ESCALATION | TREND CONFIRMED | 4/8 (50%) | 4/8 (50%) |
+| VOL_SHIFT | VOL EXPANDED | 1/36 (2.8%) | 4/35 (11.4%) |
+| FADE | not formatted | 0/12 | 0/11 |
+| FLAP_RESOLVE | not formatted | 0/56 | 0/62 |
+
+So roughly seven of every ten ONSET events are declined, and VOL_SHIFT almost
+always is. **A run of `advisory_sent=false` is the expected state, not evidence
+of a second fault.** Five consecutive ONSET declines is a 16% outcome. What
+would be evidence of a fault is an `advisory_sent=true` row with nothing in the
+topic, because that is a decision to send that the choke point then dropped.
+
+Expected arrival rate is about 2.4 sends per product per day, concentrated in
+RTH. Judge silence against that, over hours rather than minutes.
+
 **2b, a real advisory in the topic, is still open**, and it is waiting on the
 market rather than on any code. Since the fix went live the only ES or NQ
 transition has been `NQU6 FLAP_RESOLVE` at 13:56:10Z, and FLAP_RESOLVE has no
