@@ -127,9 +127,7 @@ then diagnosis, closeout, design and housekeeping.
 - Why the docker-desktop VM went down at about 05:00Z.
 - The divergence where the auto-heal recorded three probe timeouts while a `docker ps` in this
   session returned a fast 500. Those are different failure signatures and nothing explains the split.
-- **How often a hydrate actually carries a genuinely old payload.** The T20 fix makes the grade
-  honest whenever it happens; it does not say how often it happens. That is the number that would
-  size the remaining half of T20.
+- ~~How often a hydrate actually carries a genuinely old payload.~~ **MEASURED. See section 11.**
 
 ---
 
@@ -249,3 +247,92 @@ behind wall clock inside RTH, still needs a live reading at 13:30Z or later; `tr
 ingest timestamp (`ts`, `instrument`, `price`, `volume`, `side`, `aggressor_raw`, `trade_id`,
 `source`), so lag cannot be recomputed from stored history and there is no substitute for the live
 sample.
+
+---
+
+## 10. Item 5 (T22) re-diagnosed, and the cause I first wrote down was wrong
+
+I diagnosed T22 as "the seed races a cold Postgres", committed a red test for it and implemented a
+retry gate in the seeder. **All three were wrong and all three are reverted** (`c622537`). The gate
+duplicated `wait_for_postgres` (`core/database.py:133`), which `e3700f6` added for this exact hole
+and which `main.py:1826` already calls before the seed runs. Reverting also returns a pre-existing
+test from 27.06 s to 0.06 s.
+
+🔑 **The control that killed it.** `main.py:1853-1857` gates the recorder on the same
+`postgres_ready` flag the boot gate sets. Had Postgres not been ready, `batch_writer` would be
+`None` and that process would write no trades at all for its whole life. It wrote them in every
+window where a seed came back empty, so the database was serving each time.
+
+**The window reconstruction is exact, so the zero is real.** For the 13:58Z restarts the seed's own
+predicate resolves to `[08-12 22:00Z, now)` over `source IN ('live','backfill_vp')`:
+
+| product | rows available in its own seed window | `seed.replay_rows` recorded |
+|---|---:|---:|
+| GC | 40,444 | 40,444 |
+| ES | 117,287 | 117,329 |
+| NQ | **85,377** | **0** |
+
+GC matches to the row, which is what validates the reconstruction; ES differs by 42 because the real
+`now` was a few seconds later than the value I substituted. NQ read zero with 85,377 rows sitting in
+its window.
+
+**Twelve restart events are visible in the seed gauges across 08-13 and 08-14, and the zeros fall
+into two groups.** Restart times come from gaps in the `heartbeat`/`alive` stream. For the NQ-only
+cases the gap is corroborated rather than assumed: ES's `replay_rows` changes value at the same
+instant, which requires a new process, and NQ's gap opens at the same microsecond.
+
+- **All three products zero together: 09:11Z and 20:08Z.** The 09:10:10Z one is the recovery whose
+  log capture recorded `CannotConnectNowError` on all five suites, already quoted in
+  `seeder.py:127-129`. The 20:08Z one is new and no log survives it.
+- **NQ zero alone: 13:58Z, 15:15Z and 16:34Z.** NQ restarted at all three and seeded zero each time,
+  while ES and GC restarted within the same fifteen seconds and seeded 117k to 357k and 40k to 61k
+  from the same database. NQ recovered at 18:28Z with 256,696.
+
+**What is left, narrowed to two branches.** With the tape present, the window right, the database
+serving and no timeout (`seed.completed` is 1 on every sample of all three products, so
+`asyncio.wait_for` never fired), `replay_rows == 0` can only be:
+
+1. the `trade_indicators` suite threw before its first row and `_run_suite` swallowed it, or
+2. the query ran against a resolved instrument that matches no rows.
+
+Branch 2 is constrained: `NQZ6` would have returned 25 rows in that window rather than 0, and the
+provider falls back to a calendar-computed contract rather than to a root, so only a symbol matching
+nothing at all yields exactly zero.
+
+⛔ **The two are not separable from data that still exists**, because the 08-13 container logs went
+with the recreate and `seed.suites_failed` did not exist until 05:58Z on 08-14. That gauge is now
+deployed, reads 0 across all six seeds since, and `_run_suite` already logs the traceback with
+`exc_info=True`. **The next occurrence names its own cause with no further change.** On that reading
+T22's instrument is complete and what remains is an occurrence, not work.
+
+---
+
+## 11. How often a hydrate carries a genuinely old payload (section 7, third bullet)
+
+**Measured against the 29 real recoveries in `docker-autoheal.jsonl`, not a uniform-restart proxy.**
+For each recovery the payload a hydrate would restore is the newest `hedging_pressure` row written
+before that moment, and its age decides which of three outcomes the process gets.
+
+| product | fresh | hydrated AND stale | refused, past 24 h | defect share | median defect age |
+|---|---:|---:|---:|---:|---:|
+| ES | 27 | 2 | 0 | 6.9 % | 824 min |
+| GC | 28 | 1 | 0 | 3.4 % | 763 min |
+| NQ | 12 | **14** | 3 | **48.3 %** | 743 min |
+
+"Fresh" is inside the pipeline's own coverage horizon (`coverage_complete`, two pipeline intervals,
+1 h). "Refused" is past `HYDRATE_MAX_AGE` (`options/engine.py:53`, 24 h), which `engine.py:1208`
+declines outright, so it is a different and safer outcome than a stale payload that is accepted.
+
+⚠️ **The proxy figure in the T20 commit overstated two products badly.** It assumed a uniform
+restart distribution and read 29.8 % ES, 26.3 % GC, 60.4 % NQ. Against real recovery times that is
+about 4x too high on ES and about 8x too high on GC. NQ is what survives, and it is the finding:
+**about half of NQ's recoveries restore a payload that is stale and accepted.**
+
+**Control.** ES and GC run identical hydrate code, the same constant and a near-identical restart
+history, which isolates the cause to the poll duty cycle rather than to the hydrate path. NQ's is
+the narrowest of the three: `nq.py:81` sets `rth_only=True`, so its options poll window is 09:15 to
+16:30 ET and its `hedging_pressure` writes stop overnight and all weekend, while `es.py:83` sets
+`False` and polls near 24x5.
+
+**This sizes the remaining half of T20** (section 8, "the larger half"): the mechanical dimension
+votes full weight on a restored row, and on NQ that row is stale on roughly half of all recoveries.
