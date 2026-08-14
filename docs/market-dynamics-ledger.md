@@ -254,6 +254,39 @@ the overnight session, four and a half hours before the New York open. The behav
 a large level placed and then pulled, belongs to the open. Nothing here says what "large" does when the
 session turns over, and one 10-minute window per product cannot say.
 
+## 1.8 The depth wire is one price level per message, and NQ churns its book about four times as fast as ES
+
+*Mechanism, and measured twice five weeks apart.*
+
+Every message on the market-by-price feed carries exactly one price level, on exactly one side. Not one
+carries two levels, and not one carries both sides at once. This was first measured on the live wire
+(39,631 of 39,631 messages, maximum payload 97 bytes), and then confirmed independently against a stored
+tape from 2026-07-08: all 2,045 archived gold rows hold a single level, one side populated and the other
+empty. Two different instruments, two different dates, one shape.
+
+The consequence is a mechanism rather than a preference. **The depth feed is a stream of edits, not a
+stream of pictures.** Nobody watching it ever receives the book; they receive the changes and must build
+the book themselves, and a level that never changes is never mentioned. A full picture arrives only at the
+moment of subscribing, which means an observer who joins late is blind to exactly the resting size that
+has been sitting still, which is the size a trader most wants to see.
+
+**Rate, and it separates the products.** Passive count over 90 seconds of the overnight session,
+2026-08-14 at about 05:50 New York time:
+
+| product | depth edits per second | bytes per message |
+| --- | --- | --- |
+| NQ | 55.1 | 84.9 |
+| gold | 29.9 | 86.9 |
+| ES | 14.9 | 84.8 |
+
+NQ rewrites its book roughly **3.7 times as fast as ES**, and gold sits between them at twice ES. Read
+alongside 1.6, where gold's *touch* flickers about four times as much as ES's, the two orderings differ:
+gold leads on flicker at the top of book but NQ leads on total book churn. Those are different phenomena
+and a single "how fast is this instrument" number would blur them.
+
+*Not measured and it matters:* this is the overnight session. The daytime multiplier is unknown, and any
+sizing that depends on message rate scales with it.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
