@@ -118,6 +118,7 @@ docs/*
 !docs/heatmap-poc-plan-council-2-review.md
 !docs/heatmap-scaleref-probe-2026-08-14.md
 !docs/rth-open-bar-outage-2026-08-14.md
+!docs/autoheal-detection-latency-2026-08-14.md
 !docs/fix-mbp-snapshot-replace.patch
 !docs/frontend-v2-sprint-state.md
 !docs/tape-svi-sprint-2026-08-06.md
