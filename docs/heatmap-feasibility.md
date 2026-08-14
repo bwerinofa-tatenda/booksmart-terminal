@@ -6587,6 +6587,16 @@ Measured discard rate. Passive count of `rithmic.mbp.>` over 90 seconds this mor
 At `recorder_mbp_sample_seconds = 1` the recorder would keep 1 of 55 NQ messages and throw away 54. The stored
 tape would be a 98% lossy delta stream, which is not a lossy book, it is not a book at all.
 
+**And the stored rows already show the discard happening.** Update types are `1=CLEAR, 2=NO_BOOK,
+3=SNAPSHOT_IMAGE, 4=BEGIN, 5=MIDDLE, 6=END, 7=SOLO` (`Proto/order_book.proto:19`,
+`Models/NormalizedTick.cs:102`). The live wire carries all of `4, 5, 6, 7`: measured passively over 60 s,
+ESU6 ran 52 BEGIN / 14 MIDDLE / 52 END / 627 SOLO and NQU6 ran 408 / 61 / 408 / 2,463. The stored tape holds
+**1,054 END and 991 SOLO and not one BEGIN or MIDDLE**. BEGIN and END are exactly equal on the wire, because
+they bracket the same batches, so a store that kept a representative sample would hold them in equal numbers
+too. It holds zero. That is the throttle keeping whichever message happened to land last in each second, which
+is overwhelmingly a batch terminator, and dropping every message that opened or continued the batch. The
+missing BEGIN rows are the discarded 54 of 55, visible directly in the archive.
+
 *Not measured and it matters:* those rates are the overnight ETH session. The RTH multiplier is unmeasured, and
 every storage figure below scales with it.
 
@@ -6647,3 +6657,83 @@ ruling requires regardless.
 
 *Unavoidable, and worth stating plainly:* the last three days cannot be recovered. Nothing recorded them.
 Whatever gets built, its history starts on the day it is switched on.
+
+---
+
+## 66. The back-month probe was stopped at pre-flight, and the pre-flight found a live defect (2026-08-14)
+
+The plan was to subscribe a back month (`ESZ6`, `NQZ6`) to force a fresh Rithmic subscribe and so obtain the
+`SNAPSHOT_IMAGE` that D7's 1024-row band depends on, since §63.3 established a passive observer never sees one.
+The brief required proving first that back-month traffic could not contaminate a live product. It could, so
+nothing was published. **No subscribe command was sent and no stray subscription exists.**
+
+### 66.1 The capture recorder ingests any contract sharing a product root
+
+*Measured, and surfaced rather than fixed, per the no-autonomous-fix rule.*
+
+Two facts compose into the defect:
+
+- `capture.py:112-121` wildcards the **symbol** token and pins only the exchange:
+  `rithmic.{data_type}.*.{exchange}`. So the ES recorder is subscribed to `rithmic.trade.*.CME`.
+- `capture.py:135-144` gates on a **root prefix**, not on the active contract:
+  `return symbol.startswith(self._instrument_root)`. `"ESZ6".startswith("ES")` is `True`.
+
+`_futures_symbol_in_scope` is doing the job its docstring describes, which is separating ES from NQ and from
+the `MES`/`MNQ` micros. It was never a front-month filter and does not claim to be. The gap is that nothing
+else is one either, so any contract on the right exchange sharing the right root is written to `public.trades`
+and `public.bbo_quotes` with `"source": "live"` hardcoded at `capture.py:294`.
+
+### 66.2 It has already happened, and the residue is bounded
+
+*Measured directly against production.*
+
+| table | instrument | rows | first | last |
+| --- | --- | --- | --- | --- |
+| `bbo_quotes` | ESZ6 | 80,021 | 2026-08-12 15:06:54Z | 2026-08-13 00:30:06Z |
+| `bbo_quotes` | NQZ6 | 208,919 | 2026-08-12 15:09:30Z | 2026-08-13 00:30:05Z |
+| `trades` | ESZ6 | 71 | 2026-08-12 15:06:54Z | 2026-08-13 00:09:23Z |
+| `trades` | NQZ6 | 130 | 2026-08-12 15:09:30Z | 2026-08-13 00:26:51Z |
+
+289,141 back-month rows sitting in the live capture tables. **Nothing has arrived since 2026-08-13 00:30Z**, so
+this is residue and not an ongoing leak.
+
+The 9.4-hour span identifies the source. `SubscriptionManager.cs:32-38` documents that an unsubscribe omitting
+`update_bits` is rejected by Rithmic with `rp_code "1010, update bits field is missing"` while the stream keeps
+flowing, and that `UnsubscribeMarketData` dropped its local key anyway, "so the bridge believes a subscription
+is released that is not". Some earlier probe subscribed those two back months, unsubscribed, was silently
+refused, and streamed until something restarted. `cef154e` added `UpdateBits = MarketDataUpdateBits` at `:204`
+and `c935b0b` added the send rollback; §62 verified both deployed. So the leak is fixed and the ingestion path
+that turned the leak into stored rows is not.
+
+This matters beyond tidiness: pooled multi-contract rows skew every distribution computed over them, which is
+the same failure the roll-contamination work already had to unwind once.
+
+### 66.3 The method would not have answered D7 even if it had been safe
+
+Worth recording, because it redirects the measurement rather than merely blocking it. The two existing depth
+data points line up as **front month against back month**, not as product: GCG7, a back month, gave 17 bid and
+20 ask levels; MESU6, a front month, gave 1,429 and 1,454. If snapshot depth tracks contract liquidity, then a
+thin `ESZ6` would have returned a GCG7-shaped number that says nothing about the book D7's band actually has to
+hold, which is `ESU6`'s.
+
+The replacement instrument is passive. `scripts/probe_mbp_snapshot_passive.py` (`64e3d08`) publishes on no
+subject, attaches to the front month, and reports full snapshot geometry the moment the tape re-seeds by
+itself. A bridge restart, a product container restart or a roll each trigger one, via `_handle_bridge_restart`
+at `nats_feed.py:791-812`.
+
+**D7 verdict: still unmeasured on ES and NQ.** The 1024-row band is neither confirmed nor refuted there.
+
+Confirmed on the way past: no `SNAPSHOT_IMAGE` on an already-subscribed symbol, now measured on ES and NQ
+specifically (ESU6 745 MBP messages, NQU6 3,340, zero type-3 in either over 60 s), which closes §63.3's
+remaining product gap even though it leaves D7's open.
+
+### 66.4 Two decisions for the operator, both finished but unapplied
+
+1. **The 289,141 rows.** `DELETE FROM public.trades WHERE instrument IN ('ESZ6','NQZ6')` and the same on
+   `public.bbo_quotes` clears them. Deleting live data is the operator's call, not an agent's.
+2. **The scoping gap in `capture.py`.** Nothing prevents a recurrence; the next back-month subscription for any
+   reason writes the same rows. The narrow fix is to compare against the active contract rather than the root
+   prefix. Surfaced, not written.
+3. Related and smaller: `scripts/probe_mbp_snapshot_depth.py` carries a safety note clearing the product feeds
+   and the bar feed while never considering `recorder/capture.py`. That omission is what produced the rows, and
+   the note will mislead the next session that reads it.
