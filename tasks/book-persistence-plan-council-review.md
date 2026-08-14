@@ -789,3 +789,97 @@ as written it will reseed unconditionally on every restart, on a live production
 products, while the plan's text says it will not. That is the finding with the largest live blast
 radius, it is cheap to fix, and it is upstream of the C2 gate: running the gate before fixing it
 measures the wrong system.
+
+---
+
+# Independent verification of B2, B3 and B6 (main session, 2026-08-14)
+
+Everything above this line is the council's own report. This section is a separate pass by the main
+session, run at the operator's instruction, against the three blockers that rested on reading rather
+than on execution. B5, B10, B1 and B9 were not re-checked because each is an arithmetic result or an
+executed failure and a second opinion adds nothing to those.
+
+**Verdict: all three CONFIRMED. One of the three needed its reasoning corrected, which changes its
+fix menu but not its status.**
+
+## B2 CONFIRMED, by source reading on the market-open path
+
+The ordering holds, and the path that matters is the one it holds on:
+
+- `main.py:5701-5702`, `if market_data_allowed(...): await connect_market_feeds()`.
+- `connect_market_feeds` is defined at `:5509` and reaches `await feed.subscribe([active_instrument])`
+  at `:5518`.
+- `:5814-5818` then blocks: `await asyncio.wait_for(replay_seeder.seed(...), timeout=settings.seed_timeout_seconds)`.
+- `config.py:533` sets `seed_timeout_seconds: int = 120`.
+- `:6090` only afterwards runs `feed_task = asyncio.create_task(process_feed())`.
+
+So the process subscribes, then blocks for up to 120 seconds, and only then starts the task that
+drains ticks into the book. C-D8's 5 second wait cannot observe a seeded book, and the conditional
+reseed degenerates to unconditional exactly as the council stated.
+
+**Method note, because the first attempt was wrong.** I first tried to find each site's enclosing
+function with an `awk` scan for the nearest preceding `def`. That returns the wrong answer for
+nested coroutines, because after a nested function's body ends the scan keeps the stale match: it
+placed `:5815` inside `log_background_task_exception` and `:6090` inside `handle_signal`, both
+absurd. The question was settled instead by grepping every reference to `connect_market_feeds` and
+checking the indentation column of each site. Recording the false step because the wrong tool gave a
+confident wrong answer rather than an error.
+
+## B3 CONFIRMED, both legs that are checkable by reading
+
+**Leg 1.** `feeds/rithmic/order_book.py:185-191`: the `_MBP_CLEAR` / `_MBP_NO_BOOK` branch empties
+`_levels`, `_level_updated_mono` and the batch state, then `return`s. It never calls `self.clear()`,
+which is the method at `:154-165` that resets `_bbo` and `_sequence`. So a latch reset placed in
+`clear()` does not fire when the book is emptied by a control message.
+
+**Leg 2.** `feeds/nats_feed.py:773-783`, `_handle_bridge_restart`. Its own docstring is the evidence:
+it "bypasses subscribe() (whose dedupe guard would skip already-subscribed instruments) and
+re-publishes the command payloads directly". A latch reset living in `subscribe()` cannot fire on a
+bridge restart, which is POC D10's trigger 4.
+
+**Leg 3, the roll, was not re-checked here.** The council reports it as unimplemented; nothing in
+this pass contradicts that, but nothing in this pass confirms it either.
+
+## B6 CONFIRMED BY THE COMPILER, with its reasoning corrected
+
+The council's conclusion is right and its stated reasoning was imprecise in a way that matters.
+
+**What is not the barrier.** `CommandListener`'s constructor at `CommandListener.cs:31-36` is
+**public** and already takes `LiveBarClient? liveBars = null`. Injection is therefore available, and
+the private `DispatchCommand` at `:88` is reachable through the public listen path. So "the double
+cannot be injected" is not the problem.
+
+**What is the barrier.** `Rithmic/LiveBarClient.cs:27` declares `public sealed class LiveBarClient :
+IAsyncDisposable`, it has **zero** `virtual` members, and it exposes no interface beyond
+`IAsyncDisposable`. There is no `InternalsVisibleTo` in the source. A double of that type cannot be
+constructed at all, so there is nothing to pass to the parameter that is already waiting for it.
+
+**The mechanical check, which the council could not run.** Confirmed first that the host genuinely
+has no SDK: `dotnet.exe` resolves at `C:\Program Files\dotnet\dotnet.exe` but `dotnet --list-sdks`
+returns nothing and `--version` fails with "No .NET SDKs were found", so the council's disclosure was
+exactly accurate. Built instead in `mcr.microsoft.com/dotnet/sdk:8.0`. A temporary probe deriving
+from `LiveBarClient` produced:
+
+```
+/src/tests/BookSmart.Tests/ZzB6Probe.cs(13,39): error CS0509:
+    'ZzB6ProbeDouble': cannot derive from sealed type 'LiveBarClient'
+```
+
+The probe was deleted immediately and the tree confirmed clean.
+
+**Why the correction changes something.** If the barrier were injection, the fix would be to add a
+constructor parameter, and that parameter already exists. Since the barrier is sealing, the real
+options are to extract an interface from `LiveBarClient`, to unseal it, or to take the council's own
+suggestion and put `ReseedMarketData` on `SubscriptionManager`, which already carries the bridge's
+only test seam. The third remains the best of the three and is now better supported than before.
+
+## C# baseline captured, which closes m12 for the bridge half
+
+Run in the SDK container against the unmodified tree:
+
+- `dotnet build`: **Build succeeded, 0 Warning(s), 0 Error(s)**.
+- `dotnet test`: **Passed! Failed: 0, Passed: 211, Skipped: 0, Total: 211**.
+
+That is the pre-change baseline m12 says no step captures, for the C# side. The Python side still has
+none and still needs one before A1. Recorded here so the STOP condition "a test was already failing
+before your changes started" can actually be evaluated for the bridge.
