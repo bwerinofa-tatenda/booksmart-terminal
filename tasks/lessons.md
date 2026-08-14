@@ -1986,3 +1986,46 @@ The format exists so the operator's decision is one word, so a wrong entry in it
 entry. Related: [[feedback-no-claim-without-a-command]],
 [[deploy-verify-the-premise-not-just-the-code]] and the entry above, which is the scope half of the
 same failure.
+
+---
+
+## 2026-08-14. An edit under `skills/` or `config/` is a production change, with no restart in between
+
+Fixing the row above, I wrote two correct changes to disk and each one broke the running product
+containers on contact. `docker inspect booksmart-booksmart-es-1` returns three mounts and two of them
+are this working tree: `config -> /app/config` and `skills -> /app/skills`. `src/` is not mounted; it
+is baked into the image. So a repository edit under either directory is deployed the moment the
+`Edit` tool returns, while the code that understands it is still one rebuild away.
+
+Both failures are the same shape, a mounted payload ahead of the image that reads it. Rewriting
+`skills/specialists/svi.md` to use `{{svi_gate}}` gave, inside the live ES container, `ValueError
+unresolved skill token(s) ['svi_gate'] for product 'ES'`. Deleting
+`config/templates/es-default.yaml` gave `FileNotFoundError ... '/app/config/templates/es-default.yaml'`
+and the container could not import `booksmart.ai.specialists` at all. Neither faulted the running
+processes, which had already imported and cached; both would have crash-looped the next restart, on a
+host running a watchdog container.
+
+**Why I walked into it with the evidence in hand.** AGENTS.md says "Config ships on a container
+restart. Code needs the deploy." I had read that line, and it reads as a *deploy-lag* warning, the
+familiar failure where your change is not live yet. It is also the exact opposite warning and I did
+not hear that half: your change is live *already*. Two further things made it invisible. The phrase
+"on a container restart" implies a gap that does not exist, since the file is read when the code
+reaches for it. And the sentence names `config` only, while `skills/` is mounted the same way and
+fails harder, because the prompt builder raises on an unresolved token by design rather than
+degrading.
+
+**The step-4 note had the answer in it and I read it as history.**
+`config/templates/es-default.yaml`'s own header says the ES and NQ processes crash-loop without the
+file. I had quoted that header into the plan, as the reason the copies exist, and then wrote a
+delete step whose "render change" column said "none". True of the render. False of production. A
+crash-loop recorded in the past tense is a live constraint until the code that caused it is
+redeployed.
+
+**How to apply.** Before the first `Edit` or delete under `skills/` or `config/`, run
+`docker inspect <container> --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'`
+and check whether the path is mounted. If it is, the test suite is not the gate; the gate is whether
+the **currently deployed image** still works against the new file. Split the change: the `src/` half
+lands and deploys first, the mounted half lands after, and the mounted half stays reverted in the
+meantime rather than sitting on disk "ready". When reverting, check out the last good revision of the
+file rather than re-editing it, so the broken version is never on disk for a window. Related:
+[[deploy-verify-the-premise-not-just-the-code]] and [[no-shadow-launch-straight-to-live]].

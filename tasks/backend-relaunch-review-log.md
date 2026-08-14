@@ -66,6 +66,18 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   resolve the active profile's template path and delete the copies. Also record: the
   build sheet's §6 regime-writability psql probe needs `"window"` quoted (reserved
   word); the ORM-side writer is unaffected (SQLAlchemy quotes identifiers).
+  - **OBLIGATION HALF-DISCHARGED 2026-08-14.** The first clause is done and committed:
+    `registry.py:44` is a lazily-built cached accessor (`ab7bc57`) and the bare
+    `PromptBuilder()` now resolves product and template from the active profile, falling
+    back to the shipped profiles rather than to `{product_id}-default.yaml` (`12c2939`).
+    Tests moved off the copies in `fd669b8`. **The second clause, deleting the copies, is
+    NOT done and must not be done until the image carrying `12c2939` is deployed**:
+    `config/` is bind-mounted into the running containers from this working tree, so
+    deleting the file while the old image is live reproduces the 2026-07-20 crash-loop
+    exactly. It was reproduced on 2026-08-14 and reverted. Gate and commands in
+    `docs/session-2026-08-14-open-items.md` §24. What this obligation was blocking, and
+    why it was worth discharging, is that the stale copies were feeding every ES and NQ
+    specialist an SVI trend gate of 0.13 against trackers running 0.065 and 0.075.
 - **Soak-night incident (2026-07-20 03:27–06:20 SAST, resolved):** Postgres died with
   SIGBUS in autovacuum after ~30 min of WAL-segment visibility errors on the
   `D:/booksmart-data/pgdata` WSL2 bind mount; the container stayed down for ~3 h because

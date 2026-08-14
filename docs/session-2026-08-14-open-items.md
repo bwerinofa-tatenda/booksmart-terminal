@@ -1573,3 +1573,156 @@ and measuring it needs a render diff plus a specialist replay, not an argument.
 render today and revert cleanly. Step 3 (the number itself, and the rewritten worked example) changes
 what the ES and NQ specialists are told, is one commit, and reverts by reverting it. Nothing here
 touches the tracker, so the classifier's own behaviour is unchanged under every option.
+
+### 23a. Option B approved, and it turns out to be a recorded obligation from 2026-07-20
+
+The operator took the recommendation. Before implementing, two facts surfaced that were not in the
+section above and that change how this is executed.
+
+**The `-default` copies are generated, and they exist because of this exact bug.**
+`config/templates/es-default.yaml:1-6` says so in its own header: "GENERATED COPY of es-draft.yaml,
+do not edit directly, keep in sync", because `load_product_template` "a WP2-era leftover the WP3
+profile system never migrated" resolves `{product_id}-default.yaml` at import, and **the ES and NQ
+processes crash-loop without the file** (first hit at the 2026-07-20 relaunch). So Option A is not
+"introduce duplication"; the duplication is already there, deliberately, as containment. What went
+wrong is narrower and worse: the copy is hand-synced, and when `regime_pressure_threshold: 0.065`
+was added to `es-draft.yaml` on 2026-08-13 the copy was not regenerated. `tests/test_es_nq_products.py`
+already pins `-default` equal to `-draft` for `options_engine` and `heatmap`, and not for `svi`.
+
+**Option B is already the recorded obligation**, in `tasks/backend-relaunch-review-log.md:65-66`:
+"OBLIGATION (next planning session): make the bare `PromptBuilder()` default resolve the active
+profile's template path and delete the copies." Never done. So this is not a new architectural call;
+it is executing a decision that was taken and then carried.
+
+**The plan, four steps, one commit each, value first.**
+
+| # | Step | Render change today | Verify |
+|---|---|---|---|
+| 1 | `registry.py:44` singleton becomes lazy and cached | none | import with no `BOOKSMART_PROFILE` still succeeds, as a subprocess test |
+| 2 | bare `PromptBuilder()` resolves product and template from the profile | none, no token reads the gate yet | ES resolves `es-draft.yaml`, gate 0.065; GC byte-identity holds |
+| 3 | `{{svi_gate}}` token, `svi.md:100` and `:102` rewritten, GC golden svi hash re-pinned | **yes, and this is the behaviour change** | red first: the ES render states 0.065 |
+| 4 | delete the two generated copies | none | four test files move off `-default`: `test_es_nq_products`, `test_skill_load_failure`, the two `test_mech_dimensions_*`, `test_regime_ladder_shape` |
+
+Step 4 is separable and is the "replace, do not accumulate" half. Steps 1 and 2 are the enabler and
+are byte-identical; step 3 alone changes what the ES and NQ specialists are told.
+
+---
+
+## 24. INCIDENT: `skills/` and `config/` are production, mounted live from this working tree
+
+**Raised 2026-08-14 while executing steps 3 and 4 of section 23a. Two edits in this repository
+reached the running product containers the instant they were written to disk, and each of them would
+have crash-looped ES and NQ on their next restart. Both are reverted, and production is confirmed
+recovered. This section is the record; the deploy gate it creates is at the end.**
+
+### The fact that was not written down anywhere
+
+```
+> docker inspect booksmart-booksmart-es-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'
+
+C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\config -> /app/config
+D:/booksmart-data -> /app/data
+C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\skills -> /app/skills
+```
+
+`src/` is not in that list; it lives inside the image. So the three payloads a session edits have
+three different routes to production:
+
+| what you edit | when it reaches production |
+|---|---|
+| `skills/**` | **immediately.** This working tree *is* the mount. |
+| `config/**` | **immediately.** Same mount, same instant. |
+| `src/**` | only after an image rebuild and redeploy. |
+
+AGENTS.md carries the config half already, as "Config ships on a container restart. Code needs the
+deploy." That is understated in the way that bit here: **there is no restart in it.** The file is
+read at the moment the code reaches for it, so a template or a prompt is live for the next *read*,
+not for the next boot. And it never named `skills/`, which is the one that fails hardest, because the
+prompt builder refuses a half-filled prompt by design.
+
+### Failure one: the prompt token, step 3
+
+`skills/specialists/svi.md` was rewritten to carry `{{svi_gate}}`. The code that fills that token is
+in `src/`, so the running image does not have it. Probed inside the live ES container:
+
+```
+RAISED ValueError unresolved skill token(s) ['svi_gate'] for product 'ES'
+  - no substitution value in the token dict
+```
+
+This is a hard failure and not a degradation. `_load_skill` raises rather than shipping a prompt with
+an unresolved placeholder, which is correct behaviour and is exactly why the mismatch is fatal rather
+than cosmetic.
+
+### Failure two: deleting the generated copy, step 4
+
+`config/templates/es-default.yaml` was deleted. The running image still resolves that literal path at
+import time, through `templates.py:370` reached from `registry.py:44`. With the file gone the
+container could no longer import `booksmart.ai.specialists` at all:
+
+```
+FileNotFoundError: [Errno 2] No such file or directory:
+  '/app/config/templates/es-default.yaml'
+```
+
+Section 23a had this in front of it and did not read it as a live constraint: the header of that very
+file says the ES and NQ processes crash-loop without it, and the first crash-loop was the 2026-07-20
+relaunch. The step-4 row says "delete the two generated copies" with a render-change column of
+"none", which is true of the render and false of production.
+
+### Blast radius, measured rather than assumed
+
+Neither failure faulted the running processes. Both containers had imported the module and cached the
+prompt before the edits, so nothing re-read either file in the window. Confirmed against the live
+log: 800 lines spanning `2026-08-14T19:38:21Z` to `21:58Z`, filtered for `unresolved skill token`,
+`FileNotFoundError`, `es-default` and `Traceback`, **0 hits**, with the newest line current.
+
+That is luck, not safety. The exposure was the next restart, on a host that runs a
+`booksmart-watchdog-1` container.
+
+### Recovery, and the order it was done in
+
+Both yaml files restored with `git checkout HEAD --`, `svi.md` restored from `7ba3a54^`, and then the
+prompt half reverted wholesale by checking out `12c2939` for the four affected files, so the bad
+`svi.md` was never put back on disk even momentarily. Verified live:
+
+```
+> docker compose --env-file .env.prod -p booksmart exec -T booksmart-es python -c \
+    "from booksmart.ai.specialists import load_specialist_prompt as L; t=L('svi'); \
+     print('LOADED_OK len=', len(t), 'unresolved=', '{{' in t)"
+
+LOADED_OK len= 15169 unresolved= False
+```
+
+### Where row F stands
+
+**Fixed in the repository, held out of production.** The image-resident halves are committed and
+inert until the rebuild: the lazy renderer (`a4fc3fd`, `ab7bc57`), the profile-aware template
+resolution (`7aa16cf`, `12c2939`), and the test migration off the copies (`fd669b8`). The two live
+halves are reverted by `6f5ce22` and wait on the same rebuild.
+
+⚠️ **Until that rebuild ships, the defect is still live and unchanged:** the ES tracker classifies on
+0.065 and the NQ tracker on 0.075, while both specialists are still told the trend gate is 0.13 and
+are still handed a worked example built on 0.13.
+
+### 🔒 The deploy gate, two items, both blocked on ONE image rebuild
+
+`scripts/deploy.ps1` is refused by the permission layer, so this is an operator action. Both items
+are finished work, not pending work. After the image carrying `12c2939` and `fd669b8` is deployed:
+
+| # | Action | Command |
+|---|---|---|
+| 1 | Re-apply the held prompt change | `git revert --no-commit 6f5ce22` (restores `930421e` and `7ba3a54`) |
+| 2 | Delete the two generated copies | `git rm config/templates/es-default.yaml config/templates/nq-default.yaml` |
+
+Order matters within the gate: item 1 must not land before the image, and item 2 must not land
+before the image. After the image, either order is safe, because the code then resolves the profile's
+template and fills the token itself.
+
+### The rule this creates
+
+**Before editing or deleting anything under `skills/` or `config/`, check the mounts.** One command,
+`docker inspect <container> --format '{{range .Mounts}}...'`. If the path is mounted, the edit is a
+production change and the question is no longer "does the test pass" but "does the *currently
+deployed image* still work against this file". A change that needs new code to be understood cannot
+go on a mounted path until that code is deployed.
