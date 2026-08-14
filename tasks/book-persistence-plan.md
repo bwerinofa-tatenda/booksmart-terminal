@@ -22,16 +22,49 @@ text; that is the incident this revision exists to repair, and it is recorded in
 `tasks/operator-rulings.md`.
 
 ```
-STATUS: complete for rev 3. Every section of this document is rev 3 except PART C and A. Steps A0,
-        which rev 3 deliberately leaves standing: no gate 2 finding names Part C, and A0's two
-        baseline steps are unchanged. Rev 3 has NOT been gated; it answers gate 2's 34 findings and
-        awaits the re-gate named under "Ordering across the two parts".
+STATUS: complete as TEXT, REJECTED as a PLAN. DO NOT IMPLEMENT FROM THIS FILE. Every section is
+        rev 3 except PART C and A. Steps A0, which rev 3 deliberately leaves standing: no gate 2
+        finding names Part C, and A0's two baseline steps are unchanged.
 GATE:   Council gate 1, rev 1: REJECT, 36 findings. Council gate 2, 2026-08-14, scoped re-gate on
         the rev 2 deltas, two legs, opus blind first and gpt-5.6-sol at high effort second:
         REJECT, 34 findings surviving the cull (7 blockers, 16 majors, 10 minors) in
         docs/book-persistence-plan-council-2-review.md. Eight of the 34 are rev 1 material that
         rev 2 dropped. Rev 3 answers all 34 and carries a clause-by-clause verdict table against
-        rev 1's Part A. This block is NOT deleted when rev 3 completes; the rejection history stays.
+        rev 1's Part A. Council gate 3, 2026-08-15, the first council to run at the recorded
+        routing (opus blind at max, then gpt-5.6-sol at XHIGH, the dispatch line recorded verbatim
+        in the report): REJECT. Both legs reached it independently before either saw the other.
+        39 raw findings, 9 merged pairs, 3 refuted and 6 demoted, leaving 5 blockers, 11 majors and
+        10 minors in docs/book-persistence-plan-council-3-review.md.
+        The five blockers, because they decide what rev 4 is:
+          1. The clause verdict table cannot perform its own audit. Line 185 promises that the
+             first column carries line references into docs/rev1-part-a-reference.md and it
+             carries none, so "nothing leaves rev 1 without a verdict" is unfalsifiable from this
+             document. Eleven of seventeen decision rows are keyed to rev 3's OWN A-D numbers, so
+             rev 1's A-D13 (the BatchWriter hoist rev 3 REJECTS) reads Keep and rev 1's A-D14
+             (seed-state persistence, replaced by base64 transport) reads Keep. The single Drop
+             names POC D9, the palette, but D9 is saturation, which A1 tests and A-D25 implements;
+             the palette is D18. Leg B's independent recount gives 58 units against 47 rows.
+          2. The two-name binding covers the data path only. In heatmap-only mode BatchWriter.run()
+             is never created, so _flush_event is None, add() returns True into a deque nothing
+             drains, and past 50,000 rows every row is dropped forever; "if batch_writer:" never
+             stops it; on_loss is installed only inside "if recorder_enabled:" at
+             src/booksmart/recorder/coverage.py:64, so A-D2's claim that it "already carries a loss
+             callback" is false for exactly that configuration; and MonitoringService gates the
+             recorder gauges on the same object, so nothing reports the loss. A4's five red tests
+             assert bindings, never that the loop runs. RECORDER_ENABLED is absent from .env.prod
+             and defaults True, so this is latent in production and live in staging.
+          3. A-D23 at :1114 says it adopts POC D22 verbatim and inverts its third branch. D22
+             (docs/heatmap-poc-plan.md:915-943) RESYNCHRONISES when delay < -period; A-D23 emits
+             the missed columns immediately. Rev 1 pinned this with a mutation. The test A2
+             prescribes does not reach the branch.
+          4. The paging cursor loses the tier. next_before shrinks the span against a fixed from_ms,
+             so page 2 re-selects and can drop to a finer tier while the reply advertises one
+             tier_seconds.
+          5. tests/test_monitoring.py:1208 asserts len(size_keys) == 8 and breaks when A3 step 7
+             adds heatmap_columns, and A3's verification command does not run that file.
+        Blockers 2 and 4 were both PRODUCED BY THE FIXES for gate 2's blockers. That is the
+        composition failure a per-phase review structurally cannot catch, and it is why this gate
+        exists. This block is NOT deleted by any later revision; the rejection history stays.
 LAST UPDATED: rev 3 finished, including the read-back consistency pass. On disk in rev 3 form: the
               header and this block; R1 (m6 folded); Scope (the 3-day drawing span separated from
               the 7-day retention default); the gate 2 finding map, all 34 findings plus the five
@@ -41,8 +74,13 @@ LAST UPDATED: rev 3 finished, including the read-back consistency pass. On disk 
               criteria, scope boundary, decisions A-D1 to A-D27, the BKH2 rev 3 frame, sizing,
               A. Steps A1 to A7 renumbered per phase, A. Risks); the Ordering section with schedule
               semantics, the file collision set and the split schedule rows.
-NOT DONE:     rev 3 has not been re-gated. The re-gate is the two-model council, scoped to the
-              changed sections plus the composition axis, and all of Part A is in that scope.
+NOT DONE:     rev 4. Gate 3's blockers 1, 3, 4 and 5 and its majors are document and design edits
+              that need no operator and no code, so they can all be made before anything is built.
+              Blocker 2 is a design hole in A-D2 that needs a decision about what heatmap-only mode
+              owns. Gate 3 also rules that the first implementation step is NOT A3: the plan's own
+              schedule row 1 is the C0 and A0 baselines at high effort, and A3 is row 7.
+              Gate 3's finding 6 needs an operator ruling on the migration harness before A3
+              step 5 and step 9, because schedule row 7 currently authorises step 5 ahead of it.
 DECIDED (rev 1, still standing): C = a new bridge-side reseed lever behind a STOP-gate measurement.
          A = a 1 s base tier with a powers-of-four ladder to 256 s, a sparse packed bytea in
          public.heatmap_columns, sampler-side rollup, a WebSocket action for the read path, an

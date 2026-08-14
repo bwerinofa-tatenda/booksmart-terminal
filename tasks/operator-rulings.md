@@ -48,7 +48,8 @@ are the dangerous replies, not the ones that take a paragraph.
 | Every review or gate lands in a tracked file before it is acted on | `AGENTS.md` line 17 | applied |
 | Run the back-month contamination probe | Stopped at pre-flight, which found a live defect: `docs/heatmap-feasibility.md` §66 | applied |
 | Re-run `scale_ref` across the RTH open, 13:25 UTC | `docs/heatmap-feasibility.md` **§67**; raw series and recovery record in `docs/heatmap-scaleref-probe-2026-08-14.md` | **collected and transcribed, 2026-08-14.** Docker wedge #31 killed both containers at 13:52:43Z, 2m18s before the window closed, destroying the probe's own summary; 162 of 180 recomputes were recovered from the exited containers' stdout and they span the open. §64.2's gap is closed and the answer is negative: §60's 5.8x does not reproduce at the open either. ⚠️ Corrected earlier: I first reported the original jobs had "died silently". That was wrong, see the note below |
-| Council gate 2 REJECTED rev 2, so **rev 3 is written clause by clause against rev 1**, not against the review documents | `tasks/book-persistence-plan.md` rev 3, pending; its `GATE:` block carries the reasoning. Method fix already in place: rev 1's Part A is extracted to `docs/rev1-part-a-reference.md` so the planner can read it with no Bash | ruled 2026-08-14, in progress |
+| Council gate 2 REJECTED rev 2, so **rev 3 is written clause by clause against rev 1**, not against the review documents | `tasks/book-persistence-plan.md` rev 3, written and gated; its `GATE:` block carries the reasoning. Method fix in place: rev 1's Part A extracted to `docs/rev1-part-a-reference.md` so the planner can read it with no Bash | **applied 2026-08-14, and the ruling held while its artifact did not.** The clause walk found a ninth rev 1 regression that gate 2 had filed as an unrelated minor, so the method caught what the review-driven pass could not. Gate 3 then made the verdict table it produced its **first blocker**: the table promises rev 1 line references and carries none, so it cannot check the claim it exists to support, and it recorded two overridden rev 1 clauses as `Keep`. See the note below |
+| Codex runs at **`xhigh`** in the council, never `high` | `.claude/agents/opus-reviewer.md` dispatch line and description, fixed at `840cc7e`; the recorded routing was already correct in memory `codex-review-effort-routing` | **applied 2026-08-14, first observed at gate 3.** The file said `high` from the day it was written, so every council before gate 3 ran its second leg one tier below the routing with nothing in the output naming the tier. Gate 3's report records its dispatch line verbatim so the tier is checkable from the file |
 
 **Why the method and not the scope.** Eight of gate 2's thirty-four findings are things rev 1 had and
 rev 2 lost, and they cluster exactly where no earlier finding was pointing. That is not a sign the
@@ -56,6 +57,22 @@ plan is too large; it is the predictable cost of writing a revision from a docum
 purpose is to list what was wrong, since such a document never records what was fine. The competing
 options, shipping part C first or shrinking part A to A0 through A2, both treat scope as the cause
 and would have left the same hole in whatever was written next.
+
+**What gate 3 then found, and it is worth separating carefully, 2026-08-15.** The ruling was right and
+its artifact was not, and those are different claims. The clause walk did the job it was ruled for:
+it recovered a ninth rev 1 regression that gate 2 had recorded as a standalone minor without ever
+connecting it to rev 1, which is exactly the class of loss the ruling exists to stop. But the walk was
+written up as a verdict table, and gate 3 made that table its first blocker. The table states at
+`tasks/book-persistence-plan.md:185` that its first column carries line references into
+`docs/rev1-part-a-reference.md`, and it carries none, so a reader cannot check a single row against
+the source it claims to audit. Both council legs then found the same consequence independently: eleven
+of the seventeen decision rows are keyed to **rev 3's own** `A-D` numbers rather than rev 1's, and two
+rev 1 clauses that rev 3 substantively overrides are recorded as `Keep`, one of them the `BatchWriter`
+decision the previous gate's blocker turns on.
+
+The lesson is not "the method failed". It is that **an audit whose evidence column is empty is
+indistinguishable from an audit that was performed**, and the empty column is what let three real
+changes pass as `Keep`. A rev 4 keeps the clause walk and makes every row cite the line it audited.
 
 **⚠️ Correction, 2026-08-14 12:37Z, on the scale_ref row above.** I declared the two original probe
 jobs dead at 11:39Z and relaunched them as containers. They were not dead. They were harness-tracked
