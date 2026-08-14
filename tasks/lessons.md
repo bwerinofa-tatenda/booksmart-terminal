@@ -1470,3 +1470,48 @@ editing `.claude/agents/*.md` cannot reach a running instance; the only lever is
 that the main session and its subagents share a session limit, so a long max-effort run can be killed
 by something entirely unrelated to it. Related: [[feedback-agent-file-ownership]] and the tracked-file
 rule for gates in `AGENTS.md`, which exist for the same reason one layer up.
+
+---
+
+## 2026-08-14. I mapped a message name to a component name and built a sprint on it
+
+**What happened.** The operator asked to fix ES/NQ Telegram silence and said "I want to see vol
+messages, trend messages etc coming through in those channels". I mapped "vol" to the `svi`
+indicator and "trend" to the `delta` indicator, found both suppressed by the delivery whitelist,
+and built a whole measured-rate framework to decide which of the fifteen delivery categories to add:
+seven-day production rate tables, an inclusion rule, a worst case of about 590 messages/day, a
+decision-log row arguing that reversing plan decision 13 and D68 was justified. All of it green,
+mutated and pushed. The operator then posted a screenshot of the GC Signals topic captioned "My
+mistake I meant this for es and nq", showing `REGIME WATCH`, `TREND CONFIRMED (30m) SHORT` and
+`VOL EXPANDED (30m)`. Those are regime advisories from `format_regime_watch_advisory`, they route
+to `signals`, which was **already** whitelisted on both products, and `mode: observe` was the only
+thing suppressing them. One line of config each. I reverted the six-category expansion.
+
+**Why it happened, and it is not "I should have asked".** The strings were on disk the whole time.
+`VOL EXPANDED` and `TREND CONFIRMED` are literals in `telegram/formatters.py:1229,1237`. Grepping
+the operator's own words would have landed on the answer in one command. Instead I resolved "vol
+message" to a component whose name is a synonym, and never checked whether anything in the system
+emits a message that literally says "vol". Name similarity felt like identification; it is not.
+
+**The general rule. When the operator names a message by what it says, grep for what it says.**
+A user-visible string is a literal that exists in the codebase, so it is findable, and finding it
+gives you the exact emitter, its call path and its delivery category with no inference at all.
+Mapping the words to a subsystem whose name sounds like them is inference dressed as knowledge, and
+it is worse than an open question because it produces a confident, testable, wrong target.
+
+**The second half, which is the same error I had written up hours earlier.** I claimed the ES/NQ
+Signals topics were near-empty and so nothing would be buried, from `booksmart_data.signals` having
+no ES row since 2026-08-04. But advisories are not signals and are not in that table; the operator's
+screenshot of the equivalent GC topic showed 203 messages. I had just written a lesson about reading
+a table and concluding the pipeline was dead, and then reached for the same table to answer a
+question it does not answer. **Before a table settles a question, state what a row in it means and
+check that the thing you are counting produces rows.** Here the thing I was counting writes to
+`regime_transitions`, not `signals`, which the previous measurement in this same task had already
+shown me.
+
+**How to apply.** Operator phrases that describe output ("vol messages", "the red banner", "that
+warning") are search strings, not category names. Grep them first, in `Grep` not the shell. If the
+grep returns nothing, then you have a genuine ambiguity worth one question. Related:
+[[feedback-use-the-existing-instrument]] and [[feedback-no-claim-without-a-command]], both of which
+this violates in the same direction: I substituted a plausible construction of my own for the
+artifact that was already there.
