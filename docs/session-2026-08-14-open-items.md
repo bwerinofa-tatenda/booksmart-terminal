@@ -438,7 +438,7 @@ the reason, and the decision is one word.
 | E | ✅ Append the section 14 ruling to the decision log | Done: `75e8904`, as **D240** | The other session committed their D239 row at `921a3c4`, which cleared the block. Re-grepped all three D-number files first: work-inventory topped at D239, the tape/SVI sprint at D218, UI polish at D173, so D240 was still free. Committed path-scoped and pushed within the turn |
 | F | 🛑 Correct the SVI gate in the specialist prompt | Add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` beside `prompt_builder.py:291`, put `{{svi_gate}}` in place of the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in `tests/ai/test_wp4_prompt_byte_identity.py` | A live defect on the AI path, and the no-autonomous-fix rule says surface it. Root cause and the four confirming commands are in section 16. GC's render does not change |
 | G | Gold's D234 follow-on | `bucket_volume: 500 -> 400` and `regime_pressure_threshold: 0.13 -> 0.145`, together, across `gc-default.yaml`, `svi/config.py`, `golden_config_gc.json` and `test_svi_pressure_calibration.py` | It makes gold more active on the live emission path (+25% closes, +54.5% clearing the gate), which is flagged before it ships, and D234 itself said this "needs its own decision". Measurement, both options and the exact patch are in section 15. **Do F first**, or the prompt states a gate the tracker no longer uses |
-| H | 🛑 The bridge RTT gauge serves a frozen reading | Publish an age beside the RTT and alert on the age, not the value. Blocked on one probe first: `scratchpad/hb_probe.py` decides whether `last_heartbeat_utc` is a valid age or whether the fix needs a bridge-side timestamp stamped at `HeartbeatManager.cs:128` only, and therefore a rebuild | A live defect, so the no-autonomous-fix rule applies. Measured in production, not reasoned: the gauge served `86.5000` for eight minutes while the bridge logged `heartbeat_unanswered` 13 times, and the `> 5000 ms` WARNING stayed silent throughout (section 20a). Run the probe during the next episode |
+| H | 🛑 The bridge RTT gauge has no staleness guard, so a total stop reads healthy | Publish an age beside the RTT and alert on the age, not the value. Blocked on one probe first: `scratchpad/hb_probe.py` decides whether `last_heartbeat_utc` is a valid age or whether the fix needs a bridge-side timestamp stamped at `HeartbeatManager.cs:128` only, and therefore a rebuild | A live defect, so the no-autonomous-fix rule applies. **Both arms are now witnessed in production ninety minutes apart** (section 20a): replies absent and the gauge served `86.5000` for eight minutes with the WARNING silent, then replies merely slow and the same gauge tracked 9.5 to 27.8 s and fired correctly at 14:11:06Z. The second is the positive control, so "alerting was broken" is eliminated |
 | I | 🛑 The recorder loses the tape it is holding whenever the stack stops uncleanly | No patch proposed on purpose. First break `last_flush_ms` out per table to size the `bbo_quotes` share of a flush cycle; that measurement picks between flushing tables concurrently, capping the per-table batch, and making the `bbo_quotes` upsert cheaper | A defect on the live ingest path, and the three directions trade off differently against connection count, ingest correctness and the `bbo-tie-first-write-wins` fix, so picking one autonomously would be the stopgap-by-default the design principles rule out. Root cause and six confirming measurements are in section 20e. **The observability half is the urgent one**: the loss ledger cannot record this mode, so a clean `ingest_loss_events` is not evidence of a clean tape |
 
 ---
@@ -1007,6 +1007,29 @@ Python-side fix is sufficient, climbing means the fix needs a bridge-side timest
 `HeartbeatManager.cs:128` only, and therefore a rebuild. It is written and ready at
 `scratchpad/hb_probe.py`; the stack restarted underneath it before it could run, which reset the
 condition it needs.
+
+✅ **The positive control arrived on its own at 14:11Z, and it makes the defect exact.** The link
+degraded again an hour later, but this time replies kept coming, only slowly. The gauge tracked them
+faithfully, 9,559 then 13,775 then 23,616 then 26,385 ms across all three products, and the alert
+fired on its own:
+
+```
+{"key":"bridge.heartbeat_rtt_ms","severity":"WARNING",
+ "message":"Bridge heartbeat RTT high: 23616ms","event":"monitoring.alert_fired",
+ "timestamp":"2026-08-14T14:11:06.974179Z"}
+```
+
+🔑 **So the alert path is proven working, on the same gauge, on the same day, ninety minutes apart.**
+That removes the one alternative explanation for the 13:34Z silence, which is that alerting was
+broken generally. It was not; it was fed a stale number and had no way to know. **The defect is
+precisely a missing staleness guard, and both of its arms are now witnessed in production**: replies
+slow and the gauge is right, replies absent and the gauge lies. The dangerous arm is the second one,
+because it is the more serious outage and it is the one that reads healthy.
+
+⚠️ **Live at the time of writing, and it is an operator matter rather than a code one.** Round trips
+to Rithmic of 9.5 to 27.8 seconds, sustained, inside the cash session, on a link whose `connected`
+gauges all read 1.0 and whose tick stream never stopped. The alert is firing correctly, so nothing
+here is hidden; what it is reporting is a badly degraded upstream link.
 
 ### 20b. Wedge #33, live, inside RTH, and section 12's counts move
 
