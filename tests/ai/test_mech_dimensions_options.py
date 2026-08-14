@@ -433,18 +433,44 @@ def test_no_state_outside_the_enum_is_ever_emitted():
 
 
 def _ctx_graded(hedging: dict, *, age_seconds: float) -> dict:
-    """A restored-shape ctx graded by the PRODUCTION freshness computation.
+    """A RESTORED-shape ctx graded by the PRODUCTION freshness computation.
 
     The meta is never hand-built here. Writing the dict this file wants to read
     is how a control comes to agree with the bug instead of with the producer,
     so the grade is taken from ``_compute_freshness_meta`` itself.
+
+    Everything is stamped in ``NOW``'s frame, the same clock the classifier is
+    given. An earlier draft stamped the timestamp off the real wall clock while
+    passing ``NOW``, which made the age negative and silently disabled the
+    fallback; the clause isolation then looked clean for the wrong reason.
     """
-    now = datetime.now(timezone.utc)
     hp = dict(hedging)
-    hp["timestamp"] = (now - timedelta(seconds=age_seconds)).isoformat()
+    hp["timestamp"] = (NOW - timedelta(seconds=age_seconds)).isoformat()
     ctx: dict = {"instrument": "GCZ6", "hedging_pressure": hp}
     engine = object.__new__(ContextEngine)
-    ctx["_freshness_meta"] = engine._compute_freshness_meta(ctx, now)
+    ctx["_freshness_meta"] = engine._compute_freshness_meta(ctx, NOW)
+    return ctx
+
+
+def _ctx_inherited_stale(hedging: dict, *, snapshot_age: float) -> dict:
+    """A LIVE payload beside a stale snapshot, graded by the producer.
+
+    This is the case only the meta clause can catch, and it is a real one: the
+    options pipeline is still running, so the hedging payload carries no
+    ``timestamp`` of its own and the fallback has nothing to age, but the
+    snapshot it was derived from has gone stale and ``_compute_freshness_meta``
+    passes that grade down (``context_engine.py:729-733``). Before this gate
+    existed that state voted at weight 1.0 exactly like a restored one.
+    """
+    assert "timestamp" not in hedging, "a live payload must carry no timestamp"
+    snap_time = (NOW - timedelta(seconds=snapshot_age)).isoformat()
+    ctx: dict = {
+        "instrument": "GCZ6",
+        "hedging_pressure": dict(hedging),
+        "options": {"spot_price": 3460.0, "timestamp": snap_time},
+    }
+    engine = object.__new__(ContextEngine)
+    ctx["_freshness_meta"] = engine._compute_freshness_meta(ctx, NOW)
     return ctx
 
 
@@ -515,6 +541,48 @@ def test_a_live_payload_carries_no_timestamp_so_the_fallback_stays_inert():
     assert "timestamp" not in _hedging(spot_price=3460.0, total_gex=-1_000_000.0)
 
     f = classify_options(_ctx(_hedging(spot_price=3460.0)), None, NOW)
+    assert f.degraded is False
+
+
+def test_a_live_payload_beside_a_stale_snapshot_defers_on_the_inherited_grade():
+    """The meta clause alone, on a state the fallback structurally cannot see.
+
+    The pipeline is still running, so the payload carries no ``timestamp`` and
+    there is nothing to age; but the snapshot it was derived from has gone
+    stale and the producer passes that grade down. Only the meta read catches
+    it, which is what makes this row the mutation kill for the first clause:
+    the two ``_ctx_graded`` rows above are caught by either clause and so pin
+    neither one on its own.
+
+    It is also the case that motivates the gate beyond restarts. A stalled
+    options poll with a live pipeline is not a hydrate at all, and before this
+    it voted at weight 1.0 on a chain of walls half a day old.
+    """
+    hedging = _hedging(spot_price=3460.0, total_gex=-1_000_000.0)
+    ctx = _ctx_inherited_stale(hedging, snapshot_age=46_000)
+
+    hp_meta = ctx["_freshness_meta"]["hedging_pressure"]
+    assert hp_meta["coverage_complete"] is False
+    assert "data_age_seconds" not in hp_meta, "inherited, not aged from its own stamp"
+    assert "timestamp" not in ctx["hedging_pressure"], "the fallback has nothing to read"
+
+    f = classify_options(ctx, None, NOW)
+
+    assert f.degraded is True
+    assert f.failure_class == "hedging_data_stale"
+    assert _bias_sign(f) == 0
+
+
+def test_a_live_payload_beside_a_fresh_snapshot_is_still_classified_normally():
+    """Control for the row above, so the inherited grade is read, not assumed."""
+    hedging = _hedging(spot_price=3460.0, total_gex=-1_000_000.0)
+    ctx = _ctx_inherited_stale(hedging, snapshot_age=900)
+
+    assert ctx["_freshness_meta"]["hedging_pressure"]["coverage_complete"] is True
+
+    f = classify_options(ctx, None, NOW)
+
+    assert f.state == "CONTINUATION"
     assert f.degraded is False
 
 
