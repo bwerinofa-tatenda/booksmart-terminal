@@ -1594,3 +1594,34 @@ a prose double hyphen. It is one call, it is deterministic, and it is the only g
 this. Do **not** extend the sweep to files I did not touch: the repo carries roughly 9,760 of them
 across 187 documents, they are pre-existing, and cleaning them is not mine to do under the
 surgical-changes rule. Related: [[feedback-no-em-dashes]].
+
+## 2026-08-14. An autoheal shipped my config change, and I nearly credited it to the deploy
+
+The ES and NQ Telegram fix is one line of config in two bind-mounted profiles. I committed it, then
+spent the next half hour preparing a deploy to ship it. It was already live. An autoheal had
+restarted every container at 11:14:00Z, the bind mount re-read the profiles on the way up, and
+`mode: live` took effect with nobody deciding to ship it.
+
+I caught it by accident. I ran a container check for an unrelated reason and the start time read
+`11:14:00Z` where an earlier probe in the same session had read `08:27:27Z`. Had I not compared the
+two, I would have run the deploy and reported that the deploy shipped the fix. That is a false
+causal claim, and it is the kind the next session inherits without any way to notice.
+
+**The rate is the part I did not know.** `docker-autoheal.jsonl` records nine recoveries in the 26
+hours to 11:14Z, and seven of them inside one 11-hour stretch on 08-13, so the mean gap in the
+active part of the day is under two hours. `AGENTS.md` already says config ships on a container
+restart, but it reads as a statement about deploys. It is not. **The restart usually comes from the
+autoheal, at a moment nobody chose.**
+
+**The hazard that follows is the real finding.** Any edit sitting in `config/`, `skills/` or another
+bind-mounted path is armed. It does not wait for a commit, a review or a deploy; it ships at the
+next wedge, typically within a couple of hours. A half-finished template, a threshold someone is
+midway through tuning, a profile edited to test a hypothesis: each goes live on its own. Two
+sessions on one tree makes it worse, because the edit that ships may not be mine and I will not be
+told it went.
+
+**How to apply.** Two things. First, before claiming anything is live or not live, read
+`.State.StartedAt` on the container and compare it to the edit, never to the commit or the deploy;
+`Created` is what separates a restart from a recreate. Second, treat a saved edit in a bind-mounted
+path as already live. If it is not ready to be live, it should not be sitting on disk. Related:
+[[two-sessions-one-tree]], [[docker-wedge-diagnosis-fix-plan-2026-07-23]].
