@@ -13,11 +13,15 @@ daily break 17:00→18:00) plus the 16:15–16:30 ET equity-futures halt via
 CME options-on-futures **UOA source** (§5.7). ``prose`` is transcribed verbatim
 from prompt-pack §2.1 (staged artifacts).
 
-The UOA ``uoa_source`` (roots + symbology) is DRAFT / probe-gated: the ES option
-root families and Rithmic spaced-symbol grammar were live-probed on 2026-07-10
-(``docs/es-nq-options-symbology-probe.md`` — entitlement CONFIRMED) but the tap
-stays DISABLED (``features.uoa: false`` in ``es-draft.yaml``); the expiry-wall-time
-and strike-interval fields below are placeholder drafts the operator finalizes at
+The UOA ``uoa_source`` (roots + symbology) began as DRAFT / probe-gated: the ES
+option root families and Rithmic spaced-symbol grammar were live-probed on
+2026-07-10 (``docs/es-nq-options-symbology-probe.md``, entitlement CONFIRMED).
+**The tap is now LIVE.** ``es-draft.yaml`` sets ``features.uoa: true`` and all
+three of ``main.py``'s gate conditions resolve true in the running container
+(measured 2026-08-14). This paragraph used to say the tap "stays DISABLED
+(``features.uoa: false``)"; that was wrong against the committed profile, and it
+hid unpruned ``_symbol_states`` growth on this product. The expiry-wall-time and
+strike-interval fields below remain placeholder drafts the operator finalizes at
 enablement (hard stop 4). See OPERATOR-TODO §B.
 """
 

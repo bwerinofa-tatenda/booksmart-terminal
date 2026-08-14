@@ -14,11 +14,15 @@ carrying the CME options-on-futures **UOA source** (§5.7). NOTE the hours split
 run ~24×5, so UOA may fire overnight — the RTH freeze applies to the map only.
 ``prose`` is transcribed verbatim from prompt-pack §2.1 (staged artifacts).
 
-The UOA ``uoa_source`` (roots + symbology) is DRAFT / probe-gated: the NQ option
-root families and Rithmic spaced-symbol grammar were live-probed on 2026-07-10
-(``docs/es-nq-options-symbology-probe.md`` — entitlement CONFIRMED) but the tap
-stays DISABLED (``features.uoa: false`` in ``nq-draft.yaml``); the expiry-wall-time
-and strike-interval fields below are placeholder drafts the operator finalizes at
+The UOA ``uoa_source`` (roots + symbology) began as DRAFT / probe-gated: the NQ
+option root families and Rithmic spaced-symbol grammar were live-probed on
+2026-07-10 (``docs/es-nq-options-symbology-probe.md``, entitlement CONFIRMED).
+**The tap is now LIVE.** ``nq-draft.yaml`` sets ``features.uoa: true`` and all
+three of ``main.py``'s gate conditions resolve true in the running container
+(measured 2026-08-14). This paragraph used to say the tap "stays DISABLED
+(``features.uoa: false``)"; that was wrong against the committed profile, and it
+hid unpruned ``_symbol_states`` growth on this product. The expiry-wall-time and
+strike-interval fields below remain placeholder drafts the operator finalizes at
 enablement (hard stop 4). See OPERATOR-TODO §B.
 """
 

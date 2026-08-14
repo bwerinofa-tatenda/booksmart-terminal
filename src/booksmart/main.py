@@ -2538,8 +2538,14 @@ async def main() -> None:
     # UOA pipeline verbatim (detector, signal provider, persistence, ADV cron).
     # Gated on: the analytics arm being CBOE AND carrying a uoa_source AND the
     # profile's features.uoa. GC uses the Rithmic arm, so the wiring above is
-    # untouched (uoa_tap_feed stays None). Disabled in the draft profiles until
-    # the operator's Rithmic ES/NQ symbology probe + live enablement (hard stop 4).
+    # untouched (uoa_tap_feed stays None). LIVE on ES and NQ: all three gate
+    # conditions below resolve true in both running containers (measured
+    # 2026-08-14), and the ES log carries "UOA alert generated: ES BLOCK_TRADE".
+    # This comment used to say the tap was "Disabled in the draft profiles until
+    # the operator's ... live enablement (hard stop 4)". That was stale, and it
+    # matters: it hid the fact that process_trade below grows the detector's
+    # unpruned _symbol_states on exactly the two products under investigation
+    # for shedding NATS messages. See D233 and D236 in docs/work-inventory.md.
     uoa_tap_feed = None
     if (
         isinstance(_opt_arm, CboeIndexOptionsSpec)
