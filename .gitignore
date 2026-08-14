@@ -92,6 +92,9 @@ docs/*
 !docs/risk-manual/
 !docs/epigraph-library.md
 !docs/market-dynamics-ledger.md
+!docs/ledger-backfill-candidates-inventory-2026-08-14.md
+!docs/ledger-backfill-candidates-sprints-2026-08-14.md
+!docs/t24-t5-diagnosis-2026-08-14.md
 !docs/market-brief-pipeline.html
 !docs/signal-generation-pipeline.html
 !docs/gutter-contention.html
