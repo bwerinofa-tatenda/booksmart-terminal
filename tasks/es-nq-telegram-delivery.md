@@ -109,3 +109,52 @@ eleven resolve to `None`, so re-adding one silently is a failing test.
 
 Config shipping: `./config:/app/config` is a bind mount, so this is live on a
 container restart. No image rebuild needed for the profile change.
+
+## Shipped 2026-08-14 11:14:00Z, by an autoheal rather than by a deploy
+
+The profile change went live without anyone deploying it. `docker-autoheal.jsonl`
+records recovery #30: a wedge detected at 11:13:02Z after 493 seconds down, a
+`wsl-shutdown` at 11:13:45Z, all eight containers back by 11:14:13Z. That restart
+re-read the bind-mounted profiles, which had carried `mode: live` since before
+`be3c84e`. `Created` stays 08:26:52Z and `StartedAt` moves to 11:14:00Z, so it is a
+restart and the image is untouched at `17a6095-dirty`.
+
+Resolved from inside each running container, which is the measurement that counts
+rather than reading the file on disk:
+
+```
+booksmart-es  BOOKSMART_PROFILE=config/profiles/es-draft.yaml  mode='live'  signals=4   briefs=2
+booksmart-nq  BOOKSMART_PROFILE=config/profiles/nq-draft.yaml  mode='live'  signals=10  briefs=8
+              svi/delta/liquidity = None None None on both
+```
+
+Criterion 1 is met: both choke points at `bot.py:328-333` are now open for ES and
+NQ. **Criterion 2 is not yet observable**, and this is the honest state of it. No
+ES or NQ regime transition has occurred since the restart; the last were
+2026-08-13 19:31Z (ES) and 17:25Z (NQ), 16 and 18 hours before. The first delivery
+should follow the 13:30Z RTH open. Do not read the quiet channel before then as a
+failure.
+
+Note for whoever checks: the suppression at `bot.py:328` returns `False` with **no
+log line at all**, and the whitelist suppression at `:330` logs only at `debug`.
+Neither is visible in container logs at `info`, so resolve the mode from inside the
+process; the logs cannot answer this question.
+
+### What will actually appear, by kind
+
+`decide()` (`main.py:754`) takes `(event, now)` and never consults the delivery
+mode, so the historical `advisory_sent` flag predicts post-fix delivery exactly.
+Decided-to-send rows over the 7 days to 2026-08-14:
+
+| kind | headline | ES | NQ |
+|---|---|---|---|
+| ONSET | REGIME WATCH | 24 | 19 |
+| ESCALATION | TREND CONFIRMED | 4 | 5 |
+| VOL_SHIFT | VOL EXPANDED | 1 | 5 |
+| FADE, FLAP_RESOLVE | not formatted | 0 | 0 |
+
+Headline mapping at `formatters.py:1226-1245`. The two message types named in the
+request are the rare ones: about 5 a week on ES and 10 on NQ, against 24 and 19
+REGIME WATCH. Expect the topic to read mostly REGIME WATCH. GC, the reference
+topic in the screenshot, runs 62 a week against these 29, so the ES and NQ topics
+will stay noticeably quieter than the one the operator was looking at.
