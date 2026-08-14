@@ -276,3 +276,68 @@ next wedge falls near **22:35 to 23:30 UTC**.
 The re-open condition from section 9 stands, with one correction to it: a wedge that arrives *during*
 a maintenance break, or during a weekend, refutes the activity-driven mechanism outright, because
 there is no tape to drive it.
+
+## 11. The census is live, and I destroyed the prediction to get it there
+
+### The prediction cannot be scored, and that is my doing
+
+Section 10 put the next wedge at **22:35 to 23:30 UTC**. The deploy restarted all three products at
+**22:22 UTC**, thirteen minutes before that window opened. The sampler shows the reset in one step:
+
+| sample | `vm_used` | `vm_avail` |
+|---|---|---|
+| 22:21:46Z | 5,972 MB | 1,277 MB |
+| 22:22:47Z | **1,238 MB** | **6,023 MB** |
+
+So the run that would have tested the revised prediction no longer exists. That is a real loss and
+it is not recoverable by waiting; the next wedge tests a *new* prediction from a new baseline, not
+this one. Recording it rather than quietly letting section 10 read as open.
+
+It was the right trade and it should be stated as a trade rather than as a free win. The prediction
+would have produced one more confirmation of a mechanism sections 4, 9 and 10 already establish
+three ways. The deploy produced the instrument that names *which structure* retains, which is the
+open question and the only thing the prediction could never answer.
+
+### What shipped
+
+`deploy.ps1 -Force` at 22:1xZ, image tagged `7111821-dirty`, exit 0. Migration gate at `0034 (head)`.
+Health gate green on all five app containers, caddy edge check green.
+
+Two things worth keeping about the deploy itself. The infra services were **not** recreated
+(`nats` and `timescaledb` both still reading `Up 3 hours` after the deploy, against `Up 2 minutes`
+for everything else), which is the config-hash pre-check in `docs/deploy-notes.md` doing its job;
+the 2026-08-12 precedent for getting that wrong is 65,050 dropped rows. And the image was overdue
+rather than optional: `12c2939` was in HEAD and not in the deployed image, while `config/` is a
+bind mount, so a restart *without* a rebuild would have crash-looped on a template the running code
+could not resolve.
+
+### First readings, and they are a baseline, not a finding
+
+`process.heap_census`, 10 minute cadence, first sample about two minutes after start:
+
+| product | `allocated_blocks` | largest path | size |
+|---|---|---|---|
+| GC | 950,216 | `orchestrator._uoa_detector._adv_fetcher._daily_volumes` | 7,455 |
+| ES | 956,849 | `orchestrator.context.delta_tracker._states['4h'].buckets` | 12,463 |
+| NQ | 959,712 | `orchestrator.context.delta_tracker._states['8h'].buckets` | 14,660 |
+
+**A single census answers nothing about a leak.** The instrument reads as a series; the question is
+which path grows between samples, and one sample has no growth in it. Do not quote these numbers as
+a cause.
+
+One thing the first sample *can* do is rule out, and it does. The `delta_tracker` states dominate
+the ES and NQ lists, and they are bounded: NQ's `['4h'].buckets` reads exactly **14,400**, which is
+four hours of one-second buckets and its `maxlen`. A container that is full two minutes after start
+is seeded from history and cannot grow further. Whatever retains without limit for 1.4 to 2.7 hours,
+it is not those, and they should not be re-opened as candidates on the strength of their size.
+
+Two entries are worth watching precisely because their types are unbounded:
+
+- `_uoa_detector._adv_fetcher._daily_volumes`, a `defaultdict`, reads **7,455 on all three products
+  at once**. Identical across products points at a shared seeded load rather than per-product
+  accumulation, so the number to watch is whether it moves at all, not what it is.
+- `orchestrator.context.options_engine._seeded_oi_by_symbol`, a `dict`, reads 330 / 3,779 / 1,574
+  for GC / ES / NQ. That spread tracks chain width, which is what it should do at seed time.
+
+The next census lands about ten minutes after the first, and the readable answer is the first
+sample after roughly an hour of live tape. Nothing here should be acted on before then.
