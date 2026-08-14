@@ -1070,3 +1070,35 @@ test suite already has. A degraded return is a measurement of the guard, not of 
 line of the function you believe executed. If you cannot, the probe is not finished. Related:
 `feedback-use-the-existing-instrument`, since the fix here was to stop improvising the environment
 and use `tests/conftest.py:48`, which existed the whole time.
+
+---
+
+## 2026-08-14. An enumeration inherits the boundary of the change that prompted it
+
+**What happened.** Having moved the options pipeline's compute into a worker thread, I set out to
+enumerate "the loop-side residue" and listed four things: the persist, `_push_oi`, the greeks sink,
+and the `run_stream` quote copy. All four are real. All four run AFTER `_run_pipeline_blocking`
+returns. The largest loop-side cost on ES and NQ runs BEFORE it: `fetch_chain` awaits the HTTP and
+then parses every payload leg synchronously, 155 ms at 10,800 legs and 557 ms at 54,000, with the
+loop gap equal to the parse duration because it never yields. A Codex cross-check found it. My
+enumeration was not incomplete by accident; it was complete within a boundary I never stated.
+
+**Why it got past me.** The boundary was inherited from the fix. I had just moved the compute into a
+thread, so "what is still on the loop" silently became "what is on the loop around the thing I moved",
+and the offload's own call site became the horizon of the search. Nothing in the reasoning was wrong
+inside that frame, which is why re-reading it found nothing. The same instinct also picked the wrong
+guard for the probe: I asserted on quotes OUT when the parse cost is driven by legs IN, so the guard
+fired on correct filter behaviour and passed over the real question.
+
+**Rule.** When you enumerate the residue of a change, write down the boundary of the enumeration as
+an explicit sentence before listing anything, then deliberately step one call outward from it. For a
+latency question the boundary is a pair: what runs before the awaited call, and what runs after it.
+An enumeration with no stated boundary reads as exhaustive, and that is exactly what makes it
+dangerous in a decision row.
+
+**How to apply.** Any list published as "everything that still costs X" carries its scope in the
+sentence that introduces it. If the scope cannot be written down, the list is a sample, so label it
+one. And when a probe guards on the wrong quantity, ask which variable the cost is actually a
+function of; here it was the input length, never the filtered output. Related:
+`feedback-no-claim-without-a-command`, and the `diagnose` skill's control step, which is the same
+move applied to causes rather than to lists.
