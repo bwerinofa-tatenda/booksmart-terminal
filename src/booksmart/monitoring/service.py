@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -29,6 +30,7 @@ from ..telegram.formatters import (
     format_monitoring_started,
     format_monitoring_stopped,
 )
+from .heap_census import census
 from .registry import MetricsRegistry
 
 logger = structlog.get_logger(__name__)
@@ -237,6 +239,10 @@ _COOLDOWN_SECONDS = 600  # 10 minutes between repeated alerts for same key
 _COLLECTION_INTERVAL = 30  # seconds between collection cycles
 _HEARTBEAT_INTERVAL = 300  # 5 minutes between Telegram heartbeats
 _LAG_PROBE_INTERVAL = 1.0  # seconds between event-loop lag samples
+# Seconds between heap censuses. The wedge cycle it was built for runs 1.4 to
+# 2.7 hours, so 10 minutes gives 8 to 16 samples to read growth across while
+# staying far sparser than the ~35 s collection cycle.
+_HEAP_CENSUS_INTERVAL = 600.0
 
 # Feed-reconnect rate alert (2026-06-09 incident signature: a reconnect every
 # 30 min). Fire when this many reconnects land inside the window, then hold off
@@ -332,6 +338,7 @@ class MonitoringService:
         self._options_seen_connected = False
 
         self._last_heartbeat: datetime | None = None
+        self._last_heap_census: datetime | None = None
         self._process = psutil.Process()
         self._task: asyncio.Task | None = None
 
@@ -441,6 +448,7 @@ class MonitoringService:
 
         # 1. Collect built-in metrics
         self._collect_process_metrics()
+        self._log_heap_census(now)
         await self._collect_feed_metric()
         self._collect_options_metric()
         self._collect_recorder_metric()
@@ -499,6 +507,51 @@ class MonitoringService:
         cpu_pct = psutil.cpu_percent(interval=None)
         self._registry.set_gauge("process.memory_mb", mem_mb)
         self._registry.set_gauge("process.cpu_pct", cpu_pct)
+        # O(1). RSS says the process got bigger; this says whether more objects
+        # are being retained, which is what separates a leak from allocator
+        # fragmentation. The two are read together.
+        self._registry.set_gauge("process.allocated_blocks", float(sys.getallocatedblocks()))
+
+    def _log_heap_census(self, now: datetime) -> None:
+        """Name the largest collections this process holds, on a cadence.
+
+        Read as a series rather than a snapshot: the question is which path
+        grows between samples. Wrapped because a diagnostic must not be able
+        to end the cycle that carries the heartbeat.
+        """
+        if (
+            self._last_heap_census is not None
+            and (now - self._last_heap_census).total_seconds() < _HEAP_CENSUS_INTERVAL
+        ):
+            return
+        roots = {
+            name: obj
+            for name, obj in (
+                ("feed", self._feed),
+                ("orchestrator", self._orchestrator),
+                ("options_feed", self._options_feed),
+                ("recorder", self._recorder),
+                ("batch_writer", self._batch_writer),
+            )
+            if obj is not None
+        }
+        if not roots:
+            return
+        self._last_heap_census = now
+        try:
+            entries = census(roots)
+        except Exception as exc:  # pragma: no cover - exercised by the mock
+            logger.warning("process.heap_census_failed", error=str(exc))
+            return
+        logger.info(
+            "process.heap_census",
+            instrument=self._instrument,
+            allocated_blocks=sys.getallocatedblocks(),
+            largest=[
+                {"path": entry.path, "type": entry.type_name, "size": entry.size}
+                for entry in entries
+            ],
+        )
 
     async def _collect_feed_metric(self) -> None:
         if self._feed is not None and hasattr(self._feed, "is_connected"):

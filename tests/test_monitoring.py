@@ -419,6 +419,37 @@ class TestMonitoringService:
         assert points["heartbeat.alive"] == 1.0
 
     @pytest.mark.asyncio
+    async def test_a_failing_census_backs_off_like_a_successful_one(self):
+        """A census that always raises must not warn on every cycle.
+
+        Stamping the census time only on success looks like the careful
+        choice and is the wrong one: whatever makes the walk raise is
+        unlikely to fix itself, so the retry becomes a warning every ~35 s
+        for the life of the process, in the logs an operator reads during
+        exactly the incident this was built for.
+        """
+        svc, _, _ = self._make_service(feed=_FeedHoldingABook(8))
+
+        with (
+            self._patch_db(market_open=False),
+            patch(
+                "booksmart.monitoring.service.census",
+                side_effect=RuntimeError("walked off the end"),
+            ),
+            patch(_SERVICE_LOGGER) as log,
+        ):
+            await svc._collect_cycle()
+            await svc._collect_cycle()
+            await svc._collect_cycle()
+
+        failures = [
+            call
+            for call in log.warning.call_args_list
+            if call.args and call.args[0] == "process.heap_census_failed"
+        ]
+        assert len(failures) == 1
+
+    @pytest.mark.asyncio
     async def test_collect_cycle_sends_heartbeat_when_market_open(self):
         svc, bot, registry = self._make_service()
 
