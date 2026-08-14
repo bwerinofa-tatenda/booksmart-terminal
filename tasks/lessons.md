@@ -1188,3 +1188,91 @@ not stable across sessions: `wsl --shutdown` and `wsl --terminate docker-desktop
 here while `docker desktop restart` ran, which is the reverse of what the memory recorded, so try the
 narrowest form first and keep a fallback. Same family as `feedback-no-claim-without-a-command`, one
 level up: the command had run, it had simply run too long ago to still be an answer.
+
+---
+
+## 2026-08-14. I read the defective line twice and repeated it, because it was in the document that describes the thing
+
+**Trigger:** the operator, looking at a figure. He said the locked spec has the volume profile running
+right to left, the artifact drew it left to right, and asked me to confirm the mismatch was the
+artifact's alone. It was not.
+
+**What happened.** `docs/chart-gutter-redesign-plan.md` had the volume profile band mirrored in two
+places, §1's band list and §3.1's band table: bars "growing rightward" from the plot's edge, which puts
+volume against the plot and delta against the price axis. That is the exact arrangement
+`docs/vp-dp-sprint-plan.md` VD2 rejects **by name**. The ruled drawing disagrees in five places: every
+`profileBand(...)` call site in `gutter-contention.html` passes `alignRight = true`, including option F
+at `:1342`, which is the ruling.
+
+**Three chances I had and did not take.** I read §1 lines 37 to 50 earlier the same session, which
+contains the defective sentence, while applying the §9 hand-off. I read `gutter-contention.html:640-653`
+the same session for the time-axis quote, four hundred lines from the profile call sites. And I
+described the four bands back to the operator when recommending the build order, propagating the wrong
+direction in my own words. None of that was careless reading; the sentence looks fine in isolation.
+
+**Why it looks fine, which is the mechanism worth keeping.** §1 says "right-anchored against the plot's
+edge and growing rightward away from it". The plot's edge is the band's *left* edge, so that sentence
+contradicts itself, and it reads as correct because the words "right-anchored" are there. The anchor
+word survived a direction flip. The §3.1 table then encoded only the flipped half, with no
+self-contradiction left to notice.
+
+**The structural half, and this is the transferable part.** `vp-dp-sprint-plan.md` VD14 already settled
+ownership: the VP/DP sprint owns "everything drawn in the 105 px slot" and the gutter redesign owns the
+slot. So the gutter plan was describing contents it does not own, and its description was never checked
+against the owner's. Worse, a reconciliation pass on 2026-08-13 went over the boundary between exactly
+these two documents and deleted the gutter plan's G12. **A boundary reconciliation checks who owns what.
+It does not check whether the non-owner's description of the owned thing is correct.** And the
+non-owner's description is the one an implementer reads, because it lives in the §1 that describes the
+thing being built.
+
+**Rule.** When two plans describe one surface, find the ownership ruling first, then treat every
+sentence in the non-owning document about that surface as **unverified prose, not spec**. Do not quote it
+to the operator, do not build from it, and do not let it into a summary without checking the owner and
+the ruled artifact. A document that describes a thing it does not own is where a mirrored, inverted or
+stale description survives longest, because nobody with authority over the content is reading it.
+
+**How to apply.** Two greps before repeating any geometry, direction, threshold or ordering from a plan:
+one for the ownership decision (`grep -n "owns\|ownership\|boundary" docs/<other-plan>.md`), one for the
+value itself in the ruled artifact. Here that was `grep -n "profileBand(" docs/gutter-contention.html`,
+which returns five lines, all passing `true`, and settles it in one command. Related and one level up:
+`feedback-no-claim-without-a-command`, since I had the command available and did not think to run it,
+because the claim was already written down in a plan and that felt like the same thing.
+
+**The half that is not a failure, and it should be kept.** The defect surfaced because an artifact
+*drew* the design and drew it wrong, faithfully following the plan. Two councils, two gates and the
+boundary reconciliation had all read this plan and none caught it; the operator caught it in one glance
+at a picture. A render is a **test** of a spec, not a summary of it, and it fails visibly in a way prose
+review does not. Build the picture early, for that reason and not for presentation.
+
+---
+
+## 2026-08-14. I relayed a thorough verification without saying which half of the page it covered
+
+**Trigger:** the operator, again from looking at the page. He screenshotted a section rendering one word
+per line.
+
+**What happened.** A subagent built the explainer artifact and reported real verification: it parsed the
+script, ran it against a stubbed canvas that throws on NaN coordinates and out-of-source blits, measured
+the built 4800x200 tape pixel by pixel, and fired every interactive path. Its words were "the render is
+measurably correct". I added my own checks on top, for em dashes and external requests, and published.
+The page shipped with `ul.list li` as a two-column grid holding **three** grid items, so the body `span`
+of every list item auto-placed into row 2 of the 15 px marker column and wrapped at one word per line.
+An entire section of the deliverable was unreadable.
+
+**Every check that ran was real and every one passed.** The canvas harness was genuinely rigorous, and it
+has nothing to say about CSS layout of prose. My two checks were about content rules, not rendering. The
+union of the two still left the whole of the page's typography unmeasured, and nothing in either report
+said so, so the green read as coverage of the page.
+
+**Rule.** State the scope of a verification in the same sentence as its result, especially when relaying
+someone else's. "The render is measurably correct" should have been "the canvas render is measurably
+correct; the page layout is unverified". A harness proves what it measures, and an unscoped green is a
+claim about everything.
+
+**How to apply.** When a subagent returns a verification, write down what it did **not** cover before
+repeating the result, and say that part out loud to the operator. For a visual deliverable specifically,
+name the fact that nobody has looked at it if nobody has; I have no browser in this session and could
+have said so in one clause. Cheap structural check that would have caught this exact class: for every
+`display: grid` with an explicit `grid-template-columns`, count the track list against the number of grid
+items including `::before` and `::after`. Same family as `feedback-use-the-existing-instrument`, where a
+self-composed check read clear through a live incident, and `positive-control-can-be-the-defect`.
