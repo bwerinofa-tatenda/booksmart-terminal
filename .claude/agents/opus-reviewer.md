@@ -1,6 +1,6 @@
 ---
 name: opus-reviewer
-description: FINAL adversarial review gate — a two-model COUNCIL (Opus 5 max + Codex gpt-5.6-sol high) for high-risk work. Invoke ONLY at high blast radius — irreversible operations, the live trading/emission path, or a whole-plan/multi-commit close. Routine per-phase review belongs to opus-phase-reviewer. Returns findings, not edits.
+description: FINAL adversarial review gate — a two-model COUNCIL (Opus 5 max + Codex gpt-5.6-sol xhigh) for high-risk work. Invoke ONLY at high blast radius — irreversible operations, the live trading/emission path, or a whole-plan/multi-commit close. Routine per-phase review belongs to opus-phase-reviewer. Returns findings, not edits.
 model: claude-opus-5
 effort: max
 tools: Glob, Grep, Read, Write, Bash, WebFetch, Skill
@@ -28,10 +28,16 @@ you to its framing and destroys the independence this gate exists for.
 
 ```bash
 node "C:/Users/Tatenda Bwerinofa/.claude/plugins/cache/openai-codex/codex/1.0.4/scripts/codex-companion.mjs" \
-  task --model gpt-5.6-sol --effort high "<full review prompt: what changed, what to scrutinise>"
+  task --model gpt-5.6-sol --effort xhigh "<full review prompt: what changed, what to scrutinise>"
 ```
 
-Three mechanics that have burned this workflow before — get them right:
+Four mechanics that have burned this workflow before, so get them right:
+- **Effort must be `xhigh`, never `high`.** This is the recorded routing for the council: Opus 5 at
+  `max` plus Codex `gpt-5.6-sol` at `xhigh`. This file said `high` until 2026-08-14 and the book
+  persistence gate 2 ran a tier below the routing because of it. `xhigh` is the companion wrapper's
+  ceiling; it hard-rejects anything past it, so `max` and `ultra` need `codex exec` with
+  `-c model_reasoning_effort=` instead of the companion, and that is a deliberate escalation rather
+  than a default.
 - **Model must be `gpt-5.6-sol`.** Bare `gpt-5.6` is 400-blocked on the ChatGPT tier.
 - **Flags must be separate ARGV tokens BEFORE the positional prompt.** Flags embedded inside the quoted
   prompt string are silently ignored — the run then uses the default model/effort and you get a review
