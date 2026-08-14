@@ -178,3 +178,74 @@ Also carrying forward, unchanged from section 5: item 5 (T22), item 6 (T21), ite
 of the composition panel, not run — no browser was used this session), item 10 (T25 inside RTH),
 item 11 (CME break against the 3-bucket window), item 12 (gold escalation follow-on to D234) and
 item 13 (housekeeping).
+
+---
+
+## 9. Item 10 measured a different way, and it changes what T25 can be read from
+
+A live sample inside RTH was not available at the time this was worked (09:30Z, RTH opens 13:30Z),
+and one live sample is the trap that re-opened T5 anyway. The system records its own instrument for
+T25's exact symptom, `system_metrics` `bridge` / `heartbeat_rtt_ms`, with ten days of history. That
+allows every RTH window in the period to be read instead of one moment.
+
+**Predictions stated before running:** the 08-13 incident hour shows p95 at or above 15,000 ms; a
+healthy RTH hour sits under about 2,000 ms; and if T25 was a one-off, no later hour approaches it.
+
+**Measured, `instrument='ES'`, RTH 13:30 to 20:00Z, ten days:**
+
+| day | dow | RTT p50 | RTT p95 | loop lag p50 | loop lag p95 | distinct RTT values / samples |
+|---|---|---:|---:|---:|---:|---:|
+| 08-04 | Tue | 117,993 | 146,050 | 113.9 | 2,702 | 40 / 456 (8.8%) |
+| 08-05 | Wed | 89,089 | 132,197 | 123.4 | 2,071 | 55 / 544 (10.1%) |
+| 08-06 | Thu | 88,355 | 137,116 | 105.0 | 2,073 | 60 / 605 (9.9%) |
+| 08-07 | Fri | 72,469 | 141,666 | 73.3 | 2,124 | 89 / 537 (16.6%) |
+| 08-09 | Sun | 228 | 313 | 3.6 | 23 | 260 / 676 (38.5%) |
+| 08-10 | Mon | 99,109 | 131,898 | 68.4 | 1,988 | 80 / 622 (12.9%) |
+| 08-11 | Tue | 76,943 | 134,493 | 90.0 | 1,818 | 62 / 343 (18.1%) |
+| 08-12 | Wed | 62 | 58,757 | 568.2 | 2,452 | 304 / 476 (63.9%) |
+| 08-13 | Thu | 3,604 | 26,119 | 196.6 | 1,766 | 497 / 621 (80.0%) |
+
+All values in milliseconds. 08-14 has no row because RTH had not opened.
+
+🔴 **The day filed as a LIVE INCIDENT is the best day in the window on this metric.** 08-13 reads
+p95 26 s against 132 to 146 s on 08-04 through 08-11. The row was filed on a real symptom and the
+log capture in it (10 to 30 s round trips) agrees with the database for that day, so the reading is
+not wrong; it is that nobody had looked at the preceding week, where the same metric was five times
+worse and no row was ever opened.
+
+❌ **The obvious reading, that those were starvation days, is REFUTED by control.** `event_loop`
+`lag_ms` is *anti-correlated* with it: its worst day is 08-12 at 568 ms p50, which is the heartbeat
+metric's second best at 62 ms. `specialist` `panel_latency_ms` p95 is 0 to 11 ms on every day but
+one. Two independent latency metrics say those sessions were ordinary.
+
+✅ **The distinct-value column is what resolves it, and the prediction was stated first:** if the
+number is held rather than measured, distinct values will be a small fraction of the sample count.
+**8.8% on 08-04, against 80.0% on 08-13.** The gauge was frozen. A p50 of 118,000 ms on 08-04 is
+one held reading republished about eleven times, not a distribution, and roughly forty genuine
+heartbeat replies were recorded across a six-and-a-half hour session where the 30 s send interval
+predicts about 780.
+
+🔑 **Premise check, and it is why this is not a fix task.** `69d9d9b` (2026-08-12 16:34,
+"fix(rithmic-bridge): detect link death by frame arrival") is the only change to
+`HeartbeatManager.cs` since the initial commit, and the break in the table is exactly there:
+18.1% distinct on 08-11, 63.9% on 08-12, 80.0% on 08-13. The old maxima corroborate it, clustering
+at 140,288 to 149,492 ms against the 150,000 ms reply timeout that commit removed. Live now, the
+metric reads 30.3 to 148.5 ms with every consecutive sample distinct, against the 33.2 ms p50 the
+class docstring records. **The behaviour was already fixed, one day before the incident row was
+filed.**
+
+⛔ **What survives as a live defect, and it is separate from anything `69d9d9b` did.** The gauge
+still carries no age. `_lastRttMs` is written only in `HandleHeartbeatResponse`
+(`HeartbeatManager.cs:128`) while `metrics.HeartbeatRttMs` is republished every second
+(`Program.cs:133,143`), so if replies stop again the value freezes exactly as it did, and nothing
+downstream can tell "the round trip is 118 s" from "there has been no reply for forty minutes".
+The `> 5000 ms` WARNING (`monitoring/service.py:81-85`) reads the frozen number as current. The
+bridge already publishes `heartbeat_count` and `last_heartbeat_utc` and `nats_feed.py:459-489`
+extracts neither, so the fix is Python-side and needs no bridge rebuild.
+
+📌 **Item 10 is NOT closed by this.** This closes the *bridge heartbeat* half of T25 with ten days
+of evidence rather than one sample. The *feed lag* half, whether the newest exchange timestamp runs
+behind wall clock inside RTH, still needs a live reading at 13:30Z or later; `trades` carries no
+ingest timestamp (`ts`, `instrument`, `price`, `volume`, `side`, `aggressor_raw`, `trade_id`,
+`source`), so lag cannot be recomputed from stored history and there is no substitute for the live
+sample.
