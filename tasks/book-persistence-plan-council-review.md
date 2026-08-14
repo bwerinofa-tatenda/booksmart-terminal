@@ -880,6 +880,25 @@ Run in the SDK container against the unmodified tree:
 - `dotnet build`: **Build succeeded, 0 Warning(s), 0 Error(s)**.
 - `dotnet test`: **Passed! Failed: 0, Passed: 211, Skipped: 0, Total: 211**.
 
-That is the pre-change baseline m12 says no step captures, for the C# side. The Python side still has
-none and still needs one before A1. Recorded here so the STOP condition "a test was already failing
-before your changes started" can actually be evaluated for the bridge.
+That is the pre-change baseline m12 says no step captures, for the C# side. Recorded here so the STOP
+condition "a test was already failing before your changes started" can actually be evaluated for the
+bridge.
+
+## Python baseline captured, which closes m12 entirely
+
+Run on the host against the unmodified tree, at `458cfd1`:
+
+```
+PYTHONPATH=src python -m pytest tests -q
+5621 passed, 27 skipped, 11558 warnings in 451.89s (0:07:31)
+```
+
+**Zero failures.** `PYTHONPATH=src` is not optional here and is not decoration: the editable install
+on this machine points at the sibling repo `Projects/booksmart`, so a bare `python -m pytest` collects
+the wrong tree. Anyone re-running this baseline must use that form or the comparison is meaningless.
+
+The count has grown since the last recorded green run, 5,185 passed at `351aa4d`, with the skip count
+unchanged at 27. So both sides of m12 now have a pre-change baseline, both are clean, and **any red
+that appears during A or C belongs to that work.** The 7.5-minute runtime is worth planning around: a
+red-before-green cycle on the Python side costs about fifteen minutes of suite time per iteration, so
+the plan should say which subset each step runs rather than implying the full suite every time.
