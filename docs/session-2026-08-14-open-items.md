@@ -436,9 +436,9 @@ the reason, and the decision is one word.
 | C | iVolatility credential rotation | Rotate `OIC_*` and `IVOL_*` vendor-side at iVolatility | Vendor account action, operator only. Unchanged since section 8 and still the only outstanding security exposure |
 | D | `.env.prod` seven-key removal | The `sed` recorded on the OIC row of `docs/work-inventory.md` | Ruled deferred by the operator ("do not fully wipe it now"); pairs with C, and C is the half that matters |
 | E | ✅ Append the section 14 ruling to the decision log | Done: `75e8904`, as **D240** | The other session committed their D239 row at `921a3c4`, which cleared the block. Re-grepped all three D-number files first: work-inventory topped at D239, the tape/SVI sprint at D218, UI polish at D173, so D240 was still free. Committed path-scoped and pushed within the turn |
-| F | 🛑 Correct the SVI gate in the specialist prompt | Add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` beside `prompt_builder.py:291`, put `{{svi_gate}}` in place of the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in `tests/ai/test_wp4_prompt_byte_identity.py` | A live defect on the AI path, and the no-autonomous-fix rule says surface it. Root cause and the four confirming commands are in section 16. GC's render does not change |
+| F | 🛑 Correct the SVI gate in the specialist prompt | ⚠️ **The action first written on this row was refuted; section 23 replaces it.** Adding `tokens["svi_gate"]` and substituting at `svi.md:100` and `:102` renders **0.13 for all three products**, which is the number already hardcoded there; the ES and NQ hashes it named do not exist anywhere; and the worked example at `:102` turns self-contradictory as soon as the token resolves to a real ES or NQ value. Root cause is a superseded template path, `registry.py:44` rendering specialists from `<product>-default.yaml` while the tracker reads the profile's `-draft.yaml`. The recommended fix, its measured import-time blast radius and the three steps are in section 23 | Authorised by the operator ("ok fix both") and stopped anyway, under the STOP-and-re-plan rule rather than the no-autonomous-fix one. Two reasons: the recorded change does nothing, and the effective change makes ES and NQ **more active** on the live AI path, which is flagged before it ships rather than after. Section 16's diagnosis stands; only its proposed fix does not |
 | G | Gold's D234 follow-on | `bucket_volume: 500 -> 400` and `regime_pressure_threshold: 0.13 -> 0.145`, together, across `gc-default.yaml`, `svi/config.py`, `golden_config_gc.json` and `test_svi_pressure_calibration.py` | It makes gold more active on the live emission path (+25% closes, +54.5% clearing the gate), which is flagged before it ships, and D234 itself said this "needs its own decision". Measurement, both options and the exact patch are in section 15. **Do F first**, or the prompt states a gate the tracker no longer uses |
-| H | 🛑 The bridge RTT gauge has no staleness guard, so a total stop reads healthy | Publish an age beside the RTT and alert on the age, not the value. **The probe is no longer a blocker**: it ran at 19:13Z and `last_heartbeat_utc` is a valid age, so the fix is Python-side and needs no bridge rebuild. The server-initiated increment path contributed 0 of 146 heartbeats across a whole 73-minute process life that contained 3 unanswered ones; my prediction was the opposite and is refuted. Measurement, its whole-process control and the one thing it does not show are in section 20a. **The exact change is now written out at section 21**: four sites rather than the two section 9 implied, because the bridge gauges are set by hand and a new key reaches no rule until it is named in `service.py` too; a 120 s threshold calibrated on 152 observed gaps; the two tests and the mutations that prove them load-bearing | A live defect, so the no-autonomous-fix rule applies and this stays surfaced rather than patched. **Both arms are now witnessed in production ninety minutes apart** (section 20a): replies absent and the gauge served `86.5000` for eight minutes with the WARNING silent, then replies merely slow and the same gauge tracked 9.5 to 27.8 s and fired correctly at 14:11:06Z. The second is the positive control, so "alerting was broken" is eliminated |
+| H | ✅ The bridge RTT gauge has no staleness guard, so a total stop reads healthy | **Done**: `0a9cf17` carries the failing tests alone, `32fe61c` the four sites that turn them green. Publishes an age beside the RTT and alerts on the age, not the value, at 120 s. The probe ran at 19:13Z and `last_heartbeat_utc` is a valid age, so the fix is Python-side and needs no bridge rebuild. The server-initiated increment path contributed 0 of 146 heartbeats across a whole 73-minute process life that contained 3 unanswered ones; my prediction was the opposite and is refuted. Measurement, its whole-process control and the one thing it does not show are in section 20a. **What shipped, its three deviations from the plan and the seven mutations are in section 21a**: four sites rather than the two section 9 implied, because the bridge gauges are set by hand and a new key reaches no rule until it is named in `service.py` too; a 120 s threshold calibrated on 152 observed gaps | Was blocked by the no-autonomous-fix rule; the operator lifted it for this row and row F in those words ("ok fix both"). Row F did not ship and section 23 records why. **Both arms are now witnessed in production ninety minutes apart** (section 20a): replies absent and the gauge served `86.5000` for eight minutes with the WARNING silent, then replies merely slow and the same gauge tracked 9.5 to 27.8 s and fired correctly at 14:11:06Z. The second is the positive control, so "alerting was broken" is eliminated |
 | I | 🛑 The recorder loses the tape it is holding whenever the stack stops uncleanly | No patch proposed on purpose. First break `last_flush_ms` out per table to size the `bbo_quotes` share of a flush cycle; that measurement picks between flushing tables concurrently, capping the per-table batch, and making the `bbo_quotes` upsert cheaper | A defect on the live ingest path, and the three directions trade off differently against connection count, ingest correctness and the `bbo-tie-first-write-wins` fix, so picking one autonomously would be the stopgap-by-default the design principles rule out. Root cause and six confirming measurements are in section 20e. **The observability half is the urgent one**: the loss ledger cannot record this mode, so a clean `ingest_loss_events` is not evidence of a clean tape |
 
 ---
@@ -1249,7 +1249,7 @@ than in dropped events.
 
 ---
 
-## 21. Row H's fix written out, finished and unapplied
+## 21. Row H's fix written out, then applied on the operator's word
 
 Row H was the last handover row carrying a direction rather than a change. Section 20a's probe
 answered what blocked it, so the change is now exact. It stays unapplied: a live defect is a bin 2
@@ -1369,6 +1369,67 @@ construction time, so between process start and the first reply the age measures
 heartbeat silence. That window is about 33 s in the sample measured and `bridge.connected` covers it,
 so it is recorded rather than handled.
 
+### 21a. ✅ Applied. What shipped, and where it differs from the plan above
+
+The operator lifted the no-autonomous-fix rule for this row and for row F, in those words: "ok fix
+both". Row H shipped. Row F did not, and section 23 records why.
+
+**Red first, in two commits, so the red state is in git history rather than asserted.** `0a9cf17`
+carries the tests alone and fails against its own parent for the stated reason: `KeyError:
+'bridge.heartbeat_age_seconds'` on eight feed-side tests, and `StopIteration` at collection on the
+monitoring file, because `next(r for r in _THRESHOLDS if r["key"] == KEY)` finds no such rule.
+`32fe61c` turns them green with the four sites, 79 insertions and no deletions.
+
+**Three deviations from the plan above, all deliberate.**
+
+1. **The monitoring tests went in a new file**, `tests/integration/test_monitoring_bridge_heartbeat_age.py`,
+   not in `test_monitoring_bridge.py` as written at line 1353. That file owns gauge *registration*
+   and holds no threshold machinery. `test_monitoring_feed_staleness.py` is the real precedent: a
+   threshold rule with a calibration constant, a market-closed pop and a control gets its own file,
+   and this rule is that shape exactly. The new file follows it closely enough that the two read as
+   siblings, including resolving the limit out of the production `_THRESHOLDS` list so a retune moves
+   the tests rather than silently outdating them.
+2. **A skew clamp was added that the plan did not name.** `max(0.0, ...)` in the helper, with its own
+   test. The paragraph above records skew as "nil in this deployment, a property of the deployment
+   rather than of the code" and that is still true; the clamp is what stops it being a property of
+   the deployment. Without it a bridge host running fast yields a negative age, which is below every
+   threshold and reads as perfect health.
+3. **The tests are stamped in the bridge's own format**, `%Y-%m-%dT%H:%M:%SZ`, taken from
+   `BridgeMetrics.cs:154` rather than from `datetime.isoformat()`. This is the positive-control trap:
+   a healthy case built from a shape production never sends can pass against a parser that would fail
+   on the real wire format.
+
+**Seven mutations, applied and reverted one at a time by a harness that restores in a `finally` and
+verifies the tree afterwards. None survived.**
+
+| Mutation | Killed |
+|---|---|
+| Site 3 `op` `gt` to `lt` | 6 tests, including the control and the boundary |
+| Threshold 120 to 40, below the measured worst gap | `test_measured_worst_gap_is_not_the_threshold` and `test_a_beat_late_does_not_fire` |
+| Helper returns `0.0` for a missing stamp | the missing, empty and no-status tests |
+| Helper returns `0.0` for an unparseable stamp | `test_an_unparseable_stamp` |
+| Drop the `is not None` guard on `set_gauge` | `test_an_unreadable_stamp_sets_no_gauge_and_cannot_fire` |
+| Drop site 4's market-closed pop | `test_sustain_clock_does_not_survive_a_scheduled_break` |
+| Drop the skew clamp | `test_a_stamp_from_the_future_clamps_to_zero` |
+
+The threshold mutation is the one worth naming. Moving the limit to 40 s does **not** break the
+firing tests, because 600 s still exceeds 40 s; it breaks the guard that asserts the measured worst
+legitimate gap sits strictly below the limit. Without that guard a retune could quietly make every
+no-false-fire test vacuous while they all stayed green.
+
+**Verification.** `ruff` clean on both source files and both test files. 176 pass across the new
+files and their five neighbours. A wider sweep of everything matching feed, monitor, bridge, nats or
+status: **745 passed, 1 skipped, 0 failed** in 3m53s. The full suite is not covered; it does not
+finish inside this harness's ten-minute cap and `pytest-xdist` is not installed here.
+
+⚠️ **This makes the system more active, which is flagged rather than assumed.** It is a new WARNING
+page to the monitoring channel. Three things bound it: it is gated on market-open, it needs two
+consecutive violating cycles, and 120 s is 2.7x the worst gap in 152 observed. On the 73-minute
+sample in section 20a it would have fired **zero** times, including across the three
+`heartbeat_unanswered` events at 18:10, 18:11 and 18:14Z, because each was answered again inside the
+next cadence. The threshold is one number in `_THRESHOLDS` and the tests follow it, so a retune is
+cheap.
+
 ---
 
 ## 22. Items 2 and 3: the retired OIC path verified inert, which was the actual ask
@@ -1411,3 +1472,104 @@ rather than done.
 
 📌 **The answer to the ask**: the retired path cannot affect the running system, and what survives is
 a live vendor credential rather than a code path. Items 2 and 3 stay operator-only and unchanged.
+
+---
+
+## 23. Row F was authorised, and it did not ship. The recorded fix is inert
+
+The operator lifted the no-autonomous-fix rule for rows F and H together ("ok fix both"). Row H
+shipped, at section 21a. Row F stopped, and this section is why. It is not that the work got
+expensive. It is that resolving the value through the production path, which is the first thing
+`diagnose` Phase 2 asks for, refuted the change written on the row.
+
+### The one command
+
+```
+what the SPECIALIST renderer (registry.py:44 PromptBuilder()) would resolve:
+  GC: product_id=GC -> gc-default.yaml  gate=0.13
+  ES: product_id=ES -> es-default.yaml  gate=0.13
+  NQ: product_id=NQ -> nq-default.yaml  gate=0.13
+
+what the TRACKER reads (profile-resolved -draft for ES/NQ):  GC 0.13  ES 0.065  NQ 0.075
+```
+
+and, per template file, with the dataclass default applied where the file is silent:
+
+| file | `svi.regime_pressure_threshold` in the YAML | effective |
+|---|---|---|
+| `gc-default.yaml` | absent | 0.13 |
+| `es-default.yaml` | absent | **0.13** |
+| `es-draft.yaml` | 0.065 | 0.065 |
+| `nq-default.yaml` | absent | **0.13** |
+| `nq-draft.yaml` | 0.075 | 0.075 |
+
+`SVITemplate.regime_pressure_threshold` is `float | None = None` (`templates.py:89`), so a silent
+file falls through to `SVIConfig`'s own default of 0.13 (`indicators/svi/config.py:52`). No
+`-default.yaml` carries the key. Only the two `-draft` files do.
+
+### So row F's recorded action is wrong three times over
+
+1. **It is inert.** Adding `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` and substituting
+   it at `svi.md:100` and `:102` renders **0.13 for all three products**, which is the number already
+   hardcoded there. The defect would be reported fixed and nothing would change.
+2. **The hashes it says to re-pin do not exist.** `tests/ai/test_wp4_prompt_byte_identity.py` is
+   GC-only: `_GOLDEN_SPECIALIST_SHA` has six keys, one per specialist, and svi's is
+   `947e650a…f8c881d4`. There are no ES or NQ specialist hashes anywhere in the repo.
+3. **It leaves the worked example false.** `svi.md:102` reads "short=+0.11 staying NEUTRAL/DRIFT (not
+   TRENDING) is correct, not a miss, it is below the 0.13 trend gate". Substitute a token that
+   actually resolves to ES's 0.065 or NQ's 0.075 and the sentence contradicts itself: +0.11 is
+   **above** both. The example has to be rewritten, not tokenised, and rewriting it moves GC's render
+   and does force a documented re-pin of the one hash that does exist.
+
+### The root cause, which is a superseded path that survived
+
+`registry.py:44` is `_PROMPTS = PromptBuilder()` with no arguments. That default path resolves
+`load_product_template(spec)`, which is hardcoded to `<product_id>-default.yaml`
+(`templates.py:364-370`). Its own docstring records the status: "WP2 resolves the template from the
+active product; **WP3 supersedes this with the profile-selected template path.**" WP3 landed, the
+profile selects `es-draft.yaml` and `nq-draft.yaml` for the tracker, and this call site was never
+moved. `main.py:2738` builds a *second* `PromptBuilder(spec=…, template=analysis_template)` with the
+correct profile-resolved template, but that instance serves the top-level personas; the specialist
+renderer is the module-level singleton and reads the `-default` files.
+
+⚠️ **This is a second defect, wider than row F.** Any token derived from the template can diverge the
+same way. Today the only other one is `svi_bucket`, and it happens to agree by coincidence
+(`es-default` 4000 = `es-draft` 4000, `nq-default` 1500 = `nq-draft` 1500), so nothing else is
+currently wrong. That coincidence is the whole reason this has been invisible.
+
+### Two ways to fix it, and what each costs
+
+**Option A, give the `-default` files the value.** Write `regime_pressure_threshold: 0.065` into
+`es-default.yaml` and `0.075` into `nq-default.yaml`, tokenise, and add a test pinning `-default`
+equal to `-draft` for the key. Small, local, no import-time risk. It is also precisely the stopgap
+the design principles rule out: it keeps a superseded path alive by maintaining a copy of the truth
+inside it, and the test that guards the copy is the admission. Every future template value inherits
+the same obligation.
+
+**Option B, make the specialist renderer read what the tracker reads.** The long-term shape, and it
+deletes the divergence rather than guarding it. **Measured blast radius, and it is not small:**
+`load_profile_from_env()` raises `ProfileError` when `BOOKSMART_PROFILE` is unset, by design, because
+there is no implicit-GC boot path. `registry.py:44` runs at **module import**. Today
+`import booksmart.ai.specialists.registry` with no profile env succeeds and resolves spec `GC`;
+routed through the profile it would raise on import for every test, script and tool that has not set
+the variable.
+
+📌 **Recommendation: B, with the singleton made lazy first.** Turning `_PROMPTS` into a
+lazily-built, cached accessor removes the import-time failure, after which the profile-resolved
+template is a safe default and Option A's duplication is never created. That is three steps rather
+than one, and step 3 is the behaviour change.
+
+### The half that needs the ruling regardless of A or B
+
+⚠️ **Correcting the gate makes ES and NQ more active on the live AI path**, so it is flagged before
+it ships rather than after. The specialist is currently told the trend gate is 0.13 when ES's tracker
+uses 0.065 and NQ's uses 0.075. It is therefore calling flow "correctly NEUTRAL, below the gate" that
+the tracker already classifies as TRENDING, and the prompt hands it a worked example that says so in
+as many words. Fixing it moves the specialist toward calling **more** flow TRENDING on two of three
+products. The direction is not incidental to row F; it *is* row F. The size of it is not measured,
+and measuring it needs a render diff plus a specialist replay, not an argument.
+
+📌 **Reversibility.** Steps 1 and 2 (lazy singleton, profile-resolved template) are byte-identical in
+render today and revert cleanly. Step 3 (the number itself, and the rewritten worked example) changes
+what the ES and NQ specialists are told, is one commit, and reverts by reverting it. Nothing here
+touches the tracker, so the classifier's own behaviour is unchanged under every option.
