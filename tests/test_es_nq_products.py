@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, time, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from booksmart.config import load_heatmap_config
@@ -427,11 +428,28 @@ def test_load_product_template_returns_what_the_runtime_runs_on():
         assert load_product_template(get_product(product)) == runtime, product
 
 
-def test_the_active_profile_wins_over_the_shipped_default(monkeypatch):
-    """A process that names a profile gets that profile's template, not a guess."""
-    monkeypatch.setenv("BOOKSMART_PROFILE", "config/profiles/es-draft.yaml")
-    expected = load_template("config/templates/es-draft.yaml")
-    assert load_product_template(get_product("ES")) == expected
+def test_the_active_profile_wins_over_the_shipped_default(tmp_path, monkeypatch):
+    """A process that names a profile gets THAT profile's template, not a guess.
+
+    The named profile has to point somewhere the shipped one does not, or the two
+    resolution paths agree and the test passes whichever one runs. So this writes a
+    profile for ES naming GC's template — a combination nobody would ship, chosen
+    because it is the only way the assertion can tell the branches apart.
+    """
+    text = Path("config/profiles/es-draft.yaml").read_text(encoding="utf-8")
+    profile = tmp_path / "es-odd.yaml"
+    profile.write_text(
+        text.replace(
+            "template: config/templates/es-draft.yaml",
+            "template: config/templates/gc-default.yaml",
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("BOOKSMART_PROFILE", str(profile))
+
+    resolved = load_product_template(get_product("ES"))
+    assert resolved == load_template("config/templates/gc-default.yaml")
+    assert resolved != load_template("config/templates/es-draft.yaml")
 
 
 def _live_marker_threshold(profile: str, monkeypatch) -> int:

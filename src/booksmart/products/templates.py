@@ -361,13 +361,63 @@ def load_template(path: str | Path) -> AnalysisTemplate:
     )
 
 
-def load_product_template(spec) -> AnalysisTemplate:
-    """Load the default template for a product spec (``<product_id>-default.yaml``).
+def _template_path_by_product() -> dict[str, Path]:
+    """``product_id`` → template path, read from the shipped session profiles.
 
-    WP2 resolves the template from the active product; WP3 supersedes this with
-    the profile-selected template path.
+    The profiles are the only place that says which template a product runs on,
+    so this reads them rather than restating the mapping. Cheap enough to do per
+    call (three small YAML files) and deliberately uncached, so a profile edit is
+    visible without a restart, the way every other profile read here behaves.
     """
-    return load_template(TEMPLATES_DIR / f"{spec.product_id.lower()}-default.yaml")
+    from .profiles import PROFILES_DIR, load_profile, resolve_path
+
+    found: dict[str, Path] = {}
+    for path in sorted(PROFILES_DIR.glob("*.yaml")):
+        instance = load_profile(path).instance
+        product = instance.product.upper()
+        if product in found:
+            raise ValueError(
+                f"two profiles declare product {product}: {found[product]} and "
+                f"{path}. A product's default template must be unambiguous — name "
+                f"the one you want with BOOKSMART_PROFILE."
+            )
+        found[product] = resolve_path(instance.template)
+    return found
+
+
+def load_product_template(spec) -> AnalysisTemplate:
+    """Load the template this product actually runs on.
+
+    The active profile wins when it is for this product, because that is the file
+    ``main.py`` builds the runtime from. Otherwise the shipped profile declaring
+    this product supplies it.
+
+    This used to resolve ``<product_id>-default.yaml`` unconditionally, a WP2-era
+    default the WP3 profile system never superseded. For GC the two agree, since
+    GC's profile names ``gc-default.yaml``; for ES and NQ they do not, and the
+    difference is silent because the only consumer is the prompt builder's own
+    fallback. A template value could therefore be correct in the code and wrong in
+    the prompt describing it, which is how the SVI regime gate came to be stated
+    to the ES and NQ specialists as gold's number.
+    """
+    from .profiles import ProfileError, load_profile_from_env, resolve_path
+
+    product = spec.product_id.upper()
+    try:
+        instance = load_profile_from_env().instance
+    except ProfileError:
+        pass
+    else:
+        if instance.product.upper() == product:
+            return load_template(resolve_path(instance.template))
+
+    paths = _template_path_by_product()
+    if product not in paths:
+        raise ValueError(
+            f"no session profile declares product {product}; cannot resolve its "
+            f"analysis template. Add a profile for it under config/profiles/."
+        )
+    return load_template(paths[product])
 
 
 # ── Mutators (module-level state, mutated IN PLACE — R3 binding safety) ───────
