@@ -1546,6 +1546,40 @@ schedule, it is the same incident class as an artifact existing only in context.
 [[feedback-finish-it-dont-hand-it-back]], since acknowledgement-as-completion is the same move as
 residue-as-scope; and `AGENTS.md` line 17, which this extends to its missing half.
 
+## 2026-08-14. I declared a sleeping job dead using an instrument that never watched it
+
+I reported that two background probe jobs "had died silently", relaunched them, and committed that
+claim to the register. They were alive the whole time, still sleeping, and only stopped when they
+were killed 52 minutes later.
+
+**Two independent errors, and the second is the one to keep.**
+
+*Wrong instrument.* I checked `TaskList` and read "No tasks found" as proof. `TaskList` tracks the
+task-list feature; it does not track background shell commands and never did. An empty result from a
+tool that does not watch the thing is not a negative result, it is silence. This is
+[[feedback-no-claim-without-a-command]] failing in its subtler direction: a command **ran**, and it
+still measured nothing, which is the same trap as a check whose pass condition is empty output.
+
+*Absence that the design predicts.* I then grepped for a running `python` process. A job sleeping
+until 13:25Z has no python process yet **by construction**, so its absence was exactly what a healthy
+job looks like. I treated the expected state as the failure state. **Before reading an absence as
+evidence, state what the healthy system would look like right now.** Had I done that, the answer was
+"a sleeping shell and no python", which is precisely what I saw.
+
+*And I explained away the contrary evidence.* Two `bash` processes started within the same second,
+which is the signature of two jobs launched together. I dismissed them as harness infrastructure
+because that fitted the conclusion I had already reached.
+
+**How to apply.** When checking whether scheduled work survives, verify against the mechanism that
+actually hosts it, and write down the healthy-state signature **before** looking. If the observation
+matches the healthy signature, that is not a fault. Related: [[feedback-use-the-existing-instrument]]
+and [[deploy-verify-the-premise-not-just-the-code]], whose control question is the direct fix here:
+what would this look like if nothing were wrong?
+
+**Worth separating from the outcome.** Moving the jobs into detached containers was the right call,
+because container hosting genuinely survives a shell death and a compaction. But it was right for a
+reason I did not give, and a correct action taken on unsound evidence is not a verified action.
+
 ## 2026-08-14. I anchored an append on the last heading, so the section landed before it
 
 Twice in one turn, adding a section to `docs/session-2026-08-14-open-items.md`, I wrote the `Edit`

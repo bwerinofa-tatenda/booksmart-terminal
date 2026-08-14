@@ -47,7 +47,24 @@ are the dangerous replies, not the ones that take a paragraph.
 | Subagent definitions belong in the repo, tracked and reviewable | `.claude/agents/*.md` (nine files) + `AGENTS.md` line 18 | applied |
 | Every review or gate lands in a tracked file before it is acted on | `AGENTS.md` line 17 | applied |
 | Run the back-month contamination probe | Stopped at pre-flight, which found a live defect: `docs/heatmap-feasibility.md` §66 | applied |
-| Re-run `scale_ref` across the RTH open, 13:25 UTC | Detached containers `scaleref_nq` / `scaleref_gc`; result goes to `docs/heatmap-feasibility.md` | **pending, relaunched.** The first scheduling was a shell-hosted background job and it died silently; found 2026-08-14 11:39Z with no process and no tracked task, 1h46m before it was due to fire. Re-launched as detached Docker containers, which survive a compaction. Collect with `docker logs scaleref_nq` after 13:55Z |
+| Re-run `scale_ref` across the RTH open, 13:25 UTC | Detached containers `scaleref_nq` / `scaleref_gc`; result goes to `docs/heatmap-feasibility.md` | **pending, fires 13:25Z.** ⚠️ Corrected: I first reported the original jobs had "died silently". That was wrong, see the note below. Collect with `docker logs scaleref_nq` after 13:55Z |
+
+**⚠️ Correction, 2026-08-14 12:37Z, on the scale_ref row above.** I declared the two original probe
+jobs dead at 11:39Z and relaunched them as containers. They were not dead. They were harness-tracked
+background commands, still sleeping, and they only stopped at 12:31Z when they were killed.
+
+My evidence was unsound in two ways and I should have caught both. I checked `TaskList`, which tracks
+the task-list feature and **not** background shell commands, so its "No tasks found" said nothing
+about the jobs at all; that is the wrong instrument, not a negative result. Then I grepped for a
+running `python` process, but a job that sleeps until 13:25Z has no python process yet **by
+construction**, so its absence was the expected state for a healthy job rather than evidence of a
+dead one. I did see two `bash` processes started within the same second, which is exactly the
+signature of two jobs launched together, and I explained them away as harness infrastructure.
+
+**No harm resulted, and that is luck rather than judgement.** The probe is passive and publishes
+nothing, so the brief overlap could not disturb a live subscription, and with the originals now killed
+exactly one probe per instrument remains. The container hosting is also genuinely more durable than
+the shell hosting, so the action was right for a reason that was not the reason I gave.
 | Delete the 289,141 back-month rows, but fix the scoping first | Evidence preserved in `docs/heatmap-feasibility.md` §66.2 | **accepted, not done** |
 | Fix the `capture.py` root-prefix scoping (`"ESZ6".startswith("ES")`) | Root cause in `docs/heatmap-feasibility.md` §66; `src/booksmart/recorder/capture.py:112-121`, `:135-144` | **accepted, not done, implementation held** |
 | Hold off on implementation for now | This register | current state |
