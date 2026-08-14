@@ -111,6 +111,14 @@ first place, which is how two green, reviewed tests here came to encode the very
 Exempt: investigation whose answer is a measurement rather than a crash (`diagnose` has its own branch
 for that), and changes with no behaviour to pin - copy, colour, pure layout.
 
+**And the evidence for it is the commit, not the assertion.** Commit the failing test on its own,
+first, so the red state is in git history where it can be read back. A test committed together with
+the code that passes it leaves nothing behind to show it ever failed, and nothing later can recover
+that: mutation testing proves a guard is load-bearing, but it cannot tell a test written against the
+requirement from a test derived from the implementation, which is exactly how the two tests above
+came to encode the bug they guarded. One commit for the red test, then one for the code that turns
+it green.
+
 ---
 
 ## Design principles
