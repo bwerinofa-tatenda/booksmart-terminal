@@ -103,8 +103,8 @@ then diagnosis, closeout, design and housekeeping.
 | 6 | **T21: wedge detection gap** | 2136 s to detection against a bound of about 400 s. Same family as item 5; both sit under the recreate churn. Today's wedge is a fresh data point | Diagnosis |
 | 7 | ✅ **No-LLM stop-loss check** (AFTER block) | Directional signals may emit with no stop. Cheap check, high consequence if it fires. **PASS: `GCZ6:COMEX SHORT 4380.2`, stop non-NULL** | Check |
 | 8 | ✅ **Remaining AFTER-block checks** | `HEATMAP_` env vars gone from all three containers (#139); ES `min_cluster_volume` reads 45 (D168). **Both PASS** | Check |
-| 9 | **Browser check of the composition panel** | The panel link is verified by inference only (bundle string plus DB column). One look closes it | Check |
-| 10 | **T25 re-measure inside RTH** | See section 3. Do not close it on the 07:51Z sample | Check |
+| 9 | ✅ **Browser check of the composition panel** | **CLOSED without a browser, and harder than a browser would have (section 17).** No dashboard is being served on this host and the WebSocket port is not published, so a dev server would have shown an empty gauge and proven nothing. Instead the chain is traced hop by hop from `tracker.py:441` to `SviBody.tsx:87`, and the last hop is pinned: swapping the bound field for a neighbour fails two tests. Only a purely visual defect could now survive | Check |
+| 10 | ⏳ **T25 re-measure inside RTH** | **ADVANCED, not closed (section 18).** RTH had not opened (11:40Z against 13:30Z), so the owed reading is still owed and the exact command is recorded. A six-sample reading taken instead in gold's busy London window shows a sawtooth, 0.6 s floor and 14 s peaks, with ES and GC in lockstep, which is a batched write path rather than feed lag. The live indicator path reads NATS and is unaffected; anything reading stored trades can be 14 s behind and does not know it | Check |
 | 11 | ✅ **CME maintenance break against the 3-bucket window** | **RULED: no code change (section 14).** The stated reason here, "empty on live tape and populated in history", is refuted by measurement: `trades` holds 0 break-window rows from either writer over 10 days. The real crossing is the re-seed's 8-hour lookback, it is deliberate, and the 10- and 50-bucket pressure windows carry it 3x and 17x longer than the bar does | Ruling |
 | 12 | ✅ **Gold escalation follow-on to D234** | **MEASURED, finished and unapplied (section 15).** `bucket_volume: 400` is confirmed by measurement, not assumed: it lands the median RTH bucket at 296.5 s against the ruled ~300 s, where today's 500 gives 349.1 s. The gate derives to `0.13 * sqrt(500/400) = 0.145`. Costs +25% bucket closes and +54.5% gate-clearing closes, so it is an operator decision, and it is blocked behind item 14 | Design |
 | 13 | **Housekeeping** | T5 "seed to a bucket target"; the remaining market-dynamics ledger backfill; the D-number per-file prefix ruling | Housekeeping |
@@ -756,3 +756,110 @@ needs a re-pin note rather than a new baseline. And a derived token means **sect
 
 **Order.** Section 15 is blocked behind this. Tokenize first at today's values, which changes no
 gold behaviour and corrects ES and NQ; then the D234 follow-on moves gold's value alone.
+
+---
+
+## 17. Item 9 closed without a browser, and more tightly than a browser would have closed it
+
+Item 9 existed because the composition panel was "verified by inference only: bundle string plus DB
+column". Two facts were known and the link between them was not: the served bundle contains the
+string `COMPOSITION · 3 BKT`, and `composition_buy_pct` is non-null in the database on all three
+products. Nothing showed that the gauge carrying that label reads that field.
+
+**Why I did not use a browser.** Measured at 11:34 UTC: nothing is listening on 5173, 8765, 8000 or
+3000 on this host, so no dashboard is being served. The WebSocket port is not published by compose
+either, which `AGENTS.md` records, so a dev server started here would render the panel with no data
+and show an empty gauge. That demonstrates nothing about the binding, which is the only thing item 9
+was open on. Publishing the port to fix that is an infrastructure change to the live stack and is
+not mine to make.
+
+**The chain, read end to end.** Every hop exists and is one grep apart:
+
+| Hop | Where |
+|---|---|
+| computed | `indicators/svi/tracker.py:441` `_composition_buy_pct()`, attached at `:260` |
+| on the event | `core/types.py:702` |
+| stored | `core/models.py:283`, a nullable `Numeric(5, 4)` column |
+| on the live wire | `websocket/serializers.py:169` |
+| on the history wire | `websocket/history_api.py:257` |
+| typed in the client | `frontend/src/types/events.ts:116`, nullable number |
+| mapped | `frontend/src/features/flow/useFlowLive.ts:100`, `ev.composition_buy_pct` to `compositionBuyPct` |
+| rendered | `frontend/src/features/flow/SviBody.tsx:87`, into the gauge labelled at `:66` |
+
+**And the binding is pinned, which is the part a look could not have given.** A green test only
+proves the test and the code agree, so I mutated the last hop, swapping `svi?.compositionBuyPct` for
+a neighbouring real field on the same object. Two tests failed:
+
+```
+AssertionError: expected 'SVI · FLOW REGIMETRENDING↑COMPOSITION…' to contain 'B 58% · S 42%'
+AssertionError: expected ... to contain 'B 1% · S 99%'
+   FlowModules.test.tsx:442  and  :460
+```
+
+The mutation was reverted and the file is back to its committed state; 23 of 23 pass. So the gauge
+demonstrably reads that field and no other, and a future rewiring of it cannot pass silently.
+
+❓ **What is still not verified, and it is smaller than it sounds.** Nobody has looked at the
+rendered pixels in the deployed dashboard, so a purely visual defect, something hidden behind an
+overflow or painted in the background colour, would survive all of the above. The served bundle
+already carries the label and the data path is proven, so the remaining risk is CSS, not wiring.
+Worth one glance the next time a browser is open in front of a running dashboard; not worth standing
+infrastructure up for.
+
+---
+
+## 18. Item 10 advanced but not closed, and the sample found something else
+
+Section 9 closed the bridge-heartbeat half of T25 and left the feed-lag half needing a live reading
+at 13:30Z or later, with no stored-history substitute because `trades` carries no ingest timestamp.
+**RTH had not opened when this session ran** (11:40Z against a 13:30Z open), so that reading is still
+owed. What I could do instead was take the sample in a window that is not the 07:51Z quiet hour: at
+11:39Z all three products were actively trading, and for gold the London hours are its busiest
+stretch of the day, not a lull.
+
+**One sample is the trap section 9 names**, so I took six, five seconds apart:
+
+| clock | ESU6 | GCZ6 | NQU6 |
+|---|---:|---:|---:|
+| 11:39:35 | 8.74 | 8.59 | 3.03 |
+| 11:39:40 | 14.04 | 13.89 | 8.33 |
+| 11:39:46 | 5.26 | 3.22 | 13.67 |
+| 11:39:51 | 1.35 | 1.16 | 0.62 |
+| 11:39:56 | 6.81 | 2.54 | 3.15 |
+| 11:40:02 | 1.52 | 1.89 | 1.30 |
+
+Seconds between the newest stored trade and wall clock. Trade counts in the preceding minute were
+113 on ES, 64 on GC and 71 on NQ, so none of these is a dead market.
+
+🔑 **The shape is a sawtooth, and that is the finding.** The number climbs to somewhere between 8
+and 14 seconds, then drops back to about 1, repeatedly. **ES and GC move in lockstep**: 8.74 against
+8.59, then 14.04 against 13.89, then 1.35 against 1.16, then 1.52 against 1.89. Two separate
+instruments, each trading one to two times a second, do not happen to have their newest trade be the
+same age at the same instant three times in a row. That is a shared write path flushing in batches,
+not two independent feeds drifting.
+
+📏 **So the honest reading of this probe is an upper bound, not the lag.** It measures the staleness
+of the newest *stored* trade, which is true feed lag plus the batch flush interval plus whatever gap
+happens to sit before the next print. The floor of the sawtooth, 0.62 to 1.52 s, is the tighter
+bound on end-to-end lag; the 14 s peaks are the write path, not the feed.
+
+⚠️ **What this does and does not touch.** The live indicator path consumes from NATS, not from the
+database, so a batched write does not delay it. What it does delay is anything reading stored
+trades, which is the history API and any panel served from it. A consumer that reads "the newest
+trade" and treats it as current can be up to about 14 seconds behind, and nothing in the row it gets
+back says so.
+
+📌 **Still owed, and the exact command.** The RTH reading, from 13:30Z, is the same six-sample loop:
+
+```sql
+SELECT to_char(now(),'HH24:MI:SS') AS t, instrument,
+       round(EXTRACT(EPOCH FROM (now() - max(ts)))::numeric, 2) AS lag_s
+FROM public.trades WHERE ts >= now() - interval '120 seconds'
+GROUP BY instrument ORDER BY instrument;
+```
+
+The prediction to state before running it, since RTH is busier and the flush should therefore fire
+more often: **the sawtooth floor stays near 1 s and the peaks come down**, because a batch fills
+faster when prints arrive faster. If the peaks instead grow inside RTH, the batching is time-driven
+rather than size-driven and the staleness gets worse exactly when the data matters most. That is the
+version worth acting on, and it is why the reading should not be skipped.
