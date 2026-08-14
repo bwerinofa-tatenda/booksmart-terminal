@@ -38,7 +38,7 @@ class FakeOptionsEngine:
         return self._hedging
 
 
-def _engine_with_age(age_seconds: float) -> ContextEngine:
+def _engine_with_age(age_seconds: float, **hedging_over) -> ContextEngine:
     snap_time = datetime.now(timezone.utc) - timedelta(seconds=age_seconds)
     snapshot = {
         "timestamp": snap_time.isoformat(),
@@ -47,6 +47,7 @@ def _engine_with_age(age_seconds: float) -> ContextEngine:
         "gross_gex": 1.0,
     }
     hedging = {"score": 0.1, "direction": "NEUTRAL", "regime": "MEAN_REVERSION"}
+    hedging.update(hedging_over)
     return ContextEngine(options_engine=FakeOptionsEngine(snapshot, hedging))
 
 
@@ -106,11 +107,62 @@ async def test_restored_hedging_is_graded_from_its_own_timestamp():
     ctx = await engine.build_context("GCM6")
     meta = ctx["_freshness_meta"]
 
-    assert "options" not in meta  # the premise: nothing to inherit from
+    # There is nothing to inherit FROM, so the restored grade is written to both
+    # blocks. This line asserted ``"options" not in meta`` until 2026-08-14, which
+    # pinned the very defect the block below now guards.
+    assert meta["options"]["freshness"] == "stale"
+    assert meta["options"]["coverage_complete"] is False
+    assert meta["options"]["data_age_seconds"] >= 16 * 3600
     assert meta["hedging_pressure"]["freshness"] == "stale"
     assert meta["hedging_pressure"]["coverage_complete"] is False
     assert meta["hedging_pressure"]["source"] == "persistence"
     assert meta["hedging_pressure"]["data_age_seconds"] >= 16 * 3600
+
+
+@pytest.mark.asyncio
+async def test_restored_read_grades_the_options_block_too():
+    """A hydrated payload must not leave the options block ungraded.
+
+    With no ``meta["options"]`` the specialist runtime emits no freshness
+    attribute, and skills/specialists/options.md tells the model to assume at
+    most 30 minutes staleness when it sees none. A day-old restored read would
+    then be treated as fresher than a live read that aged out.
+    """
+    ts = datetime.now(timezone.utc) - timedelta(hours=22)
+    engine = _engine_with_hedging_only(timestamp=ts.isoformat(), source="persistence")
+
+    ctx = await engine.build_context("GCM6")
+    meta = ctx["_freshness_meta"]
+
+    assert meta["options"]["freshness"] == "stale"
+    assert meta["options"]["coverage_complete"] is False
+    assert meta["options"]["data_age_seconds"] >= 22 * 3600
+
+
+@pytest.mark.asyncio
+async def test_a_real_snapshot_grade_is_never_overwritten_by_the_hedging_grade():
+    """The other half of the guard, and it was unpinned until 2026-08-14.
+
+    When a snapshot IS present the options block already carries the snapshot's
+    own grade, and the restored-payload path must not clobber it. Every other
+    snapshot test here passes a hedging payload with no ``timestamp``, so
+    ``own_age_s`` is None and the block never runs; dropping the
+    ``"options" not in meta`` half of the guard therefore survived the whole
+    suite. This is the case that exercises it: a live snapshot beside a hedging
+    payload carrying a 16-hour-old timestamp of its own.
+    """
+    ts = datetime.now(timezone.utc) - timedelta(hours=16)
+    engine = _engine_with_age(900, timestamp=ts.isoformat(), source="persistence")
+
+    meta = (await engine.build_context("GCM6"))["_freshness_meta"]
+
+    # The snapshot is 900s old, so the options block keeps its own "live" grade.
+    assert meta["options"]["freshness"] == "live"
+    assert meta["options"]["coverage_complete"] is True
+    assert meta["options"]["data_age_seconds"] < 1800
+    # The hedging payload is graded on its own, older timestamp.
+    assert meta["hedging_pressure"]["freshness"] == "stale"
+    assert meta["hedging_pressure"]["coverage_complete"] is False
 
 
 @pytest.mark.asyncio

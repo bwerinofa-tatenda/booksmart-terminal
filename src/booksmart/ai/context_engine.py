@@ -738,6 +738,16 @@ class ContextEngine:
                 hp_meta["freshness"] = self._structural_freshness_label(own_age_s, interval)
                 hp_meta["data_age_seconds"] = int(own_age_s)
                 hp_meta["coverage_complete"] = own_age_s < 2 * interval
+            # The restored payload is the only options-derived read there is, so
+            # grade the options block with it too. Without this the key is absent,
+            # `_freshness_stamp` returns "" and the specialist falls back to its
+            # standing "at most 30 minutes" caveat on a value that can be a day old.
+            if own_age_s is not None and "options" not in meta:
+                meta["options"] = {
+                    "freshness": hp_meta["freshness"],
+                    "data_age_seconds": hp_meta["data_age_seconds"],
+                    "coverage_complete": hp_meta["coverage_complete"],
+                }
             meta["hedging_pressure"] = hp_meta
 
         # Calendar
