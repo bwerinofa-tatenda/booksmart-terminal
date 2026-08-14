@@ -7,6 +7,7 @@ gitignored ``docs/``.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -51,6 +52,64 @@ def test_liquidity_prompt_carries_absorption_substream():
     assert "ABSORPTION-AT-LEVELS SUB-STREAM" in text
     # A doctrine sentence unique to the folded absorption spec.
     assert "candidate-lifecycle OUTCOME engine" in text
+
+
+def test_each_product_is_told_its_own_svi_trend_gate():
+    """The SVI prompt must state the gate the SVI tracker actually classifies on.
+
+    The number was a literal, so all three products were told gold's 0.13 while ES
+    classified on 0.065 and NQ on 0.075 — roughly half the stated value. A model
+    told a gate twice the real one reads genuine TRENDING pressure as "below the
+    trend gate, correct, not a miss", which is the specialist declining to call the
+    regime the code has already entered.
+
+    Resolved through ``load_svi_config``, not off the template field, because the
+    tracker resolves it that way: an ``SVI_REGIME_PRESSURE_THRESHOLD`` env var
+    outranks the template, and rendering the template value would reintroduce the
+    same defect one layer up. Neither ``.env.prod`` nor a repo-root ``.env`` sets
+    it today, so the concrete numbers below are also the live ones.
+    """
+    from booksmart.ai.prompt_builder import PromptBuilder
+    from booksmart.config import load_svi_config
+    from booksmart.products import get_product_by_root
+    from booksmart.products.templates import load_product_template
+
+    gates = {}
+    for root in ("GC", "ES", "NQ"):
+        spec = get_product_by_root(root)
+        template = load_product_template(spec)
+        gates[root] = load_svi_config(template).regime_pressure_threshold
+        text = PromptBuilder(spec=spec, template=template)._load_skill("specialists/svi")
+        assert f"regime_pressure_threshold = {gates[root]:g}" in text, root
+        for other in (g for r, g in gates.items() if r != root):
+            if other != gates[root]:
+                assert f"regime_pressure_threshold = {other:g}" not in text, root
+
+    assert gates == {"GC": 0.13, "ES": 0.065, "NQ": 0.075}
+
+
+def test_the_svi_worked_example_holds_at_every_gate():
+    """The paragraph's example must not contradict the gate substituted above it.
+
+    It read "short=+0.11 staying NEUTRAL/DRIFT (not TRENDING) is correct ... it is
+    below the 0.13 trend gate". True for gold, and inverted for ES and NQ, whose
+    gates are below 0.11 — so the moment the gate became a real number the example
+    started teaching the opposite of the rule it illustrates. A worked example
+    carrying its own literal cannot survive a parameterized gate.
+    """
+    from booksmart.ai.prompt_builder import PromptBuilder
+    from booksmart.config import load_svi_config
+    from booksmart.products import get_product_by_root
+    from booksmart.products.templates import load_product_template
+
+    for root in ("GC", "ES", "NQ"):
+        spec = get_product_by_root(root)
+        template = load_product_template(spec)
+        gate = load_svi_config(template).regime_pressure_threshold
+        text = PromptBuilder(spec=spec, template=template)._load_skill("specialists/svi")
+        example = next(ln for ln in text.splitlines() if "NEUTRAL/DRIFT (not TRENDING)" in ln)
+        for number in re.findall(r"\d+\.\d+", example):
+            assert float(number) <= gate, f"{root}: example cites {number} above {gate}"
 
 
 def test_no_docs_path_prompt_for_any_key():
