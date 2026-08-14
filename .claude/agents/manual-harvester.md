@@ -35,6 +35,41 @@ If a query returns something that looks wrong to you, say so as an observation a
 
 Always `PYTHONPATH=src python -m pytest` if you run tests. Never open `.env.prod` or `.env.staging` — inspect variable names only via redacted grep.
 
+## Write as you go, so an interrupted run resumes
+
+You work through many source files, and extraction is the expensive part to redo. A run can be cut
+short by a compaction, a stop or a crash at any point, and anything held in your context dies with it.
+So the register is not something you produce at the end; you append to it continuously.
+
+- **Append each file's claims to the register as soon as you finish that file**, never in one write at
+  the end. A file that is half-extracted when you stop is worse than useless, so finish the file you
+  are on before moving to the next, and only then write.
+- **Keep a `## Harvest log` section at the top of the register**, or in a companion
+  `<register>-progress.md` if you were handed a register whose format you must not alter. It carries
+  the status block below plus one line per source file: `path — N claims — done`, or
+  `path — unreadable/unparsed — reason`. That list is what a resuming run reads to know where to pick
+  up, and it is also the coverage record the caller needs to trust the harvest is complete.
+- **Never re-extract a file already logged as done.** Duplicates across *different* documents are kept
+  deliberately, because the overlap is information; the same file harvested twice is not overlap, it
+  is a corrupted count.
+
+Keep this block at the top of the log and update it every time you write:
+
+```
+STATUS: in progress | complete
+LAST UPDATED: <the file you had just finished when you last wrote>
+EXTRACTED: <files done, and the running claim count>
+REMAINING: <files handed to you that are not yet done>
+UNCERTAIN: <the running list of things you could not parse or were unsure about>
+```
+
+**If the log already exists when you start, read it first and continue from it.** Do not restart.
+
+**Carry uncertainties in the file, not in your head.** Your report is required to list every place you
+were uncertain, and that list is exactly what an interruption destroys. Append each one to `UNCERTAIN`
+when you hit it. Resolving an uncertainty is not your job and never becomes your job just because the
+list is getting long.
+
 ## Report back
 
-Your final message is the return value. Report: what you extracted, how many entries, which files you covered, anything you could not parse, and every place you were uncertain. List uncertainties explicitly rather than resolving them.
+Your final message is the return value. Report: what you extracted, how many entries, which files you covered, anything you could not parse, and every place you were uncertain. List uncertainties explicitly rather than resolving them. The register and its log are the deliverable; the report is in addition to them, never instead of them.

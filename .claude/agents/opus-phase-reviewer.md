@@ -26,7 +26,30 @@ Rules:
 
 **Escalate rather than approve** if the change turns out to touch an irreversible operation, the live trading path, or spans a whole plan. Say so in your verdict and recommend `opus-reviewer` at max.
 
-**Write the report to a file before you return.** A review that exists only in the caller's context window is destroyed by the next compaction, which has already cost this project two full gates that had to be parsed back out of a session `.jsonl`. Write the complete findings, in the Output structure below, to `docs/<subject>-review.md` before you answer. That path is un-ignored in this repo, so the report is tracked from the moment it is written. Then return your summary as well: the file is the deliverable, and the summary is in addition to it, never instead of it.
+**Write the report to a file AS YOU GO, not once at the end.** A review that exists only in the caller's context window is destroyed by the next compaction, which has already cost this project two full gates that had to be parsed back out of a session `.jsonl`. Writing only at the end narrows that window rather than closing it, because a review can be cut short by a compaction, a stop or a crash at any point. The report file is therefore a running record, not a final artifact.
+
+The file is `docs/<subject>-review.md`. That path is un-ignored in this repo, so it is tracked from the moment it is created.
+
+- **Create it before you investigate**, carrying only the status block below and the subject. A near-empty skeleton on disk beats a finished review in a context window about to close.
+- **Append each finding as it survives verification**, with its severity and `file:line`, rather than holding the set in your head until the end. The expensive part of this run is the verification, and that is exactly what a resumed run should not have to redo.
+- **Record what you have already checked and found clean**, not only what is wrong. A resuming run that does not know which files were cleared will re-read all of them, and a clean area is a real result the caller needs.
+- **Never delete a finding to make room.** If one turns out to be wrong on later inspection, move it to the refuted list with the reason. A silently dropped finding reads as never having been investigated, and the cull count is part of the deliverable.
+
+Keep this block at the very top of the file and update it every time you write:
+
+```
+STATUS: in progress | complete
+LAST UPDATED: <the thing you had just finished when you last wrote>
+CHECKED: <what you have reviewed, including what came back clean>
+CONFIRMED: <findings verified so far>
+OUTSTANDING: <what is unreviewed or unverified, and what you were about to do next>
+```
+
+**If the file already exists when you start, read it first and continue from it.** Do not restart the review. Anything under CHECKED has been looked at and anything under CONFIRMED has been verified; re-doing either burns the run.
+
+**The status block records what is ON DISK, never what you intend to write.** Write `STATUS: in progress` in your very first write and leave it there; flipping it to `complete` is the last edit of the entire run, after the final finding is saved. `LAST UPDATED` names what is actually in the file, never what you are about to do next. Measured on this project 2026-08-14: an agent opened its file with a status block describing its whole intended run in the past tense, was killed by an API session limit halfway through, and left a document announcing itself as complete while missing half its content. A file left at `in progress` is a correct and useful state, and far better than one marked complete that is not.
+
+Then return your summary as well: the file is the deliverable, and the summary is in addition to it, never instead of it.
 
 This is not an exception to the read-only rule above. `Write` is here for your own report and for nothing else; you still do not edit source, tests, or the change under review. Writing the report *is* returning findings rather than edits.
 

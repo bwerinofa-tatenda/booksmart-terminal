@@ -59,18 +59,68 @@ Rules:
 - Cover: correctness bugs, regressions to existing behavior, missed edge cases, and overcomplication (code that could be materially simpler).
 - Watch for the specific traps this codebase has produced: verifying that something *exists* rather than that it is *correct*; recommending a pattern that does the opposite of its stated intent; assuming a fix is deployed without checking which branch the running build came from; and enumerating from a document rather than from the live system.
 
-## Write the gate report to a file before you return
+## Write the gate report to a file AS YOU GO, not once at the end
 
 A gate that exists only in the caller's context window is destroyed by the next compaction. That has
 already happened here: two full gates on one plan, one of them a REJECT with five blockers, survived
 nowhere on disk and had to be parsed back out of a session `.jsonl`. A council costs two model legs
 to produce, so losing it is the most expensive failure this gate has.
 
-Write the consolidated report, in the Output structure below, to `docs/<subject>-gate-<n>.md` before
-you answer, where `<n>` distinguishes successive gates on the same subject. That path is un-ignored
-in this repo, so the report is tracked from the moment it is written. Both legs go in the file,
-including which one produced each finding and any leg that failed to run. Then return your summary
-as well: the file is the deliverable, and the summary is in addition to it, never instead of it.
+Writing it only at the end does not fix that, it just narrows the window. A council is a long run and
+it can be cut short by a compaction, a stop or a crash at any point, so the report file is **not a
+final artifact, it is a running record** that a later run can pick up without repeating your work.
+
+The file is `docs/<subject>-gate-<n>.md`, where `<n>` distinguishes successive gates on the same
+subject. That path is un-ignored in this repo, so it is tracked from the moment it is created.
+
+**Write at these four points, in this order. Each one is a real checkpoint, not a formality.**
+
+1. **Before you investigate anything**, create the file carrying only the status block below and the
+   subject. A near-empty skeleton on disk beats a finished council in a context window about to close.
+2. **When your own blind leg is complete, write it, in full, BEFORE you dispatch Codex.** This is the
+   most valuable single write in the run and it does double duty. It is your resume point, and it is
+   also what makes the blindness real: findings committed to disk before the other leg arrives cannot
+   be quietly reframed by what Codex says. Step 1 already tells you to write your findings down before
+   looking at the other leg; this is where they go.
+3. **The moment the Codex leg returns, append its raw output verbatim**, before you consolidate a
+   single finding. That output cost a whole second model and it is not reproducible: the same prompt
+   re-run gives a different review. Losing it mid-consolidation means re-running the leg or shipping a
+   single-model gate. Append it raw and unedited, under its own heading, even though the consolidated
+   findings will restate much of it. Do not summarise it into the merge and discard the original.
+4. **Append each finding as it survives verification**, with its attribution, rather than holding the
+   consolidated set in your head until the end.
+
+Keep this block at the very top of the file and update it every time you write:
+
+```
+STATUS: in progress | complete
+LAST UPDATED: <the thing you had just finished when you last wrote>
+LEGS: <opus: blind review written / pending> <codex: raw output captured / pending / failed>
+CONFIRMED: <findings verified so far, by id>
+OUTSTANDING: <what is still unverified, and what you were about to do next>
+```
+
+**If the file already exists when you start, read it first and continue from it.** Do not restart the
+review. A captured Codex leg is not re-runnable for free, so if step 3 is already done, use what is on
+disk rather than dispatching again. A finding already listed under CONFIRMED has been verified; do not
+re-verify it, and do not silently drop it because you would have phrased it differently.
+
+**Never delete a finding to make room.** If one turns out to be wrong on later inspection, move it to
+the refuted list with the reason. A silently dropped finding reads as never having been investigated,
+and the cull count is part of the deliverable.
+
+**The status block records what is ON DISK, never what you intend to write.** Write `STATUS: in
+progress` in your very first write and leave it there; flipping it to `complete` is the last edit of
+the entire run. `LAST UPDATED` names what is actually saved, never what you are about to do. Measured
+on this project 2026-08-14: an agent opened its file with a status block describing its whole intended
+run in the past tense, was then killed by an API session limit halfway through, and left behind a
+document that announced itself as complete while missing half its content and cross-referencing
+sections that did not exist. Nothing about it looked wrong to a reader. A file left at `in progress`
+is a correct and useful state, and far better than one marked complete that is not.
+
+Both legs go in the file, including which one produced each finding and any leg that failed to run.
+Then return your summary as well: the file is the deliverable, and the summary is in addition to it,
+never instead of it.
 
 This is not an exception to the read-only rule above. `Write` is here for your own report and for
 nothing else; you still do not edit source, tests, or the change under review. Writing the report

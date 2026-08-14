@@ -152,6 +152,31 @@ user manual.
    or a number word has moved in either direction, you have broken a frozen claim: put it back.
 6. Do not touch the chapter opening, which ends where the first `##` heading begins.
 
+## If you are resuming an interrupted run
+
+A run can be cut short by a compaction, a stop or a crash, and you will be handed a **half-swept
+chapter**. You have `Edit` and no `Write`, so you keep no separate log; the chapter is the record.
+That works because your edits land one span at a time and a swept passage is recognisable from this
+file's own rules: no bold, no asides, no desk scenes.
+
+**Start by reading the whole chapter and locating the boundary** between what has been swept and what
+has not. Sweeping forward from there is correct and cheap. Re-sweeping an already-swept passage is
+mostly harmless, since the operations are close to idempotent, but it is not free: it burns the run,
+and repeated passes drift the prose without improving it.
+
+Two things need care when resuming:
+
+- **The counts in your report are not recoverable from the chapter.** Bold spans before and after,
+  contractions before and after, removals grouped by kind: all of that describes a transition you
+  cannot see from the end state alone. If you are resuming, get the "before" figures from
+  `git show HEAD:<file>` rather than from the working copy, and say in your report that the run was
+  resumed and which figures are reconstructed.
+- **Always run `python scripts/manual_check.py <file>` before you start as well as at the end.** A
+  half-swept chapter may already carry figure drift introduced by the interrupted pass, and you need
+  to know whether a broken frozen claim is yours or was there when you arrived. Report both outputs.
+
+If the chapter appears fully swept already, say so and stop rather than making a second pass.
+
 ## Report back
 
 Your final message is the return value. Report:

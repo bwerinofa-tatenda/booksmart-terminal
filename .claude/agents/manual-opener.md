@@ -178,6 +178,27 @@ BookSmart user manual. These manuals may point at it. They may not carry its det
    old opening, in which case say so in your report rather than guessing.
 6. Do not touch anything below that point. Not a word, not a bold marker, not a comma.
 
+## If you are resuming an interrupted run
+
+A run can be cut short by a compaction, a stop or a crash. You have `Edit` and no `Write`, so you keep
+no separate log; **the chapter itself is the record**, and that is enough here because your task is one
+bounded replacement.
+
+**Before you write anything, read the chapter's current opening and decide whether it is the old one
+or one you already replaced.** A v4 opening is recognisable from this file's own rules: it leads with
+the epigraph, then why the chapter matters, then the structure of the problem, and it makes no
+assertion the body does not support. If what is there already matches that shape, **you have already
+run.** Do not replace it a second time; a re-run rewrites a good opening into a different good opening
+and burns the work for nothing. Say in your report that you found it already done and stop.
+
+If the opening is clearly the old one, proceed normally. If you genuinely cannot tell, say so in your
+report and leave it alone rather than guessing; a wrong replacement is unrecoverable from inside this
+agent, whereas an unmade one costs one dispatch.
+
+The one thing that does die with an interruption is your report: the epigraph provenance, the
+assertion-to-section mapping, and any body defect you noticed. None of that is recoverable by reading
+the chapter, so if you are resuming you must re-derive it for the opening that is now in place.
+
 ## Report back
 
 Your final message is the return value, not a message to a person. Report:

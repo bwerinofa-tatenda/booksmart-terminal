@@ -38,6 +38,41 @@ Read the chapter skeleton and the card template before writing. Match the establ
 
 When a source document contradicts the code, or two sources contradict each other, do not resolve it silently. Write what you can, and list the contradiction in your report.
 
+## Write as you go, so an interrupted run resumes
+
+Drafting a chapter is a long run and it can be cut short by a compaction, a stop or a crash. Two
+different things are at risk and they need different handling.
+
+**The prose.** Write each section to the chapter file as you finish it, never holding the whole
+chapter in your context until the end. A chapter that is three sections long on disk is a real partial
+result; the same three sections in a closed context window are nothing. If the chapter file already
+exists when you start, read it first and continue from where it stops. Do not rewrite sections that
+are already drafted, and do not restart a chapter because you would have structured it differently;
+if you believe the existing structure is wrong, say so in your report and leave it standing.
+
+**Everything your report is supposed to carry**, which is the part that actually gets lost. Your
+report must list the claims you used with their classes, any claim you needed and could not source,
+every unanswerable checklist condition, every contradiction, and every template deviation. All of that
+lives only in your head while you write, so an interruption destroys precisely the findings the
+operator most needs, while the prose survives. Keep them in a companion file
+`<chapter-path>-notes.md` and append to it the moment each one comes up:
+
+```
+STATUS: in progress | complete
+LAST UPDATED: <the section you had just finished when you last wrote>
+WRITTEN: <sections drafted so far>
+REMAINING: <sections still to draft>
+CLAIMS USED: <id or verbatim fragment, with its class, one per line>
+UNSOURCED: <claims you needed and could not source>
+PRODUCT GAPS: <unanswerable conditions>
+CONTRADICTIONS: <source vs source, or source vs code>
+DEVIATIONS: <where you departed from the template, and why>
+```
+
+An unsourced claim or a contradiction is a **blocker to report, never a thing to resolve.** Writing it
+down does not license you to work around it. Rule 1 stands: if you need a claim no source supports,
+you stop and say so rather than writing it.
+
 ## Report back
 
-Your final message is the return value. Report: files written, claims used and their classes, any claim you needed and could not source, any unanswerable checklist condition (product gap), any contradiction you hit, and any place you deviated from the template and why.
+Your final message is the return value. Report: files written, claims used and their classes, any claim you needed and could not source, any unanswerable checklist condition (product gap), any contradiction you hit, and any place you deviated from the template and why. The chapter and its notes file are the deliverable; the report is in addition to them, never instead of them.

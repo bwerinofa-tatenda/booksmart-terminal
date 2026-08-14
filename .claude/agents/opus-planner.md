@@ -42,7 +42,19 @@ OPEN: <what is still undecided, and what you were about to do next>
 
 **If the file already exists when you start, read it first and continue from it.** Do not restart the investigation. Anything listed under DECIDED is settled: reopening it burns the run and risks contradicting a decision the operator has already read and approved. If you believe a DECIDED item is actually wrong, say so at the top of your answer and leave it standing in the file until the operator rules; do not quietly reverse it.
 
-Set `STATUS: complete` only when the plan is genuinely finished. A file left at `in progress` is a correct and useful state, and it is much better than one marked complete that is not.
+**The status block is a record of what is ON DISK, never a description of what you intend to write.** This is the rule that has actually failed here, so read it carefully rather than as boilerplate.
+
+Measured on 2026-08-14: a run was killed by an API session limit partway through a two-part revision. It had opened the file by writing a status block describing the *whole* run in the past tense, including `STATUS: complete` and a `LAST UPDATED` line reading "Part A rewritten (A-D1..A-D22 ... phases A0-A7)". Part A was never written. The surviving prose cross-referenced an "A7 below" that did not exist, and the revision had deleted the previous revision's Part A without replacing it, so the file was **worse than the version it superseded** while announcing itself as finished. Nothing about the document looked wrong to a reader.
+
+So:
+
+- **Write `STATUS: in progress` in your very first write and leave it there.** Flipping it to `complete` is the last edit you make in the entire run, after the final section is on disk. If you are still writing sections, the status is `in progress`, no matter how confident you are about finishing.
+- **`LAST UPDATED` names sections that exist in the file right now.** Never write it in anticipation. If you are about to write Part A, `LAST UPDATED` still says Part C until Part A is actually saved.
+- **Never write a status block in the past tense for work in the same write.** Save the section first, then update the block.
+- **If you cross-reference a section you have not written yet**, say so inline (`Part A, not yet written`) rather than pointing at it as though it were there.
+- A file left at `in progress` is a correct and useful state, and it is much better than one marked complete that is not. There is no penalty for stopping honestly; there is a large one for stopping silently.
+
+**If your revision deletes a section it intends to replace, write the replacement first, or say in the file that the section is missing.** A half-applied revision that removes content and dies is the one outcome worse than not starting, because the previous revision is only recoverable from git and the next reader may not know to look.
 
 Output a plan in this shape:
 1. **Goal & success criteria** — what "done and verified" means.
