@@ -108,33 +108,60 @@ one cycle, about 6 minutes.
 `lastHealthyUtc` had not advanced for 60 minutes, so there were no successful probes inside it. The
 55 minutes of silence above stays unexplained.
 
-**2. The stack was still working when the recovery took it down.** Measured during the wedge, with
-the engine API returning 500:
+**2. ⚠️ RETRACTED, and the retraction is the finding. The stack was NOT working.** This section
+first claimed #33 was a control-plane-only fault and that `wsl --shutdown` restarted a healthy
+stack. That was wrong, it was committed and pushed in `b85b2b0`, and the recommendation it carried
+would have suppressed a correct recovery. Both halves are corrected below.
 
-| probe | result |
-|---|---|
-| `vmmemWSL` working set | alive, 5,218 MB |
-| `curl -sk https://localhost/` | **200** |
-| `com.docker.backend` PID 29488 | ESTABLISHED to `149.154.166.110:443` (Telegram) |
-| listener on 5432 / 4222 | **none** |
+**What I measured first, and why it misled me.** While the engine API was returning 500:
+`vmmemWSL` alive at 5,218 MB; `curl -sk https://localhost/` returning **200**; `com.docker.backend`
+PID 29488 holding an ESTABLISHED connection to `149.154.166.110:443`, a Telegram address; and no
+listener on 5432 or 4222. I read "containers up and one of them is talking to Telegram" off that.
+Neither signal supports the weight I put on it. **Caddy serves the built SPA from its own
+container and answers 200 without any backend behind it**, and **an ESTABLISHED TCP socket survives
+an application stall indefinitely**, because nothing tears it down until a keepalive or a write
+fails. Both are liveness proxies for the wrong layer.
 
-So the containers were running and one of them was holding a live Telegram connection while
-`docker ps` could not answer. This was a control-plane fault: no `exec`, no `logs`, no deploy, and
-the two published port proxies gone, but the product processes reach Postgres and NATS over the
-internal Docker network inside the VM, not through those host proxies. `wsl --shutdown` then
-restarted a working stack for 61 s, in RTH.
+**What the authoritative instrument says.** Grouping `public.minute_bars` by
+`date_trunc('second', created_at)` separates the two writers by structure rather than by lag: the
+live writer emits exactly one bar per write-second at timestamp + 60 s, and a replay emits many
+bar-minutes sharing one `created_at`. For GCZ6:
 
-Stated honestly: I have **no healthy-window baseline for 5432 and 4222 on this host**, so I cannot
-say whether those proxies died with the engine or were never published here. Everything else in
-that table is a direct measurement taken while the fault was live.
+| write second | bars | covering |
+|---|---|---|
+| ... 17:39:00 | 1 | clean +60 s live writes throughout |
+| 17:40:13 | 1 | 17:39, **+73 s, slip begins** |
+| 17:41:02 | 1 | 17:40, +62 s |
+| 17:42:28 | 1 | 17:41, +88 s |
+| 17:42:59 | 1 | 17:42, **last write before the stall** |
+| 17:52:01 | 1 | 17:43, +541 s, after a 9 min 02 s hole |
+| 17:52:34 / 17:52:35 | 1 + 1 | 17:52, 17:53 |
+| **17:58:00** | **12** | **17:44 to 17:57, one post-restart replay batch** |
+| 18:00:00 onward | 1 | 17:59 onward, live restored |
 
-**What this argues, and it is a question for the operator, not a change:** the recovery is
-indiscriminate. It treats "the engine API is wedged" and "the stack is down" as the same event, and
-in #33 they were not. A cheap discriminator already exists in the script - `Get-HealthCode` against
-`https://localhost/`, which returned 200 throughout - and is currently consulted only *after*
-recovery, at `:339`. Consulting it *before* `wsl --shutdown` would let a control-plane-only fault be
-logged and escalated instead of restarted. That is a real change to firing behaviour and belongs
-with change 2 above as an operator decision.
+So the bar pipeline degraded from 17:40 and was dead from 17:42:59. The 17:44 to 17:57 rows exist
+only because the replay reconstructed them after the restart, and the 17:58 bar was never written
+by anything. All three instruments share the 17:58:00.385 batch stamp to the microsecond.
+
+**Consequences, both of which matter more than the original claim did.**
+
+- **The recovery was correct.** It restarted a stalled stack, not a working one. The "recovery is
+  more disruptive than the fault" line is withdrawn entirely.
+- **The discriminator I proposed would have caused harm.** Gating `wsl --shutdown` on
+  `Get-HealthCode` against `https://localhost/` would have read 200 throughout #33 and declined to
+  recover a genuinely dead pipeline. **`https://localhost/` is not a data-plane liveness signal and
+  must not be used as one.** That recommendation is retracted, not deferred.
+- **Detection latency is worse than the 5.85 min above, measured against the right event.** The
+  application stalled at 17:42:59 and the wedge was detected at 17:56:29: **13.5 minutes**.
+  `lastHealthyUtc` measures when the Docker API last answered, which is not when the product last
+  worked, and the two differed by 7.6 minutes here.
+- **The engine flap and the app stall are not the same event.** The engine answered a probe at
+  17:50:37, seven minutes into a dead bar pipeline. Any detector keyed to engine health is blind to
+  this by construction.
+
+**Open lead, not a claim.** The 17:40 slip-then-stall signature resembles the 13:28 RTH-open bar
+loss in `docs/rth-open-bar-outage-2026-08-14.md`, which also began with the bar writer degrading
+while the tick path kept running. Whether they share a cause is untested.
 
 ## Related
 
