@@ -209,3 +209,28 @@ changes live production behaviour on the trading path.
 
 Option 1 is the one worth doing. Options 2 and 4 are worth doing alongside it, because the leak
 may take a while to find and the stack is live meanwhile.
+
+## 9. Live confirmation, and a prediction on the record
+
+A host-side sampler is running at `scratchpad/mem-sampler.ps1`, writing `mem-growth.csv` every 60
+seconds. It deliberately makes **no** Docker API calls, because the engine API is the thing under
+suspicion and a sampler that polled it would add to the load it is supposed to measure. It reads
+`free -m` inside the VM and the Windows perf counters instead.
+
+The first seven minutes after the 19:39 restart cycle, all figures MB:
+
+```
+20:40  vm_used 5894  vm_free 260  vm_avail 1423  swap 0  host_commit 94.6%
+20:47  vm_used 6036  vm_free 111  vm_avail 1275  swap 0  host_commit 94.7%
+```
+
+`vm_used` rising 20.3 MB/min, `vm_avail` falling 21 MB/min, swap still untouched.
+
+**Prediction, recorded before the fact:** at that rate the VM exhausts its headroom about 60
+minutes from 20:47, so the next wedge falls near **21:45 to 22:15 UTC**, a cycle of roughly 2.2
+hours, inside the observed 1.4 to 2.7 hour range.
+
+If a wedge happens materially earlier or later than that, or happens with `vm_avail` still healthy,
+this diagnosis is wrong and should be re-opened. That is the point of writing it down. The
+measurement-branch equivalent of a regression test is the probe plus its predicted number, so the
+next session re-measures rather than re-argues.

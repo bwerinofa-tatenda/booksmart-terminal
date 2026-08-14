@@ -1911,3 +1911,41 @@ boundary on the way as another site until you have checked otherwise. Exported i
 defined is not loaded, handled is not routed. A note's scope is only as deep as the reading that
 produced it, even when every sentence in it survives checking. Related:
 [[feedback-no-claim-without-a-command]] and [[deploy-verify-the-premise-not-just-the-code]].
+
+## 2026-08-14. The answer was in the app's own metric the whole time
+
+Five Docker wedges in one day. I opened with the host: `wsl -l -v`, `dmesg` for OOM kills, `free -m`
+inside the VM, `Win32_OperatingSystem` for free physical memory, `Get-Counter` for commit charge,
+the Docker Desktop log directory, then the api-proxy and backend logs. Seven probes, all outside the
+application, before I asked whether BookSmart already measured the thing I was hunting.
+
+It did. `src/booksmart/monitoring/service.py:497-500` has been writing
+`process.memory_mb` from `psutil.Process().memory_info().rss` into `public.system_metrics` every
+~35 seconds, per product, for days. One `lag()` query over it returned the entire diagnosis: seven
+restart events, the exact MB each product reached before each one, and a per-cycle growth rate. It
+survives the wedges because it is in Postgres and not in the containers, so it covers windows that
+`dmesg` structurally cannot, since `wsl --shutdown` wipes the ring buffer at every recovery.
+
+**Why the host-first instinct was wrong here, specifically.** The symptom presented as
+infrastructure: `docker ps` hanging, then a 500 from the engine API. So I reasoned about the layer
+the symptom appeared at. But the symptom's layer is not the cause's layer, and the recorded
+diagnosis I inherited (`docker-wedge-diagnosis-fix-plan-2026-07-23`) had already framed it as a
+host-memory problem, which anchored me further. Both pulled the same way.
+
+**The tell that should have redirected me sooner:** `.wslconfig` already carried
+`memory=8GB`/`swap=4GB`/`autoMemoryReclaim=gradual`, and its own comment said they were added
+*because of these outages*. A fix already in place while the symptom continues is not a reason to
+re-apply the fix; it is a reason to doubt the premise. I noted that and still ran four more host
+probes before turning to the app.
+
+**Secondary, and cheaper to state:** I named `LiquidityClusterer` a strong leak candidate on a
+`field(default_factory=deque)` with no `maxlen` (`clustering.py:47-48`). The only construction site,
+`_get_or_create` at `:420-427`, passes `maxlen` to both deques. A dataclass default is not the
+value in use. Check the construction site before calling a declaration unbounded. The same pass
+refuted the event queue and the MBO order book.
+
+**How to apply.** On any "the system is slow / stuck / dark" question, before reaching for host or
+platform instruments, grep the app for what it already records about itself, and check whether that
+record outlives the failure. A metric in the database beats a ring buffer in the thing that keeps
+restarting. Related: [[feedback-use-the-existing-instrument]] and
+[[deploy-verify-the-premise-not-just-the-code]].
