@@ -1315,3 +1315,35 @@ after: here, four tests had "options" in the name and none of them could reach t
 extension of `new-guard-unpins-the-old-guard`, which is the same failure from the other direction (a new
 guard shadowing an old one's input); this is one guard whose own second clause never had an input.
 Related: `positive-control-can-be-the-defect`.
+
+## 2026-08-14. I profiled on the test dialect and published the number as production's
+
+**Trigger:** the operator's order to "decide the persist question with a Postgres number rather than a
+SQLite one", closing #68 items 6 and 8.
+
+**What happened.** The persist path's loop-side cost had been carried in the record as a figure taken
+against SQLite, because SQLite is what the tests run on and it needs no container. Measured against the
+asyncpg dialect on the identical 4,860 rows, the SQLite figure over-states production by about **2.2x**:
+39.4 and 51.5 ms on SQLite against 18.3 and 22.4 ms on asyncpg.
+
+**Why.** The probe prints `processors_active`, and it is **9 on SQLite and 0 on asyncpg**. Every column
+on this table is Float, Integer, BigInteger or DateTime, all of which asyncpg encodes natively, so
+SQLAlchemy runs no per-value Python coercion at all in production. On SQLite it runs nine of them per
+row. The gap is not noise or machine variance; it is a layer that exists only in the harness.
+
+**The transferable part.** "It is the same ORM, so the milliseconds transfer" is false wherever the cost
+lives in a **dialect-dependent** layer, and bind processors are exactly such a layer. The shape of the
+work transfers, the timing does not. This is the same class as the earlier error on the same item, where
+a profile's split was reported as production's split: both times the structure was right and the numbers
+were borrowed from the wrong runtime.
+
+**Rule.** Before quoting a timing number, name the dialect, driver and runtime it was taken on, and if
+that is not production's, say so in the same sentence as the number. A figure whose provenance is not
+attached will be re-quoted by the next session as if it were production's, which is what happened here.
+
+**How to apply.** For SQLAlchemy specifically, `compiled._bind_processors` is the cheap tell: count the
+active processors under both dialects before trusting any cross-dialect timing. It needs no connection
+and no container, so there is no excuse for skipping it. More generally, when the production instrument
+is blocked, prefer a **dialect-accurate probe of the part you can reach** over a full-path probe on the
+wrong runtime, and name the excluded part rather than letting the number stand for the whole. Direct
+extension of `feedback-no-claim-without-a-command`: the command ran, it just ran somewhere else.
