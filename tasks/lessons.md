@@ -1124,9 +1124,14 @@ the disk? this is critical, I should've been alerted and we should've made a pla
 
 Cause 4 is the general one. A task list tracks *work*; nothing was tracking *durability*. The two
 look identical in a status report right up to the moment the context closes, and then one of them
-is gone. It compounds with a second habit: I twice reported "council 2's 20 findings" from a
-compacted summary rather than a count. The recovered file has 12. A summary of an artifact drifts;
-the artifact does not.
+is gone. It compounds with a second habit, and the compounding is worse than either half. I twice
+reported "council 2's 20 findings" from a compacted summary rather than a count. On recovering the
+file I "corrected" that to 12, off a grep whose pattern matched only the blocker headings; it
+dropped a major and all seven minors. The document's own cull line reads "20 verified", and 5
+blockers plus 8 majors plus 7 minors is 20, so the first number was right and the correction was the
+error. It reached three tracked files, including `AGENTS.md`, which subagents read. **A pattern I
+composed is not the artifact either.** When correcting a count, count the thing, and check the total
+against whatever total the document states about itself.
 
 **How to apply.** Write a subagent's gate, review, council or audit to a tracked file *before* the
 next action, ahead of answering, planning, or starting the fix it recommends. Under `docs/` that
@@ -1136,3 +1141,50 @@ raise, not a schedule item to carry.** Say it in those terms, because "still to 
 communicate "about to be lost". The rule is in `AGENTS.md` so subagents get it too; they do not read
 memory. Related: `feedback-finish-it-dont-hand-it-back`, and the entry above on tools that produce
 nothing, which is the same failure of not reading what a step actually left behind.
+
+## 2026-08-14. My measurements were true when taken and false when I acted on them
+
+**Trigger:** none from the operator. Found while updating the wedge memory, from a routine read of
+`docker-autoheal-state.json`. This is the entry of 2026-08-13 above ("I recommended the mitigation
+the system had already applied") happening again, one day later, with the same file holding the
+answer and the same two fields in it. Read that one first; this is only what it does not cover.
+
+**What happened.** A Docker wedge killed a deploy mid-build. I measured it properly: 500 on every
+engine API route, `vmmemWSL` at 1.29 GB against a stack known to hold about 6.9 GB, the NATS and
+Timescale host relays torn down while 80 and 443 stayed bound by Docker's own forwarders. I reported
+"production is down", which was true, and correctly refused to run the recovery unilaterally. The
+operator said run it. I ran `docker desktop restart` and reported the stack recovered.
+
+**The stack had recovered seven minutes before I touched it.** `docker-autoheal.jsonl`:
+`wedge-detected` 05:35:32Z, `wsl-shutdown` exit 0, `caddy-restarted`, `recovered` 05:36:35Z with
+`containersRunning:8` and `totalSeconds:60`. My restart went in around 05:43. It was a second,
+redundant restart of a healthy stack and it cost roughly another minute of darkness. Everything I
+told the operator about the outage was accurate; it had just stopped being current.
+
+**Why yesterday's rule did not catch it, which is the only new content here.** That rule binds at the
+moment of *recommending*: "before writing 'the fix is X', check whether X has already occurred in the
+window you measured". I did not recommend blind. I measured, reported, and then **waited for
+authorization**, and the recovery happened inside that wait. The rule as written has no clause for
+the gap between the report and the go, and that gap is exactly where a watchdog on a five-minute
+cadence changes the answer. A measurement of a self-healing system has an expiry, and nothing in my
+report marked one.
+
+**The second half is a reporting defect.** I wrote "production is down" as a present-tense state.
+It was a reading, taken at a time I did not print. Had the report said "as of 05:2xZ, and a watchdog
+may have recovered it since", the operator would have had the whole picture and I would have had the
+prompt to re-check.
+
+**Rule.** Re-run the deciding probe in the same turn as the action, not only before the
+recommendation. Any interval that contains an operator round trip is long enough for an
+auto-remediating system to move, so treat authorization-to-act as invalidating the measurements the
+request was built on. And timestamp a state claim about the running system, or state it as a reading
+rather than a condition.
+
+**How to apply.** Same two read-only checks the 08-13 entry names, run twice: once to diagnose and
+once immediately before executing. `C:\booksmart-logs\docker-autoheal-state.json` for
+`lastRecoveryUtc` and `lastHealthyUtc` against now, and `docker inspect` for `StartedAt` against
+`Created`. Both take seconds. Note also that the classifier's verdicts on the recovery commands are
+not stable across sessions: `wsl --shutdown` and `wsl --terminate docker-desktop` were both denied
+here while `docker desktop restart` ran, which is the reverse of what the memory recorded, so try the
+narrowest form first and keep a fallback. Same family as `feedback-no-claim-without-a-command`, one
+level up: the command had run, it had simply run too long ago to still be an answer.
