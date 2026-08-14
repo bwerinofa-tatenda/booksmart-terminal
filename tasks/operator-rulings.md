@@ -52,3 +52,39 @@ are the dangerous replies, not the ones that take a paragraph.
 | Fix the `capture.py` root-prefix scoping (`"ESZ6".startswith("ES")`) | Root cause in `docs/heatmap-feasibility.md` §66; `src/booksmart/recorder/capture.py:112-121`, `:135-144` | **accepted, not done, implementation held** |
 | Hold off on implementation for now | This register | current state |
 | Parallelize agent work wherever the work is independent | Working practice | applied |
+| **Roll-window scope for the recorder: front month PLUS the next contract, during the roll only** | This register, in full, below the table. **Must be transcribed into `docs/heatmap-feasibility.md` §66.4** once the council releases that file | **ruled 2026-08-14, transcription pending** |
+
+### The roll-window ruling, in full
+
+Ruled 2026-08-14, deciding the shape of the `capture.py` scoping fix. Recorded here rather than in
+`docs/heatmap-feasibility.md` §66.4 only because a council agent was reading that file at the moment
+the ruling was given, and editing a file underneath a reader is the torn-read hazard this project has
+already been bitten by. The transcription is owed; the row above is the alarm if it is not paid.
+
+**The defect.** `src/booksmart/recorder/capture.py:135-144`, `_futures_symbol_in_scope`, filters on a
+bare root prefix, so `"ESZ6".startswith("ES")` is true and the back month is recorded alongside the
+front. Its own docstring shows why: the filter was designed to exclude *other products* and the
+`MES`/`MNQ` micros, and back months were never in its model. `_tick_subject` at `:112-121` wildcards
+the symbol token, so every contract on the exchange arrives and the predicate is the only gate.
+
+**What was ruled.** Filter to the resolved front month, and also admit the next contract while both
+are legitimately live during a roll. Not front-month-only, and not record-everything-and-filter-later.
+
+**Why, and this is the part that cannot be re-derived from the code.** Three reasons, in order of
+weight:
+
+1. The roll is the one window that research cannot reconstruct afterwards, because the history plant
+   deletes expired contracts (`rp_code 7`), so the live recorder is the only archive that will still
+   hold the outgoing contract's tail. Front-month-only drops that tail mid-session, permanently.
+2. Front-month-only would rest the whole filter on the Rithmic front-month flag, which has **no
+   liquidity gate**. That flag flipping early is what darkened GC for four days. Admitting both
+   contracts across the roll means an early flip degrades the data rather than losing it.
+3. Record-everything-and-tag would keep writing the rows just approved for deletion, turning the
+   289,141-row cleanup into a recurring chore instead of a one-off.
+
+**What it costs.** A calendar lookup for the next contract, and roughly double the rows for the
+overlap window only. `ActiveInstrumentProvider` (`src/booksmart/core/active_instrument.py`) already
+resolves the front month three ways (calendar, live `rithmic.front_month` subscription, on-demand
+pull) and already owns the calendar, so this leans on existing machinery rather than adding any.
+The recorder currently holds only a bare `_instrument_root` string and will need the provider
+injected.
