@@ -57,16 +57,17 @@ def load_specialist_prompt(key: str) -> str:
 
     Delegates to the existing ``_load_skill`` mechanism, which reads
     ``skills/specialists/<key>.md`` under ``SKILLS_DIR`` (Docker-copied). Raises
-    on an unknown key or an empty/missing file (an empty prompt must never ship).
+    ``KeyError`` on an unknown key and ``FileNotFoundError`` on a missing or empty
+    file, because an empty prompt must never ship.
+
+    That second rule used to be a duplicate check here, and it was reachable only
+    while ``_load_skill`` returned ``""`` for a missing file. ``_load_skill``
+    raises now, so the rule holds for all five of its call sites rather than this
+    one, and the boundary is pinned by ``tests/ai/test_skill_load_failure.py``.
     """
     if key not in SPECIALISTS:
         raise KeyError(f"unknown specialist key: {key!r}")
-    text = _PROMPTS._load_skill(f"specialists/{key}")
-    if not text or not text.strip():
-        raise FileNotFoundError(
-            f"specialist prompt for {key!r} is empty or missing under skills/specialists/"
-        )
-    return text
+    return _PROMPTS._load_skill(f"specialists/{key}")
 
 
 # ── Cross-input specification (Phase 2.1) ────────────────────────────────────

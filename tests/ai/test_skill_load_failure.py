@@ -72,6 +72,47 @@ def test_uoa_interpretation_is_not_silently_dropped():
         pb.build_signal_prompt({"instrument": "GCM6"}, uoa_context="CALL SWEEP 3050")
 
 
+def _reset_specialist_caches():
+    """``load_specialist_prompt`` is lru_cached over a module-level PromptBuilder."""
+    from booksmart.ai.specialists import registry
+
+    registry.load_specialist_prompt.cache_clear()
+    registry._PROMPTS._skills_cache.clear()
+
+
+@pytest.mark.parametrize("make_empty_file", [False, True], ids=["missing", "empty"])
+def test_load_specialist_prompt_refuses_a_missing_or_empty_file(
+    tmp_path, monkeypatch, make_empty_file
+):
+    """The specialists boundary keeps refusing an unusable prompt.
+
+    ``registry.load_specialist_prompt`` used to carry its own
+    ``if not text or not text.strip()`` check, which was reachable only because
+    ``_load_skill`` returned ``""``. Now that ``_load_skill`` raises, that check
+    could never fire and was deleted, so this pins the boundary contract instead
+    of leaving it stated in unreachable code.
+
+    The match is on ``_load_skill``'s wording, which records WHICH layer enforces
+    the rule now; a test that only asserted the exception type would pass whether
+    the deleted duplicate were restored or not.
+    """
+    from booksmart.ai import prompt_builder as pb_mod
+
+    if make_empty_file:
+        (tmp_path / "specialists").mkdir()
+        (tmp_path / "specialists" / "svi.md").write_text("  \n", encoding="utf-8")
+
+    monkeypatch.setattr(pb_mod, "SKILLS_DIR", tmp_path)
+    _reset_specialist_caches()
+    try:
+        with pytest.raises(FileNotFoundError, match="skills file for"):
+            from booksmart.ai.specialists import load_specialist_prompt
+
+            load_specialist_prompt("svi")
+    finally:
+        _reset_specialist_caches()
+
+
 def test_configured_skills_still_load():
     """Positive control, built from the real templates, not from a loosened guard.
 
