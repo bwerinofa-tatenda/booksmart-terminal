@@ -1417,3 +1417,29 @@ send logs at debug and vanishes. That last one is why the delivery fault survive
 counts a suppressed send. Reach for the attempts table first and the successes table second, since the
 attempts table answers both questions and the successes table answers only one. Related:
 [[feedback-verify-the-premise-not-just-the-code]], which is the same failure one layer up.
+
+## 2026-08-14. I described the live wire from an archive that a throttle had filtered
+
+**What happened.** Briefing a subagent to probe for a `SNAPSHOT_IMAGE`, I told it "the values seen on
+the incremental stream are 6 and 7". I had that from the `mbp_snapshots` table, where every one of the
+2,045 stored rows is update type 6 or 7. The live wire carries 4, 5, 6 and 7, measured minutes later:
+ESU6 ran 52 BEGIN / 14 MIDDLE / 52 END / 627 SOLO. The agent had to correct me.
+
+**Why it happened, and it is the interesting part.** The archive was not a sample of the wire. The
+recorder buckets by second and keeps the **last** message in each bucket, and the last message in a
+second is almost always a batch terminator, so BEGIN and MIDDLE were selected out at 100%. The very
+mechanism I was in the middle of documenting as a defect, in the same session, is what shaped the
+evidence I then reasoned from. I read a filtered archive as a census of the source.
+
+**The general rule.** An archive is a sample drawn by whatever wrote it, and the sampling rule is part
+of the data. Before generalising from a stored table to the live stream it came from, find the writer
+and read its filter. A distribution that is missing a whole category is the loudest possible sign that
+something upstream is choosing rows, not that the category does not exist.
+
+**How to apply.** On this repo the writers with non-obvious filters are `recorder/capture.py`, which
+throttles MBP to one row per instrument per second (`:236-240`), truncates to ten levels (`:356-357`)
+and scopes by root prefix rather than active contract (`:135-144`). Any claim about the wire sourced
+from `trades`, `bbo_quotes` or `mbp_snapshots` has passed through those. The cheap check is the one
+that caught this: spend 60 seconds counting the live subject and compare the shape. Related:
+[[positive-control-can-be-the-defect]], which is the same failure where the defect shapes the control
+rather than the evidence.
