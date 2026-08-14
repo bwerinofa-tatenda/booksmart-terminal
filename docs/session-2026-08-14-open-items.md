@@ -438,7 +438,7 @@ the reason, and the decision is one word.
 | E | ✅ Append the section 14 ruling to the decision log | Done: `75e8904`, as **D240** | The other session committed their D239 row at `921a3c4`, which cleared the block. Re-grepped all three D-number files first: work-inventory topped at D239, the tape/SVI sprint at D218, UI polish at D173, so D240 was still free. Committed path-scoped and pushed within the turn |
 | F | 🛑 Correct the SVI gate in the specialist prompt | Add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` beside `prompt_builder.py:291`, put `{{svi_gate}}` in place of the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in `tests/ai/test_wp4_prompt_byte_identity.py` | A live defect on the AI path, and the no-autonomous-fix rule says surface it. Root cause and the four confirming commands are in section 16. GC's render does not change |
 | G | Gold's D234 follow-on | `bucket_volume: 500 -> 400` and `regime_pressure_threshold: 0.13 -> 0.145`, together, across `gc-default.yaml`, `svi/config.py`, `golden_config_gc.json` and `test_svi_pressure_calibration.py` | It makes gold more active on the live emission path (+25% closes, +54.5% clearing the gate), which is flagged before it ships, and D234 itself said this "needs its own decision". Measurement, both options and the exact patch are in section 15. **Do F first**, or the prompt states a gate the tracker no longer uses |
-| H | 🛑 The bridge RTT gauge has no staleness guard, so a total stop reads healthy | Publish an age beside the RTT and alert on the age, not the value. **The probe is no longer a blocker**: it ran at 19:13Z and `last_heartbeat_utc` is a valid age, so the fix is Python-side and needs no bridge rebuild. The server-initiated increment path contributed 0 of 146 heartbeats across a whole 73-minute process life that contained 3 unanswered ones; my prediction was the opposite and is refuted. Measurement, its whole-process control and the one thing it does not show are in section 20a | A live defect, so the no-autonomous-fix rule applies and this stays surfaced rather than patched. **Both arms are now witnessed in production ninety minutes apart** (section 20a): replies absent and the gauge served `86.5000` for eight minutes with the WARNING silent, then replies merely slow and the same gauge tracked 9.5 to 27.8 s and fired correctly at 14:11:06Z. The second is the positive control, so "alerting was broken" is eliminated |
+| H | 🛑 The bridge RTT gauge has no staleness guard, so a total stop reads healthy | Publish an age beside the RTT and alert on the age, not the value. **The probe is no longer a blocker**: it ran at 19:13Z and `last_heartbeat_utc` is a valid age, so the fix is Python-side and needs no bridge rebuild. The server-initiated increment path contributed 0 of 146 heartbeats across a whole 73-minute process life that contained 3 unanswered ones; my prediction was the opposite and is refuted. Measurement, its whole-process control and the one thing it does not show are in section 20a. **The exact change is now written out at section 21**: four sites rather than the two section 9 implied, because the bridge gauges are set by hand and a new key reaches no rule until it is named in `service.py` too; a 120 s threshold calibrated on 152 observed gaps; the two tests and the mutations that prove them load-bearing | A live defect, so the no-autonomous-fix rule applies and this stays surfaced rather than patched. **Both arms are now witnessed in production ninety minutes apart** (section 20a): replies absent and the gauge served `86.5000` for eight minutes with the WARNING silent, then replies merely slow and the same gauge tracked 9.5 to 27.8 s and fired correctly at 14:11:06Z. The second is the positive control, so "alerting was broken" is eliminated |
 | I | 🛑 The recorder loses the tape it is holding whenever the stack stops uncleanly | No patch proposed on purpose. First break `last_flush_ms` out per table to size the `bbo_quotes` share of a flush cycle; that measurement picks between flushing tables concurrently, capping the per-table batch, and making the `bbo_quotes` upsert cheaper | A defect on the live ingest path, and the three directions trade off differently against connection count, ingest correctness and the `bbo-tie-first-write-wins` fix, so picking one autonomously would be the stopgap-by-default the design principles rule out. Root cause and six confirming measurements are in section 20e. **The observability half is the urgent one**: the loss ledger cannot record this mode, so a clean `ingest_loss_events` is not evidence of a clean tape |
 
 ---
@@ -1246,3 +1246,125 @@ reading, and the queue peaked at 3,982 on ES and 5,016 on NQ, which is the *quie
 nine days. For scale, the same counter reached **3,419,879 on ES and 5,957,854 on NQ** in a single
 process life on 08-12. What item 10 adds to D141 is the downstream consequence in seconds rather
 than in dropped events.
+
+---
+
+## 21. Row H's fix written out, finished and unapplied
+
+Row H was the last handover row carrying a direction rather than a change. Section 20a's probe
+answered what blocked it, so the change is now exact. It stays unapplied: a live defect is a bin 2
+item under the no-autonomous-fix rule, and the point of writing it out is that the decision is one
+word instead of a sprint.
+
+⚠️ **It is four sites, not the two section 9 implied.** Section 9 says "the fix is Python-side and
+needs no bridge rebuild", which is true and is now measured. But the bridge gauges are **not** copied
+out of `get_status()` by prefix: `monitoring/service.py:537-547` sets each one by hand. A new key in
+the feed therefore reaches no rule until it is also named there. A one-line reading of section 9
+would have shipped a metric that nothing evaluates.
+
+**Site 1, `feeds/nats_feed.py`.** A module-level helper; `datetime` and `timezone` are already
+imported at `:10`, so no import changes.
+
+```python
+def _heartbeat_age_seconds(last_heartbeat_utc: str | None) -> float | None:
+    """Seconds since the bridge last recorded a heartbeat, or None if unknown.
+
+    The bridge stamps this in HandleHeartbeatResponse beside the RTT, so it
+    ages exactly when the RTT stops being current. The one other path that
+    stamps it, HandleServerHeartbeatRequest, contributed 0 of 146 heartbeats
+    across a whole process life measured 2026-08-14; see section 20a.
+    """
+    if not last_heartbeat_utc:
+        return None
+    try:
+        stamped = datetime.fromisoformat(last_heartbeat_utc.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return max(0.0, (datetime.now(timezone.utc) - stamped).total_seconds())
+```
+
+and one key in `get_status()`, directly under `bridge.heartbeat_rtt_ms` at `:460`:
+
+```python
+"bridge.heartbeat_age_seconds": _heartbeat_age_seconds(
+    bridge_status.get("last_heartbeat_utc")
+),
+```
+
+**Site 2, `monitoring/service.py`, inside the `bridge.state` block after `:541`.** Guarded, because
+the helper returns `None` before the first status message and a `None` must not become a `0.0` that
+reads as perfectly fresh:
+
+```python
+hb_age = status.get("bridge.heartbeat_age_seconds")
+if hb_age is not None:
+    self._registry.set_gauge("bridge.heartbeat_age_seconds", float(hb_age))
+```
+
+**Site 3, `monitoring/service.py`, a new rule after the `bridge.heartbeat_rtt_ms` rule at `:80-86`.**
+
+```python
+{
+    # The RTT alone cannot see a total stop. `_lastRttMs` is written only in
+    # HandleHeartbeatResponse, while Program.cs:133,143 republishes the last
+    # value every second, so when replies stop the gauge freezes at whatever
+    # it last read and the `> 5000` rule above reads it as current. On
+    # 2026-08-14 it served 86.5 ms for eight minutes with that rule silent.
+    #
+    # 120s is calibrated, not guessed: 152 gaps between answered heartbeats
+    # in one process life run 30.0s median, 36.5s p95, worst 45.1s. 120s is
+    # four missed heartbeats and 2.7x that worst legitimate gap. The
+    # degraded process in the same log ran a 1,109s gap, so this catches the
+    # real mode with sixteen minutes to spare.
+    #
+    # WARNING, not CRITICAL, on purpose: ticks kept flowing throughout the
+    # 2026-08-14 episode (feed.last_tick_age_seconds read 0.0003 to 0.19s),
+    # so this is a degraded control channel, not lost data. The FEED STALE
+    # CRITICAL rule already owns "no data".
+    #
+    # sustain 0 for the same reason as feed.last_tick_age_seconds: the
+    # metric IS a duration, and evaluation still needs two consecutive
+    # violating cycles.
+    "key": "bridge.heartbeat_age_seconds",
+    "op": "gt",
+    "value": 120,
+    "severity": "WARNING",
+    "template": (
+        "Bridge heartbeat stale: no reply for {value:.0f}s; the RTT gauge "
+        "is frozen rather than low, so check the Rithmic link."
+    ),
+    "sustain": 0,
+},
+```
+
+**Site 4, `monitoring/service.py:443`, and this is the one that is easy to miss.** Add
+`self._alert_state.pop("bridge.heartbeat_age_seconds", None)` beside the existing pops. The comment
+already at `:445-449` gives the reason and it applies unchanged: the market-closed filter at `:439`
+removes the key from evaluation but `_evaluate_thresholds` skips an absent key **without clearing its
+state**, so a clock started before the 17:00 to 18:00 ET break survives it and fires on the first
+cycle after reopen. `sustain: 0` does not exempt it, because evaluation still requires two
+consecutive violating cycles.
+
+**The tests that pin it**, in the two files that already own these surfaces:
+
+- `tests/integration/test_nats_feed_status.py`: a status carrying `last_heartbeat_utc` 300 s in the
+  past yields `bridge.heartbeat_age_seconds` within a second of 300; a missing key, an empty string
+  and an unparseable string each yield `None` rather than 0.
+- `tests/integration/test_monitoring_bridge.py`: the rule fires at 121 s and is silent at 119 s; a
+  `None` age sets no gauge at all; and the alert state is cleared across a market-closed cycle, which
+  is the only test that would catch site 4 being skipped.
+
+**Mutations that prove they are load-bearing**, per `pin-the-defect`: flip site 3's `op` to `lt`, and
+the threshold test must fail; return `0.0` instead of `None` from the helper's two guard paths, and
+the `None` test must fail; delete site 4's pop, and the market-closed test must fail. Each applied,
+killed, reverted.
+
+📌 **Red before green applies when this is picked up.** These are behaviour changes, so the failing
+tests are committed on their own first, per the rule in `AGENTS.md`.
+
+⚠️ **What the change does not cover.** The age compares the bridge's wall clock against the
+consumer's; both containers share the host kernel clock so skew is nil, but that is a property of
+this deployment rather than of the code. And `BridgeMetrics.cs:106` initialises `LastHeartbeatUtc` to
+construction time, so between process start and the first reply the age measures uptime rather than
+heartbeat silence. That window is about 33 s in the sample measured and `bridge.connected` covers it,
+so it is recorded rather than handled.
