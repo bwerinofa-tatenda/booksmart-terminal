@@ -1,0 +1,211 @@
+# Docker wedge root cause: the products exhaust the WSL VM every 1.4 to 2.7 hours
+
+2026-08-14. Written from a live investigation following `diagnose`. The wedge is **not** a Docker
+fault, a disk fault, or the memory-pressure story recorded on 2026-07-23. It is unbounded heap
+growth in the three Python product processes, walking into the 7,942 MB WSL VM cap.
+
+Read `docs/autoheal-detection-latency-2026-08-14.md` next to this; it covers detection and
+recovery timing. This document covers why the wedge happens at all.
+
+---
+
+## 1. The probe
+
+`public.system_metrics` already records `process.memory_mb`, which is
+`psutil.Process().memory_info().rss` (`src/booksmart/monitoring/service.py:497-500`). It is the
+app's own instrument, sampled roughly every 35 seconds per product, and it survives the restarts
+because it is in Postgres rather than in the containers.
+
+The query that settles it finds every point where a product's RSS fell by more than 500 MB
+between consecutive samples, which is the restart signature:
+
+```sql
+WITH s AS (
+  SELECT time, instrument, value,
+         lag(value) OVER (PARTITION BY instrument ORDER BY time) AS prev
+  FROM public.system_metrics
+  WHERE metric_name='memory_mb' AND time > now() - interval '15 hours'
+)
+SELECT to_char(time,'HH24:MI:SS') AS died_at, instrument,
+       round(prev::numeric,0) AS reached_mb, round(value::numeric,0) AS restarted_at_mb
+FROM s WHERE prev - value > 500 ORDER BY time;
+```
+
+Run it from PowerShell, not the Bash tool (the MSYS path rewrite eats container-side paths):
+
+```
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb \
+  psql -U booksmart -d booksmart -c "<query>"
+```
+
+## 2. What it returns
+
+Seven restart events in fifteen hours. All three products die **together, within 15 to 30
+seconds** of each other, which is the signature of a VM-wide event rather than per-container
+OOM kills.
+
+| died at (UTC) | NQ | ES | GC | combined | wedge |
+|---|---|---|---|---|---|
+| 08:27:57 | 2543 | 1430 | 1331 | 5304 | earlier |
+| 11:15:12 | 2858 | 1446 | 1298 | 5602 | #30, detected 11:13 |
+| 11:58:48 | 1510 | 880 | 877 | 3267 | **anomaly, see §6** |
+| 13:53:34 | 2996 | 1528 | 1402 | 5926 | #31, detected 13:51 |
+| 16:16:38 | 2944 | 1678 | 1255 | 5877 | #32, onset 15:14 |
+| 17:58:16 | 3473 | 1791 | 1123 | 6387 | #33, detected 17:56 |
+| 19:39:06 | 3587 | 1780 | 1017 | 6384 | #34, detected 19:37 |
+
+Each product restarts at 224 to 273 MB. The peak combined figure, summed correctly per minute
+across all three instruments, is **6,388 MB at 17:44**.
+
+## 3. Why that is the ceiling
+
+`.wslconfig` sets `memory=8GB`, which the guest reports as 7,942 MB total. At peak:
+
+```
+products      6,388 MB
+timescaledb     780 MB
+watchdog         90 MB
+rithmic-bridge   80 MB
+nats + caddy     40 MB
+               -------
+               7,378 MB   of 7,942 MB
+```
+
+That leaves about 560 MB for the guest kernel, dockerd, containerd and all page cache. Measured
+at a quiet moment 59 minutes after a restart, the VM already had only 1,624 MB available and
+1,731 MB of reclaimable cache. At peak both go to zero.
+
+**The `.wslconfig` caps are not the fix and were never going to be.** The file's own comment
+records that they were added *because of these outages*. They bound the ceiling; they do nothing
+about the growth underneath it. Capping at 8 GB makes the wedge arrive sooner than an uncapped VM
+would, and uncapping it starves Windows instead, which is the failure the comment describes.
+
+## 4. Growth rate, and what it scales with
+
+Per cycle, NQ alone:
+
+| cycle | duration | growth | rate |
+|---|---|---|---|
+| 08:28 → 11:15 | 167 min | 226 → 2858 MB | 15.8 MB/min |
+| 11:58 → 13:53 | 115 min | 227 → 2996 MB | 24.1 MB/min |
+| 13:53 → 16:16 | 143 min | 255 → 2944 MB | 18.8 MB/min |
+| 16:16 → 17:58 | 102 min | 237 → 3473 MB | 31.7 MB/min |
+| 17:58 → 19:39 | 101 min | 245 → 3587 MB | 33.1 MB/min |
+
+A host-side sample taken at 20:28 to 20:38 UTC, after the RTH close, read **8.8 MB/min** for the
+same process. The rate roughly quadruples between the overnight session and the RTH afternoon,
+and it falls away again at the close.
+
+That is the important qualitative fact: **growth scales with market activity**. A warm-up cache
+or a fixed history load would plateau. Something is retained per message.
+
+The growth is anonymous memory, not page cache. Read from each container's own cgroup
+(`docker exec <c> grep -E '^(anon|file|slab) ' /sys/fs/cgroup/memory.stat`):
+
+| container | anon | file | slab |
+|---|---|---|---|
+| nq | 2,332 MB | 38 MB | 7 MB |
+| es | 1,462 MB | 44 MB | 7 MB |
+| gc | 897 MB | 35 MB | 7 MB |
+| timescaledb | 366 MB | 414 MB | 6 MB |
+| rithmic-bridge | 43 MB | 82 MB | 3 MB |
+
+Timescale and the bridge show the healthy shape, cache comparable to or larger than heap. The
+three Python products are 96 to 98 percent heap. This is a leak, not a cache.
+
+## 5. How memory exhaustion becomes a 500 on `/v1.55/containers/json`
+
+The engine API degrades before anything else does, because the most expensive call Docker makes
+is the one it makes constantly.
+
+- Docker Desktop (PID confirmed as the `Docker Desktop` process) continuously spawns
+  `docker.exe stats --all --no-trunc --no-stream --format "{{ json .}}"`.
+- Measured on a *healthy* VM 59 minutes after a restart: `docker ps -q` takes **119 to 141 ms**;
+  `docker stats --all --no-stream` takes **2,182 ms**. Roughly 16x.
+- It is spawned faster than it completes, so **three copies run concurrently at all times**, even
+  when nothing is wrong. `--all` also enumerates the stopped `scaleref_gc` and `scaleref_nq`
+  containers.
+
+As the VM loses headroom, that sweep slows further, the overlap deepens, and the API saturates.
+`com.docker.backend.exe.log` records the collapse as the backend losing its own stats service:
+
+```
+[com.docker.backend.exe.ipc][W] (…) cb6a028a-stats C<-S ConnectionClosed
+    GET /ping (…): Get "http://ipc/ping": context deadline exceeded
+```
+
+591 of these today, in bursts that bracket the wedges:
+
+| burst (UTC) | duration | failures | wedge |
+|---|---|---|---|
+| 13:41:50 → 13:52:37 | 10.8 min | 72 | #31 detected 13:51 |
+| 15:15:58 → 16:15:53 | **59.9 min** | 381 | #32, restart at 16:16:38 |
+| 17:39:48 → 17:50:33 | 10.8 min | 63 | #33 detected 17:56 |
+| 17:51:43 → 17:57:18 | 5.6 min | 45 | #33 |
+| 19:33:31 → 19:37:58 | 4.4 min | 30 | #34 detected 19:37 |
+
+The #32 burst is the one to note: it runs for a full hour and ends at the restart, which
+independently confirms that #32's onset was 15:15 and the autoheal detected it about 60 minutes
+late. The burst start is an **earlier onset marker than `docker ps` timing out**, by 4 to 16
+minutes on three of four.
+
+Then `docker ps` crosses the autoheal's 20 s timeout, then 60 s, and returns
+`500 Internal Server Error`. The autoheal runs `wsl --shutdown` (`scripts/docker_autoheal.ps1:267`),
+the VM is rebuilt, every container restarts at ~250 MB, and the clock starts again.
+
+## 6. What is NOT established
+
+- **The leak site in the Python code is not identified.** The leading candidate was
+  `LiquidityClusterer`, whose `BinStats.bid_membership_history` / `ask_membership_history` are
+  declared `field(default_factory=deque)` with no `maxlen` (`clustering.py:47-48`) and are
+  appended to for *every* bin on *every* frame including bins absent from the frame
+  (`clustering.py:157-163`). **That candidate is refuted:** the only construction site,
+  `_get_or_create` at `clustering.py:420-427`, passes `maxlen=self._membership_smooth_frames` to
+  both, and `_bins` is pruned when a bin's counts reach zero (`clustering.py:202-205`). The
+  unbounded default is never the one used.
+- **The 11:58:48 event is unexplained.** It restarted all three products at a combined 3,267 MB,
+  roughly half the ceiling, so it is not memory-driven. It is 43 minutes after the 11:15 restart,
+  which is inside the autoheal's 30-minute cooldown only for the first 30 of those minutes.
+- **Whether the leak is one site or several.** All three products leak, at rates that track their
+  message volume (NQ > ES > GC), which is consistent with one shared code path on the tick route,
+  but that is inference, not measurement.
+
+## 7. Hypotheses tested and ruled out
+
+Recorded so the next session does not re-open them.
+
+- **Guest kernel OOM / hung task / I/O error.** `dmesg` inside `docker-desktop` holds 581 lines
+  ending at t=48 s, with no OOM, no `blocked for more than`, no I/O errors. Caveat that limits
+  this: `wsl --shutdown` wipes the ring buffer, so dmesg only ever covers since the last recovery
+  and can never cover a wedge. It is not usable as evidence about the wedge window.
+- **Host memory pressure as the primary cause.** Real but secondary: 1.39 GB free of 15.70 GB,
+  commit at 93%, 4,028 MB in the pagefile, and about 2.2 GB of guest memory non-resident. This
+  makes the collapse sharper. It is not what drives the cycle, because the cycle's period tracks
+  the products' growth rate and resets exactly when they restart.
+- **Disk / VHDX saturation.** No I/O errors in the guest, and the products' memory is anonymous,
+  not page cache, so the growth is not file-backed.
+- **Docker Desktop's stats poller as the cause.** Refuted by the control: the three concurrent
+  `docker stats --all` processes are running right now with no wedge in progress. It is an
+  amplifier, not the cause.
+
+## 8. Options, none applied
+
+Nothing here has been applied. AGENTS.md forbids autonomous bug fixes, and every option below
+changes live production behaviour on the trading path.
+
+1. **Find and fix the leak.** The only real fix. Needs an instrument first: a periodic
+   `gc.get_objects()` type histogram, or `tracemalloc` snapshot diffs, emitted from the
+   monitoring loop that already computes `process.memory_mb`. That is additive diagnostics, but
+   it still requires an image rebuild and a deploy.
+2. **Per-container `mem_limit` in `docker-compose.yml`.** Currently `memLimit=0` on all three, so
+   nothing bounds a runaway product except the VM itself. Limits totalling below the VM cap would
+   convert a stack-wide 5 to 12 minute outage into a single-product restart of a few seconds,
+   since the policy is already `unless-stopped`. This treats the symptom, and it will fire often:
+   NQ peaks at 3,587 MB, so any limit low enough to protect the VM will kill NQ every cycle.
+3. **Scheduled pre-emptive restart** of the products below the ceiling. Trades a predictable short
+   gap for an unpredictable long one. Same objection as 2, plus it hides the leak.
+4. **Detect on the stats-ping burst** rather than on `docker ps`, buying 4 to 16 minutes. This is
+   detection, not prevention, and belongs with the autoheal work.
+
+Option 1 is the one worth doing. Options 2 and 4 are worth doing alongside it, because the leak
+may take a while to find and the stack is live meanwhile.
