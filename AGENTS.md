@@ -90,6 +90,14 @@ anything.
   - **`schtasks /Query` is NOT blocked**, but **run it from PowerShell, not the Bash tool** - Git
     Bash rewrites `/TN` into a path (`Invalid argument/option - 'C:/Program Files/Git/Query'`),
     which also looks like a refusal and is not one. `/Create` remains untested and is presumed blocked.
+  - **The same MSYS rewrite eats CONTAINER-SIDE paths, measured 2026-08-14, and this one is nastier
+    because the path is not an argument you recognise as a path.** `docker compose exec -T booksmart
+    python /tmp/probe.py` run through the **Bash tool** rewrites the container's `/tmp/probe.py` into
+    the host's `/app/C:/Users/TATEND~1/AppData/Local/Temp/probe.py`, and the container answers
+    `can't open file`. Nothing in that error names the rewrite, so it reads as "the `docker compose cp`
+    did not land" and sends you to re-copy a file that is already there. Any absolute container path
+    starting `/tmp`, `/app` or `/usr` is exposed. **Run container execs from PowerShell**, which does
+    not rewrite, or keep the path relative. Same root cause as the `schtasks /TN` entry above.
   - **`scripts/deploy.ps1` remains blocked** and is the one entry that survives unchanged.
 
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
