@@ -6842,3 +6842,75 @@ touches Postgres, so a database-write stall would not reach it. That is inferenc
 how a snapshot-seeded run becomes available, and that is the run that would settle both the warm-up
 question and this one. A clean re-run across an open, on a host that is not wedging, is now worth more
 than another overnight window.
+
+---
+
+## 68. Gate 3 rejected the persistence plan and settled two sizing questions on the way (2026-08-15)
+
+`tasks/book-persistence-plan.md` rev 3 went to a two-model council and was rejected: 39 raw findings,
+9 merged pairs, 3 refuted and 6 demoted, leaving 5 blockers, 11 majors and 10 minors in
+`docs/book-persistence-plan-council-3-review.md`. Both legs reached REJECT independently before either
+saw the other. Most of that belongs to the plan and stays in the report. Four things belong here,
+because they are facts about the system rather than about the document.
+
+This is also the first council that can be shown to have run at the recorded routing. The reviewer
+definition specified `--effort high` from the day it was written, so gate 2's second leg ran one tier
+below the routing with nothing in its output naming the tier. It is fixed at `840cc7e`, and gate 3's
+report records its dispatch line verbatim next to the output it produced.
+
+### 68.1 The sizing arithmetic is exact, and the story attached to it was wrong twice
+
+Both legs re-derived every figure from scratch and the plan reconciles to four decimals. Independently
+re-derived again here from the BKH2 frame, which is `40 + 4N` bytes with about 96 bytes of row overhead
+on top, and a ladder of 1 s, 4 s, 16 s, 64 s and 256 s tiers giving 115,088 columns per product per day.
+
+*Measured*, three products:
+
+| Levels N | row bytes | GiB/day | GiB at 7 days |
+|---:|---:|---:|---:|
+| 203 (the measured depth) | 948 | 0.3048 | 2.134 |
+| 1,024 (band full) | 4,232 | 1.3608 | 9.526 |
+| 2,048 (band crossed) | 8,328 | 2.6779 | 18.745 |
+
+**N = 1,024 is not the crossed book.** *Mechanism*, and the code is explicit about it:
+`src/booksmart/feeds/rithmic/order_book.py:117` and `:270` set `key = (price, side)`, and its own
+comment at `:56` says the levels are keyed that way. So a 1,024-row band holds up to **2,048** entries,
+one per side at every price. One entry per row is the ordinary deep-book case, bids below the touch and
+asks above it, not a pathology. The crossed representable maximum is the 2,048 row.
+
+**The 8 GiB alarm compares two different quantities.** The table above is an uncompressed estimate. The
+gauge the alarm reads is `SUM(total_bytes)` from `hypertable_detailed_size`, which is the compressed
+actual. *Not measured and it matters:* nobody has measured the compression ratio on a packed `bytea`
+column, so 9.53 GiB of uncompressed rows does not establish that the physical gauge crosses 8 GiB. The
+ceiling is defensible as a physical-size warning. It is not an occupancy detector and it is not a
+runaway detector, and the headroom it actually buys is unknown until that ratio is measured.
+
+### 68.2 The pytest baseline is green, so the red harness is genuinely separate
+
+*Measured* at HEAD during the gate: **5,669 passed, 27 skipped, 0 failed, 482.50 s**. The skip count
+matches what the plan's A0 baseline assumes, which was the point of running it. The PowerShell
+migration harness is still red at its hard-coded head `0022` against alembic head `0034`, and this
+result is what allows that to be treated as one isolated red rather than a suite-wide STOP.
+
+### 68.3 `RECORDER_ENABLED` is absent from `.env.prod` and defaults to true
+
+*Measured* by name-only redacted grep: the variable does not appear in `.env.prod`, and
+`src/booksmart/config.py:526` reads `recorder_enabled: bool = True`. This is what scopes gate 3's
+second blocker. The plan's proposed heatmap-only mode never starts the batch writer's flush loop, never
+stops it, installs no loss callback (that lives at `src/booksmart/recorder/coverage.py:64`, inside
+`if recorder_enabled:`) and reports no metrics, because `MonitoringService` gates the recorder gauges
+on the same object. Silent data loss, on exactly the configuration the mode exists to enable. Because
+the variable is absent and defaults true, that path is latent in production and live in staging.
+
+### 68.4 What the gate could not settle
+
+Read these as the queue, not as gaps in the gate. It declined to run the one probe that would be
+invasive on live tape, which is correct.
+
+- Whether Rithmic re-emits `SNAPSHOT_IMAGE` after a reseed. This is C2, and it is an invasive live gate.
+  It is the same open that §67 ends on, reached from the other direction.
+- What the book does at session close.
+- Whether permessage-deflate is on for the base64 reply path.
+- The compression ratio on a packed `bytea`, which is §68.1's open restated as a number somebody has to
+  go and measure.
+- The level counts a snapshot-seeded book actually reaches, which is the depth half of §67's open.
