@@ -76,11 +76,14 @@ NQU6  10-20:15 30-40:16 50-50:15 60-70:14 80-80:15 90-100:14 110-140:16 150-150:
 ## What is lost and cannot be recovered
 
 - The last 180 seconds of both windows.
-- The probe's own aggregates. The numbers above were recomputed from the 10-second
-  progress prints, which is a **subsample**: `[t=...]` prints on a fixed clock, while
-  `recomputes` in the summary counts every recompute. So "30 of 161 moved it" is the
-  count over the printed subsample, not over every recompute, and the true count is
-  at least that. Treat min, max and ratio as lower bounds on the real spread.
+- Nothing else. **The recovered series is complete, not a subsample.** An earlier
+  revision of this file called it a subsample and treated the spread as a lower bound;
+  that was wrong. `probe_scale_ref.py:254-258` appends to `series` and prints inside
+  the same `if columns % RECOMPUTE_EVERY == 0` block, so every recompute prints and
+  every print is a recompute. `RECOMPUTE_EVERY` is 200 columns at 50 ms, which is the
+  10-second cadence seen in the log. The 162 recovered rows therefore **are** the 162
+  recomputes for `t=10` to `t=1620`, and min, max, median and the change count are the
+  probe's own numbers rather than estimates of them.
 - `MBP messages consumed`, `columns sampled`, `in-band level samples`, `out-of-band
   levels` and `non-zero levels per column`, none of which print until the end.
 
