@@ -1545,3 +1545,52 @@ for the index, the owning document for the substance. A ruling with no destinati
 schedule, it is the same incident class as an artifact existing only in context. Related:
 [[feedback-finish-it-dont-hand-it-back]], since acknowledgement-as-completion is the same move as
 residue-as-scope; and `AGENTS.md` line 17, which this extends to its missing half.
+
+## 2026-08-14. I anchored an append on the last heading, so the section landed before it
+
+Twice in one turn, adding a section to `docs/session-2026-08-14-open-items.md`, I wrote the `Edit`
+with `old_string` set to the *current last heading* and `new_string` set to my new section followed
+by that heading. That inserts **before** the anchor, so the file went 13, 15, 16, 14 the first time
+and 15, 17, 16 the second. Both times I only noticed by grepping the headings afterwards.
+
+**Why it is not cosmetic here.** The fix is expensive in exactly the case where it matters. Section
+numbers in this file are referenced from other sections, from the open-items table, and from a
+pushed commit message that says "recorded as section 16". Renumbering to restore order would have
+falsified that commit message, so the only correct repair was to physically move a 120-line block,
+reproducing it twice through `Edit`. Getting the anchor right the first time costs nothing; getting
+it wrong costs a large move under a drift warning, on a tree the other session also writes to.
+
+**The trap in the mechanism.** `Edit` has no append mode, so an append is always expressed as
+"replace something near the end". The nearest unique anchor is usually the last heading, and using
+it silently produces a prepend. The correct anchor is the **last few lines of the last section's
+body**, which are equally unique and put the new text after them.
+
+**How to apply.** To append a section, anchor on the closing sentence of the current final section,
+never on its heading. Then grep `^## ` and read the numbers back before committing; that check takes
+one call and is the only thing that catches this, since the `Edit` reports success either way.
+Related: [[two-sessions-one-tree]], because the large repair move is exactly the operation that
+straddles the other session's writes.
+
+## 2026-08-14. I wrote nine em dashes into a file while the rule against them was in my context
+
+The em-dash ban is absolute, it is in the global instructions, it is in my memory index, and I broke
+it nine times in one document earlier in this same session. I found them only because I ran a grep
+for them before committing an unrelated edit to the same file.
+
+**Why it happened.** Every one of the nine was in a construction where the em dash is the reflex
+punctuation: an appositive after a colon-like pause, a parenthetical aside, a "DONE - list" heading.
+The rule is stated as a prohibition, so it only fires if something makes me look at the punctuation
+I just produced, and nothing in normal writing does. Knowing the rule is not the same as having a
+moment where the rule can apply.
+
+**What makes this worse than a typo.** The file was already committed and pushed. The nine were
+sitting in a document the operator would read as a handover, and the repair is a separate commit
+touching lines that have nothing to do with the work. Prose defects do not fail a hook or a test;
+`scripts/hooks/commit-msg` checks the commit message only, so nothing between me and the push looks
+at the body of a document I wrote.
+
+**How to apply.** Before committing any file I authored prose into, grep it for the em dash and for
+a prose double hyphen. It is one call, it is deterministic, and it is the only gate that exists for
+this. Do **not** extend the sweep to files I did not touch: the repo carries roughly 9,760 of them
+across 187 documents, they are pre-existing, and cleaning them is not mine to do under the
+surgical-changes rule. Related: [[feedback-no-em-dashes]].
