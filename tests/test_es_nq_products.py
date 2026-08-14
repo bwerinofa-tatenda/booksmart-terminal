@@ -30,7 +30,7 @@ from booksmart.products import (
     get_product_by_root,
 )
 from booksmart.products.profiles import load_profile
-from booksmart.products.templates import load_template
+from booksmart.products.templates import load_product_template, load_template
 
 _ET = ZoneInfo("America/New_York")
 
@@ -404,6 +404,34 @@ def test_default_templates_mirror_the_runtime_sections():
         d, f = load_template(draft), load_template(default)
         assert d.options_engine == f.options_engine
         assert d.heatmap == f.heatmap
+
+
+def test_load_product_template_returns_what_the_runtime_runs_on():
+    """One template per product, and it is the one the profile selects.
+
+    ``load_product_template`` is the default the prompt builder falls back to when
+    nobody hands it a template, which is every specialist prompt. It resolved
+    ``{product}-default.yaml`` while ``main.py`` resolved ``profile.instance.template``,
+    so for ES and NQ the renderer and the runtime read two different files and any
+    template-derived number in a prompt could state a value the code does not use.
+    The test above pins the two sections somebody remembered to hand-sync; this pins
+    the whole template, which is the only version that cannot go stale one key at a
+    time.
+    """
+    for product, profile in (
+        ("GC", "config/profiles/gc.yaml"),
+        ("ES", "config/profiles/es-draft.yaml"),
+        ("NQ", "config/profiles/nq-draft.yaml"),
+    ):
+        runtime = load_template(load_profile(profile).instance.template)
+        assert load_product_template(get_product(product)) == runtime, product
+
+
+def test_the_active_profile_wins_over_the_shipped_default(monkeypatch):
+    """A process that names a profile gets that profile's template, not a guess."""
+    monkeypatch.setenv("BOOKSMART_PROFILE", "config/profiles/es-draft.yaml")
+    expected = load_template("config/templates/es-draft.yaml")
+    assert load_product_template(get_product("ES")) == expected
 
 
 def _live_marker_threshold(profile: str, monkeypatch) -> int:
