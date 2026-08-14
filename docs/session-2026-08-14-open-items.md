@@ -107,7 +107,7 @@ then diagnosis, closeout, design and housekeeping.
 | 10 | ✅ **T25 re-measure inside RTH** | **CLOSED on a clean cash-session sample (section 20d), and section 18's prediction is refuted.** Seventeen samples over 621 s on a healthy engine: the frontier advances 326 s of market time per 621 s of wall clock, **52.5 % of real time**, so the lag does not sawtooth and has no peak to quote; it grew 5.6 s to 299.2 s and keeps going while cash-session volume lasts. Section 18 predicted the peaks would come down inside RTH and named the opposite branch as the one worth acting on. Following the number past the item found what it is actually for, which is row I | Check |
 | 11 | ✅ **CME maintenance break against the 3-bucket window** | **RULED: no code change (section 14).** The stated reason here, "empty on live tape and populated in history", is refuted by measurement: `trades` holds 0 break-window rows from either writer over 10 days. The real crossing is the re-seed's 8-hour lookback, it is deliberate, and the 10- and 50-bucket pressure windows carry it 3x and 17x longer than the bar does | Ruling |
 | 12 | ✅ **Gold escalation follow-on to D234** | **MEASURED, finished and unapplied (section 15).** `bucket_volume: 400` is confirmed by measurement, not assumed: timed close to close it lands the median cash-session bucket at 297.7 s against the ruled ~300 s, where today's 500 gives 350.7 s. The gate derives to `0.13 * sqrt(500/400) = 0.145`. Costs +25% bucket closes and +54.5% gate-clearing closes, so it is an operator decision, and it is blocked behind item 14. The same measurement shows gold's cash session runs a ten-to-one spread of bucket durations by hour, so 400 centres the median and no size does better than that | Design |
-| 13 | ⏳ **Housekeeping** | **D-number ruling DONE (section 19), as D241**, and it is not the per-file prefix this row asked for; the prefix renames every existing number to fix what is an allocation problem, so the second allocator was closed instead. **Ledger backfill advanced**: 2.13, 3.11, 3.12 and 3.13 written today and 2.13 corrected to the close-to-close clock. **T5 stays gated by T24**, which is still surfaced and not patched, so "seed to a bucket target" is not measurable yet and nothing about it changed today | Housekeeping |
+| 13 | ⏳ **Housekeeping** | **D-number ruling DONE (section 19), as D241**, and it is not the per-file prefix this row asked for; the prefix renames every existing number to fix what is an allocation problem, so the second allocator was closed instead. **Ledger backfill DONE**: 2.13 and 3.11 to 3.13 written earlier in the day with 2.13 corrected to the close-to-close clock, then the walk itself landed in six commits (`d99b9cd`, `1926c9b`, `f9b6c6f`, `e4313a8`, `37ee20b`, `a67a54f`), turning 51 candidates into 46 headings across sections 1, 2 and 3 plus three new sections 5, 6 and 7. The file carries 82 entries under 7 section heads. Three findings disagreed with an entry already there and carry two-way notes rather than a rewrite, per the ledger's own rule; the sharpest is 3.16 against 3.14, where the tape misses 2.32x the ticked volume on ES against 21% by the older reading. Section 4 now names sixteen documents the walk did not reach, hedged as unchecked rather than claimed clean. **T5 stays gated by T24**, which is still surfaced and not patched, so "seed to a bucket target" is not measurable yet and nothing about it changed today | Housekeeping |
 | 14 | 🛑 **The SVI specialist prompt states the wrong TRENDING gate on ES and NQ** | Found while measuring item 12 (section 16). `skills/specialists/svi.md:100,102` hardcodes `0.13` in a file that is otherwise tokenised per product; ES resolves 0.065 and NQ 0.075, and the prompt's worked example is inverted for both. Live AI path, not patched per the no-autonomous-fix rule. Fix is one derived token; at today's values the GC render stays byte-identical | Bug |
 
 ---
@@ -438,7 +438,7 @@ the reason, and the decision is one word.
 | E | ✅ Append the section 14 ruling to the decision log | Done: `75e8904`, as **D240** | The other session committed their D239 row at `921a3c4`, which cleared the block. Re-grepped all three D-number files first: work-inventory topped at D239, the tape/SVI sprint at D218, UI polish at D173, so D240 was still free. Committed path-scoped and pushed within the turn |
 | F | 🛑 Correct the SVI gate in the specialist prompt | Add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` beside `prompt_builder.py:291`, put `{{svi_gate}}` in place of the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in `tests/ai/test_wp4_prompt_byte_identity.py` | A live defect on the AI path, and the no-autonomous-fix rule says surface it. Root cause and the four confirming commands are in section 16. GC's render does not change |
 | G | Gold's D234 follow-on | `bucket_volume: 500 -> 400` and `regime_pressure_threshold: 0.13 -> 0.145`, together, across `gc-default.yaml`, `svi/config.py`, `golden_config_gc.json` and `test_svi_pressure_calibration.py` | It makes gold more active on the live emission path (+25% closes, +54.5% clearing the gate), which is flagged before it ships, and D234 itself said this "needs its own decision". Measurement, both options and the exact patch are in section 15. **Do F first**, or the prompt states a gate the tracker no longer uses |
-| H | 🛑 The bridge RTT gauge has no staleness guard, so a total stop reads healthy | Publish an age beside the RTT and alert on the age, not the value. Blocked on one probe first: `scratchpad/hb_probe.py` decides whether `last_heartbeat_utc` is a valid age or whether the fix needs a bridge-side timestamp stamped at `HeartbeatManager.cs:128` only, and therefore a rebuild | A live defect, so the no-autonomous-fix rule applies. **Both arms are now witnessed in production ninety minutes apart** (section 20a): replies absent and the gauge served `86.5000` for eight minutes with the WARNING silent, then replies merely slow and the same gauge tracked 9.5 to 27.8 s and fired correctly at 14:11:06Z. The second is the positive control, so "alerting was broken" is eliminated |
+| H | 🛑 The bridge RTT gauge has no staleness guard, so a total stop reads healthy | Publish an age beside the RTT and alert on the age, not the value. **The probe is no longer a blocker**: it ran at 19:13Z and `last_heartbeat_utc` is a valid age, so the fix is Python-side and needs no bridge rebuild. The server-initiated increment path contributed 0 of 146 heartbeats across a whole 73-minute process life that contained 3 unanswered ones; my prediction was the opposite and is refuted. Measurement, its whole-process control and the one thing it does not show are in section 20a | A live defect, so the no-autonomous-fix rule applies and this stays surfaced rather than patched. **Both arms are now witnessed in production ninety minutes apart** (section 20a): replies absent and the gauge served `86.5000` for eight minutes with the WARNING silent, then replies merely slow and the same gauge tracked 9.5 to 27.8 s and fired correctly at 14:11:06Z. The second is the positive control, so "alerting was broken" is eliminated |
 | I | 🛑 The recorder loses the tape it is holding whenever the stack stops uncleanly | No patch proposed on purpose. First break `last_flush_ms` out per table to size the `bbo_quotes` share of a flush cycle; that measurement picks between flushing tables concurrently, capping the per-table batch, and making the `bbo_quotes` upsert cheaper | A defect on the live ingest path, and the three directions trade off differently against connection count, ingest correctness and the `bbo-tie-first-write-wins` fix, so picking one autonomously would be the stopgap-by-default the design principles rule out. Root cause and six confirming measurements are in section 20e. **The observability half is the urgent one**: the loss ledger cannot record this mode, so a clean `ingest_loss_events` is not evidence of a clean tape |
 
 ---
@@ -1007,6 +1007,41 @@ Python-side fix is sufficient, climbing means the fix needs a bridge-side timest
 `HeartbeatManager.cs:128` only, and therefore a rebuild. It is written and ready at
 `scratchpad/hb_probe.py`; the stack restarted underneath it before it could run, which reset the
 condition it needs.
+
+✅ **Resolved 2026-08-14 19:13Z. The paragraph above stands as the record of what was tried; the
+blocker in it is cleared, and the probe stopped needing the degraded condition at all.** That design
+waits for `heartbeat_unanswered` to fire and reads `heartbeat_count` across it, which is exactly why a
+restart killed it. Reading `HeartbeatManager.cs` gives a stronger test that runs in any condition: the
+server-initiated path logs `rithmic.heartbeat_responded` at **Debug** and the bridge emits no Debug
+lines, while the reply path **always** logs, at Information (`rithmic.heartbeat`) or Warning
+(`rithmic.heartbeat_slow`). So the count delta minus the visible reply lines over one window isolates
+the server path exactly, degraded or healthy.
+
+**Predicted first, and refuted.** I expected the delta to exceed the logged reply lines, which would
+have made `last_heartbeat_utc` invalid and forced a rebuild. Over `19:10:55.546Z` to `19:13:25.631Z`,
+`heartbeat_count` went 146 to 151, **delta 5**; reply-path lines in that same window: **5** (rtt
+587.5, 32.3, 30.5, 92.2, 129.1 ms, on a 30 s cadence), with 0 `heartbeat_slow` and 0 `unanswered`.
+`last_heartbeat_utc` moved 19:10:27Z to 19:12:57Z, matching the last reply line to the second.
+
+**The whole-process control, which is the part that carries the claim.** 150 s is a small sample and
+that window was healthy. `uptime_seconds` read 4407 at T0 and `BridgeMetrics._startTime` is a field
+initializer (`BridgeMetrics.cs:13`), so the process started at 17:57:28.5Z; nothing anywhere resets
+`_heartbeatCount`. Reply-path lines from that instant to T0: **146**. `heartbeat_count` at T0:
+**146**. Difference **0**, across 73 minutes containing **3** `heartbeat_unanswered` (18:10:00,
+18:11:00, 18:14:00Z). The boundary is unambiguous: the derived start falls in a clean log gap between
+the previous process's last event at 17:56:25.0Z and this one's first heartbeat at 17:58:01.3Z.
+
+🔑 **So section 9's fix stands as written: Python-side, no bridge rebuild.** `last_heartbeat_utc`
+tracks the RTT one for one and is a valid age for the gauge. The ⚠️ correction above is itself
+corrected: the doubt it raised was real and is now measured away.
+
+⚠️ **What this does not show.** It shows the server-initiated path did not fire once in one process
+life of 73 minutes on 2026-08-14, not that it is dead code; Rithmic may send `RequestHeartbeat` under
+conditions this sample never reached. The residual risk is bounded, and saying how is what makes
+shipping the Python-side fix safe rather than merely convenient: if that path ever does fire,
+`last_heartbeat_utc` advances while the RTT freezes, so the staleness check degrades back toward
+precisely the blindness section 9 exists to fix, and no further. It fails the way the gauge already
+fails today.
 
 ✅ **The positive control arrived on its own at 14:11Z, and it makes the defect exact.** The link
 degraded again an hour later, but this time replies kept coming, only slowly. The gauge tracked them
