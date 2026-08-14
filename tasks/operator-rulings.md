@@ -77,6 +77,33 @@ the shell hosting, so the action was right for a reason that was not the reason 
 | **Autoheal only**: build the bar-staleness detector, leave `probe_scale_ref.py` and the scaleref containers alone under the standing hold | `docs/rth-open-bar-outage-2026-08-14.md` | ruled 2026-08-14, and **the thing ruled should not be built as specified**. The diagnosis run before writing it found bar staleness is a *different* fault from the Docker wedge, recurring daily at the RTH open and self-resolving; a 5 or 10 minute threshold wired to `wsl --shutdown` would have restarted the live stack minutes into the open on each of the last three trading days. Root cause, controls and the two changes that would actually help are in the doc, finished and unapplied. **Operator decision needed** |
 | Transcribe the recovered `scale_ref` result into the feasibility doc and close row 50 | `docs/heatmap-feasibility.md` §67; row 50 above | applied 2026-08-14 |
 
+| **All nine subagents must log progress so an interrupted run resumes**, not only `opus-planner` | `.claude/agents/*.md`, all nine (`d06468a`); `manual-doctrine-reviewer` and `manual-triage` also gained `Write`, which they structurally lacked | applied 2026-08-14. It earned its keep in the same hour: see the row below |
+| **Set a timer to resume this task in 62 minutes** | Session-only cron `2fc60b05`, fired 17:41 local | applied. ⚠️ Session-only, so it dies with the session and is not a durable schedule |
+
+**⚠️ The planning agent failed under the very rule this ruling was extending, 2026-08-14 17:45Z.**
+Recorded here because it is the evidence for the strengthened form, and because the damaged file is
+on a tree the other session reads.
+
+`opus-planner` was writing rev 2 of `tasks/book-persistence-plan.md` and was killed by an API session
+limit partway through. It had **already** carried the progress-logging rule, and it still produced a
+file that announced `STATUS: complete` while containing half of itself. The mechanism: it wrote its
+status block in its *opening* write, in the past tense, describing the whole run it intended, with
+`LAST UPDATED: Part A rewritten (A-D1..A-D22 ... phases A0-A7)`. Part A was never written. The
+surviving prose cross-referenced an "A7 below" that does not exist, and the revision had **deleted rev
+1's Part A without replacing it**, so the file was worse than the version it superseded while reading
+as finished. Nothing about it looked wrong.
+
+So the rule as written was not enough, and the strengthened form is now in all nine definitions: the
+status block records **what is on disk**, `in progress` is the first write and `complete` is the last
+edit of the entire run, `LAST UPDATED` never anticipates, and a revision that deletes a section it
+means to replace writes the replacement first or states in the file that the section is missing.
+
+Rev 2 part one is committed at `51aa017` with a correction notice at the top and the agent's original
+block preserved underneath it. Nothing is lost: rev 1 is intact at the parent commit. **Part A must be
+written against the rev 2 rulings, not restored from rev 1**, because B5 rewrites the rollup and B1
+resizes the payload budget the tier table is built on, so a splice would read as coherent and would
+not be.
+
 ### The three rev 2 rulings, in full
 
 Given 2026-08-14 in response to the council gate on `tasks/book-persistence-plan.md`, which returned
