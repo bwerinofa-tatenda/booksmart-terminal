@@ -5914,11 +5914,12 @@ never written to a file. They are now recovered verbatim and tracked:
 | File | Agent | Verdict | Findings |
 |---|---|---|---|
 | `docs/heatmap-poc-plan-gate-design-completeness.md` | `opus-planner` | **READY WITH GAPS** | F1 to F14 |
-| `docs/heatmap-poc-plan-council-2-review.md` | `opus-reviewer` council | **REJECT** | B1 to B5, M1 to M7 |
+| `docs/heatmap-poc-plan-council-2-review.md` | `opus-reviewer` council | **REJECT** | 20: B1-B5, M1-M8, 7 minors |
 
-**Correction to what I reported earlier in this session: council 2 has 12 findings, not 20.** The
-20 came from a compacted summary I did not re-count against the source. The recovered file is the
-count.
+**Count, corrected twice and now taken from the document.** I first reported 20 from a compacted
+summary. On recovering the file I said 12, which was wrong: that came from a grep matching only the
+blocker headings, and it dropped M8 and all seven minors. The file's own cull line reads "20
+verified", and 5 blockers plus 8 majors plus 7 minors is 20. The first number was right.
 
 **So the answer to "are the plans a green light to build" is no, for one document.** The POC plan
 carries five unresolved blockers, and four of the five are the same failure shape: a state machine
@@ -5934,8 +5935,8 @@ whose bad state is absorbing, or a trigger keyed on a counter that moves when no
   that was then successfully enqueued, so the flag fires precisely when the book is intact.
 - **B5** D10's stated limit on trigger 5 is wrong in both its cadence and its bound.
 
-B2, B3 and M6 are the reason rev 3 is not written yet: the rebuilt bridge is about to test the
-premises they turn on, and a rev written now would bake in the assumption the deploy is checking.
+B2, B3 and M6 turn on premises the rebuilt bridge is about to test. Rev 3 was written the same day
+without waiting for it, and handles them by refusing to assume either way: see §58.
 
 **Why they never touched the disk, since the loss is the more useful finding than the recovery.**
 Four causes, in order of how much each one is worth fixing:
@@ -5953,3 +5954,63 @@ Four causes, in order of how much each one is worth fixing:
 The standing rule that closes cause 1, and the one thing here that generalizes past this sprint, is
 now in `AGENTS.md`: a gate or review subagent's report is written to a tracked file before the next
 action. Recorded also in `tasks/lessons.md`.
+
+---
+
+## 58. Rev 3 of the POC plan, and the five things measured while writing it (2026-08-14)
+
+`docs/heatmap-poc-plan.md` is now rev 3, written against both gates of §57. It is **not reviewed**, so
+nothing in it is settled. What belongs here is not the plan's contents but the facts that were measured
+to write it, because each one outlives the plan.
+
+**1. `NormalizedTick` carries no connection identity, so blocker B1 costs a bridge rebuild.** Read in
+full: 25 keys, `Key(0) Type` through `Key(24) OpenInterest`, with `SequenceNumber` at `Key(18)` MBO-only
+and `MbpUpdateType` at `Key(23)`. Nothing on the data path says which Rithmic connection a tick came
+from. B1's defect is that D10's trigger 5 fired on a **status** message, which publishes every 5 s on a
+different NATS subject with no ordering relation to the book data, so the healthy-return status normally
+arrives *after* the snapshot has already re-seeded and destroys the valid book it was meant to protect.
+The only fix that closes it is a generation counter stamped on the tick itself, which is a C# field and a
+new image. That cost is what collapsed the bridge-side MBO orphan into the same change: rev 2 had
+accepted the orphan on the sole ground that closing it needed a rebuild, and once the rebuild is
+happening anyway the ground is gone.
+
+**2. The bridge never publishes the string `"CONNECTED"`.** The status values are `"CONNECTING"`
+(`BridgeMetrics.cs:91`) and the three at `Program.cs:130-132`. Rev 2's D10 listed `"CONNECTED"` in its
+healthy set, so the trigger it gated would never have fired at all. Worth recording separately from B1
+because it is the second independent reason the status-edge design was unbuildable, and it would have
+failed silently.
+
+**3. `_enqueue_event` treats a quote and a book update oppositely, and rev 2 had the asymmetry
+backwards.** Read at `nats_feed.py:1004-1017`. On a full queue an incoming `BBOEvent` is **shed** and the
+queue left untouched (`:1004-1006`); anything else **evicts the oldest queued event and is enqueued in
+its place** (`:1008-1017`), which with `maxsize > 0` cannot fail. Two consequences. The overflow counter
+`_queue_overflow_drops_by_type` is stamped at `:985-988` *before* that branch, so its `"mbp"` key counts
+messages that then survive, which is blocker B4: a guaranteed false positive. Its `"bbo"` key has the
+opposite property and counts a real loss. Same counter, two keys, two different truths, so it must be
+read per key and never in aggregate. And under saturation the *quote* goes stale while the book stays
+current, so a BBO-versus-book divergence check fires at peak load on a book that is fine. Rev 2's Risk 6
+said saturation would leave the check "agreeing while both are stale", which is the opposite failure.
+
+**4. `ConnectionManager.dispatch` cannot see a non-event worker message.** `dispatch` (`:144-163`) takes a
+`Record<string, unknown>` and is reached from exactly one place, `case 'event'` at `:127` of the
+`onWorkerMessage` switch (`:111-141`). A new `WorkerMessage` variant falls off the end of that switch and
+is discarded before `dispatch` is entered. Rev 2 placed the heat branch inside `dispatch`, ahead of the
+`eventType` string check at `:150-151`; that is unreachable code, and the frames would have vanished with
+the codec, the transfer and the mailbox all working correctly. General form: on this client the switch is
+the dispatch boundary, and `dispatch` is the event-frame handler underneath it.
+
+**5. The §53 fix is in the tree, and it is narrow.** `SubscriptionManager.UnsubscribeMarketData:198-205`
+now sets `UpdateBits = MarketDataUpdateBits`. `UnsubscribeDepthByOrder:226-232` legitimately has no such
+field and was never affected. Confirming the source is not confirming the deploy: the running container
+predates both commits, so the plan's Step 0.2a carries a precondition that checks the fixed bridge is the
+one running before it reads the result. A stale container returns exactly the shape of a refuted
+hypothesis.
+
+**One documentation defect worth naming, because it was self-inflicted and nearly shipped.** The design
+gate numbered its findings F1 to F14, and this study already uses F-numbers for its own open questions.
+Five collide outright: F3, F8, F10, F12 and F14 each mean two different things. In rev 2's text "F10"
+appeared twice within twenty lines meaning both, and "F14" appeared twenty-two times meaning both. Rev 3
+renumbers the gate's findings `G1` to `G14` in the plan only; the gate report keeps its own numbering as
+the artifact. The lesson is not about letters: **two documents that each own a numbering space will
+collide the moment one starts citing the other, and the collision reads as a typo rather than an
+ambiguity.**
