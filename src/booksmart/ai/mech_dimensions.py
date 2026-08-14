@@ -1,4 +1,4 @@
-"""Mechanical dimension classifiers ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Phase 2 of the mechanization sprint (D1).
+"""Mechanical dimension classifiers — Phase 2 of the mechanization sprint (D1).
 
 Deterministic replacements for the six LLM specialists' STATE/bias assignment.
 Each ``classify_<key>(ctx, ladder, now)`` returns the EXISTING
@@ -12,23 +12,23 @@ per-dimension parity measurement (plan Decision E).
 **Pure.** No I/O, no DB, no network, no LLM. Every function reads only what it is
 handed.
 
-Two invariants that the plan's ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â´ CORRECTION 2026-08-04 makes load-bearing:
+Two invariants that the plan's 🔴 CORRECTION 2026-08-04 makes load-bearing:
 
 * **Every non-DEFER Finding carries a ``bias``.** The dimension's VOTE is
   ``finding.bias``, not ``finding.state`` (``specialists/fusion.py:88-96``,
   ``:363``). A Finding with a correct STATE and ``bias=None`` contributes no
   vote, so ``dimensions_aligned == 0`` and conviction is WAIT on every cycle
-  (``mech_directive.py:670-673``) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the exact symptom the sprint exists to
+  (``mech_directive.py:670-673``) — the exact symptom the sprint exists to
   remove.
 * **A state that cannot be determined returns the key's ``DEFER_STATE``**,
   degraded, never a guess. ``_fstate()`` (``mech_directive.py:362-366``) maps a
-  degraded Finding to ``None``, which every rule treats as "absent" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a missing
+  degraded Finding to ``None``, which every rule treats as "absent" — a missing
   label is safe, a wrong one silently drives a live directional call.
 
 ``one_line`` is deliberately left unset on non-degraded findings: ``## KEY
 EVIDENCE`` is rendered by ``_evidence_sentence(key, f)``
 (``mech_directive.py:179-197``) from the ``_EVIDENCE_SENTENCE`` template table
-keyed on ``(specialist_key, STATE)`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â it never reads specialist prose. Verified
+keyed on ``(specialist_key, STATE)`` — it never reads specialist prose. Verified
 against source; ``tests/ai/test_mech_evidence.py`` already pins full enum
 coverage of that table.
 
@@ -42,7 +42,7 @@ the tracker already produced under its own product config; ``cumulative_delta``
 reads the reward floors through ``prompt_builder``, whose dicts
 ``products.templates.configure_reward_floors`` rewrites in place per product;
 ``liquidity`` uses only categorical producer outputs; ``options`` reads the
-engine's own regime/direction labels plus its Ãƒâ€šÃ‚Â±1.0 cleared-wall sentinel, taking
+engine's own regime/direction labels plus its ±1.0 cleared-wall sentinel, taking
 the wall strikes from the payload rather than any table; ``large_trades`` reads
 no size threshold at all, which is precisely why CLIMAX is out of scope.
 
@@ -50,11 +50,11 @@ Two STATEs are UNREACHABLE by design, each pinned by its own test. ``options``
 never emits REVERSAL: the spec collapses REVERSAL and BALANCE into a single
 condition and no field in ``src/`` separates them. ``large_trades`` never emits
 CLIMAX: it is a claim about a session size distribution that never reaches
-``ctx``. Both omissions are conservative and their cost is bounded ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see the
-per-key comments below and ``docs/mech-dimension-feasibility.md`` Ãƒâ€šÃ‚Â§6-Ãƒâ€šÃ‚Â§7.
+``ctx``. Both omissions are conservative and their cost is bounded — see the
+per-key comments below and ``docs/mech-dimension-feasibility.md`` §6-§7.
 
 ``volume_profile`` goes further: it emits NO confident Finding at all. Its
-vote-bearing inputs ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the developing value area ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â are not computed in production
+vote-bearing inputs — the developing value area — are not computed in production
 (``developing_va_enabled=False``), and the spec says in as many words that the
 session-VA fallback "manufactures false Balance". It therefore always DEFERS,
 which the ``volume_profile`` comment shows is behaviourally identical to a
@@ -64,7 +64,7 @@ Every one of the six keys has a ``DEFER_STATE`` that is ALSO a legitimate
 computed state (``svi`` NEUTRAL, ``cumulative_delta`` BALANCED, ``liquidity``
 TWO_SIDED, ``volume_profile`` BALANCE, ``large_trades`` NEUTRAL, ``options``
 BALANCE). ``state`` alone can therefore never distinguish "I could not answer"
-from "I measured balance" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â only ``degraded`` can, which is why every DEFER path
+from "I measured balance" — only ``degraded`` can, which is why every DEFER path
 here also carries a distinct, descriptive ``failure_class``.
 """
 
@@ -95,7 +95,7 @@ __all__ = [
 ]
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Finding builders ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── Finding builders ─────────────────────────────────────────────────────────
 
 
 def _mech_finding(
@@ -132,8 +132,8 @@ def _mech_finding(
 def _defer(key: str, failure_class: str) -> Finding:
     """The typed DEFER finding for an undeterminable state.
 
-    Mirrors ``specialists.runtime._defer_finding`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â NEUTRAL bias, the key's
-    ``DEFER_STATE``, ``degraded=True`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â without importing the LLM runtime this
+    Mirrors ``specialists.runtime._defer_finding`` — NEUTRAL bias, the key's
+    ``DEFER_STATE``, ``degraded=True`` — without importing the LLM runtime this
     module exists to replace (Phase 6 deletes it).
     """
     return Finding(
@@ -154,7 +154,7 @@ def _defer(key: str, failure_class: str) -> Finding:
     )
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ svi ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── svi ──────────────────────────────────────────────────────────────────────
 #
 # The `svi` STATE enum IS `ctx["svi"]["flow_regime"]`. `FLOW_REGIMES`
 # (`indicators/svi/tracker.py:24-32`) is exactly `STATE_ENUMS["svi"]` plus
@@ -184,23 +184,23 @@ def _svi_stale_class(ctx: dict, svi: dict, now: datetime | None) -> str | None:
     This is the ONE arm of the runtime's SVI gate
     (``specialists/runtime.py:558-585``) that a mechanical classifier must keep:
     a stalled volume clock is a DATA-QUALITY fact, and ``flow_regime`` will not
-    say so ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ``ctx["svi"]`` can be arbitrarily stale and still carry a confident
+    say so — ``ctx["svi"]`` can be arbitrarily stale and still carry a confident
     label.
 
-    The gate's OTHER arm ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ``warmup == "incomplete"``, graded in
+    The gate's OTHER arm — ``warmup == "incomplete"``, graded in
     ``context_engine._compute_freshness_meta`` against the tracker's published
-    ``warm_up_buckets`` (a bare ``>= 20`` until T11) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â is deliberately NOT applied.
+    ``warm_up_buckets`` (a bare ``>= 20`` until T11) — is deliberately NOT applied.
     It duplicates, at a coarser threshold, the tracker's own availability tiering
     (``indicators/svi/tracker.py:477-480``: ``WARMING_UP`` below
     ``directional_min_buckets``, CHOPPY/TRENDING_* below ``warm_up_buckets``,
     ABSORBING below ``snr_window``), which is already baked into the published
     ``flow_regime``. Dropping it recovers the ``buckets in [5, 20)`` band where
     the tracker publishes a legitimate NEUTRAL/DRIFT_* but the runtime forces the
-    whole Finding degraded. It recovers nothing in ``[0, 5)`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the tracker emits
+    whole Finding degraded. It recovers nothing in ``[0, 5)`` — the tracker emits
     WARMING_UP there and this classifier defers on it.
 
-    Reads ``ctx["_freshness_meta"]["svi"]["freshness"]`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the production
-    computation (``context_engine._compute_freshness_meta``) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â when present. When
+    Reads ``ctx["_freshness_meta"]["svi"]["freshness"]`` — the production
+    computation (``context_engine._compute_freshness_meta``) — when present. When
     the meta is absent the SAME judgement is recomputed from the SAME production
     constant and helper, so the two paths cannot drift.
     """
@@ -229,17 +229,17 @@ def classify_svi(
 ) -> Finding | None:
     """Mechanical ``svi`` Finding, or None when the own-input ctx key is absent.
 
-    STATE  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â identity on ``ctx["svi"]["flow_regime"]`` (all 7 enum members).
-    bias   ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â LONG for {TRENDING_LONG, DRIFT_LONG}, SHORT for the mirrors,
+    STATE  — identity on ``ctx["svi"]["flow_regime"]`` (all 7 enum members).
+    bias   — LONG for {TRENDING_LONG, DRIFT_LONG}, SHORT for the mirrors,
              NEUTRAL for {ABSORBING, CHOPPY, NEUTRAL}. Direction lives in the
              STATE for the four trend/drift members; the other three are
              genuinely non-directional reads, not abstentions.
-    level  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â none. The ``svi`` contract emits no PRIMARY_LEVEL
+    level  — none. The ``svi`` contract emits no PRIMARY_LEVEL
              (``skills/specialists/svi.md:154-167``).
 
     DEFER (degraded, STATE=NEUTRAL) on a stalled volume clock, on WARMING_UP
     (not a member of the enum), and on any unmapped tracker label. ``ladder`` is
-    unused ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ``svi`` reads none of it; the parameter is kept for signature
+    unused — ``svi`` reads none of it; the parameter is kept for signature
     uniformity across the six classifiers.
     """
     if not isinstance(ctx, dict):
@@ -255,19 +255,19 @@ def classify_svi(
     regime = svi.get("flow_regime")
     bias = _SVI_BIAS.get(regime) if isinstance(regime, str) else None
     if bias is None:
-        # WARMING_UP (tracker.py:478 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â not a STATE_ENUMS member), a missing
+        # WARMING_UP (tracker.py:478 — not a STATE_ENUMS member), a missing
         # label, or a tracker regime this map does not know. Never guess.
         return _defer("svi", "warmup" if regime == "WARMING_UP" else "unmapped_regime")
 
     return _mech_finding("svi", regime, bias)
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ cumulative_delta ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── cumulative_delta ─────────────────────────────────────────────────────────
 #
 # The spec's axis-R verdict is ALREADY implemented deterministically:
 # ``PromptBuilder._format_reward_check`` (``prompt_builder.py:2011-2063``) emits
 # REWARDED / UNREWARDED(side) / DIVERGENT(side) per timeframe against the per-TF
-# floors at ``prompt_builder.py:224-227`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â floors that
+# floors at ``prompt_builder.py:224-227`` — floors that
 # ``products.templates.configure_reward_floors`` (``templates.py:404-416``)
 # clears and re-populates PER PRODUCT. This classifier calls that production
 # function rather than re-deriving the verdicts, so the per-product floors are
@@ -279,7 +279,7 @@ def classify_svi(
 #
 #   1. DIVERGENT dominates. It is the reversal-gate counter
 #      (``mech_directive.py:439``) and the strongest single statement the axis
-#      can make ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â aggression met price moving the other way.
+#      can make — aggression met price moving the other way.
 #   2. Otherwise the majority of qualifying timeframes: more REWARDED than
 #      UNREWARDED => TRENDING, else UNREWARDED. A TIE resolves to UNREWARDED,
 #      the weaker claim ("aggressors right, price hasn't paid yet").
@@ -300,7 +300,7 @@ def _reward_verdicts(timeframes: dict) -> dict[str, str]:
     """``{timeframe: REWARDED|UNREWARDED|DIVERGENT}`` via the production renderer.
 
     Parses ``PromptBuilder._format_reward_check``'s own output. Going through the
-    renderer ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â rather than re-implementing its predicate ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â is what keeps the
+    renderer — rather than re-implementing its predicate — is what keeps the
     classifier on the product-scoped floors and immune to a floor-table change.
     """
     line = prompt_builder.PromptBuilder._format_reward_check(timeframes)
@@ -346,7 +346,7 @@ def _majority_delta_bias(timeframes: dict, driving: list[str]) -> str:
     mean inventing an ordering. Reading "highest weight" as "longest window"
     would hand the bias to 4h/8h, which the spec explicitly warns is corrupted
     right after a session boundary (``cumulative_delta.md:84-86``: a still-large
-    4h/8h delta after the boundary is EXPECTED ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â "never read that gap as a
+    4h/8h delta after the boundary is EXPECTED — "never read that gap as a
     signal"). Majority-of-driving-timeframes uses only data already on ctx and
     treats every qualifying window alike. A tie is NEUTRAL, never a coin flip.
     """
@@ -378,23 +378,23 @@ def classify_cumulative_delta(
 ) -> Finding | None:
     """Mechanical ``cumulative_delta`` Finding, or None when ``ctx["delta"]`` is absent.
 
-    STATE  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â DIVERGENT / TRENDING / UNREWARDED / BALANCED per the collapse rule
+    STATE  — DIVERGENT / TRENDING / UNREWARDED / BALANCED per the collapse rule
              documented above.
-    bias   ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â majority ``delta`` sign of the driving timeframes for TRENDING and
+    bias   — majority ``delta`` sign of the driving timeframes for TRENDING and
              UNREWARDED; NEUTRAL for BALANCED; and NEUTRAL for DIVERGENT.
 
              The DIVERGENT ruling is deliberate. The spec says the actionable
              bias "eases toward NEUTRAL or flips" when delta has diverged
-             (``skills/specialists/cumulative_delta.md:101-105``) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â it does not
+             (``skills/specialists/cumulative_delta.md:101-105``) — it does not
              say which, and choosing "flips" would assert a reversal direction
              off a single unrewarded window. It costs nothing in the decision
              path: DIVERGENT's job there is to raise ``rev_count``
              (``mech_directive.py:439``), which reads ``state``, not ``bias``.
              The cost it DOES carry is that a present-NEUTRAL delta leg collapses
-             the flow vote to INCONCLUSIVE (``fusion.py:238-257``) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â which is the
+             the flow vote to INCONCLUSIVE (``fusion.py:238-257``) — which is the
              honest reading of "svi says trend, delta says the trend is not being
              paid".
-    level  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â none. The contract emits no PRIMARY_LEVEL and the spec forbids this
+    level  — none. The contract emits no PRIMARY_LEVEL and the spec forbids this
              dimension from naming levels (``cumulative_delta.md:49-51``).
 
     ``ladder`` and ``now`` are unused; kept for signature uniformity.
@@ -413,7 +413,7 @@ def classify_cumulative_delta(
     if not verdicts:
         if _has_below_floor_timeframe(timeframes):
             return _mech_finding("cumulative_delta", "BALANCED", "NEUTRAL")
-        # Returns / fill / delta unavailable ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â NOT balance. Defer.
+        # Returns / fill / delta unavailable — NOT balance. Defer.
         return _defer("cumulative_delta", "reward_check_unavailable")
 
     if "DIVERGENT" in verdicts.values():
@@ -431,18 +431,18 @@ def classify_cumulative_delta(
     )
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ liquidity ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── liquidity ────────────────────────────────────────────────────────────────
 #
 # Every input is a categorical label some producer already computed
-# deterministically ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no threshold is re-derived here:
+# deterministically — no threshold is re-derived here:
 #   * ``absorption_at_levels[*].level_outcome`` in {HELD, BROKEN, UNKNOWN}
 #     (``indicators/liquidity/heatmap.py:604-610``);
-#   * ``absorption_sweeps`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â SweepEvents, ``outcome`` always "BROKEN"
+#   * ``absorption_sweeps`` — SweepEvents, ``outcome`` always "BROKEN"
 #     (``indicators/absorption/detector.py:663-684``);
 #   * ``heatmap_dynamics.regime`` in {RANGE, UPTREND, DOWNTREND,
 #     BREAKOUT_IMMINENT, TRANSITIONAL, UNKNOWN} (``dynamics.py:453-473``);
 #   * ``heatmap_dynamics.active_stacking/active_pulling[*].implication`` in
-#     {BULLISH, BEARISH, NEUTRAL} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â F16's five states, ruled 2026-08-13
+#     {BULLISH, BEARISH, NEUTRAL} — F16's five states, ruled 2026-08-13
 #     (``dynamics.py._classify_marker_state``). NEUTRAL is new and it is a
 #     substantial share of events: the producer emits a direction for roughly
 #     60% of markers where it used to emit one for 100%. Everything below that
@@ -457,23 +457,23 @@ def classify_cumulative_delta(
 #
 # Both event lists arrive PRE-WINDOWED: ``context_engine.py:137-138`` calls
 # ``get_recent`` / ``get_recent_sweeps`` with their 30-minute default. This
-# classifier deliberately does NOT apply a second freshness window ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â it would be
-# a threshold with no source ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â it only orders by timestamp to pick the driving
+# classifier deliberately does NOT apply a second freshness window — it would be
+# a threshold with no source — it only orders by timestamp to pick the driving
 # event.
 #
 # STATE precedence, and why:
-#   1. ABSORPTION_WALL ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â repeated defence at one level. First because it is the
+#   1. ABSORPTION_WALL — repeated defence at one level. First because it is the
 #      only liquidity STATE the decision path reads twice: the reversal-gate
 #      counter (``mech_directive.py:443``) and R2's wall geometry (``:500``).
-#   2. CONTINUATION ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a REALIZED break (a level has actually given way).
-#   3. BREAKOUT ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a PROSPECTIVE break (the book says one is imminent).
+#   2. CONTINUATION — a REALIZED break (a level has actually given way).
+#   3. BREAKOUT — a PROSPECTIVE break (the book says one is imminent).
 #      Realized-vs-prospective is the whole boundary between 2 and 3; its only
 #      authority is the evidence prose at ``mech_directive.py:119-127``
 #      ("Resting liquidity supports continuation" vs "Stacking and pulling point
-#      to a break"). Getting it backwards is not cosmetic ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â R7
+#      to a break"). Getting it backwards is not cosmetic — R7
 #      (``mech_directive.py:580-588``) fires ONLY on BREAKOUT and caps conviction
 #      at WEAK (``:688-694``).
-#   4. TWO_SIDED ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the residual, and the key's DEFER member.
+#   4. TWO_SIDED — the residual, and the key's DEFER member.
 #
 # The spec's prohibition on deriving direction from ``resting_depth_ratio``
 # (``skills/specialists/liquidity.md`` doctrine 8, "regime is book-skew, not
@@ -538,7 +538,7 @@ def _absorption_wall(
     """The driving HELD entry of a repeatedly-defended level, or None.
 
     "Repeatedly" is required, not decorative: the spec's iceberg doctrine is
-    "REFILL/repetition, not size ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â never infer an iceberg from a single large
+    "REFILL/repetition, not size — never infer an iceberg from a single large
     block" (``skills/specialists/liquidity.md`` doctrine 3), and
     ``skills/specialists/liquidity.md:156`` defines the STATE as "a
     repeatedly-HELD wall". Repetition is established by EITHER a second HELD
@@ -546,7 +546,7 @@ def _absorption_wall(
     verdict (``S1_CONFIRMED`` / ``test_count >= 2``), so the STATE does not
     become unreachable when the monitor is not wired in.
 
-    Any BROKEN outcome at the same zone disqualifies it ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a wall that gave way
+    Any BROKEN outcome at the same zone disqualifies it — a wall that gave way
     is not a wall.
     """
     held: dict[float, list[dict]] = {}
@@ -626,7 +626,7 @@ def _break_bias(event: dict) -> str:
 # and price is still here. Doctrine 4's breakout read is the opposite
 # fingerprint, a wall fading BEFORE a test. The two are not merely different,
 # their signs are inverses, so admitting this one does not blur the read, it
-# contradicts it ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ``_break_bias`` above rules a broken SUPPORT SHORT, while an
+# contradicts it — ``_break_bias`` above rules a broken SUPPORT SHORT, while an
 # absorbed support publishes BULLISH.
 #
 # Named as the one bad state rather than a whitelist of good ones, because a
@@ -643,7 +643,7 @@ def _prospective_break(dynamics: dict) -> tuple[bool, dict | None, str]:
     key level = committed defence. A wall fading *before* a test = defence
     stepping aside -> breakout imminent." Both markers are required to be AT a
     key level, which is the doctrine's own wording, and their producer-assigned
-    ``implication`` must agree ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â one-sided marker noise is not a breakout read.
+    ``implication`` must agree — one-sided marker noise is not a breakout read.
 
     Since F16 the producer also emits NEUTRAL, for a far stack and a far pull.
     The membership test below drops those, so a breakout is now declared only
@@ -695,20 +695,20 @@ def classify_liquidity(
 ) -> Finding | None:
     """Mechanical ``liquidity`` Finding, or None when the whole book payload is absent.
 
-    STATE  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ABSORPTION_WALL / CONTINUATION / BREAKOUT / TWO_SIDED, in that
+    STATE  — ABSORPTION_WALL / CONTINUATION / BREAKOUT / TWO_SIDED, in that
              precedence (see the module comment above).
-    bias   ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â from the DRIVING LEVEL's role, never from a depth ratio: a defended
+    bias   — from the DRIVING LEVEL's role, never from a depth ratio: a defended
              SUPPORT is LONG and a defended RESISTANCE SHORT; a break inverts
              that; a prospective break takes the producer's ``implication``.
              TWO_SIDED is NEUTRAL, and so is a regime-only BREAKOUT.
-    level  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ``primary_level`` / ``primary_level_role`` are published for the
+    level  — ``primary_level`` / ``primary_level_role`` are published for the
              three event states. They are load-bearing: R2 reads them
              (``mech_directive.py:498-528``), so does invalidation selection
              (``:709-719``) and the VP co-location weight
              (``fusion.py:293-319``).
 
     TWO_SIDED is both the residual and the key's DEFER member
-    (``contract.py:117``), but it is returned NON-degraded ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â it is a computed
+    (``contract.py:117``), but it is returned NON-degraded — it is a computed
     verdict, not an admission of ignorance. It is therefore NOT the catch-all:
     its evidence line asserts "balanced stacking, with no tested wall or
     absorption event" (``mech_directive.py:128-130``), and "balanced stacking" is
@@ -731,7 +731,7 @@ def classify_liquidity(
     reactions = _dicts(reaction.get("tracked")) if isinstance(reaction, dict) else []
 
     if not (key_levels or dynamics or at_levels or sweeps):
-        # No book payload at all ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the dimension has no own-input this cycle.
+        # No book payload at all — the dimension has no own-input this cycle.
         return None
 
     wall = _absorption_wall(at_levels, key_levels, reactions)
@@ -781,29 +781,29 @@ def classify_liquidity(
     return _mech_finding("liquidity", "TWO_SIDED", "NEUTRAL")
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ options ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── options ──────────────────────────────────────────────────────────────────
 #
 # Both inputs are already deterministic outputs of
 # ``OptionsEngine._compute_hedging_pressure`` (``options/engine.py:771-923``):
 #
-#   * ``regime`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â MEAN_REVERSION when ``total_gex >= 0``, else MOMENTUM
+#   * ``regime`` — MEAN_REVERSION when ``total_gex >= 0``, else MOMENTUM
 #     (``engine.py:801-807``); the ``HedgingRegime`` enum is the whole vocabulary.
-#   * ``wall_gravity`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â regime-CONDITIONED. In MOMENTUM it is exactly the
+#   * ``wall_gravity`` — regime-CONDITIONED. In MOMENTUM it is exactly the
 #     cleared-wall indicator: ``+1.0`` above the call wall, ``-1.0`` below the put
 #     wall, ``0.0`` between (``engine.py:825-829``). In MEAN_REVERSION it is the
 #     in-band magnet tilt ``(call_dist - put_dist) / total_dist``
 #     (``engine.py:817-822``).
 #
 # **REVERSAL is never emitted.** The spec collapses two labels into ONE condition
-# ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ``skills/specialists/options.md:68-69``: "REVERSAL / BALANCE: in
+# — ``skills/specialists/options.md:68-69``: "REVERSAL / BALANCE: in
 # MEAN_REVERSION (GEX>0), spot is in-band between walls; the nearer wall is a
 # magnet/fade-point". No field, threshold or rule anywhere in ``src/`` separates
 # them, so any split would be invented. The whole MEAN_REVERSION branch emits
-# BALANCE (feasibility audit Ãƒâ€šÃ‚Â§7).
+# BALANCE (feasibility audit §7).
 #
 # The cost is one sentence of evidence prose and NOTHING in the decision path:
 # ``mech_directive`` never reads the options STATE. It has no ``options`` local
-# (``mech_directive.py:409-413``) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â options reaches synthesis pre-derived as
+# (``mech_directive.py:409-413``) — options reaches synthesis pre-derived as
 # ``inputs.options_regime``, straight off ``ctx['hedging_pressure']['regime']``
 # (``mech_inputs.py:74``, ``:197``). The VOTE, meanwhile, is 100% mechanical
 # today: it is ``hedging_pressure.direction``, itself a threshold ladder over the
@@ -813,7 +813,7 @@ def classify_liquidity(
 #
 # 1. **``regime == MOMENTUM`` is required for CONTINUATION**, not implied by
 #    ``abs(wall_gravity) == 1.0``. The MEAN_REVERSION in-band formula ALSO reaches
-#    Ãƒâ€šÃ‚Â±1.0 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â exactly when spot sits ON one of the walls, so the other distance is 0
+#    ±1.0 — exactly when spot sits ON one of the walls, so the other distance is 0
 #    and the ratio saturates. Dropping the regime conjunct would publish
 #    CONTINUATION for a long-gamma book pinned to its put wall.
 # 2. **A forced ``wall_gravity`` of 0.0 is not a measurement.** ``engine.py:815``
@@ -827,7 +827,7 @@ def classify_liquidity(
 #    (``engine.py:190-191``, ``:1233-1234``), so they cannot describe different
 #    spots. This is the DEFER-vs-computed-BALANCE disambiguation for this key:
 #    ``DEFER_STATE["options"]`` IS "BALANCE", so ``state`` alone can never carry
-#    it ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â only ``degraded`` and ``failure_class`` can.
+#    it — only ``degraded`` and ``failure_class`` can.
 
 _HEDGING_BIAS: dict[str, str] = {
     HedgingDirection.STRONG_BULLISH.value: "LONG",
@@ -842,7 +842,7 @@ def _wall_geometry_measured(hedging: dict, ctx: dict) -> bool:
     """Whether ``wall_gravity`` was computed from a real geometry.
 
     Mirrors ``engine.py:815``'s three-arm guard. ``spot_price`` is absent from the
-    hedging payload, so its arm is read from the options snapshot ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a member of
+    hedging payload, so its arm is read from the options snapshot — a member of
     this key's OWN payload set (``registry.OWN_PAYLOAD_KEYS["options"]``), not a
     cross-input. A snapshot that is absent entirely asserts nothing either way, so
     only a PRESENT non-positive spot fails the arm.
@@ -915,20 +915,20 @@ def classify_options(
 ) -> Finding | None:
     """Mechanical ``options`` Finding, or None when ``ctx["hedging_pressure"]`` is absent.
 
-    STATE  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â CONTINUATION when the book is MOMENTUM (short gamma) AND spot has
+    STATE  — CONTINUATION when the book is MOMENTUM (short gamma) AND spot has
              CLEARED a wall (``abs(wall_gravity) == 1.0``); BALANCE otherwise.
-             **REVERSAL is unreachable by design** ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see the module comment.
-    bias   ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ``hedging_pressure.direction`` through ``_HEDGING_BIAS``, which covers
+             **REVERSAL is unreachable by design** — see the module comment.
+    bias   — ``hedging_pressure.direction`` through ``_HEDGING_BIAS``, which covers
              the whole ``HedgingDirection`` enum. This is the one dimension whose
              vote was already fully deterministic before this sprint.
-    level  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â none. The contract emits no PRIMARY_LEVEL
+    level  — none. The contract emits no PRIMARY_LEVEL
              (``skills/specialists/options.md:151-165``) and the walls already
              reach the directive independently as ``inputs.call_wall`` /
              ``put_wall`` (``mech_inputs.py:198-203``).
 
     DEFER (degraded, STATE=BALANCE) on a payload outside the pipeline's coverage
     horizon, an unknown regime, an unusable wall geometry, a missing
-    ``wall_gravity`` and an unmapped direction ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â each with its own
+    ``wall_gravity`` and an unmapped direction. Each carries its own
     ``failure_class``, because the DEFER state ALIASES the computed one here.
 
     ``ladder`` is unused; kept for signature uniformity. ``now`` is read only by
@@ -965,14 +965,14 @@ def classify_options(
     return _mech_finding("options", "CONTINUATION" if cleared else "BALANCE", bias)
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ large_trades ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── large_trades ─────────────────────────────────────────────────────────────
 #
 # The own input is ``ctx["large_trades"]`` (``tracker.py:145-192``):
 # ``recent_alerts[]`` (threshold-crossing prints, capped at the last 10),
-# ``recent_followthroughs[]`` and the counters. The print alone is a FOOTPRINT ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â
+# ``recent_followthroughs[]`` and the counters. The print alone is a FOOTPRINT —
 # ``skills/specialists/large_trades.md`` is emphatic that "aggressor ``side`` is a
 # FOOTPRINT, never a direction" and that WHERE the print landed and whether it
-# HELD or BROKE "must come from heatmap/absorption ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â never invent it". So the
+# HELD or BROKE "must come from heatmap/absorption — never invent it". So the
 # outcome states are adjudicated against ``absorption_at_levels``, this key's
 # sanctioned CORROBORATE cross-input ("absorption-at-levels HELD vs BROKEN",
 # ``registry.py:184-186``), with ``heatmap_key_levels`` (its CONTEXTUALIZE
@@ -980,7 +980,7 @@ def classify_options(
 #
 # **CLIMAX is never emitted.** "Climactic" is a claim about a session size
 # DISTRIBUTION and no distribution reaches ``ctx``: ``recent_alerts`` is 10
-# already-threshold-crossing prints ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a truncated tail, not a sample ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â and
+# already-threshold-crossing prints — a truncated tail, not a sample — and
 # ``threshold_contracts`` is an ABSOLUTE per-product number the tracker does not
 # self-normalize (``large_trades.md:122-125``), so any percentile off it would be
 # uncalibrated across GC/ES/NQ. Recovering it needs a persisted session baseline,
@@ -991,33 +991,33 @@ def classify_options(
 # (``mech_directive.py:955``), so the archetype-D carry stays armed.
 #
 # STATE precedence, and why:
-#   1. CONTINUATION ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a fired follow-through AND the opposing level BROKE. The
+#   1. CONTINUATION — a fired follow-through AND the opposing level BROKE. The
 #      spec makes the fired follow-through mandatory ("Trigger-grade ONLY with a
 #      fired follow-through"); a broken level without one is volume that did not
 #      continue.
-#   2. ABSORBED ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the opposing level HELD. Ranked above TWO_SIDED because it is
+#   2. ABSORBED — the opposing level HELD. Ranked above TWO_SIDED because it is
 #      the more specific read of the SAME latest print and it is the arm that
 #      feeds the reversal gate.
-#   3. TWO_SIDED ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â both aggressor sides among the recent prints and no
+#   3. TWO_SIDED — both aggressor sides among the recent prints and no
 #      follow-through fired for any of them. Needs no absorption input, so it
 #      still fires on the many cycles where the book cross-reference is absent.
-#   4. NEUTRAL ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no qualifying print at all.
+#   4. NEUTRAL — no qualifying print at all.
 #
-# **The DEFER/NEUTRAL split is the amendment to feasibility audit Ãƒâ€šÃ‚Â§6.** The audit
+# **The DEFER/NEUTRAL split is the amendment to feasibility audit §6.** The audit
 # says ABSORBED "collapses into NEUTRAL" when ``absorption_at_levels`` is absent.
 # It must not: ``DEFER_STATE["large_trades"]`` IS "NEUTRAL", and its evidence line
 # asserts "No qualifying large prints, so this dimension carries no directional
-# signal" (``mech_directive.py:156-158``) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a MEASUREMENT. Publishing it while the
+# signal" (``mech_directive.py:156-158``) — a MEASUREMENT. Publishing it while the
 # input needed to adjudicate a live print was missing states something false and
 # is indistinguishable, on ``state`` alone, from the genuine reading. So NEUTRAL
-# is emitted ONLY for an empty ``recent_alerts`` (nothing to adjudicate ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a real
+# is emitted ONLY for an empty ``recent_alerts`` (nothing to adjudicate — a real
 # measurement), and an unadjudicable print DEFERS with its own ``failure_class``.
 
 _SIDE_BIAS = {"BUY": "LONG", "SELL": "SHORT"}
 # ABSORBED inverts: the print drove into a level that HELD, so the aggressor is
 # the LOSING side (``large_trades.md:79-81``).
 _ABSORBED_BIAS = {"BUY": "SHORT", "SELL": "LONG"}
-# The level role that OPPOSES an aggressor ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a buyer is opposed by resistance, a
+# The level role that OPPOSES an aggressor — a buyer is opposed by resistance, a
 # seller by support. Both outcome states require it: a BUY print "absorbed" by a
 # support level below it was never contested by that level.
 _OPPOSING_ROLE = {"BUY": "RESISTANCE", "SELL": "SUPPORT"}
@@ -1033,7 +1033,7 @@ def _followthrough_fired(alert: dict, followthroughs: list[dict]) -> bool:
     """Whether a follow-through window fired for THIS print.
 
     Joined on ``originating_trade_id`` (``tracker.py:297``), the tracker's own
-    back-reference to the alert's ``trade_id`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â an exact identity join, not a
+    back-reference to the alert's ``trade_id`` — an exact identity join, not a
     time or side heuristic. ``trade_id`` defaults to ``""``
     (``large_trades/types.py:17``), so a print without one can never match.
     """
@@ -1051,7 +1051,7 @@ def _absorption_at_print(
     Joined on price through the heatmap's OWN bucket geometry (``_same_level``,
     shared with the ``liquidity`` classifier) or on an exact match against the
     absorption event's own ``price_level``. No proximity tolerance is invented
-    here ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the bucket IS the producer's tolerance.
+    here — the bucket IS the producer's tolerance.
     """
     price = alert.get("price")
     if not isinstance(price, (int, float)):
@@ -1073,16 +1073,16 @@ def classify_large_trades(
 ) -> Finding | None:
     """Mechanical ``large_trades`` Finding, or None when ``ctx["large_trades"]`` is absent.
 
-    STATE  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â CONTINUATION / ABSORBED / TWO_SIDED / NEUTRAL, in that precedence
+    STATE  — CONTINUATION / ABSORBED / TWO_SIDED / NEUTRAL, in that precedence
              (see the module comment above). **CLIMAX is unreachable by design.**
-    bias   ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the aggressor ``side`` of the driving print for CONTINUATION,
+    bias   — the aggressor ``side`` of the driving print for CONTINUATION,
              **INVERTED** for ABSORBED; NEUTRAL for TWO_SIDED and NEUTRAL.
-    level  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â none. The contract emits no PRIMARY_LEVEL
+    level  — none. The contract emits no PRIMARY_LEVEL
              (``skills/specialists/large_trades.md:152-164``), and the spec
              forbids this dimension from locating a level at all.
 
     DEFER (degraded, STATE=NEUTRAL) whenever a live print exists but the input
-    needed to adjudicate its outcome does not ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â each cause carrying its own
+    needed to adjudicate its outcome does not — each cause carrying its own
     ``failure_class``, because the DEFER state ALIASES the computed one here.
 
     ``ladder`` and ``now`` are unused; kept for signature uniformity. The alert
@@ -1097,7 +1097,7 @@ def classify_large_trades(
 
     alerts = _dicts(large.get("recent_alerts"))
     if not alerts:
-        # Nothing to adjudicate ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the only genuine NEUTRAL measurement.
+        # Nothing to adjudicate — the only genuine NEUTRAL measurement.
         return _mech_finding("large_trades", "NEUTRAL", "NEUTRAL")
 
     followthroughs = _dicts(large.get("recent_followthroughs"))
@@ -1139,7 +1139,7 @@ def classify_large_trades(
     return _defer("large_trades", "absorption_outcome_unknown")
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ volume_profile ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── volume_profile ───────────────────────────────────────────────────────────
 #
 # **This dimension emits DEFER and nothing else.** It is the one key whose
 # vote-bearing inputs are not computed in production at all.
@@ -1156,9 +1156,9 @@ def classify_large_trades(
 #
 # The spec's doctrine is unambiguous and is the reason no BALANCE is emitted
 # instead (``skills/specialists/volume_profile.md:59-66``): the live vote must be
-# read off the DEVELOPING value area, and the session VA is CONTEXT only ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â "The
+# read off the DEVELOPING value area, and the session VA is CONTEXT only — "The
 # session VA widens through the day, so by the afternoon nearly every move falls
-# 'inside value' ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â that manufactures false Balance." A confident BALANCE off the
+# 'inside value' — that manufactures false Balance." A confident BALANCE off the
 # session VA is exactly the manufactured claim the spec names.
 #
 # ``excursion_started_at`` (``context_engine.py:380-430``) is deliberately NOT
@@ -1168,25 +1168,25 @@ def classify_large_trades(
 # WAIT on a live directional call.
 #
 # **What deferring costs, checked at source rather than assumed:**
-#   * ``_fstate(vp)`` has exactly ONE call site ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â R8, ``mech_directive.py:597``,
+#   * ``_fstate(vp)`` has exactly ONE call site — R8, ``mech_directive.py:597``,
 #     testing ``!= "CONTINUATION"``. ``None`` (degraded) satisfies it identically
 #     to ``"BALANCE"``, so R8 fires on precisely the same cycles.
 #   * ``_flevel(vp)`` (``:717``, invalidation selection) returns None either way:
 #     the contract's PRIMARY_LEVEL is the developing POC / developing VA edge
 #     (``volume_profile.md:102-103``), also None today, and publishing the SESSION
-#     poc instead would move the VPÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬Âbook co-location weight
+#     poc instead would move the VP↔book co-location weight
 #     (``fusion.py:293-319``) onto a level the spec calls context, not a vote.
 #   * In fusion the vote would be NEUTRAL either way, and ``fuse_panel`` skips
 #     every ``dv.vote == 0`` dimension before tallying (``fusion.py:390-393``), so
 #     ``alignment_score`` / ``dimensions_aligned`` are unchanged.
 #   The one observable difference is the ``present=`` attribute on the VP row of
-#   the rendered panel XML ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â prompt text, never a decision.
+#   the rendered panel XML — prompt text, never a decision.
 #
 # When the flag IS enabled the three states become computable (feasibility audit
-# Ãƒâ€šÃ‚Â§5) but this phase implements no rule for them, so the DEFER carries a DIFFERENT
+# §5) but this phase implements no rule for them, so the DEFER carries a DIFFERENT
 # ``failure_class`` rather than a hardcoded "disabled" that would then be a lie.
-# ``DEFER_STATE["volume_profile"]`` is "BALANCE" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the same label a computed read
-# would carry ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â so ``degraded`` and ``failure_class`` are the only disambiguators.
+# ``DEFER_STATE["volume_profile"]`` is "BALANCE" — the same label a computed read
+# would carry — so ``degraded`` and ``failure_class`` are the only disambiguators.
 
 _DEVELOPING_VA_FIELDS = (
     "developing_value_area_low",
@@ -1202,11 +1202,11 @@ def classify_volume_profile(
 ) -> Finding | None:
     """Always-degraded ``volume_profile`` Finding, or None when the ctx key is absent.
 
-    STATE  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â always ``DEFER_STATE["volume_profile"]`` with ``degraded=True``.
-    bias   ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â NEUTRAL, from ``_defer``. There is no non-DEFER path, so the
+    STATE  — always ``DEFER_STATE["volume_profile"]`` with ``degraded=True``.
+    bias   — NEUTRAL, from ``_defer``. There is no non-DEFER path, so the
              "every non-DEFER finding carries a bias" invariant holds vacuously
              and is pinned by test as such.
-    level  ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â none.
+    level  — none.
 
     ``ladder`` and ``now`` are unused; kept for signature uniformity.
     """
@@ -1219,11 +1219,11 @@ def classify_volume_profile(
     if all(vp.get(field) is None for field in _DEVELOPING_VA_FIELDS):
         return _defer("volume_profile", "developing_va_disabled")
     # The window is live. The states are computable but no rule is implemented
-    # here ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â say THAT, rather than blaming a flag that is evidently on.
+    # here — say THAT, rather than blaming a flag that is evidently on.
     return _defer("volume_profile", "developing_va_unimplemented")
 
 
-# ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Whole-panel classification ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+# ── Whole-panel classification ───────────────────────────────────────────────
 
 # Every classifier, keyed by the specialist key it replaces. Uniform
 # ``(ctx, ladder, now)`` signature; each returns a ``Finding`` or None, where
@@ -1248,7 +1248,7 @@ def _run_classifiers(
     """Run every classifier; return ``(findings, keys_that_raised)``. TOTAL.
 
     The raised set is what separates "this market gave me nothing to read" from
-    "my code is broken" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â indistinguishable in the findings dict, where both are
+    "my code is broken" — indistinguishable in the findings dict, where both are
     simply absent.
     """
     out: dict[str, Finding] = {}
@@ -1256,7 +1256,7 @@ def _run_classifiers(
     for key, fn in CLASSIFIERS.items():
         try:
             finding = fn(ctx, ladder, now)
-        except Exception:  # pragma: no cover ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â defensive; never breaks the cycle
+        except Exception:  # pragma: no cover — defensive; never breaks the cycle
             _logger.warning("mech classifier %s raised; dropping", key, exc_info=True)
             raised.add(key)
             continue
@@ -1272,7 +1272,7 @@ def classify_all(
 ) -> dict[str, Finding]:
     """Run every classifier over ``ctx``, omitting the ones with no input. TOTAL.
 
-    A classifier that raises is DROPPED rather than propagated ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the mechanical
+    A classifier that raises is DROPPED rather than propagated — the mechanical
     path is never allowed to break the cycle, and a dropped key degrades exactly
     like a dimension with no own-input.
     """
@@ -1286,8 +1286,8 @@ def classify_panel_findings(
 ) -> dict[str, Finding]:
     """``classify_all`` widened to the PANEL contract: always all six keys.
 
-    ``SpecialistPanel.findings`` must carry every key ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a key with no call is a
-    typed DEFER, never absent (``runtime.SpecialistPanel``) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â because fusion and
+    ``SpecialistPanel.findings`` must carry every key — a key with no call is a
+    typed DEFER, never absent (``runtime.SpecialistPanel``) — because fusion and
     persistence both count over it. ``classify_all``'s omissions are correct for
     the DIRECTIVE, where ``_fstate`` reads absent and degraded identically, but
     they would silently shrink a panel. The two contracts differ, so they get
@@ -1295,7 +1295,7 @@ def classify_panel_findings(
 
     A key that RAISED is filled as ``classifier_error``, not ``no_own_input``
     (council F19). Both are DEFERs and fuse identically, so the only place the
-    difference can ever surface is the persisted ``failure_class`` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â and the
+    difference can ever surface is the persisted ``failure_class`` — and the
     sprint is judged on those rows. Collapsed into ``no_own_input``, a classifier
     crashing on every cycle reads as a market that never carried the input, which
     is the one reading that makes the defect invisible for as long as it lasts.
