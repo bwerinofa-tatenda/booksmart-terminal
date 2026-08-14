@@ -1843,3 +1843,42 @@ to produce, so that disclosure reliably lands where a skimmer misses it. Related
 [[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]], and the status-block
 entry above, which is the same shape one level down: the report told the truth, and the truth was
 placed where it would not be read.
+
+---
+
+## 2026-08-14. Every clause of the note was true and its scope was still wrong
+
+Section 9 of `docs/session-2026-08-14-open-items.md` recorded the fix for the frozen bridge RTT gauge
+as: the bridge already publishes `heartbeat_count` and `last_heartbeat_utc`, `nats_feed.py:459-489`
+extracts neither, so the fix is Python-side and needs no bridge rebuild. I set out to write that up
+as an exact change, and my first draft had two sites: a helper plus a key in the feed, and a
+threshold rule in the monitoring service.
+
+Every clause of the note is true. The bridge does publish both fields, the feed does extract neither,
+and the conclusion is right and is now measured. The scope is wrong anyway.
+`monitoring/service.py:537-547` sets each `bridge.*` gauge by hand instead of copying the feed's dict
+by prefix, so a key added to `get_status()` reaches no rule until it is named there too. That is a
+third site. Tracing the market-closed reset then found a fourth: the alert state has to be popped at
+`:441-449` or a sustain clock started before the 17:00 to 18:00 ET break survives it and fires on
+reopen, which is precisely what the comment already sitting beside those lines explains for the
+neighbouring keys.
+
+**Why a true note can carry a wrong scope.** It was written backwards, from the symptom to the
+source: the gauge is frozen, what writes it, what does the consumer read. Every step of that is
+checkable and none of them crosses the registration boundary, because nothing on the producing side
+knows whether the value it publishes is ever evaluated. Publishing a metric and evaluating one are
+separate acts in this codebase, and only a forward trace passes through both.
+
+**The near miss is the whole point.** I caught it incidentally: I wanted to confirm `datetime` was
+already imported before putting code into a document, so I opened the file. Written from the note
+alone, the entry would have been wrong while presenting itself in code blocks under a heading that
+says "finished and unapplied", which is the format that exists so the operator's decision can be one
+word. A wrong entry in that format is worse than no entry, because it spends the trust the format is
+built on.
+
+**How to apply.** When a note states a fix's scope, trace forward from the change to whatever
+consumes it before repeating that scope, and treat every registration, dispatch or allow-list
+boundary on the way as another site until you have checked otherwise. Exported is not evaluated,
+defined is not loaded, handled is not routed. A note's scope is only as deep as the reading that
+produced it, even when every sentence in it survives checking. Related:
+[[feedback-no-claim-without-a-command]] and [[deploy-verify-the-premise-not-just-the-code]].
