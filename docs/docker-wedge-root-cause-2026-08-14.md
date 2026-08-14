@@ -234,3 +234,45 @@ If a wedge happens materially earlier or later than that, or happens with `vm_av
 this diagnosis is wrong and should be re-opened. That is the point of writing it down. The
 measurement-branch equivalent of a regression test is the probe plus its predicted number, so the
 next session re-measures rather than re-argues.
+
+## 10. Outcome of that prediction: the timing is wrong, the mechanism is confirmed
+
+Written at 21:25 UTC, while the predicted window is still open, so this is not written with the
+answer in hand.
+
+**The prediction will miss, and the reason is an effect section 9 did not account for.** Growth
+stopped at 21:02 UTC:
+
+| window | `vm_used` | rate |
+|---|---|---|
+| 20:39 → 21:02 | 5,869 → 6,472 MB | 26.2 MB/min |
+| 21:02 → 21:25 | 6,472 → 6,525 MB | 2.3 MB/min |
+
+An eleven-fold drop, and the inflection sits on the daily maintenance break. All three products
+declare `daily_break=(time(17, 0), time(18, 0))` in `src/booksmart/products/{gc,es,nq}.py`, which
+in August is **21:00 to 22:00 UTC**. The tape stopped and the growth stopped with it, within one
+sample of each other.
+
+So section 4's claim that growth scales with market activity now rests on three independent
+observations rather than two: the RTH-versus-overnight rate ratio, the 20:28 post-close sample, and
+this hour of near-zero inbound. That part is stronger than it was.
+
+**And the break establishes something the earlier samples could not.** Across a full hour with
+almost no inbound messages, `vm_avail` held between 773 and 834 MB and never recovered. Nothing was
+returned. A cache sized to recent activity would have been trimmed, or at minimum would stop being
+retained once the traffic that justified it stopped. This is retention by a structure that only
+grows, which is the shape the census is built to name.
+
+One thing that is not evidence of recovery: `vmmem_ws_mb` fell from about 4,000 to about 1,800 over
+the same hour. That is the Windows-side working set of the VM process, and `autoMemoryReclaim=gradual`
+in `.wslconfig` is what moves it. Inside the guest `vm_used` did not fall. The host stopped backing
+pages the guest is still holding, so reading that column as the leak releasing would be wrong.
+
+**Revised prediction, again recorded before the fact.** Growth resumes when the session reopens at
+22:00 UTC. The overnight rate measured in section 4 runs 15.8 to 24.1 MB/min, and the quiet sample
+just after the RTH close read 8.8. From roughly 775 MB of headroom that is 32 to 88 minutes, so the
+next wedge falls near **22:35 to 23:30 UTC**.
+
+The re-open condition from section 9 stands, with one correction to it: a wedge that arrives *during*
+a maintenance break, or during a weekend, refutes the activity-driven mechanism outright, because
+there is no tape to drive it.
