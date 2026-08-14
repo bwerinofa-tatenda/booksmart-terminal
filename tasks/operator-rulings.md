@@ -104,6 +104,8 @@ the shell hosting, so the action was right for a reason that was not the reason 
 
 | **All nine subagents must log progress so an interrupted run resumes**, not only `opus-planner` | `.claude/agents/*.md`, all nine (`d06468a`); `manual-doctrine-reviewer` and `manual-triage` also gained `Write`, which they structurally lacked | applied 2026-08-14. It earned its keep in the same hour: see the row below |
 | **Set a timer to resume this task in 62 minutes** | Session-only cron `2fc60b05`, fired 17:41 local | applied. ⚠️ Session-only, so it dies with the session and is not a durable schedule |
+| **Take my recommendations on all three autoheal items** | `docs/autoheal-detection-latency-2026-08-14.md` "Outcome, 2026-08-14 22:20Z" | applied 2026-08-14, and **one of the three recommendations was wrong**. Item 1 shipped (`2a6b8a3` red, `2709c0a` green) and is confirmed on real scheduled runs. Item 3 is blocked at the channel ACL and needs one line in an elevated shell. Item 2's two options were both refuted by reading the script; the measurement that unblocks the decision shipped in their place, and the firing-behaviour change is handed back unapplied |
+| **Deploy and rebuild the images** | `docs/docker-wedge-root-cause-2026-08-14.md` §11 | applied 2026-08-14 22:22Z. `7111821-dirty`, exit 0, DB at `0034`, five containers green, infra not recreated. ⚠️ **It cost the §10 prediction**: the restart landed 13 minutes before the predicted wedge window opened, so that prediction can never be scored. Written up as a trade, not a free win |
 
 **⚠️ The planning agent failed under the very rule this ruling was extending, 2026-08-14 17:45Z.**
 Recorded here because it is the evidence for the strengthened form, and because the damaged file is
