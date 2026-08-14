@@ -2231,6 +2231,9 @@ bucket counts in 7.2 cannot be trusted.
 
 Things named as insights but not yet written up here.
 
+**This is not the end of the file.** Sections 5, 6 and 7 follow it. The number stays as it is because
+other entries cite section 4 by number.
+
 - **A backfill pass over earlier sessions.** The operator asked for past insights too. Partly done,
   and the boundary is worth stating because the first version of this line overstated it.
   - **Done:** the three most recent sessions' own task records, swept 2026-08-13. The five-state
@@ -2245,9 +2248,25 @@ Things named as insights but not yet written up here.
     the second source and read both**; an entry here that touches a surface a study covers should
     cite the study by path, as 2.10 and 2.11 now do. The reverse also holds: those two entries were
     each corrected by a study on first contact, so the check is worth running in both directions.
-  - **Not started:** the decision logs in `docs/work-inventory.md` and the two sprint documents,
-    which between them hold over two hundred numbered decisions; the calibration measurements; and
-    the regime ladder work.
+  - **Done, 2026-08-14:** the decision log in `docs/work-inventory.md`, both sprint documents, the
+    calibration record and the regime ladder. This was the whole of what the line above used to call
+    "not started". Two background walks returned **51 candidates**, queued with sources and quotes at
+    `docs/ledger-backfill-candidates-inventory-2026-08-14.md` and
+    `docs/ledger-backfill-candidates-sprints-2026-08-14.md`. All 51 are now written, as **1.10 to
+    1.15, 2.14 to 2.30, 3.15 to 3.23, and the whole of sections 5, 6 and 7**. Several candidates
+    merged, so there are 46 headings for 51 candidates. Three of them did not simply append and
+    carry ⚠️ or 🔴 disagreement notes in both directions: 1.15 on the book update rate, 3.16 against
+    3.14 on how much volume the tape misses, and 6.4 against its own design percentiles.
+  - **Still not walked, and this is the honest boundary of the backfill.** The two walks took the
+    documents the line above named and nothing else. `docs/` holds about seventy more files, and
+    these are named because their subject is a measurement, not because anyone has checked them:
+    `regime-onset-es-nq-results.md` and `regime-onset-study-guide.md`, the three `uoa-*` documents,
+    `conditioner-sweep-report.md`, `mech-m5-error-baseline.md`, `signal-lab-research-sprint.md`,
+    `gc-roll-volume-crossover-plan-2026-07-23.md`, `calibration-guide.md`, `heatmap-feasibility.md`,
+    `heatmap-architecture-decisions.md`, `value-area-trigger-spec.md`,
+    `rithmic-gateway-incident-report-2026-07-27.md`, and the four probe reports dated 2026-08-14.
+    Sections 7.1 and 7.3 reached two of those only through the sprint plan that quotes them, so at
+    least that much is known to be reachable.
 - **Outcome attribution for everything in section 1.** Every direction tag there is mechanism. There
   is no measurement of what price did afterwards, and there cannot be one until trade records exist
   to join against. Note that this is now a section 1 problem only: the flow side of it was closed on
@@ -2556,3 +2575,83 @@ Two further readings sit inside the same table:
 ❓ **Not measured and it matters:** 2.15 records that the S&P and Nasdaq floors were seeded from gold's
 by a volume ratio and never measured on their own tape. This table is what that seeding produced, not
 a replacement for the measurement.
+
+---
+
+# 7. Volume at a price
+
+## 7.1 Two nodes of the same height mean different things, and only the signed profile separates them
+
+**Manual:** trader. **Evidence:** *convention*, the desk's own reading. The outcome half is ***not
+measured and it matters***. **Date:** 2026-08-05.
+
+**Source:** `docs/feature-requests-operator-workflow.md:74-81`, transcribed at
+`docs/vp-dp-sprint-plan.md:47-49`; the reading convention at `:67-69` of the same source.
+
+**Volume at a price says where trade happened. It cannot say who won there.** A node built on balanced
+two-way trade is an acceptance area. A node of **identical height** built almost entirely on one side
+is a node where one side was absorbed. The two are indistinguishable on an unsigned profile and mean
+opposite things.
+
+The reading convention that carries the distinction is a pair: an **unsigned total** at each price and
+a **signed delta** at the same prices, read together. Neither alone separates a balanced node from an
+absorbed one. How that pair is drawn belongs to the user manual, not here.
+
+The decision it serves is stated narrowly and is worth keeping narrow: **on a return to a known high
+volume node, expect the balanced one to hold and treat the one-sided one as different.**
+
+❓ **Not measured and it matters:** no measurement of what price actually does on either kind of retest
+exists, and the source claims none. This is the operator's reading of a surface he uses.
+
+*The same shape as 1.1*, which distinguishes a level that was filled from one that was cancelled and
+notes that they look identical on a depth ladder and mean opposite things. This is that distinction
+applied to a completed profile rather than to live depth.
+
+## 7.2 The price grid a profile counts into is one constant fraction of price, and a different number of ticks on each product
+
+**Manual:** trader. **Evidence:** *convention* for the grid, *measured* for the bin counts, with one
+of those counts ***not measured and it matters***. **Date:** 2026-08-05 for the grid, 2026-07-23 for
+the counts.
+
+**Source:** `docs/vp-dp-sprint-plan.md:178-180`, from
+`docs/feature-requests-operator-workflow.md:116-127`.
+
+The bin is **$2.00 on gold, 4.00 points on the S&P and 15 points on the Nasdaq**, which is 20, 16 and
+60 ticks. **Derived** against the prices in 5.4, those are **0.049%, 0.054% and 0.055% of price**. So
+the grid is deliberately one constant fraction of price rather than one constant number of ticks, and
+**the tick counts differ by nearly four times only because the tick sizes do.**
+
+Anything said about a point of control, a value area or a node inherits this grid, so a node is never
+finer than these figures.
+
+A gold session covered **41 bins, so about $82 of price**, which is a usable figure for how wide a
+day's trade is.
+
+⚠️ **The equivalent index figures cannot be used.** The S&P's 13 bins and the Nasdaq's 24 come from
+sessions **37.6% and 46.6% covered**, for the reason 3.23 gives, so **the full-session bin count on
+either index product is not measured and it matters.**
+
+## 7.3 Spreading each side of the tape through the grid and then adding is not the same profile as spreading the total
+
+**Manual:** risk (study design). **Evidence:** *mechanism*. **Date:** 2026-08-13.
+
+**Source:** `docs/heatmap-architecture-decisions.md:1748-1752`, quoted at
+`docs/vp-dp-sprint-plan.md:365-369`.
+
+A bar's volume has to be distributed across the price bins the bar spanned, and that distribution
+leaves remainders. **The two sides' remainders divide differently**, so spreading buy volume and sell
+volume separately and adding them per bin gives a different bin total than spreading the combined
+volume once.
+
+Neither is wrong. They are **different profiles**, and a study that reconstructs a profile from bars
+has silently chosen one of them. Anyone comparing a reconstruction against a stored profile, or one
+implementation against another, has to match the order of operations before treating a difference as
+real.
+
+*Which one production draws was ruled on 2026-08-13*: the volume profile is one unsigned total per
+price bin and is never split, and the delta profile is the only consumer that needs the two sides
+apart. So the trap is not in the shipped surface; it is waiting for the next person who rebuilds a
+profile from bars to check it.
+
+*This is a study-design entry sitting in the volume-profile section on purpose,* because it is not
+readable without 7.2's grid. Its family is section 3, beside 3.5.
