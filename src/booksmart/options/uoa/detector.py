@@ -225,6 +225,16 @@ class UOADetector:
                 state.adv = new_adv
                 self._adv_cache[sym] = new_adv
 
+        # _symbol_states is never pruned: the loops above clear each state's
+        # fields and no branch anywhere deletes a key, so the dict only grows
+        # for the life of the process. That is deliberate (D236 item 7 sized it
+        # and ruled record-don't-fix), but it was also unobservable, so the
+        # sizing had to be done by a database proxy over distinct traded
+        # symbols instead of by reading the dict. This fires once per daily
+        # rollover, when the day's peak has been reached; successive lines in
+        # one container's log are the growth curve.
+        logger.info("UOA session reset: tracked_symbols=%d", len(self._symbol_states))
+
     def process_quote_update(self, quote: OptionQuote) -> None:
         """Update internal state from quote data.
 

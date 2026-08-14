@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -951,3 +952,46 @@ class TestIntegration:
         # Neither should spike yet (below 2x)
         assert event1 is None
         assert event2 is None
+
+
+# ── The unpruned symbol dict reports its own size (D236, item 7) ─────────────
+
+
+def _track_symbols(detector: UOADetector, count: int) -> None:
+    """Track ``count`` distinct option symbols through the production path."""
+    for i in range(count):
+        detector.process_trade(make_trade(symbol=f"OGJ6C{2800 + i}", strike=2800.0 + i))
+
+
+def test_reset_session_reports_how_many_symbols_are_tracked(caplog) -> None:
+    """``_symbol_states`` is never pruned, and nothing could count it.
+
+    D233 flagged the unbounded growth, and no probe could size it from
+    outside: no count was logged, ``main.py`` only iterates the dict to reset
+    it, and a ``docker compose exec`` gets a fresh process with an empty one.
+    Item 7 therefore had to be closed by a database proxy over distinct traded
+    symbols rather than by reading the dict. This line is what closes that gap.
+
+    ``reset_session`` is the right place. It fires once at the daily rollover,
+    which is when the day's peak has been reached, so successive lines in one
+    container's log are the growth curve itself.
+
+    The second detector is the control. A single count would also pass against
+    a literal baked into the format string, or against the length of some other
+    collection that happened to match; two different counts from two detectors
+    can only come from the dict being measured.
+    """
+    small = UOADetector()
+    _track_symbols(small, 3)
+
+    big = UOADetector()
+    _track_symbols(big, 17)
+
+    with caplog.at_level(logging.INFO, logger=uoa_detector.__name__):
+        small.reset_session()
+        big.reset_session()
+
+    reported = [r.getMessage() for r in caplog.records if "tracked_symbols=" in r.getMessage()]
+    assert len(reported) == 2, f"reset_session logged no symbol count: {caplog.text!r}"
+    assert "tracked_symbols=3" in reported[0], reported[0]
+    assert "tracked_symbols=17" in reported[1], reported[1]
