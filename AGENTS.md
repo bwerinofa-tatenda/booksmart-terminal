@@ -84,9 +84,14 @@ anything.
   - **`docker compose exec psql` is NOT blocked.** `docker compose --env-file .env.prod -p booksmart
     exec -T timescaledb psql -U booksmart -d booksmart -c "..."` runs and returns rows. The stale
     entry was costing every session a direct DB read and pushing it into heredoc workarounds.
-    **The database is `booksmart`, not `booksmart_data`**, and the tables are in schema `public`;
-    `booksmart_data` is neither a database nor a schema here, so a probe naming it fails with
-    `database "booksmart_data" does not exist` and reads as a permission block if you do not look.
+    **The database is `booksmart`, not `booksmart_data`**, so a probe naming `booksmart_data` as the
+    DATABASE fails with `database "booksmart_data" does not exist` and reads as a permission block if
+    you do not look. ⚠️ **The rest of this entry used to say `booksmart_data` "is neither a database
+    nor a schema here" and that it is all in `public`. The schema half is wrong, re-measured
+    2026-08-14: there are THREE populated schemas, `research` (29 tables), `public` (25) and
+    `booksmart_data` (24).** The signal and options tables a diagnosis usually wants are in
+    `booksmart_data`, so qualify them: `booksmart_data.signals`, `booksmart_data.signal_attempts`,
+    `booksmart_data.uoa_alerts`. Do not trust an unqualified name to resolve to the one you mean.
   - **`schtasks /Query` is NOT blocked**, but **run it from PowerShell, not the Bash tool** - Git
     Bash rewrites `/TN` into a path (`Invalid argument/option - 'C:/Program Files/Git/Query'`),
     which also looks like a refusal and is not one. `/Create` remains untested and is presumed blocked.
