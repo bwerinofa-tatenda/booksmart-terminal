@@ -6052,7 +6052,7 @@ marker so it is not pasted twice; §9 now does.
 
 ---
 
-## 60. Drawing the thing found two design facts and eight source conflicts (2026-08-14)
+## 60. Drawing the thing found two design facts and nine source conflicts (2026-08-14)
 
 An explainer artifact was built for the operator, which meant rendering the heatmap rather than describing
 it. Drawing a design exercises it differently from reviewing a design, and two things fell out that five
@@ -6083,11 +6083,13 @@ bucket on. Step 1.6 already reports the level-size distribution behind `scale_re
 report it **around a wall being pulled**, not only in aggregate. Recorded as an open measurement, not as a
 finding against the plan.
 
-**Eight places the source documents disagree.** All are readable conflicts, not measurements. Four were
-already known and are listed for completeness; four were not.
+**Nine places the source documents disagree.** All are readable conflicts, not measurements. Four were
+already known and are listed for completeness; four were found by the agent; the ninth was found by the
+operator, afterwards, by looking at the picture, and is the only one that has been fixed.
 
 | Conflict | Status |
 |---|---|
+| **Volume profile direction.** `chart-gutter-redesign-plan.md` §1 and its §3.1 band table both had band 1's bars growing **rightward from the plot's edge**. `vp-dp-sprint-plan.md` VD2 and all five `profileBand(...)` call sites in `gutter-contention.html`, including option F at `:1342` which is the ruling, have them **right-anchored against the price axis, growing leftward**. | **New, operator-found, and the only one FIXED** (`d05ecf6`). Rightward from the plot's edge puts the volume bars against the plot and the delta against the axis, which is the mirror VD2 rejects by name. Authority was never in doubt: VD14 gives the VP/DP sprint everything drawn in the 105 px slot and the gutter redesign only the slot, so the gutter plan was describing contents it does not own. §1's wording carried the tell, "right-anchored against the plot's edge and growing rightward", where the anchor word survived a direction flip; the table then encoded the flip with no contradiction left to notice. |
 | **F8 vs D2 on where the sampler lives.** F8's pipeline names a C# `BookState` and a `ColumnSampler` publishing on `rithmic.heat.<product>.<exchange>` with Python relaying opaque bytes. D2 rules there is no book class in C# at all and puts the sampler in Python against the existing `OrderBook`, over the existing WebSocket. | **New.** The plan supersedes, but F8 still reads as current to anyone who opens the decisions file first. |
 | **Ring sizing.** F7 gives 2048 columns, 8 MB, 80 KB/s. D17 and D7 give 2400, 19.7 MB, 82 KB/s. | **New.** The study's "only appears after the buffer first wraps, which is 102 seconds in" is computed off 2048 and is stale against D17's 120 s. |
 | **LOD vs the POC.** §6 and F11 design a six-level LOD pyramid with `RG16UI` carrying time-weighted mean and max. The POC ships live only, no pyramid, and D6's two channels are bid and ask. | **New.** Not a contradiction so much as an unmarked scope boundary; `RG16UI` means two different things in the two documents. |
@@ -6097,7 +6099,30 @@ already known and are listed for completeness; four were not.
 | **`gutter-contention.html` contradicts itself** at `:551`, `:589` and `:796`. | Known and recorded in the gutter plan §0: `:589` is the ruling ("Ruled 2026-08-13 · FINAL"), the other two are stale and nothing in the file marks them so. |
 | **Timezone.** The column address is anchored to UTC midnight (D4) while `axes.ts:94` sets `AXIS_TZ = 'Africa/Harare'`. | Known, and **closed on the same day** by §59's hand-off: it is now the second numbered fact in the POC plan's §3.3. |
 
-**The transferable point.** Six of these eight are the same shape: an early exploratory document and a later
+**The transferable point.** Six of these nine are the same shape: an early exploratory document and a later
 ruling both read as current, and nothing in the earlier one says it was superseded. The plan is not at
 fault and the study is not wrong; the sequence is just invisible from inside any one file. **A ruling that
 supersedes an earlier section should edit that section, not only outrank it.**
+
+**The volume profile row is the worked example of that, and it is worth reading twice**, because it is the
+one case where the shape produced a defect rather than an ambiguity. Nothing about it was hard. The ruled
+drawing said one thing in five places, the owning sprint plan said the same thing twice and named the
+alternative it was rejecting, and the non-owning plan said the opposite in two places. It had survived a
+reconciliation pass on 2026-08-13 that was specifically about the boundary between those two documents and
+that deleted the gutter plan's G12. **A boundary reconciliation that checks who owns what does not check
+whether the non-owner's description is correct**, and the non-owner's description is the one an implementer
+reads, because it sits in the document whose §1 describes the thing being built.
+
+**And it was caught by looking at a picture.** The artifact drew the volume profile left-anchored because it
+read the gutter plan and followed it faithfully, which means the render was a *test* of the plans rather
+than a summary of them, and it failed the test visibly. Neither council, neither gate, nor the
+reconciliation caught this; the operator caught it in one glance at a figure. That is the argument for
+drawing a design before building it, and it is a stronger argument than the two design facts at the top of
+this section, because those were reasoning and this was evidence.
+
+**One caveat about that same artifact, recorded so the conclusion is not read as broader than it is.** Its
+verification harness measured the canvas pixel by pixel, checked for NaN coordinates and out-of-source
+blits, and fired every interactive path, and it still shipped a CSS defect that rendered a whole section one
+word per line: a two-column grid holding three grid items, so the body text auto-placed into the 15 px
+marker column. The harness was real and it proved what it measured. **A verification harness should say what
+it does not cover**, or its green reads as coverage it never had.
