@@ -5905,3 +5905,51 @@ the full reconciliation is buildable and safe to extend to the subscribe path; a
 route is closed and the answer cost one field on a call that was already failing.
 
 Not applied. It changes what goes on the wire to a live venue, so it is the operator's call.
+
+## 57. Both plan gates existed only in a transcript, and one of them says REJECT (2026-08-14)
+
+Two gate reports on `docs/heatmap-poc-plan.md` were produced, read, acted on in conversation, and
+never written to a file. They are now recovered verbatim and tracked:
+
+| File | Agent | Verdict | Findings |
+|---|---|---|---|
+| `docs/heatmap-poc-plan-gate-design-completeness.md` | `opus-planner` | **READY WITH GAPS** | F1 to F14 |
+| `docs/heatmap-poc-plan-council-2-review.md` | `opus-reviewer` council | **REJECT** | B1 to B5, M1 to M7 |
+
+**Correction to what I reported earlier in this session: council 2 has 12 findings, not 20.** The
+20 came from a compacted summary I did not re-count against the source. The recovered file is the
+count.
+
+**So the answer to "are the plans a green light to build" is no, for one document.** The POC plan
+carries five unresolved blockers, and four of the five are the same failure shape: a state machine
+whose bad state is absorbing, or a trigger keyed on a counter that moves when nothing is wrong.
+
+- **B1** D10 trigger 5 fires on the return to healthy, which normally arrives *after* the snapshot
+  has re-seeded, so the trigger destroys the valid book it exists to protect.
+- **B2** after the routine daily break the book can never return to `SEEDED`; `UNCONFIRMED` is
+  absorbing, and step S5 certifies that outcome as success.
+- **B3** D12's `SUSPECT` bit clears only on a `SNAPSHOT_IMAGE`, which does not occur in steady
+  state, so the first firing is permanent.
+- **B4** D12 keys `SUSPECT` on `_queue_overflow_drops_by_type`, which increments for an MBP message
+  that was then successfully enqueued, so the flag fires precisely when the book is intact.
+- **B5** D10's stated limit on trigger 5 is wrong in both its cadence and its bound.
+
+B2, B3 and M6 are the reason rev 3 is not written yet: the rebuilt bridge is about to test the
+premises they turn on, and a rev written now would bake in the assumption the deploy is checking.
+
+**Why they never touched the disk, since the loss is the more useful finding than the recovery.**
+Four causes, in order of how much each one is worth fixing:
+
+1. `opus-planner` and `opus-reviewer` are defined to *return findings, not edits*. A subagent report
+   lands in context and nowhere else. That is the mechanism, and it is working as designed.
+2. The precedent existed and I broke it. Council 1's review was written to
+   `docs/heatmap-poc-plan-council-review.md` at the time. Nothing made council 2 follow it.
+3. The proximate cause was the pivot: §53's live defect arrived mid-gate and took the session.
+4. **The real failure is the alerting one.** I reported the *task* as pending, "rev 3 unwritten",
+   through several turns. I never reported the *artifact* as at risk, that the findings existed only
+   in a context window and would not survive compaction. A pending task reads as a schedule item. A
+   volatile artifact is an incident, and it was never described as one.
+
+The standing rule that closes cause 1, and the one thing here that generalizes past this sprint, is
+now in `AGENTS.md`: a gate or review subagent's report is written to a tracked file before the next
+action. Recorded also in `tasks/lessons.md`.

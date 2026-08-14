@@ -1102,3 +1102,37 @@ one. And when a probe guards on the wrong quantity, ask which variable the cost 
 function of; here it was the input length, never the filtered output. Related:
 `feedback-no-claim-without-a-command`, and the `diagnose` skill's control step, which is the same
 move applied to causes rather than to lists.
+
+## 2026-08-14. I tracked a volatile artifact as a task, so nobody was ever alerted
+
+**What happened.** Two gate reports on the heatmap POC plan, a design-completeness gate from
+`opus-planner` and a two-model council from `opus-reviewer`, were produced, read, argued with, and
+acted on. Neither was ever written to a file. The council's verdict is **REJECT** with five
+blockers. Recovering them meant parsing the session `.jsonl` for the `<task-notification>` messages
+that carried them. The operator's words: "why were they never merged and why did they never touch
+the disk? this is critical, I should've been alerted and we should've made a plan for it."
+
+**Why.** Four causes, and only the last one is a lesson.
+
+1. The reviewer agents are defined to *return findings, not edits*, so their output lands in a
+   context window and nowhere else. Mechanism, working as designed.
+2. The precedent existed and I broke it: council 1 *was* written to a tracked file.
+3. A live defect arrived mid-gate and took the session. Proximate, not an excuse.
+4. **I reported the task as pending and never reported the artifact as at risk.** "Rev 3 unwritten"
+   went into several turns. "The findings rev 3 is built from exist only in this context window and
+   will not survive a compaction" went into none of them.
+
+Cause 4 is the general one. A task list tracks *work*; nothing was tracking *durability*. The two
+look identical in a status report right up to the moment the context closes, and then one of them
+is gone. It compounds with a second habit: I twice reported "council 2's 20 findings" from a
+compacted summary rather than a count. The recovered file has 12. A summary of an artifact drifts;
+the artifact does not.
+
+**How to apply.** Write a subagent's gate, review, council or audit to a tracked file *before* the
+next action, ahead of answering, planning, or starting the fix it recommends. Under `docs/` that
+also means the `!docs/…` un-ignore line, or the file is written and still invisible to git. Then,
+separately, in the turn you notice it: **an artifact that exists only in context is an incident to
+raise, not a schedule item to carry.** Say it in those terms, because "still to do" does not
+communicate "about to be lost". The rule is in `AGENTS.md` so subagents get it too; they do not read
+memory. Related: `feedback-finish-it-dont-hand-it-back`, and the entry above on tools that produce
+nothing, which is the same failure of not reading what a step actually left behind.
