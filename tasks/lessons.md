@@ -1766,3 +1766,45 @@ do with sequence or absence. Related: [[minute-bars-pools-history-and-live]],
 [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]], and the
 entry directly above, which is the same failure at one remove: there I appended an unexplained tell
 as a caveat, here I appended a known hazard as a citation. Both let a sentence stand in for a probe.
+
+## 2026-08-14. I proved the wrong layer was alive, and shipped the conclusion
+
+During Docker wedge #33 I wanted to know whether the trading stack was still working while the
+engine API returned 500. I measured three things: `vmmemWSL` alive at 5.2 GB, `curl https://localhost/`
+returning **200**, and an ESTABLISHED socket from Docker's proxy to a Telegram address. I concluded
+the stack was healthy, that this was a control-plane-only fault, and that the autoheal's
+`wsl --shutdown` had needlessly restarted a working system. I wrote that into a tracked doc,
+committed it, pushed it, and told the operator.
+
+All three instruments observe a layer below the one I was asking about. **Caddy serves the built SPA
+out of its own container and returns 200 with no backend behind it**, so that 200 says the web server
+is up and says nothing about whether any product process is running. **An ESTABLISHED TCP socket
+survives an application stall indefinitely**, because nothing tears a connection down until a write
+or a keepalive fails; a hung process holds its sockets open exactly like a working one. A live VM,
+a live listener and a live socket are all compatible with every consumer inside being dead.
+
+The authoritative instrument was one query away and said the opposite: the bar writer degraded from
+17:40, wrote nothing after 17:42:59, and the whole 17:44 to 17:57 window exists only because the
+post-restart replay reconstructed it. The recovery I had called needless was correct.
+
+**The sharper half, because it is a trap the previous entry does not cover.** My first attempt at
+the right instrument was still wrong. I filtered on `created_at - timestamp < interval '3 minutes'`
+and called those rows "written live", which is the same lag heuristic that worked last time. It
+failed here, because a backfill batch that happens to run 60 s after the last bar in its range
+produces rows indistinguishable from live ones by lag. What actually separates the two writers is
+**structure, not lag**: the live writer emits exactly one row per write-second, and a replay emits
+many bar-minutes sharing a single `created_at` to the microsecond, across all three instruments at
+once. `GROUP BY date_trunc('second', created_at)` shows that in one glance and no threshold can.
+
+**How to apply.** Before believing any liveness signal, say out loud which component's own output
+you are looking at. "Is X alive" is answered only by something X itself produces, timestamped by
+whoever consumed it; a port, a socket, a process and a static page are all upstream of X and none of
+them can go dark when X does. And when a heuristic gave the right answer once, that is not evidence
+it generalises: prefer a discriminator built on the structural difference between the two producers
+over a threshold that merely tended to separate them. The cost of getting this one wrong was not the
+wrong belief, it was that the doc recommended gating recovery on `https://localhost/`, which would
+have read 200 through a dead pipeline and suppressed a correct restart. Related:
+[[minute-bars-pools-history-and-live]], [[feedback-use-the-existing-instrument]],
+[[feedback-no-claim-without-a-command]], and the two entries above, which makes three in a row on
+one theme: the failure is never forgetting the hazard, it is accepting a cheap proxy while the
+authoritative check is one command away.
