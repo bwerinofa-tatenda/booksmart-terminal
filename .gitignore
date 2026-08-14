@@ -128,6 +128,7 @@ docs/*
 !docs/vp-dp-sprint-plan.md
 !docs/chart-gutter-redesign-plan.md
 !docs/session-2026-08-14-open-items.md
+!docs/t24-t5-diagnosis-2026-08-14.md
 !docs/documentation/
 !docs/documentation/**
 !docs/*-review.md
@@ -153,3 +154,4 @@ docs/archive/*
 !docs/archive/sprint-eval-harness-extension.md
 !docs/archive/sprint-specialist-runtime.md
 !docs/archive/ste-open-work-sweep-2026-08-07.md
+!docs/book-persistence-plan-council-2-review.md
