@@ -300,36 +300,48 @@ same way, but across the New York open instead of overnight.
 |---|---:|---:|
 | p99 level size, before the open | 14 to 17 lots | 25 to 27 lots |
 | p99 level size, after the open | 15 to 30 | 21 to 41 |
-| mean over the run | 21.4 | 26.5 |
+| median over the run | 22 | 27 |
 | worst swing inside any 4 minutes | **1.43x** | **1.95x** |
 | the same figure overnight (1.7), median | 28 | 11 |
 
 **Gold's "large" more than doubles between the overnight session and the cash open**, from a median of 11
-lots to a mean of 26.5. NQ's does not; it is if anything lower at the open than it was overnight. So a size
+lots to a median of 27. NQ's does not; it is if anything lower at the open than it was overnight. So a size
 threshold carried across the session turn is wrong on both products and **wrong in opposite directions**,
 too low on gold and too high on NQ. That is worse than a single shared error, because a desk that corrects
-one product by feel will move the other further from the truth.
+one product by feel will move the other further from the truth. This is the robust finding here and it
+rests on the whole run, not on any single moment in it.
 
-**Gold placed a wall and pulled it, and the tape shows the whole shape.** Ten minutes after the open the
-99th percentile climbs `28 -> 34 -> 40` inside 20 seconds, holds between 39 and 41 for 70 seconds, then
-falls `29 -> 27 -> 26 -> 21` over the next 30 and **sits at 21 for the following five minutes without
-moving**. The informative part is the floor, not the peak: 21 is below the 25 to 27 the book held before
-the wall arrived, so the market did not return to where it started. *Inference, not measurement:* a level
-that merely stopped updating would leave the percentile where it was, so something that had been holding
-the distribution up left with it.
+**The opening bell is not the event.** Neither product moved at 09:30:00. Gold sat flat at 27 from four
+minutes before the bell to two minutes after it, and NQ oscillated across the same range throughout.
+Whatever repositions the book around the open, the opening print itself is not the trigger, and a desk
+waiting for the bell to tell it that "large" has changed will be reading the wrong moment.
+
+**Gold showed one excursion that looks like a wall placed and pulled, and it must not be built on.** About
+ten minutes after the open the 99th percentile climbs from 28 to 41 inside 20 seconds, holds near 40 for
+about 70 seconds, then falls to 21 and sits there for five minutes. That is the shape a large resting level
+entering and then leaving the book would make. *Not measured and it matters, and this is a confound rather
+than a caveat:* the machine hosting the observer was already failing during that exact window. Its data
+pipeline had been frozen since two minutes after the bell and the host returned its first error thirteen
+seconds after the excursion ended. Nothing separates a real wall from an observation artifact here. The
+reading is recorded because the shape is worth recognising, and **no trading conclusion should rest on it
+until a clean run reproduces it.** Arguing that it is real: the observer held an exact ten-second sampling
+cadence throughout and never touched the failing component. That is inference, not measurement.
 
 **NQ did none of this.** Over the same 27 minutes it only climbed, 14 to 17 before the open, up to 23
 through the first fifteen minutes, one step to 29 and then flat for the last five and a half. No excursion,
-no reversal. Two products, one clock, and only one of them has an event.
+no reversal. Two products, one clock, and only one of them has an event, which is itself a reason to treat
+the gold excursion carefully rather than as the session's signature.
 
 **The practical reading.** Overnight, a threshold set once holds for tens of minutes (1.7). At the open it
-does not, but the instability is about a factor of two and it arrives as one identifiable event on gold
-rather than as continuous churn. So "recalibrate at the open" is justified; "recalibrate continuously" is
-not supported by this.
+does not, and the drift is real on both products even setting the disputed excursion aside: gold changes
+its figure about once a minute and NQ about once every thirty seconds, against once every two minutes for
+NQ overnight. So "recalibrate at the open" is justified. "Recalibrate continuously" is not supported, since
+the total spread across the whole window is only about a factor of two.
 
-*Not measured and it matters:* one open, one day, one window per product. Whether gold produces such an
-event on most opens or on few of them is unknown, and a single instance cannot say. The observing book was
-also built from increments with no starting picture, so every depth figure here is a lower bound (1.8).
+*Not measured and it matters:* one open, one day, one window per product, and the second half of that
+window measured on a degrading host. The observing book was also built from increments with no starting
+picture, so every depth figure here is a lower bound (1.8). A clean re-run across an open is worth more
+than another overnight window.
 
 # 2. Flow and the volume clock
 

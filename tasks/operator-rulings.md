@@ -70,6 +70,50 @@ the shell hosting, so the action was right for a reason that was not the reason 
 | Hold off on implementation for now | This register | current state |
 | Parallelize agent work wherever the work is independent | Working practice | applied |
 | **Roll-window scope for the recorder: front month PLUS the next contract, during the roll only** | `docs/heatmap-feasibility.md` **§66.5**, transcribed 2026-08-14; full reasoning also below this table | applied. Code still unwritten, per the no-autonomous-fixes rule |
+| **B5: fix the tier rollup by rolling every tier from tier 0**, dropping the composition claim and deleting the test that asserts it | this register, below; `tasks/book-persistence-plan.md` rev 2 (pending) | ruled 2026-08-14, **awaiting rev 2** |
+| **B7: add `cmd.DelayMs` to the C1 bridge command**, defaulted to 0, rather than deleting C-D4 | this register, below; `tasks/book-persistence-plan.md` rev 2 (pending) | ruled 2026-08-14, **awaiting rev 2** |
+| **The rev 2 re-gate is the two-model council again**, scoped to the changed sections plus the composition axis, not `opus-phase-reviewer` | this register, below | ruled 2026-08-14, **awaiting rev 2** |
+
+### The three rev 2 rulings, in full
+
+Given 2026-08-14 in response to the council gate on `tasks/book-persistence-plan.md`, which returned
+**36 findings, 10 of them blockers, verdict REJECT** (`tasks/book-persistence-plan-council-review.md`).
+Two of the 36 were flagged by the council as operator decisions rather than defects, so a rev 2 could
+not be written until they were ruled. Recorded here in full because the *reasoning* behind each choice
+is not recoverable from the plan that will carry the result.
+
+**B5, the tier rollup.** The plan's A2 asserted that aggregating four tier-N buckets equals aggregating
+the sixteen tier-(N-1) buckets beneath them. Exhaustive enumeration over `range(16)**4` shows
+**18,432 of 65,536 cases fail**, minimal counterexample `S = (0, 0, 1, 15)`. Integer truncation at each
+level always rounds down, so it is a systematic downward bias on exactly the thin quiet levels a
+liquidity heatmap exists to show.
+
+Three options were put. **Ruled: roll every tier from tier 0**, drop the composition claim, delete the
+test. The two rejected options and why: carrying sum plus count and dividing at render is exact and
+keeps the test, but it doubles the row width, and **B1 has already found that the BKH2 payload cannot
+traverse the reply path at its current width**, so that option compounds an open blocker. Rounding
+half-up is the smallest change but the council is explicit that it reduces the failure rate without
+eliminating it, which leaves a test asserting something false, just less often. The chosen option costs
+sampler CPU and nothing else, and §64.1's measurement is that per-column sampler work at these rates is
+not the constraint.
+
+**B7, the C2 gate's escape hatch.** C2 said that if image #2 is absent, re-run once with a 500 ms gap
+between the two frames before stopping. That gap sits between two sends **inside one bridge-side
+`reseed` action**, so nothing on the probe side can insert it; evaluating the gate as written needs a
+second C# change plus an image rebuild plus a redeploy, none of which the plan schedules.
+
+**Ruled: put the delay behind a `cmd.DelayMs` command field in C1, defaulted to 0.** About four lines,
+and C1 is already opening that file, so the marginal cost is genuinely small. The rejected option was
+deleting C-D4 and making the gate unconditional, which the council called the honest choice. The
+reason for preferring the field: a STOP gate whose escape hatch cannot be executed is a gate that gets
+argued past under pressure, and that is the exact failure mode the gate exists to prevent.
+
+**The re-gate weight.** Ruled: **the two-model council again**, scoped to the changed sections plus the
+composition axis, rather than the cheaper `opus-phase-reviewer` at xhigh that the routing rule sets as
+the default for implementation work. The reason is specific rather than general caution: two of the
+highest-value findings in rev 1 were **compositions across phases** (B4 with B10, B9 with B10), and a
+per-phase reviewer sees one phase at a time, so that is the class it structurally cannot find. Rev 1
+returned ten blockers, which is not a document that has earned a lighter gate.
 
 ### The roll-window ruling, in full
 
