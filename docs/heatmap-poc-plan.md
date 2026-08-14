@@ -112,11 +112,33 @@ assuming an answer.
 1. **F12 (which surface hosts the heatmap).** Phase 3 builds the engine behind a dev-only route that is
    *not* registered in `frontend/src/app/sections.ts` or `frontend/src/services/ws/topics.ts`, so no
    section commitment is made. Mounting it is a separate follow-up of roughly 30 lines.
+
+   ⚠️ **The 30-line estimate holds only for the standalone route, 2026-08-14.** It does not cover mounting
+   the heatmap behind the candles, which `docs/heatmap-feasibility.md` §61 now shows is a larger question
+   than a mount. Two things came out of checking it. First, the estimate's own premise: F12 is still
+   genuinely unruled, and what *was* ruled is F12b and F12c, the gutter drawing, one character away in the
+   index. Second, and this is the part that is not a preference: the finest chart timeframe is 60 s
+   (`frontend/src/features/chart/aggregate.ts:19`) while the ring holds 2,400 columns at 50 ms, which is
+   120 s. **The heatmap is two candles wide on the chart it would sit behind.** So the decision F12 needs
+   is not only which page but what the heatmap's x axis does when it is mounted behind an axis that is not
+   its own, and the candidates (grow the ring, draw only over the last two candles, or give the chart a
+   sub-minute timeframe) have different costs and none is recorded. Feasibility §61.4.
 2. **The single-canvas rule, as it applies to B1.**
    `frontend/src/features/chart/engine/ChartEngine.ts:15-17` forbids a second canvas synced to the
    chart's. A standalone `HeatmapEngine` on its own route is plainly not that pattern. A heatmap panel
    inside the chart section sharing the chart's price axis plainly *is* that pattern. Phase 3 only needs
    the first reading. F12 needs the second one ruled.
+
+   **A third reading exists and is what makes a chart-mounted heatmap legal, 2026-08-14.** The two above
+   are not exhaustive. `ChartEngine.registerOverlay` (`ChartEngine.ts:307`) admits an
+   `Overlay = { draw: (dc: DrawContext) => void }` (`engine/types.ts:215-217`) into the single pass, and
+   `DrawContext.ctx` is a `CanvasRenderingContext2D` (`engine/types.ts:174`). `drawImage` on a 2D context
+   accepts an `HTMLCanvasElement` whatever context it carries, so the heatmap can render WebGL2 into a
+   canvas that is never added to the document and be blitted into the chart's own pass as the first
+   overlay. Nothing is synced to anything, because the blit happens at the moment the pass computes its
+   geometry, which is what the rule exists to guarantee. Two costs: one full-plot `drawImage` per chart
+   frame, and overlay registration order becomes load-bearing, since anything registered earlier ends up
+   drawn over. Feasibility §61.3.
 3. **Trade bubbles.** Out of scope for this POC. The column frame has no trade plane and adding one later
    is a version bump, not a redesign.
 4. **Integrity contract item 2, mechanism 2. Restated, because rev 2 put the question wrongly** (M6).
@@ -130,6 +152,14 @@ assuming an answer.
    subscribe was a duplicate on a live stream, which is owed no image. With `cef154e` deployed the
    lever may work. **Step 0.2a measures it.** Only after that is there a real trade to rule on, and
    the decision is then: accept marking-only, or pay a bounded dark window for a genuine re-seed.
+
+   ✅ **`cef154e` IS deployed as of 2026-08-14, verified end to end.** The bridge image was built at
+   05:55:00Z, after both `cef154e` (2026-08-13T22:10:04Z) and `c935b0b`, the last touch of
+   `SubscriptionManager.cs` (23:00:47Z); `booksmart-rithmic-bridge-1` was created from that image at
+   08:26:50Z and is running. So this is not the config-ships-on-a-restart case, the code is in the
+   process, and Step 0.2a's precondition is met. The measurement still costs a real dark window on a live
+   product, 0.6 s to 23.6 s, so running it is an operator call rather than a session call. Table and
+   citations in `docs/heatmap-feasibility.md` §62.2.
    *Not measured and it matters:* that the fixed unsubscribe produces a snapshot on the next subscribe
    is an inference from §46.3's fresh-contract controls, not an observation.
 5. **D2's consequence after F14 (D5).** `AggregatedLevel.order_count` is a constant 1 for every level on
