@@ -21,10 +21,11 @@ Three things this file is built around:
 from __future__ import annotations
 
 import copy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from booksmart.ai.context_engine import ContextEngine
 from booksmart.ai.mech_dimensions import _HEDGING_BIAS, classify_options
 from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS
 from booksmart.ai.specialists.fusion import _bias_sign
@@ -413,3 +414,119 @@ def test_no_state_outside_the_enum_is_ever_emitted():
             for direction in (None, "BULLISH", "BEARISH", "NEUTRAL", "junk"):
                 f = classify_options(_ctx(_raw(regime, gravity, direction)), None, NOW)
                 assert f.state in STATE_ENUMS["options"]
+
+
+# ── staleness — T20 second half ──────────────────────────────────────────────
+#
+# A payload restored by ``hydrate_latest`` is complete and internally consistent,
+# so every arm above passes and the classifier votes at weight 1.0 on a read that
+# can be most of a day old. Measured 2026-08-14 over 30 days of
+# ``public.hedging_pressure``, time-weighted: a restart at a uniformly random
+# moment hydrates a payload graded stale-but-accepted 29.8 % of the time on ES,
+# 26.3 % on GC and 60.4 % on NQ, the last because NDX options are RTH-only and
+# leave a 17.7 h p95 hole that still falls under ``HYDRATE_MAX_AGE``.
+#
+# The threshold is ``coverage_complete``, which is the line the producer already
+# calls "stale beyond 2x horizon" (``context_engine.py:717``). It is NOT
+# ``freshness != "live"``: that would fire past 30 minutes, below the p50 write
+# gap on all three products, and would be a bound tighter than the system's own.
+
+
+def _ctx_graded(hedging: dict, *, age_seconds: float) -> dict:
+    """A restored-shape ctx graded by the PRODUCTION freshness computation.
+
+    The meta is never hand-built here. Writing the dict this file wants to read
+    is how a control comes to agree with the bug instead of with the producer,
+    so the grade is taken from ``_compute_freshness_meta`` itself.
+    """
+    now = datetime.now(timezone.utc)
+    hp = dict(hedging)
+    hp["timestamp"] = (now - timedelta(seconds=age_seconds)).isoformat()
+    ctx: dict = {"instrument": "GCZ6", "hedging_pressure": hp}
+    engine = object.__new__(ContextEngine)
+    ctx["_freshness_meta"] = engine._compute_freshness_meta(ctx, now)
+    return ctx
+
+
+def test_a_stale_hedging_payload_defers_instead_of_voting():
+    """The T20 second half: a 12.8 h restored read must not vote at weight 1.0."""
+    hedging = _hedging(spot_price=3460.0, total_gex=-1_000_000.0)
+    assert hedging["regime"] == "MOMENTUM", "the snapshot, not the classifier, is wrong"
+
+    ctx = _ctx_graded(hedging, age_seconds=46_000)
+    assert ctx["_freshness_meta"]["hedging_pressure"]["coverage_complete"] is False
+
+    f = classify_options(ctx, None, NOW)
+
+    assert f.degraded is True
+    assert f.failure_class == "hedging_data_stale"
+    assert f.state == DEFER_STATE["options"]
+    # DEFER_STATE["options"] IS "BALANCE", so state alone proves nothing; the
+    # vote is what this row exists to stop.
+    assert _bias_sign(f) == 0
+
+
+def test_a_fresh_payload_is_still_classified_normally():
+    """Control, built from the same producer: 900 s is inside the horizon.
+
+    Without this an over-broad gate that deferred on every graded payload would
+    pass the test above and silence the dimension outright.
+    """
+    hedging = _hedging(spot_price=3460.0, total_gex=-1_000_000.0)
+
+    ctx = _ctx_graded(hedging, age_seconds=900)
+    assert ctx["_freshness_meta"]["hedging_pressure"]["coverage_complete"] is True
+
+    f = classify_options(ctx, None, NOW)
+
+    assert f.state == "CONTINUATION"
+    assert f.degraded is False
+    assert f.failure_class is None
+    assert f.bias == "LONG"
+
+
+def test_staleness_is_recomputed_when_the_freshness_meta_is_absent():
+    """The fallback clause, pinned separately from the meta clause.
+
+    ``_compute_freshness_meta`` always runs in production, so this is the path
+    that protects against the gate silently disappearing if it ever stops. It
+    mirrors ``_svi_stale_class``: same constant, same helper, so the two cannot
+    drift.
+    """
+    hedging = _hedging(spot_price=3460.0, total_gex=-1_000_000.0)
+    hp = dict(hedging)
+    hp["timestamp"] = (NOW - timedelta(seconds=46_000)).isoformat()
+    ctx = {"instrument": "GCZ6", "hedging_pressure": hp}
+    assert "_freshness_meta" not in ctx
+
+    f = classify_options(ctx, None, NOW)
+
+    assert f.degraded is True
+    assert f.failure_class == "hedging_data_stale"
+
+
+def test_a_live_payload_carries_no_timestamp_so_the_fallback_stays_inert():
+    """Why the fallback cannot degrade the normal path.
+
+    ``_compute_hedging_pressure`` emits no ``timestamp``; only
+    ``hydrate_latest`` adds one (``engine.py:1232``). So on the live path there
+    is nothing for the fallback to age, and it cannot invent staleness.
+    """
+    assert "timestamp" not in _hedging(spot_price=3460.0, total_gex=-1_000_000.0)
+
+    f = classify_options(_ctx(_hedging(spot_price=3460.0)), None, NOW)
+    assert f.degraded is False
+
+
+def test_staleness_outranks_the_other_defer_causes():
+    """A stale payload reports staleness, not whichever arm also happens to fail.
+
+    Matches ``classify_svi``, which tests the clock before reading the label.
+    Without the ordering the operator sees ``hedging_regime_unavailable`` on a
+    payload whose real problem is that it is twelve hours old.
+    """
+    ctx = _ctx_graded(_raw("UNKNOWN_REGIME", 0.2, "NEUTRAL"), age_seconds=46_000)
+
+    f = classify_options(ctx, None, NOW)
+
+    assert f.failure_class == "hedging_data_stale"
