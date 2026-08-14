@@ -1844,6 +1844,35 @@ to produce, so that disclosure reliably lands where a skimmer misses it. Related
 entry above, which is the same shape one level down: the report told the truth, and the truth was
 placed where it would not be read.
 
+## 2026-08-14. I invoked the council without checking its dispatch matched the recorded routing
+
+The operator pointed out that the Codex leg is meant to run at `xhigh`. It ran at `high`, because
+`.claude/agents/opus-reviewer.md` specified `high` in both its dispatch line and its own description.
+Every council run since that file was written took a second leg one tier below the routing, and book
+persistence gate 2 is the known instance.
+
+The routing itself was recorded correctly and had been for weeks. `codex-review-effort-routing` says
+in its own header that the current final gate is "a two-model council: Opus 5 `max` + Codex
+`gpt-5.6-sol` `xhigh`". **The memory was right and the file that actually runs was wrong, and nothing
+reconciles the two.** A decision recorded in one place and implemented in another will drift, and the
+implementation is what executes.
+
+**Why nothing caught it for so long.** A review at the wrong effort does not fail. It returns a
+well-formed report with real findings, a verdict and a cull table, and no field in the output names
+the tier that produced it. That is the same failure signature as the flags-in-string trap already
+documented two lines above it in that same file, where embedded flags are silently ignored and the
+run quietly uses defaults. Both produce a plausible artifact and neither announces the downgrade.
+Gate 2 found 7 blockers and looked entirely healthy.
+
+**How to apply.** Before dispatching any agent whose behaviour is set by config rather than by the
+prompt, read the config and check it against the recorded decision; for the council that means the
+`--model` and `--effort` tokens in `.claude/agents/opus-reviewer.md` against
+[[codex-review-effort-routing]]. It is one `Read` against a file already in the repo. And when a
+setting has no signal in the output, write the reason for its value next to it in the file, which is
+what that file now carries, so the next drift has to argue with a sentence rather than slip past an
+unexplained literal. Related: [[no-fable-at-implementation]] for the routing itself, and the entry
+above, which is the same lesson about a brief rather than a config.
+
 ---
 
 ## 2026-08-14. Every clause of the note was true and its scope was still wrong
