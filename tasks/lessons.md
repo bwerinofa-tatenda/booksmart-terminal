@@ -1276,3 +1276,42 @@ have said so in one clause. Cheap structural check that would have caught this e
 `display: grid` with an explicit `grid-template-columns`, count the track list against the number of grid
 items including `::before` and `::after`. Same family as `feedback-use-the-existing-instrument`, where a
 self-composed check read clear through a live incident, and `positive-control-can-be-the-defect`.
+
+---
+
+## 2026-08-14. A handoff document prescribed the mutation and named the wrong victim
+
+**Trigger:** applying the finished-but-unapplied T20 fix from `tasks/t20-blocker-fix-unapplied.md`, on
+the operator's ruling to run with the recommendation.
+
+**What happened.** That document is good. It was written by a council review, it carries the exact
+change, the exact test edit, and a mutation section. Its mutation section says: flip the guard to
+`if own_age_s is not None:`, dropping the `"options" not in meta` half, "and confirm a snapshot-present
+test fails, which is what proves the guard is load-bearing rather than decorative". I ran it. **1,375
+`tests/ai` tests passed with that half of the guard removed.** Nothing failed.
+
+**Why.** The guard only runs when `own_age_s is not None`, and `own_age_s` comes from the hedging
+payload's own `timestamp`. Every snapshot-present test in that file builds its hedging payload from a
+helper that sets no `timestamp` at all, so `own_age_s` is `None` and the block never executes on any of
+them. The state the second clause exists for, a live snapshot beside a hedging payload carrying its own
+older timestamp, had no test in the file. The prediction was not slightly off; the class of test it
+named could not reach the code under any input.
+
+**The transferable part.** A prescribed mutation is a **prediction about the test set**, and it is the
+half of a handoff most likely to be wrong, because it is the half the author did not execute. The change
+itself gets typed into an editor and run; the mutation gets reasoned about and written down. So the
+document's confidence is not uniform across its sections, and the mutation section is where it is
+thinnest even when everything else is exact.
+
+**Rule.** Run every prescribed mutation and check **which** test dies, not merely that something does. A
+mutation that kills nothing is a finding about coverage, not a step to tick off, and a mutation that
+kills a different test than predicted means the guard you think you are pinning is not the guard being
+pinned. Neither is visible if the check is "suite still red, good".
+
+**How to apply.** For a compound guard, mutate each clause separately and require a **distinct** killing
+test per clause; if one clause has no killer, that clause is unpinned and the missing test is the work.
+Before writing it, check what the existing tests actually feed the code rather than what they are named
+after: here, four tests had "options" in the name and none of them could reach the branch. Direct
+extension of `new-guard-unpins-the-old-guard`, which is the same failure from the other direction (a new
+guard shadowing an old one's input); this is one guard whose own second clause never had an input.
+Related: `positive-control-can-be-the-defect`.
