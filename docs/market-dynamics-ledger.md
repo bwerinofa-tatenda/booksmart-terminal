@@ -217,6 +217,43 @@ nothing about time of day, about the open or the roll, or about NQ, and a 300 se
 characterise a tail whose interesting member occurred once. *Not measured and it matters:* whether the
 4x gap is a stable property of the two products or an artifact of this particular five minutes.
 
+## 1.7 The size of a big resting level holds still overnight, and gold's book is thinner per level than NQ's
+
+**Manual:** trader (what counts as a large resting order), risk (whether "large" needs recalibrating
+intraday). **Evidence:** *measured*, 600 seconds per product, 12,000 samples each, overnight session.
+**Date:** 2026-08-14, 05:05 to 05:17 ET.
+
+Sampling the whole visible book every 50 ms and taking the 99th percentile of resting level sizes, so
+the number answers "how big is a big level right now", recomputed every 10 seconds:
+
+| | NQ (`NQU6`) | GC (`GCZ6`) |
+|---|---:|---:|
+| samples | 2,435,860 | 2,307,386 |
+| levels resting per snapshot | 203.0 | 192.3 |
+| p99 level size, median over the run | **28 lots** | **11 lots** |
+| p99 level size, range over the run | 19 to 35 | 8 to 41 |
+| how often that figure changed | 5 times in 10 min | 17 times in 10 min |
+
+**Two products, similar level counts, very different level sizes.** Both carry about 200 resting levels
+at any moment, but NQ's 99th-percentile level is around 28 lots where gold's is around 11. So a 15 lot
+order is unremarkable on NQ and sits near the top of the distribution on gold. A size threshold that
+means "large" cannot be shared between them, and it is not obvious from level *counts*, which match.
+
+**The figure is stable overnight.** NQ spanned 1.25x after the first minute and sat on one value for the
+last 6.5 minutes unchanged; gold spanned 1.56x. So "large" is not a fast-moving target in the overnight
+session, and a threshold set once holds for tens of minutes.
+
+**One excursion, and it is probably the instrument.** Gold printed a single reading of 41 lots at one
+recompute and returned to 10 immediately after, never approaching it again. That reading falls in the
+window where the observing book was still filling, about a third of its eventual density, which inflates
+any one large level's weight at the 99th percentile. Treat it as unexplained rather than as evidence of a
+real regime.
+
+**What this does not cover, and it is the case that matters most.** *Not measured and it matters:* this is
+the overnight session, four and a half hours before the New York open. The behaviour worth knowing about,
+a large level placed and then pulled, belongs to the open. Nothing here says what "large" does when the
+session turns over, and one 10-minute window per product cannot say.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
