@@ -233,6 +233,10 @@ def create_uoa_tap_feed(
         spot_fallback=spot_fallback,
         calendar=calendar,
         market_hours=market_hours,
+        # D236: nothing consumes this feed's snapshot queue, because the feed is
+        # never handed to OptionsEngine (see the docstring above), so building a
+        # snapshot per debounced BBO only fills a bounded queue and discards it.
+        trade_only=True,
     )
 
 

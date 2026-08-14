@@ -25,11 +25,14 @@ from booksmart.options.feeds import CboeOptionsFeed, create_uoa_tap_feed
 from booksmart.options.feeds import nats_options_feed as feed_mod
 from booksmart.options.feeds.config import RithmicOptionsConfig, parse_option_symbol
 from booksmart.options.feeds.nats_options_feed import (
+    _K_ASK_PRICE,
+    _K_BID_PRICE,
     _K_OPEN_INTEREST,
     _K_SYMBOL,
     _K_TRADE_PRICE,
     _K_TRADE_SIZE,
     _K_TYPE,
+    _TICK_BBO,
     _TICK_TRADE,
     NatsOptionsFeed,
 )
@@ -424,3 +427,79 @@ def test_feed_is_market_open_delegates_to_instance_hours():
     assert feed.get_status().market_open is False
     feed._market_hours = SimpleNamespace(is_open=lambda: True)
     assert feed.is_market_open() is True
+
+
+# ── The tap builds no snapshot, because nothing will ever read one (D236) ────
+
+
+def _bbo_tick(symbol: str, bid: float, ask: float) -> bytes:
+    tick = [0] * 25
+    tick[_K_TYPE] = _TICK_BBO
+    tick[_K_SYMBOL] = symbol
+    tick[_K_BID_PRICE] = bid
+    tick[_K_ASK_PRICE] = ask
+    return msgpack.packb(tick, use_bin_type=True)
+
+
+def _engine_fed_equivalent() -> NatsOptionsFeed:
+    """The POSITIVE CONTROL: the same feed class built the ordinary way.
+
+    This one IS handed to ``OptionsEngine`` in production, so its queue has a
+    consumer and enqueueing is correct behaviour for it. It is built from the
+    real constructor rather than by loosening the tap until it passes, because
+    a control assembled to satisfy the assertion proves only that the test and
+    the bug agree.
+    """
+    return NatsOptionsFeed(
+        config=RithmicOptionsConfig(underlying="ES", exchange="CME"),
+        nats_url="nats://test:4222",
+        symbology=_ESSymbology(),
+        contract_multiplier=50,
+    )
+
+
+async def _drive_bbos(feed: NatsOptionsFeed, count: int) -> None:
+    """Push ``count`` distinct-symbol BBOs through the real handler.
+
+    ``_last_snapshot_time`` is reset each time so every update clears the
+    debounce; otherwise one snapshot per test run reaches the queue and the
+    overflow the production defect turns on is never reproduced.
+    """
+    for i in range(count):
+        feed._last_snapshot_time = 0.0
+        await feed._on_option_bbo(
+            _Msg("rithmic.options.bbo.ES_H6.CME", _bbo_tick(f"ES{i}", 1.0, 2.0))
+        )
+
+
+async def test_trade_only_tap_enqueues_no_snapshot_while_a_fed_feed_does():
+    """The tap is never handed to OptionsEngine, so nothing drains its queue.
+
+    Measured in production 2026-08-14: within 12 minutes of a restart, ES and
+    NQ each logged ``Options snapshot queue overflow: dropped=4000
+    maxsize=100`` while GC, whose feed IS engine-fed, logged none. Every one
+    of those snapshots was built and thrown away.
+
+    The control is the load-bearing half. ``_on_option_bbo`` swallows every
+    exception (``logger.debug`` and return), so a tap asserting only "queue
+    empty" would pass just as well if the handler crashed on the first tick or
+    if ``_build_snapshot`` returned None for an unrelated reason.
+    """
+    control = _engine_fed_equivalent()
+    await _drive_bbos(control, 120)
+
+    # The control must reproduce the production symptom, or the tap's zero
+    # means nothing.
+    assert control._quotes, "control built no quotes; the BBO path never ran"
+    assert control._update_queue.qsize() > 0, "control enqueued nothing"
+    assert control._queue_overflow_drops > 0, (
+        "control did not overflow, so this test cannot see the defect"
+    )
+
+    tap = _tap()
+    await _drive_bbos(tap, 120)
+
+    # The BBO path must still run: the trade path reads self._quotes.
+    assert len(tap._quotes) == 120, f"tap stopped caching quotes: {len(tap._quotes)}"
+    assert tap._update_queue.qsize() == 0
+    assert tap._queue_overflow_drops == 0

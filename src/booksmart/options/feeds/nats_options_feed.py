@@ -87,6 +87,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         spot_fallback: float | None = None,
         calendar=None,
         market_hours=None,
+        trade_only: bool = False,
     ) -> None:
         self._config = config or RithmicOptionsConfig()
         self._shared_nc = shared_nats_client
@@ -188,6 +189,13 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._spot_price: float | None = None
         self._spot_price_ts: datetime | None = None
         self._spot_sub = None
+
+        # Trade-only tap (D236). Set by ``create_uoa_tap_feed``, which never
+        # hands its feed to ``OptionsEngine``, so nothing calls ``stream()`` and
+        # nothing drains ``_update_queue`` below. With it set, ``_on_option_bbo``
+        # skips building a snapshot no consumer exists for. ``False`` is every
+        # engine-fed feed, which keeps GC byte-identical.
+        self._trade_only = trade_only
 
         # Stream queue for snapshot updates
         self._update_queue: asyncio.Queue[OptionsChainSnapshot] = asyncio.Queue(maxsize=100)
@@ -1460,14 +1468,21 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 self._awaiting_first_quote = False
                 self._publish_status()
 
-            # Debounce snapshot emission
-            now_mono = time.monotonic()
-            debounce_s = self._config.snapshot_debounce_ms / 1000.0
-            if now_mono - self._last_snapshot_time >= debounce_s:
-                self._last_snapshot_time = now_mono
-                snapshot = self._build_snapshot(self._config.underlying)
-                if snapshot:
-                    self._enqueue_snapshot(snapshot)
+            # Debounce snapshot emission. Skipped whole on a trade-only tap,
+            # which has no snapshot consumer: measured 2026-08-14, ES and NQ each
+            # built and discarded ~4,000 snapshots in the 12 minutes after a
+            # restart, logging "queue overflow" the whole time, while GC (whose
+            # feed IS engine-fed, so its queue drains) logged none. The BBO
+            # handling ABOVE this must keep running either way, because it caches
+            # the quote that the trade path reads. See D236.
+            if not self._trade_only:
+                now_mono = time.monotonic()
+                debounce_s = self._config.snapshot_debounce_ms / 1000.0
+                if now_mono - self._last_snapshot_time >= debounce_s:
+                    self._last_snapshot_time = now_mono
+                    snapshot = self._build_snapshot(self._config.underlying)
+                    if snapshot:
+                        self._enqueue_snapshot(snapshot)
 
         except Exception as e:
             logger.debug("Failed to handle option BBO: %s", e)
