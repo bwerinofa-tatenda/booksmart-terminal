@@ -846,6 +846,58 @@ release count come from different constructions and do not have to agree: 149 qu
 a drift over these thirty days (ES 28, gold 71, NQ 50), where 2.9's 103 is a shorter window with a
 warm-row filter.
 
+## 2.13 Gold's bucket clock inside the cash session, and the price of shrinking the bucket
+
+**Manual:** both. **Evidence:** *measured*. **Source:** production Timescale, `public.trades` for
+GCZ6, 323,791 trades and 391,424 contracts over 2026-08-06 to 2026-08-13, replayed through the
+bucket rule at six volumes. Durations are cash-session only, 13:30 to 20:00 UTC, attributed to the
+session the bucket closed in. **Date:** 2026-08-14.
+
+2.11 measures the bucket clock pooled over all hours and finds gold's 500-contract bucket spanning
+about 9.5 minutes on the median. This entry narrows the same question to the hours a trader is most
+likely to be watching, and sweeps the bucket size rather than holding it fixed.
+
+| bucket size | closes | cash-session closes | duration p25 | **median** | p75 |
+|---|---|---|---|---|---|
+| 250 | 1,565 | 400 | 64 s | 157 s | 327 s |
+| 300 | 1,304 | 335 | 87 s | 210 s | 361 s |
+| 350 | 1,118 | 286 | 111 s | 248 s | 418 s |
+| 400 | 978 | 252 | 127 s | **297 s** | 541 s |
+| 450 | 869 | 223 | 156 s | 326 s | 579 s |
+| 500 | 782 | 201 | 165 s | **349 s** | 669 s |
+
+**Inside the cash session gold's 500-contract bucket closes about every 5.8 minutes**, against the
+9.5 minutes 2.11 measures pooled over all hours. The two agree: the cash session is the busy part of
+gold's day, so the same bucket fills faster there. Anyone reasoning about "how long is a bucket"
+has to say which hours they mean, and the honest answer differs by a factor of about 1.6 between
+those two framings alone.
+
+**The spread inside a single session is the part that resists tuning.** At every size the quartile
+range is roughly four to one: at 400 the middle half of cash-session buckets take between about two
+and nine minutes. So a bucket size chosen to hit a five-minute median still delivers two-minute
+buckets and nine-minute buckets in the same afternoon, and no choice of size removes that. This is
+2.11's point restated at a finer grain: the contract clock and the wall clock cannot both be held
+still, and picking a size only chooses where the median lands.
+
+🔑 **Shrinking the bucket makes every flow reading noisier, by a knowable amount.** A pressure
+reading is an average over a fixed number of buckets, so cutting the bucket size raises the count of
+buckets per unit volume and widens the distribution of that average. Measured across three windows,
+the 95th percentile of the absolute short-pressure reading rose by a factor of 1.114, 1.121 and
+1.128 when the bucket went from 500 to 400, against 1.118 predicted by the square root of the volume
+ratio. The agreement is close enough that **the noise penalty of a smaller bucket can be computed
+rather than measured** in this range: multiply by the square root of the ratio of the old size to
+the new one.
+
+The practical consequence is that a threshold expressed as an absolute pressure number is tied to
+the bucket size it was derived at. Change the bucket and leave the threshold alone, and the threshold
+silently loosens: on this tape, dropping the bucket from 500 to 400 while holding the gate fixed
+roughly doubled to trebled how often the gate was cleared, across three windows.
+
+❓ **Not measured and it matters:** whether the extra readings a smaller bucket produces are worth
+having. Everything above is about the shape of the measurement, not about whether a faster flow
+reading anticipates anything. 2.7 already records that a directional flow reading does not predict
+the next one, which is a reason to be sceptical rather than an answer.
+
 ---
 
 # 3. Data and history, for anyone designing a study
@@ -890,6 +942,14 @@ market.
 reliably do so. It records which writer ran rather than where the row came from, and both mistakes
 are reachable in either direction. Filtering on it is still the right first move and it is no longer
 sufficient. Cross-check a suspicious block against its hour and its neighbours.
+
+⚠️ *Second qualification, 2026-08-14, and it touches the main claim:* **3.11 re-measured this and the
+"populated in history" half did not reproduce.** Over the ten days to 2026-08-14 the break hour holds
+no trade rows at all, from either writer, on all three products, and in the bar record it is
+near-empty on both writers alike. The silent-on-live half reproduces exactly. Neither entry is
+withdrawn; the windows differ and a settlement crossing present in some months and absent in others
+would satisfy both. Read 3.11 before applying this entry to a study, and check which record the
+study actually reads, because the hazard is bar-level and did not reach the trade record at all.
 
 ## 3.3 Expired contracts leave the history plant
 
@@ -1119,6 +1179,67 @@ anything on that series.
 *Not measured and it matters:* whether the level itself is still informative when the chain reopens.
 The gap is a fact about the data; whether a 17-hour-old wall still holds price on the following
 session was not tested here.
+
+## 3.11 The maintenance-break asymmetry did not reproduce on the trade record
+
+**Manual:** risk (study design). **Evidence:** *measured*. **Source:** production Timescale,
+`public.trades` and `public.minute_bars`, all three front months, 10 days to 2026-08-14. Break hour
+21:00 to 22:00 UTC against a 19:00 to 20:00 UTC control, counted per writer. **Date:** 2026-08-14.
+
+⚠️ **This disagrees with half of 3.2 and the disagreement is recorded rather than resolved.** 3.2
+says the break hour is silent on the live feed and populated in the exchange's historical record.
+The live half reproduces exactly. The historical half did not, on these ten days.
+
+| Table | Writer | Break hour | Control hour |
+|---|---|---|---|
+| `trades` | live | 0 on all three products | 351,472 / 12,778 / 151,754 |
+| `trades` | history-side backfill | 0 on all three products | 0 |
+| `minute_bars` | history | 2 to 3 bars per product | 119 to 198 |
+| `minute_bars` | live | 5 to 6 bars per product | 281 to 360 |
+
+**The trade record carries nothing at all in the break, from either writer.** In the bar record the
+break is near-empty rather than populated, and near-empty by roughly the same amount on both
+writers, which reads as edge-of-window bleed rather than a settlement hour. The single stray trade
+in the sweep was a far-dated gold contract that no product trades.
+
+**How to hold the two entries together.** 3.2 was measured on a different window and is not
+overturned there; a settlement crossing that appears in some months and not others would satisfy
+both. What is settled is narrower and more useful: **on a recent window, an analysis that consumes
+the trade record cannot pick up a break-hour print at all**, so the "history contains an hour live
+does not" hazard, which is real for bar-level and chart-level work, does not reach a study built on
+trades. Confirm which record your study reads before deciding whether 3.2 applies to it.
+
+This also sharpens 3.2's own 2026-08-13 qualification. The writer column separates writers, not
+provenance, so the cleanest test of the hazard is not to filter on it but to count the break hour
+against a control hour and see whether the two writers disagree. Here they did not.
+
+## 3.12 A percentile taken on one week of tape moves about six percent on the next
+
+**Manual:** risk (study design). **Evidence:** *measured*. **Source:** GCZ6 trades replayed through
+the bucket rule over three windows, two of them disjoint (2026-08-03 to 08-09 and 08-09 to 08-15)
+and one overlapping both. **Date:** 2026-08-14.
+
+The 95th percentile of the absolute short-pressure reading, at a fixed bucket size, came out at
+0.1136, 0.1244 and 0.1272 across the three windows, a spread of about 12 percent between the
+extremes. All three sat below a figure of 0.1316 measured on an earlier window by an earlier
+session. The tape was quieter in this fortnight; nothing was wrong with either measurement.
+
+🔑 **The lesson is about what to carry forward, not about which number is right.** A ratio between
+two settings measured on the same window was stable to about one percent across all three windows,
+while the absolute level of either setting moved by twelve. So when a measured constant has to be
+adjusted for a changed setting, deriving the new value from the ratio preserves the original
+window's authority, and re-deriving it from a fresh absolute percentile silently replaces that
+window with whatever fortnight happened to be available.
+
+**A practical rule.** A threshold quoted as a percentile is only as stable as the window it was
+taken on. Six or seven days of one contract is not enough to pin one to three decimal places, and
+quoting it to three implies a precision the sample does not carry. Record the window alongside the
+number, and treat a later re-measurement that differs by under about ten percent as agreement rather
+than as a correction.
+
+❓ **Not measured and it matters:** how much of the twelve percent is genuine market variation and
+how much is the small sample. Separating those needs many more non-overlapping windows than the
+twelve days of tape this contract has.
 
 # 4. Open
 
