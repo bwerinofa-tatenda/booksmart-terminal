@@ -6286,3 +6286,119 @@ it has not been run here: a working unsubscribe genuinely drops the product's tr
 0.6 s to 23.6 s seed latency the study measured, on a live product. That is an operator decision, not a
 session decision, and it is the only one of the open items that carries a cost to *measure* rather than a
 cost to implement.
+
+---
+
+## 63. The dwell threshold measured on ES and GC, and what the MBP wire actually carries (2026-08-14)
+
+Three probes, 300 seconds, run concurrently against the live feed on 2026-08-14. Both divergence runs took
+the **passive** branch, so no subscribe and no unsubscribe was issued and the feed was not disturbed.
+
+### 63.1 Front months, established from the tape rather than from config
+
+*Measured.* Reading back the live subjects on `rithmic.mbp.>` over 25 s:
+
+| product | subject | messages in 25 s |
+|---|---|---:|
+| NQ | `rithmic.mbp.NQU6.CME` | 1,731 |
+| GC | `rithmic.mbp.GCZ6.COMEX` | 1,424 |
+| ES | `rithmic.mbp.ESU6.CME` | 627 |
+
+**GC is carrying `GCZ6`**, which confirms the repoint held and the interim `GCQ6` pin is not what production
+is on.
+
+### 63.2 D21's 750 ms dwell holds on both products, and nothing in the data earns it over 100 ms
+
+*Measured*, 300 s per product, concurrent.
+
+| | ES (`ESU6.CME`) | GC (`GCZ6.COMEX`) |
+|---|---:|---:|
+| BBO messages compared | 4,116 | 3,467 |
+| of those, disagreeing | 171 (4.2%) | 583 (16.8%) |
+| divergence episodes | 87 | 394 |
+| episode p50 | 0.0 ms | 0.0 ms |
+| episode p90 | 0.1 ms | 0.0 ms |
+| episode p99 | 55.4 ms | 46.8 ms |
+| **episode max** | **55.4 ms** | **1,188.1 ms** |
+| total time diverged | 0.11 s of 300 s | 1.41 s of 300 s |
+
+**The headline: 750 ms is safe on both.** On ES it sits 13.5x above the entire measured distribution, not
+merely above p99, and produces zero false re-seeds. On GC it clears p99 by 16x.
+
+**But the parameter is not earned by this data, and that is the finding worth carrying.** The false-re-seed
+count on GC is **1 at every threshold from 100 ms to 1000 ms**, because the only offending episode is the
+single 1,188 ms tail event, which survives all of them. On ES the count is 0 from 100 ms upward. So on this
+sample **100 ms performs identically to 750 ms on both products**, and a tighter threshold would detect real
+wire loss roughly seven times sooner. 750 ms is defensible, and it is also unexamined; the choice between it
+and 100 ms costs nothing either way on this evidence, which means the evidence does not choose.
+
+**One residual on GC.** That 1,188 ms episode, roughly p99.75 of 394, fires one false re-seed per 300 s. It
+projects to 12 per hour and about 7.2 s of blind time per hour, which is 0.2% of the hour. Whether that is
+acceptable is a product call and it is not made anywhere.
+
+**The products genuinely differ, which vindicates the plan's worry in direction if not in outcome.** GC
+disagrees on 16.8% of BBO messages against ES's 4.2%, and has 4.5x the episode rate. The plan flagged that a
+parameter measured on NQ on one connection may not transfer. It does transfer, but not because the products
+are alike; it transfers because GC's extra disagreement is almost entirely sub-millisecond. Mean episode is
+3.6 ms on GC and 1.3 ms on ES against a p50 of 0.0 ms on both, so the distribution is a spike at zero with a
+thin tail. That is the shape the dwell mechanism assumes, and it is now measured rather than assumed.
+
+### 63.3 The MBP wire carries ONE price level per side per message, and one side is usually empty
+
+*Measured.* 39,631 MBP messages over 300 s across all three products, zero decode errors:
+
+- **Maximum array length on every depth key is 1.** Keys 19 and 20 (bid prices, bid sizes) and 21 and 22
+  (ask prices, ask sizes) never exceeded a single element, in 39,631 of 39,631 messages, with no exception.
+- **Largest payload ever observed: 97 bytes.**
+- In every sampled payload one side is empty and the other carries the single level, so a message is a
+  one-sided, one-level update.
+
+**This is not the bridge truncating.** `services/rithmic-bridge/src/Rithmic/MessageRouter.cs:265-296` copies
+the arrays through verbatim with no cap. One level per message is what Rithmic sends.
+
+Update-type histogram over the same 39,631:
+
+| type | count | share |
+|---|---:|---:|
+| SOLO (7) | 24,241 | 61.2% |
+| BEGIN (4) | 7,563 | 19.1% |
+| END (6) | 7,563 | 19.1% |
+| MIDDLE (5) | 264 | 0.67% |
+| **SNAPSHOT_IMAGE (3)** | **0** | **0%** |
+| CLEAR (1), NO_BOOK (2) | 0 | 0% |
+
+BEGIN and END are exactly equal, so every batch opened and closed; there were 7,563 batches and only 3.5% of
+them carried a MIDDLE at all. The typical batch is two messages and two levels.
+
+### 63.4 No SNAPSHOT_IMAGE reaches a passive observer, and that raises Step 0.2a's stakes rather than settling them
+
+*Measured, and the negative is structural rather than a probe defect.* Not one SNAPSHOT_IMAGE arrived in
+39,631 messages. Rithmic emits one in response to a **fresh subscribe**, and all three products were already
+subscribed by production, so a passive observer sees the incremental stream and never the seed. The same
+cause is why the divergence probe fell back to sync-on-first-agreement and printed no seed-latency line.
+
+**So D7's 1024-row band reservation is neither confirmed nor refuted**, and cannot be from a passive probe.
+Total book depth is an *accumulated* quantity on this feed, not a transmitted one, because the only message
+that would state the book's full extent is the snapshot.
+
+**The consequence is bigger than the band width.** A consumer that never receives a snapshot knows only the
+levels that happened to update while it was watching. Every level resting quietly since before the consumer
+attached is invisible to it, and stays invisible until it changes. That is the same hole as §62.1's phantom
+problem approached from the other side: there, a level that should have died stays drawn; here, a level that
+exists was never drawn at all. Both are unobservable to the BBO control, which sees only the touch. **This
+makes the re-seed lever more important than the plan treats it**, because it is the only mechanism that
+would ever give the renderer a complete book.
+
+### 63.5 Two comments in the bridge assert the opposite of what the wire does
+
+*Measured, and surfaced rather than fixed.*
+
+- `services/rithmic-bridge/src/Models/NormalizedTick.cs:84`: "MBP depth arrays (type=4), full order-book
+  snapshot per update".
+- `services/rithmic-bridge/src/Rithmic/MessageRouter.cs:290`: "Full depth arrays for order-book
+  reconstruction".
+
+Neither is true in steady state; both describe a snapshot that arrives only on a fresh subscribe. The code is
+correct, since it copies whatever arrives, and the reconstruction downstream does accumulate correctly. The
+comments are what would mislead someone sizing a buffer or reasoning about how much of the book a message
+carries, which is exactly the question D7 asks. Left alone under the no-autonomous-fix rule.
