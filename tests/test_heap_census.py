@@ -10,6 +10,7 @@ way the instrument could take the process down, and each gets its own test.
 from collections import deque
 
 import pytest
+
 from booksmart.monitoring.heap_census import CensusEntry, census
 
 
@@ -73,6 +74,25 @@ def test_terminates_on_a_reference_cycle() -> None:
     assert "a.peer.items" in paths
     # `a` is reached again through b.peer but must not be walked a second time.
     assert not any(path.startswith("a.peer.peer") for path in paths)
+
+
+def test_the_cycle_guard_saves_the_visit_budget() -> None:
+    # The test above reads paths, and the alias guard already suppresses a
+    # collection found twice - so it passes with the cycle guard removed. What
+    # a cycle actually costs is visits. A cluster that references itself gets
+    # re-expanded once per level, and the census spends its whole budget on
+    # four objects instead of reaching the collection behind them. Measured:
+    # the buffer below needs 8 visits with the guard and 47 without it.
+    hubs = [_Holder() for _ in range(4)]
+    for index, hub in enumerate(hubs):
+        for other_index, other in enumerate(hubs):
+            if index != other_index:
+                setattr(hub, f"p{other_index}", other)
+    hubs[0].tail = _Holder(next=_Holder(next=_Holder(buffer=list(range(999)))))
+
+    result = census({"root": _Holder(hub=hubs[0])}, max_depth=40, max_visits=12)
+
+    assert any(entry.size == 999 for entry in result)
 
 
 def test_honours_the_depth_bound() -> None:
@@ -187,6 +207,19 @@ def test_strings_are_not_reported_as_collections() -> None:
     result = census({"root": root})
 
     assert {entry.path for entry in result} == {"root.items"}
+
+
+def test_scalars_do_not_consume_the_visit_budget() -> None:
+    # Most attributes of a real object are numbers and strings. If each one
+    # costs a visit, the cap is spent before the walk reaches anything that
+    # holds memory. Skipping a string later, when `vars()` refuses it, is too
+    # late - the visit is already gone.
+    noise = {f"n{index}": index for index in range(40)}
+    root = _Holder(**noise, target=_Holder(buffer=list(range(50))))
+
+    result = census({"root": root}, max_visits=3)
+
+    assert any(entry.path == "root.target.buffer" for entry in result)
 
 
 def test_entry_is_hashable_and_comparable() -> None:
