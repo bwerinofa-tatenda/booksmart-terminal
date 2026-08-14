@@ -1443,3 +1443,30 @@ from `trades`, `bbo_quotes` or `mbp_snapshots` has passed through those. The che
 that caught this: spend 60 seconds counting the live subject and compare the shape. Related:
 [[positive-control-can-be-the-defect]], which is the same failure where the defect shapes the control
 rather than the evidence.
+
+## 2026-08-14. I shipped a durability fix and let the run that lacked it keep going
+
+**What happened.** The operator asked that `opus-planner` log progress as it works, so an interrupted
+run leaves something usable on disk instead of dying with everything in context. I made the change and
+committed it. A planner run was in flight at that moment, dispatched minutes earlier, carrying the old
+definition. I chose not to restart it, reasoning that a restart would throw away the work it had
+already done. It then hit a session limit and died having written nothing at all. `tasks/book-persistence-plan.md`
+did not exist. Every bit of that run was lost, which is precisely the outcome the change prevents.
+
+**Why it happened.** I framed the choice as "waste the work already done, or let it finish". That
+framing is what is wrong, and it is wrong in a way that looks prudent. The work already done was, by
+construction, the work with no durability; that was the entire subject of the fix I had just shipped.
+Restarting would have cost the tokens spent so far. Not restarting risked all of them, and lost all
+of them. I compared the cost of a restart against zero instead of against the exposure.
+
+**The general rule.** When you ship a fix for a durability failure, the in-flight work that predates
+the fix is the **most** exposed thing you own, not the least. "It is already half done" argues FOR
+restarting it under the new behaviour, never against. The test is narrow and answerable: does the fix
+protect against a failure that would destroy this run's output? If yes, restart. If it only improves
+the quality of the output, let it finish.
+
+**How to apply.** On this repo a subagent loads its definition at dispatch and never re-reads it, so
+editing `.claude/agents/*.md` cannot reach a running instance; the only lever is a restart. Note also
+that the main session and its subagents share a session limit, so a long max-effort run can be killed
+by something entirely unrelated to it. Related: [[feedback-agent-file-ownership]] and the tracked-file
+rule for gates in `AGENTS.md`, which exist for the same reason one layer up.
