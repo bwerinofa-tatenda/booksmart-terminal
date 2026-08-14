@@ -60,11 +60,37 @@ anything.
 
 **Premise traps on this repo** - `diagnose` Phase 2 sends you here:
 
-- **Config ships on a container restart. Code needs the deploy.** `./config:/app/config` is a bind
-  mount on all three product services, so a template or profile change is live the moment a container
-  has restarted. "Not deployed yet" is wrong for it. Check the container's start time against the edit.
+- ⚠️ **`config/` AND `skills/` are production, mounted live from this working tree. Code needs the
+  deploy; those two do not, and nothing gates them.** `./config:/app/config` and
+  `./skills:/app/skills` are bind mounts on all three product services, so an `Edit` under either one
+  is **inside the running containers the instant the tool returns**, with no build, no push and no
+  restart in front of it. "Not deployed yet" is wrong for both. What a *restart* decides is only
+  whether the already-running process notices: both payloads are read once and cached, so a live
+  process holds the old text while every new process gets the new one. That split is what makes this
+  dangerous rather than merely surprising, because the damage is invisible until the next restart.
+  **This bullet used to say "Config ships on a container restart", name `config` alone, and stop
+  there; it caused a production incident on 2026-08-14 by reading as a deploy-LAG warning when it is
+  equally the opposite one.** Two edits, each correct and
+  each ahead of the image that reads it: `skills/specialists/svi.md` gaining a `{{svi_gate}}` token
+  the running code cannot fill (`ValueError unresolved skill token(s)`, because the prompt builder
+  refuses a half-filled prompt by design), and `config/templates/es-default.yaml` being deleted
+  (`FileNotFoundError`, and the container could not import `booksmart.ai.specialists` at all).
+  Neither faulted the live processes, which had already imported and cached; both would have
+  crash-looped the next restart, and a watchdog container runs here. **So before editing or deleting
+  under `config/` or `skills/`, run `docker inspect <container> --format '{{range .Mounts}}{{.Source}}
+  -> {{.Destination}}{{println}}{{end}}'`, and ask whether the CURRENTLY DEPLOYED image still works
+  against the new file, not whether the tests pass.** Full record and the deploy gate:
+  `docs/session-2026-08-14-open-items.md` §24.
 - **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile. The `-default.yaml` files serve the
   prompt builder. A config edit aimed at the wrong file ships inert and reads as a refuted hypothesis.
+  ⚠️ **This split is a defect, not a design, and it is fixed in the repo but not yet deployed.** In
+  the DEPLOYED image the bare `PromptBuilder()` resolves `{product_id}-default.yaml`, which is a
+  WP2-era leftover the WP3 profile system never migrated, so the ES and NQ specialists render off
+  hand-synced copies rather than off the templates their own trackers run on. The copies drifted:
+  `svi.regime_pressure_threshold` is 0.065 in `es-draft` and 0.075 in `nq-draft`, absent from both
+  copies, and so 0.13 in every specialist prompt. `12c2939` makes the bare builder resolve the
+  profile's template, after which **both `-default.yaml` copies are deleted and this bullet's second
+  sentence stops being true**. Until the image rebuild, it holds. See §24.
 - **A chain reports the first leg's error as the last leg's cause.** Specialist DEFERs blame DeepSeek
   for what is an OpenRouter rate-limit. Confirm the named component is the one that actually failed.
 - **`docker logs` silently returns a STALE capture once you ask for more lines than the current log
