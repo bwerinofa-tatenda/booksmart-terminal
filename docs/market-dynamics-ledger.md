@@ -175,6 +175,48 @@ rule out "hours", and it should be written with that hedge intact.
 
 ---
 
+## 1.6 Gold's touch flickers about four times as much as ES's, and almost all of it is sub-millisecond
+
+**Manual:** trader (book character), risk (what a quoted best price is worth). **Evidence:** *measured*,
+one 300 second window per product, run concurrently on one connection. **Date:** 2026-08-14.
+
+Two independent views of the same instrument disagree about the best bid and offer more often than a
+reader would expect, and the rate differs sharply between products. Measured by comparing the
+exchange's own BBO messages against a book reconstructed from the depth stream, 300 seconds each,
+running at the same time so the connection and the session are held constant:
+
+| | ES (`ESU6`) | GC (`GCZ6`) |
+|---|---:|---:|
+| best-price quotes compared | 4,116 | 3,467 |
+| quotes where the two views disagreed | 171 (4.2%) | 583 (16.8%) |
+| separate disagreement episodes | 87 | 394 |
+| median episode | 0.0 ms | 0.0 ms |
+| p99 episode | 55.4 ms | 46.8 ms |
+| longest episode | 55.4 ms | **1,188.1 ms** |
+| total time disagreeing | 0.11 s of 300 s | 1.41 s of 300 s |
+
+**Gold's touch is roughly four times less stable than ES's** on both measures that count events: 16.8%
+against 4.2% of quotes, and 394 against 87 episodes. The plain reading is that gold's best price is
+being rewritten far more often relative to how much depth activity it has, which is what a thinner,
+faster-turning top of book looks like.
+
+**But the durations do not follow the counts, and that is the part worth keeping.** Gold's p99 episode
+is *shorter* than ES's (46.8 ms against 55.4 ms), and both medians are zero. So gold has many more
+disagreements and they are not individually longer; the extra flicker is almost entirely
+sub-millisecond. Total time spent disagreeing is 0.47% of the window on gold and 0.037% on ES, a 12x
+gap that comes almost entirely from event count rather than event length.
+
+**The one exception matters more than the averages.** Gold produced a single episode of 1,188 ms,
+roughly p99.75, more than twenty times its own p99 and twenty times ES's worst. That is one moment in
+five minutes where the two views of gold's best price stayed apart for over a second. Nothing in this
+sample says whether it was a real book event, a gap in one stream, or a scheduling stall, and one
+occurrence cannot distinguish them.
+
+**What this does not license.** One window, one session, one connection, one contract each. It says
+nothing about time of day, about the open or the roll, or about NQ, and a 300 second sample cannot
+characterise a tail whose interesting member occurred once. *Not measured and it matters:* whether the
+4x gap is a stable property of the two products or an artifact of this particular five minutes.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
@@ -928,6 +970,41 @@ independent. All three are cases of the sampling frame being inherited from the 
 rather than chosen.
 
 ---
+
+## 3.9 A threshold whose cost curve is flat across a 10x range was not chosen by the data
+
+**Manual:** neither directly; this is study design. **Evidence:** *measured*, as a worked example.
+**Date:** 2026-08-14.
+
+A detector that fires on a condition lasting longer than some dwell time needs that dwell time set from
+the null distribution: how long the condition lasts when nothing is wrong. The obvious way to validate a
+candidate is to count how often it would have fired falsely, and a count of zero reads as confirmation.
+
+It usually is not. Sweeping candidate thresholds against 300 seconds of the null on two products:
+
+| threshold | false fires, ES | false fires, GC |
+|---:|---:|---:|
+| 25 ms | 2 | 4 |
+| 50 ms | 1 | 3 |
+| 100 ms | 0 | 1 |
+| 200 ms | 0 | 1 |
+| 500 ms | 0 | 1 |
+| 750 ms | 0 | 1 |
+| 1000 ms | 0 | 1 |
+
+The candidate under test was 750 ms and it survives. So does 100 ms, identically, on both products. **The
+cost curve is flat across a 10x range**, because above 100 ms the only surviving false fire is a single
+tail episode that clears every threshold in the table. A validation that only asks "does my candidate
+pass" gets a yes and stops; the sweep shows the yes was never about the candidate.
+
+**Why it matters rather than being a curiosity.** The threshold also sets detection latency for the real
+condition, and that cost is monotonic in the threshold while the false-fire cost is flat. So across the
+flat range the tighter value is strictly better and the sweep is what reveals it. Reporting only that the
+chosen value passed would have hidden a free 7x improvement in detection time.
+
+**The general rule.** Sweep the parameter and report the whole curve, not the chosen point. If the metric
+does not change across a wide range of candidates, the data has not selected a value; something else did,
+and that something should be named. The tell is a validation table with one row in it.
 
 # 4. Open
 
