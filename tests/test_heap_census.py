@@ -1,0 +1,165 @@
+"""Guards for the heap census instrument.
+
+Written before the implementation. The census exists to name the collection
+behind the wedge leak documented in `docs/docker-wedge-root-cause-2026-08-14.md`,
+and it runs inside a live trading process that is already near the VM memory
+ceiling. So the safety properties below are not defensive extras; each one is a
+way the instrument could take the process down, and each gets its own test.
+"""
+
+from collections import deque
+
+import pytest
+from booksmart.monitoring.heap_census import CensusEntry, census
+
+
+class _Holder:
+    def __init__(self, **kwargs) -> None:
+        for name, value in kwargs.items():
+            setattr(self, name, value)
+
+
+class _RaisingProperty:
+    """A live indicator may expose a computed property. Touching it during a
+    census could recompute a book, raise, or block. `vars()` never fires it."""
+
+    def __init__(self) -> None:
+        self.buffer = deque(range(7))
+
+    @property
+    def boom(self):  # pragma: no cover - the whole point is it never runs
+        raise RuntimeError("census invoked a property")
+
+
+def test_ranks_the_largest_collection_first() -> None:
+    root = _Holder(small=deque(range(3)), big=deque(range(1000)))
+
+    result = census({"root": root})
+
+    assert result[0].path == "root.big"
+    assert result[0].size == 1000
+    assert result[0].type_name == "deque"
+
+
+def test_reports_a_dotted_path_through_nested_objects() -> None:
+    root = _Holder(child=_Holder(grandchild=_Holder(buffer=list(range(500)))))
+
+    result = census({"root": root})
+    paths = {entry.path: entry.size for entry in result}
+
+    assert paths["root.child.grandchild.buffer"] == 500
+
+
+def test_does_not_invoke_properties() -> None:
+    root = _Holder(target=_RaisingProperty())
+
+    # A getattr-based walk raises RuntimeError here instead of returning.
+    result = census({"root": root})
+    paths = {entry.path for entry in result}
+
+    assert "root.target.buffer" in paths
+    assert not any(path.endswith("boom") for path in paths)
+
+
+def test_terminates_on_a_reference_cycle() -> None:
+    a = _Holder(items=list(range(10)))
+    b = _Holder(items=list(range(20)), peer=a)
+    a.peer = b
+
+    result = census({"a": a})
+    paths = {entry.path for entry in result}
+
+    assert "a.items" in paths
+    assert "a.peer.items" in paths
+    # `a` is reached again through b.peer but must not be walked a second time.
+    assert not any(path.startswith("a.peer.peer") for path in paths)
+
+
+def test_honours_the_depth_bound() -> None:
+    deep = _Holder(buffer=list(range(300)))
+    root = _Holder(one=_Holder(two=_Holder(three=deep)))
+
+    shallow = {entry.path for entry in census({"root": root}, max_depth=2)}
+    deeper = {entry.path for entry in census({"root": root}, max_depth=8)}
+
+    assert "root.one.two.three.buffer" not in shallow
+    assert "root.one.two.three.buffer" in deeper
+
+
+def test_follows_into_small_containers_but_not_large_ones() -> None:
+    small = [_Holder(inner=list(range(11)))]
+    large = [_Holder(inner=list(range(13))) for _ in range(60)]
+    root = _Holder(small=small, large=large)
+
+    result = census({"root": root}, follow_limit=50)
+    sizes = {entry.path: entry.size for entry in result}
+
+    # The large container's own size is still reported - that is the signal.
+    assert sizes["root.large"] == 60
+    # But walking 60 members to find their innards is work we refuse to do.
+    assert not any(".inner" in path and path.startswith("root.large") for path in sizes)
+    assert any(".inner" in path for path in sizes if path.startswith("root.small"))
+
+
+def test_stops_at_the_visit_cap() -> None:
+    # Depth alone does not bound breadth: follow_limit ** max_depth is unbounded
+    # work, so a visit cap is what actually protects the process.
+    chain = _Holder(buffer=list(range(5)))
+    for _ in range(40):
+        chain = _Holder(peer=chain, items=[_Holder(leaf=list(range(3))) for _ in range(10)])
+
+    result = census({"root": chain}, max_depth=50, max_visits=25)
+
+    assert len(result) < 40
+
+
+def test_top_n_limits_the_result() -> None:
+    root = _Holder(**{f"c{i}": list(range(i + 1)) for i in range(30)})
+
+    result = census({"root": root}, top_n=5)
+
+    assert len(result) == 5
+    assert result[0].size == 30
+
+
+def test_result_is_stable_for_equal_sizes() -> None:
+    root = _Holder(bbb=list(range(4)), aaa=list(range(4)))
+
+    first = census({"root": root})
+    second = census({"root": root})
+
+    assert first == second
+    assert [entry.path for entry in first if entry.size == 4] == ["root.aaa", "root.bbb"]
+
+
+def test_skips_objects_without_a_dict() -> None:
+    class _Slotted:
+        __slots__ = ("value",)
+
+        def __init__(self) -> None:
+            self.value = 1
+
+    root = _Holder(slotted=_Slotted(), items=list(range(6)))
+
+    result = census({"root": root})
+
+    assert {entry.path for entry in result} == {"root.items"}
+
+
+def test_strings_are_not_reported_as_collections() -> None:
+    root = _Holder(name="a" * 5000, items=list(range(2)))
+
+    result = census({"root": root})
+
+    assert {entry.path for entry in result} == {"root.items"}
+
+
+def test_entry_is_hashable_and_comparable() -> None:
+    assert CensusEntry(path="a", type_name="list", size=1) == CensusEntry(
+        path="a", type_name="list", size=1
+    )
+
+
+@pytest.mark.parametrize("roots", [{}, {"root": _Holder()}])
+def test_empty_input_returns_empty_list(roots) -> None:
+    assert census(roots) == []
