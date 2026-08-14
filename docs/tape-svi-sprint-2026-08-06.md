@@ -696,6 +696,12 @@ the specialist layer, and no change at `_fstate` can put tape back that was neve
 
 ## Decisions recorded this session
 
+🛑 **CLOSED TO NEW NUMBERS, 2026-08-14 (D241).** The rows below stay exactly as they are and every
+reference to them stays valid. New `Dnnn` rows are allocated only in `docs/work-inventory.md` from
+now on, because two files drawing from one counter is what produced the D193 and D194 duplicates and
+this file kept allocating as recently as D217 and D218 on 2026-08-13. A decision taken while working
+on this sprint goes in the inventory and is cited here by number.
+
 | # | Decision | Reasoning | Reversible? |
 |---|---|---|---|
 | **D169** | **Probe 2's time-weighted staleness numbers DISCARDED, not reported.** | They were dominated by a single 232,149s (64.5h) interval matching the known 07-30 to 08-04 outage plus the GC GCQ6 to GCZ6 repoint. A sum dominated by one episode is not a rate. Replaced with an exact gate reconstruction over a clean 48h window with intervals over 2h excluded and reported separately. | n/a. |

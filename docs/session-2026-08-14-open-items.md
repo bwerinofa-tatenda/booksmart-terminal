@@ -99,15 +99,15 @@ then diagnosis, closeout, design and housekeeping.
 | 2 | **iVolatility credential rotation, vendor side** | Measured just now: `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER_TOKEN` and `IVOL_BEARER_TOKEN` are still in the environment of both `booksmart-booksmart-1` and `booksmart-rithmic-bridge-1`. D217 deleted the code path; it did not revoke the credential. This is the urgent half and no deploy touches it | Operator only |
 | 3 | **`.env.prod` seven-key removal** | The exact `sed` is recorded on the OIC row. Pairs with item 2 | Operator only |
 | 4 | ✅ **Redeploy** | Carries whatever item 1 rules, plus `2058d2a` and the other 8 commits. One deploy, not two. **Done: `17a6095-dirty`, DB at head, health and caddy gates passed** | Deploy |
-| 5 | **T22: seed on cold Postgres loses warm-up on every recovery** | Newly diagnosable now that `83cf6c5` is deployed, so `suites_failed` is readable in production for the first time. It is the amplifier under the warm-up loss | Diagnosis |
-| 6 | **T21: wedge detection gap** | 2136 s to detection against a bound of about 400 s. Same family as item 5; both sit under the recreate churn. Today's wedge is a fresh data point | Diagnosis |
+| 5 | ✅ **T22: seed on cold Postgres loses warm-up on every recovery** | **RE-DIAGNOSED, and my first cause was wrong (section 10).** The cold-Postgres race is refuted by control and the fix for it is reverted (`c622537`). The real signature is narrower: NQ alone seeded 0 rows on three restarts with 85,377 rows in its own window. Two branches remain and they are not separable from surviving data, but `seed.suites_failed` is now deployed and `_run_suite` logs with `exc_info=True`, so the next occurrence names its own cause. The instrument is complete; what is left is an occurrence, not work | Diagnosis |
+| 6 | ⏳ **T21: wedge detection gap** | **MEASURED (section 12).** The probe loop is exonerated: `probeSeconds` is 100 to 145 s on all 15 instrumented records, which settles the open question the script itself records at `:250-256`. 31 wedges in 8 days, 22 past a 400 s bound and 10 past a generous 700 s. The 2,136 s outlier stays unexplained and host sleep is refuted by control; the log that would decide it is switched off, so it is handover row A. The likely driver is measured: 277 MiB available of 7.756 GiB, which is the argument row B needs | Diagnosis |
 | 7 | ✅ **No-LLM stop-loss check** (AFTER block) | Directional signals may emit with no stop. Cheap check, high consequence if it fires. **PASS: `GCZ6:COMEX SHORT 4380.2`, stop non-NULL** | Check |
 | 8 | ✅ **Remaining AFTER-block checks** | `HEATMAP_` env vars gone from all three containers (#139); ES `min_cluster_volume` reads 45 (D168). **Both PASS** | Check |
 | 9 | ✅ **Browser check of the composition panel** | **CLOSED without a browser, and harder than a browser would have (section 17).** No dashboard is being served on this host and the WebSocket port is not published, so a dev server would have shown an empty gauge and proven nothing. Instead the chain is traced hop by hop from `tracker.py:441` to `SviBody.tsx:87`, and the last hop is pinned: swapping the bound field for a neighbour fails two tests. Only a purely visual defect could now survive | Check |
 | 10 | ⏳ **T25 re-measure inside RTH** | **ADVANCED, not closed (section 18).** RTH had not opened (11:40Z against 13:30Z), so the owed reading is still owed and the exact command is recorded. A six-sample reading taken instead in gold's busy London window shows a sawtooth, 0.6 s floor and 14 s peaks, with ES and GC in lockstep, which is a batched write path rather than feed lag. The live indicator path reads NATS and is unaffected; anything reading stored trades can be 14 s behind and does not know it | Check |
 | 11 | ✅ **CME maintenance break against the 3-bucket window** | **RULED: no code change (section 14).** The stated reason here, "empty on live tape and populated in history", is refuted by measurement: `trades` holds 0 break-window rows from either writer over 10 days. The real crossing is the re-seed's 8-hour lookback, it is deliberate, and the 10- and 50-bucket pressure windows carry it 3x and 17x longer than the bar does | Ruling |
-| 12 | ✅ **Gold escalation follow-on to D234** | **MEASURED, finished and unapplied (section 15).** `bucket_volume: 400` is confirmed by measurement, not assumed: it lands the median RTH bucket at 296.5 s against the ruled ~300 s, where today's 500 gives 349.1 s. The gate derives to `0.13 * sqrt(500/400) = 0.145`. Costs +25% bucket closes and +54.5% gate-clearing closes, so it is an operator decision, and it is blocked behind item 14 | Design |
-| 13 | **Housekeeping** | T5 "seed to a bucket target"; the remaining market-dynamics ledger backfill; the D-number per-file prefix ruling | Housekeeping |
+| 12 | ✅ **Gold escalation follow-on to D234** | **MEASURED, finished and unapplied (section 15).** `bucket_volume: 400` is confirmed by measurement, not assumed: timed close to close it lands the median cash-session bucket at 297.7 s against the ruled ~300 s, where today's 500 gives 350.7 s. The gate derives to `0.13 * sqrt(500/400) = 0.145`. Costs +25% bucket closes and +54.5% gate-clearing closes, so it is an operator decision, and it is blocked behind item 14. The same measurement shows gold's cash session runs a ten-to-one spread of bucket durations by hour, so 400 centres the median and no size does better than that | Design |
+| 13 | ⏳ **Housekeeping** | **D-number ruling DONE (section 19), as D241**, and it is not the per-file prefix this row asked for; the prefix renames every existing number to fix what is an allocation problem, so the second allocator was closed instead. **Ledger backfill advanced**: 2.13, 3.11, 3.12 and 3.13 written today and 2.13 corrected to the close-to-close clock. **T5 stays gated by T24**, which is still surfaced and not patched, so "seed to a bucket target" is not measurable yet and nothing about it changed today | Housekeeping |
 | 14 | 🛑 **The SVI specialist prompt states the wrong TRENDING gate on ES and NQ** | Found while measuring item 12 (section 16). `skills/specialists/svi.md:100,102` hardcodes `0.13` in a file that is otherwise tokenised per product; ES resolves 0.065 and NQ 0.075, and the prompt's worked example is inverted for both. Live AI path, not patched per the no-autonomous-fix rule. Fix is one derived token; at today's values the GC render stays byte-identical | Bug |
 
 ---
@@ -435,7 +435,7 @@ the reason, and the decision is one word.
 | B | Give the VM headroom | Raise `memory=` in `%USERPROFILE%\.wslconfig` above the current 8 GB default on this 16 GB host, then `wsl --shutdown` | Host system setting. Measured driver: 277 MiB available of 7.756 GiB |
 | C | iVolatility credential rotation | Rotate `OIC_*` and `IVOL_*` vendor-side at iVolatility | Vendor account action, operator only. Unchanged since section 8 and still the only outstanding security exposure |
 | D | `.env.prod` seven-key removal | The `sed` recorded on the OIC row of `docs/work-inventory.md` | Ruled deferred by the operator ("do not fully wipe it now"); pairs with C, and C is the half that matters |
-| E | Append the section 14 ruling to the decision log | Paste the row printed at the end of section 14 into the `## 📋 DECISION LOG` table of `docs/work-inventory.md` | That file is dirty with the OTHER session's in-progress D239 row, and a path-scoped commit of it would carry their work. Re-grep the highest `**Dnnn**` across all three D-number files before pasting; D240 was free when this was written |
+| E | ✅ Append the section 14 ruling to the decision log | Done: `75e8904`, as **D240** | The other session committed their D239 row at `921a3c4`, which cleared the block. Re-grepped all three D-number files first: work-inventory topped at D239, the tape/SVI sprint at D218, UI polish at D173, so D240 was still free. Committed path-scoped and pushed within the turn |
 | F | 🛑 Correct the SVI gate in the specialist prompt | Add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` beside `prompt_builder.py:291`, put `{{svi_gate}}` in place of the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in `tests/ai/test_wp4_prompt_byte_identity.py` | A live defect on the AI path, and the no-autonomous-fix rule says surface it. Root cause and the four confirming commands are in section 16. GC's render does not change |
 | G | Gold's D234 follow-on | `bucket_volume: 500 -> 400` and `regime_pressure_threshold: 0.13 -> 0.145`, together, across `gc-default.yaml`, `svi/config.py`, `golden_config_gc.json` and `test_svi_pressure_calibration.py` | It makes gold more active on the live emission path (+25% closes, +54.5% clearing the gate), which is flagged before it ships, and D234 itself said this "needs its own decision". Measurement, both options and the exact patch are in section 15. **Do F first**, or the prompt states a gate the tracker no longer uses |
 
@@ -907,3 +907,43 @@ more often: **the sawtooth floor stays near 1 s and the peaks come down**, becau
 faster when prints arrive faster. If the peaks instead grow inside RTH, the batching is time-driven
 rather than size-driven and the staleness gets worse exactly when the data matters most. That is the
 version worth acting on, and it is why the reading should not be skipped.
+
+---
+
+## 19. Item 13's D-number ruling, and it is not the one the row asked for
+
+Item 13 carried this as "the D-number per-file prefix ruling". The prefix is the wrong fix and the
+ruling went the other way. Recorded as **D241** in `docs/work-inventory.md`.
+
+**Measured before ruling, because the row's own framing turned out to be loose.** AGENTS.md says the
+sequence is spread over three files. It is spread over two:
+
+| file | owns | tops at |
+|---|---|---|
+| `docs/work-inventory.md` | rows | D241 |
+| `docs/tape-svi-sprint-2026-08-06.md` | rows | D218 |
+| `docs/ui-polish-sprint-2026-08-06.md` | **nothing** | its one `**D173**` is a citation |
+
+**The mechanism is allocation, not naming.** Two files drew from one counter while two sessions share
+one working tree with no branches, so neither allocator was ever warned. That is what produced D193
+and D194 in both files with different content. It is live rather than historical: the sprint file was
+still allocating on 2026-08-13, at D217 and D218.
+
+🎯 **So the second allocator is closed, and nothing is renamed.** A notice above the sprint file's own
+table says new numbers come from the inventory; every existing row and every reference to it stays
+valid. The per-file prefix (`WI-D241`, `TS-D219`) would have renamed every number in the project to
+label a problem instead of removing it.
+
+**The replacement pattern already existed here**, which is what makes this cheap rather than novel:
+`docs/vp-dp-sprint-plan.md:785` carries local `VD1` to `VD14` identifiers and says they get `Dnnn`
+numbers allocated in the inventory at close, and `docs/work-inventory-ui-2026-07-26.md` uses local
+`Snn`. A sprint document that wants a decision visible in context cites the number.
+
+⚠️ **AGENTS.md's convention bullet is replaced, not amended.** The old rule was "grep all three files
+before allocating", and it is a discipline that has already failed once and nearly failed again
+inside a single turn, so leaving it in place next to the new rule would just offer the reader a
+choice. **D193 and D194 stay duplicated**, deliberately: renumbering a shipped decision breaks every
+reference to it.
+
+**Reversible in one paragraph.** Nothing was renamed, so reopening the sprint file's numbering is a
+deletion of the notice.
