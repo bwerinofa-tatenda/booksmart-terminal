@@ -44,6 +44,20 @@ _SCALARS = (str, bytes, bytearray, int, float, complex, type(None))
 _OPAQUE = (type, ModuleType, FunctionType, MethodType, BuiltinFunctionType)
 
 
+def _label(key: object) -> str:
+    """Name a dict key without running anything the application wrote.
+
+    `repr()` on an arbitrary key is application code: it can take a lock,
+    recompute, or raise out of the monitoring cycle. Only the built-in
+    scalars get their real repr; anything else is named by its type, which
+    is enough to find the entry again. The check is on the exact type, not
+    `isinstance`, because a str subclass can override `__repr__`.
+    """
+    if type(key) in (str, int, float, bool, type(None)):
+        return repr(key)
+    return f"<{type(key).__name__}>"
+
+
 @dataclass(frozen=True, slots=True)
 class CensusEntry:
     """One collection: where it was found, its type, and how many members."""
@@ -109,7 +123,7 @@ def census(
 
         if isinstance(obj, dict):
             for key, value in tuple(obj.items()):
-                consider(value, f"{path}[{key!r}]", depth + 1)
+                consider(value, f"{path}[{_label(key)}]", depth + 1)
             continue
         if isinstance(obj, _FOLLOWABLE):
             for index, value in enumerate(tuple(obj)):
