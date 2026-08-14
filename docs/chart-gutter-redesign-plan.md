@@ -38,7 +38,7 @@ To make sure nobody re-derives the wrong layout from a letter, **section 3 resta
 
 Today the chart spends 136 px of its right edge on one strip that carries the price labels, the resting-size bars, the level chips and the last-price chip all on top of each other. This replaces that strip with **four bands, each with one job**, laid out left to right from the edge of the candles:
 
-1. **Volume profile band, 105 px.** Horizontal bars, one per price row, right-anchored against the plot's edge and growing rightward away from it. The value area is carried by bar opacity rather than by a shaded region behind the candles. The POC bar is drawn taller than the others. VAH, POC and VAL are named by text tags inside this band.
+1. **Volume profile band, 105 px.** Horizontal bars, one per price row, right-anchored against the price axis and growing leftward toward the plot. The value area is carried by bar opacity rather than by a shaded region behind the candles. The POC bar is drawn taller than the others. VAH, POC and VAL are named by text tags inside this band. (Direction corrected 2026-08-14; this line and the band table at §3.1 both had it mirrored. The ruled drawing is `gutter-contention.html:1342`, where option F passes `alignRight = true`, and `docs/vp-dp-sprint-plan.md` VD2 rules the same way and owns this band's contents under VD14.)
 2. **Price axis band, 74 px.** Every price row carries a number. Every fourth row is a major and is drawn brighter; the rest recede. The last price sits in this band as a filled chip.
 3. **Resting-size band, 90 px.** One horizontal bar per resting order-book level, right-anchored at the band's right edge and growing leftward, with the size printed immediately to the left of the bar. Ask colour above the last price, bid colour below.
 4. **Label band, 110 px.** The level chips that have no other representation anywhere on the chart. Each chip carries a short dash in its own colour and no outline of any kind.
@@ -223,12 +223,14 @@ Left to right. `W` is the canvas CSS width, `PLOT` is what remains for the candl
 | # | Band | Width | Anchor | Owner | Contents |
 |---|---|---|---|---|---|
 | 0 | Plot | `W - 379` | left edge of canvas | canvas | Candles, grid, overlays, level lines, time axis |
-| 1 | Volume profile | 105 px | left edge at `W - 379`; bars grow rightward from that edge | canvas | One bar per price row; value-area rows at full opacity, others reduced; POC bar taller; VAH, POC and VAL name tags |
+| 1 | Volume profile | 105 px | left edge at `W - 379`; bars **right-anchored at the band's right edge, growing leftward** | canvas | One bar per price row; value-area rows at full opacity, others reduced; POC bar taller; VAH, POC and VAL name tags |
 | 2 | Price axis | 74 px | left edge at `W - 274`; text left-aligned from there | canvas | One number per price row; majors bright, minors recessive; last-price filled chip; crosshair price chip |
 | 3 | Resting size | 90 px | right edge at `W - 110`; bars grow leftward from that edge | canvas | One bar per resting level, ask colour above last price and bid colour below, with the size printed to the immediate left of each bar |
 | 4 | Labels | 110 px | right edge at `W`; chips left-aligned inside | DOM (`#lvl-gutter`) | Level chips with no outline, each carrying a colour-matched dash |
 
 Widths are from `gutter-contention.html:1310` and `:1333`, which give both the E and the F grid as `cols: "1fr 105px 74px 90px 110px"`. 105 + 74 + 90 + 110 = **379**.
+
+**Band 1's anchor was corrected 2026-08-14 and had been mirrored.** It read "bars grow rightward from that edge", which puts the volume bars against the plot and is the arrangement `docs/vp-dp-sprint-plan.md` VD2 rejects by name. Every one of the five `profileBand(...)` call sites in `gutter-contention.html` passes `alignRight = true`, including option F at `:1342`, which is the ruling; `alignRight` sets `justifyContent: flex-end` (`:1122`) and `flexDirection: row-reverse` (`:1130`). Bands 0, 2, 3 and 4 were correct and are unchanged, as is the narrow arm in §3.2, which never stated a direction and whose §4.3 describes the same right-anchored overlay.
 
 ### 3.2 Band table, narrow arm
 
