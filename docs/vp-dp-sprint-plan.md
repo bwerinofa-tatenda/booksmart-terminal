@@ -6,6 +6,12 @@
 
 ⚠️ **Reconciled with `docs/chart-gutter-redesign-plan.md` on 2026-08-13; read that document's final section before starting any work item.** The two plans were written in parallel and collided on eight files. The operator ruled: the gutter plan's **G12 is deleted**, so `frontend/src/features/chart/engine/profileBand.ts` is created once and this sprint owns all of it, including the value-area opacity, the taller POC bar and the three name tags. The gutter plan keeps the `[4, 4]` dashing of the three level lines and the dedicated levels-payload field that feeds it, which is **not** the same field as `VpBandSpec`'s copy of the same three prices. The ruled order is this sprint's Phase A, then the whole gutter plan, then Phase B, which is what §7.4 below already said.
 
+⚠️ **Cross-linked with `docs/heatmap-poc-plan.md` on 2026-08-14, see its §3.4.** Until that date neither
+plan referenced the other in either direction, although both draw into the same right-hand chart gutter and
+the heatmap plan is the document that gets opened when chart work starts. The binding fact travelling that
+way is the ruled direction in §5 below: the volume bars are right-anchored and grow leftward, with the delta
+sub-band to their left. Nothing in the heatmap plan changes any step here.
+
 ---
 
 ## READ FIRST. Four findings that change the shape of the work

@@ -1515,3 +1515,33 @@ grep returns nothing, then you have a genuine ambiguity worth one question. Rela
 [[feedback-use-the-existing-instrument]] and [[feedback-no-claim-without-a-command]], both of which
 this violates in the same direction: I substituted a plausible construction of my own for the
 artifact that was already there.
+
+## 2026-08-14. I treated my own acknowledgement as the action
+
+The operator pointed out that two things agreed in this session were never actioned, and both were
+mine. They were not the same failure, and that is the part worth keeping.
+
+**Never written.** The dwell was ruled at 100 ms as item 3 of a five-part message. I replied,
+the reply read as closure, and I wrote it to no file. It surfaced hours later only because a grep
+aimed at something else tripped over its absence, and by then the plan still specified `dwell_ms=750`
+in two places. Nothing in the repo would have found it. **Written but orphaned.** The volume-profile
+direction was ruled and is correct in `docs/vp-dp-sprint-plan.md:253`, but `docs/heatmap-poc-plan.md`
+referenced that plan nowhere in either direction, while both own the same chart gutter. Landing a
+ruling in one document is not the same as it being reachable from the document that gets opened when
+the work starts.
+
+**Root cause, and it is structural rather than sloppiness.** Every durability rule this project has
+covers something *I* produced: gate reports, corrections here, measurements in the ledger, `Dnnn`
+decisions. Not one covered what the operator said, which is the only class that cannot be recovered
+by reading the repo. A dropped measurement can be re-measured. A dropped ruling is gone.
+
+**The tell, which is counterintuitive.** Both losses were short items inside long messages. The long
+items got long answers and long answers leave artifacts behind; the short items got one-word answers
+and those leave nothing. **The shorter my reply to an item, the more likely it needs a file.**
+
+**How to apply.** A multi-part operator message gets its items enumerated before I answer any of
+them, each with a named destination, and each written in that turn - `tasks/operator-rulings.md`
+for the index, the owning document for the substance. A ruling with no destination is not a task to
+schedule, it is the same incident class as an artifact existing only in context. Related:
+[[feedback-finish-it-dont-hand-it-back]], since acknowledgement-as-completion is the same move as
+residue-as-scope; and `AGENTS.md` line 17, which this extends to its missing half.

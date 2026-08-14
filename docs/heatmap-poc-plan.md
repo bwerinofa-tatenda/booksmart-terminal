@@ -1048,6 +1048,24 @@ type and therefore a whole number of 50 ms columns. The `gutter-contention.html:
 > zoom. That is the renderer's call, exactly as the ruling says. This hand-off fixes only the legality rule
 > the choice has to satisfy.
 
+### 3.4 The volume and delta profile sprint shares this surface
+
+Added 2026-08-14, and it is the **third** instance of the failure §3.3 opens with, which is why it is being
+recorded rather than left to be noticed again. `docs/vp-dp-sprint-plan.md` (760 lines, `4bb2caf`) owns the
+volume and delta profile bands. Until this entry, neither plan referenced the other in either direction,
+while both draw into the same right-hand gutter of the same chart.
+
+**What binds here.** The profile is **right-anchored and grows leftward**, with the delta sub-band to its
+left and a 1 px zero rule at that sub-band's centre (`docs/vp-dp-sprint-plan.md:253-254`, following options
+E and F of the layout study, `gutter-contention.html:1319` and `:1342`, both passing `alignRight = true`).
+That direction is an operator ruling, not a preference. Anything in this document that eventually draws or
+reserves gutter width has to leave the profile its right-anchored 65 px plus the delta band's 40 px, and
+must not assume the profile grows rightward from the plot edge.
+
+**Where it does not bind.** No step below draws a profile, so this changes no step. It is recorded because
+this document is the one opened when the heatmap is built, and the geometry it has to coexist with lives in
+a plan that was, until now, unreachable from here.
+
 ---
 
 ## 4. Steps
