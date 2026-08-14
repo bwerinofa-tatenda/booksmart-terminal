@@ -32,6 +32,7 @@ otherwise ``"stale"`` and the engine skips the cycle (the existing safe no-op).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import statistics
@@ -207,7 +208,16 @@ class CboeOptionsFeed(BaseOptionsFeed):
             payload = await self._fetch_payload()
             if payload is None:
                 return None
-            snapshot = self._snapshot_from_payload(payload)
+            # Off the loop: the parse is pure CPU sized by the payload, and it
+            # yields nowhere, so on the loop it is a hard stall for its whole
+            # duration. Measured 2026-08-14 with the production ES spec: 10 to
+            # 14 us per leg, and the loop gap equalled the parse duration to
+            # within 0.2 ms at every size tested (155 ms at 10,800 legs, 557 ms
+            # at 54,000). Safe as a thread only while fetch_chain is
+            # single-flight per feed instance, which OptionsEngine.run
+            # guarantees by awaiting each poll: `_resolve_basis` appends to
+            # `self._basis_window` (:422+) and that deque is not synchronised.
+            snapshot = await asyncio.to_thread(self._snapshot_from_payload, payload)
             self._latest_snapshot = snapshot
             self._last_error = None
             return snapshot
