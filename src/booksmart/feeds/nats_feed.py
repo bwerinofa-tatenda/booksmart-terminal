@@ -148,6 +148,35 @@ def _exchange_for_symbol(symbol: str) -> str:
     return get_product_for_symbol(symbol).exchange
 
 
+def _heartbeat_age_seconds(last_heartbeat_utc: str | None) -> float | None:
+    """Seconds since the bridge last received a heartbeat REPLY.
+
+    ``heartbeat_rtt_ms`` is written only on the reply path, so a bridge whose
+    Rithmic link has gone quiet keeps publishing its last good round trip. The
+    gauge freezes at a small, healthy-looking number instead of climbing, and
+    nothing downstream can tell that from a genuinely fast link. This is the
+    field that does move.
+
+    ``None``, never ``0.0``, when the stamp is absent or unreadable: zero means
+    "replied this instant", which would be the same blindness wearing a
+    different number. The caller leaves the gauge unset in that case.
+
+    The bridge formats it as ``yyyy-MM-ddTHH:mm:ssZ``
+    (``services/rithmic-bridge/src/Metrics/BridgeMetrics.cs:154``).
+    """
+    if not last_heartbeat_utc:
+        return None
+    try:
+        stamped = datetime.fromisoformat(last_heartbeat_utc.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if stamped.tzinfo is None:
+        stamped = stamped.replace(tzinfo=timezone.utc)
+    # Clamp: clock skew between the bridge host and this process must read as
+    # fresh rather than negative, so the value stays a duration.
+    return max(0.0, (datetime.now(timezone.utc) - stamped).total_seconds())
+
+
 class NatsFeedConfig(BaseSettings):
     """Configuration for NatsFeed, loaded from NATS_* env vars."""
 
@@ -458,6 +487,13 @@ class NatsFeed(BaseFeed):
             # Bridge status (from rithmic.status)
             "bridge.state": bridge_status.get("state", "unknown"),
             "bridge.heartbeat_rtt_ms": bridge_status.get("heartbeat_rtt_ms", 0),
+            # The honest half of the pair. The RTT above freezes when replies
+            # stop arriving; this keeps counting. None when unreadable, which
+            # the monitoring service turns into an absent gauge rather than a
+            # fresh-looking zero.
+            "bridge.heartbeat_age_seconds": _heartbeat_age_seconds(
+                bridge_status.get("last_heartbeat_utc")
+            ),
             "bridge.reconnects": bridge_status.get("reconnects", 0),
             "bridge.trade_count": bridge_status.get("trade_count", 0),
             "bridge.trade_frames_received": bridge_status.get("trade_frames_received", 0),

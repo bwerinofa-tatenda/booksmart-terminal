@@ -85,6 +85,39 @@ _THRESHOLDS: list[dict] = [
         "template": "Bridge heartbeat RTT high: {value:.0f}ms",
     },
     {
+        # The rule above cannot fire on the condition it appears to watch.
+        # ``BridgeMetrics.HeartbeatRttMs`` is assigned only on the path that
+        # handles a heartbeat REPLY, so when Rithmic stops answering the field
+        # keeps its last good value: the gauge freezes at ~30ms rather than
+        # climbing past 5000. ``bridge.connected`` misses it too, because the
+        # bridge goes on publishing state STREAMING throughout.
+        #
+        # 120s is calibrated, not guessed: over one bridge process life
+        # (2026-08-14, 73 minutes) the 152 gaps between answered heartbeats ran
+        # 21.4s min, 30.0s median, 36.5s p95, 45.1s max against a 30s nominal
+        # cadence, and the only gap above 45s sat at the edge of a degraded
+        # episode. 120s is four missed heartbeats and 2.7x the worst legitimate
+        # gap, so a bridge that is merely a beat late cannot trip it.
+        #
+        # WARNING, not CRITICAL: market data kept flowing through that same
+        # degraded episode (feed.last_tick_age_seconds 0.0003-0.19s). This is a
+        # control channel that has gone quiet, not a dark desk, and the alarm
+        # for a dark desk already exists below.
+        #
+        # sustain 0 for the same reason as feed.last_tick_age_seconds: the
+        # metric IS a duration, so a 120s age already means 120s of measured
+        # silence and the default sustain would only double-count it.
+        "key": "bridge.heartbeat_age_seconds",
+        "op": "gt",
+        "value": 120,
+        "severity": "WARNING",
+        "template": (
+            "Bridge heartbeat stale: no reply for {value:.0f}s. The RTT gauge "
+            "is frozen rather than high, so check the Rithmic link."
+        ),
+        "sustain": 0,
+    },
+    {
         # Data freshness (2026-07-27 blackout, #119). The feed went dark for
         # 3h36m and NOTHING fired: feed.connected and bridge.connected both read
         # 1 the whole time because they measure the NATS link and the bridge's
@@ -441,6 +474,7 @@ class MonitoringService:
             self._alert_state.pop("feed.connected", None)
             self._alert_state.pop("bridge.connected", None)
             self._alert_state.pop("bridge.heartbeat_rtt_ms", None)
+            self._alert_state.pop("bridge.heartbeat_age_seconds", None)
             self._alert_state.pop("options.connected", None)
             # Required, not redundant with the filter above: _evaluate_thresholds
             # skips an absent key without clearing its state, so a sustain clock
@@ -539,6 +573,15 @@ class MonitoringService:
                         "bridge.heartbeat_rtt_ms",
                         float(status.get("bridge.heartbeat_rtt_ms", 0)),
                     )
+                    # Guarded rather than defaulted: the feed reports None when
+                    # the bridge's stamp is absent or unreadable, and a 0.0
+                    # gauge would read as "replied this instant" and sit
+                    # silently below the threshold forever.
+                    hb_age = status.get("bridge.heartbeat_age_seconds")
+                    if hb_age is not None:
+                        self._registry.set_gauge(
+                            "bridge.heartbeat_age_seconds", float(hb_age)
+                        )
                     self._registry.set_gauge(
                         "bridge.reconnects",
                         float(status.get("bridge.reconnects", 0)),
