@@ -678,7 +678,18 @@ class BookSmartBot:
         await self._send_to_topic(self.monitoring_thread_id, text)
 
     async def broadcast_to_all_threads(self, text: str | TelegramMessage) -> None:
-        """Send a message to every topic thread in the supergroup."""
+        """Send a message to every DISTINCT topic thread in the supergroup.
+
+        Categories may share a topic: ES and NQ point their whole informational
+        feed (svi, delta, liquidity, hedging, key_levels, absorption) at the
+        product's Signals thread, because the 2026-07-17 topology has no topic
+        of their own. Without the dedup below, one market-open notice arrives in
+        the ES Signals topic seven times.
+
+        ``None`` is skipped rather than deduped: it is a category the delivery
+        whitelist suppresses, so it can never send, and passing it through would
+        only buy a pointless throttle sleep.
+        """
         thread_ids = [
             self.signals_thread_id,
             self.liquidity_thread_id,
@@ -694,6 +705,10 @@ class BookSmartBot:
             self.briefs_thread_id,
             self.news_thread_id,
         ]
+        seen: set[int] = set()
         for tid in thread_ids:
+            if tid is None or tid in seen:
+                continue
+            seen.add(tid)
             await self._send_to_topic(tid, text)
             await asyncio.sleep(0.1)

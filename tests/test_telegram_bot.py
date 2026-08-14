@@ -414,6 +414,46 @@ async def test_observe_mode_exempts_the_call_site_not_the_briefs_thread():
 
 
 @pytest.mark.asyncio
+async def test_broadcast_to_all_threads_sends_once_per_distinct_topic():
+    """Categories may share a topic, and the notice must arrive once per topic.
+
+    Mirrors the shipped es-draft map, where signals, liquidity, key_levels, svi,
+    delta, hedging and absorption all resolve to thread 4. Undeduplicated, a
+    single market-open notice arrives in the ES Signals topic seven times.
+
+    Thread 1 is the General topic, which is addressed by omitting
+    ``message_thread_id`` entirely, hence the ``.get(..., 1)`` below.
+    """
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1004419477368",
+        mode="live",
+        signals_thread_id=4,
+        liquidity_thread_id=4,
+        key_levels_thread_id=4,
+        svi_thread_id=4,
+        delta_thread_id=4,
+        hedging_thread_id=4,
+        absorption_thread_id=4,
+        liquidity_marker_thread_id=None,
+        large_trades_thread_id=None,
+        uoa_thread_id=None,
+        monitoring_thread_id=1,
+        briefs_thread_id=2,
+        news_thread_id=6,
+    )
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_to_all_threads("MARKET OPEN")
+
+    sent = [
+        call.kwargs.get("message_thread_id", 1)
+        for call in bot._bot.send_message.await_args_list
+    ]
+    assert sent == [4, 1, 2, 6], f"one send per distinct topic expected, got {sent}"
+
+
+@pytest.mark.asyncio
 async def test_live_mode_delivers_signals_unchanged():
     bot = BookSmartBot(
         token="token",
