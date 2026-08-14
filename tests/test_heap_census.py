@@ -108,9 +108,27 @@ def test_stops_at_the_visit_cap() -> None:
     for _ in range(40):
         chain = _Holder(peer=chain, items=[_Holder(leaf=list(range(3))) for _ in range(10)])
 
-    result = census({"root": chain}, max_depth=50, max_visits=25)
+    # top_n must be lifted out of the way. At its default of 25 this assertion
+    # holds whether or not a visit cap exists, which would make it tautological.
+    capped = census({"root": chain}, max_depth=100, top_n=1000, max_visits=25)
+    uncapped = census({"root": chain}, max_depth=100, top_n=1000, max_visits=100_000)
 
-    assert len(result) < 40
+    assert len(uncapped) > 400
+    assert len(capped) < 40
+
+
+def test_reports_a_shared_collection_once() -> None:
+    # A live book is commonly reachable through several owners. Reporting it
+    # once per path would let one collection fill the whole ranking.
+    shared = list(range(900))
+    root = _Holder(owner=_Holder(book=shared), mirror=_Holder(book=shared))
+
+    result = census({"root": root})
+    hits = [entry for entry in result if entry.size == 900]
+
+    assert len(hits) == 1
+    # Which of the two equal-length paths labels it is not worth pinning.
+    assert hits[0].path in {"root.owner.book", "root.mirror.book"}
 
 
 def test_top_n_limits_the_result() -> None:
