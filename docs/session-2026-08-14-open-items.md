@@ -167,10 +167,18 @@ exposure on this list.** `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER
 `booksmart-rithmic-bridge-1`. D217 deleted the code path; the credential stays valid at the vendor
 until it is rotated there. No deploy changes this.
 
-⛔ **The larger half of T20 is not fixed.** `ai/mech_dimensions.py:860-874` still turns a 22-hour
+~~⛔ **The larger half of T20 is not fixed.** `ai/mech_dimensions.py:860-874` still turns a 22-hour
 restored row into `state=CONTINUATION bias=LONG degraded=False` with a weight-1.0 `DimVote`. The
 fix shipped here makes the *label* honest for the specialist; it does not stop the mechanical
-dimension voting full weight on a day-old read.
+dimension voting full weight on a day-old read.~~
+
+✅ **FIXED at 11:34 on 2026-08-14 by `63370a2`, after this section was written.** `_hedging_stale`
+(`mech_dimensions.py:865`) now runs first in `classify_options` and returns
+`DEFER(failure_class="hedging_data_stale")` on a payload outside the pipeline's coverage horizon,
+so the mechanical dimension no longer votes full weight on a day-old read. `b330ce4` repaired an
+encoding the mutation pass mangled in the same file. **Both are committed and NOT yet running**;
+they are in the deploy that carries this section. The sizing is section 11, corrected: NQ 48.3 %,
+ES 6.9 %, GC 3.4 %.
 
 Also carrying forward, unchanged from section 5: item 5 (T22), item 6 (T21), item 9 (browser check
 of the composition panel, not run — no browser was used this session), item 10 (T25 inside RTH),
@@ -334,8 +342,12 @@ the narrowest of the three: `nq.py:81` sets `rth_only=True`, so its options poll
 16:30 ET and its `hedging_pressure` writes stop overnight and all weekend, while `es.py:83` sets
 `False` and polls near 24x5.
 
-**This sizes the remaining half of T20** (section 8, "the larger half"): the mechanical dimension
-votes full weight on a restored row, and on NQ that row is stale on roughly half of all recoveries.
+**This sized the remaining half of T20** (section 8, "the larger half"): the mechanical dimension
+voted full weight on a restored row, and on NQ that row is stale on roughly half of all recoveries.
+
+✅ **That half is now fixed, by `63370a2` at 11:34.** These are the numbers the guard is sized on,
+and the `mech_dimensions.py` docstring was corrected to carry them: the commit originally quoted
+the superseded 29.8 / 26.3 / 60.4 % proxy from this section's own warning.
 
 ---
 

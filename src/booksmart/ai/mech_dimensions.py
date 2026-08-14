@@ -868,11 +868,17 @@ def _hedging_stale(ctx: dict, hedging: dict, now: datetime | None) -> bool:
     A payload restored by ``OptionsEngine.hydrate_latest`` is complete and
     internally consistent, so every other arm of ``classify_options`` passes and
     the dimension votes at weight 1.0 on a read that ``HYDRATE_MAX_AGE`` lets be
-    up to 24 h old. Measured 2026-08-14 over 30 days of
-    ``public.hedging_pressure``, time-weighted: a restart landing at a uniformly
-    random moment restores a payload past this horizon 29.8 % of the time on ES,
-    26.3 % on GC and 60.4 % on NQ, the last because NDX options are RTH-only and
-    leave a 17.7 h p95 write gap that still falls under the 24 h cut.
+    up to 24 h old. Measured 2026-08-14 against the 29 real recoveries recorded
+    in ``docker-autoheal.jsonl``: the payload a hydrate would restore is stale
+    and accepted on 6.9 % of ES recoveries, 3.4 % of GC's and **48.3 % of NQ's**,
+    the last because NDX options are RTH-only and leave a 17.7 h p95 write gap
+    that still falls under the 24 h cut. So about half of NQ's recoveries vote
+    full weight on a stale read, and that is what this guard is sized on.
+
+    ⚠️ An earlier revision of this docstring read 29.8 % / 26.3 % / 60.4 %. That
+    was a proxy assuming restarts land at uniformly random moments, and against
+    real recovery times it overstates ES by about 4x and GC by about 8x. NQ is
+    the product that survives the correction. Do not re-quote the old figures.
 
     The test is ``coverage_complete``, NOT ``freshness != "live"``. The two
     sites in this module that decline a freshness gate (``:453-457``,
