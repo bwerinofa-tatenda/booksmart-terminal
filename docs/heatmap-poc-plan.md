@@ -915,6 +915,77 @@ and should not be described as one to satisfy a type.
 
 ---
 
+### 3.3 Constraint received from the chart gutter redesign
+
+Applied 2026-08-14, from `docs/chart-gutter-redesign-plan.md` §9, which was written to be pasted here and
+never was. It is reproduced below as it stands, with two changes and no others: its two citations into this
+document are repointed, and they are repointed **to decision numbers rather than line numbers**, because
+citing lines into a living document is exactly what let them drift. It cited `:237-242` for D3 and
+`:244-267` for D4; at the time of the paste D3 was at `:379` and D4 at `:386`, so both were about 140 lines
+stale and would have pointed a reader at D1's ruling text instead.
+
+**Where it binds, stated honestly, because it is not here.** No step in this plan draws a time axis. Phase
+3 mounts the engine on a dev-only route (D19, Step 3.5) and the F12 mount is named out of scope at the end
+of Phase 3. So this constraint binds **F12's eventual mount and the gutter redesign's own axis work**, not
+any step below. It is recorded here because this is the document that owns the 50 ms column, and because
+the alternative is that it lives in one section of one plan that nobody opens again.
+
+Two of its claims were re-verified against the source before the paste: `axes.ts:94` is
+`const AXIS_TZ = 'Africa/Harare';`, and `ChartEngine.ts:886-915` does step the axis by whole bar indices
+(`i += kstep`) and label them from `vb[i].time * 1000`, so a bar time is a whole number of seconds by the
+type and therefore a whole number of 50 ms columns. The `gutter-contention.html:644-648` quote is exact.
+
+> ### Hand-off from the chart gutter redesign: the time-axis step must be a whole number of columns
+>
+> **The constraint, as ruled.** `gutter-contention.html:644-648`: "The real step is not a free choice: it
+> has to be a whole multiple of the heatmap's column bucket, or labels land between columns. That number
+> is fixed by the renderer, so this ruling sets the intent and the renderer sets the value."
+>
+> **The bucket, measured.** **D3** (§3.2) fixes the sampler cadence at **50 ms, 20 Hz**. **D4** (§3.2)
+> fixes the addressing:
+>
+> ```
+> day_start_ms = now_ms - (now_ms % 86_400_000)
+> column_idx   = (now_ms - day_start_ms) // 50
+> ring slot    = column_idx % 2400
+> client       = absIdx = Math.floor(epoch_ms / 50)
+> ```
+>
+> 1,728,000 columns per day.
+>
+> **What the renderer must do.** A time-axis label step must satisfy `step_ms % 50 === 0`. Because the
+> heatmap's x unit is the 50 ms column, that is the same as saying the step must be a whole number of
+> columns. Every natural step passes: 1 s is 20 columns, 5 s is 100, 15 s is 300, 30 s is 600, 1 min is
+> 1,200, 5 min is 6,000.
+>
+> **The one construction that fails it**, and it is the obvious one to reach for: deriving the step by
+> dividing the visible span by a target label count. `span / 8` produces an arbitrary millisecond value,
+> which lands a label inside a column rather than on its boundary and puts the label out of register with
+> the pixels beneath it. So: **choose the step from a ladder of whole-column values; never compute it as a
+> division of the span.**
+>
+> **Two facts that follow from `absIdx = Math.floor(epoch_ms / 50)` and are easy to get wrong.**
+>
+> 1. Column boundaries are anchored to the **epoch**, not to the session open. A label at a wall-clock time
+>    whose epoch milliseconds are not a multiple of 50 lands inside a column. Every whole second is a
+>    multiple of 50 ms, so second-aligned labels are safe and sub-second ones need checking.
+> 2. `day_start_ms` uses `now_ms % 86_400_000`, which is a **UTC** day boundary. The chart's own axis
+>    renders in `Africa/Harare` (`frontend/src/features/chart/engine/axes.ts:94`, `AXIS_TZ`). If the
+>    heatmap draws its own time axis it must use that same constant, or the two axes will disagree by the
+>    UTC offset while looking equally plausible.
+>
+> **What is already satisfied and needs no work.** The candle chart's existing time axis steps in whole
+> bars (`frontend/src/features/chart/engine/ChartEngine.ts:886-915`), and a bar duration in this product is
+> a whole number of seconds, so it is already a whole number of 50 ms columns. The constraint bites only
+> where a new axis is written for the heatmap, or where the heatmap borrows a step computed from a pixel
+> budget rather than from a time ladder.
+>
+> **What this hand-off does not decide.** The actual ladder of steps and which one is chosen at a given
+> zoom. That is the renderer's call, exactly as the ruling says. This hand-off fixes only the legality rule
+> the choice has to satisfy.
+
+---
+
 ## 4. Steps
 
 Build artifacts, stated once.
@@ -1513,7 +1584,9 @@ Compare the Python figures against the baseline Step 0.0 recorded, by count and 
 changes the skip count is as much a regression as one that changes the pass count.
 
 Out of scope and named so it is not forgotten: the LOD pyramid, tile cache, persistence, zoom, trade
-bubbles, and the F12 mount.
+bubbles, and the F12 mount. **The F12 mount inherits §3.3's constraint**: whatever draws a time axis over
+the columns picks its step from a ladder of whole-column values, never from a division of the visible span.
+Nothing in Phase 3 draws one, so nothing above enforces it.
 
 ---
 

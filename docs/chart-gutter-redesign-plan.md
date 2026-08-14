@@ -833,6 +833,13 @@ Then run the `trace-to-request` skill separately from the defect review, against
 
 ## 9. Hand-off to the heatmap renderer
 
+✅ **APPLIED 2026-08-14.** This now lives in `docs/heatmap-poc-plan.md` §3.3, reproduced verbatim except
+that its two citations into that document were repointed from line numbers to decision numbers (D3 and D4),
+because they had drifted about 140 lines while rev 3 was written. Do not paste it again. This copy stays as
+the gutter plan's own record of the constraint; the heatmap plan's copy is the one the renderer answers to.
+One thing the paste established that this section could not know: **no step in the POC plan draws a time
+axis at all**, so the constraint binds F12's eventual mount rather than any POC step.
+
 **This section is written to be pasted into `docs/heatmap-poc-plan.md` as it stands.** It exists because the ruling left one item open that this design cannot close on its own, and the measurement showed that `docs/heatmap-poc-plan.md` scores zero occurrences of `time axis`, `time-axis`, `column bucket`, `whole multiple` and `axis step`, and also zero on `gutter`, `volume profile`, `delta profile`, `VP` and `DP`. So the constraint has no home in the heatmap plan today and will be lost unless it is carried over deliberately.
 
 ---

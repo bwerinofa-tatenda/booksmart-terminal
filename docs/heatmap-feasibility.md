@@ -6014,3 +6014,38 @@ renumbers the gate's findings `G1` to `G14` in the plan only; the gate report ke
 the artifact. The lesson is not about letters: **two documents that each own a numbering space will
 collide the moment one starts citing the other, and the collision reads as a typo rather than an
 ambiguity.**
+
+---
+
+## 59. The gutter plan's time-axis hand-off was applied, and it does not bind the POC (2026-08-14)
+
+`docs/chart-gutter-redesign-plan.md` §9 was written with the sentence "This section is written to be pasted
+into `docs/heatmap-poc-plan.md` as it stands", and it never was. It is now `docs/heatmap-poc-plan.md` §3.3.
+
+**The constraint.** The operator's ruling at `gutter-contention.html:644-648` says a time-axis label step
+"has to be a whole multiple of the heatmap's column bucket, or labels land between columns", and leaves the
+value to the renderer. Against D3's 50 ms cadence and D4's `absIdx = Math.floor(epoch_ms / 50)`, the
+legality rule is `step_ms % 50 === 0`. Every natural step passes; 1 s is 20 columns and 1 min is 1,200. The
+one construction that fails is the obvious one, deriving the step as `span / 8`, which produces an arbitrary
+millisecond value and puts the label out of register with the pixels beneath it.
+
+**Three things the application established that neither plan knew.**
+
+1. **No step in the POC plan draws a time axis.** Phase 3 mounts the engine on a dev-only route (D19) and
+   names the F12 mount out of scope. So the constraint binds F12's eventual mount and the gutter redesign's
+   own axis work, and enforcing it inside Phase 3 would have been inventing work. The pointer went on the
+   out-of-scope line instead, which is where the mount is named.
+2. **The hand-off's own citations had drifted about 140 lines.** It cited `docs/heatmap-poc-plan.md:237-242`
+   for D3 and `:244-267` for D4; at HEAD those decisions sit at `:379` and `:386`, because rev 3 added
+   roughly 700 lines above them. Pasted unchanged, it would have pointed a reader at D1's ruling text. They
+   are repointed to **decision numbers**, which do not move.
+3. **The gutter plan's zero-occurrence measurement still held.** Re-run against the rev 3 file before the
+   paste: `time axis`, `time-axis`, `column bucket`, `whole multiple`, `axis step`, `gutter`,
+   `volume profile` and `delta profile` all score zero. So the constraint genuinely had no home here.
+
+**The pattern, and it is the same one as §57.** A ruling that lives in exactly one section of exactly one
+plan, addressed to a document it was never written into, is lost by default. §57 was two gate reports that
+existed only in a transcript. This was a hand-off that existed only in the sender. Both were recoverable
+cheaply and neither would have been noticed by anyone reading the receiving document. **A cross-document
+hand-off is not delivered until it is in the receiving file**, and the sender should carry an applied
+marker so it is not pasted twice; §9 now does.
