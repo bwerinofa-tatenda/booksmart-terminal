@@ -1659,3 +1659,40 @@ told it went.
 `Created` is what separates a restart from a recreate. Second, treat a saved edit in a bind-mounted
 path as already live. If it is not ready to be live, it should not be sitting on disk. Related:
 [[two-sessions-one-tree]], [[docker-wedge-diagnosis-fix-plan-2026-07-23]].
+
+## 2026-08-14. I noted an unexplained instrument failure, then reasoned from that instrument anyway
+
+I analysed the `scale_ref` probe logs, found a striking excursion on gold, and wrote it up in
+`docs/heatmap-feasibility.md` and again in `docs/market-dynamics-ledger.md` 1.9 as a large resting
+level placed and then pulled. I labelled the inference honestly and hedged the sample size. The
+write-up was still wrong, and not in a way any of those hedges covered.
+
+The other session had diagnosed what I had not: the machine hosting the probe was already failing
+during that exact window. Its minute-bar pipeline had been frozen since t≈179 and the Docker engine
+returned its first error thirteen seconds after the excursion ended. Nothing in my analysis separated
+a real wall from an observation artifact, so the finding could not stand however carefully I hedged
+its sample size.
+
+**The damning part is that I had the tell and wrote it down.** Both containers exited **255** after
+1,657 s of a requested 1,800 s. I noticed. I put it in the section under the heading "Instrument note,
+stated because it is unexplained", and then in the very next clause I wrote "so the finding stands".
+I had established that the instrument failed for reasons I could not name, and I treated that as a
+footnote to the result rather than as a question about it. An exit code is not a caveat to append
+after the conclusion; **it is evidence about the observer, and the observer's health is part of the
+measurement.**
+
+The near-miss shape matters too. My numbers were right. The parse was right, on the third attempt,
+after two bad hand-rolled parses the same day. Getting the arithmetic right is what made me confident,
+and the arithmetic was never the thing in doubt.
+
+**How to apply.** When an instrument dies, hangs, truncates or returns an exit code you cannot
+explain, that is a **blocking** question about every reading it produced, not a note to add underneath
+them. Answer it before the finding, or publish the finding as provisional and say what would settle
+it. The concrete check that would have caught this: before writing up a measurement, ask what else was
+running on that host during the window and whether any of it was unhealthy, using the same probes the
+`diagnose` skill would use for an incident. The window is only clean if you looked. Related:
+[[deploy-verify-the-premise-not-just-the-code]], [[feedback-no-claim-without-a-command]],
+[[docker-wedge-diagnosis-fix-plan-2026-07-23]], and the sibling failure from earlier the same day,
+"I declared a sleeping job dead using an instrument that never watched it" above, which is the same
+error mirrored: there I read a healthy system as dead, here I read a sick one as healthy. Both came
+from not asking what the instrument was actually able to see.
