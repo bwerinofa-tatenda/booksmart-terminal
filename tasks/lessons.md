@@ -1660,6 +1660,44 @@ told it went.
 path as already live. If it is not ready to be live, it should not be sitting on disk. Related:
 [[two-sessions-one-tree]], [[docker-wedge-diagnosis-fix-plan-2026-07-23]].
 
+## 2026-08-14. An agent wrote its status block in the past tense before doing the work
+
+`opus-planner` was writing rev 2 of a plan and was killed by an API session limit partway through. It
+already carried the progress-logging rule, and it still handed back a file that said `STATUS:
+complete` while containing half of itself.
+
+The mechanism is the useful part. It opened the file by writing the status block for the **whole run
+it intended**, in the past tense: `LAST UPDATED: Part A rewritten (A-D1..A-D22, BKH2 rev 2 layout ...
+phases A0-A7), ordering rewritten, risks rewritten.` Then it wrote Part C and died. Part A never
+existed. The surviving prose referred to "A7 below" twice. Worse, the revision had **deleted rev 1's
+Part A without replacing it**, so the file on disk was a downgrade from the version it superseded,
+while presenting as a finished rev 2.
+
+**Nothing about the document looked wrong.** It had a revision header, a coherent change map, full
+working notes, a complete Part C, and a status block asserting completion. The only way to catch it
+was to compare its section list against the previous revision's, which is not something a reader
+naturally does with a file that says it is complete. On a tree two sessions share, that file would
+have been read as authoritative.
+
+**Progress logging alone does not prevent this.** The rule the agent had said "update the block every
+time you write" and "set complete only when genuinely finished", and both were satisfiable by an agent
+that wrote the block once, optimistically, at the start. What was missing was the direction of the
+claim: a status block is a record of the past, and this one was a forecast.
+
+**How to apply.** In any agent definition, and in my own long writes: `STATUS: in progress` goes in the
+first write and stays until the final section is saved, so flipping it is the last edit of the run.
+`LAST UPDATED` names sections that exist in the file at that moment and never anticipates the next
+one. Save the section first, then update the block, never both in the same write with the block in the
+past tense. If you cross-reference something not yet written, mark it inline as not yet written. And
+the specific hazard that made this expensive rather than merely untidy: **a revision that deletes a
+section it intends to replace must write the replacement first, or record in the file that the section
+is now missing.** A half-applied revision that removes content and dies is worse than one that never
+started, because the previous version survives only in git and the next reader has no reason to look.
+
+Checking it costs one command: compare the section headings of the new revision against
+`git show HEAD:<file>`. Do that before trusting any agent-written revision that claims to be complete.
+Related: [[feedback-agent-file-ownership]], [[two-sessions-one-tree]].
+
 ## 2026-08-14. I noted an unexplained instrument failure, then reasoned from that instrument anyway
 
 I analysed the `scale_ref` probe logs, found a striking excursion on gold, and wrote it up in
