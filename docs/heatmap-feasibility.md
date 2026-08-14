@@ -6410,6 +6410,66 @@ the gap that matters. **The connection is healthy now**, which this run establis
 MBP messages, zero decode errors, all three products. So the measurement that was contaminated by an outage
 on 2026-08-12 is available today by the same technique that produced the GCG7 and MESU6 rows.
 
+---
+
+## 64. `scale_ref` is stationary on live tape, and §60's 5.8x swing does not reproduce (2026-08-14)
+
+§60 found D8's rolling p99 swinging **5.8x over 240 s** and labelled it *not measured and it matters*,
+because the tape behind it was synthetic. If real, the palette rebases every few minutes and the display
+reads as a rendering fault. `scripts/probe_scale_ref.py` (commit `3f276fd`) measures it on live tape.
+
+**The band is not a probe choice.** D7 pins it: `row_count = 1024`, `base_tick = round(mid / tick_size) - 512`
+recomputed per column, levels outside dropped. Out-of-band levels were 1.605% on NQ and 1.397% on GC, so the
+band width can move the percentile cut by at most about 1.5 percentile points. **One genuine choice was made
+and it is the right one:** the window is fed **per sampled column**, not per MBP message, because feeding it
+per message weights the reference by update frequency rather than by what is on screen.
+
+*Measured*, 600 s per product, 12,000 columns each, 05:05 to 05:17 ET.
+
+| | NQ (`NQU6`) | GC (`GCZ6`) |
+|---|---:|---:|
+| in-band level samples | 2,435,860 | 2,307,386 |
+| non-zero levels per column | 203.0 | 192.3 |
+| recomputes | 60 | 60 |
+| `scale_ref` min / median / max | 19 / 28 / 35 | 8 / 11 / 41 |
+| **max ratio, any two** | **1.84x** | **5.12x** |
+| max ratio after warm-up | 1.25x | 1.56x |
+| recomputes that changed it | 5 of 59 | 17 of 59 |
+
+**The answer is no, it does not reproduce.** NQ moved 1.84x across the whole run and sat on a single value,
+28, for the last 390 s unchanged. GC's headline 5.12x is **one spike, not a regime**: the series runs
+`9 -> 41 -> 10` at t=40, 50, 60 and never approaches 41 again; from t=60 to t=600 it lies in `[9, 14]`.
+§60's finding was a swing sustained over 240 s. This is an excursion gone by the next recompute.
+
+**And the one spike is probably an artifact of the instrument, which is inference rather than measurement.**
+The probe is passive, so with no `SNAPSHOT_IMAGE` (§63.4) the book fills from increments. GC carried about
+62 then 79 non-zero levels per column over t=10 to 30 against a 192.3 run average, so the t=50 recompute
+draws on tape from roughly t=25 to t=50, when the reconstructed book was about a third of its eventual
+density. A thinner book gives any single large resting level roughly three times its true weight at the p99
+knee. Both NQ steps that moved at all sit in or just after the same warm-up. **A snapshot-seeded run would
+settle it**, and §63.4 says how one becomes available.
+
+### 64.1 M5's cost question is answered, and both branches of its framing were wrong
+
+`docs/heatmap-poc-plan.md` asked whether `scale_ref` moves every column, making the per-slot ring copy pure
+cost, or twice a day, making it nearly free.
+
+**Neither was reachable.** It recomputes only once per 200 columns by construction, so "every column" was
+never possible. Measured, it *changes* about **once every 35 s on GC and once every two minutes on NQ**
+(after warm-up: one per 39 s and one per 265 s). So M5's `Uint16Array(2400)` is nearly free at live rates and
+stays. That closes the open-measurements row on its own terms.
+
+### 64.2 What this does not cover, stated because the gap is the interesting part
+
+*Not measured and it matters.* The window was **overnight ETH**, four and a half hours before the RTH open,
+one 10-minute window per product. **The regime §60 is actually about, a wall placed and then pulled, is an
+open phenomenon.** So the overnight baseline is now solid and the case that motivated the concern is still
+untested. Depth is also a lower bound throughout, for the no-snapshot reason above.
+
+The honest summary: the alarming number came from synthetic data, live overnight tape is calm, and the one
+live excursion large enough to matter appeared exactly where the instrument is weakest. None of that clears
+the open.
+
 **The consequence is bigger than the band width.** A consumer that never receives a snapshot knows only the
 levels that happened to update while it was watching. Every level resting quietly since before the consumer
 attached is invisible to it, and stays invisible until it changes. That is the same hole as §62.1's phantom

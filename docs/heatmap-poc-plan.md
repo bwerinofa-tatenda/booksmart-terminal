@@ -1402,6 +1402,14 @@ council's open question 1, and it now measures the production loop rather than t
 open**, when in-band level sizes change regime within seconds. BENCH 3 reports a distribution over the
 whole 10 minutes, not its stationarity, so the plan's own instrument cannot answer it. Recorded in §6.
 
+**Still open as written, but no longer unmeasured, 2026-08-14.** `scripts/probe_scale_ref.py` measured
+stationarity directly on live tape, 600 s per product: NQ moved 1.84x across the whole run and 1.25x after
+warm-up, GC 1.56x after warm-up with a single 4.56x excursion that was gone by the next recompute. **The
+synthetic 5.8x sustained swing did not reproduce.** What that does *not* cover is this paragraph's actual
+question: the window was 05:05 to 05:17 ET, overnight, four and a half hours before the open, and the
+regime this asks about is a wall placed and pulled at the open. So the overnight baseline is now known and
+the open is still unmeasured. Detail and caveats in `docs/heatmap-feasibility.md` §64.
+
 **1.7** Gate: `PYTHONPATH=src python -m pytest tests -q`, `python -m ruff check src scripts tests`.
 
 ### Phase 2: transport, binary relay to a decoded `Uint16Array` in the browser
@@ -1809,6 +1817,6 @@ that answers it, so none can be closed by assertion.
 | Question | Where it is answered | Why it is open |
 |---|---|---|
 | **Does a re-subscribe return a fresh `SNAPSHOT_IMAGE` now that unsubscribe actually works?** | Step 0.2a, on GC, with a precondition confirming the fixed bridge is the running one | §46.3 measured "no snapshot on re-subscribe" through an unsubscribe that Rithmic rejected every time with `rp_code 1010`, so it measured a duplicate subscribe on a live subscription. The whole re-seed lever rests on this, and with it B2, B3, M6 and M1's self-healing. If no lever exists, STOP. |
-| **Is `scale_ref` stationary within a session?** | Step 1.6, from BENCH 3's per-column values | D6 puts it on the wire and M5 adds a per-slot `Uint16Array(2400)` to the ring so a change re-colours only what it must. Nobody has measured how often it actually moves on a live book. If it moves every column the ring copy is pure cost; if it moves twice a day it is nearly free. |
+| ✅ **Is `scale_ref` stationary within a session?** ANSWERED for M5's purpose, 2026-08-14, on overnight tape. | `scripts/probe_scale_ref.py`, 600 s per product; feasibility §64 | Neither branch of the original framing was right. `scale_ref` **cannot** move every column, because by construction it recomputes only once per 200 columns. Measured, it changes about once every 35 s on GC and once every two minutes on NQ, so **M5's per-slot ring copy is nearly free** and stays. Stationarity itself is good overnight (NQ 1.25x, GC 1.56x after warm-up) and the synthetic 5.8x swing did not reproduce. Still open: the session open specifically, which this window did not cover. |
 | **How wide is the live NQ book, in points from mid?** | Step 1.6, from BENCH 3's out-of-band count, total size and max distance from mid | D7's +/-128 point band had its justification withdrawn as a unit error: a level *count* cannot justify a price *span*. The width is currently assumed on no evidence, and D7 is changed at Step 1.6 if the distribution says so, before Phase 2 hardens the wire format. |
 | **What does the book do at a front-month roll?** | Step 0.2's container run, if a roll falls in the window; otherwise the first live roll after deploy | D10's trigger 6 marks unseeded on a roll, but nobody has watched whether the bridge's `roll` path produces a `SNAPSHOT_IMAGE` on the new contract or leaves the book to rebuild from increments. Trigger 6 is written to be correct either way; the measurement decides whether the bounded wait ever fires there. |
