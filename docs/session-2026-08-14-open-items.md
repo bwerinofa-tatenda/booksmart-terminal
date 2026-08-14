@@ -105,7 +105,7 @@ then diagnosis, closeout, design and housekeeping.
 | 8 | ✅ **Remaining AFTER-block checks** | `HEATMAP_` env vars gone from all three containers (#139); ES `min_cluster_volume` reads 45 (D168). **Both PASS** | Check |
 | 9 | **Browser check of the composition panel** | The panel link is verified by inference only (bundle string plus DB column). One look closes it | Check |
 | 10 | **T25 re-measure inside RTH** | See section 3. Do not close it on the 07:51Z sample | Check |
-| 11 | **CME maintenance break against the 3-bucket window** | Design ruling, not code. The break is empty on live tape and populated in history | Ruling |
+| 11 | ✅ **CME maintenance break against the 3-bucket window** | **RULED: no code change (section 14).** The stated reason here, "empty on live tape and populated in history", is refuted by measurement: `trades` holds 0 break-window rows from either writer over 10 days. The real crossing is the re-seed's 8-hour lookback, it is deliberate, and the 10- and 50-bucket pressure windows carry it 3x and 17x longer than the bar does | Ruling |
 | 12 | **Gold escalation follow-on to D234** | `bucket_volume: 400`, a gold-only p95 re-derivation of `regime_pressure_threshold`, and a rewrite of `tests/test_svi_pressure_calibration.py` | Design |
 | 13 | **Housekeeping** | T5 "seed to a bucket target"; the remaining market-dynamics ledger backfill; the D-number per-file prefix ruling | Housekeeping |
 
@@ -422,3 +422,128 @@ the reason, and the decision is one word.
 | B | Give the VM headroom | Raise `memory=` in `%USERPROFILE%\.wslconfig` above the current 8 GB default on this 16 GB host, then `wsl --shutdown` | Host system setting. Measured driver: 277 MiB available of 7.756 GiB |
 | C | iVolatility credential rotation | Rotate `OIC_*` and `IVOL_*` vendor-side at iVolatility | Vendor account action, operator only. Unchanged since section 8 and still the only outstanding security exposure |
 | D | `.env.prod` seven-key removal | The `sed` recorded on the OIC row of `docs/work-inventory.md` | Ruled deferred by the operator ("do not fully wipe it now"); pairs with C, and C is the half that matters |
+| E | Append the section 14 ruling to the decision log | Paste the row printed at the end of section 14 into the `## 📋 DECISION LOG` table of `docs/work-inventory.md` | That file is dirty with the OTHER session's in-progress D239 row, and a path-scoped commit of it would carry their work. Re-grep the highest `**Dnnn**` across all three D-number files before pasting; D240 was free when this was written |
+
+---
+
+## 14. Item 11 ruled: the CME break against the 3-bucket composition window
+
+**Ruling: no code change.** The composition bar keeps its unguarded 3-bucket window across the
+17:00-18:00 ET break. No session tag on buckets, no truncation at the boundary.
+
+### What actually happens at the break
+
+The daily cron fires at 21:00 UTC under DST and 22:00 otherwise (`main.py:4067-4092`), inside the
+break itself. It does two things in order:
+
+1. `svi.reset_session()` (`main.py:4072`), which clears `_completed_buckets` and zeroes
+   `_total_buckets_completed` (`tracker.py:679-685`).
+2. `reseed_svi(now)` (`main.py:4079`), which replays a **volume-anchored 8-hour lookback**
+   (`seeder.py:371-377`, from `seed_delta_hours`), so back to roughly 13:00Z.
+
+That lookback lies entirely inside the session that is ending. At the 22:00Z reopen every bucket in
+the deque is therefore old-session tape, and the first live bucket of the new session closes into a
+window that already holds three of them.
+
+⚠️ **I had this mechanism wrong earlier in the session.** I recorded that the re-seed window came
+from `_current_gc_session_open`, which at 21:00Z rolls back a day. It does not; `reseed_svi` never
+calls it, and the window is the 8-hour delta lookback. Both routes land on old-session tape, so the
+ruling is unchanged, but only the real one explains why the crossing is uniform across products
+rather than tied to gold's session clock.
+
+### What the reader sees
+
+`_composition_buy_pct` (`tracker.py:441-464`) takes `list(self._completed_buckets)[-3:]` with **no
+time guard, no session guard and no gap guard**. So for the first two completed buckets of every new
+session the bar mixes old-session and new-session volume and presents it as one contiguous reading.
+
+The contaminated span is exactly two buckets, which is `2 x bucket_volume` contracts: 1,000 on gold
+at the current 500 (800 once D234's 400 lands), 3,000 on NQ, 8,000 on ES. In time that is minutes on
+gold and, on ES at the 1-2 buckets/hour the reset docstring documents for the overnight session
+(`main.py:4057`), **one to two hours**.
+
+### Why that is not a defect
+
+🔑 **The crossing is deliberate, and it is not specific to this field.** `seeder.py:352-356` states
+it outright: the re-seed is the same volume-anchored replay that startup already runs, which
+deliberately reaches back across a session boundary for SVI, and only the volume profile is gated on
+the session open. `on_feed_gap` (`tracker.py:698-723`) carries the same doctrine for reconnects and
+for the scheduled market break: closed buckets survive, and only the in-flight bucket is discarded.
+
+🎯 **The composition bar is the least exposed consumer of that crossing, not the most.**
+`_signed_pressure` (`tracker.py:435-439`) slices `[-window:]` off the same deque with the same
+absence of guards, at windows of 10 (`signed_pressure_short`) and 50 (`signed_pressure_long`). Three
+against ten and fifty means the published pressure numbers carry the crossing three and seventeen
+times longer than the bar does.
+
+⛔ **So the rule cannot be scoped to the bar.** Any principle saying the composition window must not
+straddle the break applies with more force to the 10- and 50-bucket windows, and enforcing it there
+would blank most of the overnight session on ES. That is precisely the outcome `reseed_svi` was
+written to prevent (`main.py:4056-4059`). Scoping the guard to the 3-bucket window alone is worse
+than either extreme: two fields on one panel would then disagree about what a bucket is.
+
+The alternative also has to answer what the panel shows with zero or one post-break bucket, and the
+only honest answer is `None`, so no reading at the reopen. That is a moment the reader wants one.
+Trading a slightly mixed number for no number is not an improvement.
+
+### What this ruling does not claim
+
+❓ **Not measured, and it matters:** whether flow composition is actually discontinuous across the
+hour break. Everything above argues coherence between fields; none of it is evidence that a
+pre-break bucket misleads about post-break flow. If composition is continuous across the break the
+question is moot. If it is sharply discontinuous the case for a guard gets stronger, and it would
+then have to be argued for all three windows at once rather than for the bar. The measurement is a
+recomputation over stored `svi_metrics`, comparing the last pre-break buckets against the first
+post-break ones across many sessions. Nothing else in this session depends on it.
+
+### The premise the open-items row was written on is refuted
+
+Row 11 of section 5 gives its reason as "the break is empty on live tape and populated in history".
+That asymmetry would matter, because `_iter_trade_rows` admits **both** writers:
+`_TRADE_SOURCES = ("live", "backfill_vp")` (`seeder.py:38`), so a history-written row inside the
+break would enter an SVI bucket that live tape never produced. Measured against the production
+database, 10 days to 2026-08-14, break hour 21:00-22:00Z against a 19:00-20:00Z control:
+
+| Table | Instrument | Source | Break 21:00-22:00Z | Control 19:00-20:00Z |
+|---|---|---|---|---|
+| `trades` | ESU6 | `live` | 0 | 351,472 |
+| `trades` | ESU6 | `backfill_vp` | 0 | 0 |
+| `trades` | GCZ6 | `live` | 0 | 12,778 |
+| `trades` | GCZ6 | `backfill_vp` | 0 | 0 |
+| `trades` | NQU6 | `live` | 0 | 151,754 |
+| `trades` | NQU6 | `backfill_vp` | 0 | 0 |
+| `minute_bars` | ESU6 | `history` / `live` | 2 / 6 | 196 / 282 |
+| `minute_bars` | GCZ6 | `history` / `live` | 3 / 5 | 198 / 281 |
+| `minute_bars` | NQU6 | `history` / `live` | 2 / 6 | 119 / 360 |
+
+**`trades` carries nothing at all in the break, from either writer**, on all three products across
+all 10 days. The seeder therefore cannot pick up a break-window trade, and the history-versus-live
+asymmetry this row was written against does not exist on the path that would consume it. In
+`minute_bars` the break is near-empty rather than empty, and it is near-empty on **both** sources at
+roughly one bar per break, which is edge-of-window bleed and not a populated hour.
+
+⚠️ **This does not reproduce the recorded "populated in history" claim.** That claim was taken on a
+different window and I am not overturning it there. What is recorded here is that on the 10 days to
+2026-08-14 it does not hold, and that it does not hold at all for `trades`, which is the table this
+question actually turns on. The single stray row in the table above is one GCM7 print, a far-dated
+contract that no product trades.
+
+The measurement was:
+
+```sql
+SELECT instrument, source,
+       count(*) FILTER (WHERE (ts AT TIME ZONE 'UTC')::time >= '21:00'
+                          AND (ts AT TIME ZONE 'UTC')::time <  '22:00') AS brk_2100_2200,
+       count(*) FILTER (WHERE (ts AT TIME ZONE 'UTC')::time >= '19:00'
+                          AND (ts AT TIME ZONE 'UTC')::time <  '20:00') AS ctl_1900,
+       count(*) AS total
+FROM public.trades
+WHERE ts >= now() - interval '10 days'
+GROUP BY instrument, source ORDER BY instrument, source;
+```
+
+### Decision-log row, for handover row E
+
+```
+| **D240** | **The SVI composition bar keeps its unguarded 3-bucket window across the CME break. No session tag on buckets, no truncation at the boundary, no code change.** Item 11 of this session, ruled on the mechanism rather than on taste. | 🔑 **The crossing is designed and documented.** The 21:00Z cron calls `reset_session()` then `reseed_svi` (`main.py:4067-4092`), and the re-seed replays an 8-hour volume-anchored lookback (`seeder.py:371-377`) that lies wholly inside the ending session, so every bucket at the 22:00Z reopen is old-session tape. `seeder.py:352-356` records that reaching across a session boundary is deliberate for SVI and that only the volume profile is gated on session open. 🎯 **It is not specific to the bar.** `_composition_buy_pct` slices `[-3:]` unguarded (`tracker.py:460`), but `_signed_pressure` slices `[-window:]` the same way at 10 and 50 (`tracker.py:435-439`), so the published pressure fields carry the crossing 3x and 17x longer. ⛔ Enforcing a boundary guard consistently would blank most of the overnight ES session, which is the outcome `reseed_svi` exists to prevent (`main.py:4056-4059`); enforcing it on the bar alone would make two fields on one panel disagree about what a bucket is. 📏 **Exposure is bounded at two buckets**, `2 x bucket_volume`: 1,000 on gold, 3,000 on NQ, 8,000 on ES, which on ES overnight at the documented 1-2 buckets/hour is one to two hours. 📊 **The premise the open item was raised on is refuted by measurement.** It read "empty on live tape and populated in history", which would matter because `_TRADE_SOURCES` admits `backfill_vp` as well as `live` (`seeder.py:38`). Over 10 days to 2026-08-14 the 21:00-22:00Z break holds **0 `trades` rows from either writer** on ESU6, GCZ6 and NQU6, against 351,472 / 12,778 / 151,754 live rows in a 19:00-20:00Z control. In `minute_bars` the break is near-empty on both sources alike (2-3 history, 5-6 live, versus 119-360 in the control), which is edge bleed, not a populated hour. So no history-versus-live asymmetry reaches the seeder. ❓ **Not measured and it matters:** whether composition is actually discontinuous across the break. The argument above is about coherence between fields, not evidence that a pre-break bucket misleads. | Yes. A session tag on `_VolumeBucket` is additive and no consumer would need to change to add one later. |
+```
