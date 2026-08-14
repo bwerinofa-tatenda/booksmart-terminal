@@ -47,7 +47,7 @@ are the dangerous replies, not the ones that take a paragraph.
 | Subagent definitions belong in the repo, tracked and reviewable | `.claude/agents/*.md` (nine files) + `AGENTS.md` line 18 | applied |
 | Every review or gate lands in a tracked file before it is acted on | `AGENTS.md` line 17 | applied |
 | Run the back-month contamination probe | Stopped at pre-flight, which found a live defect: `docs/heatmap-feasibility.md` §66 | applied |
-| Re-run `scale_ref` across the RTH open, 13:25 UTC | Detached containers `scaleref_nq` / `scaleref_gc`; result goes to `docs/heatmap-feasibility.md` | **pending, fires 13:25Z.** ⚠️ Corrected: I first reported the original jobs had "died silently". That was wrong, see the note below. Collect with `docker logs scaleref_nq` after 13:55Z |
+| Re-run `scale_ref` across the RTH open, 13:25 UTC | `docs/heatmap-feasibility.md` **§67**; raw series and recovery record in `docs/heatmap-scaleref-probe-2026-08-14.md` | **collected and transcribed, 2026-08-14.** Docker wedge #31 killed both containers at 13:52:43Z, 2m18s before the window closed, destroying the probe's own summary; 162 of 180 recomputes were recovered from the exited containers' stdout and they span the open. §64.2's gap is closed and the answer is negative: §60's 5.8x does not reproduce at the open either. ⚠️ Corrected earlier: I first reported the original jobs had "died silently". That was wrong, see the note below |
 
 **⚠️ Correction, 2026-08-14 12:37Z, on the scale_ref row above.** I declared the two original probe
 jobs dead at 11:39Z and relaunched them as containers. They were not dead. They were harness-tracked

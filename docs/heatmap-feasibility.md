@@ -6819,3 +6819,66 @@ this leans on existing machinery. The recorder currently holds only a bare `_ins
 
 **Still unwritten.** Both remain finished-but-unapplied under the no-autonomous-fixes rule. The shape
 is ruled; the code is not written.
+
+## 67. §64.2's open is closed: `scale_ref` across the RTH open does not reproduce §60 either (2026-08-14)
+
+§64.2 named its own gap and it was the sharp one: the whole of §64 was measured **overnight ETH**,
+05:05 to 05:17 ET, and it said so plainly, that *"the regime §60 is actually about, a wall placed and
+then pulled, is an open phenomenon"* and remained untested. The operator ruled a re-run across the
+13:25Z open. This is that run.
+
+**How it was collected, because it is not the clean path.** Both probe containers were killed by
+Docker wedge #31 at 13:52:43Z, 2 minutes 18 seconds before their 1800 s window closed, and
+`probe_scale_ref.py` prints its whole summary block only after the sampling loop, so the aggregates
+were destroyed. The series was reconstructed from the exited containers' stdout before they could be
+pruned. **The reconstruction is complete, not a subsample**: `probe_scale_ref.py:254-258` appends to
+`series` and prints inside the same `if columns % RECOMPUTE_EVERY == 0` block, and `RECOMPUTE_EVERY`
+is 200 columns at 50 ms, so every recompute prints and the 10-second cadence in the log is the
+recompute cadence. What is lost is the final 180 s and the end-of-run counters (`MBP messages
+consumed`, `columns sampled`, in-band and out-of-band totals). Raw captures and the full change-point
+series are in `docs/heatmap-scaleref-probe-2026-08-14.md`.
+
+*Measured*, 1610 s per product, 162 recomputes each, 09:25 to 09:52 ET, spanning the 09:30 open.
+
+| | NQ overnight (§64) | NQ open | GC overnight (§64) | GC open |
+|---|---:|---:|---:|---:|
+| `scale_ref` min / median / max | 19 / 28 / 35 | 14 / 22 / 30 | 8 / 11 / 41 | 21 / 27 / 41 |
+| **max ratio, any two** | 1.84x | **2.14x** | 5.12x | **1.95x** |
+| recomputes that changed it | 5 of 59 | 54 of 161 | 17 of 59 | 30 of 161 |
+| mean interval between changes | about 120 s | **about 30 s** | about 35 s | **about 54 s** |
+
+**The answer is still no.** §60 found 5.8x sustained over 240 s. The open tops out at 2.14x on NQ and
+1.95x on GC over a window 2.7x longer than §64's. The concern does not reproduce at the open any more
+than it did overnight, and §64's headline survives contact with the case it admitted it had not tested.
+
+**§64's warm-up inference is confirmed.** It argued GC's 5.12x was one spike at t=50 drawn from a
+book about a third of its eventual density, and that a longer run would not repeat it. It did not:
+GC's whole-run ratio here is 1.95x, and its minimum is 21 rather than 8. The thin-book artifact is
+real and §64 identified it correctly.
+
+**§64.1's per-product ordering inverts, and that is new.** §64.1 has GC moving about once per 35 s
+and NQ once per two minutes. At the open GC slows to once per 54 s and NQ speeds up to once per 30 s,
+so NQ becomes the twitchier of the two by a factor of four against its own overnight rate. The
+conclusion §64.1 drew is unaffected, because one change per 30 s still makes M5's `Uint16Array(2400)`
+per-slot ring copy nearly free. The *reason* it is free has changed, so do not carry the "GC is the
+fast one" framing forward.
+
+**The open itself is not the event.** Neither product jumped at 13:30:00Z (t≈299). GC sat flat at 27
+from t=180 to t=400 straight through the bell; NQ oscillated in [15, 20] across it. GC's move came at
+t=430, about two minutes after the open. Whatever drives `scale_ref` here, the opening print is not it.
+
+**The one excursion worth naming, and it comes with a confound.** GC ran `28 → 41 → 21` across t=870
+to t=990, holding near 40 for about 70 s. Unlike §64's spike this happened **15 minutes into a mature
+book**, so it is not the thin-book artifact; it is the shape §60 worried about at roughly a third of
+its magnitude. *Not measured and it matters:* that excursion sits at 13:39:31 to 13:41:31Z, and the
+Docker engine returned its first error at 13:41:44Z with the minute-bar pipeline already frozen since
+13:28:00Z (t≈179). So the entire run after t≈179 was measured on a degrading host. Arguing against
+contamination: the probe held an exact 10.0 s cadence to t=1620, its window stayed full, and it never
+touches Postgres, so a database-write stall would not reach it. That is inference, not measurement.
+**Do not build on this excursion without a clean re-run.**
+
+**What is still open.** The same thing §64 left open: every run so far is PASSIVE with no
+`SNAPSHOT_IMAGE`, so depth is a lower bound throughout and the book fills from increments. §63.4 says
+how a snapshot-seeded run becomes available, and that is the run that would settle both the warm-up
+question and this one. A clean re-run across an open, on a host that is not wedging, is now worth more
+than another overnight window.
