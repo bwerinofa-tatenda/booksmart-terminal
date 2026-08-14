@@ -141,6 +141,59 @@ worth about 5 minutes of a 60 minute gap, which is what the section above alread
 `elapsedSeconds` on every record is what answers it. The firing-behaviour change comes back with a
 number behind it, at the next wedge.
 
+### Defect in that change, found after it shipped, and NOT fixed here
+
+`2709c0a` introduced `elapsedSeconds` as a field `Write-Event` stamps for every record, and did not
+check whether any caller already used that name. One does. `docker_autoheal.ps1:347` passes its own:
+
+```powershell
+Write-Event 'recovery-failed' @{ reason = "engine API did not return"; elapsedSeconds = [int]$sw.Elapsed.TotalSeconds; escalated = $escalated }
+```
+
+`Write-Event:131` merges the caller's hashtable **over** the stamped fields, so the caller wins
+silently. `$sw` starts at `:320`, at the top of the recovery phase, so on this one record
+`elapsedSeconds` means seconds since recovery began, not seconds since the run began. The two
+anchors differ by the whole probe phase, measured at 144 s.
+
+**Why it matters more than a naming clash.** The field exists so that the gap between any two lines
+of one run is readable, which is how the missing 193 s gets located. `recovery-failed` is a
+post-mortem record by definition; subtracting it from `wedge-detected` gives a number that looks
+like a recovery duration and is short by the probe phase. Nothing in the record says which anchor
+was used.
+
+Not caught by the five tests, and honestly so: they assert the field is *present* on every record,
+and it is. No test asserts it means the same thing on every record, and the only record that can
+disagree needs a wedge plus a 420 s engine-wait timeout to reach.
+
+**The exact change**, one line each, finished but unapplied:
+
+```powershell
+# scripts/docker_autoheal.ps1:347 - rename the caller's key, it is a different clock
+Write-Event 'recovery-failed' @{ reason = "engine API did not return"; engineWaitSeconds = [int]$sw.Elapsed.TotalSeconds; escalated = $escalated }
+```
+
+```powershell
+# scripts/docker_autoheal.ps1:131 - make the collision impossible rather than resolved by order
+if ($Data) { foreach ($k in ($Data.Keys | Sort-Object)) {
+    if ($rec.Contains($k)) { throw "Write-Event: '$k' is stamped by Write-Event; the caller must not pass it" }
+    $rec[$k] = $Data[$k]
+} }
+```
+
+**The test that pins it**, against `Write-Event` rather than against the wedge path, so it needs no
+wedge to run:
+
+```powershell
+It "refuses a caller key that would overwrite a stamped field" {
+    # Guards the reserved name rather than the one caller, so the next stamped
+    # field added to Write-Event cannot be shadowed the same way.
+    ...  # drive the script with a caller hashtable carrying elapsedSeconds; expect a throw
+}
+```
+
+`recovery-failed` fires only when the engine never returns inside 420 s, which has not happened in
+34 recoveries, so nothing recorded so far is wrong. The defect is in what the next bad night reads.
+
 ## Wedge #33, and it has a different shape
 
 Detected 17:56:29Z, `downSeconds` 351, `probes: timeout,timeout,timeout`, `probeSeconds` 100.
