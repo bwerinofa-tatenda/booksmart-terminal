@@ -85,12 +85,64 @@ needs to be in the append-only log, not only in the state file.
 3. **Enable the Task Scheduler Operational log** on this host, so the next occurrence has a launch
    history to read.
 
+## Wedge #33, and it has a different shape
+
+Detected 17:56:29Z, `downSeconds` 351, `probes: timeout,timeout,timeout`, `probeSeconds` 100.
+Recovered 17:57:38Z, `containersRunning` 8, `engineBackSeconds` 51, `totalSeconds` 61,
+`recoveryCount` 33. **Detection latency 5.85 min**, the best of the three, so the latency problem
+above is not monotonic and #32 remains the outlier rather than the trend.
+
+**Two things about #33 are new.**
+
+**1. The engine flapped, and one good probe erases a whole run.** At 17:50:37Z the script stamped
+`lastHealthyUtc` from a genuinely successful `docker ps -q`, between two host probes of mine that
+each hung and returned `500 Internal Server Error` (17:50:14Z after 62.2 s, 17:54:31Z after 57.1 s).
+Reading the source rather than inferring: `Get-EngineState` (`:155-161`) allows `docker ps -q` 20 s,
+so a call that takes ~60 s to yield a 500 is classified `timeout`, which is correct. But the probe
+loop **breaks on the first `ok`** (`:219`), and a run containing one `ok` exits 0 at `:233` writing
+**nothing** at all, because healthy runs are deliberately unlogged (`:224-231`). So a single lucky
+probe cancels that entire run's wedge verdict and leaves no record that it happened. Here it cost
+one cycle, about 6 minutes.
+
+**This does not explain #32.** That record carried `downSeconds: 3615`, which means
+`lastHealthyUtc` had not advanced for 60 minutes, so there were no successful probes inside it. The
+55 minutes of silence above stays unexplained.
+
+**2. The stack was still working when the recovery took it down.** Measured during the wedge, with
+the engine API returning 500:
+
+| probe | result |
+|---|---|
+| `vmmemWSL` working set | alive, 5,218 MB |
+| `curl -sk https://localhost/` | **200** |
+| `com.docker.backend` PID 29488 | ESTABLISHED to `149.154.166.110:443` (Telegram) |
+| listener on 5432 / 4222 | **none** |
+
+So the containers were running and one of them was holding a live Telegram connection while
+`docker ps` could not answer. This was a control-plane fault: no `exec`, no `logs`, no deploy, and
+the two published port proxies gone, but the product processes reach Postgres and NATS over the
+internal Docker network inside the VM, not through those host proxies. `wsl --shutdown` then
+restarted a working stack for 61 s, in RTH.
+
+Stated honestly: I have **no healthy-window baseline for 5432 and 4222 on this host**, so I cannot
+say whether those proxies died with the engine or were never published here. Everything else in
+that table is a direct measurement taken while the fault was live.
+
+**What this argues, and it is a question for the operator, not a change:** the recovery is
+indiscriminate. It treats "the engine API is wedged" and "the stack is down" as the same event, and
+in #33 they were not. A cheap discriminator already exists in the script - `Get-HealthCode` against
+`https://localhost/`, which returned 200 throughout - and is currently consulted only *after*
+recovery, at `:339`. Consulting it *before* `wsl --shutdown` would let a control-plane-only fault be
+logged and escalated instead of restarted. That is a real change to firing behaviour and belongs
+with change 2 above as an operator decision.
+
 ## Related
 
 `docs/rth-open-bar-outage-2026-08-14.md`, which concluded that bar staleness must **not** be wired
 to this script's recovery. Nothing here changes that; if anything it strengthens it, since the
 component that would have consumed that signal is itself not firing reliably.
 
-Bars were absent for the full outage and resumed at 16:16 with a 1.9 min lag; all eight containers
-came back. Wedge frequency is worth watching on its own: #30 at 11:13Z, #31 at 13:51Z, #32 at
-15:14Z, so the gaps are 2.6 h then 1.4 h.
+Bars were absent for the full #32 outage and resumed at 16:16 with a 1.9 min lag; all eight
+containers came back. On frequency: #30 at 11:13Z, #31 at 13:51Z, #32 at 15:14Z, #33 at 17:56Z, so
+the gaps are 2.6 h, 1.4 h, 2.7 h. **Four wedges in under seven hours is the finding; "the intervals
+are shortening" is not, and I withdraw it** - I said it after #32, on three points, and #33 broke it.
