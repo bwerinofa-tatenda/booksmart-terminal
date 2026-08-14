@@ -641,12 +641,20 @@ for council item 4.
   (`await feed.subscribe([active_instrument])`), so a `"mbp"` drop in the NQ process is NQ's. This is
   also why integrity contract **item 4's Python half is already satisfied**: the four dicts do not need a
   symbol dimension when the process already carries one. Item 4's remaining half is the C# side
-  (`IncrementNatsDroppedTicks()` and the uncounted `NatsPublisher.cs:293-300` serialize failure), which
-  branch B puts out of scope and §5.1 records.
+  (`IncrementNatsDroppedTicks()` and the uncounted `NatsPublisher.cs:293-300` serialize failure). Rev 2
+  put that out of scope because branch B never rebuilt the bridge. **That reason is gone and the ruling
+  is not.** Under branch A the image is rebuilt at Step 0.11a, so the counter would now cost one method
+  in a file already being edited. It stays out of scope anyway, on the different and weaker ground that
+  it is a NATS-publish concern with no bearing on the heatmap's correctness, and widening a plan because
+  a door happens to be open is how a POC turns into a sprint. **Finished but unapplied, for the
+  operator:** if it is wanted, it is one increment at the `catch` around `NatsPublisher.cs:293-300` plus
+  the existing `IncrementNatsDroppedTicks()` call site, pinned by a `dotnet test` arm asserting the
+  counter moves on a forced serialize failure. Say so before Step 0.11a and it costs nothing extra.
 - It does **not** force a re-seed, for the reason in operator decision 4.
 
-**D13. Transport reuses the existing queue machinery, but heat gets its own deque.** Rewritten for
-council item 7; rev 1's backpressure claim was false.
+**D13. Transport reuses the existing queue machinery, but heat gets its own one-slot mailbox.** Rewritten
+for council item 7 in rev 2, because rev 1's backpressure claim was false; rewritten again for M2 in rev
+3, because rev 2's replacement was a 40-deep deque that replays oldest-first.
 
 `_QueuedOutboundMessage.message` (`server.py:195-201`) widens from `str` to `str | bytes`;
 `_make_outbound_message` (`:806-813`) and `_broadcast` (`:993`) widen with it; and `_send_to_client`
@@ -1115,7 +1123,7 @@ and named three sites.
 **Why this red is acceptable and Steps 1.1, 2.5, 2.7 and 3.1 are not.** It fails with
 `AttributeError: 'OrderBook' object has no attribute 'seed_state'`, and the council ruled on exactly this
 wording. Two specific facts make it legitimate: the module **imports and constructs successfully**, so the
-failure is localised to the new call rather than to collection; and the test has seven arms that no
+failure is localised to the new call rather than to collection; and the test has nine arms that no
 constant implementation can satisfy, with Step 0.9 specifying a mutation that kills it. It is not a
 general licence for import-error reds, which S7 now forbids.
 
@@ -1303,7 +1311,7 @@ the real producer's output, not by loosening the binary arm until it admits some
 `_make_outbound_message` (`:806-813`) and `_broadcast` (`:993`) to match, and add the early bytes branch
 to `_send_to_client` (`:629`). Verify: 2.1 passes; re-add the transcode and it dies.
 
-**2.3** Red first: `tests/websocket/test_heat_stream.py`, four arms.
+**2.3** Red first: `tests/websocket/test_heat_stream.py`, seven arms. Rev 2 had four.
 `test_heat_frames_are_topic_filtered`: a client without `HEAT_COLUMN` receives none.
 `test_heat_topic_is_registered`: `"HEAT_COLUMN" in VALID_TOPICS`, and `_handle_subscribe` with
 `["HEAT_COLUMN"]` returns `ok=True` rather than `unknown_topic`.
