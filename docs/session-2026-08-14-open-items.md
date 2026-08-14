@@ -100,11 +100,11 @@ then diagnosis, closeout, design and housekeeping.
 | 3 | **`.env.prod` seven-key removal** | The exact `sed` is recorded on the OIC row. Pairs with item 2 | Operator only |
 | 4 | ✅ **Redeploy** | Carries whatever item 1 rules, plus `2058d2a` and the other 8 commits. One deploy, not two. **Done: `17a6095-dirty`, DB at head, health and caddy gates passed** | Deploy |
 | 5 | ✅ **T22: seed on cold Postgres loses warm-up on every recovery** | **RE-DIAGNOSED, and my first cause was wrong (section 10).** The cold-Postgres race is refuted by control and the fix for it is reverted (`c622537`). The real signature is narrower: NQ alone seeded 0 rows on three restarts with 85,377 rows in its own window. Two branches remain and they are not separable from surviving data, but `seed.suites_failed` is now deployed and `_run_suite` logs with `exc_info=True`, so the next occurrence names its own cause. The instrument is complete; what is left is an occurrence, not work | Diagnosis |
-| 6 | ⏳ **T21: wedge detection gap** | **MEASURED (section 12).** The probe loop is exonerated: `probeSeconds` is 100 to 145 s on all 15 instrumented records, which settles the open question the script itself records at `:250-256`. 31 wedges in 8 days, 22 past a 400 s bound and 10 past a generous 700 s. The 2,136 s outlier stays unexplained and host sleep is refuted by control; the log that would decide it is switched off, so it is handover row A. The likely driver is measured: 277 MiB available of 7.756 GiB, which is the argument row B needs | Diagnosis |
+| 6 | ⏳ **T21: wedge detection gap** | **MEASURED (section 12).** The probe loop is exonerated: `probeSeconds` is 100 to 145 s on all 15 instrumented records, which settles the open question the script itself records at `:250-256`. **33** wedges in 9 days, **24** past a 400 s bound and **11** past a generous 700 s, recounted in section 20b after two more landed today. The 2,136 s outlier stays unexplained and host sleep is refuted by control; the log that would decide it is switched off, so it is handover row A. The likely driver is measured: 277 MiB available of 7.756 GiB, which is the argument row B needs. Today's wedge #33 ran 728 s inside the cash session and cost about 5.5 minutes of tape permanently (row I) | Diagnosis |
 | 7 | ✅ **No-LLM stop-loss check** (AFTER block) | Directional signals may emit with no stop. Cheap check, high consequence if it fires. **PASS: `GCZ6:COMEX SHORT 4380.2`, stop non-NULL** | Check |
 | 8 | ✅ **Remaining AFTER-block checks** | `HEATMAP_` env vars gone from all three containers (#139); ES `min_cluster_volume` reads 45 (D168). **Both PASS** | Check |
 | 9 | ✅ **Browser check of the composition panel** | **CLOSED without a browser, and harder than a browser would have (section 17).** No dashboard is being served on this host and the WebSocket port is not published, so a dev server would have shown an empty gauge and proven nothing. Instead the chain is traced hop by hop from `tracker.py:441` to `SviBody.tsx:87`, and the last hop is pinned: swapping the bound field for a neighbour fails two tests. Only a purely visual defect could now survive | Check |
-| 10 | ⏳ **T25 re-measure inside RTH** | **ADVANCED, not closed (section 18).** RTH had not opened (11:40Z against 13:30Z), so the owed reading is still owed and the exact command is recorded. A six-sample reading taken instead in gold's busy London window shows a sawtooth, 0.6 s floor and 14 s peaks, with ES and GC in lockstep, which is a batched write path rather than feed lag. The live indicator path reads NATS and is unaffected; anything reading stored trades can be 14 s behind and does not know it | Check |
+| 10 | ✅ **T25 re-measure inside RTH** | **CLOSED on a clean cash-session sample (section 20d), and section 18's prediction is refuted.** Seventeen samples over 621 s on a healthy engine: the frontier advances 326 s of market time per 621 s of wall clock, **52.5 % of real time**, so the lag does not sawtooth and has no peak to quote; it grew 5.6 s to 299.2 s and keeps going while cash-session volume lasts. Section 18 predicted the peaks would come down inside RTH and named the opposite branch as the one worth acting on. Following the number past the item found what it is actually for, which is row I | Check |
 | 11 | ✅ **CME maintenance break against the 3-bucket window** | **RULED: no code change (section 14).** The stated reason here, "empty on live tape and populated in history", is refuted by measurement: `trades` holds 0 break-window rows from either writer over 10 days. The real crossing is the re-seed's 8-hour lookback, it is deliberate, and the 10- and 50-bucket pressure windows carry it 3x and 17x longer than the bar does | Ruling |
 | 12 | ✅ **Gold escalation follow-on to D234** | **MEASURED, finished and unapplied (section 15).** `bucket_volume: 400` is confirmed by measurement, not assumed: timed close to close it lands the median cash-session bucket at 297.7 s against the ruled ~300 s, where today's 500 gives 350.7 s. The gate derives to `0.13 * sqrt(500/400) = 0.145`. Costs +25% bucket closes and +54.5% gate-clearing closes, so it is an operator decision, and it is blocked behind item 14. The same measurement shows gold's cash session runs a ten-to-one spread of bucket durations by hour, so 400 centres the median and no size does better than that | Design |
 | 13 | ⏳ **Housekeeping** | **D-number ruling DONE (section 19), as D241**, and it is not the per-file prefix this row asked for; the prefix renames every existing number to fix what is an allocation problem, so the second allocator was closed instead. **Ledger backfill advanced**: 2.13, 3.11, 3.12 and 3.13 written today and 2.13 corrected to the close-to-close clock. **T5 stays gated by T24**, which is still surfaced and not patched, so "seed to a bucket target" is not measurable yet and nothing about it changed today | Housekeeping |
@@ -438,6 +438,8 @@ the reason, and the decision is one word.
 | E | ✅ Append the section 14 ruling to the decision log | Done: `75e8904`, as **D240** | The other session committed their D239 row at `921a3c4`, which cleared the block. Re-grepped all three D-number files first: work-inventory topped at D239, the tape/SVI sprint at D218, UI polish at D173, so D240 was still free. Committed path-scoped and pushed within the turn |
 | F | 🛑 Correct the SVI gate in the specialist prompt | Add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` beside `prompt_builder.py:291`, put `{{svi_gate}}` in place of the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in `tests/ai/test_wp4_prompt_byte_identity.py` | A live defect on the AI path, and the no-autonomous-fix rule says surface it. Root cause and the four confirming commands are in section 16. GC's render does not change |
 | G | Gold's D234 follow-on | `bucket_volume: 500 -> 400` and `regime_pressure_threshold: 0.13 -> 0.145`, together, across `gc-default.yaml`, `svi/config.py`, `golden_config_gc.json` and `test_svi_pressure_calibration.py` | It makes gold more active on the live emission path (+25% closes, +54.5% clearing the gate), which is flagged before it ships, and D234 itself said this "needs its own decision". Measurement, both options and the exact patch are in section 15. **Do F first**, or the prompt states a gate the tracker no longer uses |
+| H | 🛑 The bridge RTT gauge serves a frozen reading | Publish an age beside the RTT and alert on the age, not the value. Blocked on one probe first: `scratchpad/hb_probe.py` decides whether `last_heartbeat_utc` is a valid age or whether the fix needs a bridge-side timestamp stamped at `HeartbeatManager.cs:128` only, and therefore a rebuild | A live defect, so the no-autonomous-fix rule applies. Measured in production, not reasoned: the gauge served `86.5000` for eight minutes while the bridge logged `heartbeat_unanswered` 13 times, and the `> 5000 ms` WARNING stayed silent throughout (section 20a). Run the probe during the next episode |
+| I | 🛑 The recorder loses the tape it is holding whenever the stack stops uncleanly | No patch proposed on purpose. First break `last_flush_ms` out per table to size the `bbo_quotes` share of a flush cycle; that measurement picks between flushing tables concurrently, capping the per-table batch, and making the `bbo_quotes` upsert cheaper | A defect on the live ingest path, and the three directions trade off differently against connection count, ingest correctness and the `bbo-tie-first-write-wins` fix, so picking one autonomously would be the stopgap-by-default the design principles rule out. Root cause and six confirming measurements are in section 20e. **The observability half is the urgent one**: the loss ledger cannot record this mode, so a clean `ingest_loss_events` is not evidence of a clean tape |
 
 ---
 
@@ -947,3 +949,242 @@ reference to it.
 
 **Reversible in one paragraph.** Nothing was renamed, so reopening the sprint file's numbering is a
 deletion of the notice.
+
+---
+
+## 20. RTH opened and three separate things happened at once
+
+Item 10's owed reading was taken at 13:36Z. It did not come back clean, and what interrupted it is
+worth more than the reading was. All five findings are recorded separately because they have
+different owners and different fixes, and merging them is how a session ends up fixing the wrong one.
+
+### 20a. The frozen bridge RTT gauge, witnessed live in production
+
+Section 9 recorded this as a live defect read from source. It is now measured on the running system,
+which is a stronger claim than the code reading was.
+
+**The bridge stopped getting heartbeat replies at 13:30:48Z** and said so every 30 seconds without
+a break: `rithmic.heartbeat_unanswered` fired 13 consecutive times through 13:36:48Z. The last
+successful reply is in the same log at **13:29:48.614Z with `rtt_ms=86.4889`**.
+
+**What monitoring saw over the same window:**
+
+| time | `bridge.connected` | `bridge.heartbeat_rtt_ms` |
+|---|---:|---:|
+| 13:34:24Z | 1.0000 | 86.5000 |
+| 13:35:04Z | 1.0000 | 86.5000 |
+| 13:36:22Z | 1.0000 | 86.5000 |
+| 13:37:36Z | 1.0000 | 86.5000 |
+| 13:38:08Z | 1.0000 | 86.5000 |
+
+Identical on all three products, and **86.5 is 86.4889 rounded**, so the gauge is provably still
+serving the 13:29:48Z reading eight minutes later. The `> 5000 ms` WARNING
+(`monitoring/service.py:81-85`) read 86.5 as current and stayed silent through the whole thing.
+
+🔑 **Why the bridge's own guard could not catch it, which is the part the code reading missed.**
+`ProactiveHeartbeatLoop` does have a 90 s liveness check (`HeartbeatManager.cs:185`), but it tests
+`_lastFrameTicksUtc`, and `NotifyFrameReceived()` is called on **any** inbound frame rather than on a
+heartbeat reply. The tick stream never stopped: `feed.last_tick_age_seconds` read 0.0003 to 0.19 s on
+all three products throughout. So the link stayed "alive" by the only test the bridge applies, and
+`IsLinkDead` never fired. The comment at `HeartbeatManager.cs:197-199` names this shape exactly, and
+calls an unanswered heartbeat on a frame-carrying link "no longer fatal, but worth seeing". It is
+worth seeing and there is nowhere to see it: that WARNING is a log line and reaches no gauge.
+
+⚠️ **A correction to the fix recorded in section 9, and it may make the fix bigger.** Section 9 says
+the bridge already publishes `heartbeat_count` and `last_heartbeat_utc` so the fix is Python-side
+with no rebuild. The first half is confirmed (`BridgeMetrics.cs:153-154`, asserted in
+`BridgeMetricsTests.cs:181,233`). The second half is now doubtful. `_lastRttMs` is written **only** in
+`HandleHeartbeatResponse` (`:128`), but `_lastHeartbeatUtc` and `_heartbeatCount` are written **there
+and also** in `HandleServerHeartbeatRequest` (`:115-116`), which handles a heartbeat Rithmic sends
+*us*. If that path is live in production, both published fields stay fresh while the RTT freezes, and
+neither is a valid age for the RTT gauge.
+
+⛔ **Not resolved, and the reason is stated rather than guessed.** The server-initiated path logs at
+Debug, and the bridge emits no Debug lines at all (509 lines across the process life: 481 info, 19
+warning, 9 error), so the log cannot answer it. The probe that would is a read of `heartbeat_count`
+off two `rithmic.status` messages 70 s apart while `heartbeat_unanswered` is firing: frozen means the
+Python-side fix is sufficient, climbing means the fix needs a bridge-side timestamp stamped at
+`HeartbeatManager.cs:128` only, and therefore a rebuild. It is written and ready at
+`scratchpad/hb_probe.py`; the stack restarted underneath it before it could run, which reset the
+condition it needs.
+
+### 20b. Wedge #33, live, inside RTH, and section 12's counts move
+
+Docker Desktop wedged mid-measurement. The engine returned `502 Bad Gateway` on the
+`dockerDesktopLinuxEngine` pipe at about **13:41Z** and still `500` at **13:51:40Z**, when every
+container read "Up 1 second".
+
+**The auto-heal's own record, which is more exact than my sampling:**
+
+```
+{"ts":"2026-08-14T13:51:56Z","event":"wedge-detected","downSeconds":728,
+ "probes":"timeout,timeout,timeout","probeSeconds":109}
+{"ts":"2026-08-14T13:52:57Z","event":"recovered","engineBackSeconds":44,
+ "recoveryCount":31,"totalSeconds":54}
+```
+
+**728 s of downtime inside the US cash session**, which puts it past section 12's generous 700 s
+worst case, not merely past the 400 s bound. `probeSeconds` 109 is inside the 100 to 145 s band, so
+the probe loop held again and section 12's exoneration of it survives a third occurrence.
+`engineBackSeconds` 44 is under that section's 49 s median.
+
+⚠️ **Section 12's three headline counts are now stale by two wedges**, both from today: an 11:14Z one
+at 493 s and this one. Recounted over all 33 records:
+
+| | section 12 (08-14 morning) | now |
+|---|---:|---:|
+| wedges, 08-06 to 08-14 | 31 | **33** |
+| past a 400 s bound | 22 | **24** |
+| past a generous 700 s | 10 | **11** |
+
+Min, median and max are unchanged at 22 / 521 / 4,226 s.
+
+It is a restart rather than a recreate, consistent with the standing finding that the auto-heal never
+recreates: `.Created` on `timescaledb` still reads 05:57:15Z and on `nats` 2026-08-12, while the
+product containers read 11:57Z from an earlier event, not from this one.
+
+📌 **This is the occurrence section 12's handover row A exists for**, and it was still not decidable,
+for exactly the reason recorded there: `Microsoft-Windows-TaskScheduler/Operational` is disabled.
+
+### 20c. T22 did not reproduce on this recovery, and the instrument worked
+
+The restart at 13:51:39Z is the "next occurrence" section 10 said would name its own cause. It named
+nothing, because nothing failed. All three products seeded cleanly about 90 to 120 s after the
+restart:
+
+| product | `replay_rows` | `svi_buckets` | `suites_failed` |
+|---|---:|---:|---:|
+| ES | 106,384 | 25 | 0 |
+| GC | 64,528 | 84 | 0 |
+| NQ | **82,465** | 38 | 0 |
+
+**NQ is the one that matters.** It read zero on three separate restarts on 08-13 with tens of
+thousands of rows sitting in its own window; here it replayed 82,465. So the failure is intermittent
+rather than deterministic on a cold start, which narrows section 10's two branches no further but
+does rule out "NQ always fails this way". All three also cleared `warm_up_buckets = 20` on the seed
+alone, which is not the usual outcome and is explained by the hour: 13:51Z is just inside the cash
+session, the most favourable time of day for a volume-anchored seed, which is T5's whole point.
+
+### 20d. Item 10: the recorded prediction is refuted, and the sample is confounded
+
+Three stored-trade lag readings inside RTH before the wedge took the rest:
+
+| wall clock | newest stored trade | age |
+|---|---|---:|
+| 13:36:2xZ | 13:32:52Z | 230.4 s |
+| 13:38:5xZ | 13:34:05Z | 287.5 s |
+| 13:40:50Z | 13:35:12Z | 337.7 s |
+
+**The prediction stated in section 18 was that the peaks would come down inside RTH**, because a
+size-driven batch fills faster when prints arrive faster. It is refuted: the *floor* here is 230 s
+against a 14 s peak outside RTH, sixteen times worse, and the age grew across all three samples
+rather than sawtoothing. Section 18 named that branch in advance as "the version worth acting on".
+
+⚠️ **Those three points are confounded** and must not be quoted on their own. The wedge was already
+developing when they were taken, and they cannot separate "the recorder falls behind under RTH
+volume" from "the engine was degrading". The clean re-run they owed was taken after the restart and
+is below; it removes the confound and closes the item.
+
+**The clean series, on a healthy engine, inside RTH.** Seventeen samples from 13:53:43Z to 14:04:04Z,
+621 seconds of wall clock, starting two minutes after the 13:51:39Z restart. ES shown; GC and NQ track
+it within about 2 s at every sample.
+
+| wall clock | newest stored trade | age |
+|---|---|---:|
+| 13:53:43Z | 13:53:38Z | 5.6 s |
+| 13:55:38Z | 13:55:01Z | 36.6 s |
+| 13:56:58Z | 13:55:43Z | 74.5 s |
+| 13:58:22Z | 13:55:46Z | 155.8 s |
+| 14:00:30Z | 13:56:54Z | 216.7 s |
+| 14:02:38Z | 13:57:58Z | 280.2 s |
+| 14:04:04Z | 13:59:04Z | 299.2 s |
+
+🔑 **Read the middle column, not the right one.** The frontier advanced from 13:53:38Z to 13:59:04Z,
+which is **326 seconds of market time persisted in 621 seconds of wall clock, or 52.5 %**. The
+recorder sustains about half the rate it needs, so the lag does not sawtooth and does not plateau; it
+grows for as long as cash-session volume lasts. There is no peak to quote. Between 13:56:58Z and
+13:58:22Z the frontier moved three seconds in eighty-four.
+
+**Item 10 is closed, and section 18's prediction is refuted on a clean sample.** Section 18 predicted
+the peaks would come down inside RTH because a size-driven batch fills faster when prints arrive
+faster, and it named the opposite branch in advance as "the version worth acting on". The floor
+inside RTH is worse than the out-of-hours *peak* by more than an order of magnitude.
+
+### 20e. Why the lag matters, which is not staleness: it is the size of the loss window
+
+This is the part that changes what the lag is for. It was surfaced by following item 10's number
+rather than stopping at it, and it is a defect, so it is recorded and **not patched**.
+
+**The lag is exactly the data that dies if the process stops uncleanly.** The recorder holds rows in
+memory and `flush_once` is the only thing that writes them. A graceful stop flushes (`run()` calls
+`flush_once` from both its `CancelledError` handler and its `finally`), but an engine wedge or a kill
+gives that no chance to run, so whatever the lag was holding is gone for good. Today's wedge is the
+worked example, confirmed by two independent instruments:
+
+- `public.data_coverage` records the ES trade interval ending at **13:35:30Z**, while the process was
+  alive and receiving ticks until about 13:41Z.
+- `public.trades` has **no rows at all for 13:36 through 13:45**.
+
+The 337.7 s lag measured at 13:40:50Z was not a display problem. It was a forecast of how much tape
+was about to be lost, and it was accurate.
+
+**How much this costs, measured over nine days.** RTH is 390 minutes. Minutes of ES present in
+`public.trades`:
+
+| day | 08-05 | 08-06 | 08-07 | 08-10 | 08-11 | 08-12 | 08-13 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| minutes present | 131 | 168 | 219 | 198 | 120 | **371** | **342** |
+
+⚠️ **Do not read that row as a trend.** It tracks how many times the stack was interrupted that day,
+not a code regression, and the two most recent full days are the two best. What it does establish is
+that losing hours of RTH tape is the normal case here rather than an incident.
+
+**`minute_bars` does not share the holes, and the reason matters.** Bars come out complete because the
+history replay repairs them: 08-11 is 72 live bars plus 319 backfilled, 08-13 is 298 plus 93, both
+reaching 391. Raw trades have no equivalent repair. 99.4 % of `public.trades` is `source='live'`, and
+the only other source, `backfill_vp`, covers one window on 08-11 and was a one-off. So a gap in the
+tape is permanent, while the same gap in the bars heals overnight.
+
+⛔ **The recorder's own loss ledger cannot see this**, which is the observability half of the defect.
+`booksmart_data.ingest_loss_events` records `flush_failure` and `overflow`, and its `trade` totals are
+tiny: 5, 51, 30, 56, 35, 290, 364 and 45 rows on the nine days. Both recorded modes require the
+process to still be alive to record them. The mode that actually dominates, a queue discarded when the
+process dies, writes nothing, so the CRITICAL `ingest_loss_rows` alert is silent through exactly the
+event that loses the most data. **A clean loss ledger here is not evidence of a clean tape.**
+
+**Root cause of the lag itself, measured rather than reasoned.** `_drain()` takes every queue whole and
+`flush_once` writes the tables **sequentially**, awaiting one transaction per table, so a cycle costs
+the sum of all tables and every table shares one frontier. Two controls pin it:
+
+- **It is not `trades` starving behind a bigger table.** `trades` and `bbo_quotes` read the *same*
+  newest timestamp, 14:00:47Z, at the same 312.9 s age. They move as one unit, as the shared cycle
+  predicts.
+- **It is the total volume, and `bbo_quotes` dominates it.** Over the same ten minutes: `bbo_quotes`
+  173,955 rows against `trades` 14,854, a ratio of **11.7 to 1**, with `mbp_snapshots` at zero.
+  `bbo_quotes` also takes the most expensive path in `_write_insert`: a Python-side dedupe over the
+  whole batch followed by an upsert, where every other table gets a plain insert.
+
+Retention is ruled out: the policy on `trades` is `drop_after: 730 days`.
+
+⛔ **Surfaced, not fixed, and deliberately not designed here.** Three directions exist (flush tables
+concurrently; cap the per-table batch so one table cannot own a cycle; reduce what `bbo_quotes`
+writes or make its upsert cheaper), and they trade off differently against connection count, ingest
+correctness and the `bbo-tie-first-write-wins` fix the upsert exists to serve. Choosing between them
+changes the live ingest path under load, which is not a call to make autonomously, and a one-line
+patch here would be the stopgap-by-default the design principles rule out. **The measurement that
+picks the direction** is the share of a flush cycle spent inside the `bbo_quotes` write, which
+`last_flush_ms` already tracks in aggregate but is not broken out per table.
+
+**What it blocks.** `backfill/seeder.py` reads `public.trades` for the restart replay, so this is also
+the upstream half of T22: a seed that finds nothing to replay may be reading a window the recorder
+never flushed. That does not explain 20c's clean run, but it does mean T22 cannot be closed against
+`replay_rows` alone without checking coverage for the same window.
+
+**The mechanism underneath it is known and deliberate, so this is not a new defect.** `D141`
+already measures ES pinned at the 50,000-slot cap and NQ reaching it, with market data discarded
+oldest-first, and `monitoring/service.py:517-528` records that no threshold is set because one would
+sit permanently lit. Today's cumulative `feed.queue_overflow_drops` was still 0 at the time of the
+reading, and the queue peaked at 3,982 on ES and 5,016 on NQ, which is the *quietest* RTH open in
+nine days. For scale, the same counter reached **3,419,879 on ES and 5,957,854 on NQ** in a single
+process life on 08-12. What item 10 adds to D141 is the downstream consequence in seconds rather
+than in dropped events.
