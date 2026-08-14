@@ -1170,6 +1170,380 @@ having. Everything above is about the shape of the measurement, not about whethe
 reading anticipates anything. 2.7 already records that a directional flow reading does not predict
 the next one, which is a reason to be sceptical rather than an answer.
 
+## 2.14 Directional volume grows about one and a half times when you stretch the window five times
+
+**Manual:** trader. **Evidence:** *measured*, n = 143 / 513 / 62 windows. **Date:** 2026-07-28.
+
+**Source:** `docs/work-inventory.md` D130.
+
+Net directional volume is buys minus sells inside a window, and it does **not** scale with the length
+of the window, because opposing flow cancels as the window widens. Stretching the window five times,
+from sixty seconds to five minutes, multiplies the largest running net by **1.36 on gold, 1.71 on the
+Nasdaq and 1.17 on the S&P**. A random walk predicts the square root of five, 2.24, so the
+cancellation is *stronger* than chance, not weaker.
+
+Net is also small against gross over the same window, **5% to 13%**: the S&P 373 of 5,838 (6.4%),
+gold 31 of 244 (12.7%), the Nasdaq 141 of 2,579 (5.5%). Those gross five-minute averages are worth
+keeping on their own, **S&P 5,838, Nasdaq 2,579, gold 244 contracts**.
+
+**So a flow reading taken on one horizon cannot be rescaled to another by multiplying.** Doing so was
+measured to make a five-minute test fire **0 times in 1,046 real windows over ten days, on every
+product**, against per-product p99 values of S&P 1,185, gold 239 and Nasdaq 552.
+
+*Bears on 2.6 and 2.11*, which price what different window lengths give you. Neither carries the
+growth factor, and this is it.
+
+## 2.15 Gold's net delta accumulates almost exactly as a random walk, and the same ladder on the S&P and the Nasdaq has never been measured
+
+**Manual:** trader. **Evidence:** *measured* for gold; ❓ ***not measured and it matters*** for the
+S&P and the Nasdaq. **Date:** 2026-07-30.
+
+**Source:** `docs/es-calibration-plan.md:48` and `:225`, and the interim seeds in the S&P and Nasdaq
+draft templates.
+
+Gold's 95th percentile of net signed volume by horizon: **5m 221, 10m 344, 15m 431, 30m 619, 1h 866,
+4h 1,554, 8h 1,839 contracts.**
+
+**Derived:** that is 8.3 times the value over 96 times the clock, against 9.8 for a random walk. So
+order-flow imbalance accumulates very slightly *more slowly* than chance. A trader waiting for a
+longer window to deliver a proportionally larger imbalance will be disappointed, for the same reason
+and to about the same degree as with price (2.6, and 5.2).
+
+❓ **The second half matters more to anyone reading an S&P or Nasdaq number.** Those floors are gold's
+multiplied by an average-daily-volume ratio, 8.5 for the S&P and 3.1 for the Nasdaq, and they are
+still labelled interim. **No S&P or Nasdaq delta percentile has ever been measured into them.** A
+number that looks per-product is a scaled copy of gold's.
+
+*Touches 2.3*, which measures signed imbalance as a share of bucket volume rather than in contracts.
+2.16 is the direct test of these floors against the tape.
+
+## 2.16 The extreme of the flow-imbalance statistic is twice as large on gold as on the S&P, and one number was serving all three
+
+**Manual:** trader. **Evidence:** *measured*, seven days, n = 698 / 353 / 553. **Date:** 2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:424-432`, with the superseded reading at `:415-419`.
+
+The 95th percentile of the short-window pressure reading is **0.1316 on gold, 0.0647 on the S&P and
+0.0753 on the Nasdaq**, so gold's flow runs about twice as one-sided at the same rarity. The S&P's
+99th percentile is 0.1059 and the Nasdaq's 0.1412, and the seven-day maxima are 0.1805 and 0.1653, so
+**the whole S&P distribution lives inside gold's upper half**.
+
+A single threshold of 0.13 was applied to all three. On gold it sat exactly at p95, where it was
+designed to sit; on the Nasdaq between p95 and p99; on the S&P **beyond p99**. The trap is not that
+the number was stale. It was correct for the product it was fitted to and had no per-product override
+path, so two products silently inherited a gate they could essentially not reach.
+
+⚠️ **Read this with 3.12**, which already cites the same 0.1316 and measures how far it moves between
+sampling windows, about 12% across three. The threshold and the percentile it is pinned to are both
+moving targets, and 3.12 is the entry that says by how much.
+
+The superseded reading is named only because of how it moved: an earlier pass gave gold 0.110, the
+S&P 0.085 and the Nasdaq 0.076, and on re-measurement **the S&P and Nasdaq values moved in opposite
+directions**.
+
+## 2.17 Gold's flow sits in different states than the index futures' flow, and two of the eight states almost never occur
+
+**Manual:** trader. **Evidence:** *measured*, 1,503 buckets across three products over seven days.
+**Date:** 2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:434-445`.
+
+| state | S&P | gold | Nasdaq |
+|---|---:|---:|---:|
+| neutral | 73.4% | 51.9% | 65.9% |
+| drifting long | 12.9% | 5.9% | 5.6% |
+| drifting short | 4.0% | **28.0%** | 7.8% |
+| choppy | 6.2% | 0.3% | **17.3%** |
+| absorbing | 0% | **11.5%** | 0% |
+| warming up | 3.5% | 2.4% | 3.4% |
+| trending long | 0% | 0% | 0% |
+| trending short | 0% | 0% | 0% |
+
+The three products do not distribute their flow the same way at all. The S&P is neutral three quarters
+of the time; gold only half, and it spends 28% of its buckets drifting short, seven times the S&P's
+rate in that state. **Gold is the only product that ever reads absorbing**, and the Nasdaq is the only
+one that is meaningfully choppy.
+
+**The two trending states are effectively empty on all three**, and that is the finding worth
+carrying: sustained one-sided flow at this scale is genuinely rare, on the order of one bucket in two
+hundred, so almost everything a flow reading says is a statement about degree rather than about trend.
+
+⚠️ Two caveats and both matter. "0%" is one decimal place, not zero occurrences; the same window
+carries three trending-long rows on gold. And the empty rows are partly an artifact of the shared
+threshold 2.16 describes, so **do not read "trending never happens" as a pure market fact** until it
+is re-measured on the per-product thresholds that shipped on 2026-08-13.
+
+*Strongly complementary to 2.3*, which finds gold's buckets about 1.7 times as lopsided as the index
+futures'. Two different statistics reaching the same conclusion, which is worth saying in both.
+
+## 2.18 A fresh drift onset usually dies within three minutes
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-07-26.
+
+**Source:** `docs/work-inventory.md` D74.
+
+Between **63% and 83% of fresh drift onsets revert to neutral inside three minutes**, and the
+five-minute horizon throws about **ten false onsets a day**. So the appearance of a directional drift
+is, on its own, more likely to be noise than a state.
+
+This is the measurement behind a doctrine ruling worth carrying beside it: a reversal signature needs
+a **fade out of a trend first, then an onset the other way**, rather than a bare onset. Entering on a
+bare onset is entering on a coin flip that has already been measured.
+
+*Related to 2.9*, which says a drifting regime dies of sustained quiet rather than of a blip. That
+entry is about how a drift **ends**; this is about how often a fresh one was never real.
+
+## 2.19 A regime label at short horizons holds about ten minutes, whatever threshold you set
+
+**Manual:** trader. **Evidence:** *measured*, 219,779 bars over 120 days across three front months.
+**Date:** 2026-07-28 (D118) and 2026-07-29 (D140).
+
+**Source:** `docs/work-inventory.md` D118 and D140.
+
+Replaying 120 days minute for minute, 2026-03-30 to 07-28, the **median confirmed hold of a regime
+label is 10 to 13 minutes at every calibration tested**, including the one deployed. Swept across four
+different short-end thresholds, the fifteen-minute horizon holds exactly **10 minutes on all three
+products at all four thresholds**; thirty minutes holds 11, with one 12 on gold at the loosest; one
+hour holds 11 to 13.
+
+**The hold does not respond to the threshold at all.** So the shortest horizons flap regardless of how
+they are tuned. A "regime" at five or fifteen minutes is a description of the last ten minutes, not a
+state to hold a position against, and no amount of calibration will make it one. D118 says as much in
+its own words: this makes the card informative, it does not turn the shortest rungs into regimes.
+
+*Supports 2.5 and 2.9*, and it is the persistence number section 4 records as missing for section 1.
+
+## 2.20 A trend does not flip; it goes flat first, and the turn takes about an hour to confirm
+
+**Manual:** trader. **Evidence:** *measured*, with a *mechanism* for the shape. **Date:** 2026-07-26.
+
+**Source:** `docs/work-inventory.md` D74.
+
+Over one census of the stored transition record (S&P 150 rows, Nasdaq 117, gold 50), **every fade left
+a trending state and every onset entered from neutral**: all 22 fades, all 120 onsets. So a reversal
+is a three-step sequence with an intermediate flat state in the middle, not a two-step flip.
+
+Pairing each fade with a later opposite onset on the same instrument and window gives the timing:
+**1 pairing at 30 minutes or less, 6 at 60, 9 at 90, 10 at 120.** Most confirmed turns take **about an
+hour**, and almost none confirm inside half an hour.
+
+⚠️ On the sixteen fades that landed in a drift rather than in neutral, the hop through neutral is a
+separate event, so the three-step shape is the common case rather than the only one.
+
+*Read with 2.21*, which shows those ten pairings are not ten independent events.
+
+## 2.21 One market turn prints on every timeframe and on both index products at once
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-07-26.
+
+**Source:** `docs/work-inventory.md` D74.
+
+The ten reversal signatures in that six-day window are **two market episodes, not ten independent
+events**. The first, 2026-07-23 between 13:18 and 15:49, was one down-to-up turn that printed on gold
+at fifteen minutes, on the S&P at one hour twice, and on the Nasdaq at one hour. The second,
+2026-07-24 between 15:30 and 16:13, was one up-to-down turn that printed on the S&P at fifteen, thirty
+and sixty minutes twice, and on the Nasdaq at one hour twice.
+
+So one turn appears **on several rungs of the timeframe ladder and on both correlated index products
+at the same time**. A reader counting confirmations across timeframes, or across the S&P and the
+Nasdaq, is counting one event several times and will read a rare signature as a strong one.
+
+*Related to 2.4*, "Two windows on one series are not two sides". This is the same error committed
+across **products** rather than across windows, and it is the more tempting of the two, because the
+products look independent in a way two windows on one series do not.
+
+## 2.22 Two flow legs agree on about one evaluated cycle in forty, and mostly the trouble is that one leg is absent
+
+**Manual:** trader. **Evidence:** *measured*, 1,095 stored decision cycles. **Date:** 2026-08-12.
+
+**Source:** `docs/work-inventory.md` D191.
+
+Over 1,095 cycles from 2026-07-19 to 2026-08-12 across all three products, 579 reached the stage where
+the fast and slow flow readings are compared. Of those: **418 had one leg still warming, 148 were
+inconclusive, 13 were coherent, and none disagreed outright.** A coherent flow read is about **2% of
+evaluated cycles**, and outright internal disagreement occurred **four times in 1,095**.
+
+**The shape matters more than the rate.** The common failure is not that the two readings contradict
+each other. It is that one of them is **unavailable**, which happens on **64.3% of stored readings,
+801 of 1,245**. Any design that spends its effort resolving disagreement is optimising the rare case.
+
+*Sharpens 2.5*, "Fast and slow flow disagreeing is ordinary, not a signal". This says outright
+disagreement is not merely uninformative but nearly absent, and that the absence of one leg is the
+real population.
+
+## 2.23 Gold prints under a thousand times an hour where the S&P prints twenty-three thousand, and every size threshold sat above the tape's own extreme
+
+**Manual:** both. **Evidence:** *measured*, 48 hours of live tape. **Date:** 2026-07-30.
+
+**Source:** `docs/work-inventory.md` D158, with the percentile from `docs/es-calibration-plan.md`.
+
+Prints per hour: **S&P 23,018, Nasdaq 13,368, gold 894.** Gold's tape is about **26 times sparser than
+the S&P's by print count**, which is the opposite ordering from contract notional (5.4).
+
+On the same tape, the **99.75th percentile of print size is S&P 10, gold 10, Nasdaq 6 contracts**. So
+the three products differ far more in how **often** they print than in how **big** a print is, and a
+size threshold copied between them transfers badly in both directions.
+
+⚠️ **Every shipped large-trade threshold sat above the tape's own extreme**: 100 on the S&P, 20 on
+gold, 15 on the Nasdaq, against a p99.75 of 10, 10 and 6. That is 10x, 2x and 2.5x above a level
+already reached only about one print in four hundred.
+
+The notional cross-check is the honest way to compare a size across products, and it is why the
+thresholds sat where they did: gold 20 lots was **$8.11M**, Nasdaq 15 lots **$8.27M**, S&P 100 lots
+**$36.89M**. The S&P value is the one that was never brought onto the rule.
+
+*Related to 3.7*, which records an S&P-to-gold volume ratio near twelve to one over one three-hour
+window. This is a **print count** ratio near twenty-six to one over 48 hours. Different quantities,
+both true, and the pair is more useful than either alone.
+
+## 2.24 A sweep arrives as hundreds of one-lot fills inside a single exchange millisecond
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-07-27.
+
+**Source:** `docs/work-inventory.md` D104.
+
+One stored follow-through window carried **278 contributing trades totalling 301 contracts, about 1.08
+contracts a print, inside 1.657 milliseconds**.
+
+That is what a sweep looks like on the tape: not one large print, but hundreds of minimum-size fills
+sharing a single exchange millisecond stamp. **A reader watching print size alone sees nothing
+unusual**; a reader watching prints per unit time sees the whole event. Read against 2.23, where the
+99.75th percentile print is ten contracts, not one fill in this sweep would have cleared any size
+threshold.
+
+The same row adds that **32 of 53 follow-through rows sit within ten milliseconds of a large-print
+alert**, because the print that tips a directional window over the line is very often itself a large
+print. Proximity between the two events is ordinary, not evidence that one caused the other.
+
+*Overlaps nothing else here.* Section 1 covers what a resting level does. This is what an aggressive
+order looks like when it arrives.
+
+## 2.25 Sustained follow-through after a large print is rare, and it clusters into a handful of days
+
+**Manual:** trader. **Evidence:** *measured*, 43 days. **Date:** 2026-07-27.
+
+**Source:** `docs/work-inventory.md` D104.
+
+Sustained directional follow-through was recorded **53 times against 1,261 large-print alerts, a 4.2%
+base rate**, and the true rate is lower still, because a burst of alerts on one instrument and side
+shares a single measurement window rather than opening several.
+
+**The distribution across days matters more than the rate.** The 53 rows land on **16 days and none on
+27**, including a ten-day silence from 2026-07-10 to 07-19, and the four longest quiet stretches are
+**252.6, 204.2, 118.7 and 97.1 hours**. So several days with no follow-through at all is the ordinary
+condition of this measurement, not a sign that anything has broken. The row was filed after an earlier
+reading took the densest five-day stretch in the record as its baseline and read the return to normal
+as a regression.
+
+*Directly useful as a prior:* a large print is followed by sustained directional volume about **one
+time in twenty-five**.
+
+## 2.26 Gold's overnight tape runs at three prints a minute and sometimes one
+
+**Manual:** both (trader, and study design). **Evidence:** *measured*, seven days. **Date:**
+2026-07-28.
+
+**Source:** `docs/work-inventory.md` D108.
+
+In the 02:00 to 07:00 UTC window, gold's **first-percentile minute holds three trades and the floor is
+one**.
+
+That is healthy quiet, not a failure, and it is why any coverage statistic built on prints per unit
+time will reject genuinely quiet gold tape as cold. A complete four-hour window carrying one trade
+every five seconds scores **0.1999 on a count-based measure and 0.9993 on a reach-based one**, and
+only the second reading is right.
+
+A bar-level number from the same row, worth keeping separately: **gaps longer than 60 seconds are 0.4%
+to 0.8% of consecutive minute-bar transitions, and the 99th percentile inter-bar gap is exactly 60.0
+seconds.**
+
+*Puts a rate on 3.7's finding*, which says gold goes at most about two minutes without a print inside
+a session. This says how thin the tape gets without ever stopping.
+
+## 2.27 The S&P's event rate is above gold's around the clock, and peaks at the New York cash open
+
+**Manual:** trader. **Evidence:** *measured*, with a stated confound. **Date:** 2026-07-29.
+
+**Source:** `docs/work-inventory.md` D141.
+
+Over 26.4 hours sampled at about 36-second cadence, pipeline pending-event depth was **gold p50 0, p95
+0, p99 46, non-empty on 4.2% of samples**, against the **S&P mean 5,548, non-empty 43.4% of the time**.
+Between 00:00 and 06:00 UTC the S&P averaged **2,000 to 8,400** where gold averaged **0 to 1**, so this
+is not a peak-load story; the asymmetry runs all night. The peak of the day is the **New York cash
+open**: hour 13 UTC averaged 18,729 and hour 14 averaged 17,660. The Nasdaq sits between them, with
+its excess concentrated in 12:00 to 16:00 UTC.
+
+⚠️ **Read the ordering and the shape, not the numbers.** A queue depth is arrivals minus consumption,
+so it is a lower bound on the arrival asymmetry and it is contaminated by whatever the consumer was
+doing. **This is the weakest of the per-product rate entries here; prefer 2.23 and 1.15 if only one
+is wanted.**
+
+## 2.28 Gold puts 46% of its volume into the six and a half hours of the New York cash session
+
+**Manual:** trader. **Evidence:** *measured*, 30 trading days. **Date:** 2026-07-30.
+
+**Source:** `docs/es-calibration-plan.md:45-47`.
+
+Gold trades a **median of 55 contracts a minute and a mean of 91**, so the distribution is strongly
+right skewed and the average minute is not the typical minute. Per five minutes: mean 451, median 299,
+p90 931.
+
+**Just under half its volume falls in the cash session**, which is 27% of the trading day. The
+concentration is real but far from total: the other 54% is spread across the remaining seventeen and a
+half hours, and that is the whole-day denominator the existing session tables lack.
+
+The per-minute mean of 91 agrees exactly with a completely independent August measurement, 91 contracts
+per ticked minute for gold in `docs/tape-svi-sprint-2026-08-06.md:72`. Two methods, two months, one
+number.
+
+*Supports 2.2 and 2.11* rather than adding to them; both already measure gold's session shape and both
+warn that where the cuts fall changes the answer.
+
+## 2.29 The equity index futures halt for fifteen minutes every weekday and gold does not
+
+**Manual:** both. **Evidence:** *mechanism*, with a doctrine ruling on what it means. **Date:**
+2026-07-27 (D95) and 2026-07-28 (D123).
+
+**Source:** `docs/work-inventory.md` D95 and D123.
+
+The S&P and Nasdaq futures carry a **16:15 to 16:30 New York maintenance break, five times a week**.
+Gold carries none. Measured directly: at 16:27 New York time gold was open and both index products
+were closed; at 16:10 and 16:35 all three were open. The exchange genuinely stops and no data flows,
+so **on any feed the break is indistinguishable from an outage unless the calendar is consulted.**
+
+The doctrine half is the part worth keeping: **a routine halt must not be presented to a trader in the
+same language as a market closure.** A closure says stop trusting the screen; a scheduled fifteen
+minute halt requires no action at all. Rendering the two identically five times a week is how a real
+alarm becomes wallpaper, and the day it matters is the day the trader has already learned to ignore
+it.
+
+*Distinct from 3.7's halt clause*, which measures the **daily hour-long** break at 60.0 to 71.8
+minutes. Two different breaks on two different product families, and a reader will conflate them.
+*Related to 3.11*, which measures what the break hour contains in the record.
+
+## 2.30 The trading day turns over at the Sydney open, and the session counters reset about a second late
+
+**Manual:** both. **Evidence:** *convention*, with a *measured* offset. **Date:** 2026-07-27.
+
+**Source:** `docs/work-inventory.md` D85.
+
+Two conventions and one measurement. The running day total resets **once a day at the Sydney open**,
+which is the trading-day boundary, and there are **four named sessions inside that day**. A
+session-scoped total resets at each of the four. The two are different quantities and are easy to
+confuse: **at three of the four boundaries, the day total is not the closing value of the session that
+just ended.**
+
+Measured across one 07:00 London open on the live record, the per-session reset lands about **one
+second after the boundary**: 06:59:50 read minus 525, 07:00:00.06 read minus 518, 07:00:01 read 0,
+07:00:02 read 5.
+
+So the closing value of a session has to be read strictly **before** the boundary second. Reading at
+or after it returns the new session's opening zero, and the cost of reading strictly before is at most
+the final sub-second of tape.
+
+*Mechanics for 2.2*, "Gold dies after the COMEX pit close, and session totals are hostage to where you
+cut". 2.2 is the doctrine; this is where the cut actually falls, and by how much it misses.
+
 ---
 
 # 3. Data and history, for anyone designing a study
