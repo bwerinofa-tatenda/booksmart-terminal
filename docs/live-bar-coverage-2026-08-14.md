@@ -116,26 +116,46 @@ damage.** A stall does not corrupt ATR, it withholds it:
 duration, from the staleness check alone. That is a loss of signal *availability*, not a wrong stop
 distance, and withholding is the safe direction.
 
-**NOT established, and it decides how long the loss lasts.** `MinuteBarATR` takes `sources` as a
-required argument with no default and raises if it is empty (`:264`, `:270-271`), so whether heal
-and replay bars are admitted into the ATR window is set by `main.py`'s wiring, which I did not read.
-If heal bars are admitted, contiguity is restored as soon as the heal lands. If they are not, 14
-fresh contiguous 15-minute buckets are needed, which is **3.5 hours** per stall, and at 5 to 10
-stalls a day that would dominate the session. These two possibilities are very far apart and one
-grep of the construction site in `main.py` settles it. **Do that before acting on anything here.**
+**Settled: heal bars are excluded, deliberately, and this was already known.** `main.py:2068-2072`
+constructs the provider with `sources=(SOURCE_LIVE,)`, so replayed and healed minutes never enter
+the ATR window and contiguity can only be restored by the live tape. The comment immediately above
+it (`main.py:2059-2065`) records both the intent and a prior measurement:
+
+> it is the one that must not average replayed minutes into the range it charges a trader for. This
+> is a real behaviour change and it can remove an ATR rather than adjust one: measured 2026-08-10,
+> NQ held 138 live bars against 195 healed, and the live tape alone is short of the 15 buckets the
+> calculation needs. The ATR is the last of three stop sources, so a slot with no recipe and no
+> structural stop now gets none at all.
+
+So the coverage numbers in this document are the input to a tradeoff the codebase already made on
+purpose, and the 2026-08-10 spot check (138 live against 195 healed, about 41 % live) sits squarely
+inside the range measured here. **Nothing in this document is a newly discovered defect in the
+signal path.**
+
+**And the blast radius is bounded, which is the other half of the answer.**
+`ai/orchestrator.py:588-592` records that the ATR provider supplies the **fallback** stop only:
+"None ... simply removes the ATR FALLBACK stop, structural stops are unaffected." Combined with
+"the ATR is the last of three stop sources", a stall costs a stop only on a slot that has neither a
+recipe stop nor a structural one. It does not silently widen or narrow a stop that does exist.
+
+What this document adds is therefore **frequency, not mechanism**: the tradeoff was accepted against
+one day's spot check, and the live tape is short far more often than that single sample suggests.
 
 ## Open questions, ranked
 
 1. **What is the root cause of the stalls?** Untested. The shared ES/GC signature points upstream of
    the products. `rithmic.heartbeat_unanswered` firing every ~55 s from 13:30:48Z on 2026-08-14 is
    an unchased lead recorded in `docs/rth-open-bar-outage-2026-08-14.md`.
-2. **Which `sources` does `MinuteBarATR` receive in production?** Decides whether a stall costs
-   minutes or hours of geometry. Cheapest question here and the highest leverage.
-3. **How often is ATR actually `None` in production?** Not measured. It is the outcome variable, and
-   measuring it directly would beat inferring it from bar coverage.
-4. **Is 70 to 90 % live coverage acceptable?** An operator judgement, not a technical one. It is
+2. **How often is ATR actually `None` in production, and how often does that leave a slot with no
+   stop at all?** Not measured. It is the outcome variable, and measuring it directly beats
+   inferring it from bar coverage. This is now the highest-leverage open question, because the
+   mechanism is settled and only the frequency is unknown.
+3. **Is 70 to 90 % live coverage acceptable?** An operator judgement, not a technical one. It is
    plainly not new, so it has been the operating condition for every measurement taken off this
    system in the last month.
+
+Question 2 in an earlier revision asked which `sources` the provider receives. It is answered above:
+`(SOURCE_LIVE,)`, deliberately.
 
 ## Related
 
