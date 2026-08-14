@@ -1043,6 +1043,50 @@ chosen value passed would have hidden a free 7x improvement in detection time.
 does not change across a wide range of candidates, the data has not selected a value; something else did,
 and that something should be named. The tell is a validation table with one row in it.
 
+## 3.10 The three products' options do not keep the same hours, and the index one goes dark for two thirds of the day
+
+**Manual:** both. **Evidence:** *measured*, with a *mechanism* for the cause. **Source:** production
+Timescale, `public.hedging_pressure`, 30 days to 2026-08-14, per instrument, gaps between consecutive
+rows and the same gaps re-weighted by the time they occupy. **Date:** 2026-08-14.
+
+Anything derived from an options chain inherits the hours of that chain, and those hours are not the
+same across the three products. Gold's options and the S&P index options both trade close to around
+the clock on the weekday session. The Nasdaq index options do not; they trade the regular session
+only. That is a listing convention of the contract, not a property of the platform, and it is the
+single biggest determinant of how old a gamma or wall reading can be.
+
+Measured as the gap between one stored options-derived reading and the next:
+
+| product | median gap | p95 gap |
+| --- | ---: | ---: |
+| ES | about 30 min | 77.1 min |
+| gold | about 30 min | 82.8 min |
+| NQ | about 30 min | **1061.3 min (17.7 h)** |
+
+The medians agree because the refresh cadence is the same; the p95 is where the hours show. NQ's
+17.7-hour tail is the overnight hole, and it is not an outage.
+
+Re-weighted by the time it occupies, which is the form a trader should read, the question becomes: if
+you look at the screen at a uniformly random moment, how likely is the newest options-derived reading
+to be more than an hour old? **ES 29.8%, gold 26.3%, NQ 60.4%.** For most of the day on NQ, the
+gamma picture is a stale one.
+
+**The practical reading.** A wall or gamma level on NQ outside the regular session is the last thing
+the options market said before it closed, not a current statement, and it can be most of a day old.
+It is still worth reading, because those levels do not move while the chain is shut; what it cannot
+do is confirm or deny anything that has happened to the future overnight. On gold and ES the same
+caution applies for about a quarter of the day, and there the cause is ordinary gaps rather than a
+closed session.
+
+**A trap for anyone designing a study.** Pooling an options-derived series across the whole day
+weights NQ heavily toward repeated copies of one closing reading. Two consecutive stored rows on NQ
+overnight are not two observations. Filter to the regular session, or weight by gap, before computing
+anything on that series.
+
+*Not measured and it matters:* whether the level itself is still informative when the chain reopens.
+The gap is a fact about the data; whether a 17-hour-old wall still holds price on the following
+session was not tested here.
+
 # 4. Open
 
 Things named as insights but not yet written up here.
