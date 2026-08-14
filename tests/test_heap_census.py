@@ -131,6 +131,23 @@ def test_reports_a_shared_collection_once() -> None:
     assert hits[0].path in {"root.owner.book", "root.mirror.book"}
 
 
+class _WithClassLevelState:
+    registry = list(range(700))
+
+
+def test_does_not_walk_into_modules_or_classes() -> None:
+    # A live orchestrator holds module and class references as a matter of
+    # course, and `vars()` works on both. Walking either turns a census of
+    # application state into a census of the import graph.
+    import json
+
+    root = _Holder(module=json, klass=_WithClassLevelState, items=list(range(8)))
+
+    result = census({"root": root})
+
+    assert {entry.path for entry in result} == {"root.items"}
+
+
 def test_top_n_limits_the_result() -> None:
     root = _Holder(**{f"c{i}": list(range(i + 1)) for i in range(30)})
 
