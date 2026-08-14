@@ -6478,6 +6478,55 @@ exists was never drawn at all. Both are unobservable to the BBO control, which s
 makes the re-seed lever more important than the plan treats it**, because it is the only mechanism that
 would ever give the renderer a complete book.
 
+### 64.3 The RTH open, measured, and the wall-pull regime finally appears (2026-08-14)
+
+§64.2 named its own gap: the overnight window is calm but "the regime §60 is actually about, a wall placed
+and then pulled, is an open phenomenon". The operator ruled the re-run onto the RTH open. Both probes ran
+passive from **13:25:00Z**, five minutes before the 13:30Z open, and sampled to **t=1620 s** (13:52:00Z).
+
+*Measured*, 162 samples per product at 10 s spacing, 50 ms per column, same 1024-row band as §64.
+
+| | NQ (`NQU6`) | GC (`GCZ6`) |
+|---|---:|---:|
+| whole run min / max | 14 / 30 | 21 / 41 |
+| whole run ratio | 2.14x | 1.95x |
+| mean | 21.4 | 26.5 |
+| pre-open (t < 300 s), n=29 | 14 to 17 (1.21x) | 25 to 27 (1.08x) |
+| RTH (t >= 300 s), n=133 | 15 to 30 (2.00x) | 21 to 41 (1.95x) |
+| **worst swing inside any 240 s window** | **1.43x** | **1.95x** |
+
+**§60 does not reproduce at the open either, and this is now the apples-to-apples comparison.** §60's claim
+was a 5.8x swing *sustained over 240 s*. The same statistic on live RTH tape is **1.43x on NQ and 1.95x on
+GC**. §64 refuted it overnight on a run that could not see the case; this refutes it on the case itself.
+
+**But the phenomenon is real, and GC caught a clean instance of it.** The series is not noise. From t=870 the
+reference climbs `28 -> 34 -> 40` over 20 s, holds **39 to 41 for 70 s**, then collapses `29 -> 27 -> 26 -> 21`
+over 30 s and **sits at exactly 21 for the next 300 s unchanged**. In wall-clock that is 13:39:30Z to
+13:41:30Z, about ten minutes after the open. Peak to floor is 41 to 21 in 70 s.
+
+*Inference, not measurement.* That shape is what a large resting level entering the book and then leaving it
+looks like at the p99 knee, and the tell is the floor: 21 is **below the 25 to 27 the pre-open book held**, so
+the book did not return to where it started. A level that merely stopped updating would leave the reference
+where it was. **The §64 warm-up explanation does not apply here** and that is the point: §64's single GC spike
+sat inside the first 60 s while the reconstructed book was a third of its eventual density, but this
+excursion is 880 s into a run whose window has been full since t=20. The instrument is warm and it still
+moved.
+
+**What this settles and what it leaves.** D8's clip-at-`scale_ref` survives: a 2x rebase is a visible
+brightness shift, not the every-few-minutes churn that would read as a rendering fault, and it happens on the
+order of once in a 27-minute window rather than continuously. NQ over the same window shows **no excursion at
+all**, only a staircase that tracks the session filling out: 14 to 17 before the open, a climb to 23 through
+the first fifteen minutes, one step to 29 at t=1290 s and flat for the last 330 s. *Not measured and it
+matters:* whether the excursion's brightness shift is acceptable on screen is a rendering judgement that only
+the POC can answer, and whether `scale_ref` should be damped across such a transition is an open design
+question this measurement raises rather than closes. Depth remains a lower bound throughout for §64's
+no-snapshot reason.
+
+**Instrument note, stated because it is unexplained.** Both containers exited **255** at 13:52:43Z after about
+1,657 s of the requested 1,800 s, with no OOM and no error string in either log. The truncation is at the tail
+of the run and removes no part of the excursion, so the finding stands; the exit code does not have a cause
+yet.
+
 ### 63.5 Two comments in the bridge assert the opposite of what the wire does
 
 *Measured, and surfaced rather than fixed.*
