@@ -2415,3 +2415,144 @@ never be counted as stopped, which makes any ratio pooled across the two contrac
 *This is the one place in the record where price was joined back to a stop.* Section 4 records that
 outcome attribution is missing across sections 1 and 2, and it still is. This entry is the exception,
 not a repeal.
+
+---
+
+# 6. The regime ladder
+
+## 6.1 "Drifting" is deliberately a common event at long horizons and a rare one at short ones
+
+**Manual:** trader. **Evidence:** *convention*. It is a choice, not a measurement, and a reader has to
+know that. **Date:** 2026-07-28.
+
+**Source:** `scripts/calibrate_regime_cdf.py:73-85`, with the resulting label frequencies in
+`scripts/gc_regime_cdf.json`.
+
+The rung that decides whether a horizon is called balanced, drifting or trending **is not a price. It
+is a percentile of that product's own distribution**, and the percentile slides with the horizon:
+
+| | 5 minutes | 24 hours |
+|---|---:|---:|
+| drift rung | 85th percentile | 63rd |
+| trend rung | 96th percentile | 86.5th |
+
+So **at five minutes only the top 15% of moves are called drift, and at a day the top 37% are.** The
+schedule is linear in the logarithm of the window length, which is why the values in between are not
+round numbers.
+
+**The same label does not describe the same rarity at two horizons, and it was built that way on
+purpose** so that a long horizon is not permanently balanced. Locking each rung to the value its own
+distribution takes at that percentile is also what makes the ladder comparable across products, since
+none of the rungs is denominated in that product's price units.
+
+*This is the definition behind every entry that uses the words balanced, drifting or trending,*
+including 2.9, 2.18, 2.19, 2.20 and 6.4.
+
+## 6.2 A ladder written in price units cannot hold one meaning across horizons, and gold's did not
+
+**Manual:** trader. **Evidence:** *measured*, and the correction is the lesson. **Date:** 2026-07-28.
+
+**Source:** `scripts/calibrate_regime_cdf.py:77-83`, which records what it replaced and why.
+
+The rungs in force before the schedule of 6.1 were **round dollar figures on a coarse grid**, $10 from
+five through fifteen minutes, $20 at thirty minutes and an hour, and so on, while the underlying
+distribution grows smoothly with the horizon. The mismatch was not small:
+
+- The same **$10 rung sat at the 97.5th percentile of five-minute moves and the 89.2nd of
+  fifteen-minute moves.**
+- The step to $20 at thirty minutes overshot so far that **thirty minutes was harder to move off
+  balanced than either of its neighbours**: p95.5 at 30m against p89.9 at 15m and p89.7 at 1h. The
+  ladder was **not monotone in the horizon**, so the same word meant a rarer event in the middle of
+  the ladder than at either end of it.
+- **Five of the nine horizons returned balanced between 88% and 97% of the time**, which is a label
+  carrying almost no information.
+
+The fix was to stop reading each rung off the distribution one horizon at a time and to impose a
+smooth percentile schedule instead.
+
+*Touches 2.3*, which rules that the neutral band for the flow statistic is each product's own 67th
+percentile. That is the same idea applied to a different statistic, and the two were ruled
+independently.
+
+## 6.3 A flat percentile makes the cross-horizon read tautological, so the schedule has to taper
+
+**Manual:** trader. **Evidence:** *measured*, 120 days, with a structural argument that stands on its
+own. **Date:** 2026-07-28.
+
+**Source:** `docs/work-inventory.md` D118.
+
+**The structural half.** If every horizon is seeded at the same percentile of its own distribution,
+then every horizon leaves its neutral state **equally often by construction**, and a statement like
+"fifteen minutes is drifting while eight hours is trending" carries no information. A multi-horizon
+ladder is read for alignment, and alignment only means something if the horizons are allowed to
+differ.
+
+**The measured half.** Against 120 days, a flat ladder took gold's published transitions from **41.1
+to 129.6 a day for no gain in persistence at all.**
+
+The adopted taper is the schedule in 6.1, interpolated in the log of the window length, with each
+product seeded from its own 120-day distribution. It publishes **more** total events than a flat
+ladder while feeding **fewer** into the decision path, because it keeps the short windows tight where
+onsets are frequent and spends the loosening on the long windows where they are rare.
+
+*2.19 is the consequence measured on the tape*: a regime label at the short horizons holds about ten
+minutes whatever threshold is set, which is what the tight short rungs are buying.
+
+## 6.4 Every rung sits above its design, so the market is read as quieter than intended, and the error grows with the horizon
+
+**Manual:** trader. **Evidence:** *measured*, 30 days per product. **Date:** 2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:213-223`.
+
+Each rung is meant to sit at the designed percentile of that product's own distribution. Measured
+against thirty days of tape, **every rung on every product sits above its design**, which means every
+product is called balanced more often than intended. Percentile points above design:
+
+| horizon | designed at | gold | the S&P | the Nasdaq |
+|---|---|---:|---:|---:|
+| 5m | p85 | **+6.3** | +4.8 | +3.2 |
+| 8h | p67.3 | **+10.9** | +1.0 | +0.1 |
+
+**Gold is the worst calibrated and the Nasdaq is the best**, within about four points everywhere. Gold
+reads balanced **90.8%** of the time at five minutes against a designed 85%. The error is not uniform:
+it roughly doubles between the shortest horizon and the longest.
+
+⚠️ **Carry the contract trap with the number.** The thirty-day gold figure was measured on GCQ6, whose
+bars stop on 2026-08-03, because the loader picks one volume-dominant contract for the whole window.
+Shortening the window to reach the live contract leaves about 3.3 days, whose long-horizon rows are
+roughly three independent observations and were correctly not treated as evidence. So **the gold
+column is a reading of the previous contract**, and the live one has not been measured at these
+horizons.
+
+*A fresh instance of 3.1*, which is the general warning that pooled history spans a contract roll.
+*Read with 6.2*, without which the shape of the residual error is easy to misread as random.
+
+## 6.5 The same fixed delta floor is a one-in-ten event on gold and a one-in-three event on the S&P
+
+**Manual:** trader. **Evidence:** *measured*, 30 days per contract. **Date:** 2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:225-234`.
+
+How often a flat net-delta floor is actually exceeded:
+
+| horizon | floor, contracts | GCQ6 | GCZ6 | the S&P | the Nasdaq |
+|---|---:|---:|---:|---:|---:|
+| 5m | 150 | 4.96% | 10.5% | **31.9%** | 19.2% |
+| 30m | 300 | 7.68% | 21.8% | 39.9% | 27.2% |
+| 1h | 400 | 9.13% | 19.1% | 41.9% | 30.1% |
+
+**One threshold produces three completely different event rates.** At five minutes the same 150
+contracts is a one-in-three event on the S&P and a one-in-ten event on live gold. Across the ladder
+the floors demand 150 to 800 contracts and gold delivered 3 to 369.
+
+Two further readings sit inside the same table:
+
+- **The gold column splits by contract**, 4.96% on GCQ6 against 10.5% on GCZ6. That is a two-fold
+  difference between two contracts of the same product, and another instance of 3.1.
+- **It confirms 2.15 independently.** If gold's 95th percentile of five-minute net delta is 221
+  contracts, a floor of 150 should be exceeded a little over 10% of the time. It is exceeded 10.5%, on
+  a different table and a different window.
+
+❓ **Not measured and it matters:** 2.15 records that the S&P and Nasdaq floors were seeded from gold's
+by a volume ratio and never measured on their own tape. This table is what that seeding produced, not
+a replacement for the measurement.
