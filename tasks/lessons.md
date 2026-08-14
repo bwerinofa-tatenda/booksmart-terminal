@@ -1347,3 +1347,41 @@ and no container, so there is no excuse for skipping it. More generally, when th
 is blocked, prefer a **dialect-accurate probe of the part you can reach** over a full-path probe on the
 wrong runtime, and name the excluded part rather than letting the number stand for the whole. Direct
 extension of `feedback-no-claim-without-a-command`: the command ran, it just ran somewhere else.
+
+## 2026-08-14. I read a table of successes and called the pipeline dead
+
+**Trigger:** the operator asking why ES and NQ signals were still dark in Telegram.
+
+**What happened.** I counted `booksmart_data.signals` per instrument, saw 15 rows for ES with the newest
+10 days old and 3 for NQ with the newest 15 days old, and concluded that ES and NQ were dark **at
+generation**: the pipeline was not producing, so delivery was not the problem. `signal_attempts` refuted
+it in one query. All three products attempt at the same rate, about 300 attempts each over three days,
+with the newest attempt on every product inside the same minute. The pipeline was running the whole
+time and declining almost everything, which is a completely different fault with a completely different
+fix. The real cause was two delivery suppressions and had nothing to do with generation.
+
+**Why.** `signals` only ever receives a row when a signal is emitted. It is a table of **successes**, and
+a table of successes has exactly one value for "never ran" and for "ran 1,791 times and declined 1,774
+of them". No amount of care reading it can separate those two, because the distinguishing evidence was
+never written to that table. I was not careless with the query; I asked a question the table cannot
+answer and then believed the answer.
+
+**The transferable part.** This is the measurement-branch version of survivorship bias, and the tell is
+structural rather than statistical: **an empty or sparse result is only evidence of absence when the
+instrument also records the negative case.** `signals` records emissions, `signal_attempts` records
+attempts and their outcomes; only the second can distinguish silence from refusal. The same shape shows
+up everywhere in this repo: a log that prints on success, an alerts table, a "sent" counter. It is the
+same class as "a zero from the graph is never evidence of absence", which AGENTS.md already states for
+graphify, generalised past that one tool.
+
+**Rule.** Before reading a low or zero count as "it is not running", name the table or log that records
+the **negative** outcome and check that one too. If no such instrument exists, that absence is itself
+the finding: say "I cannot distinguish not-running from running-and-declining here", rather than
+picking the reading that fits the current hypothesis.
+
+**How to apply.** On this repo the pairs are `signals` / `signal_attempts`, `market_briefs` /
+`brief_failures`, and for delivery there is no negative table at all, because a whitelist-suppressed
+send logs at debug and vanishes. That last one is why the delivery fault survived: nothing anywhere
+counts a suppressed send. Reach for the attempts table first and the successes table second, since the
+attempts table answers both questions and the successes table answers only one. Related:
+[[feedback-verify-the-premise-not-just-the-code]], which is the same failure one layer up.
