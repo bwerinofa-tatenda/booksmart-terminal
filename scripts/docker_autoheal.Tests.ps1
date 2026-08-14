@@ -1,0 +1,131 @@
+# Pester 3.4 (the version shipped with Windows PowerShell 5.1 on this host, so no
+# install step). Run from the repo root:
+#
+#   powershell -NoProfile -Command "Invoke-Pester scripts\docker_autoheal.Tests.ps1"
+#
+# These are the first tests over docker_autoheal.ps1 and they cover one thing: the
+# append-only log has to answer "was this task running, and when" after the fact.
+# Wedge #32 could not be closed because it could not
+# (docs/autoheal-detection-latency-2026-08-14.md). A healthy run wrote nothing, and
+# the field that would have disambiguated lived in a single-value state file the next
+# run overwrote.
+#
+# The seam is the script's own -DryRun / -LogPath / -StatePath parameters, so these
+# drive the real script end to end. -DryRun never reaches `wsl --shutdown`, so a
+# wedged engine costs the probe loop and nothing else. Every assertion below is on a
+# record written BEFORE any probing, which is what makes them deterministic
+# regardless of what the engine is doing while they run.
+
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$script:AutohealScript = Join-Path $here "docker_autoheal.ps1"
+
+function New-TempPaths {
+    $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("autoheal-test-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    return @{ Dir = $dir; Log = (Join-Path $dir "log.jsonl"); State = (Join-Path $dir "state.json") }
+}
+
+function Invoke-Autoheal {
+    param([hashtable]$Paths)
+    & $script:AutohealScript -DryRun -LogPath $Paths.Log -StatePath $Paths.State | Out-Null
+}
+
+function Get-Records {
+    param([hashtable]$Paths, [string]$Event)
+    if (-not (Test-Path -LiteralPath $Paths.Log)) { return @() }
+    $out = @()
+    foreach ($line in (Get-Content -LiteralPath $Paths.Log -Encoding UTF8)) {
+        if (-not $line.Trim()) { continue }
+        $rec = $line | ConvertFrom-Json
+        if ((-not $Event) -or ($rec.event -eq $Event)) { $out += $rec }
+    }
+    return $out
+}
+
+Describe "docker_autoheal run-start record" {
+
+    It "writes a run-start record on every run, including a healthy one" {
+        # The whole point. Healthy runs were deliberately unlogged, so a 55-minute
+        # silence was indistinguishable from a task that never fired.
+        $p = New-TempPaths
+        try {
+            Invoke-Autoheal -Paths $p
+            $records = @(Get-Records -Paths $p -Event 'run-start')
+            $records.Count | Should Be 1
+        }
+        finally { Remove-Item -LiteralPath $p.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+
+    It "carries the previous run's start, so consecutive records reconstruct the launch history" {
+        # This is what turns "the task was not running" from an inference into a
+        # record. Two consecutive run-starts more than one interval apart mean
+        # Task Scheduler refused a launch (IgnoreNew, 0x800710E0), and the log now
+        # says so on its own without schtasks or the state file.
+        $p = New-TempPaths
+        try {
+            Invoke-Autoheal -Paths $p
+            Invoke-Autoheal -Paths $p
+            $records = @(Get-Records -Paths $p -Event 'run-start')
+            $records.Count | Should Be 2
+            $records[0].previousRunStartedUtc | Should BeNullOrEmpty
+            $records[1].previousRunStartedUtc | Should Be $records[0].runStartedUtc
+        }
+        finally { Remove-Item -LiteralPath $p.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+
+    It "reports its own run-start time rather than the moment the line was written" {
+        # ts and runStartedUtc are different clocks on purpose: ts dates the write,
+        # runStartedUtc dates the launch. Only the second one can be compared against
+        # the scheduler, and only it survives into the NEXT record as
+        # previousRunStartedUtc, so a record that reported the write time would make
+        # the chain in the test above drift by the length of each run.
+        $p = New-TempPaths
+        try {
+            Invoke-Autoheal -Paths $p
+            $rec = @(Get-Records -Paths $p -Event 'run-start')[0]
+            $rec.runStartedUtc | Should Not BeNullOrEmpty
+            ([datetime]::Parse($rec.runStartedUtc)) -le ([datetime]::Parse($rec.ts)) | Should Be $true
+        }
+        finally { Remove-Item -LiteralPath $p.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+
+    It "carries the last healthy probe, so the gap is readable without the state file" {
+        # downSeconds only appears on a wedge record. On a healthy run the distance
+        # to the last good probe is the number that says whether this task has been
+        # doing its job, and it lived only in a file the next run overwrote.
+        $p = New-TempPaths
+        try {
+            Invoke-Autoheal -Paths $p
+            Invoke-Autoheal -Paths $p
+            $records = @(Get-Records -Paths $p -Event 'run-start')
+            # First run has no history at all; the second sees whatever the first left.
+            $records[0].PSObject.Properties.Name -contains 'lastHealthyUtc' | Should Be $true
+            $records[1].PSObject.Properties.Name -contains 'lastHealthyUtc' | Should Be $true
+        }
+        finally { Remove-Item -LiteralPath $p.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+Describe "docker_autoheal elapsed accounting" {
+
+    It "stamps elapsed-since-run-start on every record it writes" {
+        # The open number. The run that started 16:09:30Z wrote wedge-detected at
+        # 16:15:07Z, 337 s, of which probeSeconds accounted for 144. Where the other
+        # 193 s sit decides whether a cooldown-suppressed run also overruns its
+        # 5-minute tick, and that is the fact the firing-behaviour change waits on.
+        # Every record carrying its own elapsed makes the gap readable between any
+        # two lines rather than only at the one event that happened to be measured.
+        $p = New-TempPaths
+        try {
+            Invoke-Autoheal -Paths $p
+            $records = @(Get-Records -Paths $p)
+            # Without this line the loop below iterates zero times on a healthy run
+            # and the test passes whether or not the field exists.
+            $records.Count -gt 0 | Should Be $true
+            foreach ($rec in $records) {
+                $rec.PSObject.Properties.Name -contains 'elapsedSeconds' | Should Be $true
+            }
+        }
+        finally { Remove-Item -LiteralPath $p.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
