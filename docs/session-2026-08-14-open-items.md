@@ -438,7 +438,7 @@ the reason, and the decision is one word.
 | # | What | Exact action | Why I did not do it |
 |---|---|---|---|
 | A | Make the next wedge decidable | `wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true` (elevated) | Host system setting. Without it, section 12's central question cannot be answered on the next occurrence either |
-| B | Give the VM headroom | Raise `memory=` in `%USERPROFILE%\.wslconfig` above the current 8 GB default on this 16 GB host, then `wsl --shutdown` | Host system setting. Measured driver: 277 MiB available of 7.756 GiB |
+| B | ⬆️ Give the VM headroom. **Re-measured, and this is the one row in this table I would not drop** | Raise `memory=` in `%USERPROFILE%\.wslconfig` from the 8 GB default to **11 GB** on this 16 GB host, then `wsl --shutdown`, outside RTH | Host system setting. ⚠️ The driver stated here was "277 MiB available of 7.756 GiB", a snapshot that reads as transient. Section 25 replaces it from `system_metrics.memory_mb`: peak combined product memory is **6563 MB**, the fixed stack is another **1234 MB**, and the VM is **7942 MB**, so the stack peaks at **98.2% of its ceiling** with 145 MB spare. Four wedges in two days follow from that. The per-product curves plateau flat after eighty minutes (GC pinned at 1074 MB for an hour, NQ at 2621), so **this is not a leak and raising the ceiling is not a band-aid**. Row I inherits its severity here: B is how often the stack stops uncleanly, I is how much tape dies each time |
 | C | iVolatility credential rotation | Rotate `OIC_*` and `IVOL_*` vendor-side at iVolatility | Vendor account action, operator only. Unchanged since section 8 and still the only outstanding security exposure |
 | D | `.env.prod` seven-key removal | The `sed` recorded on the OIC row of `docs/work-inventory.md` | Ruled deferred by the operator ("do not fully wipe it now"); pairs with C, and C is the half that matters |
 | E | ✅ Append the section 14 ruling to the decision log | Done: `75e8904`, as **D240** | The other session committed their D239 row at `921a3c4`, which cleared the block. Re-grepped all three D-number files first: work-inventory topped at D239, the tape/SVI sprint at D218, UI polish at D173, so D240 was still free. Committed path-scoped and pushed within the turn |
@@ -1733,3 +1733,82 @@ template and fills the token itself.
 production change and the question is no longer "does the test pass" but "does the *currently
 deployed image* still work against this file". A change that needs new code to be understood cannot
 go on a mounted path until that code is deployed.
+
+---
+
+## 25. Row B re-measured: the VM is not short of headroom, it is at 98% of its ceiling
+
+The operator's read on the blocked rows was that none of them look critical. Three of the five agree
+with that on inspection. Row B does not, and the reason is a number the row did not have when it was
+written. It said "Measured driver: 277 MiB available of 7.756 GiB", which is a snapshot and reads as
+a transient. The instrument for the real question was already in the database.
+
+### The steady state, per product, from a cold start
+
+`public.system_metrics` has carried `memory_mb` per instrument since 2026-05-15 for GC and
+2026-07-19 for ES and NQ. All three product containers started at `2026-08-14T19:38:06Z`, so the
+whole warm-up is on the record. Twenty-minute means, MB:
+
+| bucket | GC | ES | NQ |
+|---|---:|---:|---:|
+| 19:40 | 427 | 606 | 981 |
+| 20:00 | 779 | 1236 | 2101 |
+| 20:20 | 900 | 1429 | 2308 |
+| 20:40 | 1009 | 1566 | 2508 |
+| 21:00 | 1074 | 1667 | 2621 |
+| 21:20 | 1074 | 1688 | 2621 |
+| 21:40 | 1074 | 1666 | 2621 |
+| 22:00 | 1074 | 1690 | 2621 |
+
+🔑 **It plateaus, and that is the finding.** Every product rises steeply for about eighty minutes and
+then goes flat to the megabyte: GC pinned at 1074 for a full hour, NQ at 2621. **This refutes the
+leak reading**, which matters more than it sounds, because a leak would make row B a band-aid that
+buys hours. It is not one. This is a working set being hydrated once at boot and then held.
+
+The 2.4x spread between GC and NQ is the tape, not a defect. All three run the same image.
+
+### The ceiling, and how close the peak gets to it
+
+Per-product rows are not written on a shared timestamp, so summing with `group by time` catches
+whichever product happened to flush at that instant and undercounts by roughly a third. Bucketed to
+the minute and restricted to minutes carrying all three products, the combined product total is:
+
+| day | peak MB | mean MB |
+|---|---:|---:|
+| 08-08 | 5003 | 4987 |
+| 08-09 | 6052 | 1163 |
+| 08-10 | 6494 | 4920 |
+| 08-11 | **6563** | 4678 |
+| 08-12 | 5761 | 2935 |
+| 08-13 | 6442 | 3921 |
+| 08-14 | 6388 | 4689 |
+
+Against that, the rest of the stack measured at 22:05Z: `timescaledb` 1014 MiB, `rithmic-bridge` 96,
+`watchdog` 96, `nats` 16, `caddy` 12, so about **1234 MiB that is never not there**.
+
+```
+peak products 6563 + fixed stack 1234  =  7797 MB
+VM total (free -m inside docker-desktop) =  7942 MB
+                                            ------
+                                    headroom  145 MB, or 98.2% utilised
+```
+
+### What that makes row B
+
+Not a comfort measure. **The stack's own peak demand sits inside 2% of the VM ceiling, and there have
+been four wedges in two days** (#31 to #34, `docs/autoheal-detection-latency-2026-08-14.md`), one of
+them live inside RTH. A workload that peaks at 98% of its ceiling does not need a spike to wedge; it
+needs an ordinary busy minute.
+
+⚠️ **Row I inherits its severity from this.** The recorder loses whatever it is holding on an unclean
+stop, and section 20e measured that the recorder persists only 52.5% of market time inside RTH, so
+the lag grows monotonically through the cash session and the loss window grows with it. That defect
+costs nothing if the stack stops cleanly once a month and costs tape four times in two days at the
+current wedge rate. **B is the frequency, I is the cost per event.** Fixing B is what makes I
+academic; fixing I alone leaves the wedges.
+
+📌 **Recommendation.** Raise `memory=` in `%USERPROFILE%\.wslconfig` from the 8 GB default to 11 GB on
+this 16 GB host, then `wsl --shutdown` and restart the stack. That puts the fixed stack plus a full
+peak at about 71% and leaves roughly 3.2 GB of true headroom, while still leaving 5 GB for Windows.
+Host system setting, so operator only. **Take the outage deliberately**, outside RTH, because
+`wsl --shutdown` stops everything and section 20e says an unclean stop is exactly when the tape dies.
