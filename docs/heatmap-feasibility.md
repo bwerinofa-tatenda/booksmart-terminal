@@ -6377,9 +6377,38 @@ them carried a MIDDLE at all. The typical batch is two messages and two levels.
 subscribed by production, so a passive observer sees the incremental stream and never the seed. The same
 cause is why the divergence probe fell back to sync-on-first-agreement and printed no seed-latency line.
 
-**So D7's 1024-row band reservation is neither confirmed nor refuted**, and cannot be from a passive probe.
 Total book depth is an *accumulated* quantity on this feed, not a transmitted one, because the only message
 that would state the book's full extent is the snapshot.
+
+⚠️ **Correction to this subsection as first written, same day. It said D7's 1024-row reservation was
+"neither confirmed nor refuted", which understates what is already on record.** §38.1 and §38.2 above
+measured MBP snapshot depth on two instruments by exactly the route a passive probe cannot take, a fresh
+subscribe to a contract production was not carrying:
+
+| instrument | snapshot levels | peak simultaneous live | ratio |
+|---|---:|---:|---:|
+| GCG7 | 17 | 20 | 85% |
+| MESU6 | **1,429** | 1,454 | 98% |
+
+So three things are already measured and this run does not change them: **a snapshot is one self-contained
+message** (Rithmic has BEGIN/MIDDLE/END framing available and used it for neither), **it is sized to its own
+book** rather than to a fixed ceiling, and it is **not truncated**; §38.2 is a self-correction retracting a
+truncation verdict that came from comparing against ever-touched prices instead of peak simultaneous depth.
+
+**And the MESU6 number bears directly on D7.** The plan sets `row_count = 1024` with `texRows = 2048`
+(`docs/heatmap-poc-plan.md:771`). A measured book reached **1,429 simultaneous live levels**, which is above
+the row count and below the texture allowance. That is not a refutation, because D7's rows cover a
+price-scoped band around mid rather than the whole book, and MESU6 is not a POC product. It is the reason the
+band-versus-book question has to be asked explicitly instead of assumed: whole-book depth on a real contract
+already exceeds `row_count`, so the band's adequacy rests entirely on how much of the book falls outside it.
+
+**What is genuinely missing is narrower than "unmeasured": it is ES and NQ.** §38.3 records that `ESZ6` and
+`NQZ6` both returned zero MBP messages in 120 s, and that this was **not** permissioning: the bridge accepted
+and subscribed `NQZ6` and produced nothing because the Rithmic connection was failing throughout, the
+reconnect storm at §38.4. Those are the two products F13 rules the POC is modelled on, so their absence is
+the gap that matters. **The connection is healthy now**, which this run establishes independently: 39,631
+MBP messages, zero decode errors, all three products. So the measurement that was contaminated by an outage
+on 2026-08-12 is available today by the same technique that produced the GCG7 and MESU6 rows.
 
 **The consequence is bigger than the band width.** A consumer that never receives a snapshot knows only the
 levels that happened to update while it was watching. Every level resting quietly since before the consumer
