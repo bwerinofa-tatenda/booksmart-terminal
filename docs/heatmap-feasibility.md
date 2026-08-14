@@ -6049,3 +6049,55 @@ existed only in a transcript. This was a hand-off that existed only in the sende
 cheaply and neither would have been noticed by anyone reading the receiving document. **A cross-document
 hand-off is not delivered until it is in the receiving file**, and the sender should carry an applied
 marker so it is not pasted twice; §9 now does.
+
+---
+
+## 60. Drawing the thing found two design facts and eight source conflicts (2026-08-14)
+
+An explainer artifact was built for the operator, which meant rendering the heatmap rather than describing
+it. Drawing a design exercises it differently from reviewing a design, and two things fell out that five
+gates and two councils did not raise. Both concern **D8's normalisation**, which is the part of the design
+that had never been drawn.
+
+**1. Clipping collapses the wall / iceberg distinction. *Mechanism*, and it follows from the ruled design.**
+D8 clips intensity at `scale_ref`, the p99. So every level above the p99 lands on the same colour. A
+resting wall and a refilling iceberg both saturate to the top of the ramp and are the same brightness. What
+separates them on screen is **thickness**, not intensity: a wall is size stacked across several adjacent
+prices, an iceberg is one price refilled repeatedly. This is not a defect and no change follows from it,
+but it means "read the bright bands" is the wrong instruction to give a trader; the shape carries the
+information, not the colour.
+
+**2. A rolling p99 `scale_ref` may be bistable. *Not measured, and it matters.*** This is the sharper one
+and it needs its evidence label read carefully: it was measured on a **synthetic** tape the artifact
+generated for its own figure, not on a real book, so it is a mechanism with a number attached to invented
+data. The mechanism: a wall occupies a few percent of the occupied rows, which is exactly where the p99
+knee sits, so the reference tracks **the wall** rather than the field behind it. On that synthetic script a
+rolling p99 swung **5.8x over 240 s**, and pulling the wall roughly halved the reference, which brightens
+the entire visible field at the next recompute. **On screen that reads as a rendering fault, not as a
+market event**, which is the worst available failure for a display whose whole job is to be believed.
+
+This does not change D8, and nothing should be built off it. It changes what BENCH 3 is for. §6 already
+carries "Is `scale_ref` stationary within a session?" as an open measurement fed by Step 1.6; this gives
+that row a **specific mechanism to test for** rather than a general question, and a specific event to
+bucket on. Step 1.6 already reports the level-size distribution behind `scale_ref`; the addition is to
+report it **around a wall being pulled**, not only in aggregate. Recorded as an open measurement, not as a
+finding against the plan.
+
+**Eight places the source documents disagree.** All are readable conflicts, not measurements. Four were
+already known and are listed for completeness; four were not.
+
+| Conflict | Status |
+|---|---|
+| **F8 vs D2 on where the sampler lives.** F8's pipeline names a C# `BookState` and a `ColumnSampler` publishing on `rithmic.heat.<product>.<exchange>` with Python relaying opaque bytes. D2 rules there is no book class in C# at all and puts the sampler in Python against the existing `OrderBook`, over the existing WebSocket. | **New.** The plan supersedes, but F8 still reads as current to anyone who opens the decisions file first. |
+| **Ring sizing.** F7 gives 2048 columns, 8 MB, 80 KB/s. D17 and D7 give 2400, 19.7 MB, 82 KB/s. | **New.** The study's "only appears after the buffer first wraps, which is 102 seconds in" is computed off 2048 and is stale against D17's 120 s. |
+| **LOD vs the POC.** §6 and F11 design a six-level LOD pyramid with `RG16UI` carrying time-weighted mean and max. The POC ships live only, no pyramid, and D6's two channels are bid and ask. | **New.** Not a contradiction so much as an unmarked scope boundary; `RG16UI` means two different things in the two documents. |
+| **Chart timeframe against ring depth.** The finest chart timeframe is `1M`, sixty seconds (`frontend/src/features/chart/aggregate.ts:19`, `TF_SECONDS`). The ring is 2,400 columns at 50 ms, which is 120 seconds. So a chart-mounted heatmap at full ring depth spans **two candles**. | **New, and the most consequential.** No document mentions it. It does not touch the POC, which mounts on a dev route, but it is a real question for F12's mount: either the heatmap shows far less time than the chart around it, or the mount needs a story for the mismatch. The artifact drew 5 s bars for legibility and says so in its caption. Note the agent cited this as `chartSettings.ts:30`, which is the wrong file; the citation above is the verified one. |
+| **Palette.** F12 rules three palettes including Polarity, which encodes side. D18 rules one intensity ramp on `bid + ask`, no side hue. | Known. D18 says "for the POC" and is a deferral, not a reversal. |
+| **Gutter width.** F12 wants roughly `GUT + 90` (226 px) of chrome; §31.7 supersedes §11 and drops the `cob` bars; the ruled grid is 379 / 274. | Known, and now settled by the gutter redesign plan §1, which is the authority. |
+| **`gutter-contention.html` contradicts itself** at `:551`, `:589` and `:796`. | Known and recorded in the gutter plan §0: `:589` is the ruling ("Ruled 2026-08-13 · FINAL"), the other two are stale and nothing in the file marks them so. |
+| **Timezone.** The column address is anchored to UTC midnight (D4) while `axes.ts:94` sets `AXIS_TZ = 'Africa/Harare'`. | Known, and **closed on the same day** by §59's hand-off: it is now the second numbered fact in the POC plan's §3.3. |
+
+**The transferable point.** Six of these eight are the same shape: an early exploratory document and a later
+ruling both read as current, and nothing in the earlier one says it was superseded. The plan is not at
+fault and the study is not wrong; the sequence is just invisible from inside any one file. **A ruling that
+supersedes an earlier section should edit that section, not only outrank it.**
