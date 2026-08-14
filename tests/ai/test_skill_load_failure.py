@@ -73,11 +73,11 @@ def test_uoa_interpretation_is_not_silently_dropped():
 
 
 def _reset_specialist_caches():
-    """``load_specialist_prompt`` is lru_cached over a module-level PromptBuilder."""
+    """``load_specialist_prompt`` is lru_cached over a lazily-built PromptBuilder."""
     from booksmart.ai.specialists import registry
 
     registry.load_specialist_prompt.cache_clear()
-    registry._PROMPTS._skills_cache.clear()
+    registry._prompts.cache_clear()
 
 
 @pytest.mark.parametrize("make_empty_file", [False, True], ids=["missing", "empty"])

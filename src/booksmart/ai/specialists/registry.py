@@ -40,8 +40,22 @@ SPECIALISTS: tuple[str, ...] = (
 # equals the key for all 6, so no two keys collide.
 _SPECIALIST_LABELS: dict[str, str] = {key: key for key in SPECIALISTS}
 
-# Module-level loader instance (PromptBuilder is stdlib-only + caches internally).
-_PROMPTS = PromptBuilder()
+# The prompt renderer, built on first USE rather than at import.
+#
+# This was a module-level instance, which meant importing this module resolved a
+# product template off disk. Two costs, and the second is the one that mattered:
+# work no importer asked for, and a configuration dependency at import time in a
+# module that plenty of processes import for the roster alone. That dependency is
+# what kept the bare ``PromptBuilder()`` default reading a static file instead of
+# the active profile, because the profile loader raises when BOOKSMART_PROFILE is
+# unset. Deferring construction removes the constraint.
+#
+# ``lru_cache`` rather than a global: it gives one instance, is thread-safe, and
+# ``cache_clear`` gives tests a supported way to drop it.
+@lru_cache(maxsize=1)
+def _prompts() -> PromptBuilder:
+    """The shared specialist prompt renderer (PromptBuilder caches internally)."""
+    return PromptBuilder()
 
 
 def specialist_label(key: str) -> str:
@@ -67,7 +81,7 @@ def load_specialist_prompt(key: str) -> str:
     """
     if key not in SPECIALISTS:
         raise KeyError(f"unknown specialist key: {key!r}")
-    return _PROMPTS._load_skill(f"specialists/{key}")
+    return _prompts()._load_skill(f"specialists/{key}")
 
 
 # ── Cross-input specification (Phase 2.1) ────────────────────────────────────

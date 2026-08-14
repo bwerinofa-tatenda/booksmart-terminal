@@ -81,9 +81,9 @@ def test_liquidity_owns_absorption_substream():
 _PROBE = """
 import booksmart.ai.specialists.registry as registry
 print("IMPORTED_OK")
-print("BUILDERS_AT_IMPORT", registry._prompts.cache_info().currentsize)
+print("BUILDERS_AT_IMPORT", registry._prompts.cache_info().currsize)
 registry.load_specialist_prompt("svi")
-print("BUILDERS_AFTER_USE", registry._prompts.cache_info().currentsize)
+print("BUILDERS_AFTER_USE", registry._prompts.cache_info().currsize)
 """
 
 
