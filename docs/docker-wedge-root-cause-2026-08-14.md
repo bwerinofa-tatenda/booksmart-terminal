@@ -341,3 +341,63 @@ Two entries are worth watching precisely because their types are unbounded:
 
 The next census lands about ten minutes after the first, and the readable answer is the first
 sample after roughly an hour of live tape. Nothing here should be acted on before then.
+
+### The first delta, and it exposes a gap in the instrument
+
+Second sample, about ten minutes after the first:
+
+| product | `allocated_blocks` t1 → t2 | net objects | largest path, t1 → t2 | 25th entry, t1 → t2 |
+|---|---|---|---|---|
+| GC | 950,216 → 952,490 | **+2,274** | 7,455 → **7,455** | 83 → **24** |
+| ES | 956,849 → 963,374 | **+6,525** | 12,463 → **12,463** | 69 → **24** |
+| NQ | 959,712 → 965,893 | **+6,181** | 14,660 → **14,660** | 52 → **24** |
+
+Two facts sit badly together. **Net object count rose on all three products**, which is retention and
+not churn; `sys.getallocatedblocks` is a net figure, so allocate-then-free does not move it.
+**And no named path grew at all.** The largest entry on each product is identical between samples to
+the unit.
+
+The third column is why neither of those can yet be interpreted. The 25th-ranked entry fell from
+83 / 69 / 52 to **24 on all three**, so the composition of the ranking is unstable between samples
+in a way the data alone does not explain: a walk that saw everything the first walk saw, plus
+whatever grew, should have a floor that rises.
+
+**The instrument cannot say which it is, and that is a defect in it.** `census()` bounds the walk
+four ways (depth 6, follow limit 50, 10,000 visits, 100 ms) and returns `entries[:top_n]` with
+nothing else. `_log_heap_census` logs `instrument`, `allocated_blocks` and `largest`. So a walk that
+drained its queue and a walk that stopped at the time budget produce **identical-looking output**,
+and "no path grew" cannot be distinguished from "the walk did not reach the path that grew".
+
+The 100 ms budget is the likely bound, not the visit cap: the module's own docstring records 553 ms
+median on a dense synthetic graph at the visit cap, and these processes are now carrying live tape
+rather than the near-idle roots the budget was measured against.
+
+**The exact change**, finished and unapplied:
+
+```python
+# src/booksmart/monitoring/heap_census.py - report the walk, not only its result
+@dataclass(frozen=True, slots=True)
+class CensusResult:
+    entries: list[CensusEntry]
+    visits: int
+    elapsed_ms: float
+    complete: bool   # the queue drained, so this ranking IS the top N
+```
+
+`complete` is `not queue` at loop exit, which is the one bit that decides whether a ranking can be
+read as a ranking. `census()` returns `CensusResult`; `_log_heap_census` adds `visits`,
+`elapsed_ms` and `complete` to the log line.
+
+**The test that pins it:** drive `census()` over a graph wide enough to exceed the budget with
+`time_budget_ms` set low, assert `complete is False` while `entries` still returns a ranking; then
+the same graph with a generous budget, assert `complete is True`. Mutating `complete` to a constant
+`True` must fail the first arm.
+
+Until that lands, **read `allocated_blocks` as the series and treat `largest` as a lead, not a
+measurement.** The net-object figures above are trustworthy; the ranking beneath them is not yet.
+
+One thing the object counts do say, and it is worth holding loosely against one delta: +6,525 net
+objects over ten minutes is about 11 per second, against a memory rate the sampler puts near
+4.6 MB/min over the same window. That is roughly 7 KB per retained object, which is buffer-shaped
+rather than small-record-shaped. If it holds over an hour it points away from a growing list of
+scalars and towards retained payloads.
