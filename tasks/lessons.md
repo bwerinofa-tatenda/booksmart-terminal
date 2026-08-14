@@ -1103,6 +1103,38 @@ function of; here it was the input length, never the filtered output. Related:
 `feedback-no-claim-without-a-command`, and the `diagnose` skill's control step, which is the same
 move applied to causes rather than to lists.
 
+---
+
+## 2026-08-14. A tool that edits a file to test it can corrupt the file, and green proves nothing
+
+**What happened.** To run the T20 mutation pass I wrote a PowerShell harness that read the source
+with `[IO.File]::ReadAllText`, wrote a mutated copy, ran pytest, then restored the original with
+`WriteAllText`. Those two decode and encode as the system codepage, not UTF-8, so each round trip
+re-encoded every non-ASCII character as a multi-character Latin-1 run. After five mutations
+`mech_dimensions.py` held 97 mangled em dashes, 497 mangled box-drawing rules, 5 section signs, 2
+plus-minus signs, an arrow and an emoji. I committed it as `63370a2` without noticing.
+
+**Why it got past me, and this is the part worth keeping.** Every gate I had was blind to it. The
+damage falls only inside docstrings and comments, so the 5,620-test suite stayed green, ruff stayed
+clean, and the pre-commit hook passed. The mutation pass itself succeeded and its verdicts were
+sound, so the work the harness existed to do reported success while the harness was destroying the
+subject. The one tell was in the commit's own shape: 172 insertions against 113 deletions for a
+change I knew to be about 60 lines. I caught it only because that number looked wrong.
+
+**Rule.** Never round-trip a source file through `[IO.File]::ReadAllText` or `WriteAllText`, and
+more generally never let a throwaway harness be the thing that restores a tracked file. Mutate
+through `git`: apply the edit, run the test, and revert with `git checkout -- <path>`, which restores
+bytes rather than re-encoding characters. If a harness must write, it writes to a copy under the
+scratchpad and the tracked file is never the write target.
+
+**How to apply.** Two checks, both cheap. Before committing anything a script touched, read
+`git diff --numstat` and confirm the line counts match the change you believe you made; an
+implausible deletion count is the only signal a green suite will ever give you. And when a file is
+known to hold non-ASCII, scan for the signature `Ãƒ` before the commit, since it cannot occur in real
+prose here. This is the same cp1252 hazard the global instructions record for shell reads, arriving
+through the write path instead of the read path. Related: the `Read`-not-shell ruling, and
+`pin-the-defect`, whose mutation procedure is what put the harness there in the first place.
+
 ## 2026-08-14. I tracked a volatile artifact as a task, so nobody was ever alerted
 
 **What happened.** Two gate reports on the heatmap POC plan, a design-completeness gate from
