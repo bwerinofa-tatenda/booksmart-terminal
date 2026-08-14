@@ -47,7 +47,7 @@ are the dangerous replies, not the ones that take a paragraph.
 | Subagent definitions belong in the repo, tracked and reviewable | `.claude/agents/*.md` (nine files) + `AGENTS.md` line 18 | applied |
 | Every review or gate lands in a tracked file before it is acted on | `AGENTS.md` line 17 | applied |
 | Run the back-month contamination probe | Stopped at pre-flight, which found a live defect: `docs/heatmap-feasibility.md` §66 | applied |
-| Re-run `scale_ref` across the RTH open, 13:25 UTC | Background jobs; result goes to `docs/heatmap-feasibility.md` | **pending, jobs scheduled** |
+| Re-run `scale_ref` across the RTH open, 13:25 UTC | Detached containers `scaleref_nq` / `scaleref_gc`; result goes to `docs/heatmap-feasibility.md` | **pending, relaunched.** The first scheduling was a shell-hosted background job and it died silently; found 2026-08-14 11:39Z with no process and no tracked task, 1h46m before it was due to fire. Re-launched as detached Docker containers, which survive a compaction. Collect with `docker logs scaleref_nq` after 13:55Z |
 | Delete the 289,141 back-month rows, but fix the scoping first | Evidence preserved in `docs/heatmap-feasibility.md` §66.2 | **accepted, not done** |
 | Fix the `capture.py` root-prefix scoping (`"ESZ6".startswith("ES")`) | Root cause in `docs/heatmap-feasibility.md` §66; `src/booksmart/recorder/capture.py:112-121`, `:135-144` | **accepted, not done, implementation held** |
 | Hold off on implementation for now | This register | current state |
