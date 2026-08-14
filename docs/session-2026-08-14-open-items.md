@@ -1,4 +1,4 @@
-# Session 2026-08-14 — status and open items, for an operator ruling
+# Session 2026-08-14: status and open items, for an operator ruling
 
 Written before any further action, so the view exists on disk rather than in a context window.
 Every number below was measured in this session; the measurement time is stated wherever the
@@ -33,7 +33,7 @@ This is live on all three products, on the AI emission path.
 
 **The fix is finished and unapplied**, at `tasks/t20-blocker-fix-unapplied.md`: three lines inside
 the existing `if hp:` block, after line 740. Section 3 of that file carries a warning that must be
-read with it — an existing green test asserts the defect as its premise and will go red when the
+read with it; an existing green test asserts the defect as its premise and will go red when the
 fix lands. That test needs re-pinning, not deleting.
 
 Per the no-autonomous-fix rule this is handed over finished rather than applied. The decision is one
@@ -78,8 +78,8 @@ recreate. That is a permanent hole in the tape, the second today after the wedge
 ## 4. Phase status
 
 - **Phase 11 (UI polish):** all five items DONE (U1 through U5).
-- **Phase 12 (DDIA alignment):** DONE — #150, #151, #152, #153, #156, #160, #161, #162.
-  Open — #154 (MBO sequence gap detection, M), #159 (cross-subject ordering flips an inferred
+- **Phase 12 (DDIA alignment):** DONE: #150, #151, #152, #153, #156, #160, #161, #162.
+  Open: #154 (MBO sequence gap detection, M), #159 (cross-subject ordering flips an inferred
   aggressor, M), #155 (`HistoryPlantLease` wired to nothing, M), #157 (ctx and ladder not persisted,
   M), #158 (no leader election for shared housekeeping, S after a ruling).
 - **Phase 10 (tape integrity, then SVI):** open rows are T5, T6, T10, T4, T15, T18, T20, T21, T22,
@@ -99,15 +99,16 @@ then diagnosis, closeout, design and housekeeping.
 | 2 | **iVolatility credential rotation, vendor side** | Measured just now: `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER_TOKEN` and `IVOL_BEARER_TOKEN` are still in the environment of both `booksmart-booksmart-1` and `booksmart-rithmic-bridge-1`. D217 deleted the code path; it did not revoke the credential. This is the urgent half and no deploy touches it | Operator only |
 | 3 | **`.env.prod` seven-key removal** | The exact `sed` is recorded on the OIC row. Pairs with item 2 | Operator only |
 | 4 | ✅ **Redeploy** | Carries whatever item 1 rules, plus `2058d2a` and the other 8 commits. One deploy, not two. **Done: `17a6095-dirty`, DB at head, health and caddy gates passed** | Deploy |
-| 5 | **T22: seed on cold Postgres loses warm-up on every recovery** | Newly diagnosable — `83cf6c5` is now deployed, so `suites_failed` is readable in production for the first time. It is the amplifier under the warm-up loss | Diagnosis |
+| 5 | **T22: seed on cold Postgres loses warm-up on every recovery** | Newly diagnosable now that `83cf6c5` is deployed, so `suites_failed` is readable in production for the first time. It is the amplifier under the warm-up loss | Diagnosis |
 | 6 | **T21: wedge detection gap** | 2136 s to detection against a bound of about 400 s. Same family as item 5; both sit under the recreate churn. Today's wedge is a fresh data point | Diagnosis |
 | 7 | ✅ **No-LLM stop-loss check** (AFTER block) | Directional signals may emit with no stop. Cheap check, high consequence if it fires. **PASS: `GCZ6:COMEX SHORT 4380.2`, stop non-NULL** | Check |
 | 8 | ✅ **Remaining AFTER-block checks** | `HEATMAP_` env vars gone from all three containers (#139); ES `min_cluster_volume` reads 45 (D168). **Both PASS** | Check |
 | 9 | **Browser check of the composition panel** | The panel link is verified by inference only (bundle string plus DB column). One look closes it | Check |
 | 10 | **T25 re-measure inside RTH** | See section 3. Do not close it on the 07:51Z sample | Check |
 | 11 | ✅ **CME maintenance break against the 3-bucket window** | **RULED: no code change (section 14).** The stated reason here, "empty on live tape and populated in history", is refuted by measurement: `trades` holds 0 break-window rows from either writer over 10 days. The real crossing is the re-seed's 8-hour lookback, it is deliberate, and the 10- and 50-bucket pressure windows carry it 3x and 17x longer than the bar does | Ruling |
-| 12 | **Gold escalation follow-on to D234** | `bucket_volume: 400`, a gold-only p95 re-derivation of `regime_pressure_threshold`, and a rewrite of `tests/test_svi_pressure_calibration.py` | Design |
+| 12 | ✅ **Gold escalation follow-on to D234** | **MEASURED, finished and unapplied (section 15).** `bucket_volume: 400` is confirmed by measurement, not assumed: it lands the median RTH bucket at 296.5 s against the ruled ~300 s, where today's 500 gives 349.1 s. The gate derives to `0.13 * sqrt(500/400) = 0.145`. Costs +25% bucket closes and +54.5% gate-clearing closes, so it is an operator decision, and it is blocked behind item 14 | Design |
 | 13 | **Housekeeping** | T5 "seed to a bucket target"; the remaining market-dynamics ledger backfill; the D-number per-file prefix ruling | Housekeeping |
+| 14 | 🛑 **The SVI specialist prompt states the wrong TRENDING gate on ES and NQ** | Found while measuring item 12 (section 16). `skills/specialists/svi.md:100,102` hardcodes `0.13` in a file that is otherwise tokenised per product; ES resolves 0.065 and NQ 0.075, and the prompt's worked example is inverted for both. Live AI path, not patched per the no-autonomous-fix rule. Fix is one derived token; at today's values the GC render stays byte-identical | Bug |
 
 ---
 
@@ -139,10 +140,10 @@ then diagnosis, closeout, design and housekeeping.
 
 | | |
 |---|---|
-| Fix | `b05eafc` — `src/booksmart/ai/context_engine.py` grades `meta["options"]` from the restored read, guarded so it never overwrites a real snapshot grade and never fires on a payload with no timestamp |
-| Tests | `tests/ai/test_context_engine_freshness.py` — two new tests, plus one existing test corrected because it asserted the defect as its premise |
+| Fix | `b05eafc`, in `src/booksmart/ai/context_engine.py`: grades `meta["options"]` from the restored read, guarded so it never overwrites a real snapshot grade and never fires on a payload with no timestamp |
+| Tests | `tests/ai/test_context_engine_freshness.py`: two new tests, plus one existing test corrected because it asserted the defect as its premise |
 | Red first | The new test failed on `KeyError: 'options'`, which is the defect itself rather than an assertion mismatch |
-| Suite | 5,610 passed, 27 skipped. `ruff check src scripts tests` — All checks passed |
+| Suite | 5,610 passed, 27 skipped. `ruff check src scripts tests`: All checks passed |
 | Deploy | `17a6095-dirty`. DB migrated to head, health gate passed on all five containers, caddy edge check passed |
 | In-image proof | `grep -c 'not in meta' /app/src/booksmart/ai/context_engine.py` returns 1 inside `booksmart-booksmart-1`. The fix is confirmed running, not inferred from the tag |
 | Post-deploy health | Seed `completed=1`, `suites_failed=0` on all three. `replay_rows` ES 39,181 / GC 36,567 / NQ 38,075. Feed lag 2 to 6 s |
@@ -181,7 +182,7 @@ they are in the deploy that carries this section. The sizing is section 11, corr
 ES 6.9 %, GC 3.4 %.
 
 Also carrying forward, unchanged from section 5: item 5 (T22), item 6 (T21), item 9 (browser check
-of the composition panel, not run — no browser was used this session), item 10 (T25 inside RTH),
+of the composition panel, not run; no browser was used this session), item 10 (T25 inside RTH),
 item 11 (CME break against the 3-bucket window), item 12 (gold escalation follow-on to D234) and
 item 13 (housekeeping).
 
@@ -435,6 +436,8 @@ the reason, and the decision is one word.
 | C | iVolatility credential rotation | Rotate `OIC_*` and `IVOL_*` vendor-side at iVolatility | Vendor account action, operator only. Unchanged since section 8 and still the only outstanding security exposure |
 | D | `.env.prod` seven-key removal | The `sed` recorded on the OIC row of `docs/work-inventory.md` | Ruled deferred by the operator ("do not fully wipe it now"); pairs with C, and C is the half that matters |
 | E | Append the section 14 ruling to the decision log | Paste the row printed at the end of section 14 into the `## 📋 DECISION LOG` table of `docs/work-inventory.md` | That file is dirty with the OTHER session's in-progress D239 row, and a path-scoped commit of it would carry their work. Re-grep the highest `**Dnnn**` across all three D-number files before pasting; D240 was free when this was written |
+| F | 🛑 Correct the SVI gate in the specialist prompt | Add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)` beside `prompt_builder.py:291`, put `{{svi_gate}}` in place of the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in `tests/ai/test_wp4_prompt_byte_identity.py` | A live defect on the AI path, and the no-autonomous-fix rule says surface it. Root cause and the four confirming commands are in section 16. GC's render does not change |
+| G | Gold's D234 follow-on | `bucket_volume: 500 -> 400` and `regime_pressure_threshold: 0.13 -> 0.145`, together, across `gc-default.yaml`, `svi/config.py`, `golden_config_gc.json` and `test_svi_pressure_calibration.py` | It makes gold more active on the live emission path (+25% closes, +54.5% clearing the gate), which is flagged before it ships, and D234 itself said this "needs its own decision". Measurement, both options and the exact patch are in section 15. **Do F first**, or the prompt states a gate the tracker no longer uses |
 
 ---
 
@@ -559,3 +562,197 @@ GROUP BY instrument, source ORDER BY instrument, source;
 ```
 | **D240** | **The SVI composition bar keeps its unguarded 3-bucket window across the CME break. No session tag on buckets, no truncation at the boundary, no code change.** Item 11 of this session, ruled on the mechanism rather than on taste. | 🔑 **The crossing is designed and documented.** The 21:00Z cron calls `reset_session()` then `reseed_svi` (`main.py:4067-4092`), and the re-seed replays an 8-hour volume-anchored lookback (`seeder.py:371-377`) that lies wholly inside the ending session, so every bucket at the 22:00Z reopen is old-session tape. `seeder.py:352-356` records that reaching across a session boundary is deliberate for SVI and that only the volume profile is gated on session open. 🎯 **It is not specific to the bar.** `_composition_buy_pct` slices `[-3:]` unguarded (`tracker.py:460`), but `_signed_pressure` slices `[-window:]` the same way at 10 and 50 (`tracker.py:435-439`), so the published pressure fields carry the crossing 3x and 17x longer. ⛔ Enforcing a boundary guard consistently would blank most of the overnight ES session, which is the outcome `reseed_svi` exists to prevent (`main.py:4056-4059`); enforcing it on the bar alone would make two fields on one panel disagree about what a bucket is. 📏 **Exposure is bounded at two buckets**, `2 x bucket_volume`: 1,000 on gold, 3,000 on NQ, 8,000 on ES, which on ES overnight at the documented 1-2 buckets/hour is one to two hours. 📊 **The premise the open item was raised on is refuted by measurement.** It read "empty on live tape and populated in history", which would matter because `_TRADE_SOURCES` admits `backfill_vp` as well as `live` (`seeder.py:38`). Over 10 days to 2026-08-14 the 21:00-22:00Z break holds **0 `trades` rows from either writer** on ESU6, GCZ6 and NQU6, against 351,472 / 12,778 / 151,754 live rows in a 19:00-20:00Z control. In `minute_bars` the break is near-empty on both sources alike (2-3 history, 5-6 live, versus 119-360 in the control), which is edge bleed, not a populated hour. So no history-versus-live asymmetry reaches the seeder. ❓ **Not measured and it matters:** whether composition is actually discontinuous across the break. The argument above is about coherence between fields, not evidence that a pre-break bucket misleads. | Yes. A session tag on `_VolumeBucket` is additive and no consumer would need to change to add one later. |
 ```
+
+---
+
+## 15. Item 12 measured: the D234 gold follow-on, finished and unapplied
+
+D234 refused gold's `confirmation_buckets_default: 2` and named the remaining route: "a
+`bucket_volume` of 400 ... needs its own decision because it forces a p95 re-derivation and makes
+gold more active on the live path". Both halves are now measured. The change is **not applied**,
+because making a product more active is flagged before it ships, and because it is blocked on a
+separate defect found while measuring it (section 16).
+
+### The instrument, and its control
+
+Stored `svi_metrics` cannot answer this. Every row in them was produced at `bucket_volume` 500, and
+smaller buckets are noisier, so a p95 read off 500-volume buckets understates the gate 400 needs.
+The buckets have to be rebuilt from the raw tape at each volume.
+
+The replay copies `SVITracker` rather than approximating it: close at `>= bucket_volume`
+(`tracker.py:139`), trim the overflow off the last trade's side and carry it into the next bucket
+(`tracker.py:146-155`, `:309-314`), `signed_imbalance = (buy - sell) / total` (`tracker.py:75-79`),
+`signed_pressure_short` as the mean of the last 10 completed buckets (`tracker.py:435-439`).
+
+**Control, run first.** The same replay at 500 must reproduce the recorded calibration in
+`tests/test_svi_pressure_calibration.py:11`, p95 0.1316 over n=698 for GCZ6 with 5.16% of closes
+clearing the gate. Measured over 08-06 to 08-13, GCZ6, 323,791 trades and 391,424 contracts:
+
+| | recorded | replayed | gap |
+|---|---|---|---|
+| p95 of `|spl_short|` | 0.1316 | 0.1272 | 3.4% |
+| closes clearing 0.13 | 5.16% | 4.48% | 0.7pp |
+| n | 698 | 782 | replay counts seeded closes, `svi_metrics` does not |
+
+Close enough to use. The `side` column is a `smallint`, 1 for BUY and 2 for SELL
+(`backfill/orchestrator.py:29-30`, `recorder/capture.py:273-279`); the direction does not affect a
+distribution of absolute values, only the consistency of the split does.
+
+### The number the change actually exists for
+
+The operator ruled the bucket horizon at about five minutes in the active session. Nothing had
+measured what 400 produces. Sweeping `bucket_volume` against RTH bucket duration (13:30-20:00 UTC,
+attributed by close), same window:
+
+| `bucket_volume` | closes | RTH closes | duration p25 | **p50** | p75 | p95 of `|spl_short|` | clears 0.13 |
+|---|---|---|---|---|---|---|---|
+| 250 | 1,565 | 400 | 64.3 s | 157.0 s | 327.2 s | 0.1768 | 15.34% |
+| 300 | 1,304 | 335 | 87.4 s | 209.7 s | 360.6 s | 0.1687 | 12.19% |
+| 350 | 1,118 | 286 | 110.7 s | 248.3 s | 418.1 s | 0.1560 | 10.38% |
+| **400** | **978** | **252** | 126.5 s | **296.5 s** | 541.0 s | **0.1435** | 7.98% |
+| 450 | 869 | 223 | 156.3 s | 325.6 s | 578.6 s | 0.1356 | 6.67% |
+| 500 (today) | 782 | 201 | 164.7 s | 349.1 s | 668.8 s | 0.1272 | 4.48% |
+
+🎯 **400 lands the median RTH bucket at 296.5 s against a ruled target of 300 s**, a miss of 1.2%.
+Today's 500 gives 349.1 s. So the value D234 proposed is confirmed by measurement rather than
+assumed, and no neighbouring value is closer: 450 gives 325.6 s and 350 gives 248.3 s.
+
+### The gate the change forces
+
+Three windows, of which A and B are disjoint and `main` overlaps both:
+
+| window | p95 at 500 | p95 at 400 | ratio |
+|---|---|---|---|
+| main, 08-06 to 08-13 | 0.1272 | 0.1435 | 1.128 |
+| A, 08-03 to 08-09 | 0.1136 | 0.1265 | 1.114 |
+| B, 08-09 to 08-15 | 0.1244 | 0.1395 | 1.121 |
+
+🔑 **The ratio is stable and the absolute level is not.** The three ratios sit inside 1.114 to 1.128
+around a theoretical 1.118, which is `sqrt(500/400)`, the noise scaling of a mean over buckets whose
+count per unit volume rose by 1.25. The absolute p95 at 500 moves 0.1136 to 0.1272 over the same
+three windows, a spread of 12%, and all three sit **below** the recorded 0.1316. So my windows are
+quieter than the one the existing calibration was taken on, and a straight absolute re-derivation
+would silently substitute my window for theirs and lower the gate.
+
+That makes the derivation `0.13 * sqrt(500/400) = 0.1453`, and the recommendation **0.145**. It
+corrects only for the volume change and leaves the calibration's provenance alone. The direct
+measurement on the widest window, 0.1435, agrees to within 1.3%.
+
+### What it costs in activity, which is the half that needs the ruling
+
+Priced on the disjoint pool (A + B, 1,480 closes at 500 and 1,850 at 400):
+
+| | closes | clearing the gate | vs today |
+|---|---|---|---|
+| today: 500 at 0.13 | 1,480 | 44 (2.97%) | baseline |
+| **proposed: 400 at 0.145** | 1,850 | 68 (3.68%) | **+54.5%** |
+| naive: 400 at 0.13 unchanged | 1,850 | 132 | +200% |
+| conservative: 400 at 0.1545 | 1,850 | 44 (2.38%) | +0.0% |
+
+⚠️ **Gold gets 25% more bucket closes by identity and about 55% more gate-clearing closes.** That is
+the "more active on the live path" D234 warned of, now sized. Leaving the gate at 0.13 would treble
+them, which is why D234 called the re-derivation forced rather than optional.
+
+The conservative option holds activity exactly flat at a gate of 0.1545, but it sets gold's gate
+from a rate target while ES and NQ set theirs from a percentile, so it breaks the one method T9
+established across all three products. I recommend against it and record it because the choice is
+the operator's.
+
+### The exact change
+
+Four files, plus a fifth that is blocked. `bucket_volume` and the gate move together or not at all.
+
+```yaml
+# config/templates/gc-default.yaml:30-35
+ svi:                               # SVIConfig defaults  (svi/config.py)
+-  bucket_volume: 500
++  bucket_volume: 400               # [median RTH bucket 296.5s vs the ruled ~300s; was 500 at 349.1s; measured 12d GCZ6 2026-08-14; D234 follow-on; M]
+   short_window: 10
+   long_window: 50
+   warm_up_buckets: 20
+   directional_min_buckets: 5
++  regime_pressure_threshold: 0.145 # [0.13 * sqrt(500/400); the 400/500 p95 ratio measured 1.114/1.121/1.128 over three windows against 1.118 theoretical; D234 follow-on; M]
+```
+
+`src/booksmart/indicators/svi/config.py:31` and `:52` take the same two values, because this file's
+defaults are documented as the gold figures (`:17`) and gold's yaml has always restated them.
+
+`tests/fixtures/golden_config_gc.json:290` and `:306` follow, or the golden-config test goes red.
+
+`tests/test_svi_pressure_calibration.py`: the `gc-default.yaml` row of `LIVE_TEMPLATES` becomes
+`0.145`; `test_gold_keeps_the_dataclass_default` keeps its shape and its number becomes `0.145`; the
+module docstring gains the sweep above as the sample that produced it, in the same form as the ES
+and NQ rows it already carries.
+
+⛔ **`skills/specialists/svi.md:100,102` also quotes the gate, and it cannot simply be edited to
+0.145. See section 16.**
+
+### What this does not claim
+
+❓ Only 12 days of GCZ6 tape exist (`trades` starts 2026-08-02), so the three windows overlap more
+than I would like and none of them is the window the recorded 0.1316 came from. The ratio is stable
+across all three and matches theory, which is why the recommendation rests on the ratio. The
+absolute level does not, and a future re-derivation on a busier tape should expect a higher number.
+
+❓ Bucket duration was measured on gold only. ES and NQ were not swept and their `bucket_volume` is
+not in question here.
+
+---
+
+## 16. A live defect found while measuring item 12, surfaced and not patched
+
+🛑 **The SVI specialist prompt tells ES and NQ that the TRENDING gate is 0.13. It is 0.065 and
+0.075.**
+
+`skills/specialists/svi.md` is one of the six SHARED specialist files. It is parameterised per
+product by `{{token}}` substitution, and it does carry tokens: `{{vp_product}}`, `{{svi_bucket}}`,
+`{{root}}`, `{{svi_dmin_note}}`, `{{svi_session_note}}`. The gate is not one of them. Line 100 reads
+
+> `regime_pressure_threshold = 0.13 (TRENDING needs |pressure| past this)`
+
+as a raw literal, and line 102 builds a worked example on it:
+
+> `short=+0.11 staying NEUTRAL/DRIFT (not TRENDING) is correct, not a miss` because `it is below the 0.13 trend gate`
+
+**Root cause.** `_load_skill` reads the file and applies `_substitute_skill_tokens` and nothing else
+(`prompt_builder.py:348`), so a literal that is not a token cannot vary by product. The token map
+(`prompt_builder.py:167-215`) has no entry for the gate. Meanwhile
+`tests/test_svi_pressure_calibration.py:37-38` pins ES at 0.065 and NQ at 0.075, and those are what
+the tracker actually reads.
+
+The neighbouring token shows the shape the gate should have had. `prompt_builder.py:291` is
+
+```python
+tokens["svi_bucket"] = str(svi.bucket_volume)
+```
+
+so `{{svi_bucket}}` is derived from the resolved spec rather than hardcoded per root, and the
+prompt's bucket figure already tracks the template automatically.
+
+**Why it matters rather than being a stale comment.** The same paragraph instructs the model to
+"Read every pressure number against these gates, never as an absolute". The worked example is
+inverted for both products: a reading of +0.11 is *above* ES's 0.065 and NQ's 0.075, so it is
+exactly the TRENDING case the prompt teaches the model to call a non-miss. This is on the AI
+emission path for two of three products.
+
+**Not patched, per the no-autonomous-fix rule.** The fix is also not the one-character edit it
+looks like, which is the second reason to hand it over: changing the literal to 0.145 for the D234
+follow-on would leave ES and NQ reading a number that is wrong by more than twice.
+
+**The shaped fix**, for the operator's decision. One line next to `:291`,
+
+```python
+tokens["svi_gate"] = str(svi.regime_pressure_threshold)
+```
+
+and `{{svi_gate}}` replacing the literal at `svi.md:100` and `:102`. Derived, not hardcoded per
+root, for the same reason `svi_bucket` is: it cannot then drift from the value the tracker reads.
+
+Two properties worth having before the operator rules on it. GC resolves 0.13 today, so **GC's
+render stays byte-identical** and only the ES and NQ renders change, which is the condition the WP4
+gate already imposes and the reason its pinned hash in `tests/ai/test_wp4_prompt_byte_identity.py`
+needs a re-pin note rather than a new baseline. And a derived token means **section 15 then needs no
+`svi.md` edit at all**: moving gold's template value to 0.145 carries into the prompt by itself.
+
+**Order.** Section 15 is blocked behind this. Tokenize first at today's values, which changes no
+gold behaviour and corrects ES and NQ; then the D234 follow-on moves gold's value alone.
