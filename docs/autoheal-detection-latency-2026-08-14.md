@@ -163,6 +163,39 @@ by anything. All three instruments share the 17:58:00.385 batch stamp to the mic
 loss in `docs/rth-open-bar-outage-2026-08-14.md`, which also began with the bar writer degrading
 while the tick path kept running. Whether they share a cause is untested.
 
+## Wedge #34 kills the bar-staleness detector, for a second and independent reason
+
+Detected 19:37:12Z, `downSeconds` 445, `probes: timeout,timeout,timeout`, `probeSeconds` 110.
+Recovered 19:38:19Z, 8 containers, `totalSeconds` 58, `recoveryCount` 34. Detection latency 7.4 min.
+
+#33 suggested a hypothesis worth testing: the bar writer died at 17:42:59 and the wedge was not
+detected until 17:56:29, so bar staleness **led** the engine fault by 13.5 minutes and would have
+been an earlier signal. #34 is the control, and it refutes it outright.
+
+| | #33 | #34 |
+|---|---|---|
+| engine `lastHealthy` | 17:34:44Z | 19:29:47Z |
+| last live bar write | **17:42:59Z** | **19:37:00Z** |
+| `wedge-detected` | 17:56:29Z | 19:37:12Z |
+| bar signal leads detection by | **13 min 30 s** | **12 s** |
+
+In #34 the live writer produced bar after bar at the normal +60 s cadence through 19:37:00, which is
+twelve seconds before detection, and it kept producing for seven and a half minutes *after* the
+engine's last successful probe at 19:29:47. There was no early warning in the bar path at all.
+
+**So bar staleness leads the wedge in one case and lags it in the next, and nothing observable
+distinguishes the two in advance.** A detector keyed to it would have fired 13.5 minutes early once
+and never in the other case. This is a second, independent reason not to build the authorized
+bar-staleness trigger, and it is stronger than the first: the original objection in
+`docs/rth-open-bar-outage-2026-08-14.md` was a false-positive rate argument, and this one is that
+the signal does not carry the information at all.
+
+**A note on what #34 actually was.** The engine's probe was failing from 19:29:47 while the product
+kept writing bars normally until 19:37:00. That *is* the control-plane-only shape I wrongly claimed
+for #33 and retracted above. It exists; it was simply a different wedge. That does not revive the
+`Get-HealthCode` gate, because the two shapes are indistinguishable at the moment a decision must be
+made, and gating on the one that happened to be benign would have suppressed the #33 recovery.
+
 ## Related
 
 `docs/rth-open-bar-outage-2026-08-14.md`, which concluded that bar staleness must **not** be wired
@@ -170,6 +203,8 @@ to this script's recovery. Nothing here changes that; if anything it strengthens
 component that would have consumed that signal is itself not firing reliably.
 
 Bars were absent for the full #32 outage and resumed at 16:16 with a 1.9 min lag; all eight
-containers came back. On frequency: #30 at 11:13Z, #31 at 13:51Z, #32 at 15:14Z, #33 at 17:56Z, so
-the gaps are 2.6 h, 1.4 h, 2.7 h. **Four wedges in under seven hours is the finding; "the intervals
-are shortening" is not, and I withdraw it** - I said it after #32, on three points, and #33 broke it.
+containers came back. On frequency: #30 at 11:13Z, #31 at 13:51Z, #32 at 15:14Z, #33 at 17:56Z, #34
+at 19:37Z, so the gaps are 2.6 h, 1.4 h, 2.7 h, 1.7 h. **Five wedges in 8.4 hours is the finding;
+"the intervals are shortening" is not, and I withdraw it** - I said it after #32, on three points,
+and #33 and #34 both broke it. Detection latency across the five, in order: 12.1 min, 60.25 min,
+5.85 min, 7.4 min. Recovery duration is essentially constant at 54 to 61 s.
