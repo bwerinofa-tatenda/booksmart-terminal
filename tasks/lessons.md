@@ -1949,3 +1949,40 @@ platform instruments, grep the app for what it already records about itself, and
 record outlives the failure. A metric in the database beats a ring buffer in the thing that keeps
 restarting. Related: [[feedback-use-the-existing-instrument]] and
 [[deploy-verify-the-premise-not-just-the-code]].
+
+---
+
+## 2026-08-14. The fix recorded on a handover row was wrong three times, and one command showed it
+
+Handover row F said: add `tokens["svi_gate"] = str(svi.regime_pressure_threshold)`, substitute
+`{{svi_gate}}` for the literal at `svi.md:100` and `:102`, re-pin the ES and NQ hashes in
+`tests/ai/test_wp4_prompt_byte_identity.py`. The operator authorised it. Every clause is wrong.
+
+The renderer resolves `<product>-default.yaml`, none of the three `-default` files carries
+`regime_pressure_threshold`, and `SVITemplate`'s field is `float | None = None`, so all three fall
+through to the same dataclass default. The token would render **0.13 for every product**, which is
+the number already hardcoded in the file. That file holds no ES or NQ hashes at all; it is GC-only.
+And the worked example the row proposed to tokenise says "+0.11 is below the 0.13 trend gate", which
+becomes self-contradictory the moment the token resolves to ES's real 0.065.
+
+**Why it survived several passes.** The row was written from the code's shape: grep the literal, find
+the function that builds tokens, add one. Every step of that is checkable and none of it asks what
+the running system resolves. The row was then re-read and re-stated across sessions, and each pass
+re-read *the row*. Re-reading a claim is not re-testing it.
+
+**The cheap tell was in the row itself.** It cited an artefact by name and file, and the artefact does
+not exist. A citation nobody opened is the strongest available evidence that an entry was written
+from a memory of the shape rather than from the thing, and it costs one `Read` to check.
+
+**Why this is not the entry above it.** That one was about *scope*, how many sites a true note
+covered. This is about the *value*: the note was correct about the code and wrong about what the code
+produces, because a template, a profile and a dataclass default sit between the two. Both entries are
+the same shape at a distance and different in what they ask you to go and do.
+
+**How to apply.** Before writing an exact change into a finished-but-unapplied row, resolve the value
+the change targets through the production entry point, and paste that output into the row beside the
+change. Open every file, test and symbol the row names, including the ones you are only citing.
+The format exists so the operator's decision is one word, so a wrong entry in it is worse than no
+entry. Related: [[feedback-no-claim-without-a-command]],
+[[deploy-verify-the-premise-not-just-the-code]] and the entry above, which is the scope half of the
+same failure.
