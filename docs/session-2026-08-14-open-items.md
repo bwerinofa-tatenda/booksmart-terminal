@@ -96,7 +96,7 @@ then diagnosis, closeout, design and housekeeping.
 | # | Item | Why here | Kind |
 |---|---|---|---|
 | 1 | ✅ **T20 / D226 ruling** (section 1) | Live defect on all three products' emission path, fix already written, decision is one word. **RULED apply. Done: `b05eafc`, deployed, D237** | Ruling |
-| 2 | **iVolatility credential rotation, vendor side** | Measured just now: `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER_TOKEN` and `IVOL_BEARER_TOKEN` are still in the environment of both `booksmart-booksmart-1` and `booksmart-rithmic-bridge-1`. D217 deleted the code path; it did not revoke the credential. This is the urgent half and no deploy touches it | Operator only |
+| 2 | **iVolatility credential rotation, vendor side** | Measured just now: `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER_TOKEN` and `IVOL_BEARER_TOKEN` are still in the environment of both `booksmart-booksmart-1` and `booksmart-rithmic-bridge-1`. D217 deleted the code path; it did not revoke the credential. This is the urgent half and no deploy touches it. **The other half of the ask is now verified and recorded at section 22**: the retired path is inert in `src/` and `config/`, and its absence is pinned by four test files rather than merely observed, so a reintroduction fails a test instead of shipping quietly | Operator only |
 | 3 | **`.env.prod` seven-key removal** | The exact `sed` is recorded on the OIC row. Pairs with item 2 | Operator only |
 | 4 | ✅ **Redeploy** | Carries whatever item 1 rules, plus `2058d2a` and the other 8 commits. One deploy, not two. **Done: `17a6095-dirty`, DB at head, health and caddy gates passed** | Deploy |
 | 5 | ✅ **T22: seed on cold Postgres loses warm-up on every recovery** | **RE-DIAGNOSED, and my first cause was wrong (section 10).** The cold-Postgres race is refuted by control and the fix for it is reverted (`c622537`). The real signature is narrower: NQ alone seeded 0 rows on three restarts with 85,377 rows in its own window. Two branches remain and they are not separable from surviving data, but `seed.suites_failed` is now deployed and `_run_suite` logs with `exc_info=True`, so the next occurrence names its own cause. The instrument is complete; what is left is an occurrence, not work | Diagnosis |
@@ -1368,3 +1368,46 @@ this deployment rather than of the code. And `BridgeMetrics.cs:106` initialises 
 construction time, so between process start and the first reply the age measures uptime rather than
 heartbeat silence. That window is about 33 s in the sample measured and `bridge.connected` covers it,
 so it is recorded rather than handled.
+
+---
+
+## 22. Items 2 and 3: the retired OIC path verified inert, which was the actual ask
+
+The instruction on these two was not to finish the removal: "we retired OIC but we dont have to fully
+wipe it now because that spans many files and is a bigger task, we can just ensure that it doesnt
+affect the rest of the project in any way." Nothing in this document recorded that check having been
+run. It is run and recorded here.
+
+**Code: inert.** A word-boundary grep for `\bOIC_`, `\bOIC\b`, `IVOL_`, `ivolatility`,
+`OptionsProvider.OIC` and a quoted `oic`, across the repo outside `docs/`, returns in `src/` exactly
+two hits, and both are comments recording the removal: `options/uoa/snapshot_adapter.py:80` and
+`options/engine.py:295`. `config/` returns nothing at all. A first pass without word boundaries
+matched `choice`, `choices` and `voice`, so the count above is from the anchored pattern and the
+loose one should not be repeated.
+
+**The absence is pinned rather than merely observed**, which is the stronger result and the one worth
+having:
+
+- `tests/test_config_env_aliases.py:151-186` asserts the five retired credential env names no longer
+  reach `OptionsConfig`, field by field, and that `OptionsProvider("oic")` raises.
+- `tests/test_options_provider_scheduling.py:89-183` asserts the **rithmic** arm no longer accepts
+  `"oic"`. That is the one that matters, because GC's arm is rithmic and until D217 a single env line
+  could point GC's options analytics at a GLD ETF proxy. It also asserts
+  `create_options_feed(provider="oic")` fails.
+- `tests/test_config_golden_snapshot.py:53-63` pins the six keys leaving the golden config, and
+  `tests/options/test_options_spec_wp1c.py:74` pins the two proxy spec fields.
+
+So an edit that reintroduces the path fails a test rather than shipping quietly. That is what "cannot
+affect the rest of the project" means in a form that outlives this session.
+
+⚠️ **What is not inert, and it is unchanged: the credential.** Re-checked just now by `docker
+inspect` with values redacted, all five names are still in the environment of **both** containers,
+`booksmart-booksmart-1` and `booksmart-rithmic-bridge-1`: `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`,
+`OIC_BEARER_TOKEN`, `IVOL_BEARER_TOKEN`. Deleting code revoked nothing; those stay valid at
+iVolatility until they are rotated vendor-side. That is item 2, it is the half that matters, and no
+deploy touches it. Item 3's `sed` takes them out of `.env.prod`, which I cannot verify directly
+because that file may not be opened, and that constraint is itself why the removal is handed over
+rather than done.
+
+📌 **The answer to the ask**: the retired path cannot affect the running system, and what survives is
+a live vendor credential rather than a code path. Items 2 and 3 stay operator-only and unchanged.
