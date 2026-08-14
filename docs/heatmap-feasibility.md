@@ -6491,3 +6491,159 @@ Neither is true in steady state; both describe a snapshot that arrives only on a
 correct, since it copies whatever arrives, and the reconstruction downstream does accumulate correctly. The
 comments are what would mislead someone sizing a buffer or reasoning about how much of the book a message
 carries, which is exactly the question D7 asks. Left alone under the no-autonomous-fix rule.
+
+---
+
+## 65. The book is never persisted, the persistence path exists and is off, and switching it on would not fix it (2026-08-14)
+
+Raised by the operator as major, and correctly: "this also means levels disappear on the weekend so i cant
+even do analysis over the weekend". Both halves of that are true, and the cause is not the one the sentence
+in §63.4 implies. Investigated end to end below.
+
+### 65.1 Root cause: the book is a per-process dict with no writer and no reader
+
+*Measured.*
+
+`OrderBook()` is constructed at exactly one site in the whole tree, `src/booksmart/main.py:1900`. Its state is
+`self._levels`, a plain dict at `order_book.py:38`. Nothing writes it to storage and nothing reloads it:
+
+- `get_snapshot()` (`order_book.py:323`) has **no caller anywhere in `src/`**. The only `.get_snapshot()` call
+  site is `websocket/server.py:1491`, and that resolves to `DepthStreamer.get_snapshot`
+  (`websocket/depth_streamer.py:39`), a different method on a different object.
+- `_load_snapshots` exists once in the tree, in `options/feeds/replay_feed.py:99`, and is about options replay.
+  There is no order-book equivalent.
+
+So the reconstructed book lives and dies with the Python process. The only thing that ever re-seeds it is a
+Rithmic `SNAPSHOT_IMAGE`, and §63.3 measured that at **0% of the wire for a passive observer**; it arrives only
+on a fresh subscribe. The bridge does re-subscribe on reconnect (`RithmicConnection.cs:113-114`,
+`ResubscribeFuturesAsync` / `ResubscribeByUnderlyingAsync`, reached from `LiveBarClient.cs:162`), which yields
+the asymmetry that explains the operator's experience:
+
+| what restarts | fresh subscribe issued? | book re-seeded? |
+| --- | --- | --- |
+| the bridge | yes | yes, full snapshot |
+| Python only | no | **no**, it attaches mid-stream and accumulates deltas |
+
+A Python-only restart therefore starts from an empty book and only ever learns about a price level when
+something at that level *changes*. A wall that rests untouched is invisible for as long as it rests, which is
+precisely the case where it matters most.
+
+### 65.2 A persistence path already exists, is wired end to end, and is switched off
+
+*Measured.* This was not expected and it changes the shape of the answer.
+
+- Table `mbp_snapshots` (`core/models.py:389-396`): `ts`, `instrument`, `bids` JSONB, `asks` JSONB, `update_type`.
+- Writer: `recorder/capture.py:396-398`, through `recorder/batch_writer.py`.
+- Retention already configured: `main.py:1092`, `retention_mbp_days`, default 90 in `config.py:542`.
+- Coverage tracking already wired: `recorder/coverage.py:28` maps it to `"mbp"`.
+- Gate: `config.py:532`, `recorder_mbp_enabled: bool = False`. When false the recorder does not even subscribe
+  the subject (`capture.py:171-174`), so no rows land.
+
+Production state, queried directly:
+
+```
+SELECT count(*), min(ts), max(ts) FROM mbp_snapshots;
+  2045 | 2026-07-08 12:21:47+00 | 2026-07-08 13:07:29+00
+```
+
+2,045 rows total, all inside one 46-minute window five weeks ago, nothing since. It was switched on once, then
+off. The recorder itself is healthy and busy: 1,951,850 `trades` rows and 22,233,436 `bbo_quotes` rows in the
+last two days, most recent stamp `2026-08-14 09:39:01+00`. So this is a flag, not a broken component.
+
+### 65.3 But flipping the flag would NOT give a replayable book, for two independent reasons
+
+*Measured.* This is the part that matters, and it is why the recommendation below is not "set the flag".
+
+**Reason one: the rows are single-level deltas, not snapshots.** The table's name is a misnomer. Grouping the
+2,045 recorded rows by array length:
+
+| instrument | bid levels | ask levels | update_type | rows |
+| --- | --- | --- | --- | --- |
+| GCQ6 | 0 | 1 | 6 | 577 |
+| GCQ6 | 0 | 1 | 7 | 569 |
+| GCQ6 | 1 | 0 | 6 | 477 |
+| GCQ6 | 1 | 0 | 7 | 422 |
+
+Every row carries exactly one price level on exactly one side. Not one row carries two levels, and not one
+carries both sides. That is the same finding as §63.3, arrived at independently on a different date and through
+a different instrument, so the one-level-per-message shape of the MBP wire is now measured twice five weeks
+apart. The `bids[:10]` / `asks[:10]` cap at `capture.py:356-357` never binds, because there is never a second
+level to cap.
+
+**Reason two: the 1-second throttle discards the deltas it does not keep.** `capture.py:236-240` buckets by
+`int(ts) // mbp_sample_seconds` and keeps the **last** row per instrument per bucket, emitting the previous one
+only when the bucket rolls. Last-write-wins is correct for a snapshot stream and catastrophic for a delta
+stream: one dropped delta leaves that price level permanently wrong for the whole remainder of the replay, with
+nothing to correct it, because the correction was the message that got dropped.
+
+Measured discard rate. Passive count of `rithmic.mbp.>` over 90 seconds this morning in ETH:
+
+| instrument | msg/s | bytes/msg |
+| --- | --- | --- |
+| NQU6 | 55.1 | 84.9 |
+| GCZ6 | 29.9 | 86.9 |
+| ESU6 | 14.9 | 84.8 |
+
+At `recorder_mbp_sample_seconds = 1` the recorder would keep 1 of 55 NQ messages and throw away 54. The stored
+tape would be a 98% lossy delta stream, which is not a lossy book, it is not a book at all.
+
+*Not measured and it matters:* those rates are the overnight ETH session. The RTH multiplier is unmeasured, and
+every storage figure below scales with it.
+
+### 65.4 The weekend requirement and the F12 3-day ruling are the same requirement
+
+The operator ruled on F12 in the same message: "no i want the heatmap to show over the charts entire viewable
+range (for now i think its 3 days)". That ruling and the weekend request are one problem wearing two hats. Both
+ask the heatmap to show a span that is not in memory, and neither can be served by the live ring.
+
+**The 3-day ruling cannot be met by scaling the ring.** The arithmetic, which the plan has not yet stated:
+
+- 3 days = 259,200 s. At the ring's 50 ms column that is **5,184,000 columns** against today's 2,400, a factor
+  of **2,160**.
+- The CPU-side ring is `Uint16Array(2400 * 1024 * 2)` = 9.83 MB. Scaled naively that is **21.2 GB**. Not
+  implementable, on the GPU or off it.
+
+**But the ruling is met easily once you look at the pixel budget, and this is the resolving fact.** A chart plot
+area is roughly 1,600 px wide. Over 3 days that is **162 seconds per pixel**. Any resolution finer than 162 s
+per column at that zoom is not merely expensive, it is *invisible*: it cannot be drawn. Conversely the 50 ms ring
+is only fully resolvable when the visible span is about `1600 x 50 ms` = **80 seconds**.
+
+So the heatmap must be **level-of-detail**, with column duration derived from the visible span rather than fixed
+at 50 ms. That is a design change to the POC plan and it is the honest reading of the F12 ruling, which is
+achievable exactly as stated once column duration is allowed to scale.
+
+### 65.5 Recommended shape: two tiers, live ring plus a persisted column store
+
+Surfaced, not built, per the no-autonomous-fix rule. Three options, with the recommendation first.
+
+**Option A, recommended: persist derived heatmap COLUMNS, not raw MBP deltas.**
+
+Sample the already-reconstructed `OrderBook` at a fixed cadence and store the resulting column: for each price
+row in the band, the size resting there. The producer is nearly built already, since `DepthStreamer`
+(`websocket/depth_streamer.py`) samples the book at 250 ms for the WebSocket; it needs a wider `n_levels` than
+its current 20 and a database sink instead of a wire frame.
+
+- Size, at 1 column/s and the measured ~200 non-zero levels per book (ledger 1.7), 4 bytes per level as an
+  int16 price offset plus a uint16 size: **~69 MB per product per day**, ~207 MB/day for three products, so
+  **~0.6 GB for the 3-day view** and ~2.9 GB at 14-day retention, before Timescale compression.
+- It answers both questions at once. Zoomed-out and weekend views read the store; the live tail reads the ring.
+- Decisive property: **a column store is gap-tolerant and idempotent.** A missing column is a blank stripe in
+  the picture. A missing delta, in option B, is a corrupted book from that point forward. Given the throttle bug
+  above, that difference is the whole argument.
+
+**Option B: record the full untruncated MBP delta stream and replay it.** Requires removing the 1-second
+throttle, not just the flag. ~8.3M rows/day across three products at the measured ETH rate, and as JSONB rows
+with a two-column primary key that is roughly **1.7 GB/day uncompressed**, higher in RTH. Replay is
+delta-application, so it needs a seed it does not have (§63.3) and is unforgiving of any gap. Higher cost,
+worse failure mode. Not recommended.
+
+**Option C: close the seed gap only.** Have the Python side request a fresh subscribe on startup so Rithmic
+emits a `SNAPSHOT_IMAGE`. This is the §62 re-seed lever, whose precondition is already deployed. It fixes the
+cold-start blindness in 65.1 and does nothing at all for history or the weekend. It is complementary to A, not
+an alternative: A needs a correct book to sample, and C is what makes the book correct at startup.
+
+**Recommendation: C then A.** C makes the live book trustworthy, A makes it durable, and A is what the F12
+ruling requires regardless.
+
+*Unavoidable, and worth stating plainly:* the last three days cannot be recovered. Nothing recorded them.
+Whatever gets built, its history starts on the day it is switched on.
