@@ -6,7 +6,15 @@ answer can move.
 
 ---
 
+> ✅ **CLOSE-OUT, later on 2026-08-14.** The operator ruled **apply** on item 1 and authorised the
+> close-out. Items 1, 4, 7 and 8 are now done and the outcome is recorded as **D237**. Items 2 and 3
+> remain operator-only and are the outstanding risk. Everything else below stands as written and
+> carries forward. Section 8 is the close-out record.
+
 ## 1. The item that needs a ruling first
+
+✅ **RULED: apply. Applied, deployed and verified. Recorded as D237.** The section below is left as
+it was written, because it is the diagnosis the ruling was made on. What changed is in section 8.
 
 🛑 **T20 / D226: the deploy shipped the commit the inventory names as blocking it.**
 
@@ -87,14 +95,14 @@ then diagnosis, closeout, design and housekeeping.
 
 | # | Item | Why here | Kind |
 |---|---|---|---|
-| 1 | **T20 / D226 ruling** (section 1) | Live defect on all three products' emission path, fix already written, decision is one word | Ruling |
+| 1 | ✅ **T20 / D226 ruling** (section 1) | Live defect on all three products' emission path, fix already written, decision is one word. **RULED apply. Done: `b05eafc`, deployed, D237** | Ruling |
 | 2 | **iVolatility credential rotation, vendor side** | Measured just now: `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER_TOKEN` and `IVOL_BEARER_TOKEN` are still in the environment of both `booksmart-booksmart-1` and `booksmart-rithmic-bridge-1`. D217 deleted the code path; it did not revoke the credential. This is the urgent half and no deploy touches it | Operator only |
 | 3 | **`.env.prod` seven-key removal** | The exact `sed` is recorded on the OIC row. Pairs with item 2 | Operator only |
-| 4 | **Redeploy** | Carries whatever item 1 rules, plus `2058d2a` and the other 8 commits. One deploy, not two | Deploy |
+| 4 | ✅ **Redeploy** | Carries whatever item 1 rules, plus `2058d2a` and the other 8 commits. One deploy, not two. **Done: `17a6095-dirty`, DB at head, health and caddy gates passed** | Deploy |
 | 5 | **T22: seed on cold Postgres loses warm-up on every recovery** | Newly diagnosable — `83cf6c5` is now deployed, so `suites_failed` is readable in production for the first time. It is the amplifier under the warm-up loss | Diagnosis |
 | 6 | **T21: wedge detection gap** | 2136 s to detection against a bound of about 400 s. Same family as item 5; both sit under the recreate churn. Today's wedge is a fresh data point | Diagnosis |
-| 7 | **No-LLM stop-loss check** (AFTER block) | Directional signals may emit with no stop. Cheap check, high consequence if it fires | Check |
-| 8 | **Remaining AFTER-block checks** | `HEATMAP_` env vars gone from all three containers (#139); ES `min_cluster_volume` reads 45 (D168) | Check |
+| 7 | ✅ **No-LLM stop-loss check** (AFTER block) | Directional signals may emit with no stop. Cheap check, high consequence if it fires. **PASS: `GCZ6:COMEX SHORT 4380.2`, stop non-NULL** | Check |
+| 8 | ✅ **Remaining AFTER-block checks** | `HEATMAP_` env vars gone from all three containers (#139); ES `min_cluster_volume` reads 45 (D168). **Both PASS** | Check |
 | 9 | **Browser check of the composition panel** | The panel link is verified by inference only (bundle string plus DB column). One look closes it | Check |
 | 10 | **T25 re-measure inside RTH** | See section 3. Do not close it on the 07:51Z sample | Check |
 | 11 | **CME maintenance break against the 3-bucket window** | Design ruling, not code. The break is empty on live tape and populated in history | Ruling |
@@ -119,3 +127,54 @@ then diagnosis, closeout, design and housekeeping.
 - Why the docker-desktop VM went down at about 05:00Z.
 - The divergence where the auto-heal recorded three probe timeouts while a `docker ps` in this
   session returned a fast 500. Those are different failure signatures and nothing explains the split.
+- **How often a hydrate actually carries a genuinely old payload.** The T20 fix makes the grade
+  honest whenever it happens; it does not say how often it happens. That is the number that would
+  size the remaining half of T20.
+
+---
+
+## 8. Close-out record, 2026-08-14
+
+**Ruling:** apply. Operator authorised the recommendations and the close-out in one turn.
+
+### What shipped
+
+| | |
+|---|---|
+| Fix | `b05eafc` — `src/booksmart/ai/context_engine.py` grades `meta["options"]` from the restored read, guarded so it never overwrites a real snapshot grade and never fires on a payload with no timestamp |
+| Tests | `tests/ai/test_context_engine_freshness.py` — two new tests, plus one existing test corrected because it asserted the defect as its premise |
+| Red first | The new test failed on `KeyError: 'options'`, which is the defect itself rather than an assertion mismatch |
+| Suite | 5,610 passed, 27 skipped. `ruff check src scripts tests` — All checks passed |
+| Deploy | `17a6095-dirty`. DB migrated to head, health gate passed on all five containers, caddy edge check passed |
+| In-image proof | `grep -c 'not in meta' /app/src/booksmart/ai/context_engine.py` returns 1 inside `booksmart-booksmart-1`. The fix is confirmed running, not inferred from the tag |
+| Post-deploy health | Seed `completed=1`, `suites_failed=0` on all three. `replay_rows` ES 39,181 / GC 36,567 / NQ 38,075. Feed lag 2 to 6 s |
+| Infra | `timescaledb` (up 3 h) and `nats` (up 38 h) were **not** recreated, so this deploy cost no `ingest_loss_events` |
+| Decision | **D237** in `docs/work-inventory.md` |
+
+### The finding that was not in the plan
+
+`tasks/t20-blocker-fix-unapplied.md:140-143` prescribed a mutation and named the test that would
+catch it. **The mutation survived: 1,375 `tests/ai` tests passed with that half of the guard
+removed.** The guard only runs when the hedging payload carries its own timestamp, and every
+snapshot test in that file builds its payload from a helper that sets none, so the named class of
+test could not reach the branch under any input. The guard's second clause had never been pinned by
+anything. The second new test exists because of that measurement. Recorded in `tasks/lessons.md`
+(`80068d2`): run every prescribed mutation and check **which** test dies, not merely that one does.
+
+### Carrying forward, and what is still risk
+
+🛑 **Items 2 and 3 are untouched and operator-only, and item 2 is the only outstanding security
+exposure on this list.** `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`, `OIC_BEARER_TOKEN` and
+`IVOL_BEARER_TOKEN` were measured present in the environment of both `booksmart-booksmart-1` and
+`booksmart-rithmic-bridge-1`. D217 deleted the code path; the credential stays valid at the vendor
+until it is rotated there. No deploy changes this.
+
+⛔ **The larger half of T20 is not fixed.** `ai/mech_dimensions.py:860-874` still turns a 22-hour
+restored row into `state=CONTINUATION bias=LONG degraded=False` with a weight-1.0 `DimVote`. The
+fix shipped here makes the *label* honest for the specialist; it does not stop the mechanical
+dimension voting full weight on a day-old read.
+
+Also carrying forward, unchanged from section 5: item 5 (T22), item 6 (T21), item 9 (browser check
+of the composition panel, not run — no browser was used this session), item 10 (T25 inside RTH),
+item 11 (CME break against the 3-bucket window), item 12 (gold escalation follow-on to D234) and
+item 13 (housekeeping).
