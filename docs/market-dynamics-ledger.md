@@ -1290,10 +1290,99 @@ and to anchor a study on the row's own timestamp rather than on when the query r
 message stream does not pass through this path and is not delayed by it. Do not read the fourteen
 seconds as latency the market is showing anyone.
 
-❓ **Not measured and it matters:** whether the swing narrows or widens in the busiest hours. A
-size-driven batch would flush more often as prints speed up and the peaks would fall; a time-driven
-one would hold its interval and the staleness would be worst exactly when the tape is fastest. The
-sample above sits outside the US cash session, so it does not separate the two.
+✅ **Measured inside the cash session on 2026-08-14, and the answer is neither branch.** Seventeen
+readings over 621 seconds on a freshly restarted stack, 13:53Z to 14:04Z. There is no swing to
+narrow or widen, because inside RTH the gap stops oscillating: it grew from 5.6 s to 299.2 s without
+a single fall back. The newest stored trade advanced 326 seconds of market time per 621 seconds of
+wall clock, **52.5 %**, so the store falls behind at about half of real time for as long as
+cash-session volume lasts. Between two samples 84 seconds apart the frontier moved three seconds.
+
+⚠️ **So the safe habit stated above is too weak inside RTH.** Out of hours, treating the newest one
+or two rows as provisional is enough. In the cash session the whole tail is provisional and the
+depth of it depends on how long the process has been up: minutes, not seconds, and growing. A study
+that windows on "the last N minutes of stored trades" during RTH is reading a window that mostly has
+not been written yet. Anchor on the row's own timestamp, and check the newest row's age before
+trusting any recency-bounded query.
+
+The two candidate mechanisms in the original question were both wrong because both assumed the
+batch keeps up and only the interval is in question. It does not keep up. See 3.14 for what that
+costs, which is not staleness.
+
+## 3.14 The trade record has permanent holes, and the bar record does not, so the two disagree by design
+
+**Manual:** risk (study design). **Evidence:** *measured*. **Source:** RTH minute coverage of `ESU6`
+in `public.trades` over nine days against `public.minute_bars` for the same minutes, plus
+`public.data_coverage` and the recorder's own loss ledger. **Date:** 2026-08-14.
+
+RTH is 390 minutes. Minutes of ES present in the stored trade record:
+
+| day | 08-05 | 08-06 | 08-07 | 08-10 | 08-11 | 08-12 | 08-13 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| minutes present | 131 | 168 | 219 | 198 | 120 | 371 | 342 |
+
+🔑 **The bars are complete over the same minutes**, and the reason is the whole entry. Where the live
+writer covered only 72 minutes on 08-11, a history replay backfilled 319 more and the day reached
+391. Raw trades get no such repair: 99.4 % of the table is `source='live'`, and the one other source
+covers a single window on 08-11. **So a gap in the bars heals overnight and the same gap in the tape
+is permanent.**
+
+**Why the gaps exist**, which connects this to 3.13. The recorder holds rows in memory and only a
+flush writes them, so whatever the lag in 3.13 is holding dies if the process stops uncleanly. On
+2026-08-14 the lag read 337.7 s at 13:40:50Z, the engine wedged at about 13:41Z, and the coverage
+record ends at 13:35:30Z on a process that was alive and receiving ticks until the wedge. Minutes
+13:36 to 13:45 hold no rows. The lag was an accurate forecast of the loss.
+
+⚠️ **Do not read a hole as quiet tape**, which is 3.7 restated with a second cause. 3.7 covers a hole
+that is a feed outage; this is a hole where the feed was fine and the bars prove it, because the same
+minutes are present and complete on the bar side. If a study finds a trade-side gap, checking
+`public.data_coverage` for that interval separates the two in one query.
+
+⚠️ **A clean loss ledger is not evidence of a clean tape.** `booksmart_data.ingest_loss_events`
+records flush failures and queue overflow, and both need the process alive to record anything. The
+mode that loses the most data writes nothing at all, and its `trade` totals over these nine days run
+between 5 and 364 rows a day, which is three to four orders of magnitude below what the coverage
+table says is missing.
+
+**What this means for a study.** Never compute a rate, a total or a participation share per unit of
+time from `public.trades` without first counting how many minutes of the window are actually present.
+A per-minute average over a day with 120 covered minutes is an average over a third of the session,
+weighted toward whichever thirds survived, and nothing in the returned rows says so. Prefer
+`minute_bars` for anything that needs complete time coverage, and reserve the trade record for
+questions that genuinely need per-print detail, taken over a window whose coverage has been checked.
+
+✅ **The surviving minutes are a biased sample, not merely a thin one, and the size of the bias
+depends on what you are asking.** Measured the same day by joining every RTH bar to whether that
+minute exists in the trade record. Prediction stated first: if processes die under load, the lost
+minutes are the busier ones.
+
+| | minutes | mean volume | mean prints | median volume |
+|---|---:|---:|---:|---:|
+| covered | 1,557 | 2,014 | 1,523 | 1,523 |
+| **uncovered** | 1,175 | **2,441** | **1,833** | **1,817** |
+
+**The prediction holds: the minutes that get lost carry 21 % more volume and 20 % more prints.** The
+trade record is truncated toward the calm side, so any mean, total or participation share taken from
+it reads calmer than the session was.
+
+🔑 **But the percentiles are nearly unharmed, and that distinction is the practical one.** Against
+the true distribution from the bars, calibrating from covered minutes only gives:
+
+| | p90 | p99 | max |
+|---|---:|---:|---:|
+| true (all minutes) | 3,822 | 7,609 | 72,332 |
+| covered only | 3,666 | 7,362 | 53,633 |
+| error | **-4.1 %** | **-3.2 %** | **-25.9 %** |
+
+So percentile calibration in the p90 to p99 band survives this table to within about four percent,
+which is inside most of the margins such work is quoted at. **The extreme does not survive it**: the
+single busiest minute of the nine days is absent, and the covered maximum understates the real one by
+a quarter. Anything anchored above p99, and the existing gold anchors at p99.75 are exactly that,
+should be taken from `minute_bars` rather than from the trade record.
+
+⚠️ **The two comparisons above answer different questions and the numbers are not in conflict.** The
+first table sets two disjoint groups against each other; the second sets a subset against the whole,
+which is the right shape for "how wrong will my calibration be", and a subset always differs from its
+own superset by less.
 
 # 4. Open
 
