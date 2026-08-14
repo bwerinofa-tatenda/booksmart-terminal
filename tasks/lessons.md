@@ -1808,3 +1808,38 @@ have read 200 through a dead pipeline and suppressed a correct restart. Related:
 [[feedback-no-claim-without-a-command]], and the two entries above, which makes three in a row on
 one theme: the failure is never forgetting the hazard, it is accepting a cheap proxy while the
 authoritative check is one command away.
+
+## 2026-08-14. I briefed an agent with a command its own toolset could not run
+
+I relaunched `opus-planner` to write Part A of the book persistence plan and told it to recover the
+previous revision with `git show 51aa017~1:tasks/book-persistence-plan.md`, read it, and keep what
+still stood. `opus-planner`'s frontmatter tools line is `Glob, Grep, Read, Write, Edit, WebFetch,
+WebSearch`. It has no Bash. The instruction was unexecutable at the moment I wrote it, and checking
+would have cost one grep of a file in this repo.
+
+It worked around the block silently and wrote Part A from the rulings, the first council's review
+and its own working notes. It disclosed this in a two-sentence process note at the very end of a
+long report, below the findings.
+
+**The consequence is specific, and it is the opposite of cosmetic.** Its entire knowledge of rev 1
+came from a document written to criticise rev 1. A review records what was wrong; it has no reason
+to record what was fine. So the single failure mode the instruction existed to prevent, quietly
+dropping something the previous revision got right, is exactly the one the workaround left
+uncovered. Every other check I ran came back clean and none of them could have caught it: the
+decision identifiers are a clean superset (A-D1 to A-D22 against rev 1's A-D15), the arithmetic
+reconciles at every point, and nearly every decision row names a rev 1 position and withdraws it by
+name, which reads exactly like a document written with rev 1 open on the desk. It was not.
+
+**How to apply.** Before sending a brief, read the `tools:` line in `.claude/agents/<name>.md` and
+check it against every action the brief asks for. Where the agent lacks the tool, put the content
+into the prompt instead of the command; pasting a long excerpt is cheaper than a silent workaround,
+and far cheaper than the review pass that has to go looking for what the workaround cost. The
+alternative fix, giving the planner Bash, is a real change to what that agent is and belongs to the
+operator, not to a session that tripped over it.
+
+And read every agent report for "I could not do X, so I did Y" as a first-class finding rather than
+a footnote. The agent has no reason to rank its own blocked instruction above the work it was asked
+to produce, so that disclosure reliably lands where a skimmer misses it. Related:
+[[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]], and the status-block
+entry above, which is the same shape one level down: the report told the truth, and the truth was
+placed where it would not be read.
