@@ -158,3 +158,42 @@ request are the rare ones: about 5 a week on ES and 10 on NQ, against 24 and 19
 REGIME WATCH. Expect the topic to read mostly REGIME WATCH. GC, the reference
 topic in the screenshot, runs 62 a week against these 29, so the ES and NQ topics
 will stay noticeably quieter than the one the operator was looking at.
+
+## Criterion 2, split and half-proven, 2026-08-14 14:2xZ
+
+Criterion 2 conflated two things that fail for different reasons: *can* the topic
+be reached, and *has a real advisory arrived*. Splitting them:
+
+**2a, the delivery path, is PROVEN.** Operator authorised a live-channel test. A
+one-shot probe ran inside each running container, loaded the profile from
+`BOOKSMART_PROFILE`, resolved the delivery threads and called `_send_to_topic`,
+which is the exact call `broadcast_signal_advisory` makes at `bot.py:613`:
+
+```
+ES  mode='live'  signals thread 4   group id set  token present  ->  sent True
+NQ  mode='live'  signals thread 10  group id set  token present  ->  sent True
+```
+
+`_send_to_topic` returns `False` at each of the three suppressions, so a `True`
+means it passed the observe check at `:328`, the whitelist check at `:330` and the
+bot/group check at `:333`, and Telegram accepted the send to that topic. Both
+labelled test messages should be visible in the ES and NQ Signals topics.
+
+The probe deliberately did **not** call `BookSmartBot.start()`. That begins
+`updater.start_polling()` at `bot.py:135`, and a second poller on the same token
+would fight the live bot for `getUpdates` and could break the three inbound topics.
+It attached a bare `telegram.Bot` to `_bot` instead, which exercises the choke
+point without an Application.
+
+What this closes that the earlier from-container check did not: the earlier check
+resolved `mode` and the thread id and stopped there. Thread ids **4 and 10** had
+never been shown to be valid topics for those bots. Briefs prove the token, the
+chat id and the send machinery, because they reach threads 2 and 8; they prove
+nothing about 4 and 10. That gap is now closed.
+
+**2b, a real advisory in the topic, is still open**, and it is waiting on the
+market rather than on any code. Since the fix went live the only ES or NQ
+transition has been `NQU6 FLAP_RESOLVE` at 13:56:10Z, and FLAP_RESOLVE has no
+headline in `formatters.py`, so it correctly sends nothing. At roughly four
+advisories per product per day, and with the 13:30Z RTH open lost inside Docker
+wedge #31, the first real one is simply pending.
