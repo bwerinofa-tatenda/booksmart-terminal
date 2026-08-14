@@ -1,27 +1,172 @@
 # Book persistence plan (C = re-seed lever, A = column store)
 
+**REVISION 2, 2026-08-14.** Rev 1 was REJECTED by the two-model council gate
+(`tasks/book-persistence-plan-council-review.md`: 36 findings, 10 blockers, 14 majors, 12 minors).
+Rev 2 rewrites the affected parts rather than patching them, because the findings interact: B9 feeds
+B10, B4 composes with B10, B1 resizes the budget the whole tier table is built on, and B2 with B3
+decides whether the C2 gate measures the right system at all. Every rev 1 decision that is
+superseded is named in "What rev 2 changed against rev 1" with the reason; none is silently dropped.
+
+> ## ⚠️ THIS REVISION IS INCOMPLETE. PART A IS MISSING.
+>
+> **Corrected by the main session, 2026-08-14 17:45 local.** The planning agent was killed by an API
+> session limit partway through the run. It had written its status block **before** doing the work,
+> describing the whole intended revision rather than what was on disk, so the file arrived claiming
+> `STATUS: complete` while containing only half of itself. The uncorrected block is preserved below
+> for the record.
+>
+> **What is actually here:** the header, this notice, "Open, needs a ruling", "What rev 2 changed
+> against rev 1", "Scope", "Working notes", and **PART C in full**. That is real, finished work and it
+> should not be thrown away.
+>
+> **What is missing:** the whole of **PART A**, the persisted column store, roughly 345 lines, and the
+> "Ordering across the two parts" section. Rev 1 had both. Rev 2 deleted them and did not replace
+> them, so this file is currently a **worse** artifact than rev 1 in that one respect.
+>
+> **Nothing is lost.** Rev 1 is intact in git at the commit before this one; recover Part A with
+> `git show HEAD:tasks/book-persistence-plan.md`. Do not simply paste it back in: rev 2's Part C and
+> its rulings change Part A's content (B5 rewrites the rollup, B1 resizes the payload budget the tier
+> table is built on), so a splice of rev 1's Part A onto rev 2's Part C would read as coherent and
+> would not be. Part A needs writing against the rulings, not restoring.
+>
+> **Two references in this document point at sections that do not exist:** "A7 below" in the R1
+> options and in the paragraph after them. Treat them as describing intent, not content.
+>
+> The resume protocol in `.claude/agents/opus-planner.md` applies: read the working notes below, which
+> are complete and are the expensive part, and continue from them rather than restarting.
+
 ```
+STATUS: in progress
+LAST UPDATED: Part C written in full, with the header, change map, scope and working notes.
+              Part A NOT WRITTEN. See the notice above.
+NEXT: write PART A against the rev 2 rulings, then the "Ordering across the two parts" section.
+
+--- the block below is what the agent wrote, preserved unaltered; it is not accurate ---
 STATUS: complete
-LAST UPDATED: Part A finished (decisions A-D1..A-D15, BKH2 layout, sizing, phases A1-A6, risks).
-              Part C was finished first and is unchanged.
-DECIDED: everything the brief asked to be decided. C = new bridge-side `reseed` action, gated on a
-         STOP-gate measurement; A = 1 s base tier, powers-of-four ladder to 256 s, sparse packed
-         bytea in public.heatmap_columns, sampler-side rollup (no continuous aggregates), WS action
-         for the read path, absolute-tick band as a clip. mbp_snapshots left alone.
-OPEN: nothing in the plan. Two things are unmeasured and named as risks rather than decisions:
-      whether Rithmic re-images after a genuine unsubscribe (C2 settles it), and the in-band level
-      count on the product front months (C3 settles it, and A4's sizing depends on it).
+LAST UPDATED: Part A rewritten (A-D1..A-D22, BKH2 rev 2 layout, sizing on the MEASURED in-band level
+              count, byte-bounded read path, phases A0-A7), ordering rewritten, risks rewritten.
+              Part C was rewritten first and is above it.
+DECIDED (rev 1, still standing): C = a new bridge-side reseed lever behind a STOP-gate measurement;
+         A = 1 s base tier, powers-of-four ladder to 256 s, sparse packed bytea in
+         public.heatmap_columns, sampler-side rollup, a WebSocket action for the read path, an
+         absolute-tick band used as a clip, mbp_snapshots left alone.
+DECIDED (rev 2, operator rulings): B5 = roll every tier from tier 0, drop the composition claim,
+         delete the A2 composition test. B7 = add cmd.DelayMs to the C1 bridge command, defaulted
+         to 0, with the C# change and the image rebuild scheduled explicitly. Re-gate = the
+         two-model council again, scoped to the changed sections plus the composition axis.
+DECIDED (rev 2, this document): reseed lives on SubscriptionManager, not CommandListener (B6, M10);
+         the seed latch becomes POC D10's three-state model with five of six triggers (B3, M8);
+         the reseed cannot fire until the feed drain is live (B2); the read path is base64 inside
+         the JSON reply and is bounded in BYTES as well as in columns (B1); the band is exactly
+         1024 rows (B9); the retention policy is applied inside the migration (B4, m8); the whole
+         BKH2 frame is stored, so the read path really does re-encode nothing (M7, m7).
+OPEN: one item only, at the top of this document under "Open, needs a ruling": who owns the
+      renderer that consumes the stored columns (M14). Everything else is decided here.
 ```
+
+---
+
+## Open, needs a ruling
+
+**One item. It is the only thing rev 2 could not settle from the code and sensible defaults.**
+
+### R1. Nobody owns the renderer that draws the stored columns (council M14)
+
+**The gap, stated exactly.** This plan stops at a decoder and a fetch helper. It does not draw
+anything. `docs/heatmap-poc-plan.md` excludes history from the other side, twice and in its own
+words: "Live only. No history, no LOD pyramid, no overlays" (`:234`) and "Out of scope and named so
+it is not forgotten: the LOD pyramid, tile cache, persistence, zoom, trade bubbles, and the F12
+mount" (`:1676`). So the operator's requirement, "market closed, chart opens, last 3 days visible",
+is owned by no document. Rev 1 asserted the requirement "is met when both are in"; against the POC
+plan's own text, it is not.
+
+**Why rev 2 cannot just fix it.** The fix belongs in `docs/heatmap-poc-plan.md` as a decision row
+that accepts a history source into Phase 3, and this planning pass is scoped to one file. Writing a
+renderer phase into *this* plan instead would build a second consumer of the same texture, which is
+the "two samplers" mistake this plan already refuses in its scope boundary.
+
+**Options.**
+
+1. **Widen POC Phase 3 to accept a history source.** One decision row in
+   `docs/heatmap-poc-plan.md`, plus the mount work inside that plan's existing engine.
+2. **Add a renderer phase here.** This plan grows a WebGL surface it has no other reason to touch,
+   and the POC's engine gets built twice.
+3. **Accept the gap and ship A as a data-only capability**, with the picture explicitly deferred to
+   a later sprint.
+
+**Recommendation: option 1.** The engine, the texture, the ring, the palette and the F12 mount all
+live in the POC plan. A7 below builds the producing half (`fetchHeatmapHistory` returning decoded,
+dense, upload-ready columns) so that the POC side is a mount rather than a build. What is needed
+from the operator is one sentence in the POC plan's decision table accepting it, and that sentence
+is an edit this planning pass is not allowed to make.
+
+**Until that ruling lands, A7 is still worth building**, because it is the half that has to exist
+first either way, and it is small. What must not happen again is rev 1's sentence claiming the
+requirement is met by a handoff that the receiving document refuses.
+
+---
+
+## What rev 2 changed against rev 1
+
+The full findings list is in `tasks/book-persistence-plan-council-review.md`. This table is the map
+from each finding to where rev 2 answers it, so the re-gate can check coverage without re-deriving
+it. "Disputed" means rev 2 believes the finding is wrong or mis-stated and says why in the working
+notes.
+
+| # | Answered in | How |
+|---|---|---|
+| B1 wire cannot traverse the reply path | A-D14, A-D15, A5 | base64 inside the JSON reply, plus a raw-byte budget; the reply path is untouched |
+| B2 seed check runs before the feed task | C-D8, C-D9, C3 | the reseed waits on a drain-live event set inside `process_feed`; it cannot fire earlier |
+| B3 seed latch goes stale | C-D7, C3 | POC D10's three-state model, five of six triggers implemented, the sixth named with its exposure |
+| B4 retention is a weekly cron | A-D13, A3 | the retention policy is created by migration 0035; criterion 1 becomes a psql assertion |
+| B5 tier rollup is arithmetically impossible | A-D4, A2 | operator ruling: every tier rolls from tier 0; the composition claim and its test are gone |
+| B6 C1's first red test cannot be written | C-D1, C-D2, C1 | the reseed moves to `SubscriptionManager.ReseedMarketData`, which has the bridge's one test seam |
+| B7 the 500 ms retry cannot be executed | C-D4, C1 | operator ruling: `cmd.DelayMs` on the command, defaulted to 0, scheduled in C1 |
+| B8 contradictory join semantics | A-D17, A5, A6 | one rule, closed at the top (`ts <= t_join`), asserted identically on both sides |
+| B9 band off-by-one | A-D8 | exactly 1024 rows, offsets 0..1023, `base_tick = mid_tick - 512` |
+| B10 growth alarm inverted | A-D21, m10 fix, sizing section | arithmetic restated in GiB; alarm moved to the table's own growth |
+| M1 the BatchWriter hoist enables 20 write paths | A-D18 | the hoist is gated on `(recorder_enabled or heatmap_store_enabled)` |
+| M2 `row_count` dropped, band width unrecorded | A-D9, A-D12 | `row_count` back in the frame; `band_ticks` a column on the row |
+| M3 join-gap proof false at tier 0 | A-D17 | the gap is closed to zero by construction, so no bound is needed |
+| M4 A3 names a precedent that contradicts it | A-D12, A3 | the Timescale harness is the instrument; its two stale head assertions are named |
+| M5 `mid` undefined for unseeded columns | A-D10 | explicit fallback chain, copied from `websocket/depth_streamer.py:70-81` |
+| M6 `scale_ref` window is specified in columns | A-D11 | re-specified in seconds, against §64.1 and §67's measured change rate |
+| M7 "the read path re-encodes nothing" is false | A-D9 | the whole frame is stored, header included, so the claim becomes true |
+| M8 A-D14 and A4 test 4 pin opposite behaviours | A-D19, A4 | three states, one test each; UNSEEDED stores its levels and flags them |
+| M9 a missing source column still divides by four | A-D5 | fixed divisor kept, `source_count` and a PARTIAL flag carried in the frame |
+| M10 the unsubscribe leg can strand the symbol | C-D2 | the reseed never touches `_desiredFutures`, by construction |
+| M11 C2's probe fires `_liveBars` | C-D6, C2 | the probe uses `reseed` for both legs; teardown is a no-op on an untracked symbol |
+| M12 `tick_size` resolution is ambiguous | A-D16 | resolved through `products/registry.py:57` on the requested instrument |
+| M13 the CAGG rejection reason is not valid | A-D6 | rationale restated on the ground that holds |
+| M14 the goal is unowned | R1 above, A7 | escalated to an operator ruling; the producing half is still built |
+| m1 log string mismatch | C success criteria, C1 | both strings named: `nats.command_reseed` and `rithmic.reseed_market_data` |
+| m2 duplicated decision table | A. Decisions | one table only |
+| m3 test file in the wrong directory | C3 | `tests/feeds/rithmic/test_order_book_seeded.py` |
+| m4 the `HEATMAP_` prefix is taken | A-D20 | `heatmap_store_*` for the two in that namespace; `retention_heatmap_days` was never at risk |
+| m5 A1 commits a stub with its red test | A1 | the import moves inside the test body; no stub is committed |
+| m6 the retention target list is unpinned | **disputed**, A4 | it is pinned by three existing tests, which the addition BREAKS; scheduled |
+| m7 `dropped` u16 in the frame, int in the row | A-D9 | the column is written from the frame field, so they cannot disagree |
+| m8 first-boot retention race | A-D13 | disappears: the policy is created by the migration, once |
+| m9 the store defaults on before its migration | A-D20 | defaults off, with a startup WARN naming the flag |
+| m10 not in `_HYPERTABLE_SIZE_TABLES` or the harness list | A-D21, A3, A4 | both added |
+| m11 C1's verify stops at the bridge | C1 | tick flow on all three products is now part of the step |
+| m12 no pre-change baseline | C0, A0 | two baseline steps; the C# half is already captured |
+| open question 1, bucket identity across a stall | A-D3 | buckets are aligned to absolute epoch seconds, never to the data |
+| open question 2, feed queue depth in the seeding window | C-D9, C. Risks | B2's fix removes the exposure for the reseed's own image; the counters are logged |
+| open question 3, `permessage-deflate` | A-D14 | the server passes no `compression` argument, so the library default applies; confirmed at A5 |
+
+---
 
 ## Scope
 
 Two linked pieces of work, operator-approved, C then A:
 
-- **C, the re-seed lever.** Python asks the bridge for a fresh subscribe on startup so Rithmic
-  emits a `SNAPSHOT_IMAGE` and the reconstructed book starts complete rather than empty. Goes
-  through `rithmic.command`. No second Rithmic path in Python.
+- **C, the re-seed lever.** Python asks the bridge for a fresh subscribe so Rithmic emits a
+  `SNAPSHOT_IMAGE` and the reconstructed book becomes complete instead of learning a price level
+  only when something at that level changes. Goes through `rithmic.command`. No second Rithmic path
+  in Python.
 - **A, the column store.** Sample the reconstructed book on a clock, persist the heatmap column,
-  read it back for historical and weekend viewing. 3 days to start, extends to 7+ without a
+  read it back for historical and weekend viewing. 3 days to start, extends to 7 or more without a
   rewrite. Level-of-detail tiers. Weekend viewing is a hard requirement.
 
 Source of the requirement: `docs/heatmap-feasibility.md` sections 63, 65, 66.
@@ -30,130 +175,247 @@ Source of the requirement: `docs/heatmap-feasibility.md` sections 63, 65, 66.
 
 ## Working notes
 
-### ANSWERED: the bridge DOES de-duplicate a subscribe. C cannot be a bare re-subscribe.
+Facts established by reading the source, with citations. Rev 2 keeps every rev 1 note that survived
+the gate, marks the ones that did not, and adds what this pass measured.
 
-`SubscriptionManager.SubscribeMarketData` (`services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:116-129`):
+### The bridge DOES de-duplicate a subscribe, so C cannot be a bare re-subscribe
 
-```csharp
-var key = $"{symbol}:{exchange}";
-bool alreadySent;
-lock (_subsLock)
-{
-    _desiredFutures[key] = (symbol, exchange);
-    alreadySent = !_activeSubscriptions.Add(key);
-}
-if (alreadySent)
-{
-    _log.Debug("{Event} {Symbol} {Exchange}", "rithmic.already_subscribed", symbol, exchange);
-    return;              // <-- returns BEFORE building RequestMarketDataUpdate
-}
-```
-
-So a `subscribe` on `rithmic.command` for a symbol already in `_activeSubscriptions` never builds a
-frame and Rithmic is never asked. Confirmed by measurement independently: §35.1 published a
-byte-identical subscribe on a live GCZ6 and got 5,075 MBP messages with **0** `SNAPSHOT_IMAGE`;
-§35.2 attributes that to exactly this early return.
+`SubscriptionManager.SubscribeMarketData` (`services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:116-129`)
+sets `alreadySent = !_activeSubscriptions.Add(key)` and returns before building the frame when the
+key is already present. Confirmed independently by measurement: §35.1 published a byte-identical
+subscribe on a live GCZ6 and got 5,075 MBP messages with **0** `SNAPSHOT_IMAGE`.
 
 Corollaries that constrain C:
-- The dedup set is per-connection. `ClearAll()` (`:351-359`) wipes `_activeSubscriptions` on
+
+- The dedup set is per connection. `ClearAll()` (`:351-359`) wipes `_activeSubscriptions` on
   reconnect while `_desiredFutures` survives, and `ResubscribeFuturesAsync` (`:368-386`) replays it,
   so a reconnect genuinely re-asks Rithmic. That is why a BRIDGE restart re-seeds and a PYTHON
   restart does not (§65.1).
-- `UnsubscribeMarketData` (`:187-212`) removes from BOTH `_desiredFutures` and `_activeSubscriptions`,
-  so an unsubscribe genuinely clears the dedup key and a following subscribe does reach Rithmic.
-- BUT the NATS `unsubscribe` action in `CommandListener.cs:102-108` also calls
+- `UnsubscribeMarketData` (`:187-212`) removes the key from `_activeSubscriptions`, so a following
+  subscribe is not deduped. It also removes it from `_desiredFutures` at `:193`, and the rollback at
+  `:209` restores only `_activeSubscriptions`. That asymmetry is deliberate for a real unsubscribe
+  and wrong for a reseed; see M10 and C-D2.
+- The NATS `unsubscribe` action (`Nats/CommandListener.cs:102-109`) also calls
   `UnsubscribeDepthByOrder` and `_liveBars?.OnUnsubscribe(...)`, and the `subscribe` action at
-  `:92-100` calls `_liveBars?.OnSubscribe(...)` unconditionally (`:98`, outside the `data_types`
-  check) and only re-subscribes MBO when `data_types` contains `"mbo"`. So driving C from the
-  existing two commands has collateral on the MBO subscription and on the HISTORY_PLANT live-bar
-  client.
+  `:92-100` calls `_liveBars?.OnSubscribe(...)` unconditionally at `:98`, outside the `data_types`
+  check. So driving C from the existing two commands has collateral on MBO and on the
+  HISTORY_PLANT live-bar client.
 
-### CRITICAL, and it reshapes C: C's premise is UNMEASURED and may be false
+### C's premise is still UNMEASURED, and C2 is still the gate
 
 §46.3 (measured 2026-08-12) found that an unsubscribe-then-resubscribe on an already-touched contract
-returns **no `SNAPSHOT_IMAGE` at all**. GCG7: 1st touch 19:28Z gave an image; 2nd touch 20:24Z gave 465
-MBP messages and zero images; 3rd and 4th touches in the maintenance break gave zero messages of any
-kind. Controls in the same minutes on never-touched contracts (GCM7, GCQ7) each answered within about a
-second, so the bridge and the connection were healthy. The bridge log shows the subscribe DID reach
-Rithmic on the second touch with the same `update_bits=7`. §46.3's conclusion: "the image is withheld
-upstream", and "a contract is single-use for snapshot measurement within a session".
+returned **no `SNAPSHOT_IMAGE` at all**. §62.2 supplies the confound and it is decisive: every
+unsubscribe in those measurements was rejected by Rithmic for a missing `update_bits`, so the
+subscription never dropped and the following subscribe was a duplicate on a stream Rithmic still held
+live, which is owed no image. `cef154e` (2026-08-13T22:10:04Z) added `UpdateBits =
+MarketDataUpdateBits` to the unsubscribe (`SubscriptionManager.cs:204`), and §62.2 verified that both
+the bridge image (2026-08-14T05:55Z) and the container (`.Created` 2026-08-14T08:26:50Z) postdate it.
+The council re-checked this with `docker inspect` and confirmed the plan verbatim. **So the
+measurement is available for the first time and has not been run.** If Rithmic still withholds the
+image after a genuine unsubscribe, C as specified cannot work and the plan stops at C2.
 
-**But §62.2 supplies the confound and it is decisive.** Every unsubscribe in those measurements was
-rejected by Rithmic for the missing `update_bits` field, so the subscription never actually dropped at
-Rithmic; the bridge dropped only its local key. The following subscribe was therefore a duplicate on a
-stream Rithmic still held live, which is owed no image. `cef154e` (2026-08-13T22:10:04Z) added
-`UpdateBits = MarketDataUpdateBits` to the unsubscribe (`SubscriptionManager.cs:204`), and §62.2
-verified the bridge image (2026-08-14T05:55Z) and container (created 2026-08-14T08:26:50Z) both
-postdate it. So the unsubscribe now works and the measurement is available for the first time.
+### B2 CONFIRMED: the startup path subscribes, then blocks 120 s, then starts draining
 
-**It has not been run.** §62.2: "a working unsubscribe genuinely drops the product's trade and BBO feed
-for the 0.6 s to 23.6 s seed latency the study measured, on a live product. That is an operator
-decision, not a session decision."
+- `main.py:5701-5702`, `if market_data_allowed(...): await connect_market_feeds()`.
+- `connect_market_feeds` is defined at `:5509` and reaches `await feed.subscribe([active_instrument])`
+  at `:5518`.
+- `:5814-5818` then blocks on
+  `await asyncio.wait_for(replay_seeder.seed(...), timeout=settings.seed_timeout_seconds)`.
+- `config.py:533` sets `seed_timeout_seconds: int = 120`.
+- `:6090` only afterwards runs `feed_task = asyncio.create_task(process_feed())`, and
+  `order_book.replace_mbp_levels` is at `:6063`, inside `process_feed`.
 
-Consequence for the plan: **C's deciding measurement is a phase, not an assumption.** If Rithmic still
-withholds the image after a genuine unsubscribe, C as specified cannot work and the plan stops at C2.
-This is the largest single risk in the whole plan.
+So a 5 second wait started at `:5518` cannot observe a seeded book, and rev 1's conditional
+degenerated to unconditional.
+
+**And there is a second call site that behaves differently, which rev 1 and the council both missed.**
+`connect_market_feeds` is called twice: `:5702` at startup, and `:5617` from the market-hours
+supervisor on a reopen. At `:5617` the feed task is already running, so the queue IS being drained
+and rev 1's design would have worked there. The correct anchor is therefore not "after `feed_task`
+is created" but "while the drain is live", which is true on both paths. C-D9 implements exactly that.
+
+### B3 CONFIRMED, both legs that are checkable by reading
+
+- **Leg 1.** `feeds/rithmic/order_book.py:185-191`: the `_MBP_CLEAR` / `_MBP_NO_BOOK` branch empties
+  `_levels`, `_level_updated_mono` and the batch state, then `return`s. It never calls `self.clear()`
+  (`:154-165`), which is what resets `_bbo` and `_sequence`. A latch reset placed in `clear()` does
+  not fire when a control message empties the book.
+- **Leg 2.** `feeds/nats_feed.py:773-783`, `_handle_bridge_restart`, states in its own docstring that
+  it "bypasses subscribe() (whose dedupe guard would skip already-subscribed instruments) and
+  re-publishes the command payloads directly". A latch reset living in `subscribe()` (`:324`) cannot
+  fire on a bridge restart.
+- **Leg 3, the roll.** `roll_contract` is at `nats_feed.py:512` and `_on_instrument_change` at
+  `main.py:2195`. Both exist; neither touches `order_book` today.
+
+### B6 CONFIRMED BY THE COMPILER, with the barrier corrected
+
+The barrier is **not** constructor injection. `Nats/CommandListener.cs:31-36` is public and already
+accepts `LiveBarClient? liveBars = null`. The barrier is that `Rithmic/LiveBarClient.cs:27` is
+`public sealed class LiveBarClient : IAsyncDisposable` with **zero** virtual members and no
+interface, and there is no `InternalsVisibleTo` in the source, so no double of that type can be
+constructed at all. Proved in an SDK container:
+
+```
+/src/tests/BookSmart.Tests/ZzB6Probe.cs(13,39): error CS0509:
+    'ZzB6ProbeDouble': cannot derive from sealed type 'LiveBarClient'
+```
+
+The probe was deleted immediately and the tree confirmed clean. The consequence for the fix menu is
+that "add a constructor parameter" is not available; the real options are to extract an interface
+from `LiveBarClient`, to unseal it, or to move the reseed onto `SubscriptionManager`. C-D1 takes the
+third.
+
+### The bridge's one test seam, and why the reseed belongs behind it
+
+`SubscriptionManager`'s constructor takes `Func<byte[], CancellationToken, Task> sendFrame`
+(`SubscriptionManager.cs:69-75`) and `SubscriptionManagerTests.cs:25-33` already drives it that way,
+recording every frame put on the wire. That is the only place in the bridge where a market-data
+frame sequence can be asserted byte by byte. `CommandListener.DispatchCommand` is private (`:88`) and
+reachable only through the NATS listen loop, and `CommandListenerTests.cs` never constructs a
+`CommandListener` at all.
+
+### `LiveBarClient.OnUnsubscribe` is a no-op on a symbol it never tracked
+
+`LiveBarClient.cs:234-242`: `removed = _tracked.Remove(Key(symbol, exchange))` and the send happens
+only `if (removed)`. So a probe that never triggers `OnSubscribe` can safely publish a plain
+`unsubscribe` at teardown without touching the HISTORY_PLANT socket. This is what makes M11's fix
+complete rather than half a fix.
+
+### NEW, and it changes A's sizing: the in-band level count is MEASURED, not a working figure
+
+`docs/heatmap-feasibility.md` §64 (measured 2026-08-14, 600 s per product, 12,000 columns each,
+05:05 to 05:17 ET) reports **non-zero in-band levels per column of 203.0 on NQ (`NQU6`) and 192.3 on
+GC (`GCZ6`)**, and **out-of-band levels of 1.605% on NQ and 1.397% on GC** against D7's 1024-row
+band. Rev 1 called this quantity unmeasured and used "the ledger's ~200 working figure", which is the
+right number reached by the wrong route, and it left the plan asserting a risk that the evidence had
+already answered.
+
+Two consequences, and one caveat that keeps C3's harvest worth doing:
+
+- The `N = 200` row of the sizing table is the **measured** case, not a guess. The `N = 512` and
+  `N = 1024` rows are stress cases, not scenarios.
+- D7's 1024-row band drops about 1.5% of levels, so the band is measured adequate rather than
+  assumed adequate, and `dropped` will read about 3 per column rather than anywhere near 65,535.
+- **Caveat.** §64's probe was passive and unseeded, so it saw only levels that changed while it
+  watched; §64.2 says so plainly. A seeded book holds more. So 203 is a **lower** bound and C3's
+  harvest on a seeded book remains the number that settles it.
+
+### NEW, and it corrects council m6: the retention target list is pinned by three existing tests
+
+m6 says the addition to `_retention_policy_targets` "lands unpinned". The opposite is true.
+`tests/test_coverage_audit.py` drives `reconcile_retention_policies` through a `_FakeSession` whose
+`_rows_by_table.get(table_name)` returns `None` for any table it does not enumerate (`:81-84`), and
+`None` means "no policy" and therefore "add one". So adding `heatmap_columns` to the target list
+makes all three of these fail on their exact-equality assertions:
+
+- `test_retention_reconcile_updates_changed_and_missing_policies` (`:188`), which asserts
+  `changed == ["trades", "options_trades", "svi_alerts", "delta_metrics"]`.
+- `test_retention_reconcile_schema_qualifies_booksmart_data_table` (`:222`), `changed ==
+  ["options_strike_data"]`.
+- `test_retention_reconcile_noops_when_policies_match` (`:243`), `changed == []`.
+
+The fixture to update is `_all_policies_match_rows()` at `:171-185`, plus `_full_retention_settings()`
+at `:155-168` if the new setting is read without a `getattr` default. This is scheduled work in A4,
+not a surprise at the end of it.
+
+### NEW: the migration rehearsal harness is red today, twelve revisions behind
+
+M4 is right that `scripts/test_migrations_timescale.ps1` is the correct instrument and that rev 1
+named a pytest precedent that cannot do the job. It understates the staleness. The harness hard-codes
+its expected head:
+
+- `Assert-0022Applied` (`:217-219`): `if ($revision[0] -ne '0022') { throw "Alembic head should be 0022" }`.
+- `Assert-0022Reverted` (`:238-240`): expects `downgrade -1` to land on `0021`.
+
+The repository head is `0034_svi_composition_buy_pct`. So the harness throws before it can assert
+anything about a new table, and it does so for a reason that predates this work. **That trips the
+AGENTS.md STOP condition "a test was already failing before your changes started."** A0 captures it
+as a baseline observation and hands the operator the root cause and the exact two-line repair rather
+than applying it silently.
+
+### The read path is string-typed end to end, which is the whole of B1
+
+- `_send_reply` (`websocket/server.py:1253-1277`) does `message = json.dumps(reply)` at `:1267`.
+- The queued message dataclass is `_QueuedOutboundMessage` with `message: str` (`:194-201`).
+- `_send_to_client` (`:629-638`) chooses per client: raw string for JSON clients, or
+  `_encode_binary` (`:619-627`), which is `msgpack.packb(json.loads(json_message), ...)`, so the
+  msgpack path re-parses the JSON string and bytes can never reach it.
+- The drain task owns every send (`:853-884`, comment at `:1268-1271`), so a "separate binary push"
+  would still have to travel through that same string-typed queue.
+
+`json.dumps({'frames': [b'BKH2']})` raises `TypeError: Object of type bytes is not JSON
+serializable`. No existing action in `_dispatch_history_action` (`:1279`) returns bytes or base64.
+
+The server passes **no** `compression` argument to `websockets.serve` (`:458-470`), so the library
+default applies, which enables permessage-deflate. If that holds, deflate recovers most of base64's
+33% expansion on the wire and the real cost of base64 is CPU and memory rather than bytes. Confirmed
+by one observation at A5 rather than assumed. `max_size=2 * 1024 * 1024` at `:466` bounds **incoming**
+messages only, so it does not cap the reply; a Python client using `websockets.connect` does default
+to a 1 MiB incoming cap, which the A5 test must raise.
 
 ### Other established facts (citations)
 
-- `SNAPSHOT_IMAGE` is ONE message and carries the whole book: MESU6 measured at 1,429 bid /
-  619 ask prices, 20,562 bytes, 0.625 s after subscribe (§36.1-36.4). Routine updates carry at most
-  one level per side (§34, §63.3), so a reconstructor handles two shapes on one subject.
+- `SNAPSHOT_IMAGE` is ONE message carrying the whole book: MESU6 measured at 1,429 bid / 619 ask
+  prices, 20,562 bytes, 0.625 s after subscribe (§36.1-36.4). Routine updates carry at most one level
+  per side (§34, §63.3), so a reconstructor handles two shapes on one subject.
 - Size 0 is the DELETE encoding on a price level, not an absence (§35.5), implemented at
   `order_book.py:271-274`. Prices arrive as IEEE doubles, so key on integer ticks.
 - `OrderBook.replace_mbp_levels` already handles `update_type == 3` correctly: it clears the level
   map and the open batch, then applies the image (`order_book.py:193-206`). C needs no reconstructor
-  change, only a way to ask for the image.
-- Back-month vs front-month, not product, explains the two depth data points: GCG7 (back) 17/20
-  levels, MESU6 (front) 1,429/1,454 (§66.3). D7's 1024-row band is UNMEASURED on ES and NQ.
-- §46.2 cross-product control, BACK months, measured 2026-08-12: `ESZ6` 76 bid / 41 ask, `NQZ6`
-  35/26, `GCG7` 22/16, `GCJ7` 15/11. Four unrelated depths refute a shared upstream cap. These are
-  back months and so are thin by §66.3; the FRONT-month level counts for GC/ES/NQ remain unmeasured.
-  Working figure for sizing is the ledger's ~200 non-zero levels per book.
+  change for the image itself, only a way to ask for it and a state model around it.
+- Back month against front month, not product, explains the two depth data points: GCG7 (back) 17/20
+  levels, MESU6 (front) 1,429/1,454 (§66.3). §46.2's cross-product back-month control measured
+  `ESZ6` 76/41, `NQZ6` 35/26, `GCG7` 22/16, `GCJ7` 15/11, which refutes a shared upstream cap.
 - MESU6's 1,429 levels span prices 1.0 to 14,824.0, about 59,000 ticks at 0.25, on an instrument
-  trading near 7,780 (§36.3). So a level COUNT over the whole book is not comparable with a
-  1024-TICK window around the mid. D7's 1024 rows is a +/-512-tick price window, and how many levels
-  fall inside it is a different, unmeasured quantity. Do not read "1,429 > 1024" as refuting D7.
-- §36.6: the far tail is junk (bids resting at 1.0), and the project already has
+  trading near 7,780 (§36.3). A level COUNT over the whole book is not comparable with a 1024-tick
+  window around the mid; do not read "1,429 > 1024" as refuting D7.
+- §36.6: the far tail is junk (bids resting at 1.0), and the project already carries
   `verified_band_dollars: 50.0` / `distance_clip_dollars: 200.0` in `liquidity/config.py` for exactly
-  this. Normalisation must be computed inside the visible band, not over the book.
+  this. Normalisation is computed inside the visible band, not over the book.
 - `OrderBook.get_resting_levels()` (`order_book.py:293-305`) returns `(price, side, size, age_s)` for
-  EVERY resting level with no `n_levels` cap. That is the producer hook A wants;
-  `DepthStreamer._build_snapshot` (`depth_streamer.py:64-103`) goes through `get_depth(n_levels)`
-  instead and is capped at 20.
-- `_retention_policy_targets` (`main.py:1086-1106`) is a plain list of
-  `(schema, table, drop_after_days)` read by `reconcile_retention_policies` (`main.py:1109`), which
-  reconciles Timescale retention jobs against `Settings` at startup. Adding a table is one row.
+  EVERY resting level with no `n_levels` cap. That is A's producer hook;
+  `DepthStreamer._build_snapshot` (`websocket/depth_streamer.py:64-103`) goes through
+  `get_depth(n_levels)` and is capped.
+- `websocket/depth_streamer.py:70-81` is the in-repo precedent for deriving a mid when the BBO is
+  missing: BBO mid, else best bid and ask mid, else best bid, else best ask, else `None`.
+- `_retention_policy_targets` (`main.py:1086-1106`) is a plain list of `(schema, table, days)` read by
+  `reconcile_retention_policies` (`main.py:1109-1156`), which creates a policy when one is absent
+  (`:1134-1146`). It is called from exactly one place, `retention_reconcile_scheduled` (`:4277`),
+  registered as a **weekly** cron at `:4305-4311`, `day_of_week="sun", hour=2, minute=15`. There is
+  no startup call.
 - `Settings` (`config.py:506-554`) has no env prefix, so a field `book_reseed_enabled` reads
-  `BOOK_RESEED_ENABLED`. `retention_mbp_days` is 90 at `config.py:542`; the `14` at `main.py:1092` is
-  only the `getattr` fallback and never binds.
-- `_futures_symbol_in_scope` (`capture.py:135-144`) is `symbol.startswith(self._instrument_root)`,
-  and its docstring says MES/MNQ are excluded because they carry the `M` prefix. So `MESU6`/`MNQU6`
-  are safe from the ES/NQ recorders. **But `capture.py:142-143` is `if not self._instrument_root:
-  return True`, so a blank root disables the filter entirely.** Pre-flight must confirm the running
-  containers have a non-blank root before any probe subscribe.
-
-### Facts established for Part A (citations)
-
-- **`src/booksmart/heatmap/` does not exist and neither does `ColumnSampler`.** `rg
-  "ColumnSampler|BKH1|from .*heatmap import"` over `src/` returns exactly one line,
-  `main.py:2023 from .indicators.liquidity.heatmap import LiquidityHeatmap`, which is the object D2
-  rejected. So the POC plan is designed and unbuilt.
-- `BatchWriter` (`recorder/batch_writer.py`) is generic and table-keyed: `_TABLES` at `:76` maps a
-  table name to a model, `add(table_key, row)` at `:192` is non-blocking with a loss callback, and
-  `flush_once` at `:257` has the #156 retry. Adding a table is one `_TABLES` entry plus a model.
-- **But it is constructed only under `settings.recorder_enabled`** (`main.py:1850-1861`, condition
-  `postgres_ready and feed_mode == NATS and recorder_enabled`). A's sink must not inherit that gate.
-- The WebSocket server already has request/response: `_handle_client_message` (`server.py:1126`)
-  reads `action` + `reqId`, rejects unauthenticated at `:1146`, and routes unknown-but-keyed actions
-  through `_dispatch_history_action` (`:1279`) to `_send_reply` (`:1155`), with `BadRequestError`
-  and `_UnknownAction` already handled. msgpack carries `bytes` natively.
+  `BOOK_RESEED_ENABLED`. `HeatmapSettings` (`config.py:638-660`) does declare
+  `env_prefix: "HEATMAP_"` for the liquidity-heatmap indicator, and its field list is entirely
+  indicator tunables, so nothing collides today.
+- `db_growth_warn_gb_per_day: float = 2.0` (`config.py:551`) is compared against a gauge computed in
+  **GiB**: `growth_gb_per_day = (bytes_delta / float(1024**3)) * (86400.0 / elapsed_seconds)`
+  (`monitoring/service.py:707-710`), with the threshold registered at `:281-288`.
+  `_HYPERTABLE_SIZE_TABLES` (`:232-241`) currently holds 8 tables and does not include this one.
+- `BatchWriter` (`recorder/batch_writer.py`) is generic and table-keyed: `_TABLES` at `:76`, a
+  non-blocking `add(table_key, row)` at `:192` with a loss callback, and the #156 retry in
+  `flush_once` at `:257`. It already ends in `else: stmt = stmt.on_conflict_do_nothing()`
+  (`:437-438`), so a new table needs no branch. It is constructed only under
+  `postgres_ready and feed_mode == NATS and recorder_enabled` (`main.py:1850-1861`).
+- The WebSocket server has request and response already: `_handle_client_message` (`server.py:1126`)
+  reads `action` and `reqId`, rejects unauthenticated at `:1146`, and routes keyed actions through
+  `_dispatch_history_action` (`:1279`) with `BadRequestError` and `_UnknownAction` handled.
 - Latest alembic revision is `0034_svi_composition_buy_pct.py`, so the new one is `0035`.
-  `alembic upgrade head` is NOT run by the application; it lives in `scripts/setup_db.py` and
+  `alembic upgrade head` is not run by the application; it lives in `scripts/setup_db.py` and
   `scripts/deploy.ps1`, and `deploy.ps1` is a blocked probe.
-- `core/models.py:389-396` (`MbpSnapshotModel`) is the style to match: composite primary key on
-  `ts` + identifiers, no surrogate id.
-- `alembic/versions/0016_retention_honesty_compression.py` is the precedent for a compression policy.
+- `core/models.py:389-396` (`MbpSnapshotModel`) is the style to match: composite primary key on `ts`
+  plus identifiers, no surrogate id. `alembic/versions/0016_retention_honesty_compression.py` is the
+  precedent for a compression policy.
+- `products/registry.py:57-71` exposes `get_product_for_symbol(symbol)`, longest-root-prefix match,
+  raising a loud `KeyError` when nothing matches. GC's `tick_size` is 0.10 (`products/gc.py:36`); ES
+  and NQ are both 0.25 (`es.py:62`, `nq.py:60`).
+- `_futures_symbol_in_scope` (`recorder/capture.py:135-144`) is `symbol.startswith(self._instrument_root)`
+  and excludes MES/MNQ by the `M` prefix, **but `:142-143` is `if not self._instrument_root: return
+  True`**, so a blank root disables the filter entirely. Pre-flight must confirm a non-blank root
+  before any probe subscribe.
+- The C# baseline is captured and clean, which closes m12's bridge half: `dotnet build` gives 0
+  warnings and 0 errors, `dotnet test` gives **211 passed, 0 failed, 0 skipped**, run in
+  `mcr.microsoft.com/dotnet/sdk:8.0` because this host has the runtime but no SDK
+  (`dotnet --list-sdks` returns nothing).
 
 ### Ruled out, with reasons
 
@@ -164,27 +426,39 @@ This is the largest single risk in the whole plan.
   visible in the archive. Last-write-wins is right for snapshots and catastrophic for deltas.
 - **A Rithmic "request snapshot" template.** Does not exist.
   `Proto/request_market_data_update.proto:32-35` and `Proto/request_depth_by_order_updates.proto:10-13`
-  each define `enum Request { SUBSCRIBE = 1; UNSUBSCRIBE = 2; }` and nothing else. There is no
-  snapshot verb on the market-data path, so the only lever is the subscription lifecycle.
-- **Re-sending a subscribe frame while the subscription is live (bypassing the bridge dedup only).**
-  Refuted by measurement: §46.3's 21:05:40Z log line shows the bridge DID send a genuine
-  `rithmic.subscribe_market_data ... update_bits=7` frame for GCG7 while Rithmic still held the
-  stream, and Rithmic answered with no image. A duplicate SUBSCRIBE is not a snapshot request.
-- **Driving C from the existing `unsubscribe` + `subscribe` commands.** Rejected because
-  `CommandListener.cs:107` and `:98` cycle `_liveBars`, which is the HISTORY_PLANT live-bar client.
-  The memory note `HISTORY_PLANT allows ONE session, not two` records 15 of 18 live-bar forced
-  logouts within 10 ms of a competing login, costing 2 to 6 RTH minutes each. Cycling that
-  subscription as a side effect of a book concern is a live-path hazard for no benefit, and the
-  `unsubscribe` branch also drops MBO which the `subscribe` branch only restores if `data_types`
-  carries `"mbo"`. A dedicated action avoids both by construction.
-- **Removing `mbp_snapshots` and `recorder_mbp_enabled` as part of this work.** Weighed against
-  "replace, do not accumulate". That rule binds on a path THIS change supersedes. A's column store
-  is a different table with a different producer, and the MBP recorder is pre-existing code that
-  this work does not touch, which is squarely the AGENTS.md carve-out ("pre-existing dead code you
-  did not touch: mention it, but do not delete it"). It is also not dead: it is a working recorder
-  behind a false flag, with 2,045 archived rows, and dropping the hypertable is an irreversible
-  data operation. Left alone, and surfaced here as a separate operator decision. See Part A,
-  "Left alone deliberately".
+  each define `enum Request { SUBSCRIBE = 1; UNSUBSCRIBE = 2; }` and nothing else. The subscription
+  lifecycle is the only lever.
+- **Re-sending a subscribe while the subscription is live.** Refuted by measurement: §46.3's
+  21:05:40Z log line shows the bridge DID send a genuine subscribe frame for GCG7 while Rithmic still
+  held the stream, and Rithmic answered with no image.
+- **Driving C from the existing `unsubscribe` plus `subscribe` commands.** Rejected because
+  `CommandListener.cs:98` and `:107` cycle `_liveBars`, the HISTORY_PLANT live-bar client. The memory
+  note `HISTORY_PLANT allows ONE session, not two` records 15 of 18 live-bar forced logouts within
+  10 ms of a competing login, costing 2 to 6 RTH minutes each. The `unsubscribe` branch also drops
+  MBO, which the `subscribe` branch only restores when `data_types` carries `"mbo"`.
+- **Putting the reseed on `CommandListener` with an injected `LiveBarClient` double** (rev 1's C1).
+  Refuted by the compiler: the type is sealed with no virtual members and no interface.
+- **Extracting an `ILiveBarClient` interface, or unsealing `LiveBarClient`, to make that double
+  possible.** Both are live-path changes to the HISTORY_PLANT client for a test-only benefit, and
+  C-D1's route removes the need for either.
+- **Carrying sum plus count in the tier frames** (B5 option 1). Exact, and it would let the
+  composition test stand, but it doubles the row width, and B1 has already found that the payload
+  cannot traverse the reply path at its current width. Operator ruling, recorded in
+  `tasks/operator-rulings.md`.
+- **Rounding half-up in the tier rollup** (B5 option 2). Reduces the failure rate without
+  eliminating it, which leaves a test asserting something false, just less often. Operator ruling.
+- **Deleting C-D4 and making the C2 gate unconditional** (B7 option 2). The council called it the
+  honest choice; the operator ruled for the command field instead, because a STOP gate whose escape
+  hatch cannot be executed is a gate that gets argued past under pressure.
+- **Timescale continuous aggregates for the tier rollup.** See A-D6 for the rationale that actually
+  holds. Rev 1's stated reason ("a continuous aggregate cannot aggregate a packed bytea") was wrong
+  as an impossibility claim and is withdrawn.
+- **Removing `mbp_snapshots` and `recorder_mbp_enabled` as part of this work.** "Replace, do not
+  accumulate" binds on a path THIS change supersedes. A's column store is a different table with a
+  different producer, and the MBP recorder is pre-existing code this work does not touch, which is
+  squarely the AGENTS.md carve-out. It is also not dead: it is a working recorder behind a false flag
+  with 2,045 archived rows, and dropping a hypertable is an irreversible data operation. Left alone
+  and surfaced as a separate operator decision. See A-D22.
 
 ---
 
@@ -192,155 +466,206 @@ This is the largest single risk in the whole plan.
 
 ## C. Goal and success criteria
 
-**Goal.** After a Python-only restart, the reconstructed `OrderBook` holds the whole resting book
-within seconds, instead of starting empty and learning a price level only when something at that
-level changes.
+**Goal.** After a Python-only restart, and after a market reopen, the reconstructed `OrderBook` holds
+the whole resting book within seconds instead of starting empty and learning a price level only when
+something at that level changes.
 
-**Done and verified means all four:**
+**Done and verified means all five:**
 
-1. A `reseed` action exists on `rithmic.command`, cycles ONLY the market-data subscription, and is
-   covered by xUnit tests that fail if the action is removed or if it touches `_liveBars` or MBO.
+1. A `reseed` action exists on `rithmic.command` and is implemented as
+   `SubscriptionManager.ReseedMarketData`, which cycles ONLY the market-data subscription, never
+   mentions `_liveBars` or MBO, and never mutates `_desiredFutures`. Covered by xUnit tests that fail
+   if the frame sequence changes or if `_desiredFutures` moves.
 2. The deciding measurement has been run and recorded in `docs/heatmap-feasibility.md`: after a
-   genuine unsubscribe (with `update_bits`), does a following subscribe produce a second
+   genuine unsubscribe carrying `update_bits`, does a following subscribe produce a second
    `SNAPSHOT_IMAGE` on the same Rithmic session? Recorded either way.
-3. On a live product restart, the bridge log shows `rithmic.reseed`, and the product log shows
-   `book.reseed_seeded` with the snapshot geometry, and `OrderBook.level_count()` goes from ~0 to
-   its steady-state count within the timeout.
+3. On a live product restart, the bridge log shows `rithmic.reseed_market_data` and the product log
+   shows `book.reseed_seeded` with the snapshot geometry, and `OrderBook.level_count()` goes from
+   near 0 to its steady-state count within the timeout. (The listener also logs
+   `nats.command_reseed`; both strings are named so a criterion cannot be written against a string
+   the code does not emit, which is m1.)
 4. **The control passes:** the same restart on a second product with `BOOK_RESEED_ENABLED=false`
    leaves the book near-empty for the same window. Without this the fix and a coincidental busy tape
    are indistinguishable.
+5. The seed state is a three-state function of the current condition, not a latch: a routine reopen
+   reaches `SEEDED`, and each of the five implemented triggers moves it out of `SEEDED` under its own
+   test.
 
 ## C. Decisions
 
 | # | Decision | Rationale |
 |---|---|---|
-| C-D1 | C ships as a **new `reseed` action in `CommandListener.DispatchCommand`**, not as a Python-side unsubscribe/subscribe pair. | The existing `unsubscribe` branch cycles `_liveBars` (HISTORY_PLANT) and drops MBO; a dedicated action cycles market data only. One switch case, two existing methods. |
-| C-D2 | `reseed` = `await _subscriptions.UnsubscribeMarketData(...)` then `await _subscriptions.SubscribeMarketData(...)`. No new `SubscriptionManager` method. | The unsubscribe already clears `_activeSubscriptions` (`:194`), so the subscribe is not deduped. Nothing new is needed in the manager, so nothing new can drift from it. |
-| C-D3 | `reseed` does **not** touch MBO and does **not** call `_liveBars`. | MBO is a separate Rithmic subscription (template 117) and does not carry the book image; `_has_mbp_source` (`order_book.py:49`) already stops MBO writing the level view on a live feed. Cycling either would be collateral. |
-| C-D4 | No delay between the unsubscribe and the subscribe frame in v1. If C2 measures no second image with zero delay, retry the measurement with a 500 ms gap before concluding the lever is dead. | Frames go over one ordered WSS connection, so a delay is unjustified until measured to be needed. Keeping it out of v1 means the measurement tells us whether it is needed rather than hiding the question. |
-| C-D5 | The bridge action is deployed **before** the deciding measurement, and is inert until something publishes `reseed`. | It lets the measurement run through the exact mechanism that will ship, with none of the `_liveBars` collateral a raw unsubscribe would carry. |
-| C-D6 | The measurement runs on a **proxy front month** (`MESU6:CME` or `MNQU6:CME`), not on a live product. | `capture.py:135-144` excludes `MES`/`MNQ` from the ES/NQ recorders by the `M` prefix, and §35.6(a) established nothing in the product pipeline consumes a foreign symbol's subjects. Zero interruption to any product feed. Residual gap named in Risks. |
-| C-D7 | `OrderBook` records `_last_snapshot_mono` when it applies an `update_type == 3` image, cleared by `clear()`, exposed as `seconds_since_snapshot()`. | "Has this book been seeded" is a property of the book, both C (should I reseed?) and A (should I persist this column?) need it, and the book is the only object that knows whether the image was actually applied. |
-| C-D8 | Python fires the reseed **conditionally**: after `feed.subscribe(...)`, wait `book_reseed_wait_seconds`; if the book has still seen no snapshot, publish `reseed` once. Never retry. | A bridge that has just restarted re-subscribes for real and images the book unaided (§35.4), so an unconditional reseed would interrupt a live feed for nothing. One attempt keeps the failure mode identical to today's behaviour. |
-| C-D9 | The reseed lives in its own module, `src/booksmart/feeds/book_reseed.py`, exposing one coroutine. | New concern, own module, per the AGENTS.md design principles. It is not a `NatsFeed` responsibility and it is not a `main.py` responsibility. |
-| C-D10 | Three settings only: `book_reseed_enabled` (default `True`), `book_reseed_wait_seconds` (default `5.0`), `book_reseed_timeout_seconds` (default `30.0`). | The flag is the operator's off switch for a live-path behaviour without a code change. The two timings are genuinely different quantities: 5 s comfortably exceeds the 0.625 s natural seed latency (§36.4), 30 s covers the measured 23.6 s worst case (§62.2). |
-| C-D11 | On success the handler logs the full snapshot geometry: bid/ask level counts, min/max price, and the count of levels within +/-512 ticks of the mid. | This is what makes C measure D7 for free, on the real products, on every restart. See "Does C measure D7" below. |
-| C-D12 | No reseed on roll and none on bridge restart. | A roll subscribes a symbol the connection has never held, and a bridge restart clears `_activeSubscriptions` wholesale; both already produce a genuine fresh subscribe. Adding a reseed there would be a second, redundant interruption. |
+| C-D1 | **The reseed is `SubscriptionManager.ReseedMarketData(symbol, exchange, delayMs, ct)`.** `CommandListener` gains a `case "reseed":` whose body is one call to it and nothing else. | B6: `LiveBarClient` is sealed with no virtual members and no interface, so the double rev 1's test needed cannot be constructed, and `DispatchCommand` is private. `SubscriptionManager` is the bridge's one test seam (`SubscriptionManagerTests.cs:25-33` drives it through a capturing `sendFrame`). Putting the sequence there makes C-D3 structural instead of asserted, and it needs no change to `LiveBarClient`. |
+| C-D2 | **`ReseedMarketData` never touches `_desiredFutures` or `_desiredMbo`.** It removes the key from `_activeSubscriptions` only if present, sends UNSUBSCRIBE, waits `delayMs`, sends SUBSCRIBE, and re-adds the key. On a symbol the bridge does not hold it sends SUBSCRIBE only. | M10: `UnsubscribeMarketData` removes the key from `_desiredFutures` at `:193` and `SendOrRollbackAsync` restores only `_activeSubscriptions` at `:209`, so a send that throws mid-reseed would strand a live production symbol out of the reconnect replay and take that product dark. The class's own docstring at `:92-96` explains why that asymmetry is right for a real unsubscribe: it records the *intent* to unsubscribe. A reseed has no such intent; the desired state is unchanged throughout, so the correct code says so. |
+| C-D3 | **The reseed does not touch MBO and does not call `_liveBars`.** | MBO is a separate Rithmic subscription (template 117) and does not carry the book image; `_has_mbp_source` (`order_book.py:49`) already stops MBO writing the level view on a live feed. Under C-D1 this is guaranteed by construction, because `SubscriptionManager` holds no reference to `LiveBarClient` at all. |
+| C-D4 | **The delay between the two frames is a command field, `cmd.DelayMs`, defaulted to 0.** JSON name `delay_ms`, on `BridgeCommand` (`CommandListener.cs:548-574`). | Operator ruling, B7. The gap sits between two sends inside one bridge-side action, so nothing on the probe side can insert it; without the field, C2's own escape hatch needs a second C# change, an image rebuild and a redeploy that the plan never scheduled. About four lines, in a file C1 is already opening. The rejected option was deleting C-D4 and making the gate unconditional. |
+| C-D5 | The bridge action is deployed **before** the deciding measurement, and is inert until something publishes `reseed`. | It lets the measurement run through the exact mechanism that will ship, with none of the `_liveBars` collateral a raw unsubscribe carries. |
+| C-D6 | **C2 runs on a proxy front month** (`MESU6:CME` or `MNQU6:CME`) and uses `reseed` for BOTH legs, never a plain `subscribe`. | `capture.py:135-144` excludes MES and MNQ from the ES and NQ recorders by the `M` prefix, and §35.6(a) established that nothing in the product pipeline consumes a foreign symbol's subjects. Using `reseed` for the first leg answers M11: `CommandListener.cs:98` would otherwise call `_liveBars?.OnSubscribe` on the shared HISTORY_PLANT socket during a measurement whose whole purpose is to be non-invasive. The teardown `unsubscribe` is then safe too, because `LiveBarClient.OnUnsubscribe` only sends when `_tracked.Remove` returns true (`LiveBarClient.cs:234-242`) and the symbol was never tracked. |
+| C-D7 | **`OrderBook` carries POC D10's three-state seed model, not a float.** Fields `_seeded: bool`, `_unseeded_since: float \| None`, `_seed_generation: int`; methods `is_seeded()`, `seed_state(now_mono)` returning `SEEDED` / `UNSEEDED` / `UNCONFIRMED`, and `mark_unseeded()`. `_seeded` is set True only in the `_MBP_SNAPSHOT` branch (`order_book.py:193-206`). | B3 and M8. `docs/heatmap-poc-plan.md:544-570` is binding on this plan and defines three states with distinct flag bits and distinct render rules; a single `seconds_since_snapshot()` float cannot express three states, and rev 1's single reset site left five triggers unpinned. Both C (should I reseed?) and A (what flag does this column carry?) read this, so it has to be right once rather than approximately right twice. |
+| C-D8 | **Five of POC D10's six triggers are implemented here**, each with its own test: (1) `_MBP_CLEAR` and (2) `_MBP_NO_BOOK` inside the branch at `order_book.py:185-191`; (3) `OrderBook.clear()` at `:154-165`; (4) `NatsFeed.subscribe()` at `nats_feed.py:324` **and** `_handle_bridge_restart` at `:773`, which bypasses it; (6) the roll, from `_on_instrument_change` (`main.py:2195`). **Trigger 5, the connection generation, is NOT implemented here.** | Triggers 1 to 4 and 6 are pure Python. Trigger 5 requires a new `[Key(25)] ConnectionGeneration` on the bridge's `NormalizedTick` DTO, which POC D10 already books as its own operator decision 7 and which is a live wire-format change between the bridge and every Python consumer. Taking it silently here would be scope this plan was not given. **The exposure is stated rather than hidden:** without trigger 5, a bridge-internal Rithmic reconnect leaves the book stamped `SEEDED` on stale contents until the fresh subscribe's image arrives, which §22.2 measures at about 0.79 s and §44.1 bounds at 23.6 s. That is seconds of a wrongly-flagged column, not the unbounded case, and only while `ResubscribeFuturesAsync` does produce an image; whether it does is exactly what C2 tests. |
+| C-D9 | **The reseed cannot fire until the feed drain is live.** `process_feed` sets an `asyncio.Event` as its first statement; `ensure_book_seeded` awaits that event, THEN waits `book_reseed_wait_seconds`, then checks `seed_state`. One attempt, never retried. | B2. The 5 s wait started at `main.py:5518` cannot observe a seeded book because nothing drains the queue until `:6090`, up to 120 s later (`seed_timeout_seconds` is 120 at `config.py:533`), so rev 1's conditional degenerated to "always reseed" while its text said the opposite. Anchoring on the drain rather than on `create_task` is what makes it correct on **both** call sites of `connect_market_feeds`, `:5702` at startup and `:5617` on a market reopen, where the drain is already live. It also removes the council's open question 2: with the drain running, the reseed's own image is consumed as it arrives rather than sitting in a 50,000-slot queue that could evict it. |
+| C-D10 | The reseed lives in its own module, `src/booksmart/feeds/book_reseed.py`, exposing one coroutine. | New concern, own module, per the AGENTS.md design principles. It is not a `NatsFeed` responsibility and it is not a `main.py` responsibility. |
+| C-D11 | Three settings only: `book_reseed_enabled` (default `True`), `book_reseed_wait_seconds` (default `5.0`), `book_reseed_timeout_seconds` (default `30.0`). | The flag is the operator's off switch for a live-path behaviour without a code change. The two timings are different quantities: 5 s comfortably exceeds the 0.625 s natural seed latency (§36.4), 30 s covers the measured 23.6 s worst case (§62.2) and matches POC D10's `seed_wait_ms = 30_000`. |
+| C-D12 | On success the handler logs the full snapshot geometry: bid and ask level counts, min and max price, and the count of levels within +/-512 ticks of the mid. It also logs `_dropped_from_queue_by_type["mbp"]` and `_deserialize_drops_by_type["mbp"]` at the moment it fires. | The geometry is what makes C measure D7 for free on the real products, on every restart. The two counters are the council's open question 2 answered by observation rather than by a probe: if startup pressure ever did evict MBP events, the first live run says so. |
+| C-D13 | No reseed on roll and none on bridge restart. | A roll subscribes a symbol the connection has never held, and a bridge restart clears `_activeSubscriptions` wholesale; both already produce a genuine fresh subscribe. Adding a reseed there would be a second, redundant interruption. Note this is about the *reseed*; both events DO move the seed state, per C-D8. |
 
-### Does building C measure D7 for free? Partly, and the distinction matters.
+### Does building C measure D7 for free? Partly, and the distinction matters
 
 **Refuted for the C2 probe.** C2 runs on `MESU6`/`MNQU6`. Its snapshot geometry describes a micro
-contract, not `GCZ6`/`ESU6`/`NQU6`, and §66.3 already established that snapshot depth tracks the
-contract rather than the product. So C2 yields no D7 evidence for the products.
+contract, not `GCZ6`/`ESU6`/`NQU6`, and §66.3 established that snapshot depth tracks the contract
+rather than the product. So C2 yields no D7 evidence for the products.
 
 **Confirmed for C3, the production rollout.** Once the reseed is live, every Python restart on a
-product produces exactly the message D7 needs: a full-book image on the actual front month. C-D11
-makes the handler log its geometry, so D7 is answered by the first successful restart of each
-product and re-answered on every restart afterwards, at no extra cost and with no probe. That is a
-genuine free measurement and it should be harvested into `docs/heatmap-feasibility.md` as part of
-C3's verification, before Part A's band decision is finalised.
+product produces exactly the message D7 needs: a full-book image on the actual front month. C-D12
+makes the handler log its geometry, so D7 is answered by the first successful restart of each product
+and re-answered on every restart afterwards, at no extra cost and with no probe.
+
+**What that harvest now settles, given §64.** It is no longer "is the in-band count knowable at all",
+because §64 measured 203.0 on NQ and 192.3 on GC. It is "how much higher is the count on a **seeded**
+book", because §64's probe was unseeded and therefore a lower bound. A4's sizing is safe at the
+measured value and the harvest is what converts that from a lower bound into a number.
 
 ## C. Steps
 
 Every phase: red test committed alone first, then the code. **All C phases touch the live
 market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opus-phase-reviewer`.**
 
-### C1. Bridge `reseed` action (inert on arrival)
+### C0. Baseline, before anything is edited (m12)
 
-1. **Red test, committed alone.** `services/rithmic-bridge/tests/BookSmart.Tests/CommandListenerTests.cs`:
-   `Reseed_CyclesMarketDataOnly_AndLeavesLiveBarsAndMboAlone`. Dispatch
-   `{"action":"reseed","symbol":"GCZ6","exchange":"COMEX"}` against a `SubscriptionManager` whose
-   `sendFrame` records frames, pre-seeded by a `SubscribeMarketData` so the key is active. Assert:
-   exactly two frames, first template 100 `UNSUBSCRIBE` with `UpdateBits == 7`, second template 100
-   `SUBSCRIBE` with `UpdateBits == 7`; no template 117 frame; the injected `LiveBarClient` double
-   records no `OnSubscribe`/`OnUnsubscribe`.
-   → verify: `dotnet test services/rithmic-bridge` fails on `nats.command_unknown` / zero frames.
-   **Mutation that kills it:** route `reseed` to the existing `unsubscribe` case; `_liveBars` fires
-   and a template 117 frame appears, so the test fails.
-2. **Second red test, same file:** `Reseed_OnUnknownSymbol_SendsOnlySubscribe`. `UnsubscribeMarketData`
-   returns early when `!wasActive` (`:196`), so a reseed on a symbol the bridge does not hold must
-   emit one SUBSCRIBE and nothing else.
-   → verify: fails before the case exists.
-   **Mutation:** drop the `if (!wasActive) return;` guard, an unsubscribe frame appears, test fails.
-3. **Code.** Add the `case "reseed":` branch to `CommandListener.DispatchCommand`
-   (`services/rithmic-bridge/src/Nats/CommandListener.cs:88-176`), guarded on non-empty
-   `cmd.Symbol` and `cmd.Exchange`, logging `nats.command_reseed` before and after.
-   → verify: `dotnet build services/rithmic-bridge && dotnet test services/rithmic-bridge` green.
+1. **Record the pre-change baselines and the SHA.** `git rev-parse HEAD`; `PYTHONPATH=src python -m
+   pytest tests -q` (record passed/failed/skipped counts); `python -m ruff check src scripts tests`.
+   The C# half is already captured and clean: `dotnet build` 0 warnings 0 errors, `dotnet test`
+   **211 passed, 0 failed, 0 skipped**, run in `mcr.microsoft.com/dotnet/sdk:8.0` because this host
+   has no SDK.
+   → verify: the three numbers and the SHA are written into this file's working notes before C1
+   starts. **If anything is already red, STOP and hand it to the operator**; that is the AGENTS.md
+   STOP condition, and it cannot be evaluated without this step.
+
+### C1. Bridge `reseed` (inert on arrival)
+
+2. **Red test, committed alone.** `services/rithmic-bridge/tests/BookSmart.Tests/SubscriptionManagerTests.cs`,
+   using the existing capturing `sendFrame` seam:
+   - `Reseed_OnActiveSymbol_SendsUnsubscribeThenSubscribe_WithUpdateBits`: pre-seed with
+     `SubscribeMarketData`, clear the recorded frames, call `ReseedMarketData`. Assert exactly two
+     frames, both template 100, first `Request.Unsubscribe`, second `Request.Subscribe`, both with
+     `UpdateBits == 7`, and no template 117 frame.
+   - `Reseed_LeavesDesiredFuturesIntact`: after a reseed, a `ClearAll()` followed by
+     `ResubscribeFuturesAsync` still re-sends the symbol. This is M10's guard and it is the one that
+     protects a live product from going dark.
+   - `Reseed_OnUnknownSymbol_SendsOnlySubscribe`: one SUBSCRIBE frame and nothing else.
+   - `Reseed_WithDelayMs_StillSendsBothFramesInOrder`: `delayMs = 50`, both frames, correct order.
+   → verify: `dotnet test services/rithmic-bridge` fails to compile on the missing method, then fails
+   on the assertions once the signature exists.
+   **Mutations that kill them:** call `UnsubscribeMarketData` instead of the private sequence, and
+   `Reseed_LeavesDesiredFuturesIntact` fails; drop the `wasActive` guard, and the unknown-symbol test
+   fails; swap the frame order, and the first test fails.
+3. **Code, bridge.** `ReseedMarketData(string symbol, string exchange, int delayMs, CancellationToken
+   ct)` on `SubscriptionManager`, next to `UnsubscribeMarketData` (`:187`), logging
+   `rithmic.reseed_market_data` with symbol, exchange and `UpdateBits`. Add
+   `[JsonPropertyName("delay_ms")] public int DelayMs { get; set; }` to `BridgeCommand` (`:548-574`).
+   Add `case "reseed":` to `DispatchCommand` (`:88-176`), guarded on non-empty `cmd.Symbol` and
+   `cmd.Exchange`, logging `nats.command_reseed`, whose body is one call and no `_liveBars` token.
+   → verify: `dotnet build services/rithmic-bridge && dotnet test services/rithmic-bridge` green, and
+   the count is 211 plus the four new tests.
 4. **Deploy.** Bridge image rebuild plus `docker compose up -d rithmic-bridge` (recreate, not
    restart: this is code, not the `./config` bind mount).
    → verify: `docker inspect booksmart-rithmic-bridge-1 --format '{{.Created}}'` postdates the
-   commit, and `docker compose logs --tail 200 rithmic-bridge` shows a clean start and
-   `rithmic.status connected=true`. Nothing else changes, because nothing publishes `reseed` yet.
+   commit; `docker compose logs --tail 200 rithmic-bridge` shows a clean start and
+   `rithmic.status connected=true`; **and tick flow resumed on all three products** (m11), confirmed
+   from each product container's log rather than from the bridge's, because "the bridge is up" and
+   "the desk is not dark" are different observations and this repo has already lost 5h11m to the
+   difference (`nats_feed.py:763`). Recovery itself is automatic (`nats_feed.py:773-812`).
 
 ### C2. The deciding measurement (STOP GATE)
 
 5. **Pre-flight, and it is not optional.** Confirm each running product container has a non-blank
    `instrument_root`, because `capture.py:142-143` disables the scope filter when it is empty. Read
-   it from the running config rather than from source.
+   it from the running config, not from source.
    → verify: the ES and NQ containers report roots `ES` and `NQ`; `"MESU6".startswith("ES")` is
-   `False`, so the probe symbol cannot reach `public.trades` or `public.bbo_quotes`.
+   `False`, so the probe symbol cannot reach `public.trades` or `public.bbo_quotes`. If the root is
+   blank, STOP and hand it to the operator rather than picking another symbol.
 6. **Probe** (host-side script under `scripts/`, so no image rebuild; `scripts/` is not copied into
    the image). Model it on `scripts/probe_mbp_snapshot_depth.py`, which already aborts if the symbol
-   is already live and unsubscribes in a `finally`. Sequence: listen on `rithmic.mbp.MESU6.CME` →
-   publish `subscribe` (no `data_types`) → record image #1 and its geometry → publish `reseed` →
-   record whether image #2 arrives inside 30 s → publish `unsubscribe` in a `finally`.
-   → verify: image #1 arrives (positive control: the mechanism and the connection are healthy). Then
-   the deciding datum is image #2, present or absent.
-7. **Record the result in `docs/heatmap-feasibility.md` as a new section, either way**, with the
-   `!docs/heatmap-feasibility.md` line already in `.gitignore` (confirm it is there; `docs/` is
-   ignored).
+   is live and unsubscribes in a `finally`. Sequence: listen on `rithmic.mbp.MESU6.CME` → publish
+   **`reseed`** (not `subscribe`, per C-D6 and M11) → record image #1 and its geometry → publish
+   `reseed` again → record whether image #2 arrives inside 30 s → publish `unsubscribe` in a
+   `finally`.
+   → verify: image #1 arrives, which is the positive control that the mechanism and the connection
+   are healthy. The deciding datum is image #2, present or absent.
+7. **Record the result in `docs/heatmap-feasibility.md` as a new section, either way.** Confirm the
+   `!docs/heatmap-feasibility.md` line is in `.gitignore` first, because `docs/` is ignored.
    → verify: `git status` shows the file tracked and modified.
 
-   **GATE.** If image #2 is absent with zero delay, re-run once with a 500 ms gap between the two
-   frames (C-D4). If it is still absent, **STOP**: Rithmic withholds the image per session, C cannot
-   work as specified, and the operator decides between abandoning C and asking Rithmic. Do not
-   proceed to C3. Part A can still proceed; its honest caveat is that a column persisted in the
-   first minutes after a Python restart is an under-filled book, and A's sampler gate (C-D7's
-   `seconds_since_snapshot()`) is what expresses that.
+   **GATE.** If image #2 is absent with `delay_ms = 0`, re-run once with `delay_ms = 500` (C-D4;
+   this is now executable without a rebuild, which is the whole point of B7's ruling). If it is still
+   absent, **STOP**: Rithmic withholds the image per session, C cannot work as specified, and the
+   operator decides between abandoning C and asking Rithmic. Do not proceed to C3.
+
+   **What Part A does if the gate fails.** A still proceeds. Its honest caveat is that a column
+   persisted in the first minutes after a Python restart is an under-filled book, and C-D7's
+   three-state model is exactly what expresses that: those columns carry `UNSEEDED` or `UNCONFIRMED`
+   and the renderer can refuse to draw them. A does not become wrong without C; it becomes less
+   complete, and it says so per column.
 
 ### C3. Python side, live rollout
 
-8. **Red test, committed alone.** `tests/feeds/test_order_book_seeded.py`:
-   `test_snapshot_marks_book_seeded` (apply `replace_mbp_levels(..., update_type=3)`, assert
-   `seconds_since_snapshot()` is not None), `test_delta_does_not_mark_seeded` (update_type 7 leaves
-   it None), `test_clear_unseeds_book`.
-   → verify: fails, no such attribute.
-   **Mutation:** move the assignment out of the `_MBP_SNAPSHOT` branch into `replace_mbp_levels`'s
-   preamble; `test_delta_does_not_mark_seeded` fails.
-9. **Code.** `_last_snapshot_mono` in `OrderBook.__init__` (`order_book.py:36-49`), set in the
-   `_MBP_SNAPSHOT` branch (`:193-206`), reset in `clear()` (`:154-165`), plus
-   `seconds_since_snapshot()` next to `level_count()`.
+8. **Red test, committed alone.** `tests/feeds/rithmic/test_order_book_seeded.py`, beside its
+   siblings `test_order_book_mbp.py` and `test_order_book_mbo.py` (m3). One test per trigger plus one
+   per state:
+   - `test_snapshot_marks_seeded` (update_type 3 → `SEEDED`).
+   - `test_delta_does_not_mark_seeded` (update_type 7 on a fresh book stays out of `SEEDED`).
+   - `test_mbp_clear_unseeds`, `test_mbp_no_book_unseeds` (update_type 1 and 2), which is the leg
+     rev 1 missed entirely because the branch at `:185-191` returns without calling `clear()`.
+   - `test_clear_unseeds`.
+   - `test_mark_unseeded_is_explicit` (the hook triggers 4 and 6 call).
+   - `test_state_escalates_to_unconfirmed_after_wait` and
+     `test_state_returns_to_seeded_on_next_snapshot`, which pins that `UNCONFIRMED` is not an
+     absorbing state.
+   → verify: red, no such attribute.
+   **Mutations:** move the assignment out of the `_MBP_SNAPSHOT` branch and
+   `test_delta_does_not_mark_seeded` fails; implement the reset only in `clear()` and both
+   `_MBP_CLEAR` tests fail; make `UNCONFIRMED` a latch and the return-to-`SEEDED` test fails.
+9. **Code.** The C-D7 fields and methods on `OrderBook` (`order_book.py:36-49`, `:154-165`,
+   `:185-191`, `:193-206`), and `mark_unseeded()` calls at the two Python trigger sites:
+   `NatsFeed.subscribe` (`nats_feed.py:324`) and `_handle_bridge_restart` (`:773`), and
+   `_on_instrument_change` (`main.py:2195`) for the roll.
    → verify: `PYTHONPATH=src python -m pytest tests/feeds -q` green.
-10. **Red test, committed alone.** `tests/feeds/test_book_reseed.py`, against a fake feed that
-    records published commands:
-    - `test_no_reseed_when_book_already_seeded` (book seeded inside the wait → zero commands),
+10. **Red test, committed alone.** `tests/feeds/test_book_reseed.py`, against a fake feed that records
+    published commands and a fake drain-live event:
+    - `test_wait_does_not_start_until_drain_is_live` (the event is never set → no command is ever
+      published, even after several times the wait). **This is B2's guard and it is the one that
+      matters**; no unit test of `ensure_book_seeded` written without it can catch the ordering bug.
+    - `test_no_reseed_when_book_seeded_within_wait` (zero commands).
     - `test_reseed_published_when_book_unseeded` (exactly one command, `action == "reseed"`, right
-      symbol and exchange, published on `rithmic.command`),
-    - `test_reseed_attempted_once` (snapshot never arrives → still exactly one command),
+      symbol and exchange, `delay_ms == 0`, on `rithmic.command`).
+    - `test_reseed_attempted_once` (the snapshot never arrives → still exactly one command).
     - `test_disabled_publishes_nothing`.
-    → verify: fails, no such module.
-    **Mutations:** drop the seeded check (test 1 fails); change the action string (test 2 fails);
-    wrap the publish in a retry loop (test 3 fails); ignore the flag (test 4 fails).
-11. **Code.** `src/booksmart/feeds/book_reseed.py`, one coroutine
-    `ensure_book_seeded(nats_client, order_book, symbol, exchange, *, wait_s, timeout_s)`. Three
-    fields on `Settings` (`config.py:525-551`, beside the recorder block). Call site: immediately
-    after `await feed.subscribe([active_instrument])` at `main.py:5518`, guarded on
-    `settings.feed_mode == FeedMode.NATS`, fire-and-forget as a held task so startup is not blocked
-    for 5 s. Log `book.reseed_skipped_seeded`, `book.reseed_requested`, `book.reseed_seeded` with
-    C-D11's geometry, or `book.reseed_timeout`.
+    → verify: red, no such module.
+    **Mutations:** await the event after the sleep instead of before, and test 1 fails; drop the
+    seeded check, and test 2 fails; change the action string, and test 3 fails; wrap the publish in
+    a retry, and test 4 fails; ignore the flag, and test 5 fails.
+11. **Code.** `src/booksmart/feeds/book_reseed.py` with one coroutine
+    `ensure_book_seeded(nats_client, order_book, symbol, exchange, *, drain_live, wait_s, timeout_s)`.
+    Three fields on `Settings` (`config.py:525-551`, beside the recorder block). Set the drain-live
+    `asyncio.Event` as the first statement of `process_feed` (`main.py:5883`). Call
+    `ensure_book_seeded` from `connect_market_feeds` (`:5509`) as a held fire-and-forget task so
+    startup is not blocked, which makes both call sites (`:5702` and `:5617`) correct with one call.
+    Log `book.reseed_skipped_seeded`, `book.reseed_requested` (with C-D12's queue counters),
+    `book.reseed_seeded` (with C-D12's geometry) or `book.reseed_timeout`.
     → verify: full suite `PYTHONPATH=src python -m pytest tests -q` and
-    `python -m ruff check src scripts tests` green.
+    `python -m ruff check src scripts tests` green, against C0's baseline numbers.
 12. **Deploy one product first.** Product image rebuild plus `docker compose up -d <one product>`.
-    → verify (this is success criterion 3): `book.reseed_requested` then `book.reseed_seeded` in the
-    product log, and level count rising from ~0 to steady state inside the timeout.
+    → verify (success criterion 3): `book.reseed_requested` then `book.reseed_seeded` in the product
+    log, and the level count rising from near 0 to steady state inside the timeout.
 13. **Run the control** (success criterion 4). Restart a second product with
-    `BOOK_RESEED_ENABLED=false` in its environment and confirm its book stays near-empty over the
-    same window, then restart it again with the flag on and confirm it seeds.
+    `BOOK_RESEED_ENABLED=false` and confirm its book stays near-empty over the same window, then
+    restart it again with the flag on and confirm it seeds.
     → verify: the two runs differ in the expected direction. If both seed, the reseed is not what
     seeded them and the finding is not established.
 14. **Harvest D7.** Copy the logged geometry for all three products into
-    `docs/heatmap-feasibility.md` and into `docs/market-dynamics-ledger.md`.
-    → verify: both files updated and tracked before Part A's band decision is finalised.
+    `docs/heatmap-feasibility.md` and into `docs/market-dynamics-ledger.md`, stated against §64's
+    unseeded measurement so the comparison is explicit.
+    → verify: both files updated and tracked before A4 ships.
 
 ### `.env` snippet for the operator (never written from code)
 
@@ -358,379 +683,25 @@ BOOK_RESEED_TIMEOUT_SECONDS=30.0
 - **`xhigh` required for every C phase**, with `opus-reviewer`. C1 and C3 both change the live
   market-data subscription path; a defect there takes a product dark, which is the 5h11m failure
   mode already in this repo's history.
-- **C may simply not work.** C2 is a hard STOP gate, not a checkpoint. Named above.
+- **C may simply not work.** C2 is a hard STOP gate, not a checkpoint. B7's ruling makes its escape
+  hatch executable, so the gate can now actually be evaluated rather than argued past.
 - **The reseed interrupts a live feed for 0.6 to 23.6 s** on the product being restarted. It fires
-  only at startup, when that product is already restarting, so the marginal cost is small; but it
-  makes the system more active on the live path, which the standing "no shadow launch" ruling says
-  must be flagged before it ships. Flagged.
-- **Window between the two frames.** Between `UnsubscribeMarketData` and `SubscribeMarketData` the
-  key is absent from `_desiredFutures`, so a bridge reconnect landing exactly there would not replay
-  it. The same window already exists on `roll` (`CommandListener.cs:118-121`), it is sub-millisecond,
-  and closing it means a new `SubscriptionManager` method, which C-D2 rejects. Accepted, recorded.
+  only when the drain is live and the book is not seeded, so on a normal restart that is a window
+  the product is already inside; but it makes the system more active on the live path, which the
+  standing "no shadow launch" ruling says must be flagged before it ships. Flagged.
+- **Trigger 5 is deliberately absent** (C-D8), so a bridge-internal Rithmic reconnect leaves the book
+  flagged `SEEDED` on stale contents for the seed latency. Quantified above. Closing it needs POC
+  operator decision 7 and a bridge DTO change, and it is not in this plan's scope.
+- **The window between the two frames.** Between the UNSUBSCRIBE and the SUBSCRIBE the symbol is
+  absent from `_activeSubscriptions`. Under C-D2 it is NOT absent from `_desiredFutures`, so a
+  reconnect landing exactly there is replayed correctly, which is strictly better than rev 1's design
+  and is what M10 asked for. Accepted, recorded.
 - **Bridge image rebuild required (C1) and product image rebuild required (C3).** No migration.
 - **The `capture.py` scoping defect (§66.1) is NOT fixed by this plan and must not be made worse.**
-  C2's probe is safe only because of the `M`-prefix accident and the blank-root pre-flight. If the
-  pre-flight finds a blank root, STOP and hand it to the operator rather than picking another symbol.
+  C2's probe is safe only because of the `M`-prefix accident and the blank-root pre-flight.
 - **Residual gap in C2's method, stated honestly.** The proxy symbol is subscribed for seconds; the
-  products are subscribed for hours. If Rithmic's willingness to re-image depends on subscription
-  age rather than on session history, C2 would pass and C3 would fail. C3's own verification catches
+  products are subscribed for hours. If Rithmic's willingness to re-image depends on subscription age
+  rather than on session history, C2 would pass and C3 would fail. C3's own verification catches
   that, and step 13's control is what distinguishes it from a coincidence.
 
 ---
-
-# PART A: the persisted column store
-
-## A. Working notes (Part A specific)
-
-**A must plug into `docs/heatmap-poc-plan.md` rev 3, which is the existing design authority for the
-live heatmap. A does not get to re-decide what that plan already decided.** Inherited and binding:
-
-- **D3**: package `src/booksmart/heatmap/` with `column.py` (pure encoder), `sampler.py`
-  (`ColumnSampler`), `divergence.py`. Live cadence **50 ms (20 Hz)**.
-- **D4**: address is `column_idx = (now_ms - day_start_ms) // 50`, day-relative, u32, and
-  `absIdx = floor(epoch_ms / 50)` is the absolute address. `1_728_000 % 2400 == 0`, so the ring is
-  continuous across midnight.
-- **D6**: wire frame is magic `BKH1`, a 32-byte header (`<IBBHIQiHHi`), then a dense interleaved
-  `(bid u16, ask u16)` plane of `row_count` rows. `base_tick` at offset 20 is an **absolute** tick
-  index, deliberately, "so the client stores in price units and the texture stays a derived cache".
-- **D7**: band `row_count = 1024`, `base_tick = round(mid / tick_size) - 512`, recomputed per column,
-  **out-of-band levels dropped, never clamped to the edge row**, because clamping "piles distant
-  liquidity onto one row and paints a wall that does not exist". D7 also states plainly that the
-  width is **assumed on no evidence** and that rev 2's justification was a unit error: 78 occupied
-  prices is a COUNT and says nothing about distance from mid.
-- **D8**: `scale_ref` = p99 of the last 50,000 non-zero in-band level sizes, band-scoped per §36.6.
-- **D9**: a level above 65,535 clamps and sets the SATURATED bit. Do not invent a second threshold.
-- **D17**: ring = **2400 columns = 2 minutes** at 20 Hz; `texRows = 2048`.
-- **D19**: Phase 3 mounts the engine on a dev-only route, so F12 stays open.
-
-**D14 is NOT a conflict with A, and the wording invites the misreading.** "Heat frames are never
-buffered or persisted" is about the WebSocket server's in-memory replay machinery: the guard it
-specifies is a registry assertion that `HEAT_COLUMN` is in none of `_LATEST_ONLY_TYPES`,
-`_history_buffers`, `_HISTORY_TYPES` or `TOPIC_FILTER_BYPASS`. It says nothing about a database sink
-and A must leave that assertion standing and passing.
-
-## A. Decisions locked so far
-
-| # | Decision | Rationale |
-|---|---|---|
-| A-D1 | **Base tier = 1 s.** | It is the coarsest cadence that is never visibly worse than the live ring where they meet: 1,600 px x 1 s = 1,600 s of fully resolved view, against the ring's 2 minutes of coverage. 250 ms would be 4x the storage to improve a span the ring already owns. |
-| A-D2 | **Ladder of five tiers, powers of four: 1 s, 4 s, 16 s, 64 s, 256 s.** Stored as `tier` 0..4. | Powers of 4 reach 7 days in five tiers where powers of 2 need nine, and a fixed 4:1 ratio makes each tier an exact box filter of the one below. At a 2,600-column budget: 3 days lands on 256 s (1,013 columns, 1.6 px each) and 7 days lands on 256 s (2,363 columns). The ladder is a config table, so a later 14-day view adds a row (1024 s) and one accumulator, not a rewrite. |
-| A-D3 | **Aggregation is the MEAN over the bucket, with a FIXED divisor of 4, not the max.** | Mean is the box filter, so zooming out does not brighten the picture; max biases every wall upward as the zoom coarsens, which is the classic LOD artefact. The divisor must be the tier ratio and not the count of present rows, or a level resting 1 second of 4 renders as bright as one resting all 4. |
-| A-D4 | **Precomputed by the sampler, not by Timescale continuous aggregates.** | A continuous aggregate cannot aggregate a packed `bytea` payload, and the schema that would let it (one row per price level) is ~864 MB/day/product and 200 inserts/s against this design's ~109 MB/day and 1 insert/s. Read-time aggregation is refuted outright: a 3-day span at 1 s is 51.8M level-rows to scan per request. |
-| A-D5 | **One row per COLUMN with the levels packed into a `bytea`**, 6 bytes per level: `(tick_offset i16, bid u16, ask u16)`, little-endian, sorted ascending by offset. | One row per level costs ~10x in storage and puts 200 inserts/s on the live path. Six bytes rather than §65.5's four keeps `tick_offset` a full `i16`, which is what keeps the band a policy rather than a structure; the extra 1.5x is 0.4 GB at 3 days across all three products. The `(bid, ask)` pairing matches D6's interleaved plane exactly, so client-side expansion is a scatter into a zeroed scratch and nothing more. |
-| A-D6 | **The band is a CLIP, not a reservation, and the store keys on ABSOLUTE ticks.** `base_tick` per row, exactly D7's `round(mid / tick_size) - 512`, recomputed per column. Out-of-band levels are dropped and COUNTED in a `dropped` column; never clamped. | Absolute keying means a band that follows price needs no re-basing and no rewrite, so "price leaves the band mid-session" is a non-event: the next column simply has a different `base_tick`. It also means **widening the band later needs no migration** and old rows stay valid, which is the property that makes D7's admittedly unmeasured 1024 safe to get wrong once. The `dropped` count is what turns "is 1024 enough on ES and NQ" from an assumption into a measurement. |
-| A-D7 | **Table `public.heatmap_columns`.** | Matches where every other market-capture table lives (`trades`, `bbo_quotes`, `mbp_snapshots`) and where `_retention_policy_targets` (`main.py:1086-1106`) already points. `booksmart_data` holds signals and options, which this is not. |
-
-## A. Scope boundary the operator needs to see
-
-**`src/booksmart/heatmap/` does not exist.** `rg "ColumnSampler|BKH1"` over `src/` returns nothing;
-the only heatmap import in the tree is `main.py:2023`, `from .indicators.liquidity.heatmap import
-LiquidityHeatmap`, which D2 rejected as a source for this work and which is a different object. So
-the POC plan is designed and unbuilt: no sampler, no column codec, no ring, no renderer.
-
-Two consequences:
-
-1. **A builds `src/booksmart/heatmap/` itself**, at the paths and with the semantics D3/D4/D6/D7/D8/D9
-   specify, clocked at A's 1 s base tier with the database as its only consumer. When the POC's live
-   path is later built it raises the cadence to 50 ms and adds the WebSocket consumer; the band
-   logic, the address maths and the codecs are already there and already pinned. That is growing in
-   layers rather than shipping two samplers.
-2. **A cannot make the picture appear.** A delivers the data and a verifiable read path. "Market
-   closed, chart opens, last 3 days visible" additionally needs the POC plan's Phase 3
-   `HeatmapEngine`, which is not this plan's work. The weekend requirement is met when both are in,
-   and A is the half that has to exist first because the renderer has nothing to draw without it.
-
-## A. Goal and success criteria
-
-**Goal.** Every second, for each product, the reconstructed book's in-band resting sizes are written
-to Postgres as one packed column; four coarser tiers are maintained from it; and a client can ask
-the WebSocket server for any span up to the retention window and get back a bounded, level-of-detail
-answer, including with the market shut.
-
-**Done and verified means all five:**
-
-1. `public.heatmap_columns` exists as a Timescale hypertable with the compression and retention
-   policies applied, and `reconcile_retention_policies` reports it at startup.
-2. After one hour of live running, `SELECT tier, count(*), min(ts), max(ts) FROM
-   public.heatmap_columns GROUP BY tier` returns five tiers in the ratio 3600 : 900 : 225 : 56 : 14
-   (+/-1 per tier for partial buckets), for each of the three instruments.
-3. A `get_heatmap_columns` request for a 3-day span returns tier 4, at most 2,600 frames, and the
-   decoded frames round-trip through the codec's own decoder with byte-identical payloads.
-4. **The weekend check, run on a Saturday:** the same request with all three product containers
-   running and no tape arriving returns the same data it returned on Friday evening. This is the
-   requirement, so it is a named acceptance test and not an inference.
-5. The `dropped` column is populated and reported, so "is 1024 rows enough on ES and NQ" is answered
-   from production rather than assumed.
-
-## A. Decisions
-
-| # | Decision | Rationale |
-|---|---|---|
-| A-D1 | **Base tier = 1 s.** | The coarsest cadence that is never visibly worse than the live ring where they meet: 1,600 px x 1 s = 1,600 s fully resolved, against the ring's 2 minutes of coverage. 250 ms would be 4x the storage to improve a span the ring already owns. |
-| A-D2 | **Five tiers, powers of four: 1, 4, 16, 64, 256 s**, as `tier` 0..4, held as a module tuple `TIER_SECONDS` and not as a setting. | Powers of 4 reach 7 days in five tiers where powers of 2 need nine, and the fixed 4:1 ratio makes each tier an exact box filter of the one below. Extending to 14 days is appending `1024` and one accumulator, not a rewrite, which is what "must extend to 7 days or more without a rewrite" asks for. Nothing anywhere hard-codes 3 days. |
-| A-D3 | **Aggregation is the MEAN with a FIXED divisor of 4, not the max.** | Mean is the box filter, so zooming out does not brighten the picture; max biases every wall upward as the zoom coarsens. The divisor must be the tier ratio, not the count of rows present, or a level resting 1 second of 4 renders as bright as one resting all 4. |
-| A-D4 | **Precomputed by the sampler, not by Timescale continuous aggregates.** | A continuous aggregate cannot aggregate a packed `bytea`, and the schema that would let it (one row per price level) costs ~10x the storage and 200 inserts/s on the live path against this design's 4/s. Read-time aggregation is refuted outright: a 3-day span at 1 s is 51.8M level-rows per request. |
-| A-D5 | **One row per column, levels packed into a `bytea`, 6 bytes each: `(tick_offset i16, bid u16, ask u16)`, little-endian, ascending by offset.** | Six bytes rather than §65.5's four keeps `tick_offset` a full `i16`, which is what keeps the band a policy rather than a structure. The `(bid, ask)` pairing is D6's interleaved plane exactly, so client-side expansion is a scatter into a zeroed scratch and nothing more. |
-| A-D6 | **The band is a CLIP keyed on ABSOLUTE ticks.** `base_tick = round(mid / tick_size) - band_ticks` per column, exactly D7. Out-of-band levels are dropped and counted in `dropped`; never clamped. | Absolute keying makes "price leaves the band mid-session" a non-event: the next column has a different `base_tick` and nothing is re-based or rewritten. **Widening the band later needs no migration and invalidates no stored row.** Clamping is forbidden for D7's stated reason: it piles distant liquidity on one row and paints a wall that does not exist. |
-| A-D7 | **Table `public.heatmap_columns`.** | Where every other market-capture table lives (`trades`, `bbo_quotes`, `mbp_snapshots`) and where `_retention_policy_targets` (`main.py:1086-1106`) already points. `booksmart_data` holds signals and options, which this is not. |
-| A-D8 | **New wire format `BKH2`, sparse, 32-byte header, distinct magic from D6's `BKH1`.** The stored `bytea` IS the `BKH2` payload and the row columns ARE its header fields, so the read path re-encodes nothing. | The live path must stay dense (D6/D16/D17 turn on a dense plane uploaded with one `texSubImage2D`); the history path must be sparse or a 3-day fetch is 9.7 MB against 1.25 MB. Two formats is the honest cost, and D15 already discriminates on the 4-byte magic, so a second magic costs one branch. |
-| A-D9 | **Read path is a new `action` in `WebSocketServer._dispatch_history_action` (`server.py:1279`), not a new HTTP endpoint.** | The request/response machinery already exists: `action` + `reqId`, auth-gated at `:1146`, `_send_reply` at `:1155`, msgpack encoding that carries `bytes` natively. An HTTP API would mean a new port, new compose plumbing and a second auth path, and `WS_PORT` is not even published by compose. |
-| A-D10 | **The server picks the tier from the requested span against a `MAX_COLUMNS = 2600` budget**; the client sends `{instrument, from_ms, to_ms, max_columns?}` and `max_columns` is clamped server-side to [200, 4000]. | The tier is a function of the span and the pixel budget, and putting that function on the server means one implementation and a payload bounded by construction. A client cannot ask for 3 days at 1 s. |
-| A-D11 | **The ring/store join: the client requests `[from, t_join)` where `t_join` is the epoch of the OLDEST column in its live ring, and the server returns only columns with `ts <= t_join`.** `ts` is the bucket CLOSE and a column covers `(ts - d, ts]`. | Stateless and provably non-overlapping: the newest returned column ends at or before `t_join` and the ring starts at `t_join`, so no instant is drawn twice. The uncovered slice is under one tier width, and the tier rule bounds that: see "The join gap is bounded in pixels" below. If the ring is empty the client passes `t_join = now`. |
-| A-D12 | **One retention setting, `retention_heatmap_days`, default 7, covering all five tiers**, registered in `_retention_policy_targets` beside `mbp_snapshots`. Plus a Timescale compression policy compressing after 1 day, `segmentby (instrument, tier)`, `orderby ts DESC`. | Per-tier retention would make "you can see 7 days zoomed out but only 3 zoomed in", which is a behaviour nobody asked for, to save under a gigabyte. Keeping one number means **the 3-day figure lives only in the frontend's default visible span**, which is what "do not hard-code 3 anywhere" requires. `retention_mbp_days` is untouched and unrelated: it governs `mbp_snapshots`, which this work does not use. |
-| A-D13 | **Reuse `recorder/batch_writer.py`. Hoist the `BatchWriter` construction (`main.py:1850-1861`) out from under `settings.recorder_enabled`, leaving `CaptureRecorder` and `CoverageTracker` under it.** | `BatchWriter` is table-keyed and generic by construction (`_TABLES` at `:76`), with a bounded queue, a loss callback and the #156 retry already in it. It was never recorder-private. A second writer would mean a second flush loop and a second bounded queue for 4 rows/s. The condition becomes `postgres_ready and feed_mode == NATS`. |
-| A-D14 | **The sampler persists UNSEEDED and UNCONFIRMED columns as-is, with their flags, rather than skipping them.** | A skipped column is indistinguishable from an outage; a flagged empty column is a scar the renderer can draw and a fact a query can count. It also makes the sink a pure tee off the sampler with no judgement of its own. |
-| A-D15 | **`mbp_snapshots`, `recorder_mbp_enabled` and `retention_mbp_days` are LEFT ALONE.** Not removed, not re-enabled. | "Replace, do not accumulate" binds on a path this change supersedes; A's store is a different table with a different producer and does not supersede the MBP recorder. AGENTS.md's carve-out is explicit for pre-existing code this work does not touch. It is also not dead code but a working recorder behind a false flag holding 2,045 archived rows, and dropping a hypertable is an irreversible data operation. Recorded here as a standing operator decision, not taken by this plan. |
-
-### Three settings only
-
-`heatmap_store_enabled: bool = True`, `heatmap_band_ticks: int = 512`, `retention_heatmap_days: int = 7`.
-The off switch, the one unmeasured quantity (D7's band), and the data-volume control. Base cadence
-and the tier ladder are module constants because changing them without changing the ladder's
-arithmetic is a defect, not a configuration.
-
-### `BKH2` frame layout
-
-```
-off len type    field
-  0   4  u8[4]  magic 'B','K','H','2'
-  4   1  u8     version = 1
-  5   1  u8     flags        same bit meanings as D6
-  6   2  u16    tier_seconds 1 | 4 | 16 | 64 | 256
-  8   8  u64    epoch_ms     bucket CLOSE, UTC
- 16   4  i32    base_tick    absolute tick index of offset 0
- 20   4  i32    mid_tick
- 24   2  u16    scale_ref
- 26   2  u16    level_count
- 28   2  u16    dropped      out-of-band levels, saturating at 65535
- 30   2  u16    reserved = 0
- 32 ...         payload      level_count x (i16 offset, u16 bid, u16 ask)
-```
-
-Header 32 bytes, matching D6 so the two formats stay comparable. Frame length is `32 + 6 *
-level_count`, so a multi-column reply is frames concatenated back to back and the reader walks it.
-`tick_size` is a product constant and rides in the JSON envelope, not in every frame.
-
-### Sizing, with the arithmetic
-
-Stored bytes per column are about `72 + 6N` (Postgres tuple and column overhead plus the payload),
-where `N` is the count of in-band non-zero levels. Columns per day per product across all five tiers
-are `86,400 x (1 + 1/4 + 1/16 + 1/64 + 1/256) = 115,088`.
-
-| N | bytes/col | MB/day/product | MB/day, 3 products | GB at 3 days | GB at 7 days |
-|---|---|---|---|---|---|
-| 77 (deepest measured product back month, §46.2) | 534 | 61.4 | 184 | 0.55 | 1.29 |
-| 200 (ledger 1.7 working figure) | 1,272 | 146.4 | 439 | **1.32** | **3.07** |
-| 512 (half the band occupied) | 3,144 | 361.8 | 1,086 | 3.26 | 7.60 |
-| 1024 (band saturated) | 6,216 | 715.4 | 2,146 | 6.44 | 15.02 |
-
-Uncompressed, before the Timescale compression policy. No compression ratio is claimed, because none
-has been measured on this shape.
-
-**The alarm this can trip.** `db_growth_warn_gb_per_day` is 2.0 (`config.py:551`). Solving
-`3 x 115,088 x (72 + 6N) = 2.0e9` gives **N = 953**: at 953 or more in-band levels per column the
-store alone trips the existing growth alarm. That is inside the band's own capacity of 1,025, so it
-is reachable rather than theoretical, and it depends on exactly the quantity D7 admits is unmeasured.
-**This is why C3's D7 harvest must land before A4 ships.**
-
-### Read payload and tier selection
-
-Rule: the smallest tier index `i` with `span_s / TIER_SECONDS[i] <= max_columns`; if none qualifies,
-the largest tier.
-
-| span | chosen tier | columns | payload at N=200 |
-|---|---|---|---|
-| 30 min | 0 (1 s) | 1,800 | 2.2 MB |
-| 2 h | 1 (4 s) | 1,800 | 2.2 MB |
-| 3 days | 4 (256 s) | 1,013 | 1.25 MB |
-| 7 days | 4 (256 s) | 2,363 | 2.91 MB |
-
-### The join gap is bounded in pixels, which is why A-D11 needs nothing else
-
-The chosen tier `d` satisfies `span/d <= 2600`, so one column is at least `1600 / 2600 = 0.62 px` at
-a 1,600 px plot. It is also the smallest qualifying tier, so the tier below it failed:
-`span / (d/4) > 2600`, hence `span/d > 650`, hence one column is under `1600/650 = 2.46 px`. The
-uncovered slice at the join is at most one column, so **the seam is always between 0.62 and 2.46
-pixels wide, at every zoom, by construction**. No negotiation, no server state, no double-count.
-
-## A. Steps
-
-Red test committed alone first, then the code, for every behaviour change.
-
-### A1. The pure column module (`high`, `opus-phase-reviewer`)
-
-1. **Red, committed alone.** `tests/heatmap/test_column_codec.py`: pin every `BKH2` header field by
-   literal offset with `struct.unpack_from`, magic exactly `b"BKH2"`, header length 32,
-   `len(payload) == 6 * level_count`, and each flag bit at its assigned position. Create
-   `src/booksmart/heatmap/column.py` with a stub `encode_bkh2()` returning a constructible but wrong
-   buffer, so the assertions fail rather than the import.
-   → verify: red for the stated reason, not a collection error.
-   **Mutation:** shift one offset by 1, or flip one magic byte; the test fails.
-2. **Red, committed alone.** `tests/heatmap/test_band.py`, against a stub `band_from_book`: a level
-   exactly at `base_tick` gets offset 0; a level at `base_tick + 2*band_ticks` gets the last offset;
-   **a level one tick outside the band is absent from the payload and increments `dropped`, and is
-   NOT on the edge offset**; a 70,000-lot level clamps to 65,535 and sets SATURATED (D9); a book with
-   no BBO and no levels yields `level_count == 0`; entries come out sorted ascending by offset; a
-   tick carrying both a bid and an ask yields ONE entry with both sizes.
-   → verify: red.
-   **Mutations:** clamp instead of drop (test 3 fails); emit unsorted (test 6 fails); use a second
-   saturation threshold (test 4 fails).
-3. **Code.** `column.py`: `ColumnFrame` dataclass, `band_from_book(order_book, tick_size,
-   band_ticks, flags)` reading `OrderBook.get_resting_levels()` (`order_book.py:293`, uncapped, which
-   is why it and not `get_depth(n)` is the source), `encode_bkh2`, `decode_bkh2` for tests only. Pure:
-   no I/O, no DB import.
-   → verify: `PYTHONPATH=src python -m pytest tests/heatmap -q` green; ruff clean.
-
-### A2. The tier accumulator (`high`, `opus-phase-reviewer`)
-
-4. **Red, committed alone.** `tests/heatmap/test_tiers.py`: four identical T0 columns produce one T1
-   column with the same sizes (mean of four equal values); a level present in 1 of 4 columns comes
-   out at a quarter of its size, **not at full size** (this is the fixed-divisor guard and it is the
-   one that matters); a bucket missing a source column still divides by 4; sixteen T0 columns
-   produce exactly one T2 column equal to the mean of all sixteen (the composition guard); a partial
-   bucket emits nothing.
-   → verify: red.
-   **Mutation:** divide by the count of present columns instead of 4; test 2 fails. Replace mean with
-   max; tests 1 and 2 fail.
-5. **Code.** `src/booksmart/heatmap/tiers.py`: `TIER_SECONDS = (1, 4, 16, 64, 256)`, `TIER_RATIO = 4`,
-   and a `TierChain` that takes a T0 `ColumnFrame` and returns the list of frames whose buckets
-   closed. `base_tick` for a coarse column is the base of its LAST source column, and offsets are
-   re-referenced to it; `mid_tick` likewise. Flags OR together across the bucket, so a bucket
-   containing one UNSEEDED column is flagged.
-   → verify: green; ruff clean.
-
-### A3. The migration (**`xhigh`, `opus-reviewer` - schema migration**)
-
-6. **Red, committed alone.** `tests/test_migration_0035.py`, modelled on the existing
-   `tests/test_migration_0013.py`: the table exists, is a hypertable, has the unique index
-   `(instrument, tier, ts)`, has a compression policy and a 6-hour chunk interval.
-   → verify: red, table absent.
-7. **Code.** `alembic/versions/0035_heatmap_columns.py`, `down_revision = "0034"`. Do not tidy the
-   chain; it accumulates by design. Create the table, `create_hypertable(..., chunk_time_interval =>
-   INTERVAL '6 hours')`, the unique index, and `add_compression_policy` after 1 day with
-   `segmentby (instrument, tier)`, `orderby ts DESC`, following the style already in
-   `alembic/versions/0016_retention_honesty_compression.py`. Add `HeatmapColumnModel` to
-   `core/models.py` beside `MbpSnapshotModel` (`:389`), matching its composite-primary-key style.
-   Columns: `ts timestamptz`, `instrument text`, `tier smallint`, `base_tick int`, `mid_tick int`,
-   `scale_ref int`, `flags smallint`, `dropped int`, `levels bytea`. No `tick_size` column; it is a
-   product constant and belongs in the read envelope.
-   → verify: `alembic upgrade head` then the A3 test green; `alembic downgrade -1` then
-   `alembic upgrade head` again, still green.
-
-### A4. Sampler, sink and wiring (**`xhigh`, `opus-reviewer` - live path + irreversible retention job**)
-
-8. **Red, committed alone.** `tests/heatmap/test_sampler.py` against a fake clock and a fake writer:
-   the sampler emits one T0 row per second and the tier rows when their buckets close; a stalled
-   loop emits at the current bucket and does not backfill the skipped ones; `heatmap_store_enabled =
-   False` emits nothing; an UNSEEDED book still emits a row, with `level_count == 0` and the flag
-   set (A-D14); the row handed to the writer uses table key `"heatmap_columns"`.
-   → verify: red.
-   **Mutations:** backfill skipped buckets (test 2 fails); skip unseeded columns (test 4 fails);
-   ignore the flag (test 3 fails).
-9. **Red, committed alone.** `tests/test_retention_targets.py` (or the existing equivalent):
-   `_retention_policy_targets` includes `("public", "heatmap_columns", settings.retention_heatmap_days)`.
-   → verify: red.
-   **Mutation:** point it at `retention_mbp_days`; the test fails.
-10. **Code.** `src/booksmart/heatmap/sampler.py` (`ColumnSampler`, absolute-target clock per D22, so
-    a slow tick does not drift), `src/booksmart/heatmap/sink.py` (`ColumnFrame` to a `BatchWriter`
-    row). `_TABLES` entry in `recorder/batch_writer.py`, with `on_conflict_do_nothing` on
-    `(instrument, tier, ts)` to match the other market tables. Three fields on `Settings`. The
-    `_retention_policy_targets` row. `main.py`: hoist the `BatchWriter` construction per A-D13, and
-    construct the sampler next to `order_book = OrderBook()` at `:1900`, started alongside the other
-    background tasks.
-    → verify: full suite `PYTHONPATH=src python -m pytest tests -q` and
-    `python -m ruff check src scripts tests` green.
-11. **Deploy, in this order and not any other.** Commit, then `alembic upgrade head`, then **confirm
-    the table exists** with `docker compose --env-file .env.prod -p booksmart exec -T timescaledb
-    psql -U booksmart -d booksmart -c "\d public.heatmap_columns"`, then rebuild the product image
-    and `docker compose up -d`. The reverse order means every insert fails and nothing is stored,
-    which is the migration-0028 hazard this repo has already hit once.
-    → verify: success criterion 2, the five-tier ratio query, after one hour.
-
-### A5. The read path (**`xhigh`, `opus-reviewer` - shared WebSocket message loop**)
-
-12. **Red, committed alone.** `tests/heatmap/test_repository.py`: tier selection returns 0/1/4/4 for
-    30 min / 2 h / 3 days / 7 days at the default budget; `max_columns` is clamped to [200, 4000];
-    the query filters `ts <= t_join`; the reply never exceeds the budget.
-    → verify: red.
-    **Mutation:** pick the largest qualifying tier instead of the smallest; the 30-minute case fails.
-13. **Red, committed alone.** `tests/websocket/test_heatmap_action.py`: an unauthenticated
-    `get_heatmap_columns` gets `unauthorized`; a missing `instrument` gets a `BadRequestError` reply
-    rather than an exception; a valid request returns `{tier, tier_seconds, tick_size, instrument,
-    count, frames}` and the frames decode with `decode_bkh2`. Plus the D14 registry assertion, still
-    passing: `HEAT_COLUMN` is in none of `_LATEST_ONLY_TYPES`, `_history_buffers`, `_HISTORY_TYPES`
-    or `TOPIC_FILTER_BYPASS`.
-    → verify: red on the action, green on the registry assertion.
-    **Mutation:** register the type in `_history_buffers`; the registry assertion fails.
-14. **Code.** `src/booksmart/heatmap/repository.py` with `fetch_columns(...)`, and the
-    `get_heatmap_columns` branch in `_dispatch_history_action` (`server.py:1279`). Read `tick_size`
-    from the product spec, not from a stored column.
-    → verify: full suite green; ruff clean.
-15. **Weekend acceptance (success criterion 4).** On a Saturday, with the tape shut, issue the same
-    request twice a few hours apart and confirm the answer is stable and covers the preceding
-    3 days.
-    → verify: identical frame counts and identical newest `epoch_ms`.
-
-### A6. Client decoder and the join rule (`high`, `opus-phase-reviewer`)
-
-16. **Red, committed alone.** A vitest suite for the `BKH2` decoder: magic discrimination against a
-    msgpack payload and against a `BKH1` frame (D15's check, extended); walking a concatenated
-    multi-frame buffer; expanding a sparse frame into a zeroed dense scratch; and A-D11's join
-    arithmetic, that the requested range ends at the oldest ring epoch and that no instant appears
-    in both sources.
-    → verify: red.
-    **Mutation:** make the range inclusive of `t_join`; the no-double-count test fails.
-17. **Code.** The decoder beside `frontend/src/services/ws/codec.ts` and the range helper. **No
-    renderer**: A stops here, per the scope boundary above.
-    → verify: `cd frontend && npm run test` and `npx tsc --noEmit` green, and
-    `npm run check:no-legacy-client` still passes.
-
-## A. Risks and escalation
-
-- **`xhigh` required for A3, A4 and A5**, with `opus-reviewer`. A3 is a schema migration; A4 puts a
-  new writer on the live event loop and registers a Timescale retention job, which drops chunks and
-  is irreversible; A5 edits the shared WebSocket message loop. A1, A2 and A6 are pure or frontend and
-  are `high` with `opus-phase-reviewer`.
-- **Docker image rebuild required for A4 (product image), and the migration must be applied BEFORE
-  the rebuild.** Step 11 states the order and the verification. No bridge rebuild. No `.env`
-  requirement, but the snippet below exists if the operator wants the store off.
-- **The band width is unmeasured and it is what the sizing turns on.** At N >= 953 in-band levels the
-  store alone trips `db_growth_warn_gb_per_day`. C3's D7 harvest answers this on the real products
-  and must land before A4 ships. If it comes back near 1,024, A4 pauses and the band, the base
-  cadence or the retention window is re-decided before any code runs.
-- **The RTH depth-rate multiplier is UNMEASURED** (§65.3 states this explicitly). Every figure in
-  the sizing table is derived from an overnight ETH sample. The store's cost does not scale with the
-  message rate, only with the level count, so this bites less here than it does elsewhere; but the
-  level count itself may be higher in RTH and nothing has measured it.
-- **A partial bucket is lost on restart**, up to 255 s at tier 4. That is a blank stripe, which is
-  the failure mode §65.5 chose this design for. Recorded, not mitigated.
-- **The `capture.py` scoping defect (§66.1) is untouched and must stay untouched.** The heatmap
-  sampler reads the in-process `OrderBook` for the active instrument and subscribes to no NATS
-  subject, so it cannot ingest a back month by the same route. Do not "fix" `capture.py` inside this
-  work; it is an open operator decision (§66.4).
-- **This plan does not build the renderer.** The weekend requirement is met only once the POC plan's
-  Phase 3 is in. Stated at the top of Part A and repeated here so it cannot be read as delivered.
-
-### `.env` snippet for the operator (never written from code)
-
-```
-# Heatmap column store (A). Default on; requires migration 0035 applied first.
-HEATMAP_STORE_ENABLED=true
-# Half-width of the stored band, in ticks. D7's 1024-row band is +/-512.
-# Widening this needs NO migration: stored columns key on absolute ticks.
-HEATMAP_BAND_TICKS=512
-RETENTION_HEATMAP_DAYS=7
-```
-
----
-
-## Ordering across the two parts
-
-1. C1, C2, C3 in order. C2 is a STOP gate.
-2. C3's D7 harvest into `docs/heatmap-feasibility.md`, read before A4.
-3. A1, A2 (pure, no deployment), A3, A4, A5, A6.
-
-C must be shippable and verifiable before A starts because A samples the book: a column persisted
-from an unseeded book is a picture of a book that was never there. A-D14 makes that visible rather
-than silent, but visible-and-wrong for the first minutes of every restart is a much worse product
-than correct, and C is what makes it correct.
