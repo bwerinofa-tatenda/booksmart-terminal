@@ -130,6 +130,20 @@ assuming an answer.
 >    raises the cadence to 50 ms and adds the WebSocket consumer on top of a band, address maths and codec
 >    that already exist and are already pinned. Read that plan's "A. Scope boundary" section before
 >    starting Phase 3.
+>
+>    **This also settles half of that plan's one open question, R1, 2026-08-14.** R1 asks who owns the
+>    renderer that draws the stored columns, since part A writes the store and names the database as its
+>    only consumer (council M14). Ruling 2 above forces the answer rather than leaving it to preference:
+>    the ruled span is 3 days and the ring holds 2,400 columns at 50 ms, which is 120 s, so on the ruled
+>    surface the store is not an optional history source. It is the only source for everything older than
+>    the live tail, and F12 cannot be built without a reader. What is genuinely open is *when*, and that
+>    is the narrower question to put to the operator: whether Phase 3 builds the reader, or Phase 3 stays
+>    live-only and merely fixes the ingestion seam so that a history source is later a source rather than
+>    a rework. The design principles in `AGENTS.md` point at the second, because Phase 3's success
+>    criteria are live-rendering benchmarks (S4, BENCH 4) and a capability should be added on top of
+>    something that already works. The seam is the part that cannot be deferred: an engine whose only
+>    input is a WebSocket stream has to be reworked to accept history, and that is exactly the stopgap
+>    the design principles forbid.
 > 4. **D21's dwell is RULED at 100 ms, not 750 ms.** Measured: false fires are flat at 1 on GC and 0 on ES
 >    across the entire 100 ms to 1000 ms range, because 99% of real divergence episodes resolve inside
 >    47 ms on GC and 55 ms on ES, so both candidates sit far above the noise. 100 ms therefore costs
