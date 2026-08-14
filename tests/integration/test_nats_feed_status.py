@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 import pytest
@@ -369,3 +369,95 @@ class TestTradeFrameLedgerIsTotal:
         assert status["bridge.trade_frames_received"] == sum(
             status[f"bridge.{name}"] for name in _TRADE_EXITS
         )
+
+
+# The bridge's own wire format. ``BridgeMetrics.ToStatusJson`` writes
+# ``LastHeartbeatUtc.ToString("yyyy-MM-ddTHH:mm:ssZ")`` at
+# ``services/rithmic-bridge/src/Metrics/BridgeMetrics.cs:154``, so every stamp
+# below is shaped exactly like one production sends. Building the healthy case
+# out of ``datetime.isoformat()`` instead would let a parser that only handles
+# the offset form pass its own control.
+_BRIDGE_STAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def _stamp(seconds_ago: float) -> str:
+    return (datetime.now(timezone.utc) - timedelta(seconds=seconds_ago)).strftime(
+        _BRIDGE_STAMP_FORMAT
+    )
+
+
+def _feed_stamped(**bridge_fields):
+    """A feed whose last bridge status carries the given fields."""
+    feed = NatsFeed(config=NatsFeedConfig(url="nats://test:4222"))
+    feed._last_status = {"state": "STREAMING", **bridge_fields}
+    feed._last_status_time = time.monotonic()
+    return feed
+
+
+class TestBridgeHeartbeatAgeIsExported:
+    """The RTT gauge freezes rather than rising, so age is the honest measure.
+
+    ``HeartbeatRttMs`` is written only on the path that handles a heartbeat
+    REPLY. When Rithmic stops answering, the field keeps its last good value —
+    a small, healthy-looking number — and nothing downstream can tell that from
+    a genuinely fast link. ``last_heartbeat_utc`` is the field that does move,
+    and the bridge has published it all along; it was simply never extracted.
+    """
+
+    def test_age_is_derived_from_the_stamp(self):
+        status = _feed_stamped(last_heartbeat_utc=_stamp(300.0)).get_status()
+
+        assert 299.0 <= status["bridge.heartbeat_age_seconds"] <= 302.0
+
+    def test_a_live_bridge_reads_near_zero(self):
+        """CONTROL: the healthy case must be readable as fresh, not merely absent."""
+        status = _feed_stamped(last_heartbeat_utc=_stamp(0.0)).get_status()
+
+        assert status["bridge.heartbeat_age_seconds"] <= 2.0
+
+    def test_a_frozen_rtt_does_not_hide_a_stale_heartbeat(self):
+        """The defect, in one assertion.
+
+        Ten minutes without a reply, and the only heartbeat number exported
+        today still reads 30.5 ms. Both facts come out of the same payload.
+        """
+        status = _feed_stamped(
+            heartbeat_rtt_ms=30.5, last_heartbeat_utc=_stamp(600.0)
+        ).get_status()
+
+        assert status["bridge.heartbeat_rtt_ms"] == 30.5
+        assert status["bridge.heartbeat_age_seconds"] >= 599.0
+
+
+class TestUnreadableStampIsNotFreshness:
+    """None, never 0.0.
+
+    Zero means "replied this instant", which is maximum freshness. Defaulting
+    an absent or malformed stamp to 0.0 would make every one of these cases
+    read healthier than any real bridge ever does — the same failure as the
+    frozen RTT, reintroduced by the fix for it.
+    """
+
+    def test_a_missing_stamp(self):
+        assert _feed_stamped().get_status()["bridge.heartbeat_age_seconds"] is None
+
+    def test_an_empty_stamp(self):
+        status = _feed_stamped(last_heartbeat_utc="").get_status()
+        assert status["bridge.heartbeat_age_seconds"] is None
+
+    def test_an_unparseable_stamp(self):
+        status = _feed_stamped(last_heartbeat_utc="not-a-timestamp").get_status()
+        assert status["bridge.heartbeat_age_seconds"] is None
+
+    def test_no_bridge_status_at_all(self):
+        feed = NatsFeed(config=NatsFeedConfig(url="nats://test:4222"))
+        assert feed.get_status()["bridge.heartbeat_age_seconds"] is None
+
+    def test_a_stamp_from_the_future_clamps_to_zero(self):
+        """Clock skew between the bridge host and this process reads as fresh.
+
+        Fresh is the safe direction: a negative age would be below every
+        threshold anyway, and clamping keeps the gauge a duration.
+        """
+        status = _feed_stamped(last_heartbeat_utc=_stamp(-45.0)).get_status()
+        assert status["bridge.heartbeat_age_seconds"] == 0.0
