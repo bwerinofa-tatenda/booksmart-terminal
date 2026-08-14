@@ -109,6 +109,38 @@ The two rulings the council asked to be *recorded* rather than fixed are in §6.
 None of these block Phases 0 through 3 as written. Each is flagged because the plan deliberately avoids
 assuming an answer.
 
+> ⚠️ **FOUR OPERATOR RULINGS LANDED ON 2026-08-14 AND THEY SUPERSEDE PARTS OF WHAT FOLLOWS.** Read this
+> box before acting on ambiguity 1 or on D21. The rulings are recorded here because they existed only in
+> conversation, which on this repo is an incident rather than a backlog item.
+>
+> 1. **F12 is RULED.** The heatmap is mounted behind the main chart and spans **the chart's entire
+>    viewable range**, initially 3 days, with an explicit intention to raise that to 7 days or more in a
+>    later sprint for the heatmap and for the rest of the chart display. So ambiguity 1 below is no longer
+>    open on the *which surface* half, and the third reading of the single-canvas rule in ambiguity 2 is
+>    the mechanism that makes it legal.
+> 2. **The heatmap is therefore LEVEL-OF-DETAIL, and the fixed 50 ms ring cannot serve F12 alone.** 3 days
+>    at 50 ms is 5,184,000 columns against the ring's 2,400, which is 21.2 GB scaled naively. The pixel
+>    budget resolves it: a ~1,600 px plot over 3 days is 162 seconds per pixel, so anything finer is
+>    undrawable at that zoom. Column duration must derive from the visible span. The ring stays as the
+>    live tail. Feasibility §65.4.
+> 3. **A persisted column store is approved and is being built FIRST**, as `tasks/book-persistence-plan.md`
+>    part A, together with a book re-seed lever as part C. That plan **builds `src/booksmart/heatmap/`
+>    itself**, at the paths and with the semantics D3/D4/D6/D7/D8/D9 specify, clocked at a 1 s base tier
+>    with the database as its only consumer. **Phase 3 here no longer starts from an empty directory**: it
+>    raises the cadence to 50 ms and adds the WebSocket consumer on top of a band, address maths and codec
+>    that already exist and are already pinned. Read that plan's "A. Scope boundary" section before
+>    starting Phase 3.
+> 4. **D21's dwell is RULED at 100 ms, not 750 ms.** Measured: false fires are flat at 1 on GC and 0 on ES
+>    across the entire 100 ms to 1000 ms range, because 99% of real divergence episodes resolve inside
+>    47 ms on GC and 55 ms on ES, so both candidates sit far above the noise. 100 ms therefore costs
+>    nothing measurable and detects a genuine desync about seven times sooner. To the naked eye the two
+>    are identical in normal operation; the difference is 650 ms of a visibly wrong picture, 13 frames at
+>    20 Hz, in the failure case. Feasibility §63.2. **Every `dwell_ms=750` below is superseded**, including
+>    the module line at `:837` and the NQ-only caveat at `:1735`.
+>
+> What is NOT ruled and is still genuinely open: nothing in this box touches F12b or F12c, which were
+> already ruled, and none of it changes Phases 0 through 2.
+
 1. **F12 (which surface hosts the heatmap).** Phase 3 builds the engine behind a dev-only route that is
    *not* registered in `frontend/src/app/sections.ts` or `frontend/src/services/ws/topics.ts`, so no
    section commitment is made. Mounting it is a separate follow-up of roughly 30 lines.
@@ -834,6 +866,8 @@ increments none of D12's three counters because the messages never arrive to be 
 - **Its own bit4 `DIVERGED`, not folded into SUSPECT.** A counted drop and an uncounted divergence have
   different causes and different remedies, and collapsing distinguishable states is what this design is
   built to avoid.
+- ⚠️ **`dwell_ms` is RULED at 100, 2026-08-14.** The 750 below is superseded; see the rulings box near the
+  top of this file. Build it as `dwell_ms=100`.
 - **Module:** `src/booksmart/heatmap/divergence.py`, `BboDivergenceMonitor(book, dwell_ms=750)` reading
   `book.get_bbo()` and the book's best bid and ask off the same object. It belongs to the feed in the
   long run; it is here because the heatmap is its only consumer today. If a second consumer appears it
@@ -1735,6 +1769,16 @@ the three-file numbering rule.
 5. **The 750 ms dwell is NQ-only.** D21 ships it as a starting value with a firing counter. If ES or GC
    ever consume mechanism 3, it is re-measured first, GC especially: it is the thinner book and its
    interleaving may not resemble NQ's.
+
+   ✅ **CLOSED 2026-08-14, and the re-measurement this asked for has been done.** ES and GC were both
+   measured, which is what this item wanted before either consumed mechanism 3. GC ran 3,467 comparisons
+   with 583 disagreements over 394 episodes, p99 46.8 ms, max 1,188.1 ms; ES ran 4,116 with 171 over 87
+   episodes, p99 55.4 ms, max 55.4 ms. So GC's book does *not* resemble NQ's, exactly as suspected, but
+   the conclusion runs the other way from what the caveat expected: the false-fire count is flat at 1 on
+   GC and 0 on ES across the whole 100 ms to 1000 ms range, because p99 sits below 56 ms on both and every
+   candidate threshold clears the noise by a wide margin. **The value is ruled at 100 ms for all three
+   products**, not NQ-only. The firing counter still ships, since a threshold nothing in the data
+   distinguishes is one that should be watched rather than trusted. Feasibility §63.2.
 
 6. **Correlated loss, stated the right way round (M8).** Rev 2 had this backwards. It read: BBO and MBP
    share the Python queue, so a saturated queue "can drop both and leave the divergence check agreeing
