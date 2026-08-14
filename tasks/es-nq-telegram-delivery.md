@@ -221,3 +221,48 @@ transition has been `NQU6 FLAP_RESOLVE` at 13:56:10Z, and FLAP_RESOLVE has no
 headline in `formatters.py`, so it correctly sends nothing. At roughly four
 advisories per product per day, and with the 13:30Z RTH open lost inside Docker
 wedge #31, the first real one is simply pending.
+
+## 2b is blocked upstream, and the blocker is the Docker wedges, 2026-08-14 19:5xZ
+
+Re-measured at the end of the session. **2b is still unobserved and the reason is
+not in the delivery path.** Since the fix went live at 11:14:00Z:
+
+| instrument | transitions | `advisory_sent` |
+|---|---|---|
+| ESU6 | 8 | **0** |
+| NQU6 | 12 | **0** |
+| GCZ6 | 42 | 2 (12:06:03Z ESCALATION, 12:27:04Z ONSET) |
+
+The last ES or NQ transition of any kind is 15:21:03Z, 4.4 hours before this was
+written. That looks like an ES/NQ fault until the control is run, and the control
+says otherwise: **GC collapsed at the same moment.** GC produced 38 transitions
+between 11:14 and 15:21 and only 4 in the 4.4 hours after. The break is at 15:14Z,
+which is Docker wedge #32, and three more restarts followed at 16:16, 17:57 and
+19:38.
+
+Baseline for the same 15:21 to 19:45 window, so the collapse has a denominator:
+
+| day | ES | GC | NQ |
+|---|---|---|---|
+| 08-07 | 20 | 20 | 21 |
+| 08-10 | 15 | 27 | 12 |
+| 08-11 | 4 | 19 | 5 |
+| 08-12 | **0** | 27 | **0** |
+| 08-13 | 24 | 32 | 12 |
+| **08-14** | **1** | **4** | **1** |
+
+GC at 4 against a typical 19 to 32 is the tell. ES and NQ historically run about
+60 % of GC's rate, so GC's 4 implies roughly 2.4 expected each and they got 1 each.
+**That is within noise, so today's ES/NQ silence is not evidence of a second
+ES/NQ-specific fault.** It is the system-wide suppression that follows the wedges.
+
+**Consequence for sequencing: the wedge fix is a prerequisite for proving 2b, not a
+separate piece of work.** Zero sendable advisories can be produced while the stack
+restarts every 1.7 hours, so waiting longer under current conditions does not
+converge. Nothing in the delivery path needs changing and nothing here reopens 2a.
+
+**One genuine asymmetry, unexplained and NOT today's problem.** On 08-12 the window
+reads ES 0, NQ 0, GC 27. That is not a system-wide collapse; GC was healthy and both
+other products produced nothing. 08-12 is also the worst day in
+`docs/live-bar-coverage-2026-08-14.md`, at 44.4 % all-day live bar coverage. Whether
+those are the same fault is untested. Flagged so it is not lost, not chased here.
