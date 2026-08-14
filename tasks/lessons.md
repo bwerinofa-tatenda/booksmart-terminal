@@ -2029,3 +2029,47 @@ lands and deploys first, the mounted half lands after, and the mounted half stay
 meantime rather than sitting on disk "ready". When reverting, check out the last good revision of the
 file rather than re-editing it, so the broken version is never on disk for a window. Related:
 [[deploy-verify-the-premise-not-just-the-code]] and [[no-shadow-launch-straight-to-live]].
+
+---
+
+## 2026-08-15. I wrote an audit whose evidence column was empty and it read as a completed audit
+
+**What happened.** Gate 2 rejected rev 2 of the book persistence plan because eight of its thirty-four
+findings were rev 1 material that rev 2 had silently dropped. The diagnosed cause was method: rev 2 was
+written from the *review* of rev 1 rather than from rev 1, and a review lists what was wrong and has no
+reason to record what was fine. I recommended a clause-by-clause walk of rev 1 as the fix, the operator
+ruled for it, and rev 3 carried a forty-seven-row verdict table giving every rev 1 clause a **Keep**,
+**Supersede** or **Drop**.
+
+The method worked. The walk recovered a ninth regression that gate 2 had filed as an unrelated minor,
+which no review-driven pass would have found.
+
+The table was then gate 3's **first blocker**. It states at `tasks/book-persistence-plan.md:185` that
+its first column carries line references into `docs/rev1-part-a-reference.md`. It carries none. So not
+one row can be checked against the source it claims to audit, and "nothing leaves rev 1 without a
+verdict" is unfalsifiable from inside the document. Both council legs, working blind of each other,
+found the same three consequences: eleven of seventeen decision rows are keyed to **rev 3's own** `A-D`
+numbers rather than rev 1's, so rev 1's `A-D13` (a `BatchWriter` hoist rev 3 explicitly **rejects**)
+reads `Keep`, rev 1's `A-D14` (seed-state persistence, **replaced** by base64 transport) reads `Keep`,
+and the single `Drop` names the wrong decision. One leg's independent recount found 58 units against
+47 rows.
+
+**Why it matters.** An audit is a claim about coverage, and coverage claims fail in a way that ordinary
+claims do not: **an audit with an empty evidence column is indistinguishable from an audit that was
+performed.** It has the row count, the verdict vocabulary, the tally line and the confident summary. Its
+output is a document that *looks* checked, so the next reader stops looking, which is worse than having
+no table at all. Three real changes passed as `Keep` under exactly that cover, and the table was the
+part of rev 3 that a reader was most likely to trust.
+
+This is [[feedback-no-claim-without-a-command]] applied to a document rather than to a system: a verdict
+with no citation is an assertion, and forty-seven of them are still forty-seven assertions.
+
+**How to apply.** When you build any coverage instrument, a clause audit, a parity table, a checklist
+over a prior artifact, the evidence column is not the write-up, it is the instrument. Write it first and
+write it per row: the line or commit the row was decided against, in the source's own numbering, never
+in the new document's. If a row cannot cite its source, the row is unverified and says so; do not let it
+share a column with the rows that can. Two mechanical checks before the artifact ships, both cheap: the
+citation count equals the row count, and the units in the source equal the units in the table. The second
+is what caught this one, from the outside, after it had already passed a self-review. Related:
+[[feedback-tests-that-pin-the-defect]], because a green audit and a green test fail the same way, by
+proving only that the instrument and its subject agree.
