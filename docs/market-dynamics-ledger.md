@@ -1241,6 +1241,35 @@ than as a correction.
 how much is the small sample. Separating those needs many more non-overlapping windows than the
 twelve days of tape this contract has.
 
+## 3.13 The newest stored trade is not the newest trade, and the gap swings by a factor of ten
+
+**Manual:** risk (study design). **Evidence:** *measured*. **Source:** six readings five seconds
+apart at 11:39 to 11:40 UTC, all three front months trading (113, 64 and 71 prints in the preceding
+minute), comparing the newest stored trade timestamp against wall clock. **Date:** 2026-08-14.
+
+The age of the newest stored trade rose to between 8 and 14 seconds, dropped back to about 1 second,
+and repeated. Floor 0.62 s, peak 14.04 s, across a window in which no product was quiet.
+
+🔑 **The two index products and gold moved in lockstep**, 8.74 against 8.59 seconds, then 14.04
+against 13.89, then 1.35 against 1.16. Separate instruments printing one to two times a second do
+not independently arrive at the same staleness at the same instant three times running. The pattern
+is a shared write path flushing in batches, not the market going quiet.
+
+**What this means for a study.** A query for "the latest price" or "the current state of the tape"
+can be up to about fourteen seconds behind, and the row it returns carries nothing that says so.
+Anything that joins a stored trade to a wall-clock event, or that compares two sources one of which
+is live, inherits that swing. The safe habit is to treat the newest one or two rows as provisional
+and to anchor a study on the row's own timestamp rather than on when the query ran.
+
+⚠️ **This is a fact about the stored record, not about the feed.** A reading taken from the live
+message stream does not pass through this path and is not delayed by it. Do not read the fourteen
+seconds as latency the market is showing anyone.
+
+❓ **Not measured and it matters:** whether the swing narrows or widens in the busiest hours. A
+size-driven batch would flush more often as prints speed up and the peaks would fall; a time-driven
+one would hold its interval and the staleness would be worst exactly when the tape is fastest. The
+sample above sits outside the US cash session, so it does not separate the two.
+
 # 4. Open
 
 Things named as insights but not yet written up here.
