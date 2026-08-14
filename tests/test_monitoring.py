@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -204,6 +205,31 @@ class TestMarketHours:
 
 from booksmart.monitoring.service import MonitoringService  # noqa: E402
 
+_SERVICE_LOGGER = "booksmart.monitoring.service.logger"
+
+
+class _FeedHoldingABook:
+    """A feed whose book is the biggest thing it owns.
+
+    Deliberately not a MagicMock: a mock's own `__dict__` carries the
+    internal bookkeeping collections, and a census assertion would then be
+    reading mock internals rather than the wiring under test.
+    """
+
+    def __init__(self, size: int) -> None:
+        self._book = deque(range(size))
+
+    def is_connected(self) -> bool:
+        return True
+
+
+def _census_log_entries(log) -> list[dict]:
+    return [
+        call.kwargs
+        for call in log.info.call_args_list
+        if call.args and call.args[0] == "process.heap_census"
+    ]
+
 
 class TestMonitoringService:
     def _make_service(self, *, feed=None, options_feed=None, **kwargs):
@@ -312,6 +338,85 @@ class TestMonitoringService:
 
         # Verify bot was NOT called for heartbeat (market closed)
         bot.broadcast_monitoring.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_collect_cycle_exports_allocated_blocks(self):
+        """RSS alone cannot separate a leak from allocator fragmentation.
+
+        `process.memory_mb` is what found the wedge cycle, but it only says the
+        process is bigger. The live block count moves with the number of objects
+        alive, so the two together say whether more objects are being retained
+        or the same objects are sitting in a more fragmented heap.
+        """
+        svc, _, registry = self._make_service()
+
+        with self._patch_db(market_open=False):
+            await svc._collect_cycle()
+
+        points = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+        assert points["process.allocated_blocks"] > 0
+
+    @pytest.mark.asyncio
+    async def test_heap_census_names_a_collection_held_by_a_root(self):
+        feed = _FeedHoldingABook(4096)
+        svc, _, _ = self._make_service(feed=feed)
+
+        with self._patch_db(market_open=False), patch(_SERVICE_LOGGER) as log:
+            await svc._collect_cycle()
+
+        entries = _census_log_entries(log)
+        assert len(entries) == 1
+        largest = entries[0]["largest"][0]
+        assert largest["path"] == "feed._book"
+        assert largest["size"] == 4096
+
+    @pytest.mark.asyncio
+    async def test_heap_census_runs_on_a_cadence_not_every_cycle(self):
+        """A cycle is ~35 s. Censusing each one buries the growth signal.
+
+        The census is read as a series - which path grew between samples - so
+        it needs to be sparse enough to read and regular enough to compare.
+        """
+        svc, _, _ = self._make_service(feed=_FeedHoldingABook(64))
+
+        with self._patch_db(market_open=False), patch(_SERVICE_LOGGER) as log:
+            await svc._collect_cycle()
+            await svc._collect_cycle()
+            await svc._collect_cycle()
+
+        assert len(_census_log_entries(log)) == 1
+
+    @pytest.mark.asyncio
+    async def test_heap_census_is_skipped_when_no_roots_are_wired(self):
+        svc, _, _ = self._make_service()
+
+        with self._patch_db(market_open=False), patch(_SERVICE_LOGGER) as log:
+            await svc._collect_cycle()
+
+        assert _census_log_entries(log) == []
+
+    @pytest.mark.asyncio
+    async def test_collect_cycle_survives_a_census_that_raises(self):
+        """The census is a diagnostic. It must not be able to end the cycle.
+
+        Every hazard it could hit is guarded and tested, but it walks live
+        trading objects, so the residual case is the one nobody predicted -
+        and losing monitoring is a strictly worse outcome than losing a
+        census sample.
+        """
+        svc, _, registry = self._make_service(feed=_FeedHoldingABook(8))
+
+        with (
+            self._patch_db(market_open=False),
+            patch(
+                "booksmart.monitoring.service.census",
+                side_effect=RuntimeError("walked off the end"),
+            ),
+        ):
+            await svc._collect_cycle()
+
+        points = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+        assert points["heartbeat.alive"] == 1.0
 
     @pytest.mark.asyncio
     async def test_collect_cycle_sends_heartbeat_when_market_open(self):
