@@ -604,18 +604,62 @@ The operator ruled the bucket horizon at about five minutes in the active sessio
 measured what 400 produces. Sweeping `bucket_volume` against RTH bucket duration (13:30-20:00 UTC,
 attributed by close), same window:
 
-| `bucket_volume` | closes | RTH closes | duration p25 | **p50** | p75 | p95 of `|spl_short|` | clears 0.13 |
-|---|---|---|---|---|---|---|---|
-| 250 | 1,565 | 400 | 64.3 s | 157.0 s | 327.2 s | 0.1768 | 15.34% |
-| 300 | 1,304 | 335 | 87.4 s | 209.7 s | 360.6 s | 0.1687 | 12.19% |
-| 350 | 1,118 | 286 | 110.7 s | 248.3 s | 418.1 s | 0.1560 | 10.38% |
-| **400** | **978** | **252** | 126.5 s | **296.5 s** | 541.0 s | **0.1435** | 7.98% |
-| 450 | 869 | 223 | 156.3 s | 325.6 s | 578.6 s | 0.1356 | 6.67% |
-| 500 (today) | 782 | 201 | 164.7 s | 349.1 s | 668.8 s | 0.1272 | 4.48% |
+⚠️ **This table was re-measured after the first version of this section was committed, because the
+first version timed the buckets wrongly.** It started a bucket's clock at the first trade that
+landed in it, which measures the span of the trades inside the bucket and drops the idle gap in
+front of them. A bucket's life runs close to close. Redone correctly, with buckets counted only when
+both ends fall inside the window so that the first bucket of a session does not carry the overnight
+gap:
 
-🎯 **400 lands the median RTH bucket at 296.5 s against a ruled target of 300 s**, a miss of 1.2%.
-Today's 500 gives 349.1 s. So the value D234 proposed is confirmed by measurement rather than
-assumed, and no neighbouring value is closer: 450 gives 325.6 s and 350 gives 248.3 s.
+| `bucket_volume` | closes | RTH closes | duration p25 | **median** | p75 | p95 of `|spl_short|` | clears 0.13 |
+|---|---|---|---|---|---|---|---|
+| 300 | 1,304 | 330 | 84.5 s | 208.6 s | 375.8 s | 0.1687 | 12.19% |
+| 350 | 1,118 | 281 | 110.9 s | 249.2 s | 427.0 s | 0.1560 | 10.38% |
+| **400** | **978** | **247** | 128.6 s | **297.7 s** | 541.1 s | **0.1435** | 7.98% |
+| 450 | 869 | 218 | 151.3 s | 326.2 s | 581.3 s | 0.1356 | 6.67% |
+| 500 (today) | 782 | 196 | 165.0 s | 350.7 s | 671.1 s | 0.1272 | 4.48% |
+| 600 | 652 | 163 | 225.8 s | 422.3 s | 867.6 s | | |
+| 700 | 559 | 138 | 249.9 s | 498.1 s | 944.1 s | | |
+
+**The correction changed nothing that mattered**, which is worth recording as much as the number:
+400 moved from 296.5 s to 297.7 s and 500 from 349.1 s to 350.7 s. Gold prints about three and a
+half times a second inside the cash session, so the gap in front of a bucket is sub-second and the
+wrong clock cost almost nothing here. It would not stay harmless on a slower product or an overnight
+window, where the dropped gap is most of the bucket's life. The p95 column is unaffected either way
+because it involves no clock.
+
+🎯 **400 lands the median cash-session bucket at 297.7 s against a ruled target of 300 s**, a miss of
+0.8%. Today's 500 gives 350.7 s. So the value D234 proposed is confirmed by measurement rather than
+assumed, and no neighbouring value is close: 450 gives 326.2 s and 350 gives 249.2 s.
+
+### But "the active session" is doing a lot of work in that sentence
+
+⚠️ **Gold's rate varies about tenfold inside its own day, so no single bucket size meets a
+five-minute standard everywhere.** Median close-to-close duration by UTC hour:
+
+| UTC hour | at 500 | at 400 | what it is |
+|---|---:|---:|---|
+| 12 | 75 s | 57 s | London, and the COMEX pit opens 12:20 |
+| 13 | 172 s | 138 s | pit hour, US pre-cash |
+| 14 | 213 s | 146 s | cash session |
+| 15 | 365 s | 288 s | cash session |
+| 16 | 327 s | 310 s | cash session |
+| 17 | 384 s | 346 s | cash session |
+| 18 | 570 s | 516 s | after the pit close |
+| 19 | 798 s | 557 s | last cash hour |
+
+**At the busiest hour of gold's day a 500-bucket already closes every 75 seconds; in the last hour
+of the cash session it takes 798.** The five-minute figure is a median over that whole spread, not a
+horizon the reader ever actually experiences for long. This is ledger 2.2 restated: gold dies after
+the pit close, and any statistic cut across that boundary is an average of two different markets.
+
+📌 **What that means for the ruling.** 400 centres the 13:30 to 20:00 median on the standard, and
+across the core cash hours 15 to 17 it gives 288, 310 and 346 s, which is the tightest fit any of
+the candidates makes. If "the active session" were instead read as the pit hours from 12:20, the
+median there is already well under the standard at 500 and shrinking it further would be the wrong
+direction entirely. **I am reading the standard as the US cash session**, because that is the window
+the operator's other rulings in this file use and because it is the one where 500 currently misses.
+If that reading is wrong, the recommendation inverts, so it is stated here rather than assumed.
 
 ### The gate the change forces
 

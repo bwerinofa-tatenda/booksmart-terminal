@@ -857,27 +857,52 @@ session the bucket closed in. **Date:** 2026-08-14.
 about 9.5 minutes on the median. This entry narrows the same question to the hours a trader is most
 likely to be watching, and sweeps the bucket size rather than holding it fixed.
 
+Durations are measured close to close, which is a bucket's actual life. Timing from the first trade
+inside the bucket instead drops the idle gap in front of it; on gold's cash session, where prints
+arrive about three and a half times a second, that error stays under two seconds and is harmless,
+but it would grow to most of the bucket on a slow product or an overnight window.
+
 | bucket size | closes | cash-session closes | duration p25 | **median** | p75 |
 |---|---|---|---|---|---|
-| 250 | 1,565 | 400 | 64 s | 157 s | 327 s |
-| 300 | 1,304 | 335 | 87 s | 210 s | 361 s |
-| 350 | 1,118 | 286 | 111 s | 248 s | 418 s |
-| 400 | 978 | 252 | 127 s | **297 s** | 541 s |
-| 450 | 869 | 223 | 156 s | 326 s | 579 s |
-| 500 | 782 | 201 | 165 s | **349 s** | 669 s |
+| 300 | 1,304 | 330 | 85 s | 209 s | 376 s |
+| 350 | 1,118 | 281 | 111 s | 249 s | 427 s |
+| 400 | 978 | 247 | 129 s | **298 s** | 541 s |
+| 450 | 869 | 218 | 151 s | 326 s | 581 s |
+| 500 | 782 | 196 | 165 s | **351 s** | 671 s |
+| 600 | 652 | 163 | 226 s | 422 s | 868 s |
+| 700 | 559 | 138 | 250 s | 498 s | 944 s |
 
-**Inside the cash session gold's 500-contract bucket closes about every 5.8 minutes**, against the
+**Inside the cash session gold's 500-contract bucket closes about every 5.9 minutes**, against the
 9.5 minutes 2.11 measures pooled over all hours. The two agree: the cash session is the busy part of
-gold's day, so the same bucket fills faster there. Anyone reasoning about "how long is a bucket"
-has to say which hours they mean, and the honest answer differs by a factor of about 1.6 between
-those two framings alone.
+gold's day, so the same bucket fills faster there. Anyone reasoning about "how long is a bucket" has
+to say which hours they mean, and the honest answer differs by a factor of about 1.6 between those
+two framings alone.
 
-**The spread inside a single session is the part that resists tuning.** At every size the quartile
-range is roughly four to one: at 400 the middle half of cash-session buckets take between about two
-and nine minutes. So a bucket size chosen to hit a five-minute median still delivers two-minute
-buckets and nine-minute buckets in the same afternoon, and no choice of size removes that. This is
-2.11's point restated at a finer grain: the contract clock and the wall clock cannot both be held
-still, and picking a size only chooses where the median lands.
+🔑 **Within the cash session it differs by a factor of ten, and that is the part no choice of size
+can fix.** Median close-to-close duration by hour of the day:
+
+| UTC hour | at 500 | at 400 | what it is |
+|---|---:|---:|---|
+| 12 | 75 s | 57 s | London, and the COMEX pit opens at 12:20 |
+| 13 | 172 s | 138 s | pit hour, before the US cash open |
+| 14 | 213 s | 146 s | cash session |
+| 15 | 365 s | 288 s | cash session |
+| 16 | 327 s | 310 s | cash session |
+| 17 | 384 s | 346 s | cash session |
+| 18 | 570 s | 516 s | after the pit close |
+| 19 | 798 s | 557 s | last cash hour |
+
+**At gold's busiest hour a 500-contract bucket closes every 75 seconds; in the last hour of the cash
+session the same bucket takes 798.** Someone watching a volume-bucketed reading is watching
+something that refreshes more than ten times faster at midday in London than late in the New York
+afternoon, with no change in any setting and nothing on the display to say so. This is 2.2 seen from
+the other side: gold dies after the pit close, and a bucket clock is the most direct way to feel it.
+
+**So a five-minute or ten-minute target can only ever be a median.** At every size the quartile range
+is roughly four to one: at 400 the middle half of cash-session buckets take between about two and
+nine minutes. A size chosen to centre the median still delivers two-minute buckets and nine-minute
+buckets in the same afternoon. This is 2.11's point at a finer grain: the contract clock and the
+wall clock cannot both be held still, and picking a size only chooses where the middle sits.
 
 🔑 **Shrinking the bucket makes every flow reading noisier, by a knowable amount.** A pressure
 reading is an average over a fixed number of buckets, so cutting the bucket size raises the count of
@@ -1301,6 +1326,11 @@ Things named as insights but not yet written up here.
   measures the coherent answers and prices each one; the choice needed the trade horizon a reader of
   the flow statistic is working on, which is an operator decision rather than a measurement, and it
   has now been made. By that standard ES (4.32 min) and NQ (3.43) already sit right and **gold (6.80)
-  is the outlier**. What remains open is only how gold gets there: cutting its confirmation count was
-  measured and refused, and cutting `bucket_volume` to 400 is costed but unruled. See D234 in
-  `docs/work-inventory.md` and 2.12 for the measurement that refused the cheap route.
+  is the outlier**. How gold gets there is now measured rather than open: cutting its confirmation
+  count was measured and refused (2.12), and **`bucket_volume` 400 lands the cash-session median at
+  298 s against the 300 s standard** (2.13), which needs `regime_pressure_threshold` to move with it
+  to 0.145 or the same size change makes gold's flow regime fire 2.2 times as often. What is left is
+  the operator's decision to apply it, and one blocker: the shared specialist prompt hardcodes the
+  0.13 gate, so it would go on stating the old number. See D234 in `docs/work-inventory.md`.
+  ⚠️ **2.13 also shows the standard cannot be met at any single size**: gold's own cash session runs
+  a ten-to-one spread of bucket durations by hour, so 400 centres the median and nothing more.
