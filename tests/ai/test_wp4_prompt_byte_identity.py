@@ -147,12 +147,24 @@ def _sha(text: str) -> str:
 #     re-pinned, which is the check that the revert stayed in the one file it
 #     names. A second hash moving here would mean it reached a file it had no
 #     business in.
+# Re-pinned 2026-08-14 (regime_pressure_threshold parameterized). The gate was a
+# literal 0.13 in svi.md, so ES and NQ were told gold's number while classifying on
+# 0.065 and 0.075. It is now the {{svi_gate}} token, resolved through
+# load_svi_config so an env override outranks the template the way it does for the
+# tracker. GC's VALUE does not move, since gc-default.yaml sets no override and the
+# dataclass default is 0.13; the bytes move because the worked example beside it
+# could not survive parameterization. It read "short=+0.11 ... below the 0.13 trend
+# gate", true for gold and inverted for both index products, so it is now stated
+# relative to the gate and carries no literal of its own.
+#   * Only `svi` moves. The other five are unchanged and deliberately not re-pinned,
+#     which is the check that the edit stayed in the one file it names. A second
+#     hash moving here would mean it reached a file it had no business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
     "liquidity": "f3d28df8359ea34dcafa52e1af49ca0b81512a9c95e6eb23092e6859e57aeae8",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
-    "svi": "947e650a24e7aba4260e17fb2cf5b03151c99109e29fad708d015245f8c881d4",
+    "svi": "9bb626b3d06442ff32b8523c6d44519cd5e8b32c85af7d1006937bf64c3b14d8",
     "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",
 }
 

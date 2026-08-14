@@ -107,9 +107,17 @@ def test_the_svi_worked_example_holds_at_every_gate():
         template = load_product_template(spec)
         gate = load_svi_config(template).regime_pressure_threshold
         text = PromptBuilder(spec=spec, template=template)._load_skill("specialists/svi")
-        example = next(ln for ln in text.splitlines() if "NEUTRAL/DRIFT (not TRENDING)" in ln)
-        for number in re.findall(r"\d+\.\d+", example):
-            assert float(number) <= gate, f"{root}: example cites {number} above {gate}"
+        # Whitespace-normalised, because the sentence wraps and the wrap point moves
+        # with the substituted value. Sentences split on ". "; a decimal never
+        # contains a period followed by a space, so no number is split.
+        flat = " ".join(text.split())
+        example = next(
+            s for s in flat.split(". ") if "NEUTRAL/DRIFT (not TRENDING)" in s
+        )
+        cited = re.findall(r"\d+\.\d+", example)
+        assert cited, f"{root}: the example cites no number at all"
+        for number in cited:
+            assert float(number) == gate, f"{root}: example cites {number}, gate is {gate}"
 
 
 def test_no_docs_path_prompt_for_any_key():
