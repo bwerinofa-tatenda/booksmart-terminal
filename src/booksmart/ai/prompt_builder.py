@@ -279,26 +279,16 @@ class PromptBuilder:
         """Assemble the shared-specialist substitution dict from (spec, template).
 
         Prose literals ← ``_SPECIALIST_PROSE_TOKENS[root]``; the numeric tokens
-        ``root`` / ``svi_bucket`` / ``svi_gate`` / ``aal_trigger`` derive from the
-        spec + the loaded template (§3-registry lockstep — a soak-lock to the
-        template value propagates here on the next init).
-
-        ``svi_gate`` goes through ``load_svi_config`` rather than reading the
-        template field, because that is how ``SVITracker`` resolves it: an
-        ``SVI_REGIME_PRESSURE_THRESHOLD`` env var outranks the template, and a
-        template with no value at all falls to the dataclass default. Reading the
-        field would state the middle tier of a three-tier precedence as if it were
-        the answer, which is the same defect this token exists to close.
+        ``root`` / ``svi_bucket`` / ``aal_trigger`` derive from the spec + the
+        loaded template (§3-registry lockstep — a soak-lock to the template value
+        propagates here on the next init).
         """
-        from ..config import load_svi_config
-
         root = spec.root_symbol
         tokens = dict(_SPECIALIST_PROSE_TOKENS.get(root, {}))
         tokens["root"] = root
         svi = getattr(template, "svi", None)
         if svi is not None and svi.bucket_volume is not None:
             tokens["svi_bucket"] = str(svi.bucket_volume)
-        tokens["svi_gate"] = f"{load_svi_config(template).regime_pressure_threshold:g}"
         absorption = getattr(template, "absorption", None)
         if absorption is not None and absorption.trigger_volume is not None:
             tokens["aal_trigger"] = f"{root} trigger_volume={absorption.trigger_volume}"

@@ -97,12 +97,10 @@ neutral_threshold = 0.05 (below |pressure| this, direction is NEUTRAL. Re-measur
 6,639 prod buckets it sits near p95 of |signed_pressure_LONG| but only around p65 to p85 of
 |signed_pressure_short|, so the same constant is a routine dead-band for the 10-bucket field and a
 near-maximum for the 50-bucket one. It is NOT p95 of |signed_pressure_short|; that description
-belongs to regime_pressure_threshold), regime_pressure_threshold = {{svi_gate}} (TRENDING
-needs |pressure| past this), regime_snr_threshold = 0.40 (TRENDING also needs |snr| past this). This
-gate is per-product and is {{svi_gate}} for {{root}}; do not carry a number over from another
-instrument. So a short-field pressure sitting just under {{svi_gate}} and staying NEUTRAL/DRIFT (not
-TRENDING) is correct, not a miss; it is below the trend gate. Read every pressure number against
-these gates, never as an absolute.
+belongs to regime_pressure_threshold), regime_pressure_threshold = 0.13 (TRENDING
+needs |pressure| past this), regime_snr_threshold = 0.40 (TRENDING also needs |snr| past this). So
+short=+0.11 staying NEUTRAL/DRIFT (not TRENDING) is correct, not a miss — it is below the 0.13 trend
+gate. Read every pressure number against these gates, never as an absolute.
 
 DRIFT CAN BE LOW-PRESSURE-BUT-COHERENT, not only "weak directional pressure." There is a second DRIFT
 path: even with pressure below regime_pressure_threshold, the classifier emits DRIFT when |snr| ≥
