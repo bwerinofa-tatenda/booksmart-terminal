@@ -1,12 +1,12 @@
 meta:
   id: es-draft
-  description: "ES observation soak - broadcasts suppressed"
+  description: "ES live - briefs, signals, and the informational feed"
 
 instances:
   - instance_id: es
     product: ES
     template: config/templates/es-draft.yaml
-    mode: observe
+    mode: live
     delivery:
       chat_id: "-1004419477368"
       tag_messages: true
@@ -15,6 +15,22 @@ instances:
         signals: 4
         news: 6
         monitoring: 1
+        # The informational feed shares the Signals topic: the 2026-07-17
+        # topology has no topic for these, and creating one would reverse the
+        # decision that slimmed the group. Nothing is buried - the ES Signals
+        # topic's newest signal was 2026-08-04.
+        #
+        # Membership is by rate, measured 2026-08-14 over 7 days. In: bounded by
+        # a 600s snapshot loop (svi, delta, liquidity, hedging) or measured under
+        # ~40/day (key_levels 19.6, absorption 0.1). Out: uoa at 798/day, plus
+        # large_trades and liquidity_marker, which persist nothing and so have no
+        # measured ceiling.
+        svi: 4
+        delta: 4
+        liquidity: 4
+        hedging: 4
+        key_levels: 4
+        absorption: 4
     features:
       options: true
       news: fetch

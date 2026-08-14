@@ -34,8 +34,8 @@ from booksmart.products.templates import apply_template, load_template
 # (profile file, root, exchange, expected mode)
 _PROFILES = [
     ("config/profiles/gc.yaml", "GC", "COMEX", "live"),
-    ("config/profiles/es-draft.yaml", "ES", "CME", "observe"),
-    ("config/profiles/nq-draft.yaml", "NQ", "CME", "observe"),
+    ("config/profiles/es-draft.yaml", "ES", "CME", "live"),
+    ("config/profiles/nq-draft.yaml", "NQ", "CME", "live"),
 ]
 
 
@@ -118,9 +118,12 @@ async def test_profile_boots_with_right_instrument(
 def test_uoa_tap_gate_matches_shipped_profiles(
     monkeypatch, profile_path, root, exchange, mode
 ):
-    """es-draft/nq-draft ship features.uoa=true (observe soak — sends still
-    choke at the bot); gc.yaml has no uoa key (default False) AND its Rithmic
-    arm fails the CBOE isinstance gate, so GC never constructs a tap."""
+    """es-draft/nq-draft ship features.uoa=true. The tap still constructs, and
+    its sends still choke at the bot, but for a different reason since the
+    products went live: ``uoa`` is deliberately absent from the delivery
+    whitelist, measured at 798 alerts/day on ES. gc.yaml has no uoa key
+    (default False) AND its Rithmic arm fails the CBOE isinstance gate, so GC
+    never constructs a tap."""
     instance, spec, _ = _boot_construct(monkeypatch, profile_path, root)
 
     opt = spec.options
@@ -136,8 +139,8 @@ def test_uoa_tap_gate_matches_shipped_profiles(
 
 @pytest.mark.parametrize("root,exchange,multiplier", [("ES", "CME", 50), ("NQ", "CME", 20)])
 def test_uoa_tap_constructs_idle_when_features_uoa_true(root, exchange, multiplier):
-    """The shipped profiles now open the gate (features.uoa=true, observe) —
-    the tap constructs engine-less and idle; nothing connects in the smoke."""
+    """The shipped profiles open the gate (features.uoa=true); the tap
+    constructs engine-less and idle and nothing connects in the smoke."""
     spec = get_product(root)
     opt = spec.options
     assert isinstance(opt, CboeIndexOptionsSpec) and opt.uoa_source is not None

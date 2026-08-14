@@ -15,6 +15,9 @@ Proven here:
    template yields merge-factory configs byte-equal to the WP0 fixture (i.e. the
    profile indirection introduces no config drift).
 5. **Whitelist env-override scope + suppression** (loader + bot choke point).
+6. **ES/NQ delivery:** both products are live rather than ``observe``, the six
+   rate-bounded informational categories reach the product's Signals thread, and
+   the measured firehoses stay suppressed.
 """
 
 from __future__ import annotations
@@ -361,3 +364,58 @@ async def test_bot_none_thread_is_suppressed():
     bot._bot = AsyncMock()
     assert await bot._send_to_topic(bot.signals_thread_id, "hi") is False
     bot._bot.send_message.assert_not_awaited()
+
+
+# ── ES/NQ delivery: live mode + the informational categories ──────────────────
+
+_ES_PROFILE = _REPO_ROOT / "config" / "profiles" / "es-draft.yaml"
+_NQ_PROFILE = _REPO_ROOT / "config" / "profiles" / "nq-draft.yaml"
+
+# Bounded by a 600s snapshot loop, or measured under ~40/day on 2026-08-14.
+_INFORMATIONAL = ("svi", "delta", "liquidity", "hedging", "key_levels", "absorption")
+
+# Measured firehoses (uoa ran 798/day on ES) and the two categories an explicit
+# id guard disables. These must stay suppressed, or the assertions above would
+# also pass by whitelisting all fifteen.
+_STILL_SUPPRESSED = (
+    "uoa",
+    "large_trades",
+    "liquidity_marker",
+    "hedging_0dte",
+    "signals_staging",
+)
+
+
+@pytest.mark.parametrize(
+    ("profile_path", "product", "signals_thread", "briefs_thread"),
+    [(_ES_PROFILE, "ES", 4, 2), (_NQ_PROFILE, "NQ", 10, 8)],
+)
+def test_es_nq_deliver_informational_categories_to_signals_thread(
+    monkeypatch, profile_path, product, signals_thread, briefs_thread
+):
+    """ES/NQ send at all, and vol + trend reach the product's Signals topic.
+
+    Two independent suppressions had to lift together: ``mode: observe`` dropped
+    every non-brief send at ``bot.py:328``, and the delivery whitelist resolved
+    every unlisted category to ``None``. Fixing either alone still delivers
+    nothing, so both are asserted here.
+    """
+    _scrub_env(monkeypatch)
+    inst = load_profile(profile_path).instance
+    assert inst.product == product
+    assert inst.mode == "live", "observe drops every non-brief send at the choke point"
+
+    resolved = resolve_delivery_threads(inst.delivery)
+    for category in _INFORMATIONAL:
+        assert resolved[category] == signals_thread, (
+            f"{product} {category} resolves to {resolved[category]!r}, so it is "
+            "suppressed at the send choke point"
+        )
+    for category in _STILL_SUPPRESSED:
+        assert resolved[category] is None, (
+            f"{product} {category} is a measured firehose or is id-guarded; it "
+            "must stay suppressed"
+        )
+    assert resolved["briefs"] == briefs_thread
+    assert resolved["news"] == 6
+    assert resolved["monitoring"] == 1
