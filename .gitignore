@@ -33,7 +33,14 @@ ENV/
 
 # Editor / AI tooling
 .windsurf/
-.claude/
+# Everything under .claude/ stays local EXCEPT the agent definitions, which are
+# project-specific and belong in review. A bare `.claude/` would not work here:
+# git never descends into an excluded directory, so a later negation could not
+# re-include anything inside it. Hence the exclude-contents-then-negate pattern.
+.claude/*
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/*.md
 graphify-out/
 src/booksmart/graphify-out/
 
