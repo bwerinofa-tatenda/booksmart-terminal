@@ -98,6 +98,13 @@ history now reads off the log with no `schtasks` and no state file. The same com
 `elapsedSeconds` on every record, inside `Write-Event` rather than at each call site, so a record
 added later cannot omit it.
 
+**One consequence, which will catch the next thing wired to this file.** The log used to be silent
+between incidents, so "a new line appeared" was a usable alert condition on its own. It is now a
+5-minute heartbeat. Anything watching for new lines has to filter on `event` instead: the records
+worth waking someone for are `wedge-detected`, `recovered`, `recovery-failed`, `recovery-partial`,
+`abort`, `state-unreadable` and `desktop-relaunch-failed`. `run-start` and `skipped` are routine by
+design. This bit a session-local watcher within twenty minutes of the change landing.
+
 **3 is BLOCKED and needs an elevated shell.** Measured, not assumed:
 
 ```
