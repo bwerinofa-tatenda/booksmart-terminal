@@ -389,24 +389,6 @@ def test_options_poll_phase_offset_separates_es_and_nq():
     assert nq.options_engine.fetch_phase_offset_min == 10
 
 
-def test_default_templates_mirror_the_runtime_sections():
-    """``{product}-default.yaml`` is a generated copy of ``-draft.yaml`` and its own
-    header says "keep in sync". Nothing enforced that, so the two could disagree about
-    the poll cadence — and the copy is what the prompt builder reads. Pin the whole
-    section rather than one key, since any future divergence has the same shape.
-
-    ``heatmap`` joins it under D149: re-calibrating ``marker_threshold`` means editing
-    the pair by hand, so the copy can be left behind by exactly the same hand-sync gap.
-    """
-    for draft, default in (
-        ("config/templates/es-draft.yaml", "config/templates/es-default.yaml"),
-        ("config/templates/nq-draft.yaml", "config/templates/nq-default.yaml"),
-    ):
-        d, f = load_template(draft), load_template(default)
-        assert d.options_engine == f.options_engine
-        assert d.heatmap == f.heatmap
-
-
 def test_load_product_template_returns_what_the_runtime_runs_on():
     """One template per product, and it is the one the profile selects.
 
@@ -415,9 +397,11 @@ def test_load_product_template_returns_what_the_runtime_runs_on():
     ``{product}-default.yaml`` while ``main.py`` resolved ``profile.instance.template``,
     so for ES and NQ the renderer and the runtime read two different files and any
     template-derived number in a prompt could state a value the code does not use.
-    The test above pins the two sections somebody remembered to hand-sync; this pins
-    the whole template, which is the only version that cannot go stale one key at a
-    time.
+
+    This replaces a test that pinned the two sections somebody remembered to
+    hand-sync between the copy and the draft. A per-section list goes stale one key
+    at a time, which is exactly what happened; the whole template is the only
+    version that cannot.
     """
     for product, profile in (
         ("GC", "config/profiles/gc.yaml"),
@@ -460,8 +444,8 @@ def _live_marker_threshold(profile: str, monkeypatch) -> int:
     ``config.py:561`` ``_pick`` resolves **env > template > dataclass default** — so a
     template read on its own is one layer short, and would stay green while the runtime
     ran on a ``HEATMAP_`` override or on the dataclass default after a field rename.
-    The profile hop is the other one (see the poll-phase test above): ``es-default.yaml``
-    is not the file the ES process reads.
+    The profile hop is the other one (see the poll-phase test above): the ES process
+    reads the template its profile names, not one guessed from the product id.
 
     ``HEATMAP_`` is scrubbed so a developer's shell cannot decide the result. Scrubbing
     ``os.environ`` is not the same as determinism, though: ``HeatmapSettings`` declares

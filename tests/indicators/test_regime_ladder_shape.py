@@ -38,21 +38,21 @@ import pytest
 
 from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
 from booksmart.indicators.delta.vol_regime import VOL_REGIME_THRESHOLDS
-from booksmart.products.templates import TEMPLATES_DIR, load_template
+from booksmart.products.templates import (
+    TEMPLATES_DIR,
+    load_template,
+    template_path_by_product,
+)
 
 # Ordered shortest → longest. Order is the invariant, so it is spelled out here
 # rather than taken from a dict's insertion order.
 LADDER_WINDOWS = ("5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h")
 
-# Every template that can be selected at boot, live or draft (D88: ES/NQ run the
-# ``-draft`` pair in production, GC runs ``gc-default``).
-_TEMPLATE_NAMES = (
-    "gc-default.yaml",
-    "es-default.yaml",
-    "es-draft.yaml",
-    "nq-default.yaml",
-    "nq-draft.yaml",
-)
+# The template each product is selected onto at boot, read from the profiles (D88:
+# ES/NQ run the ``-draft`` pair in production, GC runs ``gc-default``). This was a
+# hand-kept list that also carried ``es-default.yaml`` and ``nq-default.yaml``,
+# generated copies no process ever booted on; they are deleted.
+_TEMPLATE_PATHS = sorted(template_path_by_product().values())
 
 
 def assert_ladder_shape(ladder: dict[str, dict[str, float]], lo: str, hi: str) -> None:
@@ -106,25 +106,23 @@ def test_module_vol_ladder_clears_the_price_ladder():
     assert_vol_clears_price(PRICE_REGIME_THRESHOLDS, VOL_REGIME_THRESHOLDS)
 
 
-@pytest.mark.parametrize("name", _TEMPLATE_NAMES)
-def test_template_ladders_have_valid_shape(name):
-    tmpl = load_template(TEMPLATES_DIR / name)
-    assert tmpl.price_regime is not None, f"{name} carries no price_regime block"
-    assert tmpl.vol_regime is not None, f"{name} carries no vol_regime block"
+@pytest.mark.parametrize("path", _TEMPLATE_PATHS, ids=lambda p: p.stem)
+def test_template_ladders_have_valid_shape(path):
+    tmpl = load_template(path)
+    assert tmpl.price_regime is not None, f"{path.name} carries no price_regime block"
+    assert tmpl.vol_regime is not None, f"{path.name} carries no vol_regime block"
     assert_ladder_shape(tmpl.price_regime, "drift", "trend")
     assert_ladder_shape(tmpl.vol_regime, "elevated", "expanded")
     assert_vol_clears_price(tmpl.price_regime, tmpl.vol_regime)
 
 
-@pytest.mark.parametrize("pair", [("es-default.yaml", "es-draft.yaml"),
-                                  ("nq-default.yaml", "nq-draft.yaml")])
-def test_default_and_draft_ladders_agree(pair):
-    """ES/NQ run the ``-draft`` template live (D88) while ``-default`` is what a
-    reader reaches for. A re-seed that lands on only one of the pair ships a
-    ladder nobody reviewed."""
-    default, draft = (load_template(TEMPLATES_DIR / n) for n in pair)
-    assert default.price_regime == draft.price_regime
-    assert default.vol_regime == draft.vol_regime
+def test_every_product_has_a_ladder_checked():
+    """Guards the parametrize above from silently checking fewer products.
+
+    It used to iterate a hand-kept name list; the list is now derived, so an
+    empty or short derivation would quietly reduce coverage to nothing.
+    """
+    assert {p.stem for p in _TEMPLATE_PATHS} == {"gc-default", "es-draft", "nq-draft"}
 
 
 def test_module_dicts_match_gc_default_template():

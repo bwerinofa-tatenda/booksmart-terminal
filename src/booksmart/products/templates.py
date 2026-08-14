@@ -361,7 +361,7 @@ def load_template(path: str | Path) -> AnalysisTemplate:
     )
 
 
-def _template_path_by_product() -> dict[str, Path]:
+def template_path_by_product() -> dict[str, Path]:
     """``product_id`` → template path, read from the shipped session profiles.
 
     The profiles are the only place that says which template a product runs on,
@@ -411,7 +411,7 @@ def load_product_template(spec) -> AnalysisTemplate:
         if instance.product.upper() == product:
             return load_template(resolve_path(instance.template))
 
-    paths = _template_path_by_product()
+    paths = template_path_by_product()
     if product not in paths:
         raise ValueError(
             f"no session profile declares product {product}; cannot resolve its "

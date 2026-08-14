@@ -319,7 +319,7 @@ def test_floors_come_from_the_product_template_not_a_hardcoded_constant():
     assert prompt_builder.REWARD_DELTA_FLOOR["5m"] == 200
     gc = classify_cumulative_delta(_ctx(copy.deepcopy(timeframes)), None, NOW)
 
-    configure_reward_floors(load_template(REPO / "config/templates/nq-default.yaml"))
+    configure_reward_floors(load_template(REPO / "config/templates/nq-draft.yaml"))
     assert prompt_builder.REWARD_DELTA_FLOOR["5m"] == 600
     nq = classify_cumulative_delta(_ctx(copy.deepcopy(timeframes)), None, NOW)
 
@@ -335,7 +335,7 @@ def test_floors_come_from_the_product_template_not_a_hardcoded_constant():
 
 def test_returns_floor_is_also_product_scoped():
     """NQ's 5m returns floor is 30.0; the same +8.0 move does not pay there."""
-    configure_reward_floors(load_template(REPO / "config/templates/nq-default.yaml"))
+    configure_reward_floors(load_template(REPO / "config/templates/nq-draft.yaml"))
     f = classify_cumulative_delta(_ctx({"5m": _tf(700, 8.0)}), None, NOW)
     assert f.state == "UNREWARDED"
 

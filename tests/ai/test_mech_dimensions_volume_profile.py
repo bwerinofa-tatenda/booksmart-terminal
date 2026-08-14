@@ -33,11 +33,15 @@ from booksmart.ai.specialists.fusion import _bias_sign, fuse_panel, fuse_shared_
 from booksmart.core.types import Side, TradeEvent
 from booksmart.indicators.volume_profile.config import VolumeProfileConfig
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
+from booksmart.products.templates import template_path_by_product
 
 NOW = datetime(2026, 8, 4, 12, 0, 0, tzinfo=timezone.utc)
 
 TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "config" / "templates"
-DEFAULT_TEMPLATES = sorted(TEMPLATE_DIR.glob("*-default.yaml"))
+# The template each product actually runs on, read from the profiles rather than
+# globbed by filename. A glob for ``*-default.yaml`` used to answer this, and it
+# was wrong for ES and NQ, which run their ``-draft`` files.
+RUNTIME_TEMPLATES = sorted(template_path_by_product().values())
 
 
 def _tracker_state(config: VolumeProfileConfig, *, hours: float = 6.0) -> dict:
@@ -72,17 +76,17 @@ def test_the_shipped_default_disables_the_developing_window():
     assert VolumeProfileConfig().developing_va_enabled is False
 
 
-@pytest.mark.parametrize("template", DEFAULT_TEMPLATES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("template", RUNTIME_TEMPLATES, ids=lambda p: p.stem)
 def test_every_shipped_product_template_disables_it_too(template):
     """The flag is per-product overridable — pin that no product turns it on."""
     section = yaml.safe_load(template.read_text(encoding="utf-8"))["volume_profile"]
     assert section["developing_va_enabled"] is False, template.name
 
 
-def test_the_default_templates_cover_all_three_products():
+def test_the_runtime_templates_cover_all_three_products():
     """Guards the test above from silently checking nothing."""
-    assert {p.stem for p in DEFAULT_TEMPLATES} == {
-        "gc-default", "es-default", "nq-default"
+    assert {p.stem for p in RUNTIME_TEMPLATES} == {
+        "gc-default", "es-draft", "nq-draft"
     }
 
 
