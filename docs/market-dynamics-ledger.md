@@ -217,6 +217,12 @@ nothing about time of day, about the open or the roll, or about NQ, and a 300 se
 characterise a tail whose interesting member occurred once. *Not measured and it matters:* whether the
 4x gap is a stable property of the two products or an artifact of this particular five minutes.
 
+⚠️ **Added 2026-08-14: the product ordering here is contested.** 1.14 measures book restructuring on
+a different instrument and gets the same ordering, gold ahead of the S&P, which strengthens this
+entry. 1.8 and 1.15 get the opposite ordering on message rate. They are different quantities and
+1.15 lays the four readings side by side; read it before treating "how fast does this book move" as
+one number. 1.11 adds what this entry lacks, which is what gold's best price costs to cross.
+
 ## 1.7 The size of a big resting level holds still overnight, and gold's book is thinner per level than NQ's
 
 **Manual:** trader (what counts as a large resting order), risk (whether "large" needs recalibrating
@@ -287,6 +293,14 @@ and a single "how fast is this instrument" number would blur them.
 *Not measured and it matters:* this is the overnight session. The daytime multiplier is unknown, and any
 sizing that depends on message rate scales with it.
 
+⚠️ **Added 2026-08-14: the daytime question above is now partly answered, and the answer conflicts
+with this entry.** Two afternoon readings put the S&P's depth rate above its overnight figure and the
+Nasdaq's below, so the ordering here does not survive the session turn, and a third reading inferred
+from buffer fill time reorders all three products and is an order of magnitude smaller. 1.15 sets the
+four readings out together and states what is settled and what is not. The multiplier this entry asks
+for is still not measured. 1.14 is a third ordering again, on book restructuring rather than message
+rate.
+
 ## 1.9 "Large" is stable overnight and is not at the open, and the two products move opposite ways
 
 **Manual:** trader (what counts as a large resting order, and when the answer changes), risk (whether
@@ -342,6 +356,183 @@ the total spread across the whole window is only about a factor of two.
 window measured on a degrading host. The observing book was also built from increments with no starting
 picture, so every depth figure here is a lower bound (1.8). A clean re-run across an open is worth more
 than another overnight window.
+
+## 1.10 Top of book on the S&P holds nine times what gold or the Nasdaq hold, and only the S&P's changes across the session
+
+**Manual:** trader (what a large order looks like at the touch), risk (whether the figure needs
+recalibrating intraday). **Evidence:** *measured*, seven weekdays, full population, n = 20.0M S&P
+regular-session values, both sides pooled. **Date:** 2026-07-30.
+
+**Source:** `docs/work-inventory.md` D162, restated in `docs/es-calibration-plan.md:188-198`.
+
+Level-one resting size in the regular session:
+
+| | mean | p50 | p90 | p99 | overnight mean |
+|---|---:|---:|---:|---:|---:|
+| S&P | **17.86** | 17 | 31 | 52 | 9.36 |
+| gold | 1.96 | 1 | 3 | 7 | 1.85 |
+| Nasdaq | 1.86 | 2 | 3 | 5 | 1.61 |
+
+The S&P's front queue is about nine times the other two. It is also the only one of the three that
+changes across the session boundary: the S&P nearly doubles from overnight into the cash session, a
+clean 1.9x, while gold (1.96 against 1.85) and the Nasdaq (1.86 against 1.61) barely move at all.
+
+**A top-of-book statistic on the S&P has to state which session it was taken in.** The first version
+of this measurement was drawn entirely overnight, 22:34 to 04:34 UTC, and came out about two times
+away from the regular-session answer. The same error on gold or the Nasdaq would have been almost
+invisible, which is why it survived long enough to be shipped.
+
+*Extends 1.7 and 1.9, and the pair has to be read carefully.* Those measure the 99th percentile of
+**all** resting levels and put the Nasdaq's levels well above gold's, 28 lots against 11 overnight.
+This measures **level one only**, and puts the Nasdaq's touch at about the same as gold's. Different
+quantities, not a contradiction, but a reader will assume otherwise unless both entries say so. This
+also answers, for level one on the S&P, the session question 1.7 flagged as not measured.
+
+## 1.11 Gold quotes a five tick spread while showing one contract at the touch
+
+**Manual:** trader. **Evidence:** *measured*, 5.15M quotes. **Date:** 2026-07-30.
+
+**Source:** `docs/es-calibration-plan.md:43-44`.
+
+Gold's tick is ten cents and its average quoted spread is **5.2 ticks, about 52 cents**. Top-of-book
+depth over the same population is **p50 1, p75 2, p90 3, p99 5 contracts**, averaging 1.8 a side.
+
+So gold's quoted market is wide and thin at the same time. Crossing it costs roughly **$52 a
+contract** before any slippage, and a trader lifting two contracts is usually taking the whole
+displayed offer. The two facts belong together: the cost of crossing is not the whole cost, because
+the size available at that price runs out almost immediately.
+
+*Sits under 1.6*, which measures how often two views of gold's best price disagree but not what that
+price costs to cross. It is also the missing denominator for 1.7 and 1.9, which give resting size
+with no spread beside it.
+
+## 1.12 The size of a single price level's change is four times larger on the S&P than on gold
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-07-29.
+
+**Source:** `docs/work-inventory.md` D149 and D156.
+
+Over one shared 87-minute wall clock, the median change at a single price level per minute was **gold
+1.045, S&P 4.341, Nasdaq 1.441**. The S&P runs about three times the Nasdaq and four times gold.
+
+**Use the median, not the pooled mean.** The pooled mean gives 4.85 for the same ratio, inflated by a
+single S&P window that reached 11,383.
+
+The tail of the same quantity, over about 35 one-minute windows per product, is the largest per-level
+change inside a window: **gold p50 5, p90 10.0, max 14; S&P p50 52, p90 106, max 225; Nasdaq p50 15,
+p90 36.5, max 114.** The S&P also carries far more active levels, a median of **249 changing levels a
+minute with a maximum of 752**.
+
+*Complements 1.7 and 1.8.* Those measure resting size and message rate. This is the third quantity,
+the size of the change at a level, and it is not derivable from the other two.
+
+## 1.13 Most stack and pull happens at a level the trader already has on the chart, and gold produces most of it
+
+**Manual:** trader. **Evidence:** *measured*, fourteen days of thirty-minute buckets. **Date:**
+2026-07-30.
+
+**Source:** `docs/work-inventory.md` D160 and D159.
+
+Stack and pull events were present in **46% of gold's buckets (311 of 672), 38% of the Nasdaq's (258)
+and 11% of the S&P's (73)**, with a median of **27 events per active bucket on gold, 7 on the Nasdaq
+and 3 on the S&P**. Gold exceeded fifty events in 100 of its 311 active buckets and peaked at **238
+events across 69 distinct price levels** in one thirty-minute window, where the S&P and the Nasdaq
+peaked at 36 and 27.
+
+**The at-a-key-level flag is true on 59% to 83% of events, with no nulls anywhere.** So most of this
+activity happens at levels a trader already has drawn, rather than at arbitrary prices. That is the
+part worth carrying: the surface is not reporting noise scattered through the book.
+
+The typical size change differs about ninefold across products: median absolute volume change **S&P
+126, Nasdaq 44, gold 14**.
+
+⚠️ **The S&P column is a floor, not a measurement of the S&P's book.** D160 traces the S&P's low count
+to a detection threshold left at an unrevised placeholder, so the true S&P rate is higher by an
+unknown amount. Gold and the Nasdaq stand. A second measurement of the same surface (1.14) sets that
+threshold per product and was known to be loose on the S&P and the Nasdaq as well, so **no absolute
+rate on this surface is safe yet. The orderings are.**
+
+*Extends 1.1 to 1.5*, which say what a stack or a pull means but not how often either occurs.
+
+## 1.14 Stack and pull arrive in bursts, with hours of nothing between them
+
+**Manual:** trader. **Evidence:** *measured* twice, on different windows. **Date:** 2026-08-11 (D172)
+and 2026-08-06 (the tape and SVI sprint).
+
+**Source:** `docs/work-inventory.md` D172, and `docs/tape-svi-sprint-2026-08-06.md:518-522` and
+`:533-539`.
+
+The gap between one liquidity marker and the next has a **median of zero seconds** and a maximum of
+**43,001 seconds, 11.9 hours, on the S&P**. Both ends are the finding. The sprint measured the same
+shape over 24 hours and fills in the middle of the distribution:
+
+| | mean gap | max gap | events per hour |
+|---|---:|---:|---:|
+| S&P | 483.9 s | **43,000.9 s (11.9 h)** | 7.3 |
+| Nasdaq | 268.0 s | 16,912.0 s (4.7 h) | 13.4 |
+| gold | 103.8 s | 15,496.8 s (4.3 h) | **34.6** |
+
+So the events come several at a time or not at all, and **the thinnest book produces by far the most
+visible restructuring**. A trader looking at this surface at a random moment is quite likely to see
+either a cluster or an empty panel, and neither is representative of the day. An empty panel is the
+normal quiet state here, not a fault.
+
+⚠️ **The ordering is safe and the absolute rates are not**, for the reason 1.13 gives: the size
+threshold deciding what counts as a stack or a pull is set per product, and was known to be loose on
+the S&P and the Nasdaq when this was measured.
+
+*Same ordering as 1.6*, where gold's touch flickers about four times as much as the S&P's, on a
+different instrument. *Opposite ordering to 1.8*, where the Nasdaq leads on total book churn. 1.8
+already explains why those are different phenomena; this is a third one, and 1.15 records what
+happens when all of them get read as a single number.
+
+## 1.15 How fast the book updates has four measurements, and they do not agree
+
+**Manual:** trader, and study design. **Evidence:** *measured*, in conflict. Filed so it is not
+re-derived from any one half. **Date:** 2026-07-29 (D147, D150), 2026-08-06 (the tape and SVI
+sprint), 2026-08-11 (D172), against 1.8's figures of 2026-08-14.
+
+**Source:** `docs/work-inventory.md` D147, D150 and D172; `docs/tape-svi-sprint-2026-08-06.md:574-582`;
+and 1.8 above.
+
+Four readings exist of what looks like one quantity. Three disagree with 1.8, and two disagree with
+each other.
+
+| reading | S&P | Nasdaq | gold | what it counted |
+|---|---:|---:|---:|---|
+| 1.8, overnight | 14.9 | **55.1** | 29.9 | depth edits a second, counted on the wire |
+| D150, NY afternoon | 22.5 | 36.8 | not given | depth edits a second, counted on the wire |
+| D147, NY afternoon | 41.8 | **66.8** | 10.4 | all futures subjects, trades and quotes and depth |
+| the sprint, from warm-up | 3.64 | 4.90 | 3.03 | frames a second, inferred from buffer fill time |
+
+**On the session question the direction is indicative and the multiplier is still not measured.**
+Against 1.8's overnight depth figures the S&P's rate rises about 1.5 times into the day while the
+Nasdaq's falls. Both daytime readings were taken on a different day and by a different method from
+1.8, so only one thing is settled: **the ordering is not stable across the session, so an overnight
+message rate cannot be used to size anything that runs in the cash session.**
+
+**On the frame-rate question the conflict is sharper and is unresolved.** Inferring a rate from how
+long a 3,000 frame buffer takes to fill puts gold below the S&P; the wire puts gold above it. The
+inferred numbers are also an order of magnitude smaller throughout. Capture is capped at ten frames a
+second, which explains the level but not the reordering: at 29.9 edits a second gold should fill
+nearly every slot and approach the cap, and it measures 3.03. **Do not lift either number as the book
+update rate until one query reconciles them.** The candidates are that the warm-up path is not
+counting what it appears to count, or that the sampler is starved by something other than message
+arrival.
+
+⚠️ **One of these numbers was already withdrawn at its source, and the two independent walks that
+produced this entry did not notice.** D172 reports classifier cadences of **10.43, 5.62 and 2.95**
+frames a second for the S&P, the Nasdaq and gold. The tape and SVI sprint withdrew the 10.43 figure
+on the ground that a number above the ten-a-second cap cannot be a frame rate. So a reader coming to
+D172 alone will take a retracted number as current. The surviving warm-up figures are the sprint's,
+in the table above.
+
+⚠️ **And one data fact belongs with all of it.** On 2026-07-29 the order-by-order feed delivered
+**zero messages on all three products** while the price-level feed flowed normally. Any statistic
+computed from individual orders over that window is empty by construction, not by market behaviour.
+
+*This answers the open question at the end of 1.8, and partly disagrees with both 1.8 and 1.6.* Both
+of those carry a pointer here.
 
 # 2. Flow and the volume clock
 
