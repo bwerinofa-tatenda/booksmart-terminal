@@ -1887,6 +1887,9 @@ than as a correction.
 how much is the small sample. Separating those needs many more non-overlapping windows than the
 twelve days of tape this contract has.
 
+*2.16 is the worked consequence.* It takes the same 0.1316 and shows what happens when a percentile
+that moves this much is frozen into a single threshold and applied to three products at once.
+
 ## 3.13 The newest stored trade is not the newest trade, and the gap swings by a factor of ten
 
 **Manual:** risk (study design). **Evidence:** *measured*. **Source:** six readings five seconds
@@ -2004,6 +2007,225 @@ should be taken from `minute_bars` rather than from the trade record.
 first table sets two disjoint groups against each other; the second sets a subset against the whole,
 which is the right shape for "how wrong will my calibration be", and a subset always differs from its
 own superset by less.
+
+🔴 **Added 2026-08-14: a second measurement of this bias disagrees with the 21%, and by a lot.** 3.16
+measures the same idea over a nearly identical window and finds dark minutes carrying **1.27 to 2.32
+times** the volume of captured ones. The leading candidate explanation is the clock: 3.16 pools all
+twenty-four hours where this entry is regular session only, so a pooled figure scores outages landing
+in the busy part of the day against an average that includes the overnight. If that is the whole
+story, the within-session bias is the smaller number here and most of 3.16's factor is the clock.
+**It is not tested, and the control is one query: split 3.16's table by session.** Both entries stand
+until someone runs it.
+
+## 3.15 A coverage gap tells you which failure it was by its length
+
+**Manual:** risk (study design). **Evidence:** *measured*, three instruments over five days. **Date:**
+2026-07-26.
+
+**Source:** `docs/work-inventory.md` D43.
+
+**457 of 1,997 expected slots were missing, 22.88%.** Run length separates two failures that look
+identical in a count:
+
+- **Runs of one or two slots come to 30 slots, 1.50% of the total.** Those are the only ones a slow
+  cycle can explain, because the maximum observed latency across 6,688 rows is 1,560 seconds, which is
+  2.6 slots.
+- **Everything else is runs of 4 to 106 slots**, simultaneous across all three products, with every
+  minute bar in the window written by the history side and backfilled. That is whole-process downtime.
+
+So a gap census that reports one number is reporting two mechanisms added together, **and the smaller
+one is what most instrumentation is built to see.**
+
+*Complements 3.7.* 3.7 separates genuine quiet from a recording failure by **coincidence across
+products**. This separates two kinds of recording failure by **run length**. Together they classify a
+gap three ways.
+
+## 3.16 The volume the tape misses is the busy volume, and how much bias that is depends on whether the clock is held fixed
+
+**Manual:** risk (study design). **Evidence:** *measured*, seven days to 2026-08-12, all three
+products, full outer join of ticked minutes against bar minutes. **Date:** 2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:29-33` and `:66-78`.
+
+| product | ticked min | dark min | vol per ticked min | vol per dark min | dark / ticked |
+|---|---:|---:|---:|---:|---:|
+| S&P | 4,075 | 1,521 | 428 | 994 | **2.32** |
+| Nasdaq | 3,522 | 1,674 | 245 | 487 | **1.99** |
+| gold | 3,541 | 1,513 | 91 | 116 | **1.27** |
+
+The stored tick tape holds **40.8% of S&P volume, 57.5% of gold's and 44.1% of the Nasdaq's** over the
+week, split into whole dark minutes (34.8% to 46.6% of volume) and partial loss inside minutes that
+were captured (7.7% to 12.6%). **The missing minutes are the busy ones**, so every percentile or floor
+derived from observed tick minutes understates the upper tail.
+
+🔴 **This disagrees with 3.14, and the disagreement is the point of the entry.** 3.14 measures the same
+idea on the S&P over a nearly identical nine-day window and finds uncovered minutes carrying **21%
+more volume, not 132% more**. The leading candidate explanation is the clock: this table pools all
+twenty-four hours where 3.14 is regular session only. If that is the whole story, the within-session
+bias is 3.14's smaller number and most of the 2.32 here is the clock. **Not tested. The control is one
+query, splitting this table by session.** Both entries stand until someone runs it.
+
+*Extends 3.14* to all three products and to a whole-minute against partial-minute decomposition, which
+3.14 does not carry.
+
+## 3.17 The depth feed loses messages where the trade feed does not, by two orders of magnitude
+
+**Manual:** risk (study design). **Evidence:** *measured*, one window of 3 hours 53 minutes. **Date:**
+2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:94-95`.
+
+Queue-overflow drops in one window: **depth 50,625, order-by-order 39,194, best bid and offer 18,020,
+against trades 742.** The depth stream lost about **68 times** what the trade stream lost.
+
+The mechanism is simply arrival rate. The book generates far more messages than the tape does, which
+1.8 measures directly at 15 to 55 depth edits a second by product.
+
+**The consequence for study design is that the two records are not equally trustworthy.** A trade-side
+conclusion and a book-side conclusion drawn from the same window carry very different amounts of
+missing data, and **the book side has no equivalent of the bar record to repair it.** 3.14 establishes
+that the trade record's holes are permanent; this says the book record's holes are far larger and have
+no second source at all.
+
+## 3.18 A measurement taken at the quietest hour does not refute an incident filed at the busiest, and on the S&P that is a factor of twenty-two
+
+**Manual:** risk (study design). **Evidence:** *measured*, one day, trade row counts by UTC hour.
+**Date:** 2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:658` and `:720`.
+
+The S&P carries **12,314 trades in the 05Z hour against 271,675 at 14Z**, a factor of **22**. The
+Nasdaq's swing is 11 to one and **gold's is only 2.2 to one**. Gold is much the flattest of the three
+across the clock, which fits its volume concentrating around the pit open rather than the New York
+equity morning (2.28).
+
+**The methodological rule generalises, and the ledger states it nowhere else.** A defect that
+reproduces at 05:23Z and is checked at 19:09Z has been checked against an hour twenty-two times more
+favourable, and a "does not reproduce" from that check is not a refutation. The same holds for any
+threshold, rate or alert count validated at a single time of day.
+
+*2.11 carries a wider hourly measurement* on volume rather than print count: the S&P at 418 contracts
+at 19:00 ET against 16,648 at 10:00, about 40x, and gold about 6.6x. This one adds the Nasdaq, which
+that study's quoted figures do not include.
+
+## 3.19 A per-window peak needs tens of windows before its fraction stabilises
+
+**Manual:** risk (study design). **Evidence:** *measured*. **Date:** 2026-07-29.
+
+**Source:** `docs/work-inventory.md` D156.
+
+Measuring how often a per-minute **peak** clears a fixed threshold, the answer moved like this:
+
+- at **3 windows**, "the threshold is about three times too high"
+- at **13 windows**, the opposite direction: "the S&P is four times more permissive than the Nasdaq",
+  from 36.4% against 7.7%
+- at **35 windows**, 20.6% and 25.0%, and the difference had gone
+
+**Both early readings were the same error, and both were confident.** A per-window maximum is a
+high-variance statistic: a handful of windows will produce a decisive wrong answer in whichever
+direction the sample happened to fall, and **the sign of the error is not predictable**. Even at
+thirty-five windows the row calls the result a confirmation rather than a calibration.
+
+*Same family as 3.6*, "A large margin from a small sample is what chance looks like". This is a worked
+instance with the sample sizes attached, and it adds that the error can **reverse direction** as the
+sample grows.
+
+## 3.20 The buy and sell split of a minute bar is complete, so a bar-derived delta is measured rather than inferred
+
+**Manual:** risk (study design). **Evidence:** *measured*, 48 hours across three front months.
+**Date:** 2026-07-27.
+
+**Source:** `docs/work-inventory.md` D84.
+
+The buy and sell volume columns of the minute-bar record were **100% populated: 666, 664 and 666 rows,
+zero nulls, and zero rows carrying volume with a zero split.** So a signed volume figure seeded from
+bars is a real measurement rather than a fallback. That is not obvious, and it was worth checking
+before trusting it.
+
+**The reconciliation rule from the same row is the more transferable part, and it is that extremes and
+sums do not merge the same way.** A high or a low merges by widening, which is order-free and
+idempotent, so re-reading the same window twice costs nothing. **A delta is a sum**, and a bar carries
+a complete minute, so adding a bar's delta to a minute a live stream already summed **double-counts
+that whole minute**. A bar may only fill a minute nothing else covered.
+
+*Sits beside 3.14 and 3.16*, which measure what the trade record misses. This is the same asymmetry
+seen from the merge side, and it is what lets the bar record repair the tape without corrupting it.
+
+## 3.21 An individual option prints every few minutes at best, and the options tape repeats itself
+
+**Manual:** trader. **Evidence:** *measured*, with a *mechanism* for the cause. **Date:** 2026-07-29
+(D143) and 2026-07-30 (D145).
+
+**Source:** `docs/work-inventory.md` D143 and D145.
+
+The options feed republishes a symbol's most recent print as a snapshot on every re-subscription, so a
+print collects one extra copy for each re-subscription that lands while it is still the newest thing
+that symbol has done. **That turns the copy count into a measurement of how thin the option is.**
+Median seconds to that symbol's next print, by copy count:
+
+| copies | median wait to the next print |
+|---|---:|
+| 1 | 361 s |
+| 2 to 3 | 782 s |
+| 4 to 6 | 1,085 s |
+| 7 or more | **23,893 s**, about six and a half hours |
+
+Mean copies peak at **04:00 UTC and 20:00 to 21:00 UTC**, which is the thinnest options tape of the
+day.
+
+Two more numbers a study designer needs: a print stays the newest for a **median 279 seconds with a
+p95 of 4,826 seconds**, and the busiest options hour in the week of 2026-07-22 carried **23,591
+prints, all on the S&P**.
+
+⚠️ **One fact about the exchange rather than about the platform:** two genuinely distinct fills of the
+same option in the same microsecond happen routinely, so an identity built from symbol plus exchange
+timestamp **collides on real trades**.
+
+*Complements 3.10*, which covers options **hours**. This covers per-symbol print **cadence** inside
+those hours, and the two together say how old a chain-derived number can be.
+
+## 3.22 Most strikes in an options chain never trade, and the feed reports them anyway
+
+**Manual:** trader. **Evidence:** *measured*, one window of 3 hours 53 minutes, cross-checked against
+an earlier 1,392-interval sample. **Date:** 2026-08-06.
+
+**Source:** `docs/tape-svi-sprint-2026-08-06.md:86-89`.
+
+In just under four hours the options path emitted **32,119 snapshots carrying a price of zero and a
+size of zero**, against 191,726 real trade messages on the futures side. Those are strikes that exist
+in the chain and did not trade.
+
+**A zero in a chain means "no interest here", not "missing data",** and a study that counts chain rows
+is counting listings rather than activity.
+
+⚠️ The counter carries no instrument attribution, so assigning these rows to the gold chain rests on
+the earlier measurement rather than on this window.
+
+*Touches 3.10 and 3.21.* Nothing else here says how much of a chain is inert at any moment.
+
+## 3.23 A stored volume profile is not a session, because a restart truncates it silently
+
+**Manual:** risk (study design). **Evidence:** *mechanism*, with *measured* coverage figures. **Date:**
+2026-07-23 for the counts, 2026-08-09 for the mechanism.
+
+**Source:** `docs/vp-dp-sprint-plan.md:641`, with the counts at `docs/work-inventory.md:1434-1459`.
+
+A stored volume profile is built only from ticks that arrived while the process was running, is
+cleared at the session boundary, and **has no path to rebuild itself from history**. Any restart
+therefore removes part of the session from the profile, and **the stored row carries no field saying
+which part, or how much.**
+
+The measured coverage shows this is not a rare edge. On the sampled day: **gold 41 buckets at 100.0%
+session coverage, the S&P 13 at 37.6%, the Nasdaq 24 at 46.6%.** Two of the three covered under half
+their session.
+
+**So anyone reading a point of control or a value area off a stored profile has to check coverage
+first.** A profile at 37.6% coverage is a profile of whichever 37.6% survived, and it looks exactly
+like a complete one.
+
+*The same shape as 3.14 and 3.16, by a different mechanism.* Those holes come from flush loss; this
+comes from a session-scoped accumulator with no backfill path. It is also why the S&P and Nasdaq
+bucket counts in 7.2 cannot be trusted.
 
 # 4. Open
 
