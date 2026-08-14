@@ -1696,3 +1696,35 @@ running on that host during the window and whether any of it was unhealthy, usin
 "I declared a sleeping job dead using an instrument that never watched it" above, which is the same
 error mirrored: there I read a healthy system as dead, here I read a sick one as healthy. Both came
 from not asking what the instrument was actually able to see.
+
+## 2026-08-14. I named the trap in the same sentence in which I fell into it
+
+Re-examining the 13:28 bar stall, I queried `minute_bars.source`, saw `history` on every row from
+09:00 to 13:53 and `live` only from 13:54, and reported that the live bar writer had been absent for
+about 17 hours. That was wrong by a wide margin. The truth is that a 30-day replay runs on every
+startup and re-stamps `source` across the whole month without touching `created_at`; the rows in
+question had been written live, one minute after each bar close, exactly as normal.
+
+**What makes this worth writing down is not the wrong turn, it is that I had the correction in hand
+and used it as decoration.** The memory `minute-bars-pools-history-and-live` says in as many words
+that `source` "records WHICH WRITER RAN, not provenance, and both directions are reachable". I
+retrieved it, and I wrote the phrase "which is the `source` records which writer ran, not provenance,
+trap" into the very message announcing the 17-hour conclusion. Naming a hazard is not clearing it.
+Quoting the warning gave the claim a *feeling* of having been checked, which is worse than not
+recalling the warning at all, because it removed the impulse to run the check.
+
+The check was one query and it was decisive: `created_at` next to `timestamp`. Bars 13:20 to 13:28
+written at 13:21 to 13:29, one minute each, live. Bars 13:29 to 13:53 all written at 13:53:20, one
+batch, a backfill. Twenty seconds of work settled what several turns of reasoning about `source` had
+got backwards. And `source` turned out to be unreliable in *both* directions, so no amount of care in
+reading it would have helped: a batch written at 15:14:30 on 08-13 is stamped `live`.
+
+**How to apply.** When a memory or a doc warns that a field is unreliable, the warning is an
+instruction to find the field that *is* reliable, before forming any conclusion. Write down which
+column you switched to and why. A column named `source`, `type`, `origin` or `status` describes what
+some writer asserted at write time; a column holding a timestamp of the write itself is a fact about
+when the row appeared, and the two answer different questions. Prefer the timestamp for anything to
+do with sequence or absence. Related: [[minute-bars-pools-history-and-live]],
+[[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]], and the
+entry directly above, which is the same failure at one remove: there I appended an unexplained tell
+as a caveat, here I appended a known hazard as a citation. Both let a sentence stand in for a probe.
