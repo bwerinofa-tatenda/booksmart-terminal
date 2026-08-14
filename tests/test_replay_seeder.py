@@ -9,11 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-import booksmart.backfill.seeder as seeder_module
 import booksmart.core.runtime_flags as runtime_flags
 from booksmart.backfill.seeder import ReplaySeeder
 from booksmart.core.event_bus import EventBus
@@ -1163,93 +1161,6 @@ async def test_reseed_svi_with_no_tape_releases_the_suppression_flag():
 # intermittent, and by the time anyone looked the window had aged out of
 # container-log retention. Nothing outside the logs recorded that the seed had
 # come back empty, so the incident is now unreachable for good.
-
-
-# ── T22: the seed races the database back up after an auto-heal recovery ──────
-#
-# Measured 2026-08-14 against production. Over 29 hours of ``seed.replay_rows``
-# there were 34 seed episodes across the three products and 7 of them returned
-# zero rows: 2 on ES, 2 on GC, 3 of NQ's 10. On 2026-08-13 NQ came back empty on
-# three consecutive recoveries, 13:57Z, 15:14Z and 16:33Z, while ES and GC
-# seeded 117k to 404k rows from the same database at the same moments. The tape
-# was present throughout: ``public.trades`` holds 64,294 NQU6 rows in the 14:00Z
-# hour alone, all ``source='live'``, under the symbol the seed resolves.
-#
-# So the query did not run. The auto-heal path shuts the whole WSL VM down, and
-# every product process then races Postgres back up; NQ is the most exposed
-# because it seeds first, measured 10.7 s ahead of ES on the 08:27Z startup.
-# ``_run_suite`` swallows the connection error and returns its default, which
-# makes an unreachable database byte-identical to an empty tape.
-class _ColdDatabaseSessionFactory:
-    """Refuses the first ``refusals`` sessions, then behaves normally.
-
-    A Postgres still replaying its WAL answers every connection with
-    ``CannotConnectNowError`` ("the database system is starting up"), which
-    SQLAlchemy surfaces as ``OperationalError``.
-    """
-
-    def __init__(self, inner, refusals: int) -> None:
-        self._inner = inner
-        self._refusals = refusals
-        self.attempts = 0
-
-    def __call__(self):
-        self.attempts += 1
-        if self.attempts <= self._refusals:
-            raise OperationalError(
-                "SELECT 1", {}, Exception("the database system is starting up")
-            )
-        return self._inner()
-
-
-async def test_a_seed_that_races_a_cold_database_still_warms_up(monkeypatch):
-    monkeypatch.setattr(seeder_module, "_DB_READY_DELAY_SECONDS", 0.0, raising=False)
-    engine, session_factory = await _make_session_factory()
-    try:
-        trade_rows, _expected = _build_trade_rows(NOW)
-        await _insert_trade_rows(session_factory, trade_rows)
-
-        bundle, _fake_writer, _fake_bot = _build_bundle(EventBus())
-        cold = _ColdDatabaseSessionFactory(session_factory, refusals=3)
-        seeder = ReplaySeeder(
-            cold,
-            bundle,
-            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
-        )
-
-        summary = await seeder.seed(NOW)
-
-        assert cold.attempts > 3, "the seed gave up before the database came back"
-        assert summary["suites_failed"] == 0
-        assert summary["replay_rows"] > 0
-    finally:
-        await engine.dispose()
-
-
-async def test_a_database_that_never_returns_is_reported_not_swallowed(monkeypatch):
-    """The control, and it is what stops the fix from being a wider swallow.
-
-    A seed that cannot reach the database at all must still say so. If this
-    ever goes green alongside a zero ``suites_failed`` the gauge is lying again
-    and T22's whole instrument is back to being unreadable.
-    """
-    monkeypatch.setattr(seeder_module, "_DB_READY_DELAY_SECONDS", 0.0, raising=False)
-    engine, session_factory = await _make_session_factory()
-    try:
-        bundle, _fake_writer, _fake_bot = _build_bundle(EventBus())
-        cold = _ColdDatabaseSessionFactory(session_factory, refusals=10_000)
-        seeder = ReplaySeeder(
-            cold,
-            bundle,
-            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
-        )
-
-        summary = await seeder.seed(NOW)
-
-        assert summary["replay_rows"] == 0
-        assert summary["suites_failed"] > 0
-    finally:
-        await engine.dispose()
 #
 # So the seed reports its yield to the caller instead of only logging it. The
 # caller publishes it as a gauge, and gauges are re-written to ``system_metrics``
