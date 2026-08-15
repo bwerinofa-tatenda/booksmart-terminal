@@ -2480,3 +2480,45 @@ decision list for the operator, walk each referenced plan's own STOP conditions 
 items against it; the list is the surface they read, so an item that exists only inside a plan does
 not exist. Related: [[feedback-answers-before-work]], [[feedback-surface-queued-items]] and
 [[feedback-no-claim-without-a-command]].
+
+## 2026-08-15. A correction written as an annotation is not applied, and the grep is the only proof
+
+Gate 6 returned FIX-FIRST on rev 7 of `tasks/book-persistence-plan.md`, and three of its twelve
+findings were one mechanical defect repeated: rev 7 had answered gate 5's findings by writing a ⚠️
+note underneath the wrong sentence and leaving the sentence itself standing. The normative text and
+the note under it then said opposite things, and the normative text is the half an implementer obeys.
+
+**The worked example.** A-D32's decision cell prescribed cancelling the sampler *"with
+`CancelledError` suppressed, inside the existing producer-cancel run at `main.py:6206-6220`"*. Gate 5
+had rejected all three of those: the suppression was blocker F2, the anchor was major F7's correction,
+and naming a run plus a block was the two-insertion-point defect F2 also raised. Rev 7 recorded every
+one of those corrections in annotations directly below the cell and edited the cell itself nowhere. So
+the design authority an implementer is pointed at, *"per A-D28 and A-D32"*, still specified the form
+that had just been rejected. `rg '6206-6220'` found five live occurrences in one command.
+
+**Why it is worth a lesson rather than a fix.** The annotation feels like the diligent move. It
+preserves the record of what changed and why, which this repo genuinely wants. What it does not do is
+change what the document instructs, and the two are easy to conflate when you have just spent an hour
+reasoning about the finding. The tell is the shape of the edit: if clearing a finding produced only
+insertions and no deletions, the claim is still there.
+
+**How to apply.** Two rules and both are cheap.
+
+- **Edit the claim, then annotate.** The order matters, because the annotation is what makes you feel
+  finished. Rewrite the sentence to the corrected form first; the ⚠️ note recording what it used to
+  say goes after, and it should read as history rather than as the correction itself.
+- **Grep the retired literal, and treat the grep output as what closes the finding.** Every retired
+  anchor, count, name or status gets one command afterwards, and every surviving hit has to be
+  visibly historical: inside a quotation, inside a dated revision header, or past tense. A finding is
+  not closed because you remember editing it. Related: [[feedback-no-claim-without-a-command]] and
+  [[feedback-use-the-existing-instrument]].
+
+**The same gate found the higher-order form of this, and it is the one to carry furthest.** The plan's
+binding `Blocked by` column named **gate 5** as the gate releasing A3 to A7 in twelve of twenty-one
+rows, after gate 5 had run and returned FIX-FIRST. That was the exact defect decision A-D33 had been
+written to close one gate earlier, reproduced one number later inside the decision meant to prevent
+it. Renumbering to gate 6 would have been the third instance. **A number in a release condition is a
+prediction about a verdict, so it goes stale the moment the gate runs; a pointer does not.** Rev 8
+replaced every binding cell with "the releasing gate (A-D33)" and left the number in one log field.
+Generalise it: when a condition names a scheduled event, name the *rule* that picks the event, and let
+exactly one log field carry which one it currently is.
