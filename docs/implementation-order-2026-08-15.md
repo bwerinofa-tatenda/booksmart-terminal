@@ -79,3 +79,44 @@ _(filled in below once the work inventory is complete)_
 ## 4. Decisions the operator owns
 
 _(collected here so they can be answered in one pass)_
+
+### D-A. The migration harness is red, and it is not two stale literals
+
+**This corrects something I told the operator earlier.** I described the repair as changing two revision
+literals. Council gate 3's BL3 showed that is wrong, and reading the script today confirms it. The
+harness does not merely name the wrong numbers; it encodes a structural assumption that stopped holding
+twelve migrations ago.
+
+*Measured 2026-08-15, reading `scripts/test_migrations_timescale.ps1`:*
+
+- `:219` asserts the alembic head is the literal `'0022'`. The head is `0034`.
+- `:240` asserts that `downgrade -1` lands on `0021`. From `0034` it lands on `0033`.
+- `:243` then asserts that `staging_mech_directives` and `regime_transitions` are **dropped**. Those
+  tables are created by `0022` and nothing later drops them, so at `0033` they must still exist. The
+  assertion is not merely mis-numbered, it now asserts the opposite of the truth.
+- `:348` comments the block as "downgrade the head migration (0022)" and the code does head-minus-one.
+  Those were the same thing when it was written and have not been since. Every assertion from `:350`
+  to `:356` is written for a world where minus one from head lands on `0021`.
+
+**Recommendation: make the harness revision-agnostic rather than move it forward.** Moving it to `0034`
+buys one migration of life and puts it back on the treadmill that produced this. Concretely, three
+changes:
+
+1. Compute the expected head from `alembic heads` instead of a literal. This also answers gate 3's open
+   question about whether `Assert-HeadRevision`'s `$expected` is meant to be computed or literal:
+   computed.
+2. Keep the head-minus-one idempotence test, because "the newest migration must be reversible and
+   re-appliable" is the generic property worth having, but replace its `0022`-specific assertions with
+   generic ones: after `downgrade -1` the revision equals the second-newest, and after `upgrade head`
+   every expected table is back.
+3. If the `0021` to `0022` boundary is still worth pinning specifically, give it its own explicit
+   `downgrade 0021` block rather than reaching it through a relative step.
+
+**Why it needs the operator and cannot just be done.** It is a pre-existing red, which is a STOP
+condition on this project, and gate 3's finding 6 ties it to the persistence plan: schedule row 7
+currently authorises A3 step 5 ahead of this ruling, and A3 is a schema migration against the production
+Timescale volume with an irreversible downgrade path. The harness is the thing that would catch a bad
+one.
+
+**Scope note.** The pytest suite is green at HEAD (5,669 passed, 27 skipped, gate 3), so this is one
+isolated red. It does not gate work that touches no migration.
