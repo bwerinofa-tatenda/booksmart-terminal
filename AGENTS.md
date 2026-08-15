@@ -90,7 +90,18 @@ anything.
   `svi.regime_pressure_threshold` is 0.065 in `es-draft` and 0.075 in `nq-draft`, absent from both
   copies, and so 0.13 in every specialist prompt. `12c2939` makes the bare builder resolve the
   profile's template, after which **both `-default.yaml` copies are deleted and this bullet's second
-  sentence stops being true**. Until the image rebuild, it holds. See §24.
+  sentence stops being true**. See §24.
+  ⚠️ **The rebuild has happened, so the second sentence above is now FALSE and the deletion is the
+  part still outstanding.** Measured 2026-08-15: the image was built at `2026-08-14T22:21:35Z`,
+  `12c2939` was committed at `21:15:58Z` and is therefore in it, and `git log --since` over `src/`,
+  `config/`, `skills/`, `alembic/` and `services/` returns nothing since the build, so the deployed
+  image is current with the tree on every code path. ES and NQ no longer render off the hand-synced
+  copies. But `config/templates/es-default.yaml` and `nq-default.yaml` are **still on disk**, so a
+  reader who checks only for their presence will conclude the split is live when it is not.
+  Deleting them is scheduled as an item in `docs/implementation-order-2026-08-15.md`, deliberately
+  not done in passing: `config/` is a live bind mount, and deleting that exact file ahead of its
+  image is what caused the 2026-08-14 production incident. `gc-default.yaml` is NOT part of that
+  deletion; `tests/fixtures/golden_config_gc.json` pins it.
 - **A chain reports the first leg's error as the last leg's cause.** Specialist DEFERs blame DeepSeek
   for what is an OpenRouter rate-limit. Confirm the named component is the one that actually failed.
 - **`docker logs` silently returns a STALE capture once you ask for more lines than the current log
