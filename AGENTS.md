@@ -81,9 +81,11 @@ anything.
   -> {{.Destination}}{{println}}{{end}}'`, and ask whether the CURRENTLY DEPLOYED image still works
   against the new file, not whether the tests pass.** Full record and the deploy gate:
   `docs/session-2026-08-14-open-items.md` §24.
-- **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile. The `-default.yaml` files serve the
-  prompt builder. A config edit aimed at the wrong file ships inert and reads as a refuted hypothesis.
-  ⚠️ **This split is a defect, not a design, and it is fixed in the repo but not yet deployed.** In
+- **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile, and since 2026-08-15 so does every
+  other reader, so a config edit now lands in one place. Read the rest of this bullet as the record of
+  a defect that is closed, not as a live trap; what survives is the closing paragraph's warning about
+  the order in which mount changes are safe.
+  ⚠️ **This split was a defect, not a design, and was fixed in the repo before it was deployed.** In
   the DEPLOYED image the bare `PromptBuilder()` resolves `{product_id}-default.yaml`, which is a
   WP2-era leftover the WP3 profile system never migrated, so the ES and NQ specialists render off
   hand-synced copies rather than off the templates their own trackers run on. The copies drifted:
@@ -91,17 +93,22 @@ anything.
   copies, and so 0.13 in every specialist prompt. `12c2939` makes the bare builder resolve the
   profile's template, after which **both `-default.yaml` copies are deleted and this bullet's second
   sentence stops being true**. See §24.
-  ⚠️ **The rebuild has happened, so the second sentence above is now FALSE and the deletion is the
-  part still outstanding.** Measured 2026-08-15: the image was built at `2026-08-14T22:21:35Z`,
-  `12c2939` was committed at `21:15:58Z` and is therefore in it, and `git log --since` over `src/`,
-  `config/`, `skills/`, `alembic/` and `services/` returns nothing since the build, so the deployed
-  image is current with the tree on every code path. ES and NQ no longer render off the hand-synced
-  copies. But `config/templates/es-default.yaml` and `nq-default.yaml` are **still on disk**, so a
-  reader who checks only for their presence will conclude the split is live when it is not.
-  Deleting them is scheduled as an item in `docs/implementation-order-2026-08-15.md`, deliberately
-  not done in passing: `config/` is a live bind mount, and deleting that exact file ahead of its
-  image is what caused the 2026-08-14 production incident. `gc-default.yaml` is NOT part of that
-  deletion; `tests/fixtures/golden_config_gc.json` pins it.
+  ✅ **CLOSED 2026-08-15, both halves. This whole bullet is now history and describes nothing that is
+  true.** The rebuild carried `12c2939`, so ES and NQ stopped rendering off the hand-synced copies;
+  `es-default.yaml` and `nq-default.yaml` are then deleted (D246), and `config/templates/` holds
+  exactly `gc-default.yaml`, `es-draft.yaml` and `nq-draft.yaml`. `tests/test_svi.py` pins that count
+  at **exactly three**, so a fourth template appearing fails there rather than silently joining the
+  sweep. The deletion was gated on a measurement from inside the containers, not on reading the repo:
+  a `Path.read_text` spy shows GC resolving `gc-default.yaml`, ES `es-draft.yaml` and NQ
+  `nq-draft.yaml`, and `/app/src` carries 20 mentions of `-default` that are **all comments**. After
+  the files left the mount, all three products still import `booksmart.ai.specialists`. Do that
+  measurement, in that order, before touching either mount again: deleting this exact file ahead of
+  its image is what caused the 2026-08-14 incident. `gc-default.yaml` stays and is pinned by
+  `tests/fixtures/golden_config_gc.json`.
+  ⚠️ **And the prompt hardcode this bullet's last clause names is gone too.** The `0.13 in every
+  specialist prompt` sentence is closed by D246: `skills/specialists/svi.md` substitutes
+  `{{svi_gate}}`, measured live at GC 0.145, ES 0.065, NQ 0.075. GC is 0.145 rather than 0.13 because
+  D245 moved gold's gate with its `bucket_volume`.
 - **A chain reports the first leg's error as the last leg's cause.** Specialist DEFERs blame DeepSeek
   for what is an OpenRouter rate-limit. Confirm the named component is the one that actually failed.
 - **`docker logs` silently returns a STALE capture once you ask for more lines than the current log

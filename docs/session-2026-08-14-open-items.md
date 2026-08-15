@@ -1725,8 +1725,32 @@ reason is a distinction the original paragraph collapsed.
 
 | # | Action | Command | State, 2026-08-15 |
 |---|---|---|---|
-| 1 | Re-apply the held prompt change | `git revert --no-commit 6f5ce22` (restores `930421e` and `7ba3a54`) | 🔒 **STILL BLOCKED**, on a SECOND rebuild |
-| 2 | Delete the two generated copies | `git rm config/templates/es-default.yaml config/templates/nq-default.yaml` | ✅ **RELEASED**, and now fully verified. ⚠️ It is a TWO-file change, not one: see directly below |
+| 1 | Re-apply the held prompt change | `git revert --no-commit 6f5ce22` (restores `930421e` and `7ba3a54`) | ✅ **DONE 2026-08-15**, `19b8955` red then `cdc2d60` green. Not by revert: see below |
+| 2 | Delete the two generated copies | `git rm config/templates/es-default.yaml config/templates/nq-default.yaml` | ✅ **DONE 2026-08-15.** The `git rm` was NOT refused this time. Landed split across `942d0b2` and `77099e1`: see below |
+
+#### ✅ Both items are closed. Three things happened that this table did not predict
+
+Written 2026-08-15 by the session that ran them. Recorded as D245 and D246 in `docs/work-inventory.md`.
+
+**Item 1 was not run as a revert, and should not have been.** The second rebuild it was blocked on
+had already happened, so the token was fillable; but `7ba3a54`'s test half pinned GC's gate at 0.13,
+and gold moved to 0.145 in between, so a straight `git revert` would have restored a test asserting a
+number that is no longer true. It was re-applied by hand instead, red first (`19b8955`) then the
+mount (`cdc2d60`), with GC re-pinned at 0.145. Gated on measurement from inside the containers, both
+before and after: `_build_skill_tokens` in the deployed image contains `svi_gate` and all three
+products build it, and after the write all three render it with no unresolved token, at 15,185 /
+15,302 / 15,320 chars. The `svi` golden SHA is re-pinned for the fifth time, and the GC render was
+diffed before and after to confirm one hunk moved.
+
+**`git rm` was not blocked.** The paragraph below says it was refused by the permission classifier;
+re-tested 2026-08-15, it ran and printed both `rm` lines. That entry is left in place because it was
+true when written, but treat it the way AGENTS.md says to treat every blocked-probe claim: re-test
+before repeating it.
+
+**And the two-file warning below was right, which is why the split hurt.** The deletion and the
+`tests/test_svi.py` count were staged as one change and came apart, because the parallel session's
+`942d0b2` staged wholesale and took the two deletions into a commit about a docs retraction. `main`
+was red until `77099e1` landed the count. Full account in `tasks/lessons.md`, 2026-08-15.
 
 #### ⚠️ Item 2 needs a second edit, and the `git rm` alone leaves the suite red
 
