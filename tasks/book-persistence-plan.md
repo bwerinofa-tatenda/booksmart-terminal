@@ -368,7 +368,22 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
       here was the job log's mtime. Three signals had already been recorded and none was read:
       sibling jobs stuck at 12h, 23h and 44h, and the first gate 7 agent reporting its Codex leg had
       "returned" before dying with a zero-byte transcript. Full entry in tasks/lessons.md.
-      🚀 GATE 8 IS THE NEXT ACTION ON THE CONTESTED HALF. Spec under "the gate 8 dispatch" below.
+      🚀 GATE 8 IS DISPATCHED AND RUNNING, 2026-08-15. A SINGLE FABLE LEG AT max, on the
+      `opus-reviewer` definition with the model overridden and with an explicit instruction NOT to
+      dispatch a Codex leg. Full spec under "the gate 8 dispatch" below.
+        REPORT PATH: docs/book-persistence-plan-gate-8-review.md
+        READING:     the agent pins its own HEAD as its first action, so the sha its findings cite
+                     is whatever `git rev-parse --short HEAD` returned inside it and is printed at
+                     the top of its report. Do not assume it is the sha of this commit. The rev 9
+                     commit is ce829c6 and the delta it was given is 149a364..HEAD.
+        SCOPE:       the rev 9 delta first and hardest at A4 step 2's two new red tests; then the
+                     sweep axis with a MULTILINE tool; then applied-or-annotated over gate 7's
+                     seven findings; then attack section 7 of the gate 7 report, which is this
+                     session's own verification of those seven and is not independent.
+        FROZEN:      nothing else edits tasks/book-persistence-plan.md until the report lands.
+        DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-8-review.md
+      ⚠️ IF THIS SESSION DIED HERE, RUN THAT `ls` FIRST. An absent file is a LOST ARTIFACT to
+      escalate in the turn you notice it, not a step to silently repeat.
       WHEN IT RETURNS: write the report to its path and COMMIT IT BEFORE ACTING ON ANY FINDING.
       ✅ GATE 6 HAS RETURNED, 2026-08-15. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
       3 blockers, 4 majors, 5 minors, pinned 531d03b, cull 23 raw -> 12 verified -> 11 refuted.
