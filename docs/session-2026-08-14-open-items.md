@@ -1712,6 +1712,12 @@ halves are reverted by `6f5ce22` and wait on the same rebuild.
 0.065 and the NQ tracker on 0.075, while both specialists are still told the trend gate is 0.13 and
 are still handed a worked example built on 0.13.
 
+✅ **BOTH REBUILDS HAVE SHIPPED AND ROW F IS CLOSED. Corrected 2026-08-15; see the end of the deploy
+gate section below for the measurement.** Every commit named in the paragraph above is deployed, the
+two live halves landed at `cdc2d60` and `942d0b2`/`77099e1`, and the specialists are now told their
+own product's gate: GC 0.145, ES 0.065, NQ 0.075. The warning above is left in place because it is
+the correct warning for the state it describes and the ordering rule it enforces is permanent.
+
 ### 🔒 The deploy gate, two items. ⚠️ CORRECTED 2026-08-15: it is TWO rebuilds, not one
 
 `scripts/deploy.ps1` is refused by the permission layer, so this is an operator action. Both items
@@ -1822,9 +1828,26 @@ the damage is invisible until the next restart because the running processes hav
 
 **Item 1 releases when an image carrying `47e22aa` is deployed.** Nothing else gates it.
 
-⚠️ **Until that second rebuild, the defect at the head of this section stays live and unchanged**:
-ES classifies on 0.065 and NQ on 0.075 while both specialists are told 0.13 and handed a worked
-example built on 0.13. `skills/specialists/svi.md:100` still carries the literal.
+✅ **THAT CONDITION IS SATISFIED AND ITEM 1 HAS SHIPPED. Corrected 2026-08-15, and the three
+paragraphs above are kept only because the ORDER they enforce is the reusable part.** The second
+rebuild went out, and D246 records the gate it was held behind: *before* the skill file was written,
+`_build_skill_tokens` was read **from inside the running containers** and confirmed to contain
+`svi_gate`, with all three products building it, GC 0.145, ES 0.065, NQ 0.075. Only then was
+`skills/specialists/svi.md` edited, at `cdc2d60`. That is the mount-forced order executed exactly as
+this section demands, so the `ValueError` above was never armed.
+
+⚠️ **This file contradicted itself for part of a day and the contradiction ran in the dangerous
+direction, which is why it is corrected rather than deleted.** The table at the top of this section
+already said item 1 was **DONE**, `19b8955` red then `cdc2d60` green; the prose below it went on
+saying the token was undeployed and that `svi.md:100` "still carries the literal". Measured
+2026-08-15: that line and two others carry `{{svi_gate}}`, and `47e22aa` is an ancestor of `HEAD`. A
+reader who reached the prose first would have concluded a shipped fix was unsafe and held or reverted
+it, which puts the ES and NQ specialists back on 0.13 against trackers classifying on 0.065 and
+0.075. **A stale warning is not a safe failure mode; it is a live instruction to undo working code.**
+
+⚠️ **The defect at the head of this section is CLOSED**, on three products rather than the two it was
+written for: GC was also quoting a gate its own tracker had stopped classifying on once D245 moved
+gold to 0.145.
 
 ### The rule this creates
 

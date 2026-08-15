@@ -181,6 +181,20 @@ deployed image, so the `skills/` half must land only after the next rebuild. Unt
 that instruction exists to close stays open, and it should be restated where it can be seen: the ES
 tracker classifies on 0.065 and NQ on 0.075 while both specialists are told 0.13.
 
+✅ **DONE, and the work was already finished when this item was written. Closed 2026-08-15, D-C.** The
+second rebuild shipped, `47e22aa` is an ancestor of `HEAD`, and D246 records the gate it was held
+behind: `_build_skill_tokens` was read **from inside the running containers** and confirmed to build
+`svi_gate` for all three products, GC 0.145 / ES 0.065 / NQ 0.075, **before** `skills/specialists/svi.md`
+was edited at `cdc2d60`. That is the mount-forced order, executed. The ES/NQ mismatch is closed, and so
+is GC's, which nobody had counted: D245 moved gold's gate to 0.145 while its prompt still said 0.13.
+
+⚠️ **The correction this item asked for has been made, and it needed to run in the OPPOSITE direction
+from the one written above.** `docs/session-2026-08-14-open-items.md` had a table saying item 1 was DONE
+and prose ninety lines below it saying the token was undeployed and `svi.md:100` "still carries the
+literal". Both are now reconciled at `:1711` and `:1817`. **A reader who hit the prose first would have
+held or reverted a shipped fix**, putting ES and NQ back on 0.13. This item was right that 0.1 is the
+first thing on the list because acting on it breaks production; it was wrong about which way.
+
 **0.2 The `⏸ PENDING DEPLOY` block**, `docs/work-inventory.md:490-538`. §1.1 above has the three
 measurements. It currently carries a red 🛑 that is false, which is the §68 failure mode exactly: a
 document keeping the shape of a live finding after the finding has died.
@@ -226,6 +240,26 @@ that is now pinned. `docs/heatmap-feasibility.md` §69 carries the detail.
 gives and which survives its block being otherwise stale: the hand-rolled route skips the migration gate.
 This deploy also ships `47e22aa`, after which the `{{svi_gate}}` half of 0.1 becomes safe and the ES/NQ
 threshold mismatch closes.
+
+⚠️ **PARTLY OVERTAKEN, 2026-08-15. `47e22aa` IS deployed; whether `26058d8` rode the same image is
+unverified, and it cannot be verified right now.** The second rebuild shipped and D246's in-container
+read proves `47e22aa` is in it. `26058d8` was committed 97 seconds later, at `07:26:27+02:00` against
+`47e22aa`'s `07:24:50+02:00`, so it is likely in the same image and **likely is not measured**. Check
+it before 1.3, because 1.3's whole argument is that the writer has stopped:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T booksmart `
+  python -c "import booksmart.recorder.capture as c, inspect; print('active_contract' in inspect.getsource(c))"
+```
+
+⚠️ **The stack is DOWN as this is written and that is expected, not an incident.** Measured
+2026-08-15: `docker ps` fails with `failed to connect to the docker API at
+npipe:////./pipe/dockerDesktopLinuxEngine`, so Docker Desktop itself is not running. 2026-08-15 is a
+**Saturday** and the CME week closed 21:00Z Friday; D247 rules the autoheal's `wsl --shutdown` recovery
+off between Friday 21:00Z and Sunday 21:00Z for exactly this window, while probing and logging
+continue. So **every `docker` command in this document fails until the stack is started**, and a failed
+`docker inspect` this weekend is not evidence about the deployed image. Neither 1.2 nor 1.3 can run
+until it is up.
 
 **1.3 Then delete the 289,141 back-month rows.** Ruled accepted on 2026-08-14 and ordered behind the fix
 by that same ruling, on the plain argument that deleting rows a running process is still writing is a
