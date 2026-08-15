@@ -6914,3 +6914,79 @@ invasive on live tape, which is correct.
 - The compression ratio on a packed `bytea`, which is §68.1's open restated as a number somebody has to
   go and measure.
 - The level counts a snapshot-seeded book actually reaches, which is the depth half of §67's open.
+
+---
+
+## 69. The §66 back-month defect is fixed, and mutation found a fifth guard nobody had counted (2026-08-15)
+
+§66 stopped a probe at pre-flight and found a live defect instead: the capture recorder filters futures
+ticks on `symbol.startswith(self._instrument_root)`, and `"ESZ6".startswith("ES")` is `True`, so every
+contract month sharing a root was written to `public.trades` and `public.bbo_quotes`. The measured cost
+was 289,141 back-month rows across ESZ6 and NQZ6 between 2026-08-12 15:06Z and 2026-08-13 00:30Z. The
+operator ruled on 2026-08-14 that the recorder scopes to the resolved front month and also admits the
+next contract while both are live across a roll: not front-month-only, and not
+record-everything-filter-at-read.
+
+### 69.1 What was built
+
+`CaptureRecorder` gains a contract filter that composes with, rather than replaces, the root filter
+(`recorder/capture.py:192-212`). The root filter separates products; the contract filter separates
+months. With no provider attached the recorder behaves exactly as before, which is what keeps GC and
+every bare construction byte-identical.
+
+The scope itself (`:166-190`) is the union of the resolved front month and, when `should_roll()` is
+true, the calendar's next two contracts. Union and not intersection, deliberately: during a roll the
+Rithmic flag and the calendar can disagree, and the ruling is that an early flag flip degrades the data
+rather than losing it. It is cached per trading date because the tick path calls it on every trade and
+every quote, and resolving the front month walks the calendar.
+
+The provider is injected after construction (`set_active_instrument_provider`, `:145`) rather than
+passed in, because `main.py` builds the recorder at `:1870` and the provider does not exist until
+`:1964`, and the provider is a process singleton that must not be constructed twice. The wiring is
+`main.py:1973-1974`. There is exactly one way to attach it; the constructor argument that briefly
+existed alongside the setter was removed rather than kept for the tests.
+
+### 69.2 Mutation results, including the one that survived
+
+Four mutants, each applied to the source, run, and reverted.
+
+| # | Mutation | Killed by |
+|---|---|---|
+| 1 | `_contract_scope` drops the roll arm | `test_next_contract_is_kept_during_the_roll_window` |
+| 2 | `_futures_symbol_in_scope` returns `True` instead of testing the scope | `test_back_month_is_dropped_outside_the_roll_window`, and the failure names `ESZ6` |
+| 3 | `set_active_instrument_provider` does not store the provider | `test_back_month_is_dropped_outside_the_roll_window` |
+| 4 | the setter registers no roll listener | **nothing. It survived.** |
+
+Two of these are worth reading rather than counting.
+
+**A mutant killed a test I did not write for it.** Removing the root check left all three of the new
+tests green and killed `test_recorder_drops_foreign_root_futures_tick` in `tests/test_wp10_fix_b_esnq.py`
+instead. The reason is that with a provider attached the contract filter is strictly narrower than the
+root filter, so `NQM6` is dropped either way and the new tests cannot see the difference. The root check
+is pinned by the WP10 test, which builds a recorder with no provider and therefore reaches the root check
+as the only filter. The new test that looked like a root-filter guard pins the composition of the two,
+which is a weaker claim, and its docstring now says so.
+
+**Mutant 4 survived, and the guard it names is the one that matters most.** The scope cache is keyed on
+the trading date, so without an explicit invalidation on the roll signal the recorder holds the pre-roll
+scope until the date changes. That inverts the entire fix: it would drop ticks for the contract that had
+just become the front month. Losing live rows on the active contract is a worse failure than the
+back-month over-capture being fixed here, and it is reachable outside a roll window, because the bridge
+flag can flip while `should_roll()` is still `False`. That is the early-flag case the scope union is
+written for. `test_a_mid_session_roll_invalidates_the_cached_scope` now kills it, driving the roll
+through the real provider path (`set_feed` at `active_instrument.py:258`, `_on_feed_front_month_change`
+at `:443`, `_fire_change_listeners_sync` at `:489`) from a stub standing in for the bridge at the far
+edge. Against the mutant it fails on the new front month being dropped, with both premise assertions
+passing first, so the failure is the recorder's and not the provider's.
+
+The general lesson, and it is the §68 lesson one level down: **a cache added next to a guard is a second
+guard, and a count of the guards taken from the diff will miss it.** The three tests were written against
+the three branches of the filter. The cache is not a branch of the filter; it is an optimisation, and
+optimisations do not look like guards until they are wrong.
+
+### 69.3 What this unblocks
+
+The 289,141 rows can now be deleted. That deletion was ruled to wait until the writer stops producing
+them, on the plain argument that deleting rows a running process is still writing is a loop rather than a
+fix. The fix is in the tree, so the remaining gate on the deletion is the deploy, and there is no deploy
+lag as of today (`docs/implementation-order-2026-08-15.md` §1 carries the measurement).

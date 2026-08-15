@@ -2073,3 +2073,36 @@ citation count equals the row count, and the units in the source equal the units
 is what caught this one, from the outside, after it had already passed a self-review. Related:
 [[feedback-tests-that-pin-the-defect]], because a green audit and a green test fail the same way, by
 proving only that the instrument and its subject agree.
+
+---
+
+## 2026-08-15. A cache sitting next to a guard is a second guard, and the diff does not show it
+
+**What happened.** The recorder contract-scope fix (`docs/heatmap-feasibility.md` §69) has a filter with
+three branches, so I wrote three tests, one per branch, and mutation-tested each. Three mutants, three
+kills. That is the point at which the change looked finished and I nearly stopped.
+
+Then I mutated a fourth thing, which was not a branch of the filter at all: the line registering the
+roll listener that drops the cached scope. **It survived.** Nothing in the suite noticed that the
+recorder would hold a stale contract scope for the rest of the trading date after a mid-session roll,
+which means dropping ticks for the contract that had just become the front month. That is a worse defect
+than the one being fixed, because losing live rows on the active contract cannot be repaired later, while
+over-capture can be deleted.
+
+**Why the guard count was wrong.** I derived the number of tests from the number of conditionals in the
+filter. The cache is not a conditional in the filter; it is an optimisation added because the tick path
+calls the scope resolver on every trade and every quote. Optimisations do not look like guards while they
+are correct. But a cache is a promise that a stale answer is still the right answer, and any place that
+promise can break is a guard, whether or not it is written as a branch.
+
+**The rule.** When a change adds caching, memoisation, a dirty flag, a listener or any other
+invalidation, count the invalidation as a separate guard and mutate it separately. The concrete question
+to ask is not "did I test each branch" but **"what makes the cached answer stop being true, and is that
+tested"**. For a per-date cache the answer is always at least two things: the date rolling over, and the
+underlying value changing inside the date. I had the first for free and none of the second.
+
+**Related but not the same as the existing entries.** The 2026-08-08 lesson is that a new guard in front
+of an old one can unpin the old one's mutation. This is one level down: a new guard that does not look
+like a guard, so it is never counted and never mutated. The tell is different too. That one shows up as a
+surviving mutant on code you did not touch; this one shows up as no surviving mutant at all, because you
+never wrote the mutant.
