@@ -106,6 +106,50 @@ Describe "docker_autoheal run-start record" {
     }
 }
 
+Describe "docker_autoheal reserved log fields" {
+
+    It "has no Write-Event call site passing a field Write-Event already stamps" {
+        # Write-Event merges the caller's hashtable OVER the fields it stamps
+        # itself, so a caller reusing one of those names wins silently.
+        # `recovery-failed` did exactly that with elapsedSeconds, anchored to
+        # the recovery stopwatch rather than to run start, which are 144 s apart
+        # on a measured wedge. That is the one record a post-mortem reads.
+        #
+        # The guard is on the source rather than on behaviour because there is
+        # no seam: reaching `recovery-failed` needs a real wedge plus a 420 s
+        # engine wait. Parsed through the PowerShell AST, not by line matching,
+        # so a call spread over several lines is checked like any other.
+        $reserved = @('ts', 'event', 'elapsedSeconds')
+        $tokens = $null
+        $errors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile(
+            $script:AutohealScript, [ref]$tokens, [ref]$errors)
+        $calls = $ast.FindAll({
+            param($n)
+            $n -is [System.Management.Automation.Language.CommandAst] -and
+            $n.GetCommandName() -eq 'Write-Event'
+        }, $true)
+        # A zero here would make the assertion below vacuous.
+        $calls.Count -gt 0 | Should Be $true
+
+        $offenders = @()
+        foreach ($call in $calls) {
+            $tables = $call.FindAll({
+                param($n) $n -is [System.Management.Automation.Language.HashtableAst]
+            }, $true)
+            foreach ($table in $tables) {
+                foreach ($pair in $table.KeyValuePairs) {
+                    $key = $pair.Item1.Extent.Text.Trim("'", '"')
+                    if ($reserved -contains $key) {
+                        $offenders += "$key at line $($call.Extent.StartLineNumber)"
+                    }
+                }
+            }
+        }
+        ($offenders -join '; ') | Should BeNullOrEmpty
+    }
+}
+
 Describe "docker_autoheal elapsed accounting" {
 
     It "stamps elapsed-since-run-start on every record it writes" {
