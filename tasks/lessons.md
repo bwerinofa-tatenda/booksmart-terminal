@@ -2253,3 +2253,46 @@ let one `git add` plus one `git commit` be a single command. After any commit, r
 in `git status` without you committing it, the first hypothesis is not that git lost it: run `git log
 -- <path>` and find out whose commit took it. Related: [[two-sessions-one-tree]],
 [[feedback-commit-and-push-each-task]], [[feedback-no-claim-without-a-command]].
+
+## 2026-08-15. The checkpoint rule saved 543 lines and the gap in it lost the other leg
+
+**What happened.** The gate 4 council on `tasks/book-persistence-plan.md` was killed mid-run by a
+session limit. Its dying report said "Both legs are in. Now verifying Codex's findings adversarially
+before consolidating." On disk there were 543 lines: leg A complete through its verdict, and nothing
+else. No section 2, no section 3, and no `STATUS:` line anywhere in the file even though
+`.claude/agents/opus-reviewer.md` requires one to be written first and flipped last.
+
+So the checkpoint discipline worked exactly where it was concrete and failed exactly where it was
+conditional. "Write leg A to disk before dispatching leg B" is an unconditional instruction with a
+fixed trigger, and it fired: 33KB of verified findings survived a hard kill. "Append the Codex output
+the moment it returns" has a trigger the agent has to notice while it is busy doing something else,
+and it did not fire, because the agent went straight from receiving the output into verifying it. The
+instruction that survives a kill is the one whose trigger is a step boundary the agent cannot pass
+without hitting.
+
+**The recovery, and this is the part worth keeping.** The Codex leg was not gone. `codex exec` writes
+a rollout JSONL to `~/.codex/sessions/YYYY/MM/DD/rollout-<ts>-<uuid>.jsonl`, and it survives the
+Claude-side agent dying, because it is a different process billing a different account. The 08:11:13
+rollout was dispatched 92 seconds after leg A's mtime, which identified it without reading it. The
+final assistant message came out at 9,669 characters: 10 findings, 8 culled, 2 open questions, both
+verdicts. **A Claude session limit does not touch Codex's transcript.** Extract it with a script that
+writes to a file and prints only sizes and a 400-character head, so a 1.2MB rollout never reaches
+context; that is a computation, not a shell read of a file, and the `Read`-not-`cat` rule is not in
+tension with it.
+
+**The thing I nearly got wrong.** Recovered output is not reviewed output. The agent died *during*
+adversarial verification of exactly these findings, so leg B arrived with none of the filtering leg A
+had. Gate 3 culled 39 raw findings to 26 and gate 4's own leg A refuted six of its own. Appending leg
+B verbatim under a heading that reads like the other section would have laundered 10 unverified
+claims into a gate result. The provenance note saying *claimed, not confirmed* is not politeness; it
+is the whole difference between the two sections.
+
+**How to apply.** When an agent is killed, read its artifact before re-dispatching anything, and read
+it for what is *absent* against its own definition rather than for what is present: a missing
+`STATUS:` line and a missing section are the two facts that tell you where it died. Then check
+whether any leg of the work ran in a different process with its own store, because that leg probably
+survived. Re-running a council leg costs a full frontier pass and changes the findings; recovering it
+costs one grep. And when you recover something the agent had not finished processing, label the
+processing that never happened, in the artifact, at the point a reader meets it. Related:
+[[feedback-no-claim-without-a-command]], [[wp10-partial-council-review]],
+[[no-fable-at-implementation]].
