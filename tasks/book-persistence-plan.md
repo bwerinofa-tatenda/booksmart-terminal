@@ -225,12 +225,18 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
       cannot rebuild from the tree, so the four facts it needs are here rather than in a reply:
         REPORT PATH:  docs/book-persistence-plan-gate-6-review.md
                       (.gitignore un-ignores it; the file does NOT exist until the agent returns)
-        READING:      9a76d12. Every line number in its findings is against that revision, so
-                      resolve one with `git show 9a76d12:tasks/book-persistence-plan.md`, NOT by
+        READING:      5003922. Every line number in its findings is against that revision, so
+                      resolve one with `git show 5003922:tasks/book-persistence-plan.md`, NOT by
                       opening the working copy, which may have moved underneath it.
-        DELTA:        a7ed212..9a76d12 -- tasks/book-persistence-plan.md, which is 448 insertions
+                      ⚠️ This said 9a76d12 for the length of one commit and was wrong by the time
+                      it was pushed: the commit that WROTE this block inserted 38 lines near the
+                      top of this file, which shifts every line number below it. Writing the
+                      dispatch record down is itself an edit to the file under review. Pin AFTER
+                      the log commit, not in it.
+        DELTA:        a7ed212..5003922 -- tasks/book-persistence-plan.md, which is 448 insertions
                       and 89 deletions across five commits (0d62ce9, ab69aba, ff1a375, cd75d25,
-                      fa40c49). a7ed212 is the sha gate 5 read.
+                      fa40c49), plus this STATUS block. a7ed212 is the sha gate 5 read.
+        FROZEN:       nothing else edits tasks/book-persistence-plan.md until the report lands.
         SCOPE:        the rev 7 delta FIRST, then the composition axis, then "is the sweep itself
                       complete". Verdict on whether A3 to A7 are RELEASED.
         AGENT:        opus-phase-reviewer at xhigh, SINGLE LEG.
