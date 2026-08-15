@@ -82,6 +82,29 @@ class CensusEntry:
     size: int
 
 
+@dataclass(frozen=True, slots=True)
+class CensusResult:
+    """The ranking, and whether it can be read as one.
+
+    ``complete`` is the load-bearing field. A walk that drained its queue
+    and a walk that stopped at a bound return the same shape, so without
+    it "nothing grew between samples" cannot be told apart from "the walk
+    never reached the thing that grew". That ambiguity made the first
+    live readings unreadable: the 25th entry fell from 83, 69 and 52 to
+    24 on three processes at once while net object count rose, and
+    nothing in the output said which of the two it was.
+
+    ``visits`` and ``elapsed_ms`` say which bound to move when it is
+    False. At the visit cap, raise the cap; well inside it, the time
+    budget is what bit.
+    """
+
+    entries: list[CensusEntry]
+    visits: int
+    elapsed_ms: float
+    complete: bool
+
+
 def census(
     roots: Mapping[str, object],
     *,
@@ -90,13 +113,16 @@ def census(
     follow_limit: int = DEFAULT_FOLLOW_LIMIT,
     max_visits: int = DEFAULT_MAX_VISITS,
     time_budget_ms: float = DEFAULT_TIME_BUDGET_MS,
-) -> list[CensusEntry]:
+) -> CensusResult:
     """Rank the largest built-in collections reachable from ``roots``.
 
     ``roots`` maps a label to a live object; the label starts the dotted
     path each entry reports. The walk is breadth-first, so when the visit
     cap bites it has spent its budget on the shallow structures the owning
     objects hold directly rather than on one deep chain.
+
+    Returns the ranking together with whether the walk finished; see
+    ``CensusResult`` for why the second half is not optional.
     """
     entries: list[CensusEntry] = []
     expanded: set[int] = set()
@@ -125,10 +151,17 @@ def census(
         queue.append((value, path, depth))
 
     visits = 0
-    # A monotonic read is ~60 ns, so checking every visit costs well under a
-    # millisecond across the whole walk and keeps the bound exact.
-    deadline = time.monotonic() + time_budget_ms / 1000.0
-    while queue and visits < max_visits and time.monotonic() < deadline:
+    # `perf_counter`, not `monotonic`, and on Windows this is the difference
+    # between a bound and a suggestion. Measured on this host 2026-08-15:
+    # `monotonic` is `GetTickCount64()` with a resolution of 15.625 ms, so a
+    # 100 ms budget was being enforced with about six ticks of headroom and a
+    # short walk reported an elapsed of exactly 0.0. `perf_counter` is
+    # `QueryPerformanceCounter()` at 100 ns. Both are monotonic; only one can
+    # measure a budget this size. A read costs ~60 ns either way, so checking
+    # every visit stays well under a millisecond across the whole walk.
+    started = time.perf_counter()
+    deadline = started + time_budget_ms / 1000.0
+    while queue and visits < max_visits and time.perf_counter() < deadline:
         obj, path, depth = queue.popleft()
         # Identity, not equality: two equal deques are two allocations, and a
         # reference cycle has to terminate. Everything reached here is held by
@@ -160,5 +193,15 @@ def census(
         for name, value in tuple(attrs.items()):
             consider(value, f"{path}.{name}", depth + 1)
 
+    # An empty queue is the only exit that means the ranking is the true top N.
+    # The other two exits leave work undone, and `top_n` truncating afterwards
+    # is not truncation of the walk, so it does not enter into this.
+    complete = not queue
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
     entries.sort(key=lambda entry: (-entry.size, entry.path))
-    return entries[:top_n]
+    return CensusResult(
+        entries=entries[:top_n],
+        visits=visits,
+        elapsed_ms=elapsed_ms,
+        complete=complete,
+    )

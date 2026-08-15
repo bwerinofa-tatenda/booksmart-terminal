@@ -35,7 +35,7 @@ class _RaisingProperty:
 def test_ranks_the_largest_collection_first() -> None:
     root = _Holder(small=deque(range(3)), big=deque(range(1000)))
 
-    result = census({"root": root})
+    result = census({"root": root}).entries
 
     assert result[0].path == "root.big"
     assert result[0].size == 1000
@@ -45,7 +45,7 @@ def test_ranks_the_largest_collection_first() -> None:
 def test_reports_a_dotted_path_through_nested_objects() -> None:
     root = _Holder(child=_Holder(grandchild=_Holder(buffer=list(range(500)))))
 
-    result = census({"root": root})
+    result = census({"root": root}).entries
     paths = {entry.path: entry.size for entry in result}
 
     assert paths["root.child.grandchild.buffer"] == 500
@@ -55,7 +55,7 @@ def test_does_not_invoke_properties() -> None:
     root = _Holder(target=_RaisingProperty())
 
     # A getattr-based walk raises RuntimeError here instead of returning.
-    result = census({"root": root})
+    result = census({"root": root}).entries
     paths = {entry.path for entry in result}
 
     assert "root.target.buffer" in paths
@@ -74,7 +74,7 @@ def test_does_not_invoke_repr_on_a_dict_key() -> None:
     # property guard is worth nothing if the path label reintroduces the hole.
     root = _Holder(mapping={_RaisingRepr(): list(range(40))})
 
-    result = census({"root": root})
+    result = census({"root": root}).entries
 
     assert any(entry.size == 40 for entry in result)
 
@@ -84,7 +84,7 @@ def test_terminates_on_a_reference_cycle() -> None:
     b = _Holder(items=list(range(20)), peer=a)
     a.peer = b
 
-    result = census({"a": a})
+    result = census({"a": a}).entries
     paths = {entry.path for entry in result}
 
     assert "a.items" in paths
@@ -107,7 +107,7 @@ def test_the_cycle_guard_saves_the_visit_budget() -> None:
                 setattr(hub, f"p{other_index}", other)
     hubs[0].tail = _Holder(next=_Holder(next=_Holder(buffer=list(range(999)))))
 
-    result = census({"root": _Holder(hub=hubs[0])}, max_depth=40, max_visits=12)
+    result = census({"root": _Holder(hub=hubs[0])}, max_depth=40, max_visits=12).entries
 
     assert any(entry.size == 999 for entry in result)
 
@@ -116,8 +116,8 @@ def test_honours_the_depth_bound() -> None:
     deep = _Holder(buffer=list(range(300)))
     root = _Holder(one=_Holder(two=_Holder(three=deep)))
 
-    shallow = {entry.path for entry in census({"root": root}, max_depth=2)}
-    deeper = {entry.path for entry in census({"root": root}, max_depth=8)}
+    shallow = {entry.path for entry in census({"root": root}, max_depth=2).entries}
+    deeper = {entry.path for entry in census({"root": root}, max_depth=8).entries}
 
     assert "root.one.two.three.buffer" not in shallow
     assert "root.one.two.three.buffer" in deeper
@@ -128,7 +128,7 @@ def test_follows_into_small_containers_but_not_large_ones() -> None:
     large = [_Holder(inner=list(range(13))) for _ in range(60)]
     root = _Holder(small=small, large=large)
 
-    result = census({"root": root}, follow_limit=50)
+    result = census({"root": root}, follow_limit=50).entries
     sizes = {entry.path: entry.size for entry in result}
 
     # The large container's own size is still reported - that is the signal.
@@ -147,8 +147,8 @@ def test_stops_at_the_visit_cap() -> None:
 
     # top_n must be lifted out of the way. At its default of 25 this assertion
     # holds whether or not a visit cap exists, which would make it tautological.
-    capped = census({"root": chain}, max_depth=100, top_n=1000, max_visits=25)
-    uncapped = census({"root": chain}, max_depth=100, top_n=1000, max_visits=100_000)
+    capped = census({"root": chain}, max_depth=100, top_n=1000, max_visits=25).entries
+    uncapped = census({"root": chain}, max_depth=100, top_n=1000, max_visits=100_000).entries
 
     assert len(uncapped) > 400
     assert len(capped) < 40
@@ -160,7 +160,7 @@ def test_reports_a_shared_collection_once() -> None:
     shared = list(range(900))
     root = _Holder(owner=_Holder(book=shared), mirror=_Holder(book=shared))
 
-    result = census({"root": root})
+    result = census({"root": root}).entries
     hits = [entry for entry in result if entry.size == 900]
 
     assert len(hits) == 1
@@ -180,7 +180,7 @@ def test_does_not_walk_into_modules_or_classes() -> None:
 
     root = _Holder(module=json, klass=_WithClassLevelState, items=list(range(8)))
 
-    result = census({"root": root})
+    result = census({"root": root}).entries
 
     assert {entry.path for entry in result} == {"root.items"}
 
@@ -195,8 +195,8 @@ def test_abandons_the_walk_when_the_time_budget_is_spent() -> None:
         **{f"c{index}": _Holder(inner=list(range(index + 1))) for index in range(60)}
     )
 
-    generous = census({"root": root}, top_n=1000, time_budget_ms=5000)
-    spent = census({"root": root}, top_n=1000, time_budget_ms=0)
+    generous = census({"root": root}, top_n=1000, time_budget_ms=5000).entries
+    spent = census({"root": root}, top_n=1000, time_budget_ms=0).entries
 
     assert len(generous) > len(spent)
 
@@ -204,7 +204,7 @@ def test_abandons_the_walk_when_the_time_budget_is_spent() -> None:
 def test_top_n_limits_the_result() -> None:
     root = _Holder(**{f"c{i}": list(range(i + 1)) for i in range(30)})
 
-    result = census({"root": root}, top_n=5)
+    result = census({"root": root}, top_n=5).entries
 
     assert len(result) == 5
     assert result[0].size == 30
@@ -213,8 +213,8 @@ def test_top_n_limits_the_result() -> None:
 def test_result_is_stable_for_equal_sizes() -> None:
     root = _Holder(bbb=list(range(4)), aaa=list(range(4)))
 
-    first = census({"root": root})
-    second = census({"root": root})
+    first = census({"root": root}).entries
+    second = census({"root": root}).entries
 
     assert first == second
     assert [entry.path for entry in first if entry.size == 4] == ["root.aaa", "root.bbb"]
@@ -229,7 +229,7 @@ def test_skips_objects_without_a_dict() -> None:
 
     root = _Holder(slotted=_Slotted(), items=list(range(6)))
 
-    result = census({"root": root})
+    result = census({"root": root}).entries
 
     assert {entry.path for entry in result} == {"root.items"}
 
@@ -237,7 +237,7 @@ def test_skips_objects_without_a_dict() -> None:
 def test_strings_are_not_reported_as_collections() -> None:
     root = _Holder(name="a" * 5000, items=list(range(2)))
 
-    result = census({"root": root})
+    result = census({"root": root}).entries
 
     assert {entry.path for entry in result} == {"root.items"}
 
@@ -250,7 +250,7 @@ def test_scalars_do_not_consume_the_visit_budget() -> None:
     noise = {f"n{index}": index for index in range(40)}
     root = _Holder(**noise, target=_Holder(buffer=list(range(50))))
 
-    result = census({"root": root}, max_visits=3)
+    result = census({"root": root}, max_visits=3).entries
 
     assert any(entry.path == "root.target.buffer" for entry in result)
 
@@ -263,7 +263,7 @@ def test_entry_is_hashable_and_comparable() -> None:
 
 @pytest.mark.parametrize("roots", [{}, {"root": _Holder()}])
 def test_empty_input_returns_empty_list(roots) -> None:
-    assert census(roots) == []
+    assert census(roots).entries == []
 
 
 def test_reports_whether_the_walk_finished() -> None:

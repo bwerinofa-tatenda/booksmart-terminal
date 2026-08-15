@@ -539,7 +539,7 @@ class MonitoringService:
             return
         self._last_heap_census = now
         try:
-            entries = census(roots)
+            result = census(roots)
         except Exception as exc:  # pragma: no cover - exercised by the mock
             logger.warning("process.heap_census_failed", error=str(exc))
             return
@@ -547,9 +547,16 @@ class MonitoringService:
             "process.heap_census",
             instrument=self._instrument,
             allocated_blocks=sys.getallocatedblocks(),
+            # `complete` decides whether `largest` may be read as a ranking at
+            # all. Without it, a walk that stopped at its budget and one that
+            # saw everything log identically, so a path that did not move
+            # cannot be told from a path the walk never reached.
+            complete=result.complete,
+            visits=result.visits,
+            elapsed_ms=round(result.elapsed_ms, 1),
             largest=[
                 {"path": entry.path, "type": entry.type_name, "size": entry.size}
-                for entry in entries
+                for entry in result.entries
             ],
         )
 
