@@ -6229,6 +6229,61 @@ so the two bases can meet. Each has a different cost and none is recorded anywhe
 is arithmetic, and it was invisible while F12 was filed as "waiting on the operator", because nobody was
 asking what mounting it would actually require.
 
+### 61.5 CLOSED 2026-08-15. The answer is the column store, and it was approved on the same day §61.4 was written
+
+*Mechanism, and the arithmetic is checked below.* §61.4 offers three answers and says none is recorded: grow
+the ring, draw over the last two candles, or give the chart a sub-minute timeframe. **There is a fourth, it
+is better than all three, and it was approved the same day this section was written**: the heatmap does not
+read the ring for anything but the live tail. It reads `public.heatmap_columns`, and the server picks the
+resolution from the span.
+
+**Why this was missed, and it is the failure mode `AGENTS.md` names rather than an oversight in the
+arithmetic.** Three rulings landed on 2026-08-14 and each one is correctly recorded in its own home:
+`docs/heatmap-poc-plan.md:116` carries the surface ruling, `:121` carries level-of-detail, `:126` carries the
+store's approval, and `tasks/book-persistence-plan.md` builds it. What never happened is the **connection**.
+§61.4 was written against a ring-only world, states its premise honestly as "the heatmap ring is 2,400 columns
+at 50 ms", and then nothing came back to it once the store made that premise false. An orphaned ruling is not
+a wrong ruling; it is a right one filed where the question cannot see it.
+
+**The arithmetic, at the default `max_columns` of 2600 and the ladder `TIER_SECONDS = (1, 4, 16, 64, 256)`
+(`tasks/book-persistence-plan.md` A-D3 and A-D24).** The rule is the smallest tier `i` with
+`span_s / TIER_SECONDS[i] <= max_columns`:
+
+| Chart shows | Span | Tier picked | Column duration | Columns returned | Heatmap columns per 60 s candle |
+|---|---|---|---|---|---|
+| 3 days (the ruled default) | 259,200 s | 4 | 256 s | 1,013 | 0.23 |
+| 200 candles at `1M` | 12,000 s | 2 | 16 s | 750 | 3.75 |
+| 60 candles at `1M` | 3,600 s | 1 | 4 s | 900 | 15 |
+| 30 minutes | 1,800 s | 0 | 1 s | 1,800 | 60 |
+
+**So the mismatch inverts.** §61.4's finding was that the heatmap is two candles wide. With the store the
+heatmap covers exactly the chart's span at every zoom, and from 200 candles inward it is **finer** than the
+candles rather than coarser. At the 3-day default it is coarser, at 0.23 columns per candle, which is correct
+and is the whole point of level-of-detail: a 1,600 px plot over 3 days is 162 seconds per pixel, so a 256 s
+column is a little over one and a half pixels and anything finer is undrawable. The two surfaces were never
+built to different time bases in the sense that mattered; the ring was, and the ring is not the history
+source. It is the live tail, joined at the seam by A-D17.
+
+**Each of §61.4's three options, and why the store beats it.** *Grow the ring* is the same idea done in
+memory: 3 days at 50 ms is 5,184,000 columns and 21.2 GB, which §65.4 already refused. *Draw over the last two
+candles* keeps the 120 s smear and abandons the ruled span. *A sub-minute chart timeframe* changes the chart
+to fit the heatmap's constraint rather than removing the constraint, and it does nothing for the 3-day view,
+which is the one that was ruled.
+
+**What genuinely remains, stated so it is not read as fully closed.** *Measured.* Retention is **7 days**
+(`retention_heatmap_days`, A-D13, created by migration 0035 itself), and the persistence plan already sized
+the coarsest tier to serve the whole of it in one reply: 7 days at tier 4 is 2,363 columns and 2.91 MB. So the
+ruled 3 days fits with room, and the ruling's own "extensible to 7 days or more in a later sprint" is free up
+to 7 and **is not free past it**. Past 7 days the store holds nothing, so the span raise is a retention raise,
+and that lands against the 8 GiB physical-size ceiling in A-D21, whose headroom depends on a compression ratio
+that stays *not measured and it matters* until A4 step 6 harvests it. **That is the question to ask when the
+7+ day sprint is scheduled, and it is a sizing question rather than a design one.**
+
+**One implementation constraint carried forward from §61.3, unchanged.** The mount is
+`ChartEngine.registerOverlay` with a `drawImage` blit of an offscreen WebGL2 canvas into the chart's own pass.
+Overlay registration order is load-bearing, since anything registered earlier is drawn over, so the heatmap
+registers **first**. That is a coding detail, not an open question.
+
 ---
 
 ## 62. The phantom defence, replaced; and the re-seed lever's precondition is now satisfied (2026-08-14)

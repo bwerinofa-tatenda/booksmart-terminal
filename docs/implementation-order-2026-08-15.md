@@ -1,5 +1,23 @@
 # Implementation order, set 2026-08-15
 
+> **STATUS: PLANNING IS CLOSED. 2026-08-15.** Every plan this order schedules is written, gated or
+> explicitly parked with its reason, and §4's operator list is down from six items to two.
+>
+> **START HERE:** tier 0 item 1, then the persistence plan's **schedule row 1** (C0 and A0 baselines,
+> one pytest run serving both, `high`). Nothing gates either.
+>
+> | | State |
+> |---|---|
+> | Persistence plan | **rev 7**, all 19 gate 5 findings cleared. Released half SHIPPED and startable. A3 to A7 need **gate 6** over the rev 7 delta. |
+> | Heatmap POC plan | **Unblocked.** F12 closed, both halves (D-F). Next action is a gate on rev 3, which has never been reviewed. |
+> | Open operator items | **Two.** D-B (three tier 2 switches, yes/no) and D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
+> | Blocks scheduled work | **D-B only.** Tier 5 cannot start until tier 2 has produced data. |
+>
+> ⚠️ **Every ✅ and ⚠️ box below is a correction to text that is still printed underneath it, kept
+> deliberately.** This document has been overtaken by events five times in one day, and a superseded
+> sentence with its correction attached is worth more than a clean one that hides the move. Read the box,
+> not the line above it.
+
 **Why this document exists.** The operator lifted the implementation hold on 2026-08-15 and asked for a
 recommended order across the sprint plans before work begins. `tasks/operator-rulings.md` carries the
 ruling. `docs/work-inventory.md` keeps its `## ▶ EXECUTION ORDER`, which was set 2026-07-25 and is the
@@ -343,6 +361,12 @@ on a document.** Neither the released nor the contested verdict moved under the 
   bullet already said. ⚠️ **The "one reason only" wording above is now doubly wrong** and is kept
   only so the correction is legible: D-A closed the same day, so gate 5 is not one reason among two,
   it is the single one.
+  ⚠️ **And the number in this bullet has moved once more: it is GATE 6.** Gate 5 ran, returned
+  FIX-FIRST, and rev 7 discharged it by clearing all 19 findings. The principle the bullet states is
+  what survives, and it is the reason to keep reading it: **a rejected phase is released by a gate that
+  passes, not by its blockers closing.** That is why clearing 19 findings does not release A3 to A7 on
+  its own. Inside this tier, every "gate 5" describing the *release condition* now means gate 6; every
+  one describing a *report already returned* still means gate 5.
 
 ### Tier 5. Calibration and the mechanical path, once tier 2 has produced data
 
@@ -364,9 +388,13 @@ Ordered inside the tier, because the first item changes what the tape looks like
 ### Tier 6. Deliberately not scheduled, with the reason
 
 - **The heatmap POC plan.** Not approved and not started. Rev 1 and rev 2 were both rejected and **rev 3
-  has never been reviewed by anyone**. It is also blocked on F12, where the heatmap lives relative to the
-  chart, which is recorded and explicitly not ruled and is the operator's. Scheduling it before F12 is
-  scheduling a rewrite.
+  has never been reviewed by anyone**, which is now the whole of what holds it. ⚠️ **This bullet used to
+  carry F12 as a second blocker and that half is CLOSED, 2026-08-15, see D-F.** Both halves of F12 are
+  answered: the surface by an operator ruling of 2026-08-14, the span mismatch by the column store's
+  tier ladder. So "scheduling it before F12 is scheduling a rewrite" no longer applies; what applies is
+  that scheduling it before a gate on rev 3 is scheduling an ungated plan. **The next action on it is a
+  review of rev 3, and that review is now cheaper than it was**, because the persistence plan builds
+  `src/booksmart/heatmap/` first and Phase 3 no longer starts from an empty directory.
 - **The GC roll volume-crossover plan.** Not built at all: no `roll_gate.py`, no `contract_state.py`, no
   `rollMarker.ts`, and the migration slot it planned is occupied by something else. Nothing technical
   blocks it; it is simply unscheduled, and the interim `GCZ6:COMEX` pin is holding the surface. ⚠️ **It
@@ -386,18 +414,43 @@ Ordered inside the tier, because the first item changes what the tape looks like
 existing, which cannot accumulate until tier 2's flags are on. Starting it first buys a blocked task.
 
 **Not the heatmap, despite it being the subject this whole investigation grew out of.** Its plan is
-ungated at rev 3 and its placement question is unruled. The heatmap's most useful contribution to the
-next month is the work it already produced: the sizing arithmetic, the recorder defect, and the gutter
-ruling.
+ungated at rev 3. ⚠️ **The second half of this sentence used to read "and its placement question is
+unruled", which is no longer true: F12 closed on 2026-08-15, D-F.** The reason stands on the gate alone
+now, and it is a smaller reason than it was. The heatmap's most useful contribution to the next month is
+still the work it already produced: the sizing arithmetic, the recorder defect, and the gutter ruling.
 
-**Not the persistence plan, despite three council gates of accumulated effort.** Rev 4 is being written
-as this is read. Anything built against rev 3 is built against a rejected document.
+**Not the whole persistence plan, and the reason has changed twice since this line was written.** It
+said "rev 4 is being written as this is read"; the document is at **rev 7** and gate 5 has returned. So
+the ban no longer applies to all of it. **Part C and A0 to A2 were SHIPPED by gate 5 and are schedule
+row 1, which starts now** and is tier 4 here. What is still unbuildable is A3 to A7, which wait on a
+gate 6 scoped to the rev 7 delta; rev 7 cleared all 19 of gate 5's findings, so that is a confirmation
+rather than a work item.
 
 ---
 
 ## 4. Decisions the operator owns
 
 _(collected here so they can be answered in one pass)_
+
+> ✅ **SWEPT 2026-08-15. Six items came in here; one yes-or-no question and one vendor action are left,
+> and four are closed.** D-A was ruled by the operator. D-C closed by measurement rather than by a
+> ruling: the sequencing it warned about had already been executed in the right order. D-D and D-F closed
+> under the standing autonomy ruling of 2026-08-15, which makes a **coding** decision mine and returns
+> only a decision whose product is **text a human reads**; both turned out to be the first kind once the
+> facts were measured, and each closure below carries the command that reverses it.
+>
+> **What is left for you, and it is two lines:**
+>
+> | | Question | Answer needed |
+> |---|---|---|
+> | **D-B** | Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and open an ES/NQ soak window? | yes / no, per item |
+> | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
+>
+> **D-B is the only one that gates scheduled work.** It is tier 2, and tier 5 cannot start until tier 2
+> has produced data, so a no or a silence stalls the calibration half of this order and nothing else. It
+> stays with you because every item in it makes the system **more active**, which is the one category
+> this project flags rather than ships, and that flag is expressly kept above the autonomy ruling. D-E
+> gates nothing here and is a security item flagged urgent on 2026-08-13; no deploy can perform it.
 
 ### D-A. The migration harness is red, and it is not two stale literals. ✅ RULED
 
@@ -514,25 +567,55 @@ open-ended on.** The asymmetry is worth naming: 1 and 2 change what reaches the 
 changes what is measured. If only one is taken now, take 2, because its blast radius is a single recipe
 arm on two products and it unblocks a spec that is otherwise fully built and cannot be finished.
 
-### D-C. The `{{svi_gate}}` half needs the rebuild, and the rebuild is tier 1.2
+### D-C. The `{{svi_gate}}` half needs the rebuild, and the rebuild is tier 1.2. ✅ CLOSED
 
-Not a separate decision so much as a sequencing one that must be visible, because the instruction on
-record is dangerous as written. Confirm that the `skills/specialists/svi.md` edit lands **after** the
-deploy in 1.2 and not before. §1 has the measurement. Until it lands, the ES and NQ specialists are told
-0.13 while their trackers classify on 0.065 and 0.075.
+✅ **CLOSED 2026-08-15, by measurement rather than by a ruling: the sequencing this item exists to
+protect was already executed correctly.** `skills/specialists/svi.md:100-103` substitutes
+`{{svi_gate}}` today, and `docs/work-inventory.md:289` (D246) records the confirmation taken **from
+inside the running containers** rather than from the repo: GC 0.145, ES 0.065, NQ 0.075. So the edit
+landed after the deploy that can fill the token, which is the order this item demanded, and the ES and
+NQ specialists are no longer told 0.13 against trackers classifying on 0.065 and 0.075. GC reads 0.145
+rather than 0.13 because D245 moved gold's gate with its `bucket_volume`.
 
-### D-D. T24 Layer 1 starts writing synthetic trade rows into `public.trades`
+⚠️ **This item is kept rather than deleted, because the hazard it names is permanent and only this
+instance is closed.** An edit under `skills/` or `config/` is inside all three running containers the
+instant the tool returns, with no build and no restart in front of it, so a token the deployed image
+cannot fill is a crash-loop armed for the next restart rather than an error you see now. That is what
+happened on 2026-08-14. The order is always: rebuild, then the mount edit, then measure from inside
+the container.
+
+### D-D. T24 Layer 1 starts writing synthetic trade rows into `public.trades`. ✅ CLOSED
+
+✅ **CLOSED 2026-08-15 under the standing autonomy ruling, taking the recommendation that was already
+on record: take it, and mark the rows.** This is a coding decision, not text a human reads, so it is
+mine; what follows is the shape it is closed in, and it is binding on the T24 step rather than advisory.
 
 The defect is not in doubt: a gap whose endpoints are themselves trade rows is discarded by a `BETWEEN`
 test, so every gap fails the check, including the 73.9% that are genuinely empty. The fix is written and
-its red test verified out of tree. What needs a ruling is the consequence, which the diagnosis states
-plainly and does not decide: the backfill starts inserting rows where none exist today, into a table that
-several studies treat as observed tape.
+its red test verified out of tree. The consequence the diagnosis stated and declined to decide is that
+the backfill starts inserting rows where none exist today, into a table several studies treat as
+observed tape.
 
-**Recommendation: take it, and mark the rows.** The `source` column already distinguishes writers
-elsewhere in this schema, and an unmarked synthetic row is the failure mode this project has already hit
-once, where a column recorded which writer ran rather than provenance. If marking is not practical in
-Layer 1, that is an argument for doing Layer 2 first, not for shipping unmarked rows.
+**Marking is not optional and it is not extra work, measured 2026-08-15.**
+`src/booksmart/core/models.py:365-375`: `TradeModel.source` is `Column(Text, nullable=False)`, so every
+row already carries a source **by constraint** and the insert cannot omit one. The choice was therefore
+never mark-or-not; it was only which literal, and a distinct literal costs nothing. Use one that names
+the writer, not the shape of the data.
+
+**Reversal, which is what makes this mine to take.** `DELETE FROM public.trades WHERE source =
+'<backfill-marker>'` removes exactly the rows this decision creates and nothing else. An irreversible
+version of this would have gone back to the operator.
+
+**Two conditions carried into the T24 step.** *First*, a harness that already filters on `source` is
+unaffected by construction; one that does not must be **checked before the first run, not after**, and
+that check belongs to the step. *Second*, the first run is scoped to one product and one week before it
+widens, on minimal blast radius. Neither is a new decision; both are the smallest form of the one taken.
+
+⚠️ **The failure this closes is one this repo has hit, which is why the marking is stated as a
+constraint rather than a preference.** `minute_bars.source` records which writer ran rather than
+provenance, and a 30-day replay on every startup re-stamps it across the month, so the column that looks
+like provenance is not. Do not reproduce that here: the marker must mean *this row was synthesised*, and
+it must keep meaning that after a re-run.
 
 ### D-E. The iVolatility credential rotation, which no deploy can do
 
@@ -542,15 +625,46 @@ the credentials stay valid at iVolatility until rotated there. D217 already reco
 Python narrowed nothing. **This is an operator action outside anything this order can schedule, it was
 flagged urgent on 2026-08-13, and it is still open on 2026-08-15.**
 
-### D-F. F12, where the heatmap lives relative to the chart
+### D-F. F12, where the heatmap lives relative to the chart. ✅ CLOSED
 
-Recorded and explicitly not ruled, and it is the gate on the entire heatmap POC plan. Listed here not
-because tier 3 needs it, which it does not, but because it is the single decision that would convert the
-largest parked body of work in the repo into schedulable work. The naive reading, the background of the
-main chart, is already refuted; a third configuration through `registerOverlay` exists and is unexplored.
+✅ **CLOSED 2026-08-15, and neither half of it was open. The surface half had been ruled by the operator
+the day before, and the technical half is arithmetic.**
 
-**No recommendation offered.** This is a product judgement about what the operator wants to look at, not
-a technical trade-off, and the sweep found no evidence that would settle it.
+**The surface half: ruled 2026-08-14, and this section was written without seeing it.** The heatmap
+mounts **behind the main chart** and spans **the chart's entire viewable range**, 3 days initially, with
+the stated intention of 7 or more later. It is an applied ruling in `tasks/operator-rulings.md:39-40`
+and it is recorded at `docs/heatmap-poc-plan.md:116`. So "no recommendation offered, this is a product
+judgement" was true when the question was asked and false by the time this document restated it.
+
+**The technical half: answered by the store, which was approved the same day.** The residual in
+`docs/heatmap-feasibility.md` §61.4 was that the finest chart timeframe is 60 s while the ring holds
+2,400 columns at 50 ms, so the heatmap would be **two candles wide** on the chart it sits behind. That
+premise is ring-only, and it stopped being true when `tasks/book-persistence-plan.md` part A was
+approved. The reader queries `public.heatmap_columns` and the server derives column duration from the
+visible span, so the heatmap covers the whole span at every zoom: 3.75 heatmap columns per candle at 200
+candles, 15 at 60 candles, and deliberately coarser than the candles only at the ruled 3-day default,
+where 256 s per column against 162 s per pixel is level-of-detail doing its job. Worked in
+`docs/heatmap-feasibility.md` §61.5, which closes §61.4.
+
+**How a ruled item came to be listed as unruled, because the mechanism matters more than the item.**
+Nothing was wrong with either ruling or with where it was filed. What never happened was the
+**connection**: §61.4 was written against the ring, the ruling that removed the ring premise landed in a
+different document the same day, and no one carried it back. `AGENTS.md` names exactly this as the
+orphaned-ruling failure and the register at `tasks/operator-rulings.md` exists to catch it; here the
+register held the ruling and the question still could not see it. The lesson is narrower than "write
+rulings down", which was done: **when a ruling removes a premise, sweep the questions that rest on that
+premise, not just the sections that name the ruling.**
+
+⚠️ **What survives is a sizing question, and it is not this decision.** Retention is 7 days
+(`retention_heatmap_days`), and the coarsest tier serves all 7 in one 2.91 MB reply, so the ruling's own
+"3 days now, 7 or more later" is free up to 7 days and is not free past it. Past 7 the store holds
+nothing, so a longer span means raising retention against the 8 GiB ceiling in that plan's A-D21, on a
+compression ratio that stays *not measured and it matters* until A4 step 6 harvests it. **Ask that when
+the 7+ day sprint is scheduled.** The heatmap POC plan is unblocked now.
+
+**Reversal.** Nothing was built by this closure; it records a ruling and an arithmetic result. If the
+operator wants the heatmap on its own page after all, the standalone dev route in Phase 3 is still the
+thing that gets built first either way, and the mount is the ~30 lines plus the `registerOverlay` blit.
 
 ---
 

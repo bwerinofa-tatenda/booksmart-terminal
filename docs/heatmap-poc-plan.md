@@ -159,16 +159,34 @@ assuming an answer.
    *not* registered in `frontend/src/app/sections.ts` or `frontend/src/services/ws/topics.ts`, so no
    section commitment is made. Mounting it is a separate follow-up of roughly 30 lines.
 
-   ⚠️ **The 30-line estimate holds only for the standalone route, 2026-08-14.** It does not cover mounting
-   the heatmap behind the candles, which `docs/heatmap-feasibility.md` §61 now shows is a larger question
-   than a mount. Two things came out of checking it. First, the estimate's own premise: F12 is still
-   genuinely unruled, and what *was* ruled is F12b and F12c, the gutter drawing, one character away in the
-   index. Second, and this is the part that is not a preference: the finest chart timeframe is 60 s
-   (`frontend/src/features/chart/aggregate.ts:19`) while the ring holds 2,400 columns at 50 ms, which is
-   120 s. **The heatmap is two candles wide on the chart it would sit behind.** So the decision F12 needs
-   is not only which page but what the heatmap's x axis does when it is mounted behind an axis that is not
-   its own, and the candidates (grow the ring, draw only over the last two candles, or give the chart a
-   sub-minute timeframe) have different costs and none is recorded. Feasibility §61.4.
+   ✅ **F12 IS CLOSED, both halves, 2026-08-15. This paragraph used to say F12 was "still genuinely
+   unruled" and it was wrong on both counts.** The surface half was ruled by the operator on 2026-08-14
+   and is in the box 40 lines above this line and in `tasks/operator-rulings.md:39-40`, so this sentence
+   contradicted an applied ruling inside its own document. Read that as the cost of writing a correction
+   without re-reading what it corrects.
+
+   The second half was a real finding and it is now answered. Its premise was that the ring is the
+   heatmap's history: the finest chart timeframe is 60 s (`frontend/src/features/chart/aggregate.ts:19`)
+   while the ring holds 2,400 columns at 50 ms, which is 120 s, so **the heatmap would be two candles wide
+   on the chart it sits behind.** Ruling 3 in the box above removes that premise. The reader queries
+   `public.heatmap_columns` and the server picks the column duration from the visible span
+   (`TIER_SECONDS = (1, 4, 16, 64, 256)`, `max_columns` 2600), so the heatmap covers the chart's whole span
+   at every zoom and from 200 candles inward is *finer* than the candles rather than coarser: 3.75 heatmap
+   columns per 60 s candle at 200 candles, 15 at 60 candles. At the ruled 3-day default it is deliberately
+   coarser, 256 s per column against 162 s per pixel, which is level-of-detail working as ruling 2
+   requires. The ring keeps only the live tail, joined at the seam by that plan's A-D17. None of §61.4's
+   three candidates is needed: growing the ring is 21.2 GB, drawing over the last two candles abandons the
+   ruled span, and a sub-minute chart timeframe fixes nothing at 3 days. Feasibility §61.5.
+
+   ⚠️ **What survives, and it is a sizing question rather than a design one.** Retention is 7 days
+   (`retention_heatmap_days`), and the coarsest tier serves all 7 in one 2.91 MB reply, so the ruling's own
+   "3 days now, 7 or more later" is free up to 7 days and **is not free past it**. Past 7 the store holds
+   nothing, so raising the span means raising retention, which lands against the 8 GiB ceiling in that
+   plan's A-D21 on a compression ratio that is *not measured and it matters* until A4 step 6 harvests it.
+   Ask it when the 7+ day sprint is scheduled, not before.
+
+   ⚠️ **The 30-line estimate still holds only for the standalone route.** Mounting behind the candles is
+   the `registerOverlay` blit in ambiguity 2's third reading, and registration order is load-bearing.
 2. **The single-canvas rule, as it applies to B1.**
    `frontend/src/features/chart/engine/ChartEngine.ts:15-17` forbids a second canvas synced to the
    chart's. A standalone `HeatmapEngine` on its own route is plainly not that pattern. A heatmap panel
