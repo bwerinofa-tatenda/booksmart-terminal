@@ -2,19 +2,25 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: Codex leg dispatched and RUNNING; nothing verified yet
+LAST UPDATED: FABLE leg dispatched at max effort; verification pass complete
 SUBJECT: tasks/book-persistence-plan.md at rev 8, unchanged since d19e826 and frozen
 PINNED AT: 0fd04f9
-LEGS: <opus: SEE THE DEGRADATION NOTE BELOW, this leg is NOT independent>
-      <codex: DISPATCHED, gpt-5.6-sol at xhigh, read-only>
-      <codex job: task-msuq9f60-nfsi5b, Codex session 01a006bf-a025-7972-95c7-ac88c124c64b>
+LEGS: <opus: NOT AN INDEPENDENT LEG, see the degradation note. Its verification pass is below
+       and is confirmed; it is not a finding pass.>
+      <fable: THE INDEPENDENT LEG, by operator ruling 2026-08-15. `opus-reviewer` definition
+       (effort max) with the model overridden to Fable. Writes its raw leg to
+       docs/book-persistence-plan-gate-7-fable-leg.md, which .gitignore un-ignores.>
+      <codex: OPERATOR RULED IT ABSENT. Job task-msuq9f60-nfsi5b (session
+       01a006bf-a025-7972-95c7-ac88c124c64b) was still reporting `running` at 21m41s when the
+       ruling came, and its probe had answered, so the measurement and the ruling disagree.
+       THE RULING GOVERNS: this gate does not wait on it and does not rest on it. If it returns
+       anyway, it is appended as a BONUS leg and labelled as one.>
       <codex scratch: C:\Users\Tatenda Bwerinofa\.claude\jobs\09cd7c48\tmp\codex_leg_raw.txt
-       holds 16,227 bytes of PARTIAL transcript from the killed foreground pipe. It is NOT the
-       leg. The leg comes from `codex-companion.mjs result task-msuq9f60-nfsi5b`.>
-CONFIRMED: none yet
-OUTSTANDING: everything. Next action is
-             `node "C:/Users/Tatenda Bwerinofa/.claude/plugins/cache/openai-codex/codex/1.0.4/scripts/codex-companion.mjs" result task-msuq9f60-nfsi5b`
-             then APPEND ITS RAW OUTPUT TO THIS FILE VERBATIM BEFORE VERIFYING ANY FINDING.
+       holds 16,227 bytes of PARTIAL transcript from the killed foreground pipe. It is NOT a leg
+       and must never be consolidated as one.>
+CONFIRMED: the whole verification pass below. Every checkable anchor in rev 8 holds.
+OUTSTANDING: the Fable leg's findings. When it returns, APPEND ITS RAW OUTPUT TO THIS FILE
+             VERBATIM BEFORE VERIFYING ANY FINDING, then verify each against source, then verdict.
 ```
 
 ## ⚠️ This gate is DEGRADED, and the degradation is recorded before any finding
@@ -39,8 +45,24 @@ exactly for what happened, so this file is created first this time.
    itself complete", returned positive on two mechanisms *neither of which a self-review would have
    caught*. So this session's contribution is scoped down honestly: it VERIFIES findings against
    source and adjudicates, and it does not claim to be an independent finding pass.
-2. **Gate 7 is therefore ONE independent leg (Codex) plus author verification**, not a council.
-   Whatever verdict it reaches is weaker evidence than gate 5's council was.
+2. **Gate 7 is therefore ONE independent leg plus author verification**, not a council. Whatever
+   verdict it reaches is weaker evidence than gate 5's council was.
+
+⚠️ **The independent leg is FABLE at max effort, by operator ruling of 2026-08-15**, not Codex. The
+ruling is recorded here because the register is what an implementer reads back and because the ruling
+and the measurement disagree, which is exactly the case where the record has to say which one governs.
+
+**What was measured, before the ruling:** `codex --version` returned `codex-cli 0.144.1`, a live
+`codex exec` probe round-tripped with exit 0, and a full review job was dispatched and was still
+reporting `running` at 21m41s. **What the operator ruled:** there is no Codex; use Fable at max
+instead. **THE RULING GOVERNS.** Gate 7 neither waits on the Codex job nor rests on it. Should it
+return regardless, it is appended as a clearly labelled **bonus** leg and no verdict is revised on
+it without the operator saying so.
+
+The instrument is the `opus-reviewer` definition, which carries `effort: max`, with the model
+overridden to Fable. That definition's own rule covers this shape: *"If the Codex leg fails or is
+unavailable, say so explicitly in your verdict and report as a single-model review. Never silently
+degrade a council to one leg."* This paragraph is that statement, made in advance rather than after.
 
 Both facts bear directly on the question this gate exists to answer, and the answer is given at the
 end on the evidence actually gathered, not on the strength the dispatch intended.
