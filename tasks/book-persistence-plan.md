@@ -87,10 +87,12 @@ GATE:   Council gate 1, rev 1: REJECT, 36 findings (10 blockers, 14 majors, 12 m
           4. The paging cursor loses the tier. next_before shrinks the span against a fixed from_ms,
              so page 2 re-selects and can drop to a finer tier while the reply advertises one
              tier_seconds. ANSWERED in A-D24 and A5.
-          5. tests/test_monitoring.py:1208 asserts len(size_keys) == 8 and breaks when A3 step 7
+          5. tests/test_monitoring.py:1242 asserts len(size_keys) == 8 and breaks when A3 step 7
              adds heatmap_columns, and A3's verification command does not run that file.
-             ANSWERED in A3 step 7. Re-verified at HEAD: the assertion is still at :1208 and
-             _HYPERTABLE_SIZE_TABLES still holds exactly 8 entries at monitoring/service.py:271-280.
+             ANSWERED in A3 step 7. Re-derived at commit d1f6c65: the assertion is at :1242, the
+             size_keys list starts at :1238, and _HYPERTABLE_SIZE_TABLES still holds exactly 8
+             entries at monitoring/service.py:271. Rev 4 said :1208 here and called it
+             "re-verified at HEAD", which was not true at any HEAD (gate 4 major M5).
         Blockers 2 and 4 were both PRODUCED BY THE FIXES for gate 2's blockers. That is the
         composition failure a per-phase review structurally cannot catch, and it is why this gate
         exists. This block is NOT deleted by any later revision; the rejection history stays.
@@ -353,10 +355,10 @@ there is one, and it makes the finding worse rather than milder.
 | # | Answered in | How |
 |---|---|---|
 | 1 the verdict table cannot perform its own audit | "What rev 4 kept, superseded and dropped from rev 1" | rebuilt from scratch. **97 units counted in the source, 97 rows, 97 line citations**, one `docs/rev1-part-a-reference.md` line per row, keyed to rev 1's own numbering throughout, with rev 4's number in its own separate column wherever a decision is renumbered. Rev 1's A-D13 (`:101`) now carries an explicit **Supersede**; rev 1's A-D14 (`:102`) carries **Keep, extended** in a row of its own rather than being shadowed by rev 3's base64 decision; POC D9 (`:22`) carries **Keep** with "do not invent a second threshold" attached; POC D18 has no row, because rev 1 never inherited it and the table audits rev 1, not the POC. The counting rule is stated, and **47 and 58 are both discarded rather than reconciled**: a block-level unit cannot cite a line, which is the defect being repaired |
-| 2 the two-name binding covers the data path and none of the lifecycle | **A-D28**, A4 steps 1 and 2 | new decision: **the writer's lifecycle is owned by the writer's own existence, not borrowed from `recorder_enabled`**. `writer_task`, the shutdown guard and the `MonitoringService` argument all key on `writer is not None`. A sixth red test asserts **the loop runs**, with the mutation "do not start `run()`". ⚠️ **Disputed in one direction, and it is the worse direction:** `flush_once()` is called from nowhere but `run()` (`recorder/batch_writer.py:250, 252, 255`, and `rg` over `src/` finds no other caller), so heatmap-only mode writes **zero** rows from the first second, not "every row past 50,000" |
+| 2 the two-name binding covers the data path and none of the lifecycle | **A-D28**, A4 steps 1 and 2 | new decision: **the writer's lifecycle is owned by the writer's own existence, not borrowed from `recorder_enabled`**. `writer_task`, the shutdown guard and the `MonitoringService` argument all key on `writer is not None`. A sixth red test asserts **the loop runs**, with the mutation "do not start `run()`". ⚠️ **Disputed in one direction, and it is the worse direction:** `flush_once()` is called from nowhere but `run()` (`recorder/batch_writer.py:257, 259, 262` at commit `d1f6c65`; ⚠️ rev 4 gave `:250, 252, 255`, corrected in rev 5 per gate 4 blocker B4, and `rg` over `src/` finds no other caller), so heatmap-only mode writes **zero** rows from the first second, not "every row past 50,000" |
 | 3 A-D23 inverts POC D22's third branch | **A-D23**, A2 step 1 | all three branches stated, and `docs/heatmap-poc-plan.md:915-943` named as the normative text rather than paraphrased. A2 gains `test_a_multi_period_stall_resynchronises_and_emits_one_column` with rev 1's own mutation, "backfill skipped buckets", carried across |
 | 4 the paging cursor loses the tier | **A-D24**, A5 step 1 | the tier is **pinned in the cursor**: the reply's `next_before` is accompanied by `tier`, the request accepts `tier` **only when it arrives with a `next_before` the server issued**, and a first request may never name one. A5 gains a two-page test asserting one tier throughout |
-| 5 A3 step 7 breaks `tests/test_monitoring.py` and A3 does not run it | A3 step 7 | `tests/test_monitoring.py:1204-1208` is updated **in the same commit** as `_HYPERTABLE_SIZE_TABLES`, from `len(size_keys) == 8` to an assertion on the exact nine keys, and `tests/test_monitoring.py` is added to A3 step 7's verification command. Re-verified at HEAD: the assertion is at `:1208` and `_HYPERTABLE_SIZE_TABLES` holds exactly eight entries at `monitoring/service.py:271-280` |
+| 5 A3 step 7 breaks `tests/test_monitoring.py` and A3 does not run it | A3 step 7 | `tests/test_monitoring.py:1238-1242` (⚠️ rev 5 correction, gate 4 blocker B4; rev 4 said `:1204-1208`) is updated **in the same commit** as `_HYPERTABLE_SIZE_TABLES`, from `len(size_keys) == 8` to an assertion on the exact nine keys, and `tests/test_monitoring.py` is added to A3 step 7's verification command. Re-verified at HEAD: the assertion is at `:1208` and `_HYPERTABLE_SIZE_TABLES` holds exactly eight entries at `monitoring/service.py:271-280` |
 
 ### Majors
 
@@ -1216,18 +1218,18 @@ have moved again since, so all four were re-verified rather than repeated.
 - ⚠️ **Blocker 2 is worse than gate 3 states, and the correction is a measurement rather than an
   argument.** Gate 3 says heatmap-only mode "silently drops every row past 50,000". It writes
   **zero rows, from the first second**. `flush_once()` is called from exactly three places
-  (`recorder/batch_writer.py:250`, `:252`, `:255`) and all three are inside `run()`; `rg
+  (`recorder/batch_writer.py:257`, `:259`, `:262`) and all three are inside `run()`; `rg
   'flush_once|\.run\(\)' src/booksmart` returns nothing else but `main.py:3787` (`options.run()`)
-  and `main.py:5775`. So with no `run()` task there is no flush at all, the queue fills to 50,000
+  and `main.py:5784`. So with no `run()` task there is no flush at all, the queue fills to 50,000
   and then every subsequent `add()` returns `False`, and `stop()` cannot flush the tail either,
-  because `stop()` (`:229-232`) only sets `_stopping` and the event that `run()` waits on. This is
+  because `stop()` (`:236-239`) only sets `_stopping` and the event that `run()` waits on. This is
   A-D28's whole justification and it is why A-D28's red test asserts a row reaches the database
   rather than asserting a name is bound.
-- **`add()` is safe with no loop, which is why the failure is silent.** `add()` (`:120-131`) does
+- **`add()` is safe with no loop, which is why the failure is silent.** `add()` (`:199-213`) does
   `if should_flush and self._flush_event is not None: self._flush_event.set()`, so a writer with no
   `run()` task accepts rows and returns `True` until the queue is full. Nothing raises, nothing
   logs, and the only counter that moves is `rows_dropped`.
-- **`rows_dropped` is incremented inside `_enqueue` (`:176-177`), independent of `on_loss`.** This
+- **`rows_dropped` is incremented inside `_enqueue` (`:184`), independent of `on_loss`.** This
   is what makes A-D28's deliberate no-`on_loss` decision safe: the count is not lost, it is only
   invisible until `MonitoringService` is given the writer. `on_loss` exists to advance the
   recorder-owned coverage ledger (`recorder/coverage.py:64`, `batch_writer.on_loss =
@@ -1236,16 +1238,22 @@ have moved again since, so all four were re-verified rather than repeated.
   corrected in rev 4.** The writer carries a loss callback *slot*. `CoverageTracker.__init__`
   (`recorder/coverage.py:53-64`) is the only thing that fills it, and it is constructed only under
   `recorder_enabled`.
-- **The four blocker-2 anchors, re-verified at HEAD.** `MonitoringService.__init__` takes
-  `batch_writer=None` at `monitoring/service.py:302` and assigns `self._batch_writer = batch_writer`
-  at `:312`; `_collect_recorder_metric` returns early on `if self._batch_writer is None:` at
-  `:674-676` and otherwise emits seven gauges. `main.py:1850-1862` is the construction block and
-  `:3071` passes `batch_writer=batch_writer` into `MonitoringService(...)` at `:3064`; the task is
-  created at `:5774-5776` and shutdown is `if batch_writer:` at `:6217-6225`. Rev 3's cited
-  `:232-241`, `:279-288`, `:632-647` and `:707-710` are all wrong; the live values are `:271-280`
-  (`_HYPERTABLE_SIZE_TABLES`, exactly eight tables), `:318-327` (`self._thresholds`, built from the
-  `db_growth_warn_gb_per_day` parameter at `:303`) and `:728-740` (the gauge loop and its key).
-- **Blocker 5 confirmed live.** `tests/test_monitoring.py:1208` asserts `len(size_keys) == 8`
+- **The four blocker-2 anchors, re-derived at commit `d1f6c65` on 2026-08-15.** ⚠️ **Rev 5 replaces
+  this bullet wholesale (gate 4 blockers B4 and major M5). Rev 4 headed it "re-verified at HEAD" and
+  four of its values were not true at any HEAD**, which is the specific claim leg A's A-11 refused.
+  Anchors now carry a commit, because an anchor without one goes stale silently and this document has
+  now been wrong about the same six lines across three revisions. Still correct: `MonitoringService.
+  __init__` takes `batch_writer=None` at `monitoring/service.py:302` and assigns `self._batch_writer =
+  batch_writer` at `:312`; `_HYPERTABLE_SIZE_TABLES` at `:271` holds exactly eight tables;
+  `self._thresholds` at `:318` is built from the `db_growth_warn_gb_per_day` parameter at `:303`.
+  **Corrected:** `_collect_recorder_metric` is at `:681`, not `:674-676`, and it emits **eight** fixed
+  gauges plus a per-table family, not seven; the hypertable-size loop is at `:754`, not `:728-740`;
+  `MonitoringService(...)` is constructed at `main.py:3073` and takes `batch_writer=batch_writer` at
+  `:3080`, not `:3064` and `:3071`; the task is created at `main.py:5783-5785` and the shutdown block
+  is `if batch_writer:` at `:6226-6232`, not `:5774-5776` and `:6217-6225`. Rev 3's cited `:232-241`,
+  `:279-288`, `:632-647` and `:707-710` were all wrong and remain so.
+- **Blocker 5 confirmed live.** `tests/test_monitoring.py:1242` (⚠️ rev 4 said `:1208`; the
+  `size_keys` list starts at `:1238`) asserts `len(size_keys) == 8`
   against the eight entries at `monitoring/service.py:271-280`, so adding a ninth table breaks it.
   A3 step 7 updates both in one commit and adds the test file to its verification command.
 - **`_retention_policy_targets` returns twelve rows, not thirteen** (`main.py:1086-1106`): trades,
@@ -2225,8 +2233,9 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
    → verify: steps 1 to 4 go green;
    `PYTHONPATH=src python -m pytest tests/heatmap tests/monitoring tests/test_monitoring.py tests/test_coverage_audit.py tests/test_core_postgres_migration.py -q`.
    ⚠️ **Gate 3 blocker 5, and it is the same class of defect as gate 2's M1 one paragraph below:**
-   `_HYPERTABLE_SIZE_TABLES` holds exactly eight entries at HEAD and `tests/test_monitoring.py:1208`
-   asserts that count, so adding the ninth turns a passing test red. Rev 3 neither edited it nor ran
+   `_HYPERTABLE_SIZE_TABLES` holds exactly eight entries at commit `d1f6c65` and
+   `tests/test_monitoring.py:1242` (⚠️ rev 5: rev 4 said `:1208`) asserts that count, so adding the
+   ninth turns a passing test red. Rev 3 neither edited it nor ran
    it: `tests/test_monitoring.py` was absent from this step's verification command, so the phase
    would have gone green on its own subset and handed a red suite to A4. **Changing the count to 9
    is not the repair**; assert the nine keys by name, so that a table silently dropped from the list
