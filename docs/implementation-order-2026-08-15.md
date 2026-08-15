@@ -294,15 +294,26 @@ that F12c supersedes.
 ### Tier 4. The persistence plan's settled half
 
 Rule 3. Rev 3 was rejected by a two-leg council on 2026-08-15 with five blockers, and the operator ruled
-the plan split so the settled half ships while the contested half takes a fourth pass. Rev 4 is being
-written now, so this tier's gate is not an operator decision but a document plus its council.
+the plan split so the settled half ships while the contested half takes a fourth pass.
 
-- **Part A, the column store.** Ships once rev 4 clears its council. **A3 steps 5 and 9 additionally wait
-  on decision D-A below**, because A3 is a schema migration against the live Timescale volume with an
-  irreversible downgrade path and the migration harness is the thing that would catch a bad one, and the
-  harness is red.
-- **Part C, the bridge reseed lever.** Contested. Waits on rev 4 and the re-gate. B5 and B7 are ruled and
-  awaiting the revision.
+✅ **UPDATED 2026-08-15, later the same day. Rev 4 was gated and rev 5 answers it.** Gate 4
+(`docs/book-persistence-plan-council-4-review.md`) returned **NEEDS-FIXES on released scope, REJECT on
+contested scope**, both legs independently, and both legs confirmed rev 4's design answer to gate 3's
+blocker 2 is correct. Rev 5 applied all nine fix-list items. **The released half is now startable and
+this tier's first item is no longer waiting on a document.**
+
+- **Part C and Part A steps A0 to A2, RELEASED.** Start at the plan's schedule row 1, C0 and A0
+  baselines, one run serving both. **Blocked by nothing.** Rev 4 carried a precondition naming the
+  implementation hold, which the operator had already lifted; that was gate 4's blocker B1 and it is
+  deleted. Effort is `xhigh` for C1, C2 and C3 with `opus-reviewer`, `high` for C0's baseline and C3
+  step 14, which is gate 4's blocker B2 and is now consistent across all four places that state it.
+- **Part A steps A3 onward, still CONTESTED but for one reason only.** Gate 4 rejected on three
+  blockers; rev 5 closed two of them, both inside A-D28, whose prescribed rename covered one of the
+  four `batch_writer_task` sites and would have raised before recorder startup. **The third is D-A
+  below and it is the whole of what remains.** A3 steps 5, **8** and 9 wait on it; rev 5 added step 8
+  to that list, because migration 0035 was running ahead of the harness assertion that pins it.
+- **A4 activation now waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
+  order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected.
 
 ### Tier 5. Calibration and the mechanical path, once tier 2 has produced data
 
@@ -360,6 +371,16 @@ as this is read. Anything built against rev 3 is built against a rejected docume
 _(collected here so they can be answered in one pass)_
 
 ### D-A. The migration harness is red, and it is not two stale literals
+
+✅ **CONFIRMED INDEPENDENTLY BY COUNCIL GATE 4, 2026-08-15, and this section was right while the plan
+was wrong.** Both gate 4 legs re-derived the `:243` point below without having seen this document, and
+it became gate 4's blocker B5. The persistence plan's open item O2 had meanwhile written out a
+four-part repair described as finished but unapplied, needing one word; that repair deletes the
+revision literals and **keeps** the object assertions, which is exactly the half that does not survive
+at head `0034`. So the plan would have taken the operator's one word and returned a still-red harness.
+`tasks/book-persistence-plan.md` O2 now carries four options rather than a repair, and rev 5 picks
+none of them, because a test that was already failing is a STOP condition. **The decision below is
+still the operator's and it is now the only thing blocking A3 steps 5, 8 and 9.**
 
 **This corrects something I told the operator earlier.** I described the repair as changing two revision
 literals. Council gate 3's BL3 showed that is wrong, and reading the script today confirms it. The

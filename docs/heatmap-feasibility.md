@@ -6990,3 +6990,82 @@ The 289,141 rows can now be deleted. That deletion was ruled to wait until the w
 them, on the plain argument that deleting rows a running process is still writing is a loop rather than a
 fix. The fix is in the tree, so the remaining gate on the deletion is the deploy, and there is no deploy
 lag as of today (`docs/implementation-order-2026-08-15.md` §1 carries the measurement).
+
+---
+
+## 70. Gate 4 closed the persistence plan's design question and left exactly one thing open (2026-08-15)
+
+The record needs this because §68 ends with rev 3 rejected and rev 4 unwritten, and the answer changed
+twice on the same day. Rev 4 was written, gated, and superseded by rev 5 inside about twelve hours.
+
+### 70.1 The verdicts, and why the agreement matters more than the findings
+
+Council gate 4 (`docs/book-persistence-plan-council-4-review.md`) ran two legs that never saw each
+other: Opus 5 blind at `max`, and `gpt-5.6-sol` through the Codex companion at `high`. They returned
+**the same two verdicts**: NEEDS-FIXES on the released scope, REJECT on the contested scope.
+Consolidation changed neither.
+
+More useful than either verdict: **both legs independently confirmed that rev 4's answer to gate 3's
+blocker 2 is correct.** Leg B raised the "zero rows" direction as a candidate finding and then culled
+it; leg A verified the same mechanism before reading rev 4's version. The mechanism, re-derived here
+at commit `d1f6c65`, is that `flush_once()` is reached from nowhere but `run()`
+(`recorder/batch_writer.py:257`, `:259`, `:262`), so a heatmap-only writer with no `run()` task writes
+**zero rows from the first second** rather than dropping rows past the queue bound. *Measured.*
+
+So after three consecutive rejections on design, **the design stopped being what fails.** What failed
+at gate 4 was the apparatus: stale anchors, a stale precondition, a self-contradicting effort banner,
+a handoff that does not run, and two ordering conflicts. That is a different kind of gate outcome and
+it is worth recording as such, because it changes what a fifth pass would be for.
+
+### 70.2 The one finding that would have taken a product down
+
+*Mechanism.* A-D28, rev 4's answer to blocker 2, prescribed renaming `batch_writer_task` to
+`writer_task` and named three lifecycle sites. There are four. The done-callback at
+`main.py:5786-5789` sits on the statement immediately after the task creation, so applying the rename
+to the producer alone raises `NameError` before recorder startup, on the `recorder_enabled=True` path
+that the whole of Part A exists to turn on. Leg B found it; leg A did not, having found instead that
+none of the decision's six code anchors resolved at HEAD.
+
+Two lessons the ledger should keep separate. The first is that **a decision whose subject is
+incomplete enumeration reproduced incomplete enumeration one level up**, which is what made it worth
+a blocker rather than a correction. The second is about anchors: the same six line numbers were wrong
+across three revisions of this plan, because an anchor with no commit beside it goes stale silently
+and re-reading it never disagrees with anything. Rev 5 names a commit on every anchor. *Mechanism.*
+
+### 70.3 The two decisions taken, and the one that was refused
+
+Under the standing autonomy ruling (`tasks/operator-rulings.md:111`), rev 5 closed both open design
+items. Both legs had found that rev 4 handed them back when the ruling authorised taking them.
+
+- **A-D30, from O3: A4 activation waits on C2 passing.** This is the recommendation already in this
+  document at `:6658`, *"Recommendation: C then A"*, with `:6656` giving the reason. Rev 3 had
+  departed from it and recorded no decision for the departure. The cost is accepted rather than
+  glossed: if C2 fails, the archive never starts.
+- **A-D31, from O1: POC Phase 3 owns the history reader outright**, written into
+  `docs/heatmap-poc-plan.md` as **D24** because that plan owns the engine, the texture and the F12
+  mount. The arithmetic decides it and it is arithmetic already on record here: F12 spans the chart's
+  viewable range, initially three days, while the live ring holds 2,400 columns at 50 ms, or 120
+  seconds. A Phase 3 that only fixes its ingestion seam draws nothing older than two minutes, so
+  "market closed, chart opens, last 3 days visible" stays unmet with no document queued to pick it
+  up. *Mechanism.*
+
+**What was refused, and the boundary is the point.** O2, the red migration harness, was NOT decided.
+Rev 4 had written a four-part repair described as finished but unapplied, needing one word. Both legs
+established it does not work: it deletes the revision literals and keeps the object assertions, but
+`Assert-0022Reverted` (`scripts/test_migrations_timescale.ps1:238-250`) asserts that 0022's tables are
+**absent** after `downgrade -1`, which is only true when 0022 is the head. At `0034` the downgrade
+lands on `0033`, the tables are still there, and `:243` throws. The repair moves the failure from
+`:219` to `:243`. Because the harness was already red before any of this work started, which is a STOP
+condition, rev 5 records **four options and picks none**.
+
+That boundary is the useful part for the ledger: the same ruling that authorised taking O1 and O3
+does not reach O2, because one is a design choice with a recommendation on record and the other is a
+pre-existing defect. *Convention.*
+
+### 70.4 What is now startable
+
+Rev 5's schedule row 1, C0 and A0 baselines in one run, is **blocked by nothing**. Rev 4 said it was
+blocked by an implementation hold the operator had already lifted, which was gate 4's blocker B1 and
+is the reason this matters: a plan can read as fully stopped while being fully startable, and nothing
+in the document disagreed with itself loudly enough to catch it. A3 steps 5, 8 and 9 wait on O2 and
+nothing else in either part does.
