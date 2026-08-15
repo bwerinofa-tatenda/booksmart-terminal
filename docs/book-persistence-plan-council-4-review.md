@@ -18,23 +18,36 @@ AGENTS.md's three-bin test.
 | Leg | Model | Effort | Status |
 |---|---|---|---|
 | A | Opus 5 (1M context), blind | max | complete, written to this file before leg B was dispatched |
-| B | `gpt-5.6-sol` via the Codex companion | `high` | complete, but **recovered**; see the provenance note at the head of section 2 |
+| B | `gpt-5.6-sol` via the Codex companion | `high` | complete; the leg B **of record** is **section 2A**, the agent's own saved artifact. Section 2 is a separate earlier Codex run, recovered and then superseded |
 
 **Checkpoint discipline, and what it cost.** Section 1 was written to disk in full before the Codex
 dispatch, which is why it survived. The council agent was then killed by a session limit while
-verifying leg B's findings, before it had appended them. Section 2 was recovered from Codex's own
-rollout on 2026-08-15 and section 3 was written by the main session afterwards. The practical
-consequence is in 3.1: leg A's findings arrived verified, leg B's did not, so every leg B finding was
-verified during consolidation instead, by running the check rather than reading the claim.
+verifying leg B's findings, before it had appended them. The practical consequence is in 3.1: leg
+A's findings arrived verified, leg B's did not, so every leg B finding was verified afterwards by
+the main session, by running the check rather than reading the claim.
+
+⚠️ **And the recovery went to the wrong run first.** The agent ran Codex twice, at 08:11 and 08:40,
+and saved the second to `.codex-leg-b.txt`. Section 2 is the first run, recovered from the rollout
+store on a 92-second-gap argument that was never checked against the file the agent actually wrote.
+**Section 2A is the leg B of record**, section 3 consolidated section 2 and stands as far as it
+goes, and **section 4 is the delta**: one new blocker, one new major and four new minors, all of
+them live against rev 5. Read 2 and 2A as two independent Codex passes, because that is what they
+are. Full account in 4.6.
 
 > ### VERDICT
 >
 > **RELEASED scope: NEEDS-FIXES.** Two blockers, both mechanical.
-> **CONTESTED scope: REJECT.** Three blockers.
+> **CONTESTED scope: REJECT.** Three blockers, and **four** once section 4 lands.
 >
-> **Both legs reached these two verdicts independently, without seeing each other.** Consolidation
-> changed neither. The design is not what fails this gate; rev 4's answer to gate 3's blocker 2 is
-> confirmed correct by both legs. What fails is the apparatus around it. Fix list at 3.7.
+> **All three passes reached these two verdicts independently, without seeing each other:** leg A,
+> and both Codex runs. Neither consolidation changed either verdict. The design is not what fails
+> this gate; rev 4's answer to gate 3's blocker 2 is confirmed correct by every pass. What fails is
+> the apparatus around it.
+>
+> **Two fix lists, and the second one is not optional.** 3.7 is the nine-item list rev 5 applied in
+> full. **4.1 is the delta the leg B of record adds**, and it is live against rev 5: blocker **B6**
+> (the sampler task is a producer and A4's shutdown does not own it), major **M6** (O3 is decided as
+> A-D30 and two sections still print the old answer), and minors m1 to m4. Rev 6 applies it.
 
 **Prior gates.** Rev 1 rejected by gate 1 (36 findings, 10 blockers). Rev 2 rejected by gate 2 (34
 findings: 7 blockers, 16 majors, 10 minors). Rev 3 rejected by gate 3 (5 blockers, 11 majors, 10
@@ -556,9 +569,20 @@ would have been confident and wrong.
 
 ---
 
-## 2. Leg B: Codex `gpt-5.6-sol`, raw
+## 2. Codex run 1, raw. NOT the leg B of record
 
-**Provenance, and read this before you read the findings.** The reviewing agent was killed by a
+🛑 **CORRECTED 2026-08-15, later the same day, and the correction is mine.** This section is a real
+Codex review of rev 4 and its findings were verified and acted on, but **it is not the leg B the
+council agent produced.** The agent ran Codex twice. It saved the SECOND run to
+`.codex-leg-b.txt` in the repo root at 08:48, and I never looked for that file: I went to the
+rollout store, found two sessions, assumed the 08:11 one was leg B on a 92-second-gap argument, and
+recovered it without checking the other. The authoritative leg B is **section 2A** below, and the
+delta it carries is **section 4**. Section 2 is kept rather than deleted because three of its
+findings are consolidated in section 3 and the plan has already been changed on them; deleting it
+would orphan that history. Read sections 2 and 2A as two independent Codex passes, which is what
+they are, and section 4 as what the second pass found that the first did not.
+
+**Provenance of this run.** The reviewing agent was killed by a
 session limit after it had received this output and before it appended it. What follows was
 recovered on 2026-08-15 from the Codex rollout at
 `~/.codex/sessions/2026/08/15/rollout-2026-08-15T08-11-13-01a0040b-aaf6-7d03-af1f-b9edef6ae11e.jsonl`,
@@ -631,6 +655,99 @@ Anchor sample: 20 of 33 sampled plan citations were exact semantic hits, a 60.6%
 **Released scope: NEEDS-FIXES.** The three high-risk amendments are correct, but the stale hold, contradictory C2/C3 ordering and inconsistent effort routing prevent safe execution from the released text as written.
 
 **Contested scope: REJECT.** A-D28 misses a fatal callback reference, O2’s exact repair fails, the schedule violates committed red-before-green, and O1/O3 ignore standing decision autonomy.
+
+---
+
+---
+
+## 2A. Leg B of record: Codex `gpt-5.6-sol`, run 2, raw
+
+**Provenance.** This is the file the council agent itself wrote, `.codex-leg-b.txt` in the repo root,
+10,405 bytes, mtime 08:48, corresponding to the Codex rollout dispatched 08:40:00 and last written
+08:48:22. The agent composed its dispatch prompt into `.codex-gate4-prompt.txt` at 08:39 and ran
+Codex against it one minute later, so this is the run the recorded routing produced. It is the
+agent's own artifact rather than a recovery, and it is copied here verbatim and unsummarised. Two
+mechanical normalisations and no others: Codex's `file://` link targets are reduced to the plain
+repo-relative paths they point at, and curly apostrophes are straightened. No wording is changed,
+nothing is reordered, and nothing is dropped. The untouched original stays at `.codex-leg-b.txt`.
+
+Two things this still does NOT give back, unchanged from section 2: the agent was killed during
+"verifying Codex's findings adversarially before consolidating", so **no finding below reached the
+council's own verification step**, and the agent wrote no consolidation. Every finding here was
+verified by the main session before it was allowed to change anything; that verification is section
+4, not this section. The Codex session id it prints is `01a00426-05fd-7b52-9a4a-f5a59ead719b`, which
+differs from section 2's `01a0040b-aaf6-7d03-af1f-b9edef6ae11e` and is the mechanical proof these
+are two distinct runs.
+
+Structurally the two runs differ more than their verdicts do: run 1 returned ten findings, run 2
+returns seven plus an explicit `## Confirmed correct` section that run 1 did not produce. The two
+verdicts are identical at the headline level.
+
+---
+
+Rev 4 materially improves the plan, but it does not clear either gate. The released design is mostly self-contained, yet its Part C review routing contradicts itself. The contested half retains two lifecycle and migration blockers.
+
+## Findings
+
+1. **BLOCKER, RELEASED scope**: `tasks/book-persistence-plan.md:1313` - Part C has contradictory effort and reviewer routing → the release banner says `high` except C3 at `xhigh`; the steps and risks say every C phase is `xhigh` with `opus-reviewer`; the schedule instead assigns C0 and C3 step 14 to `high`, while C1, C2, and the live C3 work are `xhigh` → replace the blanket statements with one authoritative mapping: C0 `high`, C1 `xhigh`, C2 `xhigh`, C3 steps 8 to 13 `xhigh`, C3 step 14 `high`, plus the reviewer for each category. The released scope cannot safely ship with two model-routing instructions.
+
+2. **BLOCKER, CONTESTED scope**: `tasks/book-persistence-plan.md:246` - O2's four-part repair does not make the current migration harness pass → after upgrading to head 0034 and downgrading once to 0033, the proposed dynamic revision assertion passes, but the existing caller still invokes `Assert-0022Reverted` at `scripts/test_migrations_timescale.ps1:350`. That function asserts that migration 0022's tables and columns are absent, although they must remain present at 0033. Removing only its revision literal does not change those failing object assertions → for the current harness, assert the dynamic parent revision and then assert that 0022 remains applied. When 0035 exists, replace the rollback call with the planned `Assert-0035Reverted`, which should assert that 0035 objects disappeared while 0022 objects survived. O2 is genuinely rule-forced, but its "finished but unapplied" repair is not finished.
+
+3. **BLOCKER, CONTESTED scope**: `tasks/book-persistence-plan.md:2331` - A-D28 still omits the sampler task from shutdown ownership → rev 4 starts a `ColumnSampler` task and moves the writer task, metrics, and shutdown guard to `writer`, but it never binds, cancels, or awaits the sampler task before the writer's final flush. The sampler can therefore enqueue after `BatchWriter.run()` performs its final `flush_once()`. This affects heatmap-only mode and recorder-enabled mode when heatmap storage is also enabled, because both use the same writer → bind the sampler task explicitly, stop or cancel it, await it, and only then stop and await the writer. Add a controlled shutdown test that forces the sampler to attempt an emission during shutdown and proves no row remains queued after the writer exits.
+
+4. **MAJOR, CONTESTED scope**: `tasks/book-persistence-plan.md:311` - O3 is declared open while two later sections already choose option 2 → O3 says rev 4 does not decide whether A4 activation waits for C2, but C2 states "A still proceeds" at line 1460 and the ordering section states that failed C2 "does not stop A" at line 2774. Those are the permanent-incomplete-archive ruling O3 supposedly leaves to the operator → make both later sections conditional on O3, or record an operator ruling for option 2 and close O3. Until then, the activation dependency is internally contradictory.
+
+5. **MINOR, CONTESTED scope**: `tasks/book-persistence-plan.md:192` - O1's heading says nobody owns the renderer, while its operative text says ownership is settled → lines 225 to 236 assign the reader to the POC plan and narrow the open issue to timing. The heading, header summary, and some schedule language still describe an ownership question → rename O1 as the Phase 3 timing and ingestion-seam decision, and update references that still say renderer ownership is open. The surviving timing choice is genuinely operator-forced.
+
+6. **MINOR, RELEASED scope**: `tasks/book-persistence-plan.md:49` - the gate 2 provenance count does not add up → the plan reports 34 surviving findings but lists 7 blockers, 16 majors, and 10 minors, totaling 33. The retained gate 2 report repeats the same mismatch → recount the gate 2 final set and correct either the total or one severity subtotal. Do not propagate the inherited arithmetic as provenance.
+
+7. **MINOR, RELEASED scope**: `tasks/book-persistence-plan.md:104` - rev 4 claims A-D28's anchors were reverified and remain current, but they are nine lines stale → current locations are `main.py:5783`, `:6226`, and `:3073`, not `:5774`, `:6217`, and `:3064`. Commit `26058d8` changed only the positions, not the BatchWriter mechanisms → update the explicitly reverified anchors or cite stable symbols instead.
+
+## Confirmed correct
+
+- **The split is structurally self-contained.** A1 and A2 are pure and do not require migration 0035, the writer, or the contested read path. A2's only hard dependency is C3 steps 8 and 9, and those steps are released and scheduled before A2. C2 gates only the later reseed rollout, not the seed-state model.
+
+- **A-D23 now matches POC D22.** `docs/heatmap-poc-plan.md:915` has exactly the three branches rev 4 states: sleep when early, resynchronise and emit nothing when more than one period late, and sample immediately when at most one period late. A2 contains separate tests for the third branch and the multi-period resynchronisation branch.
+
+- **A-D29 follows POC D3.** POC D3 names `column.py` as the pure encoder, `sampler.py` for `ColumnSampler`, and `divergence.py` for the POC path. Rev 4 correctly restores `column.py`, labels `repository.py` as additive, and does not build `divergence.py` or `codec.py`.
+
+- **The accumulator amendment composes.** A-D4, A-D25, and A2 all say the same thing: each coarse accumulator is cleared in whole at its own close; other-tier accumulators remain untouched; out-of-band entries are excluded only from the emitted frame. The renamed test kills both pruning and clearing all tiers together.
+
+- **The disputed BatchWriter direction is correct.** `src/booksmart/recorder/batch_writer.py:241` shows that only `run()` drives `flush_once()`. Without that task, `add()` accepts rows into the queue, nothing is persisted, and `stop()` merely sets state and an event that no loop is awaiting. "Zero persisted rows from the first second" is more accurate than gate 3's "drops after 50,000."
+
+- **A-D28's three listed writer changes are individually sound.** Starting and stopping the task from `writer`, and passing `writer` to monitoring, repair the flush loop, final flush, and metrics in heatmap-only mode. Omitting a heatmap-only `on_loss` callback is defensible because `rows_dropped` and `write_errors` remain observable and no heatmap coverage ledger exists. The separate sampler shutdown omission remains Finding 3.
+
+- **The 97-row audit tally checks mechanically.** It contains 97 rows and 97 distinct source citations, classified as 77 Keep, 19 Supersede, and 1 Drop.
+
+- **Commit `26058d8` did not invalidate the C2 proxy-safety claim.** The new contract filter is additional. The existing root filter still rejects `MESU6` for ES and `MNQU6` for NQ before the contract filter runs. The commit changed anchors and added active-contract scoping, not the probe's exclusion mechanism.
+
+- **All three operator items are genuine operator or rule gates.** O1 changes Phase 3 delivery timing; O2 is a shipped-code defect that the no-autonomous-fixes rule forbids repairing without approval; O3 chooses whether production may create an irrecoverably incomplete archive. O2's proposed repair is defective, but its escalation is legitimate.
+
+## Culled
+
+- **Gate 3's original "rows after 50,000" description:** refuted. The queue accepts early rows but persists none because no flush loop exists. Rev 4's stronger direction is correct.
+
+- **The rebuilt clause audit is merely decorative:** refuted by the mechanical 97-row, 97-citation, and 77/19/1 checks.
+
+- **Heatmap-only mode must install the recorder coverage callback:** refuted. That callback owns recorder coverage intervals. Passing the writer to monitoring preserves the relevant counters without inventing a second coverage system.
+
+- **The shared callback corrupts recorder-enabled heatmap writes:** refuted. Heatmap is treated as a non-coverage table; loss handling emits a generic ingest-loss event instead of attempting to mutate a recorder coverage interval.
+
+- **Commit `26058d8` made the MES or MNQ C2 probe enter recorder storage:** refuted by the unchanged root-prefix rejection.
+
+## Open questions
+
+- A4 does not explicitly state that `writer` and `heatmap_writer` are initialized to `None` before the widened construction condition. The store-disabled red test may force this naturally, but the implementation text should say so.
+
+- The intended reviewer for C0 and the documentary C3 step 14 is unclear because the blanket `opus-reviewer` instruction conflicts with the phase-specific effort schedule.
+
+## Verdicts
+
+**Released scope, Part C plus A0 to A2: NEEDS-FIXES.** The split itself and all three released amendments are sound, but the contradictory Part C effort and reviewer routing must be resolved before implementation authorization is unambiguous.
+
+**Contested scope, A3 to A7: REJECT.** O2's written repair does not pass its downgrade leg, A-D28 still permits shutdown tail loss in both supported writer configurations, and O3 is simultaneously open and decided in different sections.
+
+Codex session ID: 01a00426-05fd-7b52-9a4a-f5a59ead719b
 
 ---
 
@@ -809,3 +926,146 @@ Ordered so the released half unblocks first.
 
 Items 1 to 3 and 6 are edits to single lines. Item 9 is the operator's, and until it is answered A3
 steps 5, 8 and 9 do not start.
+
+---
+
+## 4. Delta consolidation: what the leg B of record adds
+
+Written 2026-08-15 by the main session after discovering that section 3 had consolidated the wrong
+Codex run. Section 3 is not withdrawn: it is correct about everything it covers, rev 5 already
+applied its nine-item fix list, and nothing in it is contradicted here. This section covers only the
+**delta**, meaning section 2A's seven findings checked one by one against **rev 5 as it stands**,
+not against rev 4. Three of them were never consolidated and are live; two more come from section
+2A's open questions and are also live.
+
+Every finding below was verified against the file before it was written here, by the same standard
+section 1 used and section 2 did not get.
+
+### 4.1 The map, seven findings against rev 5
+
+| 2A finding | Severity | Maps to | State against rev 5 |
+|---|---|---|---|
+| 1. Part C contradictory effort and reviewer routing | BLOCKER, released | **§3.2 B2** | ✅ **Closed.** Rev 5's banner (`:1441-1442`) states exactly 2A's prescribed mapping: `xhigh` for C1, C2, C3; `high` for C0's baseline and C3 step 14. Two runs converged on the same fix independently |
+| 2. O2's four-part repair does not pass | BLOCKER, contested | **§3.2 B5** | 🛑 **Open, unchanged, and it is still the operator's.** Rev 5 records four options and picks none. 2A adds one confirmation section 2 lacked: it names the caller, `scripts/test_migrations_timescale.ps1:350`, `Assert-0022Reverted`, verified present at that line |
+| 3. A-D28 omits the sampler task from shutdown ownership | BLOCKER, contested | **nothing. NEW** | 🛑 **LIVE. Confirmed. This is B6 below** |
+| 4. O3 open in one place and decided in two others | MAJOR, contested | partially §3.3 | 🛑 **LIVE against rev 5, and rev 5 made it worse rather than better. M6 below** |
+| 5. O1 heading says nobody owns the renderer | MINOR, contested | **nothing. NEW** | 🛑 **LIVE. m1 below** |
+| 6. Gate 2 provenance count does not add up | MINOR, released | **nothing. NEW** | 🛑 **LIVE. m2 below** |
+| 7. A-D28 anchors nine lines stale | MINOR, released | **§3.2 B4, §3.4 M2** | ✅ **Closed.** Rev 5 re-derives every anchor at a named commit |
+
+Both runs also independently confirmed the same thing about the design, which is the finding that
+matters most and now has four votes behind it rather than three: **rev 4's answer to gate 3's
+blocker 2 is correct**, `flush_once()` is reached from nowhere but `run()`, and the failure mode is
+zero persisted rows from the first second rather than drops past 50,000.
+
+### 4.2 B6. The sampler task is a producer and the shutdown does not own it
+
+**CONFIRMED, blocker, contested scope.** This is the one finding in this gate that neither leg A nor
+Codex run 1 reached, and it is the more interesting half of A-D28's subject rather than a footnote
+to it.
+
+*What the plan says.* A4 step 2 (`tasks/book-persistence-plan.md:2467-2469`) reads "Construct and
+start the `ColumnSampler` task when `heatmap_store_enabled and postgres_ready and feed_mode ==
+NATS`, binding its `emit` to `heatmap_writer.add("heatmap_columns", row)`". A4 then enumerates
+**four** lifecycle sites (`:2472-2496`) and every one of them is the *writer*: the task, the
+done-callback, the shutdown, the metrics. The sampler task is created and then never mentioned
+again. Nothing binds it to a name that shutdown can see, nothing cancels it, nothing awaits it.
+
+*Why that is a defect and not a tidiness point, verified in the code.* `src/booksmart/main.py`
+already has a settled convention for exactly this, and A4 breaks it. Lines `:6206-6220` cancel
+**every** producer task, thirteen of them, including the optional ones behind `if recorder_task:`
+and `if options_stream_task:`. Only after that, at `:6226-6234`, does the writer stop and get
+awaited with a 5-second timeout. The ordering is the whole design: producers stop, then the writer
+performs its final flush, so the flush is the last thing that touches the queue.
+
+A sampler task that is never cancelled keeps running through `writer.stop()`. Its `emit` is bound
+straight to `writer.add(...)`, so it can enqueue a row after `run()` has performed its final
+`flush_once()` and returned. That row is lost silently, and this is not confined to the exotic
+configuration: it is true in heatmap-only mode and in recorder-plus-heatmap mode, because A4's own
+`test_both_writers_are_the_same_object_when_both_enabled` (`:2441`) makes both modes share one
+writer. 2A's verdict line, "A-D28 still permits shutdown tail loss in both supported writer
+configurations", is exact.
+
+*Why rev 5's new test does not catch it.* A4's `test_rows_reach_the_database_in_heatmap_only_mode`
+(`:2445-2453`) does assert that the tail is flushed at shutdown, but it "hand[s] the sampler's
+`emit` one row" itself. It never starts the sampler task, so it cannot observe the race between a
+live sampler and a stopping writer. The test is right about what it tests and blind to this.
+
+*The fix, taken under the standing autonomy ruling and recorded as **A-D32**.* A4 gains a **fifth**
+lifecycle site: bind the sampler task to a name, and cancel-and-await it immediately before the
+`if writer:` block, so the guarantee is structural rather than incidental. Following the repo
+convention exactly would be a bare `.cancel()` alongside the other twelve, which works today only
+because two awaits sit between `:6220` and `:6226` and give the loop a chance to process the
+cancellation. That is a property of unrelated lines and it must not be what a persistence guarantee
+rests on, so A-D32 awaits. The red test is a shutdown-ordering test with the sampler actually
+running.
+
+### 4.3 M6. O3 is decided and two sections still print the old answer
+
+**CONFIRMED, major, and it is a finding against rev 5, not rev 4.** 2A raised this against rev 4,
+where O3 was open while `:1460` and `:2774` had already chosen option 2. Rev 5 closed O3 the *other*
+way, as **A-D30, option 1: A4 step 5 is gated on C2 passing** (`:434`), and did not touch either
+section. So rev 4 was internally consistent in substance and inconsistent in form, and rev 5 is now
+inconsistent in substance:
+
+- `:1594` "**What Part A does if the gate fails.** A still proceeds."
+- `:2937` "**The consequence is the important part: a failed C2 gate does not stop A.**"
+
+A-D30 says A1 to A3 and A4 steps 1 to 4 proceed regardless and **A4 step 5, the turn-on, waits**.
+Both sentences above are true of the build and false of the activation, and neither says which it
+means. Rev 6 qualifies both in place. This is the exact failure mode the plan's own B4 finding was
+about, one revision later and in prose rather than in anchors: a decision changed in one place and
+the places that restate it were not swept.
+
+### 4.4 The four confirmed minors
+
+- **m1. O1's heading is stale.** `:223` still reads "### O1. Nobody owns the renderer that draws the
+  stored columns", while rev 5 settled ownership as A-D31 and wrote the operative half into
+  `docs/heatmap-poc-plan.md` as D24. What survives as operator-forced is the *timing* of POC Phase 3
+  and its ingestion seam, not ownership. Rename the heading and sweep the header summary and the
+  schedule language for "ownership".
+- **m2. The gate 2 provenance count does not add up, and the error is inherited.** `:50-51` and
+  `:79-81` both report 34 surviving findings and then break them down as 7 blockers, 16 majors and
+  10 minors, which is 33. The gate 2 report says the same thing in its own voice
+  (`docs/book-persistence-plan-council-2-review.md:1717` "Seven blockers, sixteen majors, ten
+  minors", `:1725` "Eight of the thirty-four findings"), so the plan is faithfully copying an
+  arithmetic error rather than making one. Rev 6 does not silently pick a number: it prints both and
+  names the discrepancy, because the gate 2 final set would have to be recounted to know which half
+  is wrong, and a provenance line is not worth a recount that could itself be wrong.
+- **m3, from 2A's first open question. A4 never says the two names start as `None`.** A4 step 2
+  (`:2463-2466`) widens the construction condition and assigns `writer`, `batch_writer` and
+  `heatmap_writer` inside it, but the implementation text never states that all three are initialised
+  to `None` ahead of the condition. `test_batch_writer_is_none_when_recorder_disabled` may force it
+  by accident; the text should say it.
+- **m4, from 2A's second open question. The Part C banner names a reviewer for only half its
+  mapping.** `:1441-1442` gives `opus-reviewer` for the `xhigh` phases and leaves C0's baseline and
+  C3 step 14 with an effort and no reviewer. The plan's own convention answers it everywhere else
+  (`:759`, `:763`, `:779`: `high` pairs with `opus-phase-reviewer`), so rev 6 states it rather than
+  leaving it to be inferred.
+
+### 4.5 What this does to the gate verdict
+
+**Nothing, and that is worth saying plainly.** Both Codex runs and leg A returned NEEDS-FIXES on the
+released scope and REJECT on the contested scope. Section 3's consolidated verdict was the same.
+Section 2A's is the same. The delta does not move a verdict; it moves the fix list, by one blocker,
+one major and four minors, all of them in rev 5 rather than rev 4.
+
+What it does move is the **release state of A4**. A4 was already CONTESTED and unstartable, so B6
+blocks nothing that was not already blocked, and schedule row 1 stays blocked by nothing. The
+practical cost of the recovery error is therefore one revision of the plan, not a schedule slip.
+
+### 4.6 The recovery error itself, recorded because the method is reusable and the failure is too
+
+Section 2's provenance argued from a 92-second gap: leg A was written at 08:09:41, the 08:11:13
+rollout began 92 seconds later, therefore that rollout is leg B. The inference was sound and the
+premise was never checked. There were two rollouts that day, the second at 08:40:00, and the agent
+had written its own output to `.codex-leg-b.txt` in the repo root at 08:48 where a `git status`
+would show it. I ran `git status` at the end of the session and that is how this was caught, which
+means the correction was luck of ordering rather than method.
+
+The rule this yields is narrow and mechanical: **when recovering a killed agent's output, look for
+what the agent wrote before reconstructing what it received.** An agent's own saved artifact
+outranks anything recovered from a provider's session store, because the store records every
+attempt and the artifact records the one the agent chose. Checking cost one `git status`; skipping
+it cost a wrong consolidation that had already been acted on across four commits.
+
