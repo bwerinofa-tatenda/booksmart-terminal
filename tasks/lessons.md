@@ -2522,3 +2522,34 @@ prediction about a verdict, so it goes stale the moment the gate runs; a pointer
 replaced every binding cell with "the releasing gate (A-D33)" and left the number in one log field.
 Generalise it: when a condition names a scheduled event, name the *rule* that picks the event, and let
 exactly one log field carry which one it currently is.
+
+## 2026-08-15. An availability statement is a measurement with a timestamp, not a standing fact
+
+Gate 6 ran as a single Opus leg rather than as the two-model council for two reasons, and the operator
+gave one of them directly: *"fyi codex isnt available and we are on 98% usage"*. That was true when it
+was said. Two days later the dispatch block for gate 7 carried the instrument as a **condition** rather
+than as a name, "the two-model council if Codex is back, or `opus-reviewer` at `max` if it is not",
+precisely so the next session would resolve it instead of inheriting it. Resolving it took two commands
+and it came back the other way: Codex was back, and gate 7 went out as the council.
+
+**The failure this avoided is silent.** Nothing would have complained if I had carried the operator's
+sentence forward. Gate 7 would have run single-leg, the report would have looked complete, and the
+downgrade would have been invisible in the record because the reason written beside it would have read
+as current. A constraint that has lifted does not announce itself; it just stops being true.
+
+**How to apply.**
+
+- **Date every constraint you write down, and write the check that would refresh it next to it.** The
+  reason the condition survived here is that it was recorded as an `if`, with the command implied. A
+  constraint recorded as a fact gets copied forward; a constraint recorded as a condition gets tested.
+- **`--version` is not availability.** A CLI on `PATH` whose account is exhausted, whose token has
+  expired, or whose quota has reset answers `--version` instantly and fails the first real call. The
+  check that counts is one cheap round trip through the actual path: `codex exec "Reply with exactly:
+  PROBE_OK"`, and read the exit code as well as the text. Same shape as
+  [[feedback-no-claim-without-a-command]]'s rule that a command which RAN is not a command that WORKED.
+- **Separate the constraints before you decide, because they lift independently and only some are
+  yours.** Two forced gate 6 single-leg and they are different in kind: 98% weekly usage is a **cost**
+  decision, so more budget buys more of it; Codex being down is an **availability** fact, so no amount
+  of budget conjures a second model. Reporting them as one constraint would have made the usage number
+  look like it settled the instrument, and it never did. Here the usage constraint was unchanged and
+  the availability one had lifted, and the second leg bills to a different account anyway.
