@@ -1,7 +1,9 @@
 # Implementation order, set 2026-08-15
 
 > **STATUS: PLANNING IS CLOSED. 2026-08-15.** Every plan this order schedules is written, gated or
-> explicitly parked with its reason, and §4's operator list is down from six items to two.
+> explicitly parked with its reason. §4's operator list went from six items to three: four closed, and
+> **one added that was never on it**, D-G, which the persistence plan had recorded as an operator STOP
+> since rev 3 and which no list the operator reads had ever carried.
 >
 > **START HERE:** the persistence plan's **schedule row 1** (C0 and A0 baselines, one pytest run
 > serving both, `high`). Nothing gates it, and it needs no container.
@@ -17,8 +19,8 @@
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
 > | Persistence plan | **rev 7**, all 19 gate 5 findings cleared. Released half SHIPPED and startable. A3 to A7 need **gate 6** over the rev 7 delta. |
 > | Heatmap POC plan | **Unblocked.** F12 closed, both halves (D-F). Next action is a gate on rev 3, which has never been reviewed. |
-> | Open operator items | **Two.** D-B (three tier 2 switches, yes/no) and D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
-> | Blocks scheduled work | **D-B only.** Tier 5 cannot start until tier 2 has produced data. |
+> | Open operator items | **Three.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
+> | Blocks scheduled work | **D-B and D-G.** Tier 5 cannot start until tier 2 has produced data; Part C stops at its third step without D-G. |
 >
 > ⚠️ **Every ✅ and ⚠️ box below is a correction to text that is still printed underneath it, kept
 > deliberately.** This document has been overtaken by events five times in one day, and a superseded
