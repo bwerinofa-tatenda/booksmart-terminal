@@ -17,10 +17,10 @@
 > |---|---|
 > | Tier 0, correct the record | ✅ **Done, all six.** |
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
-> | Persistence plan | **rev 7**, all 19 gate 5 findings cleared. Released half SHIPPED and startable. A3 to A7 need **gate 6** over the rev 7 delta. |
+> | Persistence plan | **rev 8**, all 12 gate 6 findings and all 3 of its open questions cleared. Released half SHIPPED and startable. A3 to A7 need **gate 7** over the rev 8 delta, and its instrument is an operator call. |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
 > | Open operator items | **Three.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
-> | Blocks scheduled work | **Gate 6, D-B and D-G.** Gate 6 releases the persistence plan's 12 CONTESTED schedule rows; tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. |
+> | Blocks scheduled work | **Gate 7, D-B and D-G.** Gate 7 is what can release the persistence plan's 12 CONTESTED schedule rows; tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
 > false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
@@ -31,42 +31,54 @@
 > |---|---|---|
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
 > | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
-> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | ⚠️ **rev 8, then gate 7.** Gate 6 ran and returned **FIX-FIRST** |
+> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | ⚠️ **gate 7.** Rev 8 is written and clears all 12 of gate 6's findings; what these rows wait on is a gate that PASSES, which gates 4, 5 and 6 did not |
 > | Tier 5 calibration | all of it | **D-B**, then tier 2 data |
 >
-> **Why gate 6 is not skippable the way rev 3's gate was.** A-D33 is a recorded release condition: a
-> rejected phase is released by a gate that passes, not by its blockers clearing. A3 to A7 were rejected
-> by gate 4 and rev 7 is fresh text written to discharge gate 5's nineteen findings, two of them
-> blockers that sat inside decisions rev 6 had itself added. The plan's own lesson from that is **the
-> newest text in a document is the least reviewed text in it**, and rev 7 is now the newest text.
-> Skipping the gate would ship exactly the class of defect gate 5 caught.
+> **Why a gate is not skippable here the way rev 3's was.** A-D33 is a recorded release condition: a
+> rejected phase is released by a gate that PASSES, not by its blockers clearing. That is the whole
+> reason this row has not moved. Gate 4 rejected A3 to A7; gate 5 returned FIX-FIRST; gate 6 returned
+> FIX-FIRST. Each revision since has been fresh text written to discharge the previous gate, and at
+> every one of those gates the blockers were found **inside the decisions the previous revision had
+> itself added**. That is the plan's own lesson and it has now held four times: **the newest text in
+> a document is the least reviewed text in it.** Rev 8 is now the newest text.
 >
-> ⚠️ **GATE 6 HAS RUN AND IT DID NOT PASS. 2026-08-15, verdict FIX-FIRST**, 3 blockers, 4 majors, 5
-> minors, pinned `531d03b`, report `docs/book-persistence-plan-gate-6-review.md` (committed `df19f0e`
-> before any of it was acted on). **The twelve CONTESTED rows are released by rev 8 and then gate 7,
-> not by gate 6.** The released half is untouched: gate 6 found nothing that returns Part C, A0, A1 or
-> A2 to CONTESTED, so schedule row 1 still starts now and this order's front half is unchanged.
+> ⚠️ **GATE 6 RAN AND DID NOT PASS. 2026-08-15, verdict FIX-FIRST**, 3 blockers, 4 majors, 5
+> minors plus 3 open questions, pinned `531d03b`, report
+> `docs/book-persistence-plan-gate-6-review.md` (committed `df19f0e` before any of it was acted on).
+> ✅ **Rev 8 has since applied all twelve findings and closed all three questions**, with every sweep
+> verified by grep rather than by reading. The released half was untouched throughout: gate 6 found
+> nothing that returns Part C, A0, A1 or A2 to CONTESTED, so schedule row 1 still starts now and this
+> order's front half is unchanged.
 >
-> **The blocker to read is G6-1, because it is this order's own recurring failure in its purest form.**
-> The plan's binding `Blocked by` column, A-D33's headline and the A3 banner all still name **gate 5**
-> as the gate that releases A3 to A7, across twelve of twenty-one rows, after gate 5 ran and returned
-> FIX-FIRST. A-D33 exists precisely to stop that: it was written because the release condition read
-> "the fourth council gate" after gate 4 had already run and rejected the scope, so the condition
-> appeared satisfied by the event that did the opposite. **The same defect reproduced one number
-> later, inside the decision written to prevent it.** Rev 8 must sweep it and verify the sweep by
-> grep rather than by reading.
+> **The blocker worth carrying out of this document is G6-1, because it is this order's own recurring
+> failure in its purest form.** The plan's binding `Blocked by` column, A-D33's headline and the A3
+> banner all named **gate 5** as the gate that releases A3 to A7, across twelve of twenty-one rows,
+> after gate 5 had run and returned FIX-FIRST. A-D33 exists precisely to stop that: it was written
+> because the release condition read "the fourth council gate" after gate 4 had already run and
+> rejected the scope, so the condition appeared satisfied by the event that did the opposite. **The
+> same defect reproduced one number later, inside the decision written to prevent it.** Rev 8 did not
+> renumber it a third time. Every binding cell now reads **"the releasing gate (A-D33)"**, a forward
+> reference no verdict can falsify, and the current number lives only in that plan's STATUS block,
+> which is a log and is read as one.
 >
-> Two more that generalise past this plan. **G6-2:** rev 7 wrote its corrections as annotations and
-> left the annotated claims standing, so normative text and the note beneath it state opposite
-> things; the stale `main.py:6206-6220` anchor F7 claimed to have corrected still appears **five**
-> times, confirmed by `rg`. **G6-3:** A4 step 2 constructs `ColumnSampler(order_book, ...)` at
+> Two more that generalise past this plan, both fixed in rev 8. **G6-2:** rev 7 wrote its corrections
+> as annotations and left the annotated claims standing, so normative text and the note beneath it
+> stated opposite things; the stale `main.py:6206-6220` anchor F7 claimed to have corrected appeared
+> **five** more times. **The rule that follows is worth applying to every document in this order: a
+> correction is not applied until the sentence it corrects is edited, and the only proof is a grep
+> for the retired string.** **G6-3:** A4 step 2 constructed `ColumnSampler(order_book, ...)` at
 > `main.py:1850-1862` while `order_book = OrderBook()` binds at `:1900`, a `NameError` as written,
-> which predates rev 7 and survived gates 3, 4 and 5.
+> which predated rev 7 and survived gates 3, 4 and 5.
 >
-> ⚠️ **Gate 7's instrument is an operator call and gate 6 escalated it.** This plan carries an
-> irreversible operation (A3 step 8, migration 0035 against the live Timescale volume) and a live-path
-> change (A4 step 5), and gate 6 ran as a single leg because Codex was unavailable. Gate 7 should be
-> the two-model council, or `opus-reviewer` at `max` if Codex is still down.
+> ⚠️ **GATE 7 IS THE NEXT ACTION ON THE CONTESTED HALF, AND ITS INSTRUMENT IS AN OPERATOR CALL.**
+> Gate 6 escalated this separately from its verdict. The plan carries an irreversible operation
+> (A3 step 8, migration 0035 against the live Timescale volume) and a live-path change (A4 step 5),
+> which is `opus-reviewer` territory by the blast-radius rule, and gate 6 ran as a single leg only
+> because Codex was unavailable. Gate 7 should be the two-model council if Codex is back, or
+> `opus-reviewer` at `max` if it is not; note that only the 98%-usage half of that constraint was
+> ever a cost decision, so spending more cannot conjure a second model. The full dispatch, including
+> the instruction to have the agent pin its own `HEAD` rather than be handed a sha, is written out
+> under "the gate 7 dispatch" in `tasks/book-persistence-plan.md`'s STATUS block.
 >
 > The paragraph below records how gate 6's own instrument was decided and is kept for that.
 >
@@ -464,14 +476,21 @@ on a document.** Neither the released nor the contested verdict moved under the 
   released half and FIX-FIRST on the contested half, on two blockers, nine majors and eight minors;
   all nineteen findings are cleared in rev 7 of `tasks/book-persistence-plan.md`. Both blockers sat
   inside decisions rev 6 itself had added, which is the fact worth carrying forward: **the newest
-  text in a document is the least reviewed text in it.** What A3 to A7 wait on now is a gate 6 over
-  the rev 7 delta, and nothing else. Report: `docs/book-persistence-plan-council-5-review.md`.
+  text in a document is the least reviewed text in it.** Report:
+  `docs/book-persistence-plan-council-5-review.md`.
+  ✅ **UPDATED AGAIN 2026-08-15: gate 6 has run and rev 8 is written.** Gate 6 returned FIX-FIRST on
+  three blockers, four majors, five minors and three open questions; rev 8 clears all of them. Its
+  first blocker was that the plan still named **gate 5** as the releasing gate across twelve of
+  twenty-one schedule rows, after gate 5 had run and rejected them. **So what A3 to A7 wait on is
+  stated here the way rev 8 states it everywhere: the next gate that PASSES.** The number is at the
+  top of this document, in the status table, and deliberately nowhere else in this tier. Report:
+  `docs/book-persistence-plan-gate-6-review.md`.
 - **A4 activation waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
   order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
   the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads
   in its two halves: A is still **built**, A is not **switched on**.
 - ⚠️ **Correction to the bullet above, and it is why "one reason only" was too strong. A3 to A7 also
-  wait on a gate that PASSES, which is now numbered gate 5** (**A-D33**). D-A is the only *operator*
+  wait on a gate that PASSES** (**A-D33**). D-A is the only *operator*
   item left, and that is what "one reason" meant, but a rejected phase does not become released by
   its blockers closing; it becomes released by a gate. The renumber is the point. Rev 6 found the
   plan saying in seven places that A3 to A7 wait on "a fourth council gate", and gate 4 has already
@@ -480,14 +499,17 @@ on a document.** Neither the released nor the contested verdict moved under the 
   added: whether the sweep is complete. **Practical effect on this order: nothing before tier 4
   moves, and inside tier 4 only Part C and A0 to A2 are startable today**, which is what the first
   bullet already said. ⚠️ **The "one reason only" wording above is now doubly wrong** and is kept
-  only so the correction is legible: D-A closed the same day, so gate 5 is not one reason among two,
-  it is the single one.
-  ⚠️ **And the number in this bullet has moved once more: it is GATE 6.** Gate 5 ran, returned
-  FIX-FIRST, and rev 7 discharged it by clearing all 19 findings. The principle the bullet states is
-  what survives, and it is the reason to keep reading it: **a rejected phase is released by a gate that
-  passes, not by its blockers closing.** That is why clearing 19 findings does not release A3 to A7 on
-  its own. Inside this tier, every "gate 5" describing the *release condition* now means gate 6; every
-  one describing a *report already returned* still means gate 5.
+  only so the correction is legible: D-A closed the same day, so the gate is not one reason among
+  two, it is the single one.
+  🛑 **THE NUMBER IS GONE FROM THIS BULLET FOR GOOD, AND THAT IS REV 8'S ANSWER TO GATE 6'S FIRST
+  BLOCKER.** It said "a fourth council gate", was renumbered to gate 5, then to gate 6, and each
+  renumber was overtaken within a revision because the gate it named ran and returned FIX-FIRST.
+  A number in a release condition is a prediction about a verdict; **the release condition is the
+  next gate that PASSES**, which is A-D33 and which no verdict can falsify. The principle underneath
+  is what the bullet exists for and it survives every renumber: **a rejected phase is released by a
+  gate that passes, not by its blockers closing.** That is why clearing 19 findings did not release
+  A3 to A7, and why clearing 12 more does not either. Inside this tier, a gate number now appears
+  only where it describes **a report already returned**; the pending condition is never numbered.
 
 ### Tier 5. Calibration and the mechanical path, once tier 2 has produced data
 
@@ -603,7 +625,9 @@ _(collected here so they can be answered in one pass)_
 downgrades to `0021` BY REVISION rather than by `-1`.** Written up as **A-D34** in
 `tasks/book-persistence-plan.md`, with the four-part change's part 4 rewritten to it, and as a row in
 `tasks/operator-rulings.md`. **A3 steps 5, 8 and 9 are unblocked**; A3 remains CONTESTED and waits on
-gate 5, which is now the only precondition left anywhere in that plan.
+**the next gate that passes** (A-D33), which is now the only precondition left anywhere in that plan.
+⚠️ This sentence said "gate 5" until rev 8, after gate 5 had already run and returned FIX-FIRST; that
+was gate 6's first blocker, and the fix is to stop naming a number here at all.
 
 ⚠️ **The ruling takes this section's item 3 and NOT its item 2, and that is a real divergence rather
 than a wording difference, so it is recorded rather than smoothed over.** Item 3 said that if the
