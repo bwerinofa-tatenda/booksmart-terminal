@@ -401,3 +401,46 @@ objects over ten minutes is about 11 per second, against a memory rate the sampl
 4.6 MB/min over the same window. That is roughly 7 KB per retained object, which is buffer-shaped
 rather than small-record-shaped. If it holds over an hour it points away from a growing list of
 scalars and towards retained payloads.
+
+**That defect is now fixed, and it is not live.** `762ece7` lands `CensusResult` with `complete`,
+`visits` and `elapsed_ms`, the red test first at `c967f54`, both guards mutated and killed. But
+`src/` is not bind-mounted, so unlike `config/` and `skills/` this reaches the three products only
+on the next image rebuild. Every census line quoted in this document, including the whole of §12
+below, was produced by the instrument **without** `complete`, so the caveat above still governs
+every ranking here. The next rebuild is what makes §11's ambiguity go away, not this commit.
+
+## 12. Seven hours after the deploy, the growth rate is down by a factor of about 40
+
+The one-hour reading in §11 was too short to separate a fix from a quiet patch of tape. This is the
+same measurement over seven hours, 22:23Z to 05:26Z, extended by a confirmation sample at 05:39Z.
+
+| | pre-deploy control | post-deploy |
+|---|---|---|
+| growth rate | **15.8 to 24.1 MB/min** | **0.47 MB/min** |
+| window | overnight, same products, same hours | 22:23Z to 05:26Z |
+| wedges | one every **1.4 to 2.7 h** (five in 8.4 h) | **none in 7 h** |
+
+The post-deploy figure is 1,318 MB at 22:23Z against 1,517 MB at 05:26Z, so 199 MB over 423 minutes.
+At the control's low end the same window would have cost about 6.7 GB, which the 7,942 MB VM does
+not have. At 05:39Z all eight containers still report their original start (products `Up 7 hours`,
+infrastructure `Up 10 hours`, so no recreate and no restart), and the VM has 5,622 MB of 7,942
+available.
+
+Census object counts over the 43 samples in that window: GC **+8,145**, ES **+59,413** with most of
+it in before 01:53Z, NQ **+14,092**. The top entries are frozen to the unit throughout, exactly as in
+§11, which is why the sentence above about §11's caveat matters: with `complete` missing, a frozen
+ranking is still not evidence that nothing grew.
+
+**What is NOT established, and it is the larger half.**
+
+- **Which commit did it.** The image moved `3200e90` to `7111821`, which is a range, not a change.
+  Nothing here isolates a cause, and the honest reading is "the rebuild coincided with the rate
+  dropping", not "the fix worked".
+- **Whether it survives RTH.** The entire seven hours is overnight tape. The first real test is the
+  13:30Z open, and the pre-deploy control that gives the 15.8 to 24.1 MB/min band is also overnight,
+  so the comparison is like-for-like but neither side has been under load.
+- **Whether 0.47 MB/min is zero or slow.** At that rate the VM's remaining 5,622 MB lasts about
+  eight days. That is a different problem from a 1.4 hour wedge cycle, and it may still be a leak.
+
+A wedge during the coming session, or a rate that jumps at the open, refutes the first row of the
+table. Re-run the same sampler rather than re-arguing this section.
