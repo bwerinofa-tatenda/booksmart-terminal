@@ -740,7 +740,16 @@ class TestSVITracker:
                 monkeypatch.delenv(key, raising=False)
 
         templates = sorted(TEMPLATES_DIR.glob("*.yaml"))
-        assert len(templates) >= 5, f"expected the five product templates, got {templates}"
+        # Three, not the five this once found. ``es-default.yaml`` and
+        # ``nq-default.yaml`` were WP2-era generated copies that no profile ever
+        # named; they served only the bare ``PromptBuilder()``, which resolved
+        # ``{product_id}-default.yaml`` unconditionally until 12c2939 made it read
+        # the profile's template. Deleted once that shipped. Pinned as ``==`` so a
+        # sixth template appearing is a decision someone has to make here, not a
+        # file that silently joins the sweep.
+        assert len(templates) == 3, (
+            f"expected gc-default, es-draft, nq-draft; got {templates}"
+        )
 
         updates: list[SVIUpdate] = []
         event_bus.subscribe(SVIUpdate, updates.append)
