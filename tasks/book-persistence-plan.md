@@ -183,7 +183,11 @@ LAST UPDATED: rev 6 finished. Rev 6 changed the header, this block, O1's heading
               banner's reviewer, the gate 2 provenance count, A4 step 2 and its lifecycle site
               list (four sites to FIVE), A4's red tests (one added), A-D28's scope note, the new
               A-D32 row, and the two paragraphs that restated O3's old answer at C2 and in the
-              Ordering section. Everything else is in rev 5 form. Rev 5 in turn covered:
+              Ordering section. Everything else is in rev 5 form, and rev 5 changed the header, the
+              Part C banner, the C2 STOP, the retention-target count, A-D28's site list and anchors,
+              the new A-D30 and A-D31 rows, O2's four options and schedule rows 7, 7h, 7m and 7g.
+              The list that follows is the REV 4 rewrite, which is what put every section below into
+              the form rev 5 and rev 6 then amended in place:
               the header and this block; the Release state section; "Open, needs a ruling" with O1
               (was R1) plus the two new operator items (the harness ruling O2, the
               C2-versus-A4-activation ruling O3); the gate 3 finding map, all 26 findings by id
