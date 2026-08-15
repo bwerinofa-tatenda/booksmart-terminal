@@ -7,10 +7,12 @@ SUBJECT: tasks/book-persistence-plan.md at rev 8, unchanged since d19e826 and fr
 PINNED AT: 0fd04f9
 LEGS: <opus: NOT AN INDEPENDENT LEG, see the degradation note. Its verification pass is below
        and is confirmed; it is not a finding pass.>
-      <fable: THE INDEPENDENT LEG. `opus-reviewer` definition (effort max) with the model
-       overridden to Fable. Writes its raw leg to
-       docs/book-persistence-plan-gate-7-fable-leg.md, un-ignored in .gitignore.
-       An earlier Fable dispatch was cancelled after ~2 minutes and produced nothing.>
+      <fable: THE INDEPENDENT LEG, DISPATCHED AND RUNNING. `opus-reviewer` definition (effort
+       max) with the model overridden to Fable, reading the tree at 149a364. Writes its raw leg
+       to docs/book-persistence-plan-gate-7-fable-leg.md, un-ignored in .gitignore.
+       DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-7-fable-leg.md
+       An earlier Fable dispatch was cancelled after ~2 minutes and produced nothing; this is
+       the second and it was told to write its skeleton before investigating.>
       <codex: DEAD, cancelled. Job task-msuq9f60-nfsi5b, session
        01a006bf-a025-7972-95c7-ac88c124c64b. Reported `running` for an hour on a thread the
        provider says does not exist; log untouched for 58 minutes. NOTHING RESTS ON IT.

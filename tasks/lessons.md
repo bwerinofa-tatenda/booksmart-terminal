@@ -2529,27 +2529,51 @@ Gate 6 ran as a single Opus leg rather than as the two-model council for two rea
 gave one of them directly: *"fyi codex isnt available and we are on 98% usage"*. That was true when it
 was said. Two days later the dispatch block for gate 7 carried the instrument as a **condition** rather
 than as a name, "the two-model council if Codex is back, or `opus-reviewer` at `max` if it is not",
-precisely so the next session would resolve it instead of inheriting it. Resolving it took two commands
-and it came back the other way: Codex was back, and gate 7 went out as the council.
+precisely so the next session would resolve it instead of inheriting it. Resolving it took two commands.
 
-**The failure this avoided is silent.** Nothing would have complained if I had carried the operator's
-sentence forward. Gate 7 would have run single-leg, the report would have looked complete, and the
-downgrade would have been invisible in the record because the reason written beside it would have read
-as current. A constraint that has lifted does not announce itself; it just stops being true.
+🛑 **AND I RESOLVED IT WRONG, WHICH IS NOW THE MORE USEFUL HALF OF THIS ENTRY. THE OPERATOR WAS RIGHT
+AND MY MEASUREMENT WAS NOT.** I concluded "Codex is back" and dispatched gate 7 as the council. The
+operator said flatly *"theres no codex"*. They were right. `codex --version` returned `codex-cli
+0.144.1`, a 12,521-token `codex exec` probe round-tripped with exit 0, and the review job then ran for
+an hour on a thread the provider had already lost: its log went **58 minutes without a write** while
+`status` still read `running`, `cancel` returned `thread not found`, and `result` returned `No job
+found`. So the probe was true and the conclusion drawn from it was false.
+
+**The defect in the probe is that it was not shaped like the work.** A one-shot round trip and a
+fifty-minute agentic review are different products of the same CLI, and only the first was tested. The
+bullet below originally offered that probe as *the* fix for the `--version` trap; it is better than
+`--version` and it is still not sufficient, and reading it as sufficient is what cost this gate an
+hour and a leg.
+
+**And three signals were in front of me, recorded and not acted on.** The same job listing carried
+sibling jobs stuck `running` at 12h, 23h and 44h. The first gate 7 agent reported its Codex leg had
+*"returned"* and then died leaving a zero-byte transcript, which is what a never-really-finished
+thread looks like from inside. I wrote all three down and drew the conclusion from none of them.
+**Writing an anomaly down is not the same as reading it.**
 
 **How to apply.**
 
 - **Date every constraint you write down, and write the check that would refresh it next to it.** The
   reason the condition survived here is that it was recorded as an `if`, with the command implied. A
   constraint recorded as a fact gets copied forward; a constraint recorded as a condition gets tested.
-- **`--version` is not availability.** A CLI on `PATH` whose account is exhausted, whose token has
-  expired, or whose quota has reset answers `--version` instantly and fails the first real call. The
-  check that counts is one cheap round trip through the actual path: `codex exec "Reply with exactly:
-  PROBE_OK"`, and read the exit code as well as the text. Same shape as
-  [[feedback-no-claim-without-a-command]]'s rule that a command which RAN is not a command that WORKED.
+  This half held up: recording it as a condition is what made anyone check at all.
+- **Shape the probe like the work.** `--version` proves the binary exists. A one-shot probe proves the
+  CLI answers one call. Neither proves a long job completes, and if the work is a long job then only a
+  long job tests it. Where the probe cannot be shaped like the work, say what you actually established
+  and treat the rest as untested rather than as inferred.
+- **For anything long-running, check liveness from something the tool cannot fake.** A status field is
+  a claim the tool makes about itself and it can be stale forever; `os.path.getmtime` on the job's own
+  log is the ground truth, and it answered in one command what an hour of polling `status` never would
+  have. Generalise it: prefer a signal produced as a side effect of real work over a signal whose
+  production *is* the reporting. Same family as [[feedback-use-the-existing-instrument]].
+- **When the operator states a fact about their own tooling and your measurement disagrees, the
+  disagreement is a finding, not a resolution.** I treated a two-day-old statement as stale and my own
+  fresh command as decisive. The right move was to record both, name what my probe actually covered,
+  and ask. The operator has visibility into account state, quotas and provider health that no probe of
+  mine reaches.
 - **Separate the constraints before you decide, because they lift independently and only some are
   yours.** Two forced gate 6 single-leg and they are different in kind: 98% weekly usage is a **cost**
   decision, so more budget buys more of it; Codex being down is an **availability** fact, so no amount
   of budget conjures a second model. Reporting them as one constraint would have made the usage number
-  look like it settled the instrument, and it never did. Here the usage constraint was unchanged and
-  the availability one had lifted, and the second leg bills to a different account anyway.
+  look like it settled the instrument, and it never did. That distinction survives intact; what does
+  not survive is my reading of which one had lifted.
