@@ -2,23 +2,26 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: Fable leg CANCELLED by operator ruling; Codex is the leg and is still running
+LAST UPDATED: Codex proved DEAD, not slow. Fable re-dispatched at max as the independent leg.
 SUBJECT: tasks/book-persistence-plan.md at rev 8, unchanged since d19e826 and frozen
 PINNED AT: 0fd04f9
 LEGS: <opus: NOT AN INDEPENDENT LEG, see the degradation note. Its verification pass is below
        and is confirmed; it is not a finding pass.>
-      <codex: THE INDEPENDENT LEG. Job task-msuq9f60-nfsi5b, Codex session
-       01a006bf-a025-7972-95c7-ac88c124c64b, gpt-5.6-sol at xhigh, read-only. Still `running`
-       at 23m31s. Collect with `codex-companion.mjs result task-msuq9f60-nfsi5b`.>
-      <fable: DISPATCHED THEN CANCELLED, 2026-08-15, and it produced NOTHING. It ran about two
-       minutes and wrote no file, so no artifact was lost by stopping it and there is no orphan
-       to clean up. Its un-ignore line was removed with it.>
+      <fable: THE INDEPENDENT LEG. `opus-reviewer` definition (effort max) with the model
+       overridden to Fable. Writes its raw leg to
+       docs/book-persistence-plan-gate-7-fable-leg.md, un-ignored in .gitignore.
+       An earlier Fable dispatch was cancelled after ~2 minutes and produced nothing.>
+      <codex: DEAD, cancelled. Job task-msuq9f60-nfsi5b, session
+       01a006bf-a025-7972-95c7-ac88c124c64b. Reported `running` for an hour on a thread the
+       provider says does not exist; log untouched for 58 minutes. NOTHING RESTS ON IT.
+       DO NOT RE-DISPATCH A CODEX LEG without a probe shaped like a long agentic review.>
       <codex scratch: C:\Users\Tatenda Bwerinofa\.claude\jobs\09cd7c48\tmp\codex_leg_raw.txt
        holds 16,227 bytes of PARTIAL transcript from the killed foreground pipe. It is NOT a leg
        and must never be consolidated as one.>
 CONFIRMED: the whole verification pass below. Every checkable anchor in rev 8 holds.
-OUTSTANDING: the Codex leg's findings. When it returns, APPEND ITS RAW OUTPUT TO THIS FILE
+OUTSTANDING: the Fable leg's findings. When it returns, APPEND ITS RAW OUTPUT TO THIS FILE
              VERBATIM BEFORE VERIFYING ANY FINDING, then verify each against source, then verdict.
+             Liveness check for a wedged agent: mtime of its own log, not its status field.
 ```
 
 ## ⚠️ This gate is DEGRADED, and the degradation is recorded before any finding
@@ -45,6 +48,43 @@ exactly for what happened, so this file is created first this time.
    source and adjudicates, and it does not claim to be an independent finding pass.
 2. **Gate 7 is therefore ONE independent leg plus author verification**, not a council. Whatever
    verdict it reaches is weaker evidence than gate 5's council was.
+
+## 🛑 THE OPERATOR WAS RIGHT: THERE IS NO CODEX. The probe measured the wrong thing.
+
+This supersedes everything in the next section, which is kept because the reasoning is the record.
+
+**What I claimed:** Codex was back, measured rather than assumed. **What I actually measured:**
+`codex --version` returned `codex-cli 0.144.1`, and a 12,521-token `codex exec` probe round-tripped
+with exit 0. **What that proves:** the CLI answers a one-shot call. **What it does not prove, and
+what the gate needed:** that a long review thread survives to completion. It did not.
+
+| Evidence, at 19:54Z on 2026-08-15 | Reading |
+| --- | --- |
+| Job log last written `18:56:48.798Z` | **58 minutes with zero activity** |
+| `codex-companion.mjs cancel task-msuq9f60-nfsi5b` | `Codex turn interrupt failed: thread not found: 01a006bf-a025-7972-95c7-ac88c124c64b` |
+| `codex-companion.mjs result task-msuq9f60-nfsi5b` | `No job found for "task-msuq9f60-nfsi5b"` |
+| `codex-companion.mjs status task-msuq9f60-nfsi5b` | `Phase: running`, `Elapsed: 1h 6m` |
+
+**The status file is not a liveness signal.** It reported `running` for an hour on a thread the
+provider says does not exist. Two things had already said so and I recorded both without drawing the
+conclusion: the same listing carries sibling jobs stuck `running` at 12h, 23h and 44h, and the first
+gate 7 attempt's own Codex leg *"returned"* into an agent that then died leaving nothing, which is
+consistent with a thread that never really completed either.
+
+**The lesson, and it generalises past this tool.** An availability probe must exercise the same shape
+of work as the task. A one-shot round trip and a fifty-minute agentic review are different products
+of the same CLI, and only the first was tested. Where a probe cannot be shaped like the work, **check
+liveness from something the tool cannot fake**: here, the mtime of its own log. `os.path.getmtime`
+on the job log answered in one command what an hour of polling `status` never would have.
+
+**Consequence for the instrument.** Operator ruling 2 was conditional, *"if codex is running"*, and
+Codex is not running. So **ruling 1 governs and the independent leg is FABLE at max effort.** The
+wedged job is cancelled. Nothing below rests on Codex.
+
+---
+
+⚠️ **The section that follows was written while I still believed Codex was the leg.** It is kept
+because the instrument reasoning is the record, and struck through by the block above.
 
 ⚠️ **The independent leg is CODEX**, and the instrument was ruled twice in the same hour. Both
 rulings are recorded, because the second one turns on a fact the first did not have.
