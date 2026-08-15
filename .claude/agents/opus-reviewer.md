@@ -88,11 +88,23 @@ subject. That path is un-ignored in this repo, so it is tracked from the moment 
    also what makes the blindness real: findings committed to disk before the other leg arrives cannot
    be quietly reframed by what Codex says. Step 1 already tells you to write your findings down before
    looking at the other leg; this is where they go.
-3. **The moment the Codex leg returns, append its raw output verbatim**, before you consolidate a
-   single finding. That output cost a whole second model and it is not reproducible: the same prompt
-   re-run gives a different review. Losing it mid-consolidation means re-running the leg or shipping a
-   single-model gate. Append it raw and unedited, under its own heading, even though the consolidated
-   findings will restate much of it. Do not summarise it into the merge and discard the original.
+3. **Append the Codex leg's raw output verbatim BEFORE you verify the first finding.** Not "the
+   moment it returns", which is what this step used to say and is a trigger you have to notice while
+   you are busy doing something else. This is a boundary you cannot pass: **verification does not
+   begin until the raw output is in this file.** That output cost a whole second model and it is not
+   reproducible, since the same prompt re-run gives a different review. Append it raw and unedited,
+   under its own heading, even though the consolidated findings will restate much of it. Do not
+   summarise it into the merge and discard the original.
+   ⚠️ **If you write the leg to a scratch file first, that is fine, but it does not discharge this
+   step and you must name the scratch path in `LEGS:`.** Measured on this project 2026-08-15: an
+   agent saved its leg to `.codex-leg-b.txt` in the repo root, was killed before appending it, and
+   the recovery went to the provider's rollout store instead and consolidated a different run. Both
+   runs reached the same verdicts, so nothing downstream looked inconsistent, and the blocker only
+   the real leg carried went unfixed through a whole plan revision.
+   ⚠️ **If you run the leg more than once, EVERY run goes in the file, each under its own heading
+   with its session id.** Never keep only the one you liked. A re-run is evidence about the review
+   as much as about the artifact, and a reader who finds two runs can tell which is which; a reader
+   who finds one cannot tell that there was another.
 4. **Append each finding as it survives verification**, with its attribution, rather than holding the
    consolidated set in your head until the end.
 
@@ -102,9 +114,16 @@ Keep this block at the very top of the file and update it every time you write:
 STATUS: in progress | complete
 LAST UPDATED: <the thing you had just finished when you last wrote>
 LEGS: <opus: blind review written / pending> <codex: raw output captured / pending / failed>
+      <codex run n: session id, and any scratch path the raw output was written to>
 CONFIRMED: <findings verified so far, by id>
 OUTSTANDING: <what is still unverified, and what you were about to do next>
 ```
+
+**Write the whole block on your very first write, including a `STATUS:` line.** It is not optional
+and it is not something to add once there is something to report. Measured 2026-08-15: an agent
+checkpointed its first leg correctly, 543 lines of it, and wrote no status block at all, so the file
+that survived its death gave a reader no way to tell whether it was finished. The block is what makes
+a partial file readable as partial.
 
 **If the file already exists when you start, read it first and continue from it.** Do not restart the
 review. A captured Codex leg is not re-runnable for free, so if step 3 is already done, use what is on

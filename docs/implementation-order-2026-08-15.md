@@ -296,11 +296,14 @@ that F12c supersedes.
 Rule 3. Rev 3 was rejected by a two-leg council on 2026-08-15 with five blockers, and the operator ruled
 the plan split so the settled half ships while the contested half takes a fourth pass.
 
-✅ **UPDATED 2026-08-15, later the same day. Rev 4 was gated and rev 5 answers it.** Gate 4
+✅ **UPDATED 2026-08-15, later the same day. Rev 4 was gated and rev 6 answers it.** Gate 4
 (`docs/book-persistence-plan-council-4-review.md`) returned **NEEDS-FIXES on released scope, REJECT on
-contested scope**, both legs independently, and both legs confirmed rev 4's design answer to gate 3's
-blocker 2 is correct. Rev 5 applied all nine fix-list items. **The released half is now startable and
-this tier's first item is no longer waiting on a document.**
+contested scope**, from **three independent passes** (Opus blind, then Codex twice, because the
+reviewing agent was killed and re-ran the leg), and every pass confirmed rev 4's design answer to gate
+3's blocker 2 is correct. Rev 5 applied the nine fix-list items; **rev 6 applies a second, smaller
+list**, because rev 5 had been consolidated from the wrong Codex run and the leg B of record carried
+six further findings. **The released half is startable and this tier's first item is no longer waiting
+on a document.** Neither the released nor the contested verdict moved under the correction.
 
 - **Part C and Part A steps A0 to A2, RELEASED.** Start at the plan's schedule row 1, C0 and A0
   baselines, one run serving both. **Blocked by nothing.** Rev 4 carried a precondition naming the
@@ -308,12 +311,18 @@ this tier's first item is no longer waiting on a document.**
   deleted. Effort is `xhigh` for C1, C2 and C3 with `opus-reviewer`, `high` for C0's baseline and C3
   step 14, which is gate 4's blocker B2 and is now consistent across all four places that state it.
 - **Part A steps A3 onward, still CONTESTED but for one reason only.** Gate 4 rejected on three
-  blockers; rev 5 closed two of them, both inside A-D28, whose prescribed rename covered one of the
-  four `batch_writer_task` sites and would have raised before recorder startup. **The third is D-A
-  below and it is the whole of what remains.** A3 steps 5, **8** and 9 wait on it; rev 5 added step 8
-  to that list, because migration 0035 was running ahead of the harness assertion that pins it.
-- **A4 activation now waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
-  order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected.
+  blockers, and a fourth arrived with the corrected leg B. Rev 5 closed two, both inside A-D28, whose
+  prescribed rename covered one of the four `batch_writer_task` sites and would have raised before
+  recorder startup. Rev 6 closed the fourth as **A-D32**: A4 started a `ColumnSampler` task and never
+  cancelled it, while `main.py:6206-6220` cancels every other producer before the writer's final
+  flush, so a column could be enqueued after the last flush in either store-on configuration. **The
+  one that remains open is D-A below, and it is the whole of what blocks anything.** A3 steps 5, **8**
+  and 9 wait on it; rev 5 added step 8 to that list, because migration 0035 was running ahead of the
+  harness assertion that pins it.
+- **A4 activation waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
+  order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
+  the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads
+  in its two halves: A is still **built**, A is not **switched on**.
 
 ### Tier 5. Calibration and the mechanical path, once tier 2 has produced data
 

@@ -2296,3 +2296,36 @@ costs one grep. And when you recover something the agent had not finished proces
 processing that never happened, in the artifact, at the point a reader meets it. Related:
 [[feedback-no-claim-without-a-command]], [[wp10-partial-council-review]],
 [[no-fable-at-implementation]].
+
+## 2026-08-15. Look for what the agent WROTE before reconstructing what it received
+
+A council agent was killed mid-run. Leg A had been checkpointed to the report and survived; leg B had
+not. I recovered leg B from Codex's own rollout store at `~/.codex/sessions/2026/08/15/`, found two
+sessions that day, and picked the 08:11 one because it was dispatched 92 seconds after leg A was
+written to disk. That inference was sound. Its premise was never checked. The agent had run Codex a
+second time at 08:40 and **saved the result itself**, to `.codex-leg-b.txt` in the repo root, where
+`git status` shows it as one untracked line.
+
+I consolidated the wrong run, wrote a nine-item fix list from it, promoted the plan to rev 5 and
+pushed four commits. The error surfaced only because I ran `git status --short` during an unrelated
+end-of-session sweep and saw the file. That is luck of ordering, not method.
+
+**The rule, and it is mechanical.** When recovering a killed agent's output, the first move is
+`git status` and a look in the working tree, not the provider's session store. **An agent's own saved
+artifact outranks anything recovered from a provider's session store**, because the store records
+every attempt the agent made and the artifact records the one the agent chose. Ordering matters more
+than either source: check the tree first and the store is a fallback; check the store first and you
+have no reason to look at the tree at all, because you already hold an answer that fits.
+
+**What made it expensive rather than merely wrong.** The two runs agreed on both verdicts and shared
+four of seven findings, so nothing downstream looked inconsistent. The three findings only the real
+leg B carried included a blocker nothing else in the gate reached: a producer task the shutdown never
+cancels, losing the tail of every session with no counter moving. A recovered artifact that is
+*mostly* right is worse than one that is obviously broken, because nothing downstream trips on it.
+
+**The related gap in the checkpoint rule.** The agent definition said to append leg B "the moment it
+returns", which is a trigger the agent has to notice while busy. The instruction that survives a hard
+kill is one whose trigger is a step boundary it cannot pass without hitting: write leg A before
+dispatching leg B. That half worked and saved 543 lines. The leg B half needs the same anchoring, and
+the agent should write the raw output to a named file **before** it starts verifying, so a kill
+during verification costs the verification and not the output.
