@@ -19,12 +19,35 @@ scheduling mistakes on this project all came from a stale premise rather than fr
 |---|---|---|
 | Image built | 2026-08-14T22:21:35Z | `docker image inspect booksmart-booksmart --format '{{.Created}}'` |
 | Containers created | 2026-08-14T22:22:10Z | `docker inspect ... --format '{{.Created}}'`, not the "Up N hours" column |
-| Commits to `src/`, `config/`, `skills/`, `alembic/`, `services/` since that build | **none** | `git log --since=... -- src/ config/ skills/ alembic/ services/` |
+| Commits to `src/`, `config/`, `skills/`, `alembic/`, `services/` since that build | **one**, `47e22aa`, and it is inert by design. See below. | `git log 7111821..HEAD -- src/ config/ skills/ alembic/ services/` |
 | Alembic head on disk | `0034_svi_composition_buy_pct.py` | `ls alembic/versions/` |
-| Alembic head in the DB | `0034` | recorded in `tasks/operator-rulings.md` from the deploy run |
+| Alembic head in the DB | `0034` | `docker compose exec -T timescaledb psql ... -c "SELECT version_num FROM alembic_version"` |
+| The six F16 columns on `liquidity_dynamics` | all six present | `information_schema.columns`, same route |
 | Containers up | 8, bridge and Timescale and NATS all healthy | `docker ps` |
 
-So the deployed image is current with the tree on every code path. Two consequences:
+**The one drift commit, and why it is inert.** `47e22aa` landed at 2026-08-15 07:24:50, from the other
+session on this working tree, while this document was being written. It restores
+`tokens["svi_gate"]` at `src/booksmart/ai/prompt_builder.py:301`, the image-resident half of `7ba3a54`
+that `6f5ce22` had held back whole. Its own commit message states the safety argument and the tree
+agrees with it: nothing renders `svi_gate`, no skill file references it, and an unused key in the
+substitution dict changes no rendered byte. So the drift is real and its effect is nil until the next
+rebuild.
+
+⚠️ **It also sharpens the `{{svi_gate}}` hazard rather than clearing it, and the record is wrong about
+which half is missing.** Measured today: `git show 7111821:src/booksmart/ai/prompt_builder.py` does
+**not** contain `tokens["svi_gate"]`, so the deployed image cannot fill that token, while the tree now
+can. `skills/specialists/svi.md:100` still carries the literal `regime_pressure_threshold = 0.13`.
+Writing `{{svi_gate}}` into that file is a bind-mount edit, live in all three containers the instant it
+lands, against an image whose `_substitute_skill_tokens` raises on an unresolved token by design. That
+is the 2026-08-14 incident verbatim. **The remaining step is not "write the code", which is now done; it
+is "ship the image".** Anything that says otherwise is describing the tree as it stood before 07:24 today.
+
+**And the shelf life of §1 is the real lesson here.** "No deploy lag" was true when this section was
+written and survived about forty minutes. Two sessions share this tree with no branches, so re-run the
+drift check rather than citing this table if any time has passed.
+
+So the deployed image is current with the tree on every code path bar that one inert commit. Two
+consequences:
 
 - **The image-rebuild gate has cleared.** Anything in the record that was parked on "waits for the
   rebuild" is now schedulable on that axis. That includes the F16 migrations (`0031` to `0033`), which
@@ -36,6 +59,50 @@ So the deployed image is current with the tree on every code path. Two consequen
   something to do in passing: `config/` is a live bind mount, so deleting a file there is a production
   change with no restart in front of it, and deleting `config/templates/es-default.yaml` ahead of the
   image is what caused the 2026-08-14 incident.
+
+### 1.1 `work-inventory.md`'s `⏸ PENDING DEPLOY` block has expired, and its blocker was fixed before the deploy, not shipped with it
+
+`docs/work-inventory.md:490-538` opens with a red **THE DEPLOY IS BLOCKED**, blocked on `714a92b` alone,
+whose council verdict was FIX FIRST (D226) because T20 rendered the options element with no freshness
+attribute at all after a hydrate, so a 22 hour value arrived labelled fresher than a live one that had
+merely aged out. Reading that block cold today would stop every item behind it. It is stale in every
+part, and the important half of that is *how* it is stale.
+
+| Claim in the block | Measured 2026-08-15 | How |
+|---|---|---|
+| The deploy is blocked and has not run | It ran. Image `2026-08-14T22:21:35Z`, containers `22:22:10Z` | `docker image inspect`, `docker inspect` |
+| `714a92b` ships the freshness defect | The fix landed **first**, `b05eafc` at 2026-08-14 10:17:52, twelve hours before the build | `git log 714a92b..HEAD -- src/booksmart/ai/context_engine.py` |
+| `0031`, `0032`, `0033` unapplied, so every `liquidity_dynamics` INSERT would fail | Applied. Head is `0034` and all six F16 columns exist on the table | `psql` against the production DB, both queries |
+
+So the deploy took the recommended option rather than the revert or the accept, and it took it in the
+right order. Nothing behind that block is waiting on it. **The block itself is now the hazard**, because
+a red 🛑 that is false is worse than no note: it is the same failure mode as §68's empty evidence column,
+where a document keeps the shape of a live finding after the finding has died. Correcting it is an item
+below.
+
+**One item inside that block did NOT expire, and it is a live credential exposure.** The block flags two
+operator-only items that the deploy does not do, and calls the vendor-side iVolatility rotation the
+urgent half. Measured today, with values redacted throughout:
+
+- `.env.prod` now carries **zero** uncommented `OIC_*` / `IVOL_*` lines. Two comment lines survive at
+  `:57-58`. So the seven-key removal has been done in the file. Its mtime is 2026-08-15 07:18:52 local,
+  which is after the deploy and also inside this session's window. **This session did not make that
+  edit**, and the likeliest author is the other session on this working tree carrying out the recorded
+  `sed`. Worth one glance from the operator only because the alternative reading, an agent writing to
+  `.env.prod`, would be a rule violation; nothing else here turns on which it was.
+- The **running containers still carry five of those names**: `OIC_PASSWORD`, `OIC_USER_ID`,
+  `OIC_BEARER_TOKEN`, `IVOL_BEARER_TOKEN`, `OIC_EMAIL`. Confirmed on `booksmart-booksmart-1` via
+  `docker inspect --format '{{range .Config.Env}}...'` piped through a redaction.
+- The reason is ordering, not a second source. `env_file: .env.prod` is the only source
+  (`docker-compose.yml:4`, `:67`, `:106`); the names are absent from the compose `environment:` blocks,
+  absent from the image's own `Config.Env`, and there is no `.env` file. The containers were created
+  before the file was edited, so they hold the pre-edit environment until the next recreate.
+
+**What that means and what it does not.** The file edit is correct and complete; it simply has not taken
+effect yet, and any container recreate applies it. What no recreate fixes is the vendor side: the
+credentials stay valid at iVolatility until rotated there, and D217 already recorded that deleting the
+Python narrowed nothing. That is an operator action, it is outside anything this order can schedule, and
+it is listed in section 4 for that reason.
 
 **What is still red.** The PowerShell migration harness, `scripts/test_migrations_timescale.ps1`, hard
 codes `'0022'` as head at `:219` and `0021` at `:240` against an alembic head of `0034`. Council gate 3
@@ -72,7 +139,186 @@ that have cost the most on this project were small and were scheduled late.
 
 ## 3. The order
 
-_(filled in below once the work inventory is complete)_
+Six tiers. Within a tier the items can run in any order or in parallel; between tiers the dependency is
+real and is stated. The inventory this is built on is the 2026-08-15 sweep of every sprint plan, spec and
+register in the repo; where a claim below is not cited here it is cited there.
+
+### Tier 0. Correct the record. No code, and everything below is scheduled off it
+
+The sweep found the written record wrong in twenty-two places. This is not tidiness. Three of those
+errors would actively misroute the next person who reads them, and one would reproduce a production
+incident, so this tier goes first on rule 2 and costs almost nothing on rule 5.
+
+**0.1 The `{{svi_gate}}` revert instruction, and this one is first because acting on it breaks
+production.** `docs/session-2026-08-14-open-items.md:1723` orders a `git revert --no-commit 6f5ce22`, and
+`:1726-1727` justifies it with a reason that is now false in both directions. Replace the justification
+with the measured gate in §1 above: the token builder is in the tree as of `47e22aa` and is **not** in the
+deployed image, so the `skills/` half must land only after the next rebuild. Until then the live defect
+that instruction exists to close stays open, and it should be restated where it can be seen: the ES
+tracker classifies on 0.065 and NQ on 0.075 while both specialists are told 0.13.
+
+**0.2 The `⏸ PENDING DEPLOY` block**, `docs/work-inventory.md:490-538`. §1.1 above has the three
+measurements. It currently carries a red 🛑 that is false, which is the §68 failure mode exactly: a
+document keeping the shape of a live finding after the finding has died.
+
+**0.3 The `## ▶ EXECUTION ORDER` block**, `docs/work-inventory.md:478-488`, stale in four places: the T14
+gate is discharged, A2 is CLOSED INEFFECTIVE rather than "ungated and can start now", A3 is killed, and
+the whole .NET-prerequisite paragraph dissolved when `#151` shipped. Its Phase 12 partition is wrong in
+three further places. **Phase 7 is now empty**, because its sole remaining content was drawing tools and
+those shipped complete on 2026-07-27 (`docs/chart-drawing-tools-spec.md:244-252`, seven commits, three
+files with tests on disk) while two rows in `work-inventory.md` still call them un-specced.
+
+**0.4 Six headers that read "Nothing here is implemented" over shipped work**:
+`docs/ui-polish-sprint-2026-08-06.md:12`, `docs/ddia-alignment-sprint-2026-08-09.md:8`,
+`docs/value-area-trigger-spec.md:6`, `docs/symbol-agnostic-implementation-plan.md:3`,
+`docs/specialist-live-workflow-plan.md:5`, `docs/specialist-own-payload-keys-plan.md:3`. Also
+`docs/trade-journal-pipeline-plan.md:3`, which contradicts its own `:100-106`. These are stale in the
+safe direction, so they cost re-derivation rather than damage; they are in this tier because they are
+one line each.
+
+**0.5 The frontend v2 closure is recorded nowhere primary.** The 2026-08-07 ruling closed it, the plan's
+own `:3` still reads LOCKED and ready to build, and the only citations are secondary. There is no `Dnnn`
+row and no `tasks/operator-rulings.md` entry. That is a straight violation of this repo's own
+ruling-durability rule, on a ruling that closes 704 lines of work. Write the row.
+
+**0.6 `AGENTS.md`'s pointer to the `Snn` namespace names the wrong document.** It attributes `Snn` to
+`docs/work-inventory-ui-2026-07-26.md`, which uses `U1`-`U18`, `Q1`/`Q2` and `D-U1`-`D-U23`. `Snn` is the
+`docs/bug-register-2026-07-24.md` namespace.
+
+**Not in this tier, deliberately:** the nine self-contradicting rows inside `work-inventory.md`'s own
+body, and the two verbatim duplicate blocks in `tasks/todo.md`. They are real and they are in the sweep,
+but none of them misroutes work, and `tasks/todo.md` is a running log rather than a queue.
+
+### Tier 1. The recorder, end to end. Data integrity, and it is already most of the way done
+
+Rule 1 puts this above everything that reads recorder data, which includes the persistence plan, the
+heatmap and every backfill study.
+
+**1.1 The contract-scoping fix. DONE this session**, commit `26058d8`, red test `8e1fd8f` committed
+separately ahead of it. Four mutants, three killed, the fourth found an unpinned cache-invalidation guard
+that is now pinned. `docs/heatmap-feasibility.md` §69 carries the detail.
+
+**1.2 Deploy it.** Via `scripts/deploy.ps1` and nothing else, for the reason `work-inventory.md:498-517`
+gives and which survives its block being otherwise stale: the hand-rolled route skips the migration gate.
+This deploy also ships `47e22aa`, after which the `{{svi_gate}}` half of 0.1 becomes safe and the ES/NQ
+threshold mismatch closes.
+
+**1.3 Then delete the 289,141 back-month rows.** Ruled accepted on 2026-08-14 and ordered behind the fix
+by that same ruling, on the plain argument that deleting rows a running process is still writing is a
+loop rather than a fix. After 1.2 the writer has stopped, and the count should be re-measured at deletion
+time rather than taken from this document, since the writer has been running since 2026-08-13.
+
+### Tier 2. Start the clocks. Minutes of work, weeks of lead time on the data
+
+**This is the tier most likely to be scheduled wrong**, because each item is tiny and everything it
+unblocks is late, so it reads as low priority and is in fact the constraint. Three switches, none of them
+code, each producing data that has to accumulate before anything downstream can even be measured:
+
+| Switch | What cannot be measured until it is on | Cite |
+|---|---|---|
+| `AI_MECH_DIMENSIONS_ENABLED` + `AI_MECH_CANDIDATE_ENABLED` | M1, named "highest-value work on this list", and the entire live LLM-vs-mechanical parity reading, which "has never been taken because nothing from the sprint has ever run" | `work-inventory.md:605`, `:612-632`; `docs/mech-sprint-implementation-plan.md:622-626` |
+| `AI_VALUE_REJECT_ENABLED` on ES and NQ | R6, and with it every acceptance criterion A1 to A7 of the value-area trigger, because `RECIPE_VP_EDGE` can never fire while it is unset | `docs/signal-lab-research-sprint.md:731`; `docs/value-area-trigger-spec.md:241-247` |
+| An ES/NQ observe soak window | Both calibration plans' §8 harnesses, and with them the move of `es-draft.yaml` and `nq-draft.yaml` off `status: draft, calibrated: null` | `docs/nq-calibration-plan.md:292-306`, `docs/es-calibration-plan.md:308-322` |
+
+⚠️ **All three make the system more active, so all three are operator decisions and none is autonomous.**
+They are in section 4. The reason they belong at tier 2 rather than tier 5 is not their value; it is that
+their lead time is the longest thing on this list and it starts only when they are switched on.
+
+Note the stale reason attached to the first row: `mech-sprint-implementation-plan.md:622-626` says the
+gate is an image dating from 2026-07-31. The rebuild happened on 2026-08-14. What actually remains is the
+two flags.
+
+### Tier 3. The chart chain. The largest block of ready work with no decision outstanding
+
+Everything here is frontend except V1, nothing here touches signal emission, and nothing here waits on an
+operator ruling. On rule 5 it is the right thing to run while tier 2's data accumulates and tier 4's
+council runs.
+
+**The build order is ruled and is not mine to change** (`docs/vp-dp-sprint-plan.md:379`, `:542`,
+`:605-613`):
+
+1. **VP/DP Phase A, V1 to V6.** In-plot form. Ships alone and is useful alone. V1 is the only backend
+   item: the live `VOLUME_PROFILE` frame carries `price_buckets`, touching
+   `indicators/volume_profile/tracker.py` and `websocket/serializers.py`. It changes what the WebSocket
+   emits and not what the signal path decides.
+2. **The gutter redesign, 13 items.** G1 to G14 minus G12, which is a tombstone; do not size it off the
+   G14 label. G1 is the load-bearing one, the `bands()` function that owns every x boundary. The pixel
+   budget is locked at Option F, 379 px wide arm and 274 px narrow, and the earlier collision with the
+   VP/DP plan over the same 105 px was reconciled on 2026-08-13, so there is no live conflict.
+3. **VP/DP Phase B, V7 to V9.** Moves the band into the gutter. Blocked on 2 by construction.
+
+**The heatmap is not in this chain**, which is worth stating because the chain sits in the middle of a
+heatmap investigation. `vp-dp-sprint-plan.md:605-613` says it plainly: the real dependency is the gutter
+redesign, not the heatmap.
+
+**Carry these into the work rather than discovering them:** the gutter plan lists six items it does not
+decide and five claims it flags as unverified rather than measured, and GD10 is a genuine unresolved
+contradiction in the ruling about whether POC's filled treatment goes to the gutter chip or the band tag.
+The plan resolves GD10 by interpretation and flags that the other reading is a one-CSS-rule change. Two
+residues in `gutter-contention.html` still show the superseded design, including a two-tone buy/sell bar
+that F12c supersedes.
+
+### Tier 4. The persistence plan's settled half
+
+Rule 3. Rev 3 was rejected by a two-leg council on 2026-08-15 with five blockers, and the operator ruled
+the plan split so the settled half ships while the contested half takes a fourth pass. Rev 4 is being
+written now, so this tier's gate is not an operator decision but a document plus its council.
+
+- **Part A, the column store.** Ships once rev 4 clears its council. **A3 steps 5 and 9 additionally wait
+  on decision D-A below**, because A3 is a schema migration against the live Timescale volume with an
+  irreversible downgrade path and the migration harness is the thing that would catch a bad one, and the
+  harness is red.
+- **Part C, the bridge reseed lever.** Contested. Waits on rev 4 and the re-gate. B5 and B7 are ruled and
+  awaiting the revision.
+
+### Tier 5. Calibration and the mechanical path, once tier 2 has produced data
+
+Ordered inside the tier, because the first item changes what the tape looks like to every study after it:
+
+1. **T24 Layer 1, exclusive gap bounds.** `backfill/orchestrator.py:646-667` asks `ts BETWEEN :start_ts
+   AND :end_ts` over a gap whose two endpoints are themselves trade rows, so every gap is discarded,
+   including the 73.9% that contain nothing at all. Diagnosed, red test written and verified out of tree,
+   unapplied because it starts writing synthetic rows into `public.trades`. That is decision D-D.
+2. **Re-measure T5 after it.** T5's filed claim, that ES cannot reach `directional_min_buckets = 5`, is an
+   artifact of T24 and is refuted on a repaired tape. What survives is harder: `warm_up_buckets = 20` is
+   unreachable on ES by construction and NQ never clears it at all, peaking at 17.
+3. **T7, T9, T11.** Recalibrate `bucket_volume` against received volume, re-derive
+   `regime_pressure_threshold`, and stop the warm-up gate discarding the tracker's graduated
+   availability. All three move live thresholds.
+4. **M1, the starved mechanical verdict.** The highest-value single item in the record, and it is last
+   here only because it cannot start before its inputs exist.
+
+### Tier 6. Deliberately not scheduled, with the reason
+
+- **The heatmap POC plan.** Not approved and not started. Rev 1 and rev 2 were both rejected and **rev 3
+  has never been reviewed by anyone**. It is also blocked on F12, where the heatmap lives relative to the
+  chart, which is recorded and explicitly not ruled and is the operator's. Scheduling it before F12 is
+  scheduling a rewrite.
+- **The GC roll volume-crossover plan.** Not built at all: no `roll_gate.py`, no `contract_state.py`, no
+  `rollMarker.ts`, and the migration slot it planned is occupied by something else. Nothing technical
+  blocks it; it is simply unscheduled, and the interim `GCZ6:COMEX` pin is holding the surface. ⚠️ **It
+  carries a dated risk rather than an open one: ES and NQ hit the same premature-roll exposure in
+  mid-September.** That is the one item in this tier with a deadline attached, and it should be pulled
+  forward if the frontend chain runs long.
+- **The manuals.** Both carry substantial open work, and both have the same hard blocker underneath:
+  BookSmart records no trades, so outcome attribution is structurally unavailable and every practice log
+  is hand-kept by design.
+- **The trade journal.** Nine open items, seven of which wait on one real exported MT5 report or on an
+  operator action. None of them changes the live path.
+- **F14 and F15.** Recorded, not ruled. F15 additionally waits on a measurement nobody has taken.
+
+### What I would not do first, and why. The three tempting wrong answers
+
+**Not M1, despite it being the highest-value item in the record.** It is gated on mechanical rows
+existing, which cannot accumulate until tier 2's flags are on. Starting it first buys a blocked task.
+
+**Not the heatmap, despite it being the subject this whole investigation grew out of.** Its plan is
+ungated at rev 3 and its placement question is unruled. The heatmap's most useful contribution to the
+next month is the work it already produced: the sizing arithmetic, the recorder defect, and the gutter
+ruling.
+
+**Not the persistence plan, despite three council gates of accumulated effort.** Rev 4 is being written
+as this is read. Anything built against rev 3 is built against a rejected document.
 
 ---
 
@@ -120,3 +366,78 @@ one.
 
 **Scope note.** The pytest suite is green at HEAD (5,669 passed, 27 skipped, gate 3), so this is one
 isolated red. It does not gate work that touches no migration.
+
+### D-B. The three tier 2 switches, and they are one decision taken three times
+
+Each makes the system more active, which is the category this project flags rather than ships, so none of
+them is autonomous. They are grouped because the reasoning is identical and because taking them
+separately costs three cycles for one answer.
+
+1. **`AI_MECH_DIMENSIONS_ENABLED` and `AI_MECH_CANDIDATE_ENABLED`.** Env only, no code. Turning them on
+   starts mechanical rows accumulating, which is the sole precondition for M1 and for the parity reading
+   that the mech sprint's whole retirement argument rests on. Note that the parity reading has never been
+   taken, so the mechanical path has never actually been compared with the LLM path on live tape.
+2. **`AI_VALUE_REJECT_ENABLED` on ES and NQ.** Env only. Admits a new recipe arm into the live menu.
+   Until it is set, `RECIPE_VP_EDGE` cannot fire on those products and the value-area trigger's seven
+   acceptance criteria cannot be evaluated at all.
+3. **An ES/NQ observe soak window.** Not a switch so much as a block of operator time, and it is what
+   moves both draft templates off `calibrated: null`.
+
+**Recommendation: yes to all three, and soon, but 1 and 2 want a stated observation window rather than an
+open-ended on.** The asymmetry is worth naming: 1 and 2 change what reaches the live menu, while 3 only
+changes what is measured. If only one is taken now, take 2, because its blast radius is a single recipe
+arm on two products and it unblocks a spec that is otherwise fully built and cannot be finished.
+
+### D-C. The `{{svi_gate}}` half needs the rebuild, and the rebuild is tier 1.2
+
+Not a separate decision so much as a sequencing one that must be visible, because the instruction on
+record is dangerous as written. Confirm that the `skills/specialists/svi.md` edit lands **after** the
+deploy in 1.2 and not before. §1 has the measurement. Until it lands, the ES and NQ specialists are told
+0.13 while their trackers classify on 0.065 and 0.075.
+
+### D-D. T24 Layer 1 starts writing synthetic trade rows into `public.trades`
+
+The defect is not in doubt: a gap whose endpoints are themselves trade rows is discarded by a `BETWEEN`
+test, so every gap fails the check, including the 73.9% that are genuinely empty. The fix is written and
+its red test verified out of tree. What needs a ruling is the consequence, which the diagnosis states
+plainly and does not decide: the backfill starts inserting rows where none exist today, into a table that
+several studies treat as observed tape.
+
+**Recommendation: take it, and mark the rows.** The `source` column already distinguishes writers
+elsewhere in this schema, and an unmarked synthetic row is the failure mode this project has already hit
+once, where a column recorded which writer ran rather than provenance. If marking is not practical in
+Layer 1, that is an argument for doing Layer 2 first, not for shipping unmarked rows.
+
+### D-E. The iVolatility credential rotation, which no deploy can do
+
+§1.1 has the measurement. The seven-key removal from `.env.prod` is done, the running containers still
+carry five of those names until the next recreate, and neither of those facts touches the vendor side:
+the credentials stay valid at iVolatility until rotated there. D217 already recorded that deleting the
+Python narrowed nothing. **This is an operator action outside anything this order can schedule, it was
+flagged urgent on 2026-08-13, and it is still open on 2026-08-15.**
+
+### D-F. F12, where the heatmap lives relative to the chart
+
+Recorded and explicitly not ruled, and it is the gate on the entire heatmap POC plan. Listed here not
+because tier 3 needs it, which it does not, but because it is the single decision that would convert the
+largest parked body of work in the repo into schedulable work. The naive reading, the background of the
+main chart, is already refuted; a third configuration through `registerOverlay` exists and is unexplored.
+
+**No recommendation offered.** This is a product judgement about what the operator wants to look at, not
+a technical trade-off, and the sweep found no evidence that would settle it.
+
+---
+
+## 5. What this order does not cover
+
+Stated so the boundary is visible rather than implied.
+
+- **Effort estimates.** None of the tiers is sized. The order is a dependency order, and sizing it would
+  need estimates this document has no basis for.
+- **The nine self-contradicting rows inside `docs/work-inventory.md`** and the two duplicated blocks in
+  `tasks/todo.md`. Real, catalogued in the sweep, and excluded from tier 0 because none of them misroutes
+  work.
+- **Anything in `docs/heatmap-feasibility.md` outside its section index.** The sweep read it by index and
+  targeted grep across 6,900 lines, not in full.
+- **Whether any env var named here is currently set.** Every env claim in this document is a variable
+  name taken from a document or from a redacted container inspection. No value was read.
