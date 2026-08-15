@@ -387,6 +387,10 @@ LAST UPDATED: REV 7 FINISHED, 2026-08-15, clearing all 19 gate 5 findings. Rev 7
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      ff1a375  REV 7. All 19 gate 5 findings cleared, +391/-121 across this file plus the two
+               documents carrying F4's and F7's out-of-plan copies. The FIX-FIRST is discharged.
+      ab69aba  Gate 5 recorded in this block, and F4 corrected at source before the rev was written:
+               the coverage claim in heatmap-feasibility.md §70.7 and implementation-order §D-A.
       1980b1f  Council gate 5's report saved, 839 lines, committed before a single finding was read
                or acted on. SHIP on released, FIX-FIRST on contested.
       0d62ce9  This STATUS block gained DONE and a corrected STATUS/NEXT, per the operator's
