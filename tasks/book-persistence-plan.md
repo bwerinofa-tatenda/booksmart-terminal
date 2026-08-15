@@ -435,9 +435,31 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
       council is runnable, so even a passing gate could not have released cleanly. A-D33 now names a
       single strong leg at `max` as valid while no second model exists, AND DEFINES A PASS: no
       blocker and no major. Gates 5, 6, 7 and 8 all fail that definition, so it lowers nothing.
-      🎯 GATE 9 IS THE NEXT ACTION ON THE CONTESTED HALF, and nothing else is. Full spec under
-      "the gate 9 dispatch" below. Dispatch it, then record the dispatch in THIS field in the same
-      turn, with the report path, the delta and the `ls` that reveals whether it left anything.
+      🚀 GATE 9 IS DISPATCHED AND RUNNING, 2026-08-15. A SINGLE FABLE LEG AT max, on the
+      `opus-reviewer` definition with the model overridden and with an explicit instruction NOT to
+      dispatch or probe a Codex leg. Full spec under "the gate 9 dispatch" below.
+        REPORT PATH: docs/book-persistence-plan-gate-9-review.md
+                     Already un-ignored by .gitignore:136, `!docs/*-gate-*.md`, so no new
+                     exception line is needed; verified by touch and `git status --porcelain`.
+        READING:     the agent pins its own HEAD as its first action, so the sha its findings cite
+                     is whatever `git rev-parse --short HEAD` returned inside it and is printed at
+                     the top of its report. Do not assume it is the sha of this commit. The rev 10
+                     commit is 04dd84a and the delta it was given is ce829c6..HEAD.
+        SCOPE:       the rev 10 delta first and HARDEST at A4 step 2's redesigned bound test, which
+                     it is told to WRITE AND RUN rather than reason about, because reasoning about
+                     it is exactly what rev 9 got wrong; then the sweep axis multiline; then
+                     applied-or-annotated over gate 8's seven findings; then A-D33 as amended
+                     (D252), including whether the new definition of a pass lowers the bar. It is
+                     told what a PASS is, because a gate that does not know cannot return one, and
+                     it is told the Docker daemon is down so the 3.11 leg may have to stay an open
+                     question rather than block.
+        FROZEN:      nothing else edits tasks/book-persistence-plan.md until the report lands. This
+                     dispatch record is the sanctioned exception and is committed path-scoped.
+        DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-9-review.md
+      ⚠️ IF THIS SESSION DIED HERE, RUN THAT `ls` FIRST. An absent file is a LOST ARTIFACT to
+      escalate in the turn you notice it, not a step to silently repeat.
+      WHEN IT RETURNS: write the report to its path and COMMIT IT BEFORE ACTING ON ANY FINDING.
+      IF IT PASSES (no blocker, no major), A3 TO A7 ARE RELEASED and the whole plan is startable.
       ✅ GATE 6 HAS RETURNED, 2026-08-15. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
       3 blockers, 4 majors, 5 minors, pinned 531d03b, cull 23 raw -> 12 verified -> 11 refuted.
       Report: docs/book-persistence-plan-gate-6-review.md, saved and committed at df19f0e BEFORE
