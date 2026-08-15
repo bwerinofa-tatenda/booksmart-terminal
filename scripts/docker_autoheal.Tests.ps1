@@ -31,15 +31,24 @@ function New-PayloadDir {
 
 # wscript.exe is a GUI-subsystem binary, and PowerShell's call operator does NOT
 # block on one: measured 2026-08-15, `& wscript.exe ...` returned instantly with
-# an empty $LASTEXITCODE while the script was still running. So every launch below
-# goes through Start-Process -Wait -PassThru, which does block and does surface an
-# exit code. Using `&` here would make these tests pass no matter what the
-# launcher did.
+# an empty $LASTEXITCODE while the script was still running. So a launch here has
+# to wait explicitly.
+#
+# It waits on the launcher process ALONE, and that is the second measurement, not
+# a style choice. This first used Start-Process -Wait, and under it the blocking
+# test below passed against a mutant with bWaitOnReturn set to False, which is the
+# exact behaviour it exists to catch. Start-Process -Wait waits for the whole
+# descendant tree, so it blocked on the PowerShell grandchild even though the
+# launcher itself had already returned, and the marker was always written in time.
+# WaitForExit on the launcher waits for precisely the thing under test.
 function Invoke-HiddenLauncher {
     param([string[]]$ArgList)
-    $p = Start-Process -FilePath "$env:WINDIR\System32\wscript.exe" `
-        -ArgumentList (@('//B', '//Nologo', ('"' + $script:HiddenLauncher + '"')) + $ArgList) `
-        -Wait -PassThru
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = "$env:WINDIR\System32\wscript.exe"
+    $psi.Arguments = ((@('//B', '//Nologo', ('"' + $script:HiddenLauncher + '"')) + $ArgList) -join ' ')
+    $psi.UseShellExecute = $false
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $p.WaitForExit()
     return $p.ExitCode
 }
 
