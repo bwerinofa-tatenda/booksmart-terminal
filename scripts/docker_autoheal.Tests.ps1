@@ -18,6 +18,9 @@
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $script:AutohealScript = Join-Path $here "docker_autoheal.ps1"
+# Dot-sourced inside each It rather than here, so a missing file is a failing
+# test rather than a test file that will not load.
+$script:MarketWindowScript = Join-Path $here "market_window.ps1"
 
 function New-TempPaths {
     $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("autoheal-test-" + [guid]::NewGuid().ToString("N"))
@@ -147,6 +150,90 @@ Describe "docker_autoheal reserved log fields" {
             }
         }
         ($offenders -join '; ') | Should BeNullOrEmpty
+    }
+}
+
+Describe "market window" {
+
+    # Why the predicate is tested here and the GATE is tested by AST below.
+    # Reaching the gate end to end needs a real wedge: the engine has to be
+    # unresponsive AND Docker Desktop has to be running, or the run exits at the
+    # desktop-down branch first. No dry run can manufacture that, and a test that
+    # asserted on it would pass or fail according to what the engine happened to
+    # be doing while it ran. Same split as the reserved-field guard above, and
+    # the same reason: unit-test what has a seam, pin the wiring at the source.
+    #
+    # 2026-08-14 is a Friday, 08-15 a Saturday, 08-16 a Sunday, 08-17 a Monday.
+
+    It "opens the window at the CME weekly close, not at midnight" {
+        # The whole trap this guard exists to avoid. A calendar weekend starts at
+        # local Saturday 00:00, which is 22:00Z Friday on this UTC+2 host, an hour
+        # AFTER the market has already closed. The window is anchored to the
+        # market, so the boundary is 21:00Z Friday and it is exact.
+        . $script:MarketWindowScript
+        Test-MarketClosed -UtcNow ([datetime]::new(2026, 8, 14, 20, 59, 59, [DateTimeKind]::Utc)) | Should Be $false
+        Test-MarketClosed -UtcNow ([datetime]::new(2026, 8, 14, 21, 0, 0, [DateTimeKind]::Utc))   | Should Be $true
+    }
+
+    It "closes the window an hour before the session reopens" {
+        # Globex reopens Sunday 22:00Z. Handing recovery back at exactly 22:00Z
+        # would leave no margin on the one moment a memory-driven wedge is most
+        # likely, which is first load after 49 idle hours. So the guard lifts at
+        # 21:00Z and the hour of margin is deliberate, not rounding.
+        . $script:MarketWindowScript
+        Test-MarketClosed -UtcNow ([datetime]::new(2026, 8, 16, 20, 59, 59, [DateTimeKind]::Utc)) | Should Be $true
+        Test-MarketClosed -UtcNow ([datetime]::new(2026, 8, 16, 21, 0, 0, [DateTimeKind]::Utc))   | Should Be $false
+    }
+
+    It "holds all of Saturday closed and the whole trading week open" {
+        # Without the Saturday arm the two boundary tests above would still pass
+        # with a predicate that only knew about Friday evening and Sunday, and
+        # without the weekday arm they would pass with one that returned true
+        # everywhere outside those two hours.
+        . $script:MarketWindowScript
+        foreach ($hour in 0, 12, 23) {
+            Test-MarketClosed -UtcNow ([datetime]::new(2026, 8, 15, $hour, 0, 0, [DateTimeKind]::Utc)) | Should Be $true
+        }
+        foreach ($day in 17, 18, 19, 20) {
+            Test-MarketClosed -UtcNow ([datetime]::new(2026, 8, $day, 3, 0, 0, [DateTimeKind]::Utc))  | Should Be $false
+            Test-MarketClosed -UtcNow ([datetime]::new(2026, 8, $day, 21, 30, 0, [DateTimeKind]::Utc)) | Should Be $false
+        }
+    }
+}
+
+Describe "docker_autoheal market gate wiring" {
+
+    It "consults the market window before it can reach wsl --shutdown" {
+        # The predicate being correct is worth nothing if the gate sits after the
+        # recovery, and no behaviour test can reach that ordering (see above). So
+        # this asserts the source order: the Test-MarketClosed call has to come
+        # before the only place `wsl.exe` is invoked. Both anchors are asserted
+        # non-empty first, or deleting either one would make this vacuous.
+        $tokens = $null
+        $errors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile(
+            $script:AutohealScript, [ref]$tokens, [ref]$errors)
+
+        $gates = $ast.FindAll({
+            param($n)
+            $n -is [System.Management.Automation.Language.CommandAst] -and
+            $n.GetCommandName() -eq 'Test-MarketClosed'
+        }, $true)
+        # Comments name `wsl --shutdown` several times; only the real invocation
+        # is a string node, so parsing rather than matching is what makes this
+        # anchor the executable line.
+        $shutdowns = $ast.FindAll({
+            param($n)
+            $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+            $n.Value -eq 'wsl.exe'
+        }, $true)
+
+        $gates.Count -gt 0     | Should Be $true
+        $shutdowns.Count -gt 0 | Should Be $true
+
+        $firstGate = ($gates | ForEach-Object { $_.Extent.StartLineNumber } | Measure-Object -Minimum).Minimum
+        $firstShutdown = ($shutdowns | ForEach-Object { $_.Extent.StartLineNumber } | Measure-Object -Minimum).Minimum
+        $firstGate -lt $firstShutdown | Should Be $true
     }
 }
 
