@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import msgpack
 import nats
@@ -81,6 +81,16 @@ class CaptureRecorder:
         # only GC-prefixed symbols on its exchange, so the filter is a no-op there
         # and recorded output stays byte-identical.
         self._instrument_root = instrument_root
+        # Contract scope on top of the root filter (operator ruling 2026-08-14,
+        # docs/heatmap-feasibility.md §66.5). The root filter separates products; it
+        # was never a contract filter and nothing else was one either, so any month
+        # sharing the root was recorded — 289,141 ESZ6/NQZ6 rows on 2026-08-12. With
+        # a provider set, only the resolved front month is in scope, plus the next
+        # contract while both are live across a roll. Attached after construction
+        # via set_active_instrument_provider; unset = root filter only, so GC and
+        # every bare construction stay byte-identical.
+        self._active_instrument_provider = None
+        self._scope_cache: tuple[date, frozenset[str]] | None = None
         # Active product's option-symbol grammar (WP7b). ``symbology`` exposes
         # ``.parse(symbol) -> dict | None`` (WP1c ``GCOptionSymbology`` pattern);
         # ``None`` binds the module-level GC ``parse_option_symbol`` so the GC
@@ -132,16 +142,74 @@ class CaptureRecorder:
             return f"rithmic.options.trade.*.{self._options_exchange}"
         return "rithmic.options.trade.>"
 
-    def _futures_symbol_in_scope(self, symbol: str) -> bool:
-        """Whether a futures tick symbol belongs to this instance's product root.
+    def set_active_instrument_provider(self, provider) -> None:
+        """Attach the contract scope after construction.
 
-        Council #9: with a root set, only symbols that start with it are in scope
-        (``ES`` matches ``ESM6`` but not ``NQM6`` or the ``MES``/``MNQ`` micros,
-        which carry the ``M`` prefix). Empty root = no filter.
+        The recorder is built before the provider exists in ``main.py`` (``:1870``
+        against ``:1964``), and the provider is a process singleton that must not be
+        constructed twice, so the scope is injected rather than passed in. Mirrors
+        ``ActiveInstrumentProvider.set_feed``, which solves the same ordering problem
+        in the other direction.
+        """
+        self._active_instrument_provider = provider
+        self._scope_cache = None
+        if provider is not None:
+            provider.on_instrument_change(self._invalidate_contract_scope)
+
+    def _invalidate_contract_scope(self, *_args) -> None:
+        """Drop the cached contract scope. Registered on the provider's roll signal.
+
+        Takes ``*_args`` because the provider calls its listeners with ``(old, new)``.
+        """
+        self._scope_cache = None
+
+    def _contract_scope(self) -> frozenset[str]:
+        """The contract symbols in scope right now, cached for the trading date.
+
+        Recomputed once per date, and immediately on a front-month change. The tick
+        path calls this per message, and resolving the front month walks the calendar,
+        so an uncached read would put that walk on every trade and quote.
+
+        The set is the union of three answers, not the intersection, and that is
+        deliberate: the RESOLVED front month (which may come from the Rithmic flag),
+        the calendar's front month, and the calendar's next contract. During a roll
+        those can disagree, and the ruling is that an early flag flip degrades the
+        data rather than losing it.
+        """
+        provider = self._active_instrument_provider
+        today = date.today()
+        cached = self._scope_cache
+        if cached is not None and cached[0] == today:
+            return cached[1]
+
+        scope = {provider.get_symbol()}
+        if provider.should_roll():
+            scope.update(c.symbol for c in provider.get_contract_chain(count=2))
+        frozen = frozenset(scope)
+        self._scope_cache = (today, frozen)
+        return frozen
+
+    def _futures_symbol_in_scope(self, symbol: str) -> bool:
+        """Whether a futures tick symbol belongs in this instance's capture.
+
+        Two filters, applied in order.
+
+        Council #9, the product filter: with a root set, only symbols that start with
+        it are in scope (``ES`` matches ``ESM6`` but not ``NQM6`` or the ``MES``/``MNQ``
+        micros, which carry the ``M`` prefix). Empty root = no filter.
+
+        The 2026-08-14 ruling, the contract filter: with a provider set, the symbol
+        must also be a contract this recorder is meant to hold. ``"ESZ6".startswith("ES")``
+        is ``True``, which is why the root filter alone let a back month through.
+        No provider = product filter only, so existing callers are unchanged.
         """
         if not self._instrument_root:
             return True
-        return symbol.startswith(self._instrument_root)
+        if not symbol.startswith(self._instrument_root):
+            return False
+        if self._active_instrument_provider is None:
+            return True
+        return symbol in self._contract_scope()
 
     async def connect(self) -> None:
         if self._nc and self._nc.is_connected:

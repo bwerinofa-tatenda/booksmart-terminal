@@ -1964,6 +1964,15 @@ async def main() -> None:
     instrument_provider = ActiveInstrumentProvider.from_active_spec(product_spec)
     set_active_instrument_provider(instrument_provider)
 
+    # Narrow the capture recorder from its product root to the active contract
+    # (operator ruling 2026-08-14, docs/heatmap-feasibility.md §66.5). The root
+    # filter alone admits every month sharing the root, which put 289,141 ESZ6 and
+    # NQZ6 rows into public.trades and public.bbo_quotes on 2026-08-12. Injected
+    # rather than passed at construction because the recorder is built above, before
+    # this provider exists, and the provider is a singleton.
+    if capture_recorder is not None:
+        capture_recorder.set_active_instrument_provider(instrument_provider)
+
     # Inject the feed as the bridge-driven source if available. NatsFeed's
     # persistent rithmic.front_month.> subscription will populate the
     # provider's cache via the push listener registered in set_feed().

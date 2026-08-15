@@ -51,14 +51,21 @@ def _trade_tick(symbol: str):
 
 
 def _recorder(provider):
+    """Built exactly the way main.py builds it: constructed first, provider injected.
+
+    The injection is the production path (``main.py:1870`` constructs, ``:1967``
+    injects), so the tests go through it rather than through a constructor argument
+    that would exist only for them.
+    """
     from booksmart.recorder.capture import CaptureRecorder
 
-    return CaptureRecorder(
+    rec = CaptureRecorder(
         batch_writer=object(),
         nats_url="",
         instrument_root="ES",
-        active_instrument_provider=provider,
     )
+    rec.set_active_instrument_provider(provider)
+    return rec
 
 
 def _front_and_next(provider) -> tuple[str, str]:
@@ -99,11 +106,82 @@ def test_next_contract_is_kept_during_the_roll_window():
     assert rec._trade_row(_trade_tick(nxt)) is not None
 
 
-def test_foreign_root_is_still_dropped_with_a_provider_attached():
-    """The root filter is not replaced by the contract filter, it is narrowed.
+class _BridgeFeedStub:
+    """The two methods ``ActiveInstrumentProvider.set_feed`` actually calls.
 
-    Council #9's guard separates ES from NQ and from the MES/MNQ micros on the shared
-    CME exchange. Adding contract scoping must not open that back up.
+    This is not a stand-in for anything the recorder talks to. It sits at the far
+    edge of the provider, in the bridge's place, so every step between the push and
+    the recorder's cache is real code: ``set_feed`` (``active_instrument.py:258``)
+    registers the provider's own handler, ``_on_feed_front_month_change`` (``:443``)
+    decides a roll happened, and ``_fire_change_listeners_sync`` (``:489``) calls
+    the recorder's listener with ``(old, new)``.
+    """
+
+    def __init__(self) -> None:
+        self._listeners: list = []
+        self._front: str | None = None
+
+    def on_front_month_change(self, callback) -> None:
+        self._listeners.append(callback)
+
+    def get_cached_front_month(self, root: str, exchange: str) -> str | None:
+        return self._front
+
+    def push(self, root: str, exchange: str, symbol: str) -> None:
+        """One bridge front-month message. First call seeds, later ones roll."""
+        old, self._front = self._front, symbol
+        for callback in self._listeners:
+            callback(root, exchange, old, symbol)
+
+
+def test_a_mid_session_roll_invalidates_the_cached_scope():
+    """The scope cache is keyed on the DATE, so a roll must drop it explicitly.
+
+    Without this the cache holds the pre-roll scope until the date changes, which
+    inverts the whole fix: the recorder would drop ticks for the contract that just
+    became the front month, and losing live rows on the active contract is worse
+    than the back-month over-capture being fixed here. It is reachable outside a
+    roll window too, because the bridge flag can flip while ``should_roll()`` is
+    still ``False`` (the early-flag case ``_contract_scope`` is written for), and
+    then the cached scope holds one symbol and it is the wrong one.
+
+    Ordered the way ``main.py`` orders it: provider (``:1964``), recorder attach
+    (``:1974``), feed (``:1980``).
+    """
+    provider = ActiveInstrumentProvider(root_symbol="ES", roll_days=0)
+    exchange = provider.get_active_instrument().split(":", 1)[1]
+    front, nxt = _front_and_next(provider)
+
+    rec = _recorder(provider)
+    feed = _BridgeFeedStub()
+    provider.set_feed(feed)
+
+    feed.push("ES", exchange, front)
+    assert rec._trade_row(_trade_tick(front)) is not None
+    assert rec._trade_row(_trade_tick(nxt)) is None, "premise: the cache now holds {front}"
+
+    feed.push("ES", exchange, nxt)
+    assert provider.get_symbol() == nxt, (
+        "premise: the push must move the provider itself, otherwise this test "
+        "proves nothing about the recorder"
+    )
+    assert rec._trade_row(_trade_tick(nxt)) is not None
+
+
+def test_foreign_root_is_still_dropped_with_a_provider_attached():
+    """Composition check: attaching a provider does not admit foreign roots.
+
+    Read what this does and does not pin, because it looks like a root-filter guard
+    and is not one. Mutating the root check away leaves this test GREEN, and kills
+    ``test_recorder_drops_foreign_root_futures_tick`` in
+    ``tests/test_wp10_fix_b_esnq.py`` instead. The reason is that with a provider
+    attached the contract filter is strictly narrower than the root filter: NQM6 is
+    not in a scope built from ES contracts, so it is dropped either way.
+
+    So the root check is pinned by the WP10 test, which builds a recorder with no
+    provider and therefore reaches the root check as the only filter. This test pins
+    the composition of the two, which is a different and weaker claim, and it is kept
+    because that composition is what a future change to either filter would break.
     """
     provider = ActiveInstrumentProvider(root_symbol="ES", roll_days=0)
     rec = _recorder(provider)
