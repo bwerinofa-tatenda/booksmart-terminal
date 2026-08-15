@@ -144,16 +144,18 @@ Lifting the hold does not unblock it; rev 4 does.
 
 ## Q4. Finished but unapplied: diagnosed, written out, waiting on a decision
 
-**Nineteen items.**
+**Sixteen items.** Three closed 2026-08-15: rows 1, 2 and 6, all of them the mount-ordered work that
+the rebuild released. They are struck through rather than deleted, because each was cited from
+elsewhere and a reader arriving at the citation needs to find the outcome, not a gap.
 
 | # | Item | Where the change is written | What decides it |
 |---|---|---|---|
-| 1 | **C2, the svi gate revert.** Running it writes the token into the bind-mounted `skills/specialists/svi.md`, live in all three containers instantly, against an image that raises `ValueError unresolved skill token(s)`. Verbatim repeat of the 2026-08-14 incident | `docs/session-2026-08-14-open-items.md:1723-1727` | **A second rebuild** (see the correction at the head of this file). Until then `:1711-1713` stays live: ES classifies on 0.065 and NQ on 0.075 while both specialists are told 0.13 |
-| 2 | **Delete `config/templates/es-default.yaml` and `nq-default.yaml`** | `docs/session-2026-08-14-open-items.md:1723` | Nothing technical blocks it. Both files still on disk. `config/` is a live mount |
+| 1 | ✅ ~~**C2, the svi gate revert.**~~ **DONE 2026-08-15**, and deliberately NOT as a revert: `7ba3a54`'s test half pinned GC at 0.13, which D245 has since moved to 0.145, so reverting would have restored a stale assertion. Re-applied by hand, red (`19b8955`) then mount (`cdc2d60`) | `docs/session-2026-08-14-open-items.md` §24; D246 | Nothing. The rebuild carried the token builder; measured live at GC 0.145, ES 0.065, NQ 0.075 |
+| 2 | ✅ ~~**Delete `config/templates/es-default.yaml` and `nq-default.yaml`**~~ **DONE 2026-08-15.** `git rm` was not refused when re-tested. Landed split across `942d0b2` (the parallel session's wholesale staging) and `77099e1` (the glob count that keeps the suite green) | `docs/session-2026-08-14-open-items.md` §24; D246 | Nothing. `config/templates/` now holds exactly three files and `tests/test_svi.py` pins that count |
 | 3 | **T24 Layer 1: exclusive gap bounds.** `BackfillOrchestrator._live_trades_present` (`src/booksmart/backfill/orchestrator.py:646-667`) asks `ts BETWEEN :start_ts AND :end_ts` over a gap whose endpoints are themselves trade rows, so every gap is discarded, including the 73.9% that hold nothing | `docs/t24-t5-diagnosis-2026-08-14.md:359-407`; red test `:408-513`, verified green out-of-tree `:514-534` | **Changes production data**: starts writing synthetic trade rows into `public.trades`. Two weighings at `:535-548` |
 | 4 | **F6/D5 gateway selector**: drop the index reset, keep the transport-failure reset in `GatewaySelector.ReportStableSession()` | `docs/heatmap-architecture-decisions.md:252-258` | Bridge rebuild. Confirmed in production |
 | 5 | **Heatmap D3**, fixed at `f528dd0`, not deployed | `docs/heatmap-feasibility.md:4090-4111` | Needs the ship |
-| 6 | **Row G: `gc-default.yaml` `bucket_volume` 500 to 400 plus `regime_pressure_threshold` 0.145** | `docs/session-2026-08-14-open-items.md:447`, diff at `:714-741` | Ordered behind items 5 and 6 in its own document; straddles the mount boundary |
+| 6 | ✅ ~~**Row G: `gc-default.yaml` `bucket_volume` 500 to 400 plus `regime_pressure_threshold` 0.145**~~ **DONE 2026-08-15**, all four pins moved together: dataclass defaults, `gc-default.yaml`, the golden fixture and the calibration test. Red first at `3337dd9`. The ten tests it turned red were fixtures hardcoding 500, not the ladder: every seeded count reproduces unchanged | `docs/session-2026-08-14-open-items.md:447`; D245; `docs/market-dynamics-ledger.md` 2.13 | Nothing. Live in the GC container |
 | 7 | **`scripts/docker_autoheal.ps1` `elapsedSeconds` key collision** (`:129` against `:347`), two-line fix | `docs/session-2026-08-14-open-items.md` | Operator |
 | 8 | **`heap_census.py` `CensusResult` completeness flag** | `docs/docker-wedge-root-cause.md:375-389` | Operator |
 | 9 | **Four Docker-wedge options** | `docs/docker-wedge-root-cause.md:191-211` | One decision picks among four |
@@ -596,8 +598,9 @@ against `gc-default.yaml:6` `status: production, calibrated: 2026-06-04`.
    lines. Blocked on item 1. **Live path: YES**, every seed flagged live is a live threshold.
 3. **Open risks:** nq `:470-486` (13 items), es `:488-501` (11 items).
 
-**Cross-cutting:** `nq-default.yaml:12` and `es-default.yaml:12` still exist carrying the same draft
-meta. The code half is fixed and deployed (`12c2939`), and **deleting the two files is Q4 item 2.**
+**Cross-cutting:** ✅ resolved 2026-08-15. `nq-default.yaml` and `es-default.yaml` carried the same
+draft meta at `:12`; the code half shipped in `12c2939` and both files are now deleted (Q4 item 2), so
+the draft meta exists in one place per product rather than two.
 
 ## 2.19 `docs/gc-roll-volume-crossover-plan-2026-07-23.md`
 

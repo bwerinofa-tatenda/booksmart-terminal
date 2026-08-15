@@ -59,6 +59,12 @@ consequences:
   something to do in passing: `config/` is a live bind mount, so deleting a file there is a production
   change with no restart in front of it, and deleting `config/templates/es-default.yaml` ahead of the
   image is what caused the 2026-08-14 incident.
+  ✅ **DONE 2026-08-15 (D246), and the caution above is exactly how it was run.** Before the `git rm`, a
+  `Path.read_text` spy inside the ES container showed the three products resolving `gc-default.yaml`,
+  `es-draft.yaml` and `nq-draft.yaml`, and a sweep of `/app/src` found every remaining `-default`
+  mention to be a comment. After it, all three containers still import `booksmart.ai.specialists`.
+  `tests/test_svi.py` now pins the template count at exactly three. The held svi gate token landed with
+  it, on the same measure-the-container-first rule.
 
 ### 1.1 `work-inventory.md`'s `⏸ PENDING DEPLOY` block has expired, and its blocker was fixed before the deploy, not shipped with it
 
