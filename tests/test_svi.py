@@ -523,6 +523,15 @@ class TestSVITracker:
     async def test_weighted_short_crosses_gate_before_flat_mean(
         self, event_bus: EventBus
     ) -> None:
+        """The EMA-weighted short pressure reaches the gate while the flat mean
+        is still below it.
+
+        The gate is pinned here rather than inherited. This tape is built to sit
+        in the window BETWEEN the two statistics, so the gate is part of the
+        fixture: inheriting gold's calibration made a mechanism test fail the
+        moment gold was recalibrated (0.13 -> 0.145), reporting DRIFT_LONG for a
+        weighting behaviour that had not changed at all.
+        """
         updates: list[SVIUpdate] = []
         event_bus.subscribe(SVIUpdate, updates.append)
         tracker = SVITracker(
@@ -532,6 +541,7 @@ class TestSVITracker:
                 short_window=10,
                 long_window=12,
                 directional_min_buckets=3,
+                regime_pressure_threshold=0.13,
             ),
         )
 
@@ -1189,6 +1199,24 @@ class TestSVIResetGuard:
 
 _GOLD_SEED = 20260611
 _GOLD_START_PRICE = 2000.0
+_GOLD_BUCKET = SVIConfig().bucket_volume
+"""Lots per generated slug, taken FROM the config rather than from a literal.
+
+Every generator below emits one slug per intended bucket and the scenario feeds
+each slug at its own timestamp, so the tape is only faithful while one slug
+closes exactly one bucket. It was written as a literal 500, which silently
+stopped being true when D234's follow-on moved gold to 400: the tracker then
+re-partitioned each 500-lot slug across bucket boundaries, so a bucket carried
+the tail of one slug and the head of the next. That does not weaken the
+scenarios evenly, it changes what they are. The anti-persistent tape lost CHOPPY
+outright, because an AR(1) sign sequence smears when its terms are resampled
+across boundaries, and the moderate grind's peak |signed_pressure_short| rose
+from 0.08 to 0.157 out of blended buckets rather than out of any pressure the
+generator produced.
+
+The imbalance per slug is unchanged by this, so the regimes are unchanged: only
+the lot COUNT carrying each imbalance moves, and signed pressure is a ratio.
+"""
 
 
 def _clip_imb(value: float) -> float:
@@ -1197,20 +1225,32 @@ def _clip_imb(value: float) -> float:
 
 
 def _buy_lots(imb: float) -> int:
-    return round(500 * (1.0 + imb) / 2.0)
+    return round(_GOLD_BUCKET * (1.0 + imb) / 2.0)
 
 
 def _steady_trend_buckets(seed: int, n: int = 120) -> list[tuple[int, int, float]]:
-    """Steady one-sided buy lean (mu=0.15, above prod p95) with a rewarded
-    up-trend: price += 3.0*imb + N(0, 2.0). Drives TRENDING_LONG (D1)."""
+    """Steady one-sided buy lean comfortably above the TRENDING gate, with a
+    rewarded up-trend: price += 3.0*imb + N(0, 2.0). Drives TRENDING_LONG (D1).
+
+    The lean is expressed as a multiple of ``regime_pressure_threshold`` rather
+    than as an absolute imbalance. It was written as 0.15 against a gate of 0.13,
+    which is the same 1.15x, and the comment beside it read "above prod p95" --
+    the gate IS that p95, so the intent was always relative and only the spelling
+    was absolute. Written absolutely it decays with every recalibration: at the
+    0.145 gate a fixed 0.15 lean sits 3% above the gate instead of 15% above it,
+    the short-window mean straddles it, and the scenario silently stops being a
+    steady trend at all. The noise term is left absolute because it is sampling
+    dispersion, not flow structure.
+    """
     rng = random.Random(seed)
     price = _GOLD_START_PRICE
+    lean = 1.15 * SVIConfig().regime_pressure_threshold
     out: list[tuple[int, int, float]] = []
     for _ in range(n):
-        imb = _clip_imb(0.15 + rng.gauss(0.0, 0.13))
+        imb = _clip_imb(lean + rng.gauss(0.0, 0.13))
         buy = _buy_lots(imb)
         price += 3.0 * imb + rng.gauss(0.0, 2.0)
-        out.append((buy, 500 - buy, price))
+        out.append((buy, _GOLD_BUCKET - buy, price))
     return out
 
 
@@ -1224,7 +1264,7 @@ def _moderate_grind_buckets(
     for _ in range(n):
         buy = _buy_lots(signed_imbalance)
         price += direction * 0.25
-        out.append((buy, 500 - buy, price))
+        out.append((buy, _GOLD_BUCKET - buy, price))
     return out
 
 
@@ -1238,7 +1278,7 @@ def _neutral_tape_buckets(seed: int, n: int = 120) -> list[tuple[int, int, float
         imb = _clip_imb(rng.gauss(0.0, 0.15))
         buy = _buy_lots(imb)
         price += rng.gauss(0.0, 2.0)
-        out.append((buy, 500 - buy, price))
+        out.append((buy, _GOLD_BUCKET - buy, price))
     return out
 
 
@@ -1253,7 +1293,7 @@ def _absorption_buckets(seed: int, n: int = 120) -> list[tuple[int, int, float]]
         imb = _clip_imb(0.12 + rng.gauss(0.0, 0.13))
         buy = _buy_lots(imb)
         price += -2.0 * imb + rng.gauss(0.0, 2.0)
-        out.append((buy, 500 - buy, price))
+        out.append((buy, _GOLD_BUCKET - buy, price))
     return out
 
 
@@ -1270,7 +1310,7 @@ def _anti_persistent_buckets(seed: int, n: int = 120) -> list[tuple[int, int, fl
         prev = imb
         buy = _buy_lots(imb)
         price += rng.gauss(0.0, 2.0)
-        out.append((buy, 500 - buy, price))
+        out.append((buy, _GOLD_BUCKET - buy, price))
     return out
 
 
