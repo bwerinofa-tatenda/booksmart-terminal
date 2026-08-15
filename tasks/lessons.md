@@ -2177,3 +2177,40 @@ any gap in market-derived data as a fault, cut by day of week and check the boun
 carrying off this repo: a control that pools across the grouping variable you are trying to rule out
 is not a weak control, it is a control that argues for the wrong conclusion. See memory
 `research-screen-margin-vs-harness-error`, which is the same error in the other direction.
+
+## 2026-08-15. The tool that I was about to blame keeps a state file that exonerated it in one read
+
+Second near-miss of the same day, and it is worth recording separately because the earlier one was
+a bad control and this one was a good story.
+
+I went to verify something against the running containers and found all eight exited. The shape of
+the evidence was strongly suggestive: `scripts/docker_autoheal.ps1` had been edited at 05:35:43Z and
+its Pester tests at 05:31:41Z, the autoheal scheduled task fires every five minutes, its documented
+recovery is `wsl --shutdown`, and the whole stack went down at 05:55:35Z. Edit a scheduler's script,
+watch the scheduler tear the stack down twenty minutes later. I had the sentence half-written.
+
+**It was wrong.** The script writes `C:\booksmart-logs\docker-autoheal-state.json`, and that file
+says `lastRecoveryUtc: 2026-08-14T19:38:19Z`, about ten hours before the teardown, with every event
+in the companion `.jsonl` from 03:59Z onward a bare `run-start` carrying `elapsedSeconds: 0`. No
+recovery fired. One `Get-Content` settled what a plausible timeline had already half-convinced me of.
+
+**Why the near-miss was available.** Every fact I had was real and none of them was evidence of the
+thing I was about to assert. The edit happened, the task does fire every five minutes, the recovery
+really is `wsl --shutdown`, and the VM really was rebuilt at 05:56:46Z. What I never had was any
+observation of autoheal *acting*. Correlation in time between a file being edited and a system
+changing state is not weak evidence of causation, it is no evidence of causation, and it feels like
+evidence precisely because the mechanism is easy to narrate.
+
+**The rule, and it is a sharpening of `feedback-use-the-existing-instrument` rather than a new one.**
+Before attributing an event to a component, find that component's own record of what it did and read
+it. Anything that runs unattended on this host writes one: autoheal has a state file and a JSONL
+event log, the containers have `.State.FinishedAt` and `RestartCount`, the VM has `/proc/uptime`.
+The instrument is nearly always cheaper than the inference it replaces, and here it was one command.
+The general form: **a timing correlation is a reason to go looking for the actor's own log, never a
+substitute for it.**
+
+Second thing this cost nothing and was worth having: the same restart brought the deployed image up
+against the current on-disk `config/` and `skills/`, which is the exact pre-edit check AGENTS.md
+demands before touching either bind mount, and it passed. When someone else restarts production
+while you are mid-verification, read their restart rather than only working around it. Numbers and
+the corrected recovery cost in `docs/wsl-shutdown-recovery-cost-2026-08-15.md`.
