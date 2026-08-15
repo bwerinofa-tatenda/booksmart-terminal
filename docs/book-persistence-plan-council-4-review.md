@@ -18,11 +18,23 @@ AGENTS.md's three-bin test.
 | Leg | Model | Effort | Status |
 |---|---|---|---|
 | A | Opus 5 (1M context), blind | max | complete, written to this file before leg B was dispatched |
-| B | `gpt-5.6-sol` via the Codex companion | `high` | see section 2 |
+| B | `gpt-5.6-sol` via the Codex companion | `high` | complete, but **recovered**; see the provenance note at the head of section 2 |
 
-**Checkpoint discipline.** Section 1 was written to disk in full before the Codex dispatch. Section 2
-is Codex's output. Section 3 is the consolidation, written last, and it refutes findings from both
-legs including leg A's own.
+**Checkpoint discipline, and what it cost.** Section 1 was written to disk in full before the Codex
+dispatch, which is why it survived. The council agent was then killed by a session limit while
+verifying leg B's findings, before it had appended them. Section 2 was recovered from Codex's own
+rollout on 2026-08-15 and section 3 was written by the main session afterwards. The practical
+consequence is in 3.1: leg A's findings arrived verified, leg B's did not, so every leg B finding was
+verified during consolidation instead, by running the check rather than reading the claim.
+
+> ### VERDICT
+>
+> **RELEASED scope: NEEDS-FIXES.** Two blockers, both mechanical.
+> **CONTESTED scope: REJECT.** Three blockers.
+>
+> **Both legs reached these two verdicts independently, without seeing each other.** Consolidation
+> changed neither. The design is not what fails this gate; rev 4's answer to gate 3's blocker 2 is
+> confirmed correct by both legs. What fails is the apparatus around it. Fix list at 3.7.
 
 **Prior gates.** Rev 1 rejected by gate 1 (36 findings, 10 blockers). Rev 2 rejected by gate 2 (34
 findings: 7 blockers, 16 majors, 10 minors). Rev 3 rejected by gate 3 (5 blockers, 11 majors, 10
@@ -619,3 +631,181 @@ Anchor sample: 20 of 33 sampled plan citations were exact semantic hits, a 60.6%
 **Released scope: NEEDS-FIXES.** The three high-risk amendments are correct, but the stale hold, contradictory C2/C3 ordering and inconsistent effort routing prevent safe execution from the released text as written.
 
 **Contested scope: REJECT.** A-D28 misses a fatal callback reference, O2’s exact repair fails, the schedule violates committed red-before-green, and O1/O3 ignore standing decision autonomy.
+
+---
+
+## 3. Consolidation
+
+Written 2026-08-15 by the main session, not by the council agent, which was killed before it reached
+this section. Leg B was recovered from the Codex rollout and had never been through the adversarial
+verification step. So every leg B finding below was verified here, against the code and the plan, by
+running the check rather than by reading the claim; where a verification is quoted it was run for this
+section. Leg A's findings arrived already verified and are re-stated, not re-derived, except where a
+leg B finding forced a re-read.
+
+### 3.1 What the two legs did to each other
+
+The legs never saw each other's output, and they reached the same two verdicts. That is the single
+most useful fact in this gate, and it is worth stating before the findings, because it means the
+verdict does not rest on either model's judgment alone.
+
+They also converged on four specific defects, by different routes:
+
+| Defect | Leg A | Leg B | Consolidated |
+|---|---|---|---|
+| Part C effort routing contradicts itself | A-1, BLOCKER, released | major 3 | **BLOCKER**. Leg A's severity is right: it lowers a live-path safeguard, and leg A alone priced it against the 5h11m outage in this repo's history |
+| O2's harness repair leaves the harness red | A-9, BLOCKER, contested | blocker 5 | **BLOCKER**. Same mechanism found twice. Leg A's *framing* wins; see 3.3 |
+| A-D28 is defective | A-10, BLOCKER, evidence | blocker 4, design | **Two distinct blockers in one decision**, both confirmed. See 3.2 |
+| `main.py` anchors are stale | A-3, MAJOR, systematic | finding 10, 13 of 33 sampled | **MAJOR**. Leg A characterised it better: a uniform 9-line offset, not scattered misses |
+
+Leg B found two things leg A missed entirely, and one of them is the most consequential finding in
+the gate. Leg A found the entire minor tier and the whole released-scope apparatus, which leg B
+sampled rather than swept. Neither leg subsumes the other, which is the argument for the two-model
+council surviving as a format.
+
+### 3.2 Consolidated blockers
+
+**B1 [RELEASED] The stale implementation hold. `:2694-2696`, and schedule row 1 at `:2791`.**
+Leg B only. Verified for this section: `tasks/operator-rulings.md:109` reads "**THE IMPLEMENTATION
+HOLD IS LIFTED**, 2026-08-15. Row 95 above is superseded and is no longer the current state." The
+plan says the opposite at `:2694`, that the hold "must be lifted. Release state does not lift it, and
+nothing in this document can", and schedule row 1 names it as the only thing blocking the first
+implementation step. The ruling predates the plan's own last write at 07:47:59. An implementer who
+opens the schedule at row 1 and obeys it does nothing at all, which makes this blocker-grade for a
+document whose entire purpose is to be executed. **Fix:** delete the precondition; row 1 is blocked by
+nothing.
+
+**B2 [RELEASED] The Part C effort banner. `:1316-1317`.**
+Both legs. The banner says `high` except C3; `:1382-1383`, `:1539-1541` and the schedule at `:2793`,
+`:2796`, `:2797` all say `xhigh` for every C phase with `opus-reviewer`. C1 rebuilds the bridge
+container all three products depend on and C2 publishes against the production Rithmic session.
+**Fix:** the banner reads `xhigh` for C1, C2 and C3 with `opus-reviewer`, `high` for C0's baseline run
+and C3 step 14's transcription, which is what the schedule already says.
+
+**B3 [CONTESTED] A-D28's rename raises at startup. `:1730`, against `src/booksmart/main.py`.**
+Leg B only, and it is the finding this gate turns on. Verified for this section with a grep over
+`main.py`: `batch_writer_task` occurs at **`:5783`, `:5786`, `:5787`, `:6228`, `:6230` and `:6232`**,
+six sites, not one. A-D28 prescribes creating `writer_task`; the very next statement at `:5786` still
+reads `batch_writer_task`. Following A-D28 literally raises `NameError` before recorder startup, in
+the `recorder_enabled=True` path, which is the path the whole of Part A exists to turn on. **Fix:**
+keep the existing variable name and change only its producer, or rename the guard, the callback target
+and both shutdown sites together; then add a startup test with `recorder_enabled=True` proving the
+callback attaches and startup continues.
+
+**B4 [CONTESTED] A-D28's evidence resolves nowhere. `:1730`.**
+Leg A only. Six citations, none correct at HEAD, and `add()` at `:120-131` matches no revision of
+`batch_writer.py` (that range is the `_INSTRUMENT_COLUMNS` dict; gate 3 gave `:192-206`; it is
+actually `:199-213`). This is a separate defect from B3 in the same decision, and it is blocker-grade
+for the reason leg A gives: A-D28 is the one decision rev 4 presents as freshly measured, and its
+subject is a previous revision that reasoned correctly and then enumerated sites incompletely.
+Shipping it with an unresolvable evidence column reproduces that failure one level up. **Fix:**
+re-derive against a named commit and record the commit in the decision.
+
+**B5 [CONTESTED] O2's handoff does not work. `:262-309`.**
+Both legs, same mechanism. Verified for this section by reading
+`scripts/test_migrations_timescale.ps1:238-250`: `Assert-0022Reverted` asserts revision `0021` at
+`:240`, then that `staging_mech_directives` and `regime_transitions` are **absent** at `:241-244`, then
+that `decision_json` is absent at `:245-248`. That whole block is written on the premise that 0022 is
+the head. At head `0034`, `downgrade -1` lands on `0033` and touches nothing 0022 created, so the
+tables are still present and `:243` throws. O2 deletes only the revision literals, which moves the
+failure from `:219` to `:243`. The operator says the one word rev 4 asks for and gets a still-red
+harness. **Fix:** see 3.3, because the two legs disagree about what "fix" is even permitted here.
+
+### 3.3 Where the legs disagreed, and how it resolves
+
+**On O2, leg A is right and leg B overstepped.** Both diagnosed the defect identically. Leg B then
+prescribed a repair. Leg A refused to, and said so explicitly: this is a test that was already failing
+before any of this work started, which is a named STOP condition in AGENTS.md, and the
+no-autonomous-bug-fixes rule binds. Leg A instead enumerated the three shapes the idempotence leg
+could take and handed the choice over: (a) downgrade to `0021` by revision rather than by `-1`, which
+keeps `Assert-0022Reverted` meaningful forever; (b) keep `downgrade -1` and assert the current head's
+own objects, which means rewriting the function every revision; (c) keep `downgrade -1` and assert
+only the revision landed on, dropping object coverage rev 4 wants to keep.
+
+Leg B's prescription is a (b) and (c) hybrid. It is recorded here as a **fourth option**, not adopted:
+after the downgrade, assert the computed parent revision and that 0022 remains applied, then add
+applied and reverted assertions specific to the actual head, including 0035 once A3 starts. It is a
+reasonable option and it is still the operator's call. What rev 5 must not do is present any of the
+four as decided.
+
+**On O1 and O3, leg B is right and leg A was too cautious.** Leg A raised both as findings (A-12
+MAJOR, A-13 MINOR) and then made resolving them an open question, on the grounds that it was unclear
+whether the standing autonomy ruling covers a planning document's open items. Leg B cited the ruling
+directly. Verified for this section: `tasks/operator-rulings.md:111` reads "**Standing autonomy for
+this stretch: where a decision is required, take the recommendation and record it.** This is the
+operator's own phrasing and it applies to the whole implementation run, not to one item." That is
+explicit and it is not scoped to implementation decisions only. Leg A's open question 2 is therefore
+**resolved against leg A**: O1 and O3 are in-scope design work relabelled as operator questions, and
+rev 5 takes the recommendation already on the record in each and writes it into the decision table.
+
+### 3.4 Confirmed majors, deduped
+
+- **M1 [RELEASED] The C2 STOP forbids work already done.** Leg B blocker 1, **downgraded to major**
+  here. `:1458` says "Do not proceed to C3" if the gate fails, but schedule row 4 runs C3 steps 8 and
+  9 *before* C2 at row 5, so at the moment the STOP fires those steps are already committed, and A2 at
+  row 6b depends on them. Downgraded because `:1460-1464` immediately resolves the consequential half
+  in plain terms ("A still proceeds"), so the released dependency is not actually at risk from a
+  careful reader. The wording is still wrong. **Fix:** the STOP forbids C3 steps 10 to 14 only.
+- **M2 [RELEASED] Every `main.py` anchor below ~line 1110 is nine lines stale.** Leg A A-3, leg B
+  finding 10. One systematic offset, not scattered error. **Fix:** re-derive at a named commit, and
+  state the commit.
+- **M3 [CONTESTED] Migration 0035 ships before the harness assertion that pins it.** Leg B blocker 6,
+  **downgraded to major**. Schedule row 7 carries A3 step 8 (migration 0035); row 7h carries step 5,
+  the harness edit that adds `Assert-0035Applied`. Step 5 asserts on objects step 8 creates, so
+  running 8 before 5 is green before red, which AGENTS.md makes binding for behaviour changes.
+  Downgraded because rev 4 did this deliberately and for a good reason: step 5 is blocked on O2 and
+  step 8 is not, and rev 3 was rejected at gate 3 for authorising the harness edit ahead of that
+  ruling. So this is a genuine collision between two binding rules rather than an oversight, and it
+  dissolves the moment O2 is answered. **Fix:** block step 8 on O2 as well, and order it 5, 8, 9.
+- **M4 [CONTESTED] Eleven rows against twelve.** Leg B finding 9. Verified for this section:
+  `_retention_policy_targets` at `src/booksmart/main.py:1089-1106` returns **twelve** rows. The plan's
+  retained working note at `:1157` says eleven and its own later measurement at `:1249` says twelve.
+  It controls A3's red expectation of thirteen. **Fix:** mark the eleven-row note superseded.
+- **M5 [CONTESTED] "Re-verified at HEAD" is not true at any HEAD.** Leg A A-11.
+- Leg A's A-2, A-4, A-7 and A-8 stand as written in section 1.3 and are not re-derived here.
+
+### 3.5 What both legs confirmed as correct, stated because it is most of the document
+
+Gate 3's blocker 2 was the reason this plan went to a fourth revision, and **rev 4's answer to it is
+right**. Leg B raised the "zero rows" BatchWriter direction as a candidate finding and then culled it:
+`flush_once()` is reached only from `run()`, so without that task nothing drains, from the first row.
+Leg A verified the same mechanism independently before reading rev 4's version. Leg B further culled
+seven other candidates, including the A-D23 clock branches, the A-D29 module mismatch, the accumulator
+lifecycle, and the 97-row clause audit, which it checked at 13 evenly spaced rows and found sound: 97
+rows, 97 citations, a 77 / 19 / 1 tally that reconciles. Leg A refuted six of its own.
+
+So the design is not what fails this gate. The apparatus around it is: stale anchors, a stale
+precondition, a self-contradicting effort banner, a handoff that does not run, and two ordering
+conflicts. Every blocker above is cheap to fix except B5, which is not ours to fix at all.
+
+### 3.6 Consolidated verdict
+
+**RELEASED scope: NEEDS-FIXES.** Two blockers, B1 and B2, both mechanical, both fixable in single
+edits. Nothing in the released design is wrong. Rev 5 clears these and the released half is
+implementable.
+
+**CONTESTED scope: REJECT.** Three blockers. B3 would raise at startup on the path Part A exists to
+enable. B4 leaves the gate's own answer resting on evidence that resolves nowhere. B5 means the one
+rule-forced handoff in the document does not do the job the handoff rule exists for.
+
+**Both legs reached these two verdicts independently.** Consolidation changed neither.
+
+### 3.7 The fix list for rev 5
+
+Ordered so the released half unblocks first.
+
+1. Delete the implementation-hold precondition at `:2694-2696`; schedule row 1 blocked by nothing. (B1)
+2. Rewrite the Part C banner at `:1316-1317` to `xhigh` for C1, C2, C3 with `opus-reviewer`. (B2)
+3. Narrow the C2 STOP at `:1458` to C3 steps 10 to 14. (M1)
+4. Re-derive every `main.py` and `batch_writer.py` anchor at a named commit; record the commit in the
+   document; correct `add()` specifically. (B4, M2)
+5. Rewrite A-D28 so the rename covers all six `batch_writer_task` sites, or keeps the name; add the
+   `recorder_enabled=True` startup test. (B3)
+6. Mark the eleven-row note at `:1157` superseded by twelve. (M4)
+7. Take the recommendation in O1 and O3, write both into the decision table, and delete the passages
+   that state the opposite outcome as already decided. (3.3)
+8. Re-order A3 to 5, 8, 9 and block step 8 on O2. (M3)
+9. Leave O2 open, and present all four repair options as options. (B5)
+
+Items 1 to 3 and 6 are edits to single lines. Item 9 is the operator's, and until it is answered A3
+steps 5, 8 and 9 do not start.
