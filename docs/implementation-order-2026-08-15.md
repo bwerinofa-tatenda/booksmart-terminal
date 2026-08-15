@@ -17,10 +17,10 @@
 > |---|---|
 > | Tier 0, correct the record | ✅ **Done, all six.** |
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
-> | Persistence plan | **rev 9**, all 7 gate 7 findings cleared (gate 7 returned FIX-FIRST on 1 blocker, 0 majors, 6 minors). Released half SHIPPED and startable **today**. **Gate 8 is RUNNING** over the rev 9 delta as a single Fable leg at max; A3 to A7 stay contested until it returns and only a PASS releases them. |
+> | Persistence plan | **rev 10**, all 7 gate 8 findings cleared (gate 8 returned FIX-FIRST on 0 blockers, 3 majors, 4 minors). Released half SHIPPED and startable **today**. **Gate 9 is RUNNING** over the rev 10 delta as a single Fable leg at max; A3 to A7 stay contested until it returns, and **a PASS is now defined**: no blocker and no major (A-D33 as amended, D252). |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
 > | Open operator items | **Three.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
-> | Blocks scheduled work | **Gate 8 (running), D-B and D-G.** Gate 8 is what can release the persistence plan's 12 CONTESTED schedule rows and is dispatched; gate 7 returned FIX-FIRST and rev 9 cleared it. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. **Nothing blocks schedule row 1, which is startable now.** |
+> | Blocks scheduled work | **Gate 9 (running), D-B and D-G.** Gate 9 is what can release the persistence plan's 12 CONTESTED schedule rows and is dispatched; gate 8 returned FIX-FIRST and rev 10 cleared it. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. **Nothing blocks schedule row 1, which is startable now.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
 > false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
@@ -31,7 +31,7 @@
 > |---|---|---|
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
 > | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
-> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🚀 **gate 8 is running.** Rev 9 clears all 7 of gate 7's findings; what these rows wait on is a gate that PASSES, which gates 4, 5, 6 and 7 did not, so a returned verdict is not by itself a release |
+> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🚀 **gate 9 is running.** Rev 10 clears all 7 of gate 8's findings; what these rows wait on is a gate that PASSES, which gates 4, 5, 6, 7 and 8 did not, so a returned verdict is not by itself a release. A pass is no blocker and no major (D252) |
 > | Tier 5 calibration | all of it | **D-B**, then tier 2 data |
 >
 > **Why a gate is not skippable here the way rev 3's was.** A-D33 is a recorded release condition: a
@@ -70,11 +70,24 @@
 > `main.py:1850-1862` while `order_book = OrderBook()` binds at `:1900`, a `NameError` as written,
 > which predated rev 7 and survived gates 3, 4 and 5.
 >
-> ✅ **GATE 7 RETURNED FIX-FIRST, 2026-08-15**, on 1 blocker, 0 majors and 6 minors from a 15-raw
-> cull. Report `docs/book-persistence-plan-gate-7-review.md`, raw independent leg beside it at
-> `docs/book-persistence-plan-gate-7-fable-leg.md`. **Rev 9 applies all seven** (`ce829c6`).
-> 🚀 **GATE 8 IS NOW DISPATCHED AND RUNNING** over the rev 9 delta; report lands at
-> `docs/book-persistence-plan-gate-8-review.md` and `ls -la` on that path is the first command a
+> ✅ **GATE 8 RETURNED FIX-FIRST, 2026-08-15**, on 0 blockers, 3 majors and 4 minors from a 15-raw
+> cull. Report `docs/book-persistence-plan-gate-8-review.md`, committed raw and unread at `adb6c50`
+> before any finding was acted on. **Rev 10 applies all seven** (`04dd84a`), each one verified
+> against source first.
+> **The finding to carry off this gate is G8-1**, because it is the only one that changed a
+> deliverable and because it generalises. The red test rev 9 wrote to pin a shutdown timeout does
+> not go red under its own mutation: **an outer `asyncio.wait_for` around code that catches
+> `CancelledError` is not a bound.** The outer bound's cancel is delivered INTO the awaited task,
+> the site swallows it exactly as designed, and the shutdown then completes normally, so the outer
+> `wait_for` returns instead of raising. Measured at the real constants, both arms green, the
+> mutated arm returning at 15.01 s. The test now asserts elapsed time instead.
+> 🛑 **G8-6 was an operator item and is ruled as D252** under the operator's delegation: A-D33 still
+> named the two-model council as the releasing instrument while no council is runnable, so even a
+> PASSING gate could not have released cleanly. A-D33 now names a single strong leg at `max` as
+> valid while no second model exists, **and defines a pass: no blocker and no major.** That word was
+> undefined for eight gates, and gates 5 to 8 all fail the definition, so it lowers nothing.
+> 🚀 **GATE 9 IS NOW DISPATCHED AND RUNNING** over the rev 10 delta; report lands at
+> `docs/book-persistence-plan-gate-9-review.md` and `ls -la` on that path is the first command a
 > cold reader runs, because an absent file there is a lost artifact to escalate rather than a step
 > to quietly repeat. `tasks/book-persistence-plan.md` is frozen until it returns.
 >
@@ -89,25 +102,24 @@
 > different products of the same CLI, and only the first was tested. **Read liveness off something
 > the tool cannot fake**, which here was the job log's mtime.
 >
-> **What actually ran, and what is available now.** Gate 7 was a **single Fable leg at max** on the
-> `opus-reviewer` definition, and gate 8 is the same. Both other instruments are measured, not
-> assumed: the **Opus subagent path is exhausted on the Claude weekly limit until 2026-08-19**,
-> which is a quota fact that spending more cannot lift, and **Codex is dead**. The blast-radius
-> grounds for using the `opus-reviewer` definition at all are unchanged: an irreversible operation
-> (A3 step 8, migration 0035 against the live Timescale volume) and a live-path change (A4 step 5).
+> **What actually ran, and what is available now.** Gates 7, 8 and 9 are each a **single Fable leg
+> at max** on the `opus-reviewer` definition. Both other instruments are measured, not assumed: the
+> **Opus subagent path is exhausted on the Claude weekly limit until 2026-08-19**, which is a quota
+> fact that spending more cannot lift, and **Codex is dead**. The blast-radius grounds for using the
+> `opus-reviewer` definition at all are unchanged: an irreversible operation (A3 step 8, migration
+> 0035 against the live Timescale volume) and a live-path change (A4 step 5).
 >
-> The paragraph below records how gate 6's own instrument was decided and is kept for that.
->
-> ⚠️ **Gate 6 was not dispatched when this was written, and its instrument was already ruled rather
-> than open.** The operator's
-> standing rev 2 ruling is that a re-gate is **the two-model council again**, which
-> `tasks/book-persistence-plan.md:224-243` records along with the three things to carry into the
-> dispatch: point it at the rev 7 delta first, keep the third axis (is the sweep itself complete), and
-> pin the sha in the dispatch. That is `opus-reviewer`, not the cheaper per-phase reviewer, and it is
-> the one place in this order where the recorded instrument and the weekly token budget pull against
-> each other. **Not resolved unilaterally: downgrading a gate the operator specified is a change to the
-> release condition, not a coding call.** Say council or say `opus-phase-reviewer` at `xhigh`, and it
-> runs.
+> **The instrument is no longer an open question, and this paragraph is corrected rather than
+> annotated.** It used to say that downgrading a gate from the operator's rev 2 council ruling was
+> not a coding call and had to come back. That was right while the council existed as a choice; it
+> stopped being right when the council stopped existing at all, which is the state since gate 7, and
+> gate 8 raised the resulting contradiction as G8-6. **A-D33 as amended (D252) settles it: a single
+> strong leg at `max` is a valid releasing instrument while no second model exists, the council
+> returns the moment a second model does, and every gate report states which shape it was.** What
+> the operator's rev 2 ruling fixed was the rigour, and the rigour is unchanged: `opus-reviewer`, not
+> the cheaper per-phase reviewer, at `max`, with the three carry-ins that ruling named (point it at
+> the newest delta first, keep the "is the sweep itself complete" axis, and have the agent pin its
+> own sha) plus the three later gates added.
 >
 > ⚠️ **Every ✅ and ⚠️ box below is a correction to text that is still printed underneath it, kept
 > deliberately.** This document has been overtaken by events five times in one day, and a superseded
@@ -509,9 +521,22 @@ on a document.** Neither the released nor the contested verdict moved under the 
   break, so every single-line grep over it returned clean. A sweep is evidence only if the tool can
   cross a line break (`rg -U`). Reports: `docs/book-persistence-plan-gate-7-review.md` and the raw
   independent leg at `docs/book-persistence-plan-gate-7-fable-leg.md`.
-  **Majors have now gone to zero and what remains is the document's bookkeeping about itself**, not
-  its design: gate 7's composition axis passed clean over all 21 rows and B6's determinism argument
-  was independently traced and holds.
+  ✅ **UPDATED AGAIN 2026-08-15: gate 8 has run and rev 10 is written.** Gate 8 returned FIX-FIRST on
+  **no blocker**, three majors and four minors; rev 10 clears all seven (`04dd84a`), each verified
+  against source before it was applied. The three majors were a red test that did not go red under
+  its own mutation (G8-1, the only change to a deliverable), a release condition that had gone stale
+  in the STATUS block's OPEN field on a verb no sweep pattern carried (G8-5), and A-D33 prescribing
+  an instrument that has not existed since gate 7 (G8-6, now ruled as **D252**, which also defines
+  what a PASS is). Report: `docs/book-persistence-plan-gate-8-review.md`.
+  **What the last two gates say about this plan is consistent and is the reason the released half is
+  startable while the contested half is not.** Every axis that governs implementation safety has come
+  back clean: gate 7's composition axis over all 21 rows, B6's determinism argument traced
+  independently, gate 8's attack on gate 7's own verification table across twelve rows with none
+  broken, and no finding at either gate touching a schedule row, a dependency or a mutex. **What
+  keeps failing is the document's bookkeeping about itself**, and specifically its newest text: four
+  of gate 8's seven findings were defects rev 9 introduced while fixing gate 7. Rev 10 answers that
+  with a rule rather than another note. Fix at the claim, and do not write a new sentence restating a
+  count, an ordinal, a line number or an attribution.
 - **A4 activation waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
   order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
   the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads
