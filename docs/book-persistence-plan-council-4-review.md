@@ -671,6 +671,15 @@ mechanical normalisations and no others: Codex's `file://` link targets are redu
 repo-relative paths they point at, and curly apostrophes are straightened. No wording is changed,
 nothing is reordered, and nothing is dropped. The untouched original stays at `.codex-leg-b.txt`.
 
+**Both codex files are now tracked**, at the repo root where the agent wrote them:
+`.codex-leg-b.txt` (this output) and `.codex-gate4-prompt.txt` (the dispatch prompt the agent
+composed at 08:39 and ran against at 08:40). They are kept at the root rather than moved under
+`docs/` for one mechanical reason: `docs/*` is gitignored and un-ignoring a path there means editing
+`.gitignore`, which currently carries another session's uncommitted changes on a working tree two
+sessions share. Tracking them where they already sit costs nothing and keeps every citation in this
+report accurate. Moving them under `docs/` with the matching `!docs/…` lines is a tidy-up for
+whenever `.gitignore` is free, not a correctness item.
+
 Two things this still does NOT give back, unchanged from section 2: the agent was killed during
 "verifying Codex's findings adversarially before consolidating", so **no finding below reached the
 council's own verification step**, and the agent wrote no consolidation. Every finding here was

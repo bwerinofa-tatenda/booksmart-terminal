@@ -6995,6 +6995,11 @@ lag as of today (`docs/implementation-order-2026-08-15.md` §1 carries the measu
 
 ## 70. Gate 4 closed the persistence plan's design question and left exactly one thing open (2026-08-15)
 
+⚠️ **Amended later the same day by §70.5, which corrects two claims below.** The gate ran **three**
+passes, not two, because the Codex leg was run twice; and the "one finding that would have taken a
+product down" in §70.2 is not the finding that turned out to matter most. Read §70.5 before acting
+on §70.1 or §70.2. §70.3 and §70.4 stand unchanged.
+
 The record needs this because §68 ends with rev 3 rejected and rev 4 unwritten, and the answer changed
 twice on the same day. Rev 4 was written, gated, and superseded by rev 5 inside about twelve hours.
 
@@ -7069,3 +7074,66 @@ blocked by an implementation hold the operator had already lifted, which was gat
 is the reason this matters: a plan can read as fully stopped while being fully startable, and nothing
 in the document disagreed with itself loudly enough to catch it. A3 steps 5, 8 and 9 wait on O2 and
 nothing else in either part does.
+
+### 70.5 Correction: the gate had three passes, and the finding that matters most is a shutdown race
+
+Written the same day as the rest of section 70 and after it. Two things above are wrong, and the
+second is the useful one.
+
+**First, the mechanical correction.** §70.1 says gate 4 ran two legs. It ran **three passes**: Opus
+5 blind at `max`, then `gpt-5.6-sol` through the Codex companion **twice**, at 08:11 and again at
+08:40, because the reviewing agent was killed by a session limit and re-ran the leg. The agent saved
+the second run to `.codex-leg-b.txt` in the repo root; the recovery went to Codex's rollout store
+instead and consolidated the first, on the argument that the 08:11 dispatch sat 92 seconds after leg
+A was written. The inference was fine and its premise was never checked. `.codex-leg-b.txt` is now
+section 2A of the gate report and is the leg B of record; the recovered run stays as section 2,
+relabelled, because three of its findings had already changed the plan.
+
+The one claim in §70.1 that survives all of this intact, and is now stronger for it: **all three
+passes returned the same two verdicts independently, and all three confirmed rev 4's answer to gate
+3's blocker 2.** Four independent confirmations of the `flush_once()` mechanism, counting this
+document's own re-derivation. *Measured.*
+
+**Second, and this is the part worth carrying forward. §70.2 named the wrong finding as the gate's
+worst.** The missing done-callback is a `NameError` at startup: loud, immediate, impossible to ship
+past a single manual run. The finding the second Codex run produced and nothing else reached is a
+**silent shutdown race**, and on this system that is the more dangerous shape by a wide margin.
+
+*Mechanism.* The plan's A4 starts a `ColumnSampler` task whose `emit` is bound straight to
+`BatchWriter.add("heatmap_columns", row)`, and then never binds, cancels or awaits that task.
+`src/booksmart/main.py` already settles this question for every other producer: `:6206-6220` cancels
+thirteen tasks, including the optional ones behind `if recorder_task:` and `if options_stream_task:`,
+and only after that does `:6226-6234` stop the writer and await its final flush with a 5-second
+timeout. The ordering is the design. Producers stop, then the last `flush_once()` runs, so the flush
+is the final thing to touch the queue. A sampler that is never cancelled runs straight through
+`writer.stop()` and can enqueue into a queue that nothing will drain again. The row is lost, and
+**no counter moves**: `rows_dropped` counts queue-bound rejections inside `_enqueue`, not rows that
+were accepted and never flushed. *Mechanism.*
+
+Three things make this worth a ledger entry rather than a plan footnote.
+
+- **It costs data at exactly the moment data is most expensive.** Every clean shutdown is a session
+  boundary, and the tail of a session is the part a restart cannot reconstruct. This document's own
+  §"stored-trade frontier" material is the same shape of loss arriving by a different route.
+- **It is invisible to the test that was written to catch this class of bug.** A4's
+  `test_rows_reach_the_database_in_heatmap_only_mode` does assert the tail is flushed at shutdown,
+  and it passes, because it hands `emit` one row by hand and never starts the sampler task. A green
+  test that exercises the writer but not the producer cannot see a producer-versus-writer race. The
+  fix is a test that starts the sampler for real and asserts on **rows reaching the session**, never
+  on `sampler_task.cancelled()`, which is true even when the cancellation lands too late.
+- **The convention it breaks is one this repository already had.** Nothing new had to be invented to
+  find it. Thirteen existing lines say what shutdown ordering looks like here, and the plan simply
+  did not join them.
+
+*Convention, with one deliberate departure.* A-D32 cancels **and awaits** the sampler, where the
+twelve producer cancels beside it do not await. A bare `.cancel()` only schedules the cancellation;
+it lands before the writer stops today because two awaits happen to sit between `:6221` and `:6223`,
+the second of them conditional. That is a property of unrelated lines, and a persistence guarantee
+should not rest on one.
+
+**What this changes about how a gate is read here.** §70.1 concluded that after three rejections the
+design had stopped being what fails, and that gate 4 was about apparatus. That reading was drawn
+from two passes; the third pass found a design defect. The honest version is narrower: **a gate
+finds what its passes happen to look at, and a killed leg is not a leg you have.** Re-running it was
+the right call and the recovery was the shortcut. *Convention.*
+

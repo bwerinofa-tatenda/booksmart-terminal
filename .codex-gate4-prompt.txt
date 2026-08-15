@@ -1,0 +1,43 @@
+You are the second leg of a two-model adversarial council gate. Repo: C:/Users/Tatenda Bwerinofa/Projects/booksmart-terminal. Read-only: investigate and report, do NOT edit any file.
+
+BUDGET, AND IT IS HARD. Spend at most about 25 tool calls on investigation, then WRITE THE REPORT. A previous run of this exact task spent 17 minutes verifying and produced no output at all, which is worth nothing to the council. A partial report with 6 well-verified findings beats a perfect investigation you never emit. If you feel you need more evidence, put the item in OPEN QUESTIONS and move on.
+
+ARTIFACT: tasks/book-persistence-plan.md rev 4 (2,827 lines, uncommitted in the working tree). It plans two things: PART C, a bridge-side order-book re-seed lever (C# rithmic-bridge plus Python), and PART A, a persisted heatmap column store (new src/booksmart/heatmap/ package, Timescale hypertable, WebSocket read path, frontend decoder). Revs 1, 2 and 3 were each REJECTED by a council gate. Prior gate reports are at docs/book-persistence-plan-council-2-review.md and docs/book-persistence-plan-council-3-review.md; skim for continuity, do NOT re-litigate findings gate 3 already made and rev 4 already answered.
+
+SCOPE: the sections rev 4 CHANGED, plus the COMPOSITION axis. Judge these four things and nothing else.
+
+(1) THE SPLIT RELEASE ITSELF. Rev 4 declares (lines 33-38 and 152-187) that PART C in whole (C0-C3) and PART A steps A0, A1, A2 are RELEASED FOR IMPLEMENTATION, while A3-A7 are CONTESTED and need a fourth gate. Judge the SPLIT, not just the halves. Is the released scope self-contained, or does a released step depend on something the contested half defines or may still change? The three rev 4 amendments that land INSIDE released scope are the highest-risk part, because they ship with no further pass:
+  (a) A-D23 at line 1725 plus A2 step 1. POC D22's clock has THREE branches; rev 3 stated two and inverted the third. Normative text: docs/heatmap-poc-plan.md:915-945.
+  (b) A-D29 at line 1731 plus A1. The pure encoder module is column.py per POC D3, not codec.py.
+  (c) A-D4 at 1706 plus A-D25 at 1727 plus A2. The tier accumulator is CLEARED at its own bucket close, not pruned.
+Check each amendment against the source it claims to follow. Also check the effort and reviewer routing the released phases carry, and whether the document agrees with itself about it.
+
+(2) THE DISPUTED BLOCKER 2 DIRECTION. Gate 3 said that in heatmap-only mode (heatmap_store_enabled=True, recorder_enabled=False) the BatchWriter drops every row past 50,000. Rev 4 DISPUTES this and says it is worse: with no run() task there is no flush at all, so ZERO rows from the first second, and stop() cannot flush the tail either. Verify the mechanism yourself in src/booksmart/recorder/batch_writer.py. Then adjudicate: do the DECIDED lifecycle ruling at line 112 and A-D28 at line 1730 actually CLOSE the problem? A-D28 says the writer's lifecycle is owned by the writer's own existence rather than borrowed from recorder_enabled, three sites move to a "writer is not None" test, and on_loss is deliberately NOT installed. Look for a site the enumeration still misses, and for what breaks in the recorder-ENABLED configuration.
+
+(3) THE COMPOSITION AXIS. Rev 4 carries four accreted finding maps (gate 3 at line 343, gate 2 at 405, rev 1 at 455, gate 1 at 739) plus a REBUILT 97-row clause audit table (rows at lines 526-736) whose tally rev 4 corrects against its own earlier draft (lines 499-521). Does the document still COMPOSE, or has the provenance apparatus started to contradict the live plan? Hunt for: the same fact stated two different ways in two places; a decision whose rationale a later section withdraws; a cross-reference to a renumbered step; a number that disagrees with the same number elsewhere in the file.
+
+(4) THE THREE OPEN OPERATOR ITEMS: O1 renderer ownership (line 192), O2 migration harness red (line 246), O3 A4 activation gating on C2 (line 311). For each, judge whether it is GENUINELY rule-forced to the operator or whether it is in-scope work relabelled as a question. The standard is the AGENTS.md rule "Finish it, do not hand it back": three bins before reporting done, and bin 1 (you could have done it, nothing forbids it, you just did not) must be EMPTY. O2 writes out a four-part PowerShell repair in full as finished but unapplied. Read scripts/test_migrations_timescale.ps1 and judge whether that repair, applied exactly as written, actually makes the harness pass. Pay attention to the downgrade leg around lines 238-250 and its caller around 348-350.
+
+STANDING FACTS you need:
+- Repository HEAD is 942d0b2. The plan file is UNCOMMITTED; its last commit was 781b39d.
+- TWO SESSIONS share this working tree with no branches. Commit 26058d8 landed 2026-08-15 07:26:27, twenty-one minutes BEFORE the plan file's own mtime of 07:47:59, and it inserted 9 lines at src/booksmart/main.py:1967 and rewrote src/booksmart/recorder/capture.py. Every plan anchor into main.py below line 1975 is therefore nine lines stale, and capture.py anchors are about 57 lines stale. That much is already established by the other leg; do NOT spend your budget re-deriving it. What is worth your time is whether that commit changed any plan CLAIM rather than merely a line number.
+- config/ and skills/ are LIVE bind mounts on all three product services. An edit there is a production change with no restart in front of it.
+- Red-before-green is binding in this repo, and the failing test must be COMMITTED ON ITS OWN first, before the code that passes it.
+- The deployed image is 7111821, built 2026-08-14T22:21:35Z. It carries 12c2939 but NOT 47e22aa.
+- Alembic head is 0034. Migration 0035 is what Part A step A3 would add.
+- docs/rev1-part-a-reference.md is the 356-line source the 97-row audit table cites.
+- No autonomous bug fixes: if you find a defect in SHIPPED code, surface it with root cause; do not propose that anyone silently patch it.
+
+METHOD:
+- Verify claims against the actual files, but respect the budget above.
+- Prefer refuting over rubber-stamping. Adversarially test your OWN findings before reporting and state which you culled and why.
+- Do not report a finding whose only content is that a line number moved, UNLESS the plan claims it re-verified that line, or the wrong number would send an implementer to the wrong code.
+- Report the NEGATIVE results too: plan claims you checked and found CORRECT. A leg that reports only defects is not usable for consolidation.
+
+OUTPUT FORMAT:
+- Findings numbered, each marked BLOCKER or MAJOR or MINOR, each marked RELEASED scope or CONTESTED scope, each as: file:line - the problem -> why it is wrong -> the suggested fix.
+- A CONFIRMED-CORRECT section: claims you checked and found sound.
+- A CULLED section: findings you raised and then refuted, with the refutation.
+- An OPEN QUESTIONS section.
+- End with two SEPARATE verdicts, one for the released scope (Part C, A0, A1, A2) and one for the contested scope (A3 to A7), each PASS or PASS WITH CONDITIONS or NEEDS-FIXES or REJECT.
+- No em dash and no double hyphen standing in for one, anywhere in your output. Semicolons are fine.

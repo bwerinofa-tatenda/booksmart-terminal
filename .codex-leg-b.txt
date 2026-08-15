@@ -1,0 +1,64 @@
+Rev 4 materially improves the plan, but it does not clear either gate. The released design is mostly self-contained, yet its Part C review routing contradicts itself. The contested half retains two lifecycle and migration blockers.
+
+## Findings
+
+1. **BLOCKER, RELEASED scope**: [tasks/book-persistence-plan.md:1313](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/tasks/book-persistence-plan.md:1313) - Part C has contradictory effort and reviewer routing → the release banner says `high` except C3 at `xhigh`; the steps and risks say every C phase is `xhigh` with `opus-reviewer`; the schedule instead assigns C0 and C3 step 14 to `high`, while C1, C2, and the live C3 work are `xhigh` → replace the blanket statements with one authoritative mapping: C0 `high`, C1 `xhigh`, C2 `xhigh`, C3 steps 8 to 13 `xhigh`, C3 step 14 `high`, plus the reviewer for each category. The released scope cannot safely ship with two model-routing instructions.
+
+2. **BLOCKER, CONTESTED scope**: [tasks/book-persistence-plan.md:246](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/tasks/book-persistence-plan.md:246) - O2’s four-part repair does not make the current migration harness pass → after upgrading to head 0034 and downgrading once to 0033, the proposed dynamic revision assertion passes, but the existing caller still invokes `Assert-0022Reverted` at [scripts/test_migrations_timescale.ps1:350](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/scripts/test_migrations_timescale.ps1:350). That function asserts that migration 0022’s tables and columns are absent, although they must remain present at 0033. Removing only its revision literal does not change those failing object assertions → for the current harness, assert the dynamic parent revision and then assert that 0022 remains applied. When 0035 exists, replace the rollback call with the planned `Assert-0035Reverted`, which should assert that 0035 objects disappeared while 0022 objects survived. O2 is genuinely rule-forced, but its “finished but unapplied” repair is not finished.
+
+3. **BLOCKER, CONTESTED scope**: [tasks/book-persistence-plan.md:2331](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/tasks/book-persistence-plan.md:2331) - A-D28 still omits the sampler task from shutdown ownership → rev 4 starts a `ColumnSampler` task and moves the writer task, metrics, and shutdown guard to `writer`, but it never binds, cancels, or awaits the sampler task before the writer’s final flush. The sampler can therefore enqueue after `BatchWriter.run()` performs its final `flush_once()`. This affects heatmap-only mode and recorder-enabled mode when heatmap storage is also enabled, because both use the same writer → bind the sampler task explicitly, stop or cancel it, await it, and only then stop and await the writer. Add a controlled shutdown test that forces the sampler to attempt an emission during shutdown and proves no row remains queued after the writer exits.
+
+4. **MAJOR, CONTESTED scope**: [tasks/book-persistence-plan.md:311](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/tasks/book-persistence-plan.md:311) - O3 is declared open while two later sections already choose option 2 → O3 says rev 4 does not decide whether A4 activation waits for C2, but C2 states “A still proceeds” at line 1460 and the ordering section states that failed C2 “does not stop A” at line 2774. Those are the permanent-incomplete-archive ruling O3 supposedly leaves to the operator → make both later sections conditional on O3, or record an operator ruling for option 2 and close O3. Until then, the activation dependency is internally contradictory.
+
+5. **MINOR, CONTESTED scope**: [tasks/book-persistence-plan.md:192](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/tasks/book-persistence-plan.md:192) - O1’s heading says nobody owns the renderer, while its operative text says ownership is settled → lines 225 to 236 assign the reader to the POC plan and narrow the open issue to timing. The heading, header summary, and some schedule language still describe an ownership question → rename O1 as the Phase 3 timing and ingestion-seam decision, and update references that still say renderer ownership is open. The surviving timing choice is genuinely operator-forced.
+
+6. **MINOR, RELEASED scope**: [tasks/book-persistence-plan.md:49](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/tasks/book-persistence-plan.md:49) - the gate 2 provenance count does not add up → the plan reports 34 surviving findings but lists 7 blockers, 16 majors, and 10 minors, totaling 33. The retained gate 2 report repeats the same mismatch → recount the gate 2 final set and correct either the total or one severity subtotal. Do not propagate the inherited arithmetic as provenance.
+
+7. **MINOR, RELEASED scope**: [tasks/book-persistence-plan.md:104](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/tasks/book-persistence-plan.md:104) - rev 4 claims A-D28’s anchors were reverified and remain current, but they are nine lines stale → current locations are `main.py:5783`, `:6226`, and `:3073`, not `:5774`, `:6217`, and `:3064`. Commit `26058d8` changed only the positions, not the BatchWriter mechanisms → update the explicitly reverified anchors or cite stable symbols instead.
+
+## Confirmed correct
+
+- **The split is structurally self-contained.** A1 and A2 are pure and do not require migration 0035, the writer, or the contested read path. A2’s only hard dependency is C3 steps 8 and 9, and those steps are released and scheduled before A2. C2 gates only the later reseed rollout, not the seed-state model.
+
+- **A-D23 now matches POC D22.** [docs/heatmap-poc-plan.md:915](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/docs/heatmap-poc-plan.md:915) has exactly the three branches rev 4 states: sleep when early, resynchronise and emit nothing when more than one period late, and sample immediately when at most one period late. A2 contains separate tests for the third branch and the multi-period resynchronisation branch.
+
+- **A-D29 follows POC D3.** POC D3 names `column.py` as the pure encoder, `sampler.py` for `ColumnSampler`, and `divergence.py` for the POC path. Rev 4 correctly restores `column.py`, labels `repository.py` as additive, and does not build `divergence.py` or `codec.py`.
+
+- **The accumulator amendment composes.** A-D4, A-D25, and A2 all say the same thing: each coarse accumulator is cleared in whole at its own close; other-tier accumulators remain untouched; out-of-band entries are excluded only from the emitted frame. The renamed test kills both pruning and clearing all tiers together.
+
+- **The disputed BatchWriter direction is correct.** [src/booksmart/recorder/batch_writer.py:241](C:/Users/Tatenda%20Bwerinofa/Projects/booksmart-terminal/src/booksmart/recorder/batch_writer.py:241) shows that only `run()` drives `flush_once()`. Without that task, `add()` accepts rows into the queue, nothing is persisted, and `stop()` merely sets state and an event that no loop is awaiting. “Zero persisted rows from the first second” is more accurate than gate 3’s “drops after 50,000.”
+
+- **A-D28’s three listed writer changes are individually sound.** Starting and stopping the task from `writer`, and passing `writer` to monitoring, repair the flush loop, final flush, and metrics in heatmap-only mode. Omitting a heatmap-only `on_loss` callback is defensible because `rows_dropped` and `write_errors` remain observable and no heatmap coverage ledger exists. The separate sampler shutdown omission remains Finding 3.
+
+- **The 97-row audit tally checks mechanically.** It contains 97 rows and 97 distinct source citations, classified as 77 Keep, 19 Supersede, and 1 Drop.
+
+- **Commit `26058d8` did not invalidate the C2 proxy-safety claim.** The new contract filter is additional. The existing root filter still rejects `MESU6` for ES and `MNQU6` for NQ before the contract filter runs. The commit changed anchors and added active-contract scoping, not the probe’s exclusion mechanism.
+
+- **All three operator items are genuine operator or rule gates.** O1 changes Phase 3 delivery timing; O2 is a shipped-code defect that the no-autonomous-fixes rule forbids repairing without approval; O3 chooses whether production may create an irrecoverably incomplete archive. O2’s proposed repair is defective, but its escalation is legitimate.
+
+## Culled
+
+- **Gate 3’s original “rows after 50,000” description:** refuted. The queue accepts early rows but persists none because no flush loop exists. Rev 4’s stronger direction is correct.
+
+- **The rebuilt clause audit is merely decorative:** refuted by the mechanical 97-row, 97-citation, and 77/19/1 checks.
+
+- **Heatmap-only mode must install the recorder coverage callback:** refuted. That callback owns recorder coverage intervals. Passing the writer to monitoring preserves the relevant counters without inventing a second coverage system.
+
+- **The shared callback corrupts recorder-enabled heatmap writes:** refuted. Heatmap is treated as a non-coverage table; loss handling emits a generic ingest-loss event instead of attempting to mutate a recorder coverage interval.
+
+- **Commit `26058d8` made the MES or MNQ C2 probe enter recorder storage:** refuted by the unchanged root-prefix rejection.
+
+## Open questions
+
+- A4 does not explicitly state that `writer` and `heatmap_writer` are initialized to `None` before the widened construction condition. The store-disabled red test may force this naturally, but the implementation text should say so.
+
+- The intended reviewer for C0 and the documentary C3 step 14 is unclear because the blanket `opus-reviewer` instruction conflicts with the phase-specific effort schedule.
+
+## Verdicts
+
+**Released scope, Part C plus A0 to A2: NEEDS-FIXES.** The split itself and all three released amendments are sound, but the contradictory Part C effort and reviewer routing must be resolved before implementation authorization is unambiguous.
+
+**Contested scope, A3 to A7: REJECT.** O2’s written repair does not pass its downgrade leg, A-D28 still permits shutdown tail loss in both supported writer configurations, and O3 is simultaneously open and decided in different sections.
+
+Codex session ID: 01a00426-05fd-7b52-9a4a-f5a59ead719b
+Resume in Codex: codex resume 01a00426-05fd-7b52-9a4a-f5a59ead719b
