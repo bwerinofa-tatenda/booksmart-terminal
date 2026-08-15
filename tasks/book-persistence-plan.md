@@ -1,5 +1,37 @@
 # Book persistence plan (C = re-seed lever, A = column store)
 
+**REVISION 6, 2026-08-15.** Rev 5 was written against the wrong half of council gate 4. The reviewing
+agent ran Codex twice and saved the second run to `.codex-leg-b.txt`; the recovery went to the
+rollout store instead and consolidated the first. **Section 2A of
+`docs/book-persistence-plan-council-4-review.md` is now the leg B of record and section 4 is the
+delta.** No verdict moved: all three passes returned NEEDS-FIXES on the released scope and REJECT on
+the contested scope, and rev 5's nine-item fix list stands in full. Six findings did not survive the
+correction, and rev 6 applies them.
+
+- 🛑 **One new blocker, and it is the sharpest finding of the whole gate. B6: the sampler is a
+  producer and A4's shutdown does not own it.** A4 starts a `ColumnSampler` task and never binds,
+  cancels or awaits it, while `main.py:6206-6220` cancels **thirteen** producer tasks before the
+  writer stops at `:6226` so that the final `flush_once()` is the last thing to touch the queue. A
+  sampler running through `writer.stop()` enqueues a row that nothing will drain, and no counter
+  moves. This is true in **both** configurations that have the store on, because both share one
+  writer. Fixed as **A-D32**, a fifth lifecycle site, with a red test that asserts on rows rather
+  than on task state.
+- **One new major, and rev 5 caused it. M6: O3 was decided and the two sections that restate it were
+  not swept.** A-D30 gates A4 step 5 on C2 passing; `:1594` and `:2937` still said "A still proceeds"
+  and "a failed C2 gate does not stop A", which was rev 3's answer. Both now state the two halves:
+  A is still **built**, A is not **switched on**.
+- **Four minors.** O1's heading no longer says ownership is open, since A-D31 settled it (m1); the
+  gate 2 provenance count is printed with its own arithmetic error named rather than silently
+  corrected (m2); A4 states that `writer`, `batch_writer`, `heatmap_writer` and `sampler_task`
+  initialise to `None` ahead of the construction block (m3); the Part C banner names
+  `opus-phase-reviewer` for its `high` half instead of leaving the reviewer to be inferred (m4).
+
+**Unchanged from rev 5, and still the only thing blocking anything: O2.** The migration harness was
+red before this work began, which is a STOP condition, so the plan records four options and picks
+none. **A3 steps 5, 8 and 9 do not start until it is answered. Schedule row 1 is blocked by nothing.**
+The leg B of record adds one confirmation to it: the caller is `Assert-0022Reverted` at
+`scripts/test_migrations_timescale.ps1:350`, verified present at that line.
+
 **REVISION 5, 2026-08-15.** Rev 4 went to council gate 4
 (`docs/book-persistence-plan-council-4-review.md`), which returned **NEEDS-FIXES on the released
 scope and REJECT on the contested scope**. Both legs reached those two verdicts independently without
@@ -48,7 +80,11 @@ gate 3's second blocker. Sections read for this revision: the section index, 54,
 **Revision history.** Rev 1 was rejected by council gate 1
 (`tasks/book-persistence-plan-council-review.md`: 36 findings, 10 blockers, 14 majors, 12 minors).
 Rev 2 was rejected by council gate 2 (`docs/book-persistence-plan-council-2-review.md`: 34 findings,
-7 blockers, 16 majors, 10 minors), **eight of them things rev 1 had and rev 2 lost**, because rev 2
+7 blockers, 16 majors, 10 minors ⚠️ **which is 33, not 34, and rev 6 prints the discrepancy rather
+than picking a side**, gate 4 minor m2. The error is inherited, not made here: the gate 2 report says
+the same thing in its own voice at `:1717` and `:1725`. Deciding which half is wrong needs a recount
+of that report's final set, which is not worth doing for a provenance line and would itself be a
+claim about a document nobody is going to re-open), **eight of them things rev 1 had and rev 2 lost**, because rev 2
 was written from the *review* of rev 1 rather than from rev 1 and a review has no reason to record
 what was fine. Rev 3 was rejected by council gate 3. The rejection history is not deleted by any
 revision.
@@ -77,7 +113,9 @@ GATE:   Council gate 1, rev 1: REJECT, 36 findings (10 blockers, 14 majors, 12 m
         tasks/book-persistence-plan-council-review.md.
         Council gate 2, 2026-08-14, scoped re-gate on the rev 2 deltas, two legs, opus blind first
         and gpt-5.6-sol at high effort second: REJECT, 34 findings surviving the cull (7 blockers,
-        16 majors, 10 minors) in docs/book-persistence-plan-council-2-review.md. Eight of the 34
+        16 majors, 10 minors, which sums to 33; the discrepancy is inherited from that report and
+        is left standing rather than guessed at, gate 4 minor m2) in
+        docs/book-persistence-plan-council-2-review.md. Eight of them
         are rev 1 material that rev 2 dropped.
         Council gate 3, 2026-08-15, the first council to run at the recorded routing (opus blind at
         max, then gpt-5.6-sol at XHIGH, the dispatch line recorded verbatim in the report): REJECT.
@@ -125,7 +163,27 @@ GATE:   Council gate 1, rev 1: REJECT, 36 findings (10 blockers, 14 majors, 12 m
         Blockers 2 and 4 were both PRODUCED BY THE FIXES for gate 2's blockers. That is the
         composition failure a per-phase review structurally cannot catch, and it is why this gate
         exists. This block is NOT deleted by any later revision; the rejection history stays.
-LAST UPDATED: rev 4 finished, and every section below is in rev 4 form. In order down the file:
+        Council gate 4, 2026-08-15, rev 4, scoped to the rev 4 deltas plus the composition axis:
+        NEEDS-FIXES on the released scope, REJECT on the contested scope, in
+        docs/book-persistence-plan-council-4-review.md. THREE passes, not two, and that is the
+        unusual thing about this gate: opus blind at max, then Codex gpt-5.6-sol at high TWICE,
+        because the reviewing agent was killed by a session limit and ran the leg twice. All three
+        returned the same two verdicts without seeing each other, and all three confirmed that
+        rev 4's answer to gate 3's blocker 2 is CORRECT, so the design is not what failed. What
+        failed was the apparatus: stale anchors, a stale precondition, a self-contradicting effort
+        banner, a handoff that does not run, two ordering conflicts.
+        Rev 5 applied the 9-item fix list from the report's section 3.7. It was consolidated from
+        the WRONG Codex run: the agent saved run 2 to .codex-leg-b.txt and the recovery took run 1
+        from the rollout store. Section 2A is the leg B of record and section 4 is the delta, six
+        further findings live against rev 5: blocker B6 (the sampler task is a producer and A4's
+        shutdown does not own it, fixed as A-D32), major M6 (O3 decided as A-D30 with two sections
+        left unswept), minors m1 to m4. Rev 6 applies all six.
+        O2 does not close at either pass and is the only thing blocking anything.
+LAST UPDATED: rev 6 finished. Rev 6 changed the header, this block, O1's heading, the Part C
+              banner's reviewer, the gate 2 provenance count, A4 step 2 and its lifecycle site
+              list (four sites to FIVE), A4's red tests (one added), A-D28's scope note, the new
+              A-D32 row, and the two paragraphs that restated O3's old answer at C2 and in the
+              Ordering section. Everything else is in rev 5 form. Rev 5 in turn covered:
               the header and this block; the Release state section; "Open, needs a ruling" with O1
               (was R1) plus the two new operator items (the harness ruling O2, the
               C2-versus-A4-activation ruling O3); the gate 3 finding map, all 26 findings by id
@@ -140,6 +198,18 @@ LAST UPDATED: rev 4 finished, and every section below is in rev 4 form. In order
               texSubImage2D withdrawal; the sizing section restated per section 68.1; A0 to A7,
               each carrying its own release banner; A. Risks; and the Ordering section with the
               first-step ruling, the release column and row 7h split out of row 7.
+DECIDED (rev 6): the sampler task is a producer and the shutdown owns it. It is bound to a name,
+         cancelled, and AWAITED before the writer stops, which is the fifth lifecycle site in A4
+         and the only one that is not the writer (A-D32, gate 4 blocker B6). The await is a
+         deliberate departure from the twelve bare .cancel() calls beside it, because a persistence
+         guarantee must not rest on two unrelated awaits happening to sit between the cancel and
+         the flush.
+DECIDED (rev 5): A4 step 5, the turn-on, is gated on C2 passing; A1 to A4 step 4 proceed regardless
+         (A-D30, open item O3). POC Phase 3 owns the history reader outright, with the matching
+         decision row written into docs/heatmap-poc-plan.md as D24 (A-D31, open item O1). Both were
+         taken under the standing autonomy ruling at tasks/operator-rulings.md:111, which all three
+         gate 4 passes said rev 4 should have applied. O2 was NOT taken: the harness was red before
+         this work began, which is a STOP condition, so four options are recorded and none chosen.
 DECIDED (rev 4): the batch writer's LIFECYCLE is owned by the writer's own existence, not borrowed
          from recorder_enabled (A-D28). The pure encoder module is POC D3's `column.py`, not
          `codec.py` (A-D29). scale_ref is ruled once, in seconds, for the live and stored paths
@@ -220,7 +290,14 @@ A-D23, A-D11 with A-D29, and A-D4 with A-D25.
 
 **Three items. Each is the operator's, and none of them blocks the released scope.**
 
-### O1. Nobody owns the renderer that draws the stored columns (was R1; council M14)
+### O1. When POC Phase 3 takes history, and where the ingestion seam sits (was R1; council M14)
+
+⚠️ **Retitled in rev 6** (gate 4 minor m1). The heading read "Nobody owns the renderer that draws the
+stored columns", which was true of rev 4 and stopped being true when rev 5 recorded **A-D31** and
+wrote **D24** into `docs/heatmap-poc-plan.md`. Ownership is settled: **POC Phase 3 owns the history
+reader outright.** What survives as operator-forced is the *timing* of Phase 3 and the shape of the
+seam, and nothing below should be read as leaving ownership open. The gap statement that follows is
+kept as the record of why the decision was needed.
 
 **The gap, stated exactly.** This plan stops at a decoder and a fetch helper. It does not draw
 anything. `docs/heatmap-poc-plan.md` excludes history from the other side, twice and in its own
@@ -1439,7 +1516,10 @@ have moved again since, so all four were re-verified rather than repeated.
 > from gate 1, gate 2 or gate 3 names any part of it, and gate 3 raised nothing against it at any
 > severity. C2 remains a **STOP GATE** on its own terms, which is a measurement gate inside a
 > released phase, not a release condition. Effort: **`xhigh` for C1, C2 and C3, reviewed with
-> `opus-reviewer`**; `high` for C0's baseline run and for C3 step 14's transcription. ⚠️ **Corrected in
+> `opus-reviewer`**; **`high` for C0's baseline run and for C3 step 14's transcription, reviewed
+> with `opus-phase-reviewer`** (the reviewer for the `high` half is stated in rev 6, gate 4 minor
+> m4; rev 5 gave it an effort and no reviewer, and the plan's own convention pairs them everywhere
+> else, at `:759`, `:763` and `:779`). ⚠️ **Corrected in
 > rev 5 (gate 4 blocker B2).** Rev 4's banner said `high` except C3, which contradicted the C. Steps
 > preamble at `:1382-1383`, the C. Risks block at `:1539-1541` and the schedule at `:2793`, `:2796`
 > and `:2797`, all three of which already said `xhigh` throughout. C1 rebuilds the bridge container
@@ -1591,11 +1671,20 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
    4, ahead of C2 at row 5, and A2 at row 6b depends on them. Only steps 10 to 14 are gated. Part A is
    unaffected either way, as the paragraph directly below says.
 
-   **What Part A does if the gate fails.** A still proceeds. Its honest caveat is that a column
-   persisted in the first minutes after a Python restart is an under-filled book, and C-D7's
-   three-state model is exactly what expresses that: those columns carry `UNSEEDED` or `UNCONFIRMED`
-   and the renderer can refuse to draw them. A does not become wrong without C; it becomes less
-   complete, and it says so per column.
+   **What Part A does if the gate fails.** ⚠️ **Rev 6 corrects this paragraph** (gate 4 major M6).
+   It read "A still proceeds", flatly and without qualification, which was rev 3's answer to O3 and
+   stopped being true the moment rev 5 recorded **A-D30**. The accurate sentence is in two halves:
+   **A is still BUILT** (A1, A2, A3 and A4 steps 1 to 4 proceed and are gated on nothing in Part C),
+   and **A is not SWITCHED ON** (A4 step 5 waits on C2 passing). If C2 fails, the store ships
+   deployed and off, and turning it on becomes an operator decision taken with the failure already
+   known.
+   The caveat below is what that decision would be weighed against, so it is kept rather than
+   deleted: a column persisted in the first minutes after a Python restart is an under-filled book,
+   and C-D7's three-state model is exactly what expresses that. Those columns carry `UNSEEDED` or
+   `UNCONFIRMED` and the renderer can refuse to draw them. A does not become wrong without C; it
+   becomes less complete, and it says so per column. **A-D30 rules that shipping that archive
+   silently is not the default**, because flags make incompleteness visible and queryable but cannot
+   restore a wall that was never captured.
 
 ### C3. Python side, live rollout
 
@@ -1861,10 +1950,11 @@ is how a correction lands in one copy only on a tree two sessions share. There i
 | A-D25 | **Coarse-tier header rule, stated per field.** The accumulator is keyed by absolute tick. At emit: `mid_tick` is the **last contributing tier-0 column's** `mid_tick`; `base_tick = mid_tick - 512`; entries outside `[base_tick, base_tick + 1023]` are dropped from the **emitted frame** and **counted into the coarse frame's own `dropped`**, and the accumulator is then **cleared in whole**, per A-D4. ⚠️ Rev 3 said "pruned to the emitted band" here and "zeroed" in A-D4 (gate 3 finding 10); cleared in whole is the ruling, and the out-of-band entries are dropped from the frame rather than from the accumulator, which has already ceased to exist. Flags: **SATURATED (bit2), SUSPECT (bit3), DIVERGED (bit4) and RESYNC (bit0) are ORed** across sources; **PARTIAL (bit6)** is computed from `source_count < period`, never inherited; **UNSEEDED (bit1)** is set only when **every** source was unseeded; **UNCONFIRMED (bit5)** is set when at least one source was unseeded or unconfirmed and not all were unseeded; **NO_MID (bit7)** is set only when no source had a mid, in which case the coarse frame is header-only per A-D10. | **Gate 2 M2**: rev 2 defined the tier-0 header and left the coarse tiers with no header semantics at all, which is the field the renderer reads on four of the five tiers. **Last-source `mid_tick` rather than a mean** because a mean of mids is a price that never traded, and because the band has to be an integer tick offset from a real mid for the payload to be re-keyable. **`dropped` recomputed rather than summed** because a level can be in band for one source and out for another; summing the sources' `dropped` would count the same level many times and is not a property of the emitted frame. **The seed bits are not a blanket OR** because bit1 under A-D19 means "the levels in this frame came from a book that was never seeded", and one seeded source in a 256-second window makes that false; bit5 is the honest middle state and it already exists. Bits 0/3/4 are ORed because they are "something went wrong in this window", which is monotone. **Gate 2's open question 2 is ruled here**, not left to the implementer. |
 | A-D26 | **`ts` is the epoch millisecond of the bucket CLOSE. A frame covers the half-open interval `(ts - period_s * 1000, ts]`. A tier-k bucket closes at every epoch second divisible by `TIER_SECONDS[k]`.** `ts` is `TIMESTAMPTZ` in the table and an integer millisecond on the wire. | **Gate 2 M14**, and `ts` is the most load-bearing column in the table: it is the primary key's leading component, the hypertable's time column, what retention drops on, what the tier query orders by, what paging decrements, and what A-D17's join partitions on. Rev 1 and rev 2 both used it without defining it. **Close rather than open** because it makes the row's timestamp the moment the data was complete, so a row is never written with a timestamp in the future, and because retention and compression then drop a bucket once the whole bucket is older than the window. **Half-open at the bottom and closed at the top** because that is A-D17's join rule and A-D24's paging rule, and using one convention everywhere is what stops the B8-class defect where two of a plan's own tests require opposite behaviour. Consequence worth stating: a tier-4 column at `ts = T` was emitted 256 seconds after the tier-0 column at `ts = T - 255000`, so the coarse tiers lag the live edge by up to their own period. That is inherent to any rollup and it is why A-D17 joins against the live ring rather than against the coarsest available tier. |
 | A-D27 | **The handoff to POC Phase 3 is written to POC Phase 1.4's signature, not to a new one.** The class is `ColumnSampler`, constructed as `ColumnSampler(order_book, tick_size, row_count=1024, interval_ms=1000, ...)`, with `sample(now_ms) -> bytes` and `run(emit)`. The producer hook is `OrderBook.get_resting_levels()`. Anything Part A needs that Phase 1.4 does not name (`drop_counters`, `divergence`, the tier accumulators) is added **keyword-only with defaults**, so the POC's own construction call keeps working unchanged. | **Gate 2 M16.** The handoff is written down on both sides and the two sides disagreed on three things at once: the sampler signature, the producer hook and the clock. A handoff that both documents describe differently is worse than one neither describes, because each side's implementer believes the other's half exists. `docs/heatmap-poc-plan.md:1420-1432` is the older and more specific of the two, it is the one the POC's own phases are written against, and it is therefore the one that binds. **Noted, not resolved here:** POC Phase 1.4 is internally in tension, because it specifies `OrderBook.iter_band(lo_price, hi_price)` as the producer while `:1431` requires per-column out-of-band drop counters, and a band iterator cannot count what it never yields. `get_resting_levels()` can, which is A-D7's reason and is why it is the hook named here. That tension is the POC plan's to fix and this plan does not edit it. |
-| **A-D28** | **NEW in rev 4. The batch writer's LIFECYCLE is owned by the writer's own existence, not borrowed from `recorder_enabled`.** **FOUR** sites move from the flag to `writer is not None`. ⚠️ **Rev 5 corrects this from three (gate 4 blocker B3) and re-derives every anchor at a named commit, `27c3c4e` (gate 4 blocker B4).** (1) The task, `writer_task = asyncio.create_task(writer.run()) if writer is not None else None` at `main.py:5783-5785`. (2) **The done-callback at `main.py:5786-5789`**, `if batch_writer_task: batch_writer_task.add_done_callback(log_background_task_exception("batch_writer"))`, which rev 4 did not name at all. This is the site that makes the rename all-or-nothing: rename the producer alone and the very next statement raises `NameError` before recorder startup, on the `recorder_enabled=True` path that the whole of Part A exists to turn on. (3) The shutdown at `main.py:6226-6232`, where the outer guard `if batch_writer:` becomes `if writer:` and the inner `if batch_writer_task:` becomes `if writer_task:`; the nesting is the point, because in heatmap-only mode `batch_writer` is `None`, so the entire block including `stop()` and the tail await is skipped today. (4) The metrics, `MonitoringService(..., batch_writer=writer, ...)` at `main.py:3073-3080` rather than the flag-bound `batch_writer`. **`main.py:4703`, `register_indicator_output_handlers(..., batch_writer=batch_writer, ...)`, is deliberately NOT in this list**: it is the data path, which A-D18's two-name binding governs and which must stay bound to the flag. Checked for rev 5 so that the enumeration is complete rather than merely longer. **`on_loss` is deliberately NOT installed in heatmap-only mode**, and that is a decision with a reason, not an omission. A-D18's two-name binding is unchanged and still governs the **data** path. | **Gate 3 blocker 2, and it is a design decision rather than a patch: the lifecycle question is "who owns this object", and the answer was accidentally "whoever set the flag".** A-D18 bound `batch_writer` to `recorder_enabled` so that about twenty-five downstream `batch_writer is None` gates keep working, which is correct for the **data** path and wrong for everything else, because `run()`, `stop()`, the `on_loss` install and the `MonitoringService` argument were all reading the same flag-bound name. ⚠️ **The consequence is worse than the gate states, and rev 4 measured it rather than repeating it.** Gate 3 says heatmap-only mode "silently drops every row past 50,000". It writes **zero rows from the first second**: `flush_once()` is called from exactly three places, `recorder/batch_writer.py:257`, `:259` and `:262`, and all three are inside `run()` (the method itself is defined at `:264`); `rg 'flush_once' src/booksmart` finds no other caller. With no `run()` task there is no flush at all, `add()` (`:199-213`) accepts rows and returns `True` because it only sets `_flush_event` `if ... is not None`, the queue fills, and `stop()` (`:236-239`) cannot flush the tail either, because it only sets `_stopping` and the event that `run()` waits on. ⚠️ **Every anchor in this sentence was wrong in rev 4 and is re-derived at `27c3c4e` (gate 4 blocker B4). `:120-131` in particular matched no revision of the file; it is the `_INSTRUMENT_COLUMNS` dict.** **Gating on `writer is not None` rather than on either flag** is the smallest change that makes the object's lifetime a property of the object; it is also the only version that stays correct if a third consumer is added later. **Why no `on_loss`:** `rows_dropped` is already incremented inside `_enqueue` (`:184`, inside the method that starts at `:176`) independently of the callback, and passing `writer` to `MonitoringService` restores the gauges (`_collect_recorder_metric` at `monitoring/service.py:681`), so the count is not lost. ⚠️ **Rev 5: rev 4 said "the seven gauges" at `:674-676`; the collector emits eight fixed gauges plus a per-table family, and the anchors are re-derived at `27c3c4e` (gate 4 blocker B4 and leg A A-14).** `on_loss` exists to advance the recorder-owned **coverage ledger** (`recorder/coverage.py:64`), and heatmap-only mode deliberately has no coverage ledger; installing a second callback to log a number the gauge already reports would be indirection that is not load-bearing today. **The red test asserts the LOOP RUNS, not that a name is bound** (A4 step 2), because A-D18's five existing tests assert bindings only and that is exactly how this got through a gate. |
+| **A-D28** | **NEW in rev 4. The batch writer's LIFECYCLE is owned by the writer's own existence, not borrowed from `recorder_enabled`.** **FOUR** sites move from the flag to `writer is not None`. ⚠️ **Rev 5 corrects this from three (gate 4 blocker B3) and re-derives every anchor at a named commit, `27c3c4e` (gate 4 blocker B4).** (1) The task, `writer_task = asyncio.create_task(writer.run()) if writer is not None else None` at `main.py:5783-5785`. (2) **The done-callback at `main.py:5786-5789`**, `if batch_writer_task: batch_writer_task.add_done_callback(log_background_task_exception("batch_writer"))`, which rev 4 did not name at all. This is the site that makes the rename all-or-nothing: rename the producer alone and the very next statement raises `NameError` before recorder startup, on the `recorder_enabled=True` path that the whole of Part A exists to turn on. (3) The shutdown at `main.py:6226-6232`, where the outer guard `if batch_writer:` becomes `if writer:` and the inner `if batch_writer_task:` becomes `if writer_task:`; the nesting is the point, because in heatmap-only mode `batch_writer` is `None`, so the entire block including `stop()` and the tail await is skipped today. (4) The metrics, `MonitoringService(..., batch_writer=writer, ...)` at `main.py:3073-3080` rather than the flag-bound `batch_writer`. **`main.py:4703`, `register_indicator_output_handlers(..., batch_writer=batch_writer, ...)`, is deliberately NOT in this list**: it is the data path, which A-D18's two-name binding governs and which must stay bound to the flag. Checked for rev 5 so that the enumeration is complete rather than merely longer. **`on_loss` is deliberately NOT installed in heatmap-only mode**, and that is a decision with a reason, not an omission. A-D18's two-name binding is unchanged and still governs the **data** path. | **Gate 3 blocker 2, and it is a design decision rather than a patch: the lifecycle question is "who owns this object", and the answer was accidentally "whoever set the flag".** A-D18 bound `batch_writer` to `recorder_enabled` so that about twenty-five downstream `batch_writer is None` gates keep working, which is correct for the **data** path and wrong for everything else, because `run()`, `stop()`, the `on_loss` install and the `MonitoringService` argument were all reading the same flag-bound name. ⚠️ **The consequence is worse than the gate states, and rev 4 measured it rather than repeating it.** Gate 3 says heatmap-only mode "silently drops every row past 50,000". It writes **zero rows from the first second**: `flush_once()` is called from exactly three places, `recorder/batch_writer.py:257`, `:259` and `:262`, and all three are inside `run()` (the method itself is defined at `:264`); `rg 'flush_once' src/booksmart` finds no other caller. With no `run()` task there is no flush at all, `add()` (`:199-213`) accepts rows and returns `True` because it only sets `_flush_event` `if ... is not None`, the queue fills, and `stop()` (`:236-239`) cannot flush the tail either, because it only sets `_stopping` and the event that `run()` waits on. ⚠️ **Every anchor in this sentence was wrong in rev 4 and is re-derived at `27c3c4e` (gate 4 blocker B4). `:120-131` in particular matched no revision of the file; it is the `_INSTRUMENT_COLUMNS` dict.** **Gating on `writer is not None` rather than on either flag** is the smallest change that makes the object's lifetime a property of the object; it is also the only version that stays correct if a third consumer is added later. **Why no `on_loss`:** `rows_dropped` is already incremented inside `_enqueue` (`:184`, inside the method that starts at `:176`) independently of the callback, and passing `writer` to `MonitoringService` restores the gauges (`_collect_recorder_metric` at `monitoring/service.py:681`), so the count is not lost. ⚠️ **Rev 5: rev 4 said "the seven gauges" at `:674-676`; the collector emits eight fixed gauges plus a per-table family, and the anchors are re-derived at `27c3c4e` (gate 4 blocker B4 and leg A A-14).** `on_loss` exists to advance the recorder-owned **coverage ledger** (`recorder/coverage.py:64`), and heatmap-only mode deliberately has no coverage ledger; installing a second callback to log a number the gauge already reports would be indirection that is not load-bearing today. **The red test asserts the LOOP RUNS, not that a name is bound** (A4 step 2), because A-D18's five existing tests assert bindings only and that is exactly how this got through a gate. ⚠️ **Rev 6: this decision covers the WRITER only, and the writer is not the whole of the lifecycle.** The sampler is a producer with a lifetime of its own, and nothing here stops it, so it can enqueue after the final flush. **A-D32 owns that half** (gate 4 blocker B6, report section 4.2). A decision whose subject is incomplete enumeration has now reproduced incomplete enumeration twice, once at rev 4 on the callback and once at rev 5 on the producer. |
 | **A-D29** | **NEW in rev 4. The module names are POC D3's, and the two additions are named as additions.** `src/booksmart/heatmap/` holds **`column.py`** (the pure encoder, D3's own name) and **`sampler.py`** (D3's, holding `ColumnSampler`). **`repository.py`** is an addition, because D3 names no read path at all. **`divergence.py` is D3's and Part A does not build it**; it belongs to the POC's live path. There is no `codec.py` and no `sink.py`. | **Gate 3 major 8.** Rev 3 renamed the encoder `codec.py` and recorded nothing, which breaks the one rule the scope boundary rests on: `docs/heatmap-poc-plan.md:126-132` rules that this plan builds that directory at D3's paths and that POC Phase 3 raises the cadence on top of it. A handoff whose two sides name the same file differently is worse than no handoff, because each side's implementer believes the other's half exists. Where D3 is silent the plan may add, and it says so: `repository.py` is an addition and is labelled one. `sink.py` is dropped rather than renamed, because it had one consumer and folding it into the sampler removes indirection rather than adding a concern. **The related `scale_ref` divergence is A-D11 and it needs a POC amendment**, tracked as external precondition EP2 rather than assumed. |
 | **A-D30** | **NEW in rev 5. A4 step 5, the turn-on, is gated on the C2 measurement gate passing.** A1, A2, A3 and A4 steps 1 to 4 proceed regardless and are not gated on anything in Part C. If C2 fails, the store is built, deployed and left off, and the operator decides at that point whether to switch it on into an under-filled book. | **Open item O3, closed under the standing autonomy ruling** (`tasks/operator-rulings.md:111`), which both council legs said rev 4 should have applied. The recommendation is on the measurement record, not in this plan: `docs/heatmap-feasibility.md:6658`, *"Recommendation: C then A"*, with `:6656` giving the reason, *"A needs a correct book to sample, and C is what makes the book correct at startup."* Rev 3 departed from that record and recorded no decision for the departure, which is what made it a gate finding rather than a preference. **The cost is real and is accepted rather than glossed:** if C2 fails the archive never starts. It is accepted because the alternative buys a pre-C archive that is permanently under-filled and not re-derivable, while a failed C2 is itself a STOP that returns to the operator anyway. **Reversibility high**, one flag per product; **blast radius A4 step 5 only.** |
 | **A-D31** | **NEW in rev 5. POC Phase 3 owns the history reader outright**, rather than staying live-only with a fixed ingestion seam. This plan's A7 builds the producing half, `fetchHeatmapHistory` returning decoded, dense, upload-ready columns, so the POC side is a mount rather than a build. The matching decision row is written into `docs/heatmap-poc-plan.md` in the same change, because that plan owns the engine, the texture, the palette and the F12 mount. | **Open item O1, closed under the same ruling.** Leg A's A-13 named the error precisely: "rule-forced" was the wrong label, because the one-file scope was self-imposed by this planning pass and by no rule, and an item held open by a constraint the document set for itself is not an operator question. **Why outright rather than seam-only, which was the whole of what remained open:** the arithmetic already in the POC plan's ruling box at `7481b43` decides it. F12 spans the chart's entire viewable range, initially three days, while the live ring holds 2,400 columns at 50 ms, which is 120 seconds. A Phase 3 that only fixes its seam draws nothing older than two minutes, so "market closed, chart opens, last 3 days visible" stays unmet for as long as the seam sits unused, and no other document is queued to pick it up. Seam-only is a stopping point, not an end state, which is what already killed option 3. **Reversibility moderate**; nothing built for A7 is wasted under any answer. |
+| **A-D32** | **NEW in rev 6. The sampler task is a producer and the shutdown owns it: it is bound to a name, cancelled, and AWAITED immediately before the writer is stopped.** This is the fifth lifecycle site in A4 and the only one that is not the writer. `sampler_task` is initialised to `None` ahead of the construction block, assigned when the sampler starts, and at shutdown cancelled and awaited with `CancelledError` suppressed, inside the existing producer-cancel run at `main.py:6206-6220` and ahead of the `if writer:` block at `:6226`. | **Gate 4 blocker B6**, the one finding neither leg A nor the first Codex run reached. **The ordering follows a convention this file already has**: `main.py:6206-6220` cancels thirteen producer tasks, including the optional ones behind `if recorder_task:` and `if options_stream_task:`, and only then does `:6226-6234` stop the writer and await its final flush, so the flush is the last thing to touch the queue. A4 started a `ColumnSampler` task and joined none of that. Its `emit` is bound straight to `writer.add("heatmap_columns", row)`, so a sampler still running through `writer.stop()` enqueues into a queue nothing will drain again, and the row is lost with no counter moving. **Both configurations that have the store on are affected**, because `test_both_writers_are_the_same_object_when_both_enabled` makes heatmap-only and recorder-plus-heatmap share one writer. **Why it AWAITS when the other twelve do not, which is the only part of this that departs from the convention:** a bare `.cancel()` schedules the cancellation and returns, and it lands before `:6226` today only because two awaits happen to sit in between, at `:6221` and at `:6223`, the second of them conditional. A persistence guarantee must not rest on unrelated lines staying where they are. **Reversibility high**, four lines; **blast radius A4 step 2 and the shutdown path.** |
 
 ### External preconditions (new in rev 4)
 
@@ -2460,21 +2550,30 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
    the task), **test 6 fails and tests 1 to 5 all still pass**, which is the whole of blocker 2 and
    the reason this test exists; pass the flag-bound `batch_writer` to `MonitoringService` instead of
    `writer`, test 6's gauge half fails.
-2. **Code.** In `main.py:1850-1862`: widen the outer condition to
+2. **Code.** In `main.py:1850-1862`: **initialise `writer`, `batch_writer`, `heatmap_writer` and
+   `sampler_task` to `None` ahead of the condition** (rev 6, gate 4 minor m3; rev 5 assigned all of
+   them inside the block and left the disabled path's values to be inferred, and three of the four
+   are read unconditionally further down). Then widen the outer condition to
    `postgres_ready and feed_mode == NATS and (recorder_enabled or heatmap_store_enabled)`, assign the
    construction to a new local `writer`, then bind `batch_writer = writer if recorder_enabled else
    None` and `heatmap_writer = writer if heatmap_store_enabled else None`, and keep
    `coverage_tracker` and `capture_recorder` inside a nested `if recorder_enabled:`. Construct and
    start the `ColumnSampler` task when `heatmap_store_enabled and postgres_ready and feed_mode ==
-   NATS`, binding its `emit` to `heatmap_writer.add("heatmap_columns", row)`; otherwise log
+   NATS`, **binding it to `sampler_task` and not to a bare `asyncio.create_task(...)` call whose
+   handle is discarded** (rev 6, A-D32), with its `emit` bound to
+   `heatmap_writer.add("heatmap_columns", row)`; otherwise log
    `heatmap.store_disabled` once at WARNING, naming the flag.
 
-   **Then the FOUR lifecycle sites, per A-D28, and these are the ones rev 3 left on the flag**
-   (gate 3 blocker 2). All four key on `writer`, never on `batch_writer` and never on
-   `recorder_enabled`. ⚠️ **Rev 5 adds the second one and re-derives every anchor at `27c3c4e`
-   (gate 4 blockers B3 and B4). Rev 4 listed three sites with anchors that did not resolve, and the
-   missing one raises before startup.** The rename of `batch_writer_task` to `writer_task` is
-   **all-or-nothing across sites 1 to 3**; there is no partial application of this step that runs.
+   **Then the FIVE lifecycle sites, per A-D28 and A-D32, and the first four are the ones rev 3 left
+   on the flag** (gate 3 blocker 2). All five key on `writer` or on the sampler, never on
+   `batch_writer` and never on `recorder_enabled`. ⚠️ **The count has moved twice under review, so
+   read the members rather than a remembered number.** Rev 4 listed three, with anchors that did not
+   resolve. Rev 5 added the done-callback and re-derived every anchor at `27c3c4e` (gate 4 blockers
+   B3 and B4), because the missing one raises before startup. **Rev 6 adds the fifth, the sampler's
+   own cancellation** (gate 4 blocker B6, section 4.2 of the report): rev 5 still enumerated only the
+   writer, and a producer nobody stops can enqueue after the final flush. The rename of
+   `batch_writer_task` to `writer_task` is **all-or-nothing across sites 1 to 3**; there is no partial
+   application of this step that runs.
    - **The task**, `main.py:5783-5785`: `writer_task = asyncio.create_task(writer.run()) if writer
      is not None else None`, replacing the `recorder_enabled`-gated creation. Without this there is
      no flush loop at all, because `flush_once()` is called from nowhere but `run()`.
@@ -2494,6 +2593,34 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
      early on `self._batch_writer is None`, so heatmap-only mode otherwise reports none of the
      recorder gauges, including `rows_dropped`, which is the only counter that moves when the queue
      overflows.
+   - **The sampler's cancellation**, a NEW statement immediately before the `if writer:` block at
+     `main.py:6226`, and inside the existing producer-cancel run at `:6206-6220`. **This is A-D32 and
+     it is rev 6's addition** (gate 4 blocker B6). Cancel `sampler_task` and await it, suppressing
+     `CancelledError`:
+     ```python
+     if sampler_task:
+         sampler_task.cancel()
+         try:
+             await sampler_task
+         except asyncio.CancelledError:
+             pass
+     ```
+     **Why this is a lifecycle site and not tidiness.** `main.py:6206-6220` already cancels thirteen
+     producer tasks, including the optional ones behind `if recorder_task:` and
+     `if options_stream_task:`, and only then does `:6226-6234` stop the writer and await it. That
+     ordering is the design: producers stop, then the writer's final `flush_once()` is the last thing
+     to touch the queue. The sampler is a producer whose `emit` is bound straight to
+     `writer.add("heatmap_columns", row)`, so a sampler still running through `writer.stop()` can
+     enqueue a row after `run()` has flushed and returned, and that row is lost with no counter
+     moving. **This is true in both configurations that have the store on**, because
+     `test_both_writers_are_the_same_object_when_both_enabled` makes heatmap-only and
+     recorder-plus-heatmap share one writer.
+     ⚠️ **Why it awaits, when the other twelve do not.** A bare `.cancel()` only schedules the
+     cancellation. It happens to take effect before `:6226` today because two awaits sit in between
+     (`await ws_server.stop()` at `:6221` and `await capture_recorder.disconnect()` at `:6223`), and
+     the second is itself conditional. A persistence guarantee must not rest on the presence of
+     unrelated lines, so this one awaits. Follow the convention on ordering, depart from it on the
+     await, and the departure is the recorded decision A-D32.
 
    **Not a lifecycle site, checked in rev 5 so the enumeration is complete rather than merely
    longer:** `main.py:4703`, `register_indicator_output_handlers(..., batch_writer=batch_writer,
@@ -2504,6 +2631,27 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
    `recorder_enabled=True`, assert startup completes and that `writer_task` carries a done-callback.
    **Mutation:** apply the rename to the producer only and leave `:5786-5789` on the old name; the
    test fails with `NameError`. This is the guard that would have caught rev 4's three-site list.
+
+   **Red test, new in rev 6, and it is the one that pins B6.**
+   `test_no_row_is_enqueued_after_the_final_flush`: build the runtime with `recorder_enabled=False,
+   heatmap_store_enabled=True` against a fake session factory, and **start the sampler task for
+   real** rather than calling `emit` by hand. Drive the sampler so that it is mid-period and would
+   emit again, then run the shutdown path. Assert two things: the writer's queue is empty when
+   `run()` returns, and **every row the sampler produced reached the session**, counted rather than
+   sampled. ⚠️ **This test must not be written as an assertion that `sampler_task.cancelled()` is
+   true.** A cancelled task satisfies that even when the cancellation lands after the flush, which is
+   precisely the defect. Assert on rows, not on task state.
+   **Mutations, and the second is the one that matters:** remove the `sampler_task.cancel()`
+   entirely, the test fails on a row that never reached the session; keep the `cancel()` and **drop
+   only the `await`**, the test fails intermittently and must be run against a shutdown path whose
+   intervening awaits are stubbed out, which is how a same-loop-turn race is made deterministic. If
+   the second mutation cannot be made to fail reliably, say so in the phase report rather than
+   recording a kill: A-D32's await is justified by the argument above and does not need a flaky test
+   to stand, but a mutation that "passes" because it is racy must never be written down as a kill.
+
+   **Note on scope.** `test_rows_reach_the_database_in_heatmap_only_mode` (step 1) stays exactly as
+   it is. It hands `emit` one row by hand, which is right for what it pins, and blind to this, which
+   is why B6 survived rev 5 with that test green.
 
    **No `on_loss` is installed in heatmap-only mode. That is deliberate** (A-D28): `rows_dropped` is
    already incremented inside `_enqueue` (`batch_writer.py:184`) independently of the callback,
@@ -2934,13 +3082,18 @@ because A2 blocks on it and it is gate-independent: steps 8 and 9 add state and 
 calls at existing trigger sites, they touch neither the bridge nor the subscription behaviour, and
 they carry their own red tests. Nothing in Part C forbids the move.
 
-**The consequence is the important part: a failed C2 gate does not stop A.** C2 gates the *reseed*,
-not the *state model*. If Rithmic withholds the second image, C3 steps 10 to 13 do not ship and C
-stops there, while C3 steps 8 and 9 stay, because they are correct regardless and A needs them. A
-then proceeds with two honest caveats rather than one: columns persisted in the first minutes after a
-Python restart are an under-filled book and say so per column through their flag bits, and the sizing
-stands on §64's lower bound with no seeded harvest to confirm it. A does not become wrong without C.
-It becomes less complete, and every column records which.
+**The consequence is the important part, and rev 6 states it in the two halves A-D30 splits it into**
+(gate 4 major M6; this paragraph previously read "a failed C2 gate does not stop A", which contradicts
+A-D30 and is the pre-rev-5 answer left unswept). **A failed C2 gate does not stop A being BUILT. It
+does stop A being SWITCHED ON.** C2 gates the *reseed*, not the *state model*. If Rithmic withholds
+the second image, C3 steps 10 to 13 do not ship and C stops there, while C3 steps 8 and 9 stay,
+because they are correct regardless and A needs them. **A1 through A4 step 4 then proceed to
+completion and A4 step 5 does not fire**, so the store exists, is deployed, is tested and is off,
+with two honest caveats standing against any later decision to turn it on: columns persisted in the
+first minutes after a Python restart are an under-filled book and say so per column through their
+flag bits, and the sizing stands on §64's lower bound with no seeded harvest to confirm it. A does
+not become wrong without C. It becomes less complete, every column records which, and **under A-D30
+the operator decides whether to accept that rather than inheriting it.**
 
 ### The schedule
 
