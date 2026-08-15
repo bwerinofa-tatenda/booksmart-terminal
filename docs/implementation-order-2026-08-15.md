@@ -3,11 +3,18 @@
 > **STATUS: PLANNING IS CLOSED. 2026-08-15.** Every plan this order schedules is written, gated or
 > explicitly parked with its reason, and §4's operator list is down from six items to two.
 >
-> **START HERE:** tier 0 item 1, then the persistence plan's **schedule row 1** (C0 and A0 baselines,
-> one pytest run serving both, `high`). Nothing gates either.
+> **START HERE:** the persistence plan's **schedule row 1** (C0 and A0 baselines, one pytest run
+> serving both, `high`). Nothing gates it, and it needs no container.
+>
+> ⚠️ **Tier 0 is COMPLETE and tier 1 is BLOCKED ON THE STACK, so the top of the order is not where the
+> next command is.** All six record corrections are done, verified by opening each target. Tier 1.2 and
+> 1.3 need Docker, and Docker Desktop is not running: it is Saturday, the CME week closed 21:00Z Friday,
+> and D247 rules the autoheal's recovery off until Sunday 21:00Z. That is expected, not an incident.
 >
 > | | State |
 > |---|---|
+> | Tier 0, correct the record | ✅ **Done, all six.** |
+> | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
 > | Persistence plan | **rev 7**, all 19 gate 5 findings cleared. Released half SHIPPED and startable. A3 to A7 need **gate 6** over the rev 7 delta. |
 > | Heatmap POC plan | **Unblocked.** F12 closed, both halves (D-F). Next action is a gate on rev 3, which has never been reviewed. |
 > | Open operator items | **Two.** D-B (three tier 2 switches, yes/no) and D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
@@ -169,9 +176,24 @@ register in the repo; where a claim below is not cited here it is cited there.
 
 ### Tier 0. Correct the record. No code, and everything below is scheduled off it
 
-The sweep found the written record wrong in twenty-two places. This is not tidiness. Three of those
-errors would actively misroute the next person who reads them, and one would reproduce a production
-incident, so this tier goes first on rule 2 and costs almost nothing on rule 5.
+✅ **COMPLETE, all six items, verified 2026-08-15 by opening each target rather than by reading this
+list.** 0.1 closed today (see its own box). 0.2's `⏸ PENDING DEPLOY` block now opens "✅ CLEARED
+2026-08-15 ... the deploy ran; read the correction first", with all four claims re-measured. 0.3's
+`## ▶ EXECUTION ORDER` block carries a four-row correction table and the Phase 7 rows read "✅ SPECCED
+AND FULLY BUILT". 0.4's headers are struck through with their corrections beside them in all three
+files that still had them; the other four never carried that wording. 0.5 is `D244` plus a
+`tasks/operator-rulings.md` row plus the plan's own closure banner. 0.6 is corrected in `AGENTS.md`,
+which now names `docs/bug-register-2026-07-24.md` as the `Snn` namespace.
+
+⚠️ **Two `Nothing here is implemented` lines survive on purpose and are NOT 0.4 misses.**
+`docs/heatmap-architecture-decisions.md:1390` is a requirements contract and the sentence is accurate;
+`docs/chart-gutter-redesign-plan.md:9` says no file was modified in producing the plan, which is
+provenance rather than status. Neither was in 0.4's list. **Do not "fix" them.**
+
+**The tier's original text follows, kept because it is the record of what was wrong.** The sweep found
+the written record wrong in twenty-two places. This is not tidiness. Three of those errors would
+actively misroute the next person who reads them, and one would reproduce a production incident, so
+this tier goes first on rule 2 and costs almost nothing on rule 5.
 
 **0.1 The `{{svi_gate}}` revert instruction, and this one is first because acting on it breaks
 production.** `docs/session-2026-08-14-open-items.md:1723` orders a `git revert --no-commit 6f5ce22`, and
