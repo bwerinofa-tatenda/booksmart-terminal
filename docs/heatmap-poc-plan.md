@@ -991,6 +991,36 @@ contract event: `contract.test.ts:29`'s `toHaveLength(29)` fails, `:44` demands 
 Python serializer fixture. A binary frame discriminated by a 4-byte magic is not a JSON contract event
 and should not be described as one to satisfy a type.
 
+**D24. Phase 3 accepts a history source and owns the reader. NEW 2026-08-15.** This is the sentence
+`tasks/book-persistence-plan.md`'s open item O1 has been waiting for, and it is written here rather
+than there because this plan owns the engine, the texture, the palette and the F12 mount. Phase 3
+stops being live-only: it takes stored columns as a second source alongside the live ring, and
+building that reader is Phase 3's work, not a later sprint's.
+
+**Why, and the reason is arithmetic that is already in this document.** The ruling box in §1 sets F12
+to span the chart's entire viewable range, initially three days. The live ring holds 2,400 columns at
+50 ms, which is 120 seconds. So everything older than two minutes can only come from the store, and
+the operator's requirement, "market closed, chart opens, last 3 days visible", is unreachable from
+the live path by a factor of about 2,160. The two earlier alternatives are both dead on that same
+arithmetic: shipping the store as a data-only capability leaves the picture undrawn, and a Phase 3
+that only fixes its ingestion seam without using it defers the requirement with no document queued to
+pick it up.
+
+**What Phase 3 does NOT build.** The producing half is already owned: `tasks/book-persistence-plan.md`
+A7 delivers `fetchHeatmapHistory`, returning decoded, dense, upload-ready columns in the same layout
+`mapColumnIntoScratch` already consumes. Phase 3's added work is a mount and a source switch, not a
+decoder and not a second engine. **The two-samplers mistake stays refused**: there is still one
+encoder, `column.py`, and one engine, this one.
+
+⚠️ **This decision reverses the exclusions at `:248` and `:1690` for history only.** "Live only. No
+history" and the out-of-scope list both stand for the LOD pyramid, the tile cache, zoom and trade
+bubbles. History alone moves in. Nothing else on either list is affected, and neither line should be
+read as still excluding history after this row.
+
+**Handoff state:** accepted here, so `tasks/book-persistence-plan.md` A-D31 is no longer waiting on a
+receiving document. That was the failure this item existed to prevent, where each side believed the
+other owned the reader.
+
 ---
 
 ### 3.3 Constraint received from the chart gutter redesign

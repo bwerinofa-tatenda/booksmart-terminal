@@ -237,9 +237,34 @@ than R1 as written: does Phase 3 build the reader outright, or does it stay live
 its ingestion seam so a history source is later a source rather than a rework? Nothing in that
 commit accepts the handoff. That sentence is still the operator's to give.
 
-**Until that ruling lands, A7 is still worth building**, because it is the half that has to exist
-first either way, and it is small. What must not happen again is rev 1's sentence claiming the
-requirement is met by a handoff that the receiving document refuses.
+✅ **DECIDED in rev 5: POC Phase 3 owns the history reader outright. Recorded as A-D31.**
+
+⚠️ **Same correction as O3, and leg A's A-13 named the specific error: "rule-forced" was the wrong
+label, because the one-file scope is self-imposed by this planning pass, not imposed by any rule.**
+An item held open by a constraint the document set for itself is not an operator question. Under
+`tasks/operator-rulings.md:111` the recommendation gets taken and recorded.
+
+**Why outright rather than the seam-only variant, which is the whole of what was left open.** The
+arithmetic already in the POC plan's ruling box at `7481b43` decides it. F12 spans the chart's entire
+viewable range, initially three days; the live ring holds 2,400 columns at 50 ms, which is 120
+seconds. A Phase 3 that only fixes its ingestion seam still draws nothing older than two minutes, so
+the operator's stated requirement, "market closed, chart opens, last 3 days visible", stays unmet for
+as long as the seam sits unused. Deferring the reader defers the requirement, and there is no second
+document queued to pick it up. The seam-only option is a stopping point rather than an end state,
+which is the same reason option 3 was already dead.
+
+**The cross-document half, which is the part that actually closes this.** Recording the decision here
+does not land it: the sentence has to be in `docs/heatmap-poc-plan.md`'s decision table, because that
+plan owns the engine, the texture, the palette and the F12 mount. Rev 5 makes that edit rather than
+describing it, since a decision recorded only in the document that does not own the surface is
+exactly the orphaned-ruling failure `AGENTS.md` names.
+
+**Reversibility.** Moderate. It widens POC Phase 3's scope; nothing built for A7 is wasted under any
+answer, because A7 is the producing half either way.
+
+**A7 is unchanged and still builds first**, because it is the half that has to exist first under every
+option. What must not happen again is rev 1's sentence claiming the requirement is met by a handoff
+that the receiving document refuses.
 
 **Naming note.** This item was `R1` in rev 2 and rev 3. Every reference to `R1` elsewhere in this
 document means O1. The label changed only because there are now three open items and one of them
@@ -336,9 +361,29 @@ C3 steps 8 and 9 **ahead** of the gate so every column records its own seed stat
    queryable, but flags cannot restore a wall that was never captured, and the archive is not
    re-derivable.
 
-**Rev 4 does not choose**, because this is a data-permanence question about production and the two
-answers differ in what they cost the operator rather than in what they cost the design. It is
-recorded here, it blocks only A4 step 5, and A4 steps 1 to 4 are unaffected either way.
+✅ **DECIDED in rev 5: option 1. A4 step 5 is gated on C2 passing. Recorded as A-D30.**
+
+⚠️ **Rev 4 declined to choose and both council legs called that wrong.** Leg B cited the standing
+autonomy ruling directly and leg A raised the same thing as a major (A-12) while making it an open
+question; consolidation resolved it against leg A. `tasks/operator-rulings.md:111` reads "**Standing
+autonomy for this stretch: where a decision is required, take the recommendation and record it.** This
+is the operator's own phrasing and it applies to the whole implementation run, not to one item." That
+is explicit and it is not scoped to implementation decisions only, so an open item whose
+recommendation is already on the record is in-scope work relabelled as an operator question.
+
+**The recommendation taken.** `docs/heatmap-feasibility.md:6658` reads *"Recommendation: C then A."*
+Option 1 is that recommendation. The measurement record outranks the plan, and rev 3's departure from
+it was recorded nowhere, which is what made it a finding.
+
+**What this costs, stated rather than glossed.** If C2 fails, the store never switches on and the
+archive never starts. That is the real price of option 1 and it is why rev 4 hesitated. It is
+accepted here because the alternative buys an archive whose pre-C period is permanently under-filled
+and not re-derivable, and because C2 failing is itself a STOP that returns to the operator anyway.
+
+**Reversibility.** High, and it is one line. A4 step 5 is a flag flip per product; ungating it later
+costs nothing already built. A1 to A3 and A4 steps 1 to 4 proceed regardless and are unaffected.
+
+**Blast radius.** A4 step 5 only. Nothing else in either part moves.
 
 ---
 
@@ -1748,6 +1793,8 @@ is how a correction lands in one copy only on a tree two sessions share. There i
 | A-D27 | **The handoff to POC Phase 3 is written to POC Phase 1.4's signature, not to a new one.** The class is `ColumnSampler`, constructed as `ColumnSampler(order_book, tick_size, row_count=1024, interval_ms=1000, ...)`, with `sample(now_ms) -> bytes` and `run(emit)`. The producer hook is `OrderBook.get_resting_levels()`. Anything Part A needs that Phase 1.4 does not name (`drop_counters`, `divergence`, the tier accumulators) is added **keyword-only with defaults**, so the POC's own construction call keeps working unchanged. | **Gate 2 M16.** The handoff is written down on both sides and the two sides disagreed on three things at once: the sampler signature, the producer hook and the clock. A handoff that both documents describe differently is worse than one neither describes, because each side's implementer believes the other's half exists. `docs/heatmap-poc-plan.md:1420-1432` is the older and more specific of the two, it is the one the POC's own phases are written against, and it is therefore the one that binds. **Noted, not resolved here:** POC Phase 1.4 is internally in tension, because it specifies `OrderBook.iter_band(lo_price, hi_price)` as the producer while `:1431` requires per-column out-of-band drop counters, and a band iterator cannot count what it never yields. `get_resting_levels()` can, which is A-D7's reason and is why it is the hook named here. That tension is the POC plan's to fix and this plan does not edit it. |
 | **A-D28** | **NEW in rev 4. The batch writer's LIFECYCLE is owned by the writer's own existence, not borrowed from `recorder_enabled`.** **FOUR** sites move from the flag to `writer is not None`. ⚠️ **Rev 5 corrects this from three (gate 4 blocker B3) and re-derives every anchor at a named commit, `27c3c4e` (gate 4 blocker B4).** (1) The task, `writer_task = asyncio.create_task(writer.run()) if writer is not None else None` at `main.py:5783-5785`. (2) **The done-callback at `main.py:5786-5789`**, `if batch_writer_task: batch_writer_task.add_done_callback(log_background_task_exception("batch_writer"))`, which rev 4 did not name at all. This is the site that makes the rename all-or-nothing: rename the producer alone and the very next statement raises `NameError` before recorder startup, on the `recorder_enabled=True` path that the whole of Part A exists to turn on. (3) The shutdown at `main.py:6226-6232`, where the outer guard `if batch_writer:` becomes `if writer:` and the inner `if batch_writer_task:` becomes `if writer_task:`; the nesting is the point, because in heatmap-only mode `batch_writer` is `None`, so the entire block including `stop()` and the tail await is skipped today. (4) The metrics, `MonitoringService(..., batch_writer=writer, ...)` at `main.py:3073-3080` rather than the flag-bound `batch_writer`. **`main.py:4703`, `register_indicator_output_handlers(..., batch_writer=batch_writer, ...)`, is deliberately NOT in this list**: it is the data path, which A-D18's two-name binding governs and which must stay bound to the flag. Checked for rev 5 so that the enumeration is complete rather than merely longer. **`on_loss` is deliberately NOT installed in heatmap-only mode**, and that is a decision with a reason, not an omission. A-D18's two-name binding is unchanged and still governs the **data** path. | **Gate 3 blocker 2, and it is a design decision rather than a patch: the lifecycle question is "who owns this object", and the answer was accidentally "whoever set the flag".** A-D18 bound `batch_writer` to `recorder_enabled` so that about twenty-five downstream `batch_writer is None` gates keep working, which is correct for the **data** path and wrong for everything else, because `run()`, `stop()`, the `on_loss` install and the `MonitoringService` argument were all reading the same flag-bound name. ⚠️ **The consequence is worse than the gate states, and rev 4 measured it rather than repeating it.** Gate 3 says heatmap-only mode "silently drops every row past 50,000". It writes **zero rows from the first second**: `flush_once()` is called from exactly three places, `recorder/batch_writer.py:257`, `:259` and `:262`, and all three are inside `run()` (the method itself is defined at `:264`); `rg 'flush_once' src/booksmart` finds no other caller. With no `run()` task there is no flush at all, `add()` (`:199-213`) accepts rows and returns `True` because it only sets `_flush_event` `if ... is not None`, the queue fills, and `stop()` (`:236-239`) cannot flush the tail either, because it only sets `_stopping` and the event that `run()` waits on. ⚠️ **Every anchor in this sentence was wrong in rev 4 and is re-derived at `27c3c4e` (gate 4 blocker B4). `:120-131` in particular matched no revision of the file; it is the `_INSTRUMENT_COLUMNS` dict.** **Gating on `writer is not None` rather than on either flag** is the smallest change that makes the object's lifetime a property of the object; it is also the only version that stays correct if a third consumer is added later. **Why no `on_loss`:** `rows_dropped` is already incremented inside `_enqueue` (`:184`, inside the method that starts at `:176`) independently of the callback, and passing `writer` to `MonitoringService` restores the gauges (`_collect_recorder_metric` at `monitoring/service.py:681`), so the count is not lost. ⚠️ **Rev 5: rev 4 said "the seven gauges" at `:674-676`; the collector emits eight fixed gauges plus a per-table family, and the anchors are re-derived at `27c3c4e` (gate 4 blocker B4 and leg A A-14).** `on_loss` exists to advance the recorder-owned **coverage ledger** (`recorder/coverage.py:64`), and heatmap-only mode deliberately has no coverage ledger; installing a second callback to log a number the gauge already reports would be indirection that is not load-bearing today. **The red test asserts the LOOP RUNS, not that a name is bound** (A4 step 2), because A-D18's five existing tests assert bindings only and that is exactly how this got through a gate. |
 | **A-D29** | **NEW in rev 4. The module names are POC D3's, and the two additions are named as additions.** `src/booksmart/heatmap/` holds **`column.py`** (the pure encoder, D3's own name) and **`sampler.py`** (D3's, holding `ColumnSampler`). **`repository.py`** is an addition, because D3 names no read path at all. **`divergence.py` is D3's and Part A does not build it**; it belongs to the POC's live path. There is no `codec.py` and no `sink.py`. | **Gate 3 major 8.** Rev 3 renamed the encoder `codec.py` and recorded nothing, which breaks the one rule the scope boundary rests on: `docs/heatmap-poc-plan.md:126-132` rules that this plan builds that directory at D3's paths and that POC Phase 3 raises the cadence on top of it. A handoff whose two sides name the same file differently is worse than no handoff, because each side's implementer believes the other's half exists. Where D3 is silent the plan may add, and it says so: `repository.py` is an addition and is labelled one. `sink.py` is dropped rather than renamed, because it had one consumer and folding it into the sampler removes indirection rather than adding a concern. **The related `scale_ref` divergence is A-D11 and it needs a POC amendment**, tracked as external precondition EP2 rather than assumed. |
+| **A-D30** | **NEW in rev 5. A4 step 5, the turn-on, is gated on the C2 measurement gate passing.** A1, A2, A3 and A4 steps 1 to 4 proceed regardless and are not gated on anything in Part C. If C2 fails, the store is built, deployed and left off, and the operator decides at that point whether to switch it on into an under-filled book. | **Open item O3, closed under the standing autonomy ruling** (`tasks/operator-rulings.md:111`), which both council legs said rev 4 should have applied. The recommendation is on the measurement record, not in this plan: `docs/heatmap-feasibility.md:6658`, *"Recommendation: C then A"*, with `:6656` giving the reason, *"A needs a correct book to sample, and C is what makes the book correct at startup."* Rev 3 departed from that record and recorded no decision for the departure, which is what made it a gate finding rather than a preference. **The cost is real and is accepted rather than glossed:** if C2 fails the archive never starts. It is accepted because the alternative buys a pre-C archive that is permanently under-filled and not re-derivable, while a failed C2 is itself a STOP that returns to the operator anyway. **Reversibility high**, one flag per product; **blast radius A4 step 5 only.** |
+| **A-D31** | **NEW in rev 5. POC Phase 3 owns the history reader outright**, rather than staying live-only with a fixed ingestion seam. This plan's A7 builds the producing half, `fetchHeatmapHistory` returning decoded, dense, upload-ready columns, so the POC side is a mount rather than a build. The matching decision row is written into `docs/heatmap-poc-plan.md` in the same change, because that plan owns the engine, the texture, the palette and the F12 mount. | **Open item O1, closed under the same ruling.** Leg A's A-13 named the error precisely: "rule-forced" was the wrong label, because the one-file scope was self-imposed by this planning pass and by no rule, and an item held open by a constraint the document set for itself is not an operator question. **Why outright rather than seam-only, which was the whole of what remained open:** the arithmetic already in the POC plan's ruling box at `7481b43` decides it. F12 spans the chart's entire viewable range, initially three days, while the live ring holds 2,400 columns at 50 ms, which is 120 seconds. A Phase 3 that only fixes its seam draws nothing older than two minutes, so "market closed, chart opens, last 3 days visible" stays unmet for as long as the seam sits unused, and no other document is queued to pick it up. Seam-only is a stopping point, not an end state, which is what already killed option 3. **Reversibility moderate**; nothing built for A7 is wasted under any answer. |
 
 ### External preconditions (new in rev 4)
 
