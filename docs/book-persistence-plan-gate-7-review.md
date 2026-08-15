@@ -2,24 +2,22 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: FABLE leg dispatched at max effort; verification pass complete
+LAST UPDATED: Fable leg CANCELLED by operator ruling; Codex is the leg and is still running
 SUBJECT: tasks/book-persistence-plan.md at rev 8, unchanged since d19e826 and frozen
 PINNED AT: 0fd04f9
 LEGS: <opus: NOT AN INDEPENDENT LEG, see the degradation note. Its verification pass is below
        and is confirmed; it is not a finding pass.>
-      <fable: THE INDEPENDENT LEG, by operator ruling 2026-08-15. `opus-reviewer` definition
-       (effort max) with the model overridden to Fable. Writes its raw leg to
-       docs/book-persistence-plan-gate-7-fable-leg.md, which .gitignore un-ignores.>
-      <codex: OPERATOR RULED IT ABSENT. Job task-msuq9f60-nfsi5b (session
-       01a006bf-a025-7972-95c7-ac88c124c64b) was still reporting `running` at 21m41s when the
-       ruling came, and its probe had answered, so the measurement and the ruling disagree.
-       THE RULING GOVERNS: this gate does not wait on it and does not rest on it. If it returns
-       anyway, it is appended as a BONUS leg and labelled as one.>
+      <codex: THE INDEPENDENT LEG. Job task-msuq9f60-nfsi5b, Codex session
+       01a006bf-a025-7972-95c7-ac88c124c64b, gpt-5.6-sol at xhigh, read-only. Still `running`
+       at 23m31s. Collect with `codex-companion.mjs result task-msuq9f60-nfsi5b`.>
+      <fable: DISPATCHED THEN CANCELLED, 2026-08-15, and it produced NOTHING. It ran about two
+       minutes and wrote no file, so no artifact was lost by stopping it and there is no orphan
+       to clean up. Its un-ignore line was removed with it.>
       <codex scratch: C:\Users\Tatenda Bwerinofa\.claude\jobs\09cd7c48\tmp\codex_leg_raw.txt
        holds 16,227 bytes of PARTIAL transcript from the killed foreground pipe. It is NOT a leg
        and must never be consolidated as one.>
 CONFIRMED: the whole verification pass below. Every checkable anchor in rev 8 holds.
-OUTSTANDING: the Fable leg's findings. When it returns, APPEND ITS RAW OUTPUT TO THIS FILE
+OUTSTANDING: the Codex leg's findings. When it returns, APPEND ITS RAW OUTPUT TO THIS FILE
              VERBATIM BEFORE VERIFYING ANY FINDING, then verify each against source, then verdict.
 ```
 
@@ -48,21 +46,28 @@ exactly for what happened, so this file is created first this time.
 2. **Gate 7 is therefore ONE independent leg plus author verification**, not a council. Whatever
    verdict it reaches is weaker evidence than gate 5's council was.
 
-⚠️ **The independent leg is FABLE at max effort, by operator ruling of 2026-08-15**, not Codex. The
-ruling is recorded here because the register is what an implementer reads back and because the ruling
-and the measurement disagree, which is exactly the case where the record has to say which one governs.
+⚠️ **The independent leg is CODEX**, and the instrument was ruled twice in the same hour. Both
+rulings are recorded, because the second one turns on a fact the first did not have.
 
-**What was measured, before the ruling:** `codex --version` returned `codex-cli 0.144.1`, a live
-`codex exec` probe round-tripped with exit 0, and a full review job was dispatched and was still
-reporting `running` at 21m41s. **What the operator ruled:** there is no Codex; use Fable at max
-instead. **THE RULING GOVERNS.** Gate 7 neither waits on the Codex job nor rests on it. Should it
-return regardless, it is appended as a clearly labelled **bonus** leg and no verdict is revised on
-it without the operator saying so.
+**Ruling 1, 2026-08-15:** *"theres no codex, use fable at max effort instead."* A Fable leg was
+dispatched on the `opus-reviewer` definition (which carries `effort: max`) with the model overridden.
 
-The instrument is the `opus-reviewer` definition, which carries `effort: max`, with the model
-overridden to Fable. That definition's own rule covers this shape: *"If the Codex leg fails or is
-unavailable, say so explicitly in your verdict and report as a single-model review. Never silently
-degrade a council to one leg."* This paragraph is that statement, made in advance rather than after.
+**Ruling 2, minutes later:** *"if codex is running forget using fable."* Codex **was** running:
+`task-msuq9f60-nfsi5b` reported `running` at 23m31s and was still issuing search commands. So the
+Fable leg was stopped and Codex is the leg. **The Fable run produced nothing** in its roughly two
+minutes: no file, no partial output, nothing lost by stopping it and no orphan left behind. Its
+`.gitignore` un-ignore line was removed in the same change that removed the leg.
+
+**Why both rulings are kept rather than the surviving one alone.** The pair is the record of an
+instrument decision made against a moving fact, and the second ruling is conditional on that fact
+(*"if codex is running"*), so a reader who sees only the outcome cannot tell whether the condition
+was checked or assumed. It was checked, twice, by command. This is the same discipline the dispatch
+block demanded of the original instrument choice.
+
+The `opus-reviewer` definition's own rule still governs the shape of the result: *"If the Codex leg
+fails or is unavailable, say so explicitly in your verdict and report as a single-model review. Never
+silently degrade a council to one leg."* Gate 7 is a single-model review plus author verification,
+and the verdict says so.
 
 Both facts bear directly on the question this gate exists to answer, and the answer is given at the
 end on the evidence actually gathered, not on the strength the dispatch intended.
