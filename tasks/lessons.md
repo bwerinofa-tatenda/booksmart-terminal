@@ -2329,3 +2329,81 @@ kill is one whose trigger is a step boundary it cannot pass without hitting: wri
 dispatching leg B. That half worked and saved 543 lines. The leg B half needs the same anchoring, and
 the agent should write the raw output to a named file **before** it starts verifying, so a kill
 during verification costs the verification and not the output.
+
+## 2026-08-15. A path-scoped `git add` is not a path-scoped commit
+
+Earlier today the parallel session swept two of my staged deletions into a docs commit whose message
+named neither file, and I wrote that up one section above as their defect. This afternoon I did the
+identical thing to them, from the other side, while believing I was following the rule.
+
+I ran `git add src/booksmart/backfill/orchestrator.py tasks/todo.md` and then `git commit -F msg`.
+The `add` was correctly scoped. The `commit` was not scoped at all: **`git commit` commits the INDEX,
+and on a shared working tree the index already holds whatever the other session staged and has not
+yet committed.** `bd58fa0` therefore carries `docs/heatmap-feasibility.md` and
+`tasks/book-persistence-plan.md`, neither of which I touched, plus about 230 lines of their edits to
+`tasks/todo.md` underneath my 30.
+
+**The rule, mechanically: `git commit -F msg -- <paths>`.** The `--` form takes the paths from the
+working tree and commits only those, leaving everything else staged exactly as it was. It is the only
+form that is actually path-scoped. If you must use `add` plus a bare `commit`, then
+`git diff --cached --name-only` between them is not optional, because it is the only thing standing
+between you and someone else's half-finished edit.
+
+**Why the existing rule did not catch it.** The rule in memory says "commit path-scoped immediately,
+never stage `.gitignore` or `work-inventory.md` wholesale". Every word of that is about **staging**,
+so following it exactly still produces this. The failure is one step later, and the two sessions have
+now made it in both directions on the same day, which is what says it is structural rather than
+careless.
+
+**Not reverted, and that is a judgement rather than laziness.** A `reset --soft` on a branch a live
+writer is committing to can swallow their next commit, and nothing here is broken: the swept files are
+documents, no test depends on them, and the content is intact in git. The earlier incident was worth
+repairing because it left `main` red. This one is worth recording and not touching.
+
+## 2026-08-15. "Stage and commit in one call" is not enough, and `git commit -- <paths>` is what is
+
+The lesson at line 2220 above says the fix for the shared index is to stage and commit in the same
+call, never with a test run in between. I did exactly that today and it failed **twice in one
+sequence, once in each direction**.
+
+`git add tasks/book-persistence-plan.md docs/heatmap-feasibility.md && git commit -F - <<'MSG'` is a
+single call with no gap I control. It committed **four** files: my two, plus
+`src/booksmart/backfill/orchestrator.py` and `tasks/todo.md`, which the other session had staged in
+the seconds before. So 262 lines of its `todo.md` and 28 of its orchestrator work went out under
+`docs(persistence): add gate 5 to schedule row 7h`.
+
+I caught it on the diffstat, reset soft, unstaged its two, and re-committed. In the gap the other
+session ran its own commit, and because my two files were still in the shared index, `bd58fa0
+docs(t19): correct what the 159 skipped chunks mean` took **my** 48 lines instead. My re-commit then
+reported "no changes added to commit", which is the message you get when your work is already
+committed under someone else's subject, and is indistinguishable from the message you get when you
+staged nothing.
+
+**The fix, and it is a different git command rather than a tighter habit.** `git commit -- <paths>`
+takes a pathspec and commits **only** those paths, reading them from the working tree and ignoring
+the index entirely. Nothing another session stages can ride along, because the index is not
+consulted. It is the atomic form, where `git add` plus `git commit` is a two-step no matter how
+tightly the two are chained.
+
+```bash
+git commit -F - -- tasks/book-persistence-plan.md docs/heatmap-feasibility.md
+```
+
+The one thing it will not do is commit a deletion staged with `git rm --cached`, which needs the
+index; for that case the older advice still applies and the exposure is real.
+
+**Why the recovery was worse than the mistake.** `git reset --soft` puts the whole commit back into
+the shared index, which widens exactly the window that caused the problem. On a shared tree, a
+mis-scoped commit that is not yet pushed is best fixed with `git commit --amend -- <paths>` or left
+alone; do not reset into an index another process writes to. And the content was never at risk in
+either direction. What was lost is the record: `git log -- tasks/book-persistence-plan.md` now names
+a commit about skipped backfill chunks as the change that swept its cross-references, and the same
+is true in reverse for the other session's `todo.md`. That history is pushed and another session is
+actively committing on top of it, so rewriting it is worse than carrying it.
+
+**How to apply.** Use the pathspec form of `git commit` for every commit on this tree. After any
+commit, read `git show --stat --oneline HEAD` and check the **file list**, not just that the command
+exited zero, because a commit that swallowed someone else's staged work exits zero and prints a
+plausible summary. If a `git commit` reports "no changes added to commit" right after you edited
+files, do not re-stage: run `git log --oneline -3` first and find out which commit already has them.
+Related: [[two-sessions-one-tree]], [[feedback-commit-and-push-each-task]].
