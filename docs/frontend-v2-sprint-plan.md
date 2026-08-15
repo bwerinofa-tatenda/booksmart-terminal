@@ -1,6 +1,26 @@
 # Frontend v2 — "BookSmart Terminal" — Sprint Plan
 
-**Status:** LOCKED — approved by operator 2026-07-06. Ready to build on operator go-ahead.
+> ## ⛔ CLOSED by operator ruling, 2026-08-07. This is NOT queued work.
+>
+> **Do not resurface this plan as pending work, and do not read the status line below as current.**
+> The build was closed by the operator on 2026-08-07. Everything under it, all phases P0 to P15,
+> is closed with it.
+>
+> **What the document still is:** the design authority for the frontend, if a build ever restarts.
+> It is kept for that reason and for no other. Nothing in it is scheduled, and the mockup at
+> `docs/frontend-v2-mockup.html` remains the visual contract on the same terms.
+>
+> ⚠️ **Provenance, stated plainly because it is the point.** This banner was added on 2026-08-15,
+> eight days late, and it is reconstructed from the session memory `frontend-v2-sprint-plan` rather
+> than from any record written when the ruling was given. **No primary record of the closure
+> existed anywhere**: no `Dnnn` row, no `tasks/operator-rulings.md` entry, and this file's own
+> status line still read "Ready to build on operator go-ahead" for those eight days. That is the
+> exact failure the operator-rulings register was created to stop, and it is now logged as
+> **D244** in `docs/work-inventory.md` and as a row in `tasks/operator-rulings.md`. If the ruling's
+> date or scope is remembered differently, the register row is the one to correct, and this banner
+> follows it.
+
+**Status (superseded 2026-08-07, kept as history):** LOCKED, approved by operator 2026-07-06. Ready to build on operator go-ahead.
 **Amended 2026-07-12:** Regime Monitor (replaces the retired Buy/Sell Program detector) + historical initial-load/scrollback (§4.9) integrated.
 **Amended 2026-07-12 (greenlight):** custom canvas chart engine (D22 — the mockup's renderer, ported; lightweight-charts is out), mockup = appearance authority, base `main@fea679c` in worktree `D:/booksmart-terminal-frontend`, baseline-diff backend gates, operator-away arbitration (Fable max + run-report log).
 **Amended 2026-07-12 (pm — review regime):** implementer raised to **Opus 4.8 xhigh**; per-phase Opus 4.8 max read-only review; a **single 100% council** (Fable max + GPT-5.6-sol xhigh) — the former 30%/60% councils are dropped (near-exhausted Fable budget).
