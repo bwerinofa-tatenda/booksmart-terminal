@@ -49,7 +49,11 @@ Recorded first because it changes how every citation in this report must be read
 because AGENTS.md makes an artifact-integrity problem a thing to raise in the turn it is
 noticed rather than a schedule item.
 
-Two probes issued in the **same message block** straddled a write by the other session:
+Two probes issued in the **same message block** straddled a write to the subject file. ⚠️ *This line
+first said "a write by the other session", which contradicts the correct attribution nine lines
+below; corrected by the main session on receipt. The write was the MAIN session's, `0d62ce9`, and it
+was announced in advance in the very block that drifted, so this is not a torn read between two
+sessions and nothing was lost.* The probes:
 
 | probe | line 1005 resolved to | file length |
 |---|---|---|

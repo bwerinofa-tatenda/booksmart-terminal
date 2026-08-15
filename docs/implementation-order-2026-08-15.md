@@ -405,11 +405,16 @@ than a wording difference, so it is recorded rather than smoothed over.** Item 3
 `0021` to `0022` boundary is worth pinning, it should get its own explicit `downgrade 0021` block
 instead of being reached through a relative step. That is exactly option 1 and it is what ships.
 Item 2 argued for **keeping** a head-minus-one leg alongside it, on the grounds that "the newest
-migration must be reversible and re-appliable" is the generic property worth having. **The harness
-has one idempotence leg, so retargeting it to `0021` removes that property from coverage.** The gap
-is migrations `0023` to `0034` and any future one: none of their downgrades is exercised. A3 step 5
-adds `Assert-0035Applied` and `Assert-0035Reverted`, which restores it for `0035`, the only migration
-this plan introduces, and for nothing else.
+migration must be reversible and re-appliable" is the generic property worth having.
+
+⚠️ **The next sentence used to claim that retargeting the leg removes that property from coverage and
+that "none of their downgrades is exercised" across `0023` to `0034`. Council gate 5 refuted it and
+the measurement is in `docs/heatmap-feasibility.md` §70.7, which owns this fact.** `downgrade 0021`
+from head executes **thirteen** `downgrade()` bodies, `0034` through `0022`, so they are all
+exercised; the old `downgrade -1` form executed exactly **one**. What option 1 costs is per-revision
+**assertion**, not execution, and on execution it is a straight improvement. A3 step 5 adds
+`Assert-0035Applied` and `Assert-0035Reverted`, restoring per-revision assertion for `0035`, the only
+migration this plan introduces, and for nothing else.
 
 **What it would cost to close the gap, stated so the option stays open rather than being rediscovered
 later.** A second block: `downgrade -1`, assert the revision equals `$repo.Parent`, `upgrade head`,

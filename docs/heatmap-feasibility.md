@@ -7218,12 +7218,35 @@ where the assumption shows. *Measured, by reading the file at `d1f6c65`.*
 it was written for, and the downgrade target sits next to the assertions it feeds instead of four
 hundred lines away, which is what let the two drift apart in the first place.
 
-**The gap it leaves, stated because a harness that looks repaired is worse than one that is visibly
-red.** The harness has one idempotence leg, so retargeting it to `0021` means **no migration's
-downgrade between `0023` and `0034` is exercised, nor any future one.** The property that leaves
-coverage is "the newest migration must be reversible and re-appliable", which is the generic one
-worth having. A3 step 5 restores it for `0035` alone, by adding `Assert-0035Applied` and
+⚠️ **The paragraph below overstated the cost, and council gate 5 caught it. The sentence it replaces
+read "no migration's downgrade between `0023` and `0034` is exercised, nor any future one", and that
+is false in both magnitude and DIRECTION.** Corrected here rather than in the plan first, because this
+section outranks the plan and is the one whose job is precision. *Measured 2026-08-15*, by asking
+alembic rather than by reading the harness:
+
+```
+ScriptDirectory.iterate_revisions('0034', '0021')
+  -> 13 revisions: 0034 0033 0032 0031 0030 0029 0028 0027 0026 0025 0024 0023 0022
+```
+
+**The gap it leaves, restated correctly.** `downgrade 0021` from head **executes thirteen
+`downgrade()` bodies**, `0034` through `0022`, so a hard failure in any of them still fails the
+harness. What option 1 removes is **per-revision assertion, not execution**: nothing checks that any
+individual migration in that span undid what it should, only that the whole span ran without raising
+and landed on `0021`. And the direction matters, because the old form was worse on this axis too:
+`downgrade -1` from head executed exactly **one** body, `0034`'s, and then made `0022`-specific
+assertions against a database still holding `0022`'s objects. So option 1 takes executed downgrade
+bodies from **one to thirteen** and takes the assertions from wrong to right. The residual gap is
+real but it is the narrow one: no per-revision assertion across `0023` to `0034`, nor any future one.
+A3 step 5 restores per-revision assertion for `0035` alone, by adding `Assert-0035Applied` and
 `Assert-0035Reverted`, because `0035` is the migration that plan introduces.
+
+**Why the wrong version was written, since the error is the interesting part.** The reasoning ran
+"the harness has one idempotence leg, so retargeting that leg abandons what it used to cover", which
+treats the leg as a fixed quantity of coverage that gets pointed somewhere else. It is not: the leg's
+coverage is a function of how far it travels, and lengthening the downgrade lengthened it. The claim
+was never measured, only reasoned, and it sat in the paragraph whose whole purpose was to be honest
+about a cost. *Measured.*
 
 Closing the gap costs one additional block and does not conflict with the ruling, since the two
 blocks test different segments: `downgrade -1`, assert the revision equals the head's own parent,

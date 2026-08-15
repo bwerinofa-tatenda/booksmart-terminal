@@ -121,7 +121,9 @@ what was fine. Rev 3 was rejected by council gate 3. The rejection history is no
 revision.
 
 ```
-STATUS: complete as rev 6, and GATE 5 IS IN FLIGHT, dispatched 2026-08-15 against a7ed212.
+STATUS: complete as rev 6. GATE 5 HAS RETURNED, 2026-08-15, and its answer SPLITS THE DOCUMENT
+        AGAIN: SHIP on the released half, FIX-FIRST on the contested half. So schedule row 1 starts
+        now and A3 to A7 need a rev 7. Report: docs/book-persistence-plan-council-5-review.md.
         This line said "complete as rev 5" until 2026-08-15 and was stale from the moment rev 6
         landed, which is the exact failure the DONE field below exists to make impossible.
         SPLIT RELEASE, and the split is the operative fact about this document.
@@ -147,23 +149,48 @@ FIRST STEP: NOT A3. Gate 3 section 3.10 rules it and the schedule below says it 
          at `high` effort. A3 is row 7 and it is contested.
 OPEN ITEMS: none. O1 -> A-D31, O3 -> A-D30, O2 -> A-D34. The last is the operator's own ruling,
             2026-08-15; the first two were taken under the standing autonomy ruling.
-NEXT: GATE 5 IS RUNNING, not pending. Dispatched 2026-08-15 to the opus-reviewer two-model council
-      against THIS FILE AS IT STOOD AT a7ed212. It writes
-      docs/book-persistence-plan-council-5-review.md, which .gitignore:135 (`!docs/*-review.md`)
-      un-ignores, so the report is tracked from creation rather than living in a context window.
-      Scope is A-D33, plus one axis added at dispatch: whether rev 6's own stale-reference sweep is
-      complete. That axis exists because the agent that ran the sweep is not a reliable judge of
-      whether it finished, and because rev 5 had already demonstrated the failure once (gate 4
-      major M6: a decision taken, and the two sections restating it left unswept).
-      ⚠️ EVERY LINE NUMBER IN THAT REPORT IS AGAINST a7ed212, not against this file as you find it,
-      because this STATUS block grew after the dispatch. Resolve a citation with
-        git show a7ed212:tasks/book-persistence-plan.md
-      rather than by opening the working copy at the cited line.
-      WITHOUT WAITING FOR IT: schedule row 1 is startable now. It is the C0 and A0 baselines, one
-      pytest run serving both, at `high` effort. Part C and A0 to A2 need no gate; A3 to A7 do.
-      WHEN IT RETURNS: the verdict is per half. NEEDS-FIXES or REJECT on the contested scope means a
-      rev 7 fix list and no release. PASS releases A3 to A7 and with them schedule rows 7 onward.
-GATE:   Council gate 1, rev 1: REJECT, 36 findings (10 blockers, 14 majors, 12 minors) in
+NEXT: TWO THINGS, and they do not block each other. Gate 5 returned FIX-FIRST on the contested half
+      and SHIP on the released half, so the released work is no longer waiting on anything at all.
+      1. START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both, at `high`.
+         Nothing gates it. Gate 5's two released-half findings (F10, the C. Risks effort banner at
+         :1882 disagreeing with :1639; F15, a minor) do not touch row 1 and are fixed alongside the
+         rev 7 list rather than held in front of it.
+      2. WRITE REV 7 against docs/book-persistence-plan-council-5-review.md. Two blockers, nine
+         majors, eight minors. Both blockers are inside the two decisions REV 6 ITSELF ADDED, which
+         is the fact to carry into the fix:
+           F1  A3 step 5 commands A-D34's option-1 form at :2526-2528 and then, three lines later at
+               :2540-2542, specifies `Assert-0035Reverted` "after `downgrade -1`" and requires
+               0022's objects "still present". Both belong to the world option 1 deletes. This is
+               gate 4's B5 reopened inside the step that closes it. Fix: KEEP the
+               `Assert-0022Reverted` call and add `Assert-0035Reverted` beside it.
+           F2  A-D32's own prescribed code at :2734-2741 can skip the flush A-D32 exists to
+               guarantee: if `sampler_task` already failed, `await sampler_task` re-raises out of
+               the `finally:` and `batch_writer.stop()` never runs.
+         ⚠️ EVERY `plan:NNNN` IN THAT REPORT IS AGAINST a7ed212, not against this file. The gate
+         pinned the subject itself and re-derived every citation, so the numbers are right for that
+         commit and wrong for the working copy. Resolve with
+           git show a7ed212:tasks/book-persistence-plan.md
+      AXIS 3 CAME BACK POSITIVE AND THE ANSWER IS MECHANICAL, so read this before assuming rev 6's
+      sweep was clean: :440-441 declares that "every reference to `R1` elsewhere in this document
+      means O1". The sweep grepped `O1` and there are 15 live `R1` aliases it could not reach, three
+      of them still asserting the retired state, including A7's terminal instruction at :3027-3030.
+      An alias is invisible to a grep for the thing it aliases. Same class: four unswept
+      restatements of the `downgrade -1` MECHANISM as distinct from its status, one of which is A3's
+      success criterion 2 at :1938-1941, the definition of done for the whole phase.
+GATE:   Council gate 5, 2026-08-15, on rev 6 at a7ed212, scope A-D33 plus the dispatch-time third
+        axis (is the sweep complete): **SHIP on the released half, FIX-FIRST on the contested half.**
+        Both legs ran, opus blind at max then Codex gpt-5.6-sol at xhigh, and leg B's raw output was
+        written to the report BEFORE the first finding was verified, which is the step that lost the
+        real leg B at gate 4. Cull: 24 raw + 17 raw, 19 findings surviving, in
+        docs/book-persistence-plan-council-5-review.md.
+        The two blockers are both inside decisions REV 6 ADDED, so the newest text is the weakest:
+        A3 step 5 cannot implement A-D34 (F1), and A-D32's shutdown can skip its own flush (F2).
+        One finding was refuted against something written OUTSIDE this plan and is corrected at
+        source: the claim that option 1 leaves `0023` to `0034` unexercised. Alembic executes
+        THIRTEEN downgrade bodies on `downgrade 0021` where the old `-1` form executed one, so what
+        option 1 costs is per-revision ASSERTION and on execution it is an improvement.
+        docs/heatmap-feasibility.md §70.7 owns that fact and now carries the measurement.
+        Council gate 1, rev 1: REJECT, 36 findings (10 blockers, 14 majors, 12 minors) in
         tasks/book-persistence-plan-council-review.md.
         Council gate 2, 2026-08-14, scoped re-gate on the rev 2 deltas, two legs, opus blind first
         and gpt-5.6-sol at high effort second: REJECT, 34 findings surviving the cull (7 blockers,
@@ -277,6 +304,13 @@ LAST UPDATED: rev 6 finished, INCLUDING the stale-cross-reference sweep. Rev 6 c
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      1980b1f  Council gate 5's report saved, 839 lines, committed before a single finding was read
+               or acted on. SHIP on released, FIX-FIRST on contested.
+      0d62ce9  This STATUS block gained DONE and a corrected STATUS/NEXT, per the operator's
+               workflow-logging ruling. ⚠️ It added 45 net lines to the top of this file WHILE gate
+               5 was reading it, which is why every citation in that report is against a7ed212. The
+               gate detected the drift itself, pinned the subject with `git show`, and recorded it
+               as an INCIDENT at the top of the report.
       a7ed212  O2 closed on the operator's option 1. A-D34 added, O2's part 4 rewritten from
                `$repo.Parent` to `$revertTo = '0021'`, and 17 further places reading O2 as open
                swept. This is the commit that left the plan with no open operator item.
@@ -338,10 +372,15 @@ DECIDED (rev 2, Part A, surviving into rev 3): base64 inside the JSON reply, bou
          which docs/heatmap-feasibility.md:6639 (§65.5) independently specifies; scale_ref in
          SECONDS, stamped identically on every tier; the size alarm is a per-table CEILING because
          the code computes no per-table growth rate (gate 2 B10, upheld).
-OPEN: NOTHING. All three operator items are closed, the last of them on 2026-08-15.
-      What A3 to A7 wait on is GATE 5 (A-D33), which is a gate rather than an open item: the
-      contested scope was rejected by gate 4, and a rejected phase is released by a gate that
-      passes, not by its blockers clearing. Part C and A0 to A2 need no gate and are startable.
+OPEN: NO OPERATOR ITEM. All three closed, the last on 2026-08-15.
+      ⚠️ **What A3 to A7 wait on is now REV 7, not gate 5.** Gate 5 has run and returned FIX-FIRST
+      on the contested half, so the precondition moved one step along rather than clearing: the
+      work is a fix list against a report that exists, which is a smaller and much better defined
+      thing than an ungated design. Part C and A0 to A2 are SHIPPED by that same gate and need
+      nothing further; row 1 starts whenever you want it to.
+      This line said "what A3 to A7 wait on is GATE 5" until the gate returned. Kept visible
+      because a plan that still names a completed gate as its blocker is exactly the stale
+      cross-reference class that rev 6 swept 27 of, and axis 3 found more.
       CLOSED, in the order they closed, kept because a reader who remembers three items needs to
       see where all three went:
       O1 -> A-D31 (POC Phase 3 owns the history reader outright), operative half written into
