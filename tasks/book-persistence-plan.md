@@ -221,8 +221,30 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
       Nothing gates row 1. Both halves of the plan are unblocked as far as any gate can unblock
       them: the released half shipped at gate 5, and the contested half's FIX-FIRST is discharged
       by this revision.
+      ⚠️ GATE 6 IS DISPATCHED AND RUNNING AS OF 2026-08-15. This is the one kind of state a resume
+      cannot rebuild from the tree, so the four facts it needs are here rather than in a reply:
+        REPORT PATH:  docs/book-persistence-plan-gate-6-review.md
+                      (.gitignore un-ignores it; the file does NOT exist until the agent returns)
+        READING:      9a76d12. Every line number in its findings is against that revision, so
+                      resolve one with `git show 9a76d12:tasks/book-persistence-plan.md`, NOT by
+                      opening the working copy, which may have moved underneath it.
+        DELTA:        a7ed212..9a76d12 -- tasks/book-persistence-plan.md, which is 448 insertions
+                      and 89 deletions across five commits (0d62ce9, ab69aba, ff1a375, cd75d25,
+                      fa40c49). a7ed212 is the sha gate 5 read.
+        SCOPE:        the rev 7 delta FIRST, then the composition axis, then "is the sweep itself
+                      complete". Verdict on whether A3 to A7 are RELEASED.
+        AGENT:        opus-phase-reviewer at xhigh, SINGLE LEG.
+        DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-6-review.md
+                      An absent file after an interruption is a LOST ARTIFACT, not a non-event.
+                      Say so in the turn you notice it; that is AGENTS.md's escalation rule.
       AFTER ROW 1: the contested half needs GATE 6, scoped to the rev 7 delta plus the composition
-      axis, per the operator's standing rev 2 ruling that a re-gate is the two-model council again.
+      axis. ⚠️ The operator's standing rev 2 ruling made a re-gate the two-model council again, and
+      that ruling was AMENDED on 2026-08-15: Codex is unavailable and weekly usage is at 98%, so
+      gate 6 runs as a SINGLE Opus leg at `xhigh`. The council's leg B is not skipped for budget,
+      it does not exist to dispatch. Recorded in tasks/operator-rulings.md. What follows from it is
+      that gate 6 has NO second model to catch what leg A misses, and gate 5's own record shows leg
+      B is not decorative, so a PASS here is weaker evidence than gate 5's was and the three
+      carry-ins below matter more, not less.
       Carry three things into that dispatch and they come from what gate 5 found rather than from
       the template:
         1. BOTH of gate 5's blockers were inside decisions REV 6 ITSELF ADDED, and both of gate 4's
