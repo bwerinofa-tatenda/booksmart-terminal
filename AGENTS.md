@@ -81,6 +81,18 @@ anything.
   -> {{.Destination}}{{println}}{{end}}'`, and ask whether the CURRENTLY DEPLOYED image still works
   against the new file, not whether the tests pass.** Full record and the deploy gate:
   `docs/session-2026-08-14-open-items.md` §24.
+- ⚠️ **There is a third live-from-the-tree path and it is not a mount: `scripts/docker_autoheal.ps1`
+  is read by a Windows Scheduled Task every five minutes.** An `Edit` to it is a deploy with no
+  build, no restart and no gate in front of it, exactly like `config/` and `skills/` above, and it
+  is easier to miss because nothing about a `scripts/` path reads as production. Measured
+  2026-08-15: two runs launched while the file was mid-edit and both died after writing `run-start`
+  and before writing anything else, at 10:09:45Z and 10:14:46Z, while the runs either side closed
+  normally and both files parse clean afterwards. **So the fault is in the READ, not in the text,
+  and a syntax check does not catch it.** Disable the task around any edit to it
+  (`Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal`) and re-enable in a `finally`.
+  `scripts/pg_backup.ps1` is the same shape on a daily trigger. What made it visible at all was the
+  `run-start` record, since a run that dies mid-flight still leaves that trace. Full record:
+  `docs/autoheal-detection-latency-2026-08-14.md`.
 - **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile, and since 2026-08-15 so does every
   other reader, so a config edit now lands in one place. Read the rest of this bullet as the record of
   a defect that is closed, not as a live trap; what survives is the closing paragraph's warning about
