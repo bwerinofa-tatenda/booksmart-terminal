@@ -201,6 +201,47 @@ It "refuses a caller key that would overwrite a stamped field" {
 `recovery-failed` fires only when the engine never returns inside 420 s, which has not happened in
 34 recoveries, so nothing recorded so far is wrong. The defect is in what the next bad night reads.
 
+### Close, 2026-08-15 05:40Z. All three items resolved
+
+**The defect above is fixed**, `f3f703f`, red first at `cb890af`, mutated back to `elapsedSeconds`
+and the guard fails, so it is load-bearing. `recovery-failed` now reports `engineWaitSeconds`, which
+also brings it into line with `recovered` and `recovery-partial`; those already report `totalSeconds`
+off the same stopwatch, so the three recovery records share one vocabulary instead of two.
+
+**Deviation from the recommendation written above, stated because it was the recommendation and not
+a detail.** The second block, the runtime `throw` inside `Write-Event`, was **not** implemented. On
+implementing it, the test that pins it proved unreachable through the only seam this script has:
+`Write-Event` is not exported, the script is driven end to end through `-DryRun` / `-LogPath` /
+`-StatePath`, and no dry run reaches a call site that could pass a reserved key. Shipping it anyway
+would have put an unexercised branch in the recovery path to catch, at run time, exactly what a
+source-level guard catches at edit time. So the guard is an AST test instead: it parses the script,
+finds every `Write-Event` call, and fails on any hashtable key in `ts`, `event` or `elapsedSeconds`.
+It asserts a non-zero call count first, or a rename of `Write-Event` would make it pass vacuously.
+That covers the general case the `throw` was for, which is the *next* stamped field being shadowed,
+not just this one caller.
+
+**Item 2, firing behaviour: NO CHANGE, and the trigger to reopen it is named.** All three options it
+offered are refuted above. The measurement that would replace them, where the unaccounted 193 s sit,
+needs a wedge to produce, and there has been no wedge in the seven hours since the image rebuild
+(`docs/docker-wedge-root-cause-2026-08-14.md` §12) against a prior cycle of one every 1.4 to 2.7
+hours. So the condition item 2 exists to handle may no longer occur, and the two available levers
+both cost detection latency permanently to buy relief from it. Lengthening the interval is a direct
+worsening of the number this document exists to reduce; cutting the probe timeout buys false
+positives, and one false positive is an unnecessary `wsl --shutdown` across the live stack.
+
+Reopen it when a `wedge-detected` record next appears with `elapsedSeconds` on it. That record
+answers the question in one subtraction, and it is now stamped on every line, so the reopening costs
+nothing to wait for. Deciding now would be tuning against a condition with no current evidence and
+no measurement.
+
+**Item 3, the Task Scheduler Operational log: SUPERSEDED by item 1.** It was raised to give the next
+occurrence a launch history to read. Item 1 delivers that off the JSONL: consecutive `run-start`
+records carry `previousRunStartedUtc`, measured 5 min 00.3 s apart on a real scheduled run, so a
+dropped launch shows as a gap of twice the interval with no Windows event log involved. What the
+channel would still add is the *reason* for a dropped launch, `IgnoreNew` against anything else,
+which is a second-order detail behind a fact the log already carries. The elevated one-liner at the
+top of this section remains correct and remains optional; nothing waits on it.
+
 ## Wedge #33, and it has a different shape
 
 Detected 17:56:29Z, `downSeconds` 351, `probes: timeout,timeout,timeout`, `probeSeconds` 100.
