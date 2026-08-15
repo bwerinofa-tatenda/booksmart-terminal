@@ -175,6 +175,61 @@ async def test_batch_flush_on_timer():
     assert len(factory.session.executed) == 1
 
 
+async def test_flush_ms_is_broken_out_per_table():
+    """Which table owns a flush cycle, not merely how long the cycle took.
+
+    ``flush_once`` writes the tables sequentially and awaits one transaction per
+    table, so a cycle costs the SUM of all tables and every table shares one
+    frontier: a slow table delays the others by exactly its own duration. The
+    aggregate ``last_flush_ms`` cannot say which one that is, and the choice
+    between the available remedies (flush concurrently, cap the per-table batch,
+    make the ``bbo_quotes`` upsert cheaper) turns on precisely that share.
+    Measured 2026-08-14 the recorder's stored-trade frontier ran 312.9 s behind
+    real time inside RTH with ``bbo_quotes`` carrying 11.7 rows for every one of
+    ``trades``, which is the reading this instrument exists to attribute.
+
+    The write is stubbed rather than driven through SQL because the quantity
+    under test is ``flush_once``'s attribution of time across tables, not what
+    any one table writes.
+    """
+    writer = BatchWriter(_FakeSessionFactory(), _config())
+
+    async def _slow_write(table_key: str, rows: list[dict]) -> None:
+        await asyncio.sleep(0.05 if table_key == "bbo_quotes" else 0.001)
+
+    writer._write_with_retry = _slow_write
+    writer.add("trades", _trade_row("a"))
+    writer.add("bbo_quotes", _trade_row("b"))
+    await writer.flush_once()
+
+    per_table = writer.last_flush_ms_by_table
+    assert set(per_table) == {"trades", "bbo_quotes"}
+    assert per_table["bbo_quotes"] > per_table["trades"]
+    # Sequential by construction, so the parts cannot exceed the whole and the
+    # share is a real share. This is the assertion that would break first if
+    # flush_once ever started writing the tables concurrently.
+    assert sum(per_table.values()) <= writer.last_flush_ms
+    assert per_table["bbo_quotes"] / writer.last_flush_ms > 0.5
+
+
+async def test_flush_ms_by_table_forgets_a_table_that_stops_writing():
+    """The breakout reports the LAST cycle, not a running union of all cycles.
+
+    A stale entry would read as a table still costing time in a cycle it took no
+    part in, which inverts the share this instrument is for.
+    """
+    writer = BatchWriter(_FakeSessionFactory(), _config())
+
+    writer.add("trades", _trade_row("a"))
+    writer.add("bbo_quotes", _trade_row("b"))
+    await writer.flush_once()
+    assert set(writer.last_flush_ms_by_table) == {"trades", "bbo_quotes"}
+
+    writer.add("trades", _trade_row("c"))
+    await writer.flush_once()
+    assert set(writer.last_flush_ms_by_table) == {"trades"}
+
+
 def test_drop_on_overflow_increments_counter_and_does_not_block():
     writer = BatchWriter(
         _FakeSessionFactory(),
