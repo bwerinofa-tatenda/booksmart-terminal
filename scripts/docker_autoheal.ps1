@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$DryRun,
     [int]$Probes = 3,
     [int]$ProbeIntervalSec = 20,
@@ -344,7 +344,13 @@ while ($sw.Elapsed.TotalSeconds -lt 420) {
 }
 
 if ($engine -ne 'ok') {
-    Write-Event 'recovery-failed' @{ reason = "engine API did not return"; elapsedSeconds = [int]$sw.Elapsed.TotalSeconds; escalated = $escalated }
+    # engineWaitSeconds, not elapsedSeconds: $sw starts at the top of the recovery
+    # phase, so this is a different clock from the one Write-Event stamps, and the
+    # two are 144 s apart on a measured wedge. Reusing the name let the caller's
+    # value silently replace the stamped one on the single record a post-mortem
+    # reads. `recovered` and `recovery-partial` already use `totalSeconds` off the
+    # same stopwatch, so this also brings the three into one vocabulary.
+    Write-Event 'recovery-failed' @{ reason = "engine API did not return"; engineWaitSeconds = [int]$sw.Elapsed.TotalSeconds; escalated = $escalated }
     Save-State -Healthy $lastHealthy -Recovery ([datetime]::UtcNow) -Count ($recoveryCount + 1)
     exit 1
 }
