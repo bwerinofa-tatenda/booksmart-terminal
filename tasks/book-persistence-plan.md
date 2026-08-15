@@ -1,5 +1,29 @@
 # Book persistence plan (C = re-seed lever, A = column store)
 
+**REVISION 5, 2026-08-15.** Rev 4 went to council gate 4
+(`docs/book-persistence-plan-council-4-review.md`), which returned **NEEDS-FIXES on the released
+scope and REJECT on the contested scope**. Both legs reached those two verdicts independently without
+seeing each other, and both confirmed that **rev 4's answer to gate 3's blocker 2 is correct**, so the
+design is not what failed. What failed was the apparatus around it. Rev 5 applies the gate's fix list
+in full, all nine items:
+
+- **Released, now clear.** The stale implementation-hold precondition is deleted and schedule row 1 is
+  blocked by nothing (B1); the Part C effort banner reads `xhigh` in agreement with the three other
+  places that already said so (B2); the C2 STOP is narrowed to C3 steps 10 to 14 (M1); the
+  eleven-row note is corrected to twelve (M4).
+- **Contested, mostly clear.** A-D28 now lists **four** lifecycle sites rather than three, because
+  the done-callback at `main.py:5786-5789` made the rename all-or-nothing and rev 4's version would
+  have raised `NameError` before recorder startup (B3); every anchor in the document is re-derived at
+  a **named commit** (B4, M2); O1 and O3 are decided as A-D31 and A-D30 under the standing autonomy
+  ruling, with O1's operative half written into `docs/heatmap-poc-plan.md` as D24 (3.3); migration
+  0035 moves out of schedule row 7 into row 7m so it stops running ahead of the harness assertion
+  that pins it (M3).
+- **Contested, still open, and it is the only thing left.** **O2 does not close.** Gate 4's blocker
+  B5 established that rev 4's four-part harness repair does not make the harness pass, so what was
+  presented as a one-word decision is a four-option one. The harness was red before this work began,
+  which is a STOP condition, so rev 5 picks nothing. **A3 steps 5, 8 and 9 do not start until it is
+  answered. Nothing else in the plan is blocked by it.**
+
 **REVISION 4, 2026-08-15.** Rev 3 was REJECTED by council gate 3
 (`docs/book-persistence-plan-council-3-review.md`: 5 blockers, 11 majors, 10 minors, from 39 raw
 findings across two legs). That is the third consecutive rejection. Rev 4 answers all 26 findings,
@@ -30,10 +54,15 @@ what was fine. Rev 3 was rejected by council gate 3. The rejection history is no
 revision.
 
 ```
-STATUS: complete as rev 4. SPLIT RELEASE, and the split is the operative fact about this document.
-RELEASE: PART C and PART A steps A0, A1, A2 are RELEASED FOR IMPLEMENTATION, as amended by rev 4.
-         PART A steps A3, A4, A5, A6, A7 are STILL CONTESTED and do not ship until a fourth
-         council gate passes them. Every affected section repeats its own state at its head, so a
+STATUS: complete as rev 5. SPLIT RELEASE, and the split is the operative fact about this document.
+        Gate 4 returned NEEDS-FIXES on released scope and REJECT on contested scope; rev 5 applies
+        all nine fix-list items. The ONE thing still open is O2, and it blocks A3 steps 5, 8 and 9
+        and nothing else. IMPLEMENTATION STARTS AT SCHEDULE ROW 1, WHICH IS BLOCKED BY NOTHING.
+RELEASE: PART C and PART A steps A0, A1, A2 are RELEASED FOR IMPLEMENTATION, as amended by rev 4
+         and corrected by rev 5.
+         PART A steps A3, A4, A5, A6, A7 are STILL CONTESTED. Gate 4 rejected the contested scope
+         on three blockers; rev 5 closes two of them (B3 and B4, both in A-D28) and the third, B5,
+         is O2 and is the operator's. Every affected section repeats its own state at its head, so a
          reader who opens this file at A5 does not have to scroll up to learn it.
          Three rev 4 amendments land INSIDE the released scope and must be read rather than
          skimmed, because gate 3 raised them against A1/A2 and they are new text: gate 3 blocker 3
