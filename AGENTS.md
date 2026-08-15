@@ -320,7 +320,13 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
   straight away, which shrinks the race to seconds. A sprint or plan document that needs a decision
   visible in context cites the number, or carries its own local identifiers until close, the way
   `docs/vp-dp-sprint-plan.md` uses `VD1` to `VD14` and `docs/work-inventory-ui-2026-07-26.md` uses
-  `Snn`. Allocate immediately before the `Edit`, not at the start of the task.
+  `U1` to `U18` plus `D-U1` to `D-U23`. Allocate immediately before the `Edit`, not at the start of
+  the task. ⚠️ **This example used to name `Snn` as that document's local namespace, corrected
+  2026-08-15, and getting it wrong here was the more dangerous direction.** `Snn` is
+  `docs/bug-register-2026-07-24.md`'s namespace and runs to at least S51 there; the UI inventory
+  only *cites* it (S43, S46, S47, S49, S52). An agent reading the old sentence would have allocated
+  a fresh `Snn` in the UI inventory, which is a second allocator on a shared counter, which is
+  exactly the failure the next paragraph exists to prevent.
   ⚠️ **This replaces the old "grep all three files" rule; do not restore it.** That rule failed:
   `docs/tape-svi-sprint-2026-08-06.md` was a second allocator drawing from the same counter, which
   produced **D193 and D194 in both files with different content**, and it was still allocating on

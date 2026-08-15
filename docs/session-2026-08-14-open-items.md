@@ -1712,19 +1712,42 @@ halves are reverted by `6f5ce22` and wait on the same rebuild.
 0.065 and the NQ tracker on 0.075, while both specialists are still told the trend gate is 0.13 and
 are still handed a worked example built on 0.13.
 
-### 🔒 The deploy gate, two items, both blocked on ONE image rebuild
+### 🔒 The deploy gate, two items. ⚠️ CORRECTED 2026-08-15: it is TWO rebuilds, not one
 
 `scripts/deploy.ps1` is refused by the permission layer, so this is an operator action. Both items
-are finished work, not pending work. After the image carrying `12c2939` and `fd669b8` is deployed:
+are finished work, not pending work.
 
-| # | Action | Command |
-|---|---|---|
-| 1 | Re-apply the held prompt change | `git revert --no-commit 6f5ce22` (restores `930421e` and `7ba3a54`) |
-| 2 | Delete the two generated copies | `git rm config/templates/es-default.yaml config/templates/nq-default.yaml` |
+**The rebuild this section was waiting for HAS shipped.** Measured 2026-08-15: the image was built
+`2026-08-14T22:21:35Z` and the containers created `22:22:10Z`, off `7111821`, and
+`git merge-base --is-ancestor` puts `12c2939`, `7aa16cf`, `fd669b8` and `6f5ce22` all inside it. So
+the gate as originally written is discharged. The two items still do not release together, and the
+reason is a distinction the original paragraph collapsed.
 
-Order matters within the gate: item 1 must not land before the image, and item 2 must not land
-before the image. After the image, either order is safe, because the code then resolves the profile's
-template and fills the token itself.
+| # | Action | Command | State, 2026-08-15 |
+|---|---|---|---|
+| 1 | Re-apply the held prompt change | `git revert --no-commit 6f5ce22` (restores `930421e` and `7ba3a54`) | 🔒 **STILL BLOCKED**, on a SECOND rebuild |
+| 2 | Delete the two generated copies | `git rm config/templates/es-default.yaml config/templates/nq-default.yaml` | ✅ **RELEASED**, safe to run now |
+
+**Why item 1 did not release with item 2, and this is the sentence that was wrong.** The original
+text read "after the image, either order is safe, because the code then resolves the profile's
+template and fills the token itself". Those are two different capabilities and only the first one
+shipped. `12c2939` fixed template **resolution**, and it is deployed. The **token filling** was
+removed by `6f5ce22`, which is also deployed, and it came back to the tree at `47e22aa` on
+2026-08-15 07:24:50, which is **after** the image was built. Measured directly:
+`git show 7111821:src/booksmart/ai/prompt_builder.py` contains no `svi_gate` at all, while
+`git show HEAD:...` has it at `:301`.
+
+So the running containers can resolve the right template and still cannot fill `{{svi_gate}}`.
+Running item 1 today writes that token into `skills/specialists/svi.md`, which is a **live bind
+mount on all three product services**, and the next process to build a prompt raises
+`ValueError unresolved skill token(s)`. That is the 2026-08-14 incident repeated move for move, and
+the damage is invisible until the next restart because the running processes have already cached.
+
+**Item 1 releases when an image carrying `47e22aa` is deployed.** Nothing else gates it.
+
+⚠️ **Until that second rebuild, the defect at the head of this section stays live and unchanged**:
+ES classifies on 0.065 and NQ on 0.075 while both specialists are told 0.13 and handed a worked
+example built on 0.13. `skills/specialists/svi.md:100` still carries the literal.
 
 ### The rule this creates
 

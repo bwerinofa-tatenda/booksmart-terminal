@@ -475,7 +475,26 @@ Audit history folded in:
 Covers **both** this inventory and `bug-register-2026-07-24.md`, and since 2026-08-06 also
 `docs/tape-svi-sprint-2026-08-06.md` (**Phase 10**) and `docs/ui-polish-sprint-2026-08-06.md`
 (**Phase 11**), and since 2026-08-09 also `docs/ddia-alignment-sprint-2026-08-09.md` (**Phase 12**).
-Gate 0 is fully ruled, and nothing below waits on an operator decision. **Phase 10
+⚠️ **CORRECTED 2026-08-15. The paragraph that stood here was stale in four separate places, and
+every one of them named something as a live gate that had already been discharged or killed.** The
+struck text is kept because the gates were real when written and the phase map still holds.
+
+| It said | Measured 2026-08-15 |
+|---|---|
+| "**Phase 10 does** [wait on an operator decision]: T14 is three infrastructure decisions" | **T14 is RULED**, at D187 (`:303`). D1 closes "leave as is", D2 closes NO ACTION superseded by D190, D3 dissolves because two of its three options had already shipped |
+| "**A2 is ungated and can start now**" | **A2 is CLOSED INEFFECTIVE**, D191, 2026-08-12 (`:871`). Measured, not argued: the predicate it installs is already true on every row it could evaluate |
+| "A3 waits on T7/T11" | **A3 is KILLED** by operator ruling 2026-08-13 (`:873`). T7 and T11 both closed, so the gate did discharge; the measurement is what stopped it. It is closed as written and deliberately not re-filed smaller |
+| "**Phase 12 has one prerequisite, not a decision**: [#151] is a C# change, and Phase 9c records no .NET SDK on this host" | **#151 SHIPPED 2026-08-09** (`5ab596b`, `c185bdd`, review at `accc1fd`, `:119`), so the .NET prerequisite dissolved with it. **T1, the thing #151 was to answer, is CLOSED** (D193, `:850`) |
+
+**What survives unchanged:** Gate 0 is fully ruled. **Phase 11 does not wait on anything**: its three
+open questions were ruled the same day (D173, D174, D175), and it neither gates nor is gated, so it is
+still the one to reach for in a gap. **Phase 12 is not run as a block**, and its partition needs its
+own re-read before use: #157 belongs with Phase 5, #155 with Phase 8 and Phase 10's T4, but "#152
+belongs with Phase 4" is refuted by `docs/ddia-alignment-sprint-2026-08-09.md:484`, which reads
+"Unconditional"; #153 is struck through at `:928`; and #154 is missing from the partition entirely.
+Only #160, #150, #159 and #158 remain new ground, #151 having shipped.
+
+~~Gate 0 is fully ruled, and nothing below waits on an operator decision. **Phase 10
 does**: T14 is three infrastructure decisions the 2026-08-06 ruling never named. That is T14 alone,
 and since 2026-08-11 the phase also carries **A2, A3 and A4**, which are ruled, unapplied and named
 items (D186); **A2 is ungated and can start now**, while A3 waits on T7/T11 and A4 does not wait on
@@ -485,9 +504,31 @@ that neither gates nor is gated by anything, so it is the one to reach for in a 
 one prerequisite, not a decision**: its highest-value item (#151, which is how T1 gets answered) is a
 C# change, and Phase 9c records no .NET SDK on this host. **Phase 12 is not run as a block**: #152
 belongs with Phase 4, #157 with Phase 5, #155 with Phase 8 and Phase 10's T4, and #153/#156 with
-Phase 10. Only #160, #150, #151, #159 and #158 are new ground.
+Phase 10. Only #160, #150, #151, #159 and #158 are new ground.~~
 
-### ⏸ PENDING DEPLOY (opened 2026-08-13, D224) — one command, and it must be `deploy.ps1`
+### ✅ CLEARED 2026-08-15 (opened 2026-08-13, D224) — the deploy ran; read the correction first
+
+> **This block is history. Every 🔴 and 🛑 below it is discharged, and the block is kept rather than
+> deleted because its routing rule is still binding and its blocker is the worked example for it.**
+>
+> Measured 2026-08-15, all four with commands:
+>
+> | The block says | Measured now | How |
+> |---|---|---|
+> | "Committed on `main` and NOT running" | The image was built `2026-08-14T22:21:35Z`, containers created `22:22:10Z`, off `7111821`, exit 0 | `docker image inspect`, `docker inspect --format '{{.Created}}'` |
+> | "The live DB is on revision **0030**" and only `mid_price` exists | Head is **`0034`**, and **all six** F16 columns are present on `liquidity_dynamics` | `psql -c "SELECT version_num FROM alembic_version"` and `information_schema.columns` |
+> | "🛑 THE DEPLOY IS BLOCKED on `714a92b` alone" | The T20 fix landed at **`b05eafc`, 2026-08-14 10:17:52**, plus `63370a2`, **twelve hours before the image was built**. The blocker was fixed, not deployed around | `git log` against the image timestamp |
+> | "all seven names still sit in every container's `Config.Env`" | **Four** distinct names (`OIC_BEARER_TOKEN`, `OIC_EMAIL`, `OIC_PASSWORD`, `OIC_USER_ID`) in **five** of eight containers. `caddy`, `nats` and `timescaledb` carry none | `docker inspect` piped through a `sed` redaction; `grep -c "^OIC_" .env.prod` returns **0** |
+>
+> **The one item below that is NOT discharged is the second half of 📌, and it is the urgent half.**
+> The `.env.prod` removal is done, the container copies clear on the next recreate, and neither of
+> those revokes anything. **The iVolatility credential stays valid vendor-side until it is rotated
+> there**, and that is an operator action no deploy performs.
+>
+> **The routing rule survives intact and is the reason this block is kept**: deploy with
+> `.\scripts\deploy.ps1` and nothing else, because a hand-rolled `build` plus `up -d` skips the
+> migration gate at `deploy.ps1:544`. The three F16 migrations named below are exactly what that gate
+> applied, and the fact that head now reads `0034` is the gate working.
 
 **Committed on `main` and NOT running.** `src/` is not bind-mounted, so all of this needs the image
 rebuild, and the OIC removal makes the rebuild mandatory rather than optional because it drops the
@@ -648,10 +689,28 @@ shipped under a U-number, and one confirmed bug it never listed at all. Correcte
 | **B09** blank Events page | ✅ **FIXED.** `TapePage.tsx:106` runs the history pager unconditionally and merges it into the LIVE body. |
 | **B10/B11** filters do not persist | ✅ **FIXED 2026-07-27 (D82)** — persisted per-product `store/eventFilters.ts` (`bs.eventFilters.v1`) + carried in the server `ui.v1` blob. |
 | — *(never listed)* | ✅ **B12 stale key-level DIST — FIXED 2026-07-27 (D81)**, and it was tracked NOWHERE in this document before the audit. `buildKeyLevels` now derives DIST from the live price, correcting the sort and the NEAREST LVL chip with it. |
-| chart drawing tools | ❌ **`not-started` and still un-specced**. See the build item. |
+| chart drawing tools | ~~❌ **`not-started` and still un-specced**~~ ✅ **SPECCED AND FULLY BUILT**, corrected 2026-08-15, see below |
 
-Remaining Phase 7 work is therefore **drawing tools (spec first)**, and nothing else. Session Ranges
+~~Remaining Phase 7 work is therefore **drawing tools (spec first)**, and nothing else.~~ Session Ranges
 is **closed**, and **PRIOR SESSION CVD** (found 2026-07-27) is ✅ **FIXED the same day (D85)**.
+
+⚠️ **PHASE 7 IS EMPTY. Corrected 2026-08-15, and the correction is one row wide but it closes the
+phase.** Drawing tools were the only remaining item, and they shipped in full on 2026-07-27, the same
+day this table was written. `docs/chart-drawing-tools-spec.md:3` reads "RULED 2026-07-27, build to
+this document", and all seven build steps are in git with the spec's own build table at `:244-252`
+naming them:
+
+`c6a3392` store plus its server settings key (step 1) · `53ae947` DrawContext inverses (2) ·
+`1705954` `tsToFracIndex`, the non-snapping anchor map (3) · `c6db1d5` PointerClient first-refusal
+hook (4) · `7512c52` paint overlay and the screen-geometry cache (5) · `7c2e293` place, select, drag,
+delete (6) · `7086701` toolbar segment, closing the build (7).
+
+The files exist and carry their own tests: `frontend/src/features/chart/overlays/drawings.ts` with
+`drawings.test.ts`, and `useDrawings.ts` with `useDrawings.test.tsx`.
+
+**Two places in this document said otherwise and both are wrong**: this row, and `:2222-2235` below,
+which reads "STILL OPEN" and describes the spec as written but awaiting the operator. The ruling
+exists, and the build followed it the same day. Nothing in Phase 7 is open.
 
 ### Phase 8: deferred
 GC roll durable fix · gateway failover · `RITHMIC_HISTORY_SINGLE_OWNER` · ~~OIC removal~~ (**done
@@ -2160,8 +2219,12 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   publish the `break` frame **through** the gate; frontend renders `scheduled break · resumes 16:30 ET`. Explicitly
   NOT a hard-coded 16:15–16:30 in the frontend — a second copy of the exchange calendar is how this returns as a bug
   a third time. Not in scope: suppressing or synthesizing data during the break. `SHIPPED 00316e2 — awaiting deploy`
-- **Chart drawing tools**, ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
-  cursor / zoom / OVERLAYS controls, and no draw tooling anywhere.
+- **Chart drawing tools**, ~~✅ **STILL OPEN**~~ ⛔ **CLOSED, corrected 2026-08-15.** The spec was
+  ruled and the whole build landed on 2026-07-27, the same day this entry was written, in seven
+  commits `c6a3392` `53ae947` `1705954` `c6db1d5` `7512c52` `7c2e293` `7086701`. See the Phase 7
+  correction above. The rest of this entry is the pre-ruling state and is kept for its reasoning,
+  which is what the spec then ruled against. ~~`ChartToolbar.tsx` carries only TF / CANDLES-LINE /
+  cursor / zoom / OVERLAYS controls, and no draw tooling anywhere.~~
   ⚠ **NOT "correctly queued". This is the item that prompted the D80 audit.** It has never been a build
   item anywhere: the build spec (`frontend-v2-sprint-plan.md:84`) specifies the toolbar as TF set /
   CANDLES-LINE / cursor mode / OVERLAYS popover / OHLC readout and it shipped that way in P4a, so
