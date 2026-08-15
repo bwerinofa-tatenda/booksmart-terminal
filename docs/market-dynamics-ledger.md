@@ -2280,9 +2280,23 @@ other entries cite section 4 by number.
   is the outlier**. How gold gets there is now measured rather than open: cutting its confirmation
   count was measured and refused (2.12), and **`bucket_volume` 400 lands the cash-session median at
   298 s against the 300 s standard** (2.13), which needs `regime_pressure_threshold` to move with it
-  to 0.145 or the same size change makes gold's flow regime fire 2.2 times as often. What is left is
-  the operator's decision to apply it, and one blocker: the shared specialist prompt hardcodes the
-  0.13 gate, so it would go on stating the old number. See D234 in `docs/work-inventory.md`.
+  to 0.145 or the same size change makes gold's flow regime fire 2.2 times as often. See D234 in
+  `docs/work-inventory.md`.
+  ✅ **APPLIED 2026-08-15, both halves, and the blocker with them.** `bucket_volume` is 400 and
+  `regime_pressure_threshold` 0.145 in the dataclass defaults, in `gc-default.yaml` and in the golden
+  fixture, and both are live in the GC container. The blocker this entry named was that the shared
+  specialist prompt hardcodes 0.13 and would go on stating the old number; it now substitutes
+  `{{svi_gate}}` per product, measured live at GC 0.145, ES 0.065, NQ 0.075. That last part fixed a
+  second defect the entry did not know about: the same literal was telling ES and NQ a gate near
+  twice the one their own trackers classify on.
+  ⚠️ **What the size change did NOT move, which is the load-bearing part of applying it.** Ten tests
+  went red and none of them was the ladder. Every gold scenario in `tests/test_svi.py` built its
+  slugs as a literal 500 lots, so the tape was only faithful while one slug closed exactly one
+  bucket; at 400 each slug re-partitioned across bucket boundaries and the anti-persistent tape lost
+  CHOPPY outright. Sized from the config instead, **every seeded pin reproduces unchanged**: 62
+  TRENDING_LONG in the tail, 11 alerts, 7 neutral changes, first ABSORBING at 31, 99 CHOPPY. Those
+  were captured against a 500-lot gold in June and reproduce exactly on a 400-lot gold, which is the
+  strongest available statement that the regime ladder itself did not move.
   ⚠️ **2.13 also shows the standard cannot be met at any single size**: gold's own cash session runs
   a ten-to-one spread of bucket durations by hour, so 400 centres the median and nothing more.
 
