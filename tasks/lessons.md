@@ -2407,3 +2407,39 @@ exited zero, because a commit that swallowed someone else's staged work exits ze
 plausible summary. If a `git commit` reports "no changes added to commit" right after you edited
 files, do not re-stage: run `git log --oneline -3` first and find out which commit already has them.
 Related: [[two-sessions-one-tree]], [[feedback-commit-and-push-each-task]].
+
+## 2026-08-15. `Start-Process -Wait` waits for the descendant tree, so my "did it block?" test could not fail
+
+The launcher under test is `scripts/run_hidden.vbs`, whose whole job is `shell.Run(cmd, 0, True)`:
+hide the window, and **block until the launched PowerShell exits**. The blocking half is load-bearing
+twice over. The scheduled task's `MultipleInstancesPolicy` is `IgnoreNew`, which only suppresses an
+overlapping run while the launched process is still alive, and a real wedge recovery runs past the
+five-minute period. And `Run` only returns an exit code at all when it waits, so `LastTaskResult`
+would otherwise always read 0.
+
+So I wrote the obvious test: launch a payload that sleeps 900 ms and then writes a marker, and assert
+the marker exists the instant the launcher returns, with no sleep in the test. Red-first, green after,
+four tests, all correct-looking.
+
+Mutation is what caught it. `bWaitOnReturn` `True` to `False` left that test **green**. The test
+harness ran the launcher through `Start-Process -Wait`, and `-Wait` does not wait for the process it
+started; it waits for the whole **descendant tree**. So it blocked on the PowerShell grandchild even
+after `wscript.exe` had already returned, and the marker was written in time no matter what the
+launcher did. The assertion measured the harness, not the subject.
+
+**The general shape, and it is not PowerShell-specific.** Any test of "does X wait for Y" is
+tautological if the harness's own wait is broader than X's. The harness has to wait on **exactly the
+process under test** and nothing beneath it: `[System.Diagnostics.Process]::Start($psi)` then
+`$p.WaitForExit()`. With that change the same mutant kills three of the four tests.
+
+**How to apply.** When the property under test is *synchronisation* rather than a value, ask what the
+harness itself is waiting on before trusting a green. Write the mutant first if you can: a blocking
+test that cannot distinguish blocking from not-blocking is the most convincing kind of dead test,
+because it exercises the real binary, on the real path, and passes.
+
+Two things that made this survivable rather than shipped. It was found by mutation, not by review, and
+review had already read the test. And PowerShell's `&` call operator does **not** block on a
+GUI-subsystem binary at all: `& wscript.exe ...` returns instantly with an empty `$LASTEXITCODE`,
+which is why the harness needed an explicit wait in the first place and how the wrong wait got in.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]].
