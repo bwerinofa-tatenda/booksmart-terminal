@@ -6139,14 +6139,37 @@ it does not cover**, or its green reads as coverage it never had.
 
 ---
 
-## 61. F12 is not ruled, and "the background of the main chart" needs a mechanism nobody has named (2026-08-14)
+## 61. F12 was unruled at 10:59 and RULED at 13:15 the same day, and "the background of the main chart" needed a mechanism nobody had named (2026-08-14, heading corrected 2026-08-15)
+
+> ⚠️ **THE ORIGINAL HEADING READ "F12 is not ruled, and 'the background of the main chart' needs a
+> mechanism nobody has named", AND IT IS THE ORIGIN OF THE WHOLE F12 CONFUSION. Corrected 2026-08-15.**
+> F12 **is** ruled: behind the main chart, spanning the chart's entire viewable range, 3 days for now.
+> §61.5 closes the technical half and D249 records both.
+>
+> **The heading was true when it was written and false two hours later, and the timestamps are the
+> proof.** `fdfd689` at 2026-08-14T10:59:31+02:00 wrote this section, measuring correctly that no such
+> ruling existed. `af2eb24` at **13:15:26** recorded four rulings the operator gave that day, whose own
+> commit subject is "record the four rulings the poc plan predates"; the first of them is F12.
+> `253be02` at **13:30:53** created `tasks/operator-rulings.md` carrying the same. **So this section did
+> not miss a ruling; it PROMPTED one.** The operator read "the ruling half is not in the record" and
+> ruled it.
+>
+> **What it then cost, because a stale heading is not a harmless one.** Nothing updated §61's title or
+> §61.1's, so `docs/heatmap-poc-plan.md:164` went on saying "F12 is still genuinely unruled" 48 lines
+> below its own ruling box, and `docs/implementation-order-2026-08-15.md` carried F12 as an open
+> operator decision gating the largest parked plan in the repo. A heading outlives the paragraph under
+> it, gets cited on its own, and is the last thing a correction reaches. **Correct the heading first.**
+>
+> Everything below §61.2 is unaffected: the mechanism question and the geometry problem were real, the
+> `registerOverlay` answer in §61.3 is what makes the ruled mount legal, and §61.4's residual is closed
+> on its merits in §61.5 rather than by the ruling.
 
 The operator asked me to double-check a recollection: that the heatmap was decided to sit in the background
 of the main chart, and that the "waiting for a verdict" note against it was stale. The stale half is right;
 the ruling half is not in the record. Checking it turned up a mechanism question and a geometry problem,
 and the geometry problem is the one that matters.
 
-### 61.1 The record does not contain that ruling, and it is not a filing error
+### 61.1 The record did not contain that ruling at 10:59, and it did at 13:15. *Heading corrected 2026-08-15; it read "The record does not contain that ruling, and it is not a filing error"*
 
 *Measured.* Both documents still carry F12 as open, in their own words:
 
@@ -6165,6 +6188,12 @@ sufficient explanation for the recollection without anyone having decided anythi
 **So the operator's correction stands on its first half.** The "waiting for a verdict" framing is stale;
 no council verdict is outstanding against F12. It is waiting on an operator ruling, which is a different
 thing and has been true since the entry was written.
+
+✅ **And it stopped being true at 13:15 the same day, which is the sentence this section never got.**
+The operator ruled it, and the recollection this section set out to refute turned out to be the answer
+they wanted rather than a filing error: behind the main chart, entire viewable range. The F12/F12b
+one-character trap above is still real and still worth knowing, and it is no longer the explanation for
+anything, because there is now a direct ruling on F12 itself.
 
 ### 61.2 The naive reading of "background of the main chart" is the configuration this study already named as a blocker
 

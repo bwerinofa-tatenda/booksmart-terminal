@@ -502,9 +502,33 @@ alone. The first draft was wrong to rule persistence out, not wrong to sequence 
 
 **Reversibility: LOW for the addressing scheme, MEDIUM for the tiers.**
 
-## F12. Which surface it lives on. STILL DEFERRED, but the design half is already answered.
+## F12. Which surface it lives on. ✅ RULED 2026-08-14. The heading below is superseded.
 
-**Ruling: still deferred, and still deliberately not mine.** §13.6 leaves it open in the same terms:
+> ✅ **RULED BY THE OPERATOR, 2026-08-14T13:15, and this entry is F12's home so the ruling belongs
+> here.** The heatmap **mounts behind the main chart** and spans **the chart's entire viewable range**,
+> 3 days initially, with the stated intention of 7 days or more in a later sprint. Recorded at
+> `docs/heatmap-poc-plan.md:116` (`af2eb24`) and in `tasks/operator-rulings.md` (`253be02`), and closed
+> with its technical half as **D249** on 2026-08-15.
+>
+> **This entry was measured as open at 10:59 that morning and the ruling arrived at 13:15**, in direct
+> response to the check that found it open (`docs/heatmap-feasibility.md` §61 and its correction box).
+> It was never updated here, so three documents went on citing this heading as the authority for F12
+> being deferred. **Written to this entry on 2026-08-15, which is a day and a half late for a ruling
+> the register captured correctly on the day.** A ruling reaching the register is not the same as a
+> ruling reaching the entry that owns the question.
+>
+> **The mechanism, which was the real gap and is answered:** a WebGL2 canvas behind a canvas-2D chart
+> looked like the forbidden second-synced-canvas pattern. It is not, because the heatmap renders to an
+> offscreen canvas and is blitted into the chart's own pass by `ChartEngine.registerOverlay` with
+> `drawImage`, so nothing is synced to anything. It must register **first**, since anything registered
+> earlier is drawn over. Feasibility §61.3. The span question is answered by the persisted column
+> store's tier ladder, feasibility §61.5.
+>
+> **What is NOT settled by this:** raising the span past **7 days**, which is a retention question
+> against the 8 GiB ceiling rather than a surface one. Ask it when that sprint is scheduled.
+
+**Superseded ruling, kept as the record of what was open.** Still deferred, and still deliberately not
+mine. §13.6 leaves it open in the same terms:
 a new rail page, or a chart type inside the existing chart page. §5's B1 leans to a sibling surface,
 and §13.3 asks the operator to confirm the single-canvas rule rather than assume it. Existing
 features are `chart`, `flow`, `intel`, `options`, `orderflow`, `structure`, and no heatmap surface
