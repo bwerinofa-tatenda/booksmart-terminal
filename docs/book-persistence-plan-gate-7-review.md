@@ -1,18 +1,18 @@
 # Gate 7 review: `tasks/book-persistence-plan.md` rev 8
 
 ```
-STATUS: in progress
-LAST UPDATED: Codex proved DEAD, not slow. Fable re-dispatched at max as the independent leg.
-SUBJECT: tasks/book-persistence-plan.md at rev 8, unchanged since d19e826 and frozen
-PINNED AT: 0fd04f9
-LEGS: <opus: NOT AN INDEPENDENT LEG, see the degradation note. Its verification pass is below
-       and is confirmed; it is not a finding pass.>
-      <fable: THE INDEPENDENT LEG, DISPATCHED AND RUNNING. `opus-reviewer` definition (effort
-       max) with the model overridden to Fable, reading the tree at 149a364. Writes its raw leg
-       to docs/book-persistence-plan-gate-7-fable-leg.md, un-ignored in .gitignore.
-       DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-7-fable-leg.md
-       An earlier Fable dispatch was cancelled after ~2 minutes and produced nothing; this is
-       the second and it was told to write its skeleton before investigating.>
+STATUS: CLOSED. VERDICT FIX-FIRST. A3 to A7 STAY CONTESTED.
+LAST UPDATED: Fable leg returned and was committed raw at a215a8c before any finding was acted
+              on. All seven findings verified against source. Rev 9 applies all seven.
+SUBJECT: tasks/book-persistence-plan.md at rev 8, unchanged since d19e826 and frozen for the gate
+PINNED AT: 0fd04f9 for the verification pass; the Fable leg pinned itself at 149a364. The only
+           commit between them, f30f9a1, touched tasks/lessons.md and this file, so every source
+           anchor in both carries.
+LEGS: <opus: NOT AN INDEPENDENT LEG, see the degradation note. Its verification pass is below.
+       ⚠️ TWO OF ITS CONCLUSIONS WERE WRONG and the Fable leg caught both; see section 6.>
+      <fable: THE INDEPENDENT LEG, RETURNED. `opus-reviewer` definition at effort max with the
+       model overridden, read the tree at 149a364, 61 tool calls over 30 minutes. Raw leg is
+       docs/book-persistence-plan-gate-7-fable-leg.md, committed UNEDITED at a215a8c.>
       <codex: DEAD, cancelled. Job task-msuq9f60-nfsi5b, session
        01a006bf-a025-7972-95c7-ac88c124c64b. Reported `running` for an hour on a thread the
        provider says does not exist; log untouched for 58 minutes. NOTHING RESTS ON IT.
@@ -20,10 +20,14 @@ LEGS: <opus: NOT AN INDEPENDENT LEG, see the degradation note. Its verification 
       <codex scratch: C:\Users\Tatenda Bwerinofa\.claude\jobs\09cd7c48\tmp\codex_leg_raw.txt
        holds 16,227 bytes of PARTIAL transcript from the killed foreground pipe. It is NOT a leg
        and must never be consolidated as one.>
-CONFIRMED: the whole verification pass below. Every checkable anchor in rev 8 holds.
-OUTSTANDING: the Fable leg's findings. When it returns, APPEND ITS RAW OUTPUT TO THIS FILE
-             VERBATIM BEFORE VERIFYING ANY FINDING, then verify each against source, then verdict.
-             Liveness check for a wedged agent: mtime of its own log, not its status field.
+FINDINGS: 1 blocker, 0 majors, 6 minors. Cull 15 raw -> 8 verified -> 6 refuted -> 1 folded.
+          Every one verified against source by this session before rev 9 applied it; the
+          verification of each is in section 7, including the ONE anchor the leg got wrong.
+NEXT: GATE 8 on rev 9, single Fable leg at max, scope narrowed to the rev 9 delta plus the sweep
+      axis plus applied-or-annotated. Spec in the plan's NEXT field under "the gate 8 dispatch".
+      REPORT PATH: docs/book-persistence-plan-gate-8-review.md (already trackable, .gitignore:136
+      `!docs/*-gate-*.md`, verified empirically rather than read off the pattern).
+      DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-8-review.md
 ```
 
 ## ⚠️ This gate is DEGRADED, and the degradation is recorded before any finding
@@ -232,3 +236,83 @@ implementer stops and awaits does run to `:6234`.
 The tests. A4's B6 fixture, A3's red tests and the `Assert-0035Applied` addition do not exist yet;
 they are the plan's deliverables. Nothing here runs `pytest`, so no claim below rests on a suite
 result. The live Timescale volume was not touched.
+
+
+---
+
+## 6. The independent leg, and what it did to the verification pass above
+
+The Fable leg is preserved unedited at `docs/book-persistence-plan-gate-7-fable-leg.md`, committed
+at `a215a8c` **before any finding in it was acted on**. It is not summarised in place of being kept:
+the summary is below, the artifact is the file, and the file is the thing a later reader should open.
+
+It returned **FIX-FIRST** on 1 blocker and 6 minors, from a cull of 15 raw to 8 verified, with 6
+refuted and 1 folded. It reports itself as a single leg rather than a council, which is correct.
+
+**It attacked the verification pass above, which is what it was asked to do, and it landed two hits.**
+
+1. **"G6-1: SWEEP CONFIRMED COMPLETE" was wrong.** I verified that rev 8's *replacement* pattern was
+   present at eleven sites. I did not re-run the sweep for the *retired* pattern across the whole
+   document, which is the only check that can find a survivor. One did survive. **This is the exact
+   error the plan itself names in A-D32: a correction is not applied until the annotated sentence is
+   edited, and the grep for the retired string is the proof.** I checked the insertions and called it
+   a sweep.
+2. **The OQ1 confirmation endorsed a conclusion its own evidence refutes.** I wrote that the plan's
+   unexercised-region claim "is also right" because `Assert-0022Applied` throws at `:219` and head is
+   `0034`. Both facts are true and I had run the commands. The conclusion does not follow: `:219` is
+   inside the function *body* defined at `:217`, and its first *call* is `:345`, so reaching that
+   throw proves everything from `:252` to `:344` ran and passed. **A definition site and a call site
+   are different places.** Two true facts, correctly measured, assembled into a false claim.
+
+Both hits share a shape worth naming: neither was a measurement error. Every command I ran returned
+what I said it returned. The failure was in what the measurement was taken to prove. **A verification
+pass by the author of the text is evidence about effort, not about correctness**, which is why gate 8
+carries a fifth instruction telling the next leg to attack it rather than inherit it.
+
+**What held.** The leg attacked the rest of the pass and broke none of it: both refutations (the
+`if writer:` rename and the `:6226-6232` versus `:6226-6234` anchors), every `main.py` anchor, the
+thirteen migration files, the six `Assert-001x` comments, and `tests/test_monitoring.py:1242`. It
+also independently traced B6's determinism argument, which I had flagged as fragile and could not
+credibly review, and found it **sound**: the rev 8 pin of the fake writer's `run()` to the parking
+form is genuinely load-bearing.
+
+## 7. Verification of each finding, run by this session before rev 9 applied it
+
+Nothing below was taken on the leg's word. Every anchor was opened.
+
+| # | Finding | Verified how | Outcome |
+| --- | --- | --- | --- |
+| 1 | **BLOCKER.** A3 release banner still reads *"It ships after gate 5 passes it"* | Read the banner; then ran my own `rg -U` for release verbs near gate numbers over the whole plan | **CONFIRMED.** Exactly one survivor. `:2586` is past-tense and exempt |
+| 2 | G6-5/G6-6 given the wrong sites; "six minors" demotes G6-7 | Grepped the gate 6 report: G6-5 is `:2883`, G6-6 is `:895`, G6-7 is the collision set, all three majors | **CONFIRMED** |
+| 3 | "48% survival rate" is the refuted share | 12/23 = 52.2%, 11/23 = 47.8% | **CONFIRMED, but the leg's anchor is WRONG**: the line is `:421`, not `:288-289` |
+| 4 | A-D32 says "two sites" then enumerates three | Read the cell | **CONFIRMED.** G6-3 is what made them three, by splitting `:1850` from `:5783-5789` |
+| 5 | `:3007`'s "nowhere else" contradicted by siblings | Grepped: `:230` and `:262` both carry the number | **CONFIRMED** |
+| 6 | The `:220`-to-`:372` region claim is self-contradictory | `Assert-0022Applied` defined `:217`, first called `:345`; `Assert-0022Reverted` defined `:238`, called `:350` | **CONFIRMED exactly.** True never-run region is `:220-236`, `:238-250`, `:346-372`; the bullet's conclusion survives because `:351-356` sits in the third |
+| 7 | B6's mutation set leaves the `timeout=5.0` bound and the sampler callback unpinned | Read the snippet and both existing red tests; read `main.py:5695-5708` | **CONFIRMED.** Also found `main.py:5697-5698` returns early on a cancelled task, so the callback is silent on the normal shutdown path and the new test must drive a raise |
+
+**One correction against the leg**, recorded because a review that grades a document on anchor
+accuracy has to be held to it: finding 3's anchor is off by 132 lines. The substance is right and the
+line is `:421`. Every other anchor it gave resolved exactly, including both function boundaries in
+the PowerShell harness and all five `main.py` sites.
+
+## 8. Verdict
+
+**FIX-FIRST. A3, A4, A5, A6 and A7 stay CONTESTED.** Not because the design is unsound; the axes that
+govern implementation safety came back clean, and that is the finding the operator should weigh
+hardest. Composition passed over all 21 rows, no released row depends on a contested one, the graph
+is acyclic, the C3 mutex holds transitively, and B6's determinism argument was traced and stands.
+
+They stay contested because **A-D33 releases a rejected phase on a gate that PASSES**, and this one
+did not pass. That rule is not ceremony here: the blocker it caught is a sentence authorising work on
+the phase that runs an irreversible migration against the live Timescale volume.
+
+**The trend across four gates is the useful signal.** Gate 5: 2 blockers, 9 majors, 8 minors. Gate 6:
+3 blockers, 4 majors, 5 minors. Gate 7: 1 blocker, **0 majors**, 6 minors. Majors have gone to zero
+and what remains is the document's bookkeeping about itself, not its design. **And that residue has a
+single generator**: every new gate mints a number that must be swept into the document, which creates
+a fresh opportunity to leave a stale one behind. A-D33's pointer form removes the generator, and rev 9
+is the first revision in which it is actually applied everywhere rather than claimed.
+
+**The released half is untouched.** Part C and A0 to A2 stay RELEASED; gate 7 found nothing that
+returns them to CONTESTED. **Schedule row 1 is blocked by nothing and implementation can start on it
+today**, while gate 8 runs against rev 9.
