@@ -1726,7 +1726,60 @@ reason is a distinction the original paragraph collapsed.
 | # | Action | Command | State, 2026-08-15 |
 |---|---|---|---|
 | 1 | Re-apply the held prompt change | `git revert --no-commit 6f5ce22` (restores `930421e` and `7ba3a54`) | 🔒 **STILL BLOCKED**, on a SECOND rebuild |
-| 2 | Delete the two generated copies | `git rm config/templates/es-default.yaml config/templates/nq-default.yaml` | ✅ **RELEASED**, safe to run now |
+| 2 | Delete the two generated copies | `git rm config/templates/es-default.yaml config/templates/nq-default.yaml` | ✅ **RELEASED**, and now fully verified. ⚠️ It is a TWO-file change, not one: see directly below |
+
+#### ⚠️ Item 2 needs a second edit, and the `git rm` alone leaves the suite red
+
+Added 2026-08-15 by the heatmap session, which tried to run item 2 and stopped.
+
+**The safety of the deletion is now settled by measurement, not by reading.** Four checks:
+
+- `src/booksmart/products/templates.py` is **byte-identical** between the working tree and the
+  deployed image (`git diff 7111821 -- src/booksmart/products/templates.py` is empty), and
+  `load_product_template` at `:388-420` resolves through the profile, then through
+  `template_path_by_product()`. It constructs no `<product>-default.yaml` name anywhere.
+- All three profiles name a file that survives the deletion: `config/profiles/gc.yaml:8` names
+  `gc-default.yaml`, `es-draft.yaml:8` names `es-draft.yaml`, `nq-draft.yaml:8` names
+  `nq-draft.yaml`. So `es-default.yaml` and `nq-default.yaml` are named by nothing.
+- Nothing in `src/` globs the templates directory. The only glob over it in the whole repo is in
+  a test, and that test is the problem below. `src/booksmart/products/templates.py:375` globs
+  `PROFILES_DIR`, which is a different directory and is unaffected.
+- The stack restarted on its own at 06:06:30Z this morning, bringing the **deployed image** up
+  against the **current** `config/` bind mount. All three product containers report `running`,
+  `restarts=0`, no `FileNotFoundError` and no template resolution error. Numbers in
+  `docs/wsl-shutdown-recovery-cost-2026-08-15.md`.
+
+**The blocker nobody had noticed.** `tests/test_svi.py:742-743` iterates the templates directory by
+glob and asserts a hand-kept count:
+
+```python
+templates = sorted(TEMPLATES_DIR.glob("*.yaml"))
+assert len(templates) >= 5, f"expected the five product templates, got {templates}"
+```
+
+There are exactly five files there today. The deletion takes it to three, so **`git rm` on its own
+turns that test red**, and the failure message would send the next reader looking for a missing
+template rather than at a deliberate deletion. The count has to move to 3 in the same commit, with
+the comment saying why. Do not weaken it to `>= 3` ahead of the deletion; with five files present
+that change is silently green and just leaves a looser guard if the deletion never happens.
+
+**Why this session did not do it.** The `git rm` was refused by the permission classifier. That is
+a reasonable refusal on a tracked-file deletion and it was not worked around. Handing it over per
+the blocked-probe rule.
+
+**The whole change, so the decision is one word:**
+
+```bash
+git rm config/templates/es-default.yaml config/templates/nq-default.yaml
+# then in tests/test_svi.py, the assertion above becomes:
+#   assert len(templates) == 3, f"expected gc-default, es-draft, nq-draft; got {templates}"
+# with the comment recording that es-default.yaml and nq-default.yaml were the WP2-era copies
+# no profile ever named, deleted once 12c2939 made the bare builder resolve the profile template.
+PYTHONPATH=src python -m pytest tests/test_svi.py tests/test_es_nq_products.py tests/test_config_golden_snapshot.py -q
+```
+
+`gc-default.yaml` stays. It is named by GC's profile and pinned equal by
+`tests/fixtures/golden_config_gc.json`. Deleting it is a different and much larger change.
 
 **Why item 1 did not release with item 2, and this is the sentence that was wrong.** The original
 text read "after the image, either order is safe, because the code then resolves the profile's
