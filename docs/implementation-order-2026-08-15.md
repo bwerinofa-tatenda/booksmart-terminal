@@ -40,7 +40,9 @@
 > FIX-FIRST. Each revision since has been fresh text written to discharge the previous gate, and at
 > every one of those gates the blockers were found **inside the decisions the previous revision had
 > itself added**. That is the plan's own lesson and it has now held four times: **the newest text in
-> a document is the least reviewed text in it.** Rev 8 is now the newest text.
+> a document is the least reviewed text in it.** It has since held twice more, and gate 8 sharpened it
+> into the narrower shape recorded in tier 4: the newest text is what the previous gate's own fixes
+> wrote. **Rev 10 is now the newest text**, and it is what gate 9 is reading.
 >
 > ⚠️ **GATE 6 RAN AND DID NOT PASS. 2026-08-15, verdict FIX-FIRST**, 3 blockers, 4 majors, 5
 > minors plus 3 open questions, pinned `531d03b`, report
@@ -635,12 +637,13 @@ needs a rev 4 written against A5's read path, not a gate on rev 3. See the tier 
 most useful contribution to the next month is still the work it already produced: the sizing arithmetic,
 the recorder defect, and the gutter ruling.
 
-**Not the whole persistence plan, and the reason has changed twice since this line was written.** It
-said "rev 4 is being written as this is read"; the document is at **rev 7** and gate 5 has returned. So
-the ban no longer applies to all of it. **Part C and A0 to A2 were SHIPPED by gate 5 and are schedule
-row 1, which starts now** and is tier 4 here. What is still unbuildable is A3 to A7, which wait on a
-gate 6 scoped to the rev 7 delta; rev 7 cleared all 19 of gate 5's findings, so that is a confirmation
-rather than a work item.
+**Not the whole persistence plan, and the reason has changed several times since this line was
+written.** It said "rev 4 is being written as this is read"; the document is at **rev 10** and gates 5
+through 8 have all run and returned. So the ban no longer applies to all of it. **Part C and A0 to A2
+were SHIPPED by gate 5 and are schedule row 1, which starts now** and is tier 4 here. What is still
+unbuildable is A3 to A7, which wait on **the releasing gate (A-D33)**, meaning the next one that
+returns no blocker and no major; each revision since has cleared its gate's findings in full, so a
+cleared gate is a confirmation rather than a work item.
 
 ---
 
