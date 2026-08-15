@@ -287,7 +287,7 @@
     "threshold_contracts": 20
   },
   "load_svi_config": {
-    "bucket_volume": 500,
+    "bucket_volume": 400,
     "chop_threshold": 0.55,
     "confirmation_buckets_default": 3,
     "confirmation_buckets_escalation": 2,
@@ -303,7 +303,7 @@
     "long_window": 50,
     "neutral_threshold": 0.05,
     "persistence_chop_threshold": -0.15,
-    "regime_pressure_threshold": 0.13,
+    "regime_pressure_threshold": 0.145,
     "regime_snr_threshold": 0.4,
     "short_window": 10,
     "snr_drift_threshold": 1.0,

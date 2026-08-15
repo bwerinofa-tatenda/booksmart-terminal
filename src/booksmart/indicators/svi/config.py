@@ -28,7 +28,13 @@ class SVIConfig:
     false-fires against ordinary span noise.
     """
 
-    bucket_volume: int = 500
+    bucket_volume: int = 400
+    """Re-derived 2026-08-14 from 500 (D234 follow-on), to land the RTH median
+    close-to-close interval on the ruled ~300 s target: replaying GCZ6 over
+    08-06 to 08-13 (323,791 trades) gives 350.7 s at 500 and 297.7 s at 400, and
+    no neighbouring value is close (450 -> 326.2 s, 350 -> 249.2 s).
+    ``regime_pressure_threshold`` moves with it and is not independent of it;
+    see that field."""
     short_window: int = 10
     long_window: int = 50
     snr_window: int = 30
@@ -49,12 +55,28 @@ class SVIConfig:
     """Buckets below which the regime is WARMING_UP; at or above it
     NEUTRAL/DRIFT_* become reachable (CHOPPY/TRENDING need
     warm_up_buckets, ABSORBING needs snr_window)."""
-    regime_pressure_threshold: float = 0.13
+    regime_pressure_threshold: float = 0.145
     """The TRENDING gate, conjoined with regime_snr_threshold and alignment
     (``tracker.py:511-527``). This default is the GOLD value and is not a
-    cross-product one. Re-measured 2026-08-13 over 7 days of svi_metrics it
-    still sits at GC's p95 of |signed_pressure_short| (0.1316, n=698), which is
-    where the calibration note above intends it. The same 0.13 sat beyond ES's
+    cross-product one. It is also not independent of ``bucket_volume``: pressure
+    is a per-bucket statistic, so a smaller bucket widens its dispersion and a
+    gate calibrated at one bucket size is simply wrong at another.
+
+    Was 0.13, which sat at GC's p95 of |signed_pressure_short| at a bucket
+    volume of 500 (0.1316, n=698, re-measured 2026-08-13 over 7 days of
+    svi_metrics). When ``bucket_volume`` moved to 400 the gate was re-derived
+    from the RATIO rather than from an absolute p95: measured over three windows
+    the 400/500 p95 ratio is 1.128 / 1.114 / 1.121 against a theoretical
+    sqrt(500/400) = 1.118, while the absolute p95 at 500 moves 0.1136 to 0.1272
+    across those same windows. The level of any one window is therefore not
+    stable enough to re-derive from, and only 12 days of GCZ6 tape exist. So
+    0.13 * sqrt(500/400) = 0.1453, taken as 0.145, which keeps the original
+    calibration's provenance rather than substituting a quieter window for it;
+    the direct measurement on the widest window, 0.1435, agrees to within 1.3%.
+    Leaving the gate at 0.13 against 400-lot buckets would have trebled the
+    closes clearing it, which is why D234 called the re-derivation forced.
+
+    The same 0.13 sat beyond ES's
     p99 (p95 0.0647, p99 0.1059) and between NQ's p95 and p99 (0.0753, 0.1412),
     so it passed 1 of 353 ES buckets and 9 of 553 NQ ones against 36 of 698 on
     GC, and TRENDING was effectively unreachable on ES. ES and NQ now carry
