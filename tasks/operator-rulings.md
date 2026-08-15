@@ -110,6 +110,29 @@ the shell hosting, so the action was right for a reason that was not the reason 
 | **Take the gate 3 recommendation**: fix the four mechanical blockers, decide blocker 2 rather than patch it, and split the plan so its settled half ships while the contested half takes a fourth pass | `tasks/book-persistence-plan.md` rev 4 | ruled 2026-08-15 |
 | **Standing autonomy for this stretch: where a decision is required, take the recommendation and record it.** This is the operator's own phrasing and it applies to the whole implementation run, not to one item | this register, plus the `Dnnn` rows the decisions land in | ruled 2026-08-15. It is the same shape as memory `feedback-autonomy-decide-and-record` and it does NOT loosen the no-autonomous-bug-fixes rule or the STOP conditions, which are about defects and blast radius rather than about design choices |
 | **Produce a recommended order of implementation across all the sprint plans before work begins**, and treat that order as the deliverable of the turn | `docs/implementation-order-2026-08-15.md` | ruled 2026-08-15 |
+| *(not a ruling. Recorded because this register holds destinations, and this one was empty for a whole turn)* The sweep the order above was built from | `docs/open-work-inventory-2026-08-15.md`, `c7ade30` | ⚠️ **written out late, 2026-08-15.** See the incident directly below the table |
+
+**⚠️ Incident, 2026-08-15: a subagent report was acted on for a whole turn while existing nowhere
+but a context window.** Raised here rather than carried as a task, because AGENTS.md says an artifact
+that exists only in context is an incident to raise, not a schedule item.
+
+A dispatched `general-purpose` agent swept every sprint plan, spec and register and returned an
+inventory of 22 documents, 19 finished-but-unapplied items and 22 duplicate or contradictory claims.
+The rule is that a returned gate, review, council or audit is written to a tracked file **before** the
+next action. Instead the report was read, `docs/implementation-order-2026-08-15.md` was built from it,
+and both the order and its six tiers were committed and delivered. Only then was the report itself
+written out, at `c7ade30`. It survived, so the cost was zero; the exposure was one compaction wide,
+and it is the same exposure that destroyed the two `docs/heatmap-poc-plan.md` gates on 2026-08-14.
+
+**What made it feel safe is the part worth naming.** The order document is a faithful summary and it
+was tracked within the hour, so at no point did the work look undocumented. That is exactly the trap:
+a summary is not the artifact. The order carries the six tiers and drops the evidence under them, so
+the 22 contradictions, the per-document cites and the four unverified-claims caveats would all have
+gone with the window while the file that *looks* like the record sat safely in git.
+
+**The register row above is the corrective.** The row exists to hold a destination, and for one turn
+that destination was empty. An empty destination is the alarm, which is why the row is written even
+though no ruling attaches to it.
 
 **⚠️ The planning agent failed under the very rule this ruling was extending, 2026-08-14 17:45Z.**
 Recorded here because it is the evidence for the strengthened form, and because the damaged file is

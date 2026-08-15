@@ -2106,3 +2106,26 @@ of an old one can unpin the old one's mutation. This is one level down: a new gu
 like a guard, so it is never counted and never mutated. The tell is different too. That one shows up as a
 surviving mutant on code you did not touch; this one shows up as no surviving mutant at all, because you
 never wrote the mutant.
+
+## 2026-08-15. Writing the summary is what let me forget to write the source
+
+**What happened.** A dispatched agent returned an inventory of every open item in the repo. The rule is
+that a returned audit reaches a tracked file before the next action. Instead I read it, built
+`docs/implementation-order-2026-08-15.md` out of it, committed that, delivered it, and only then wrote
+the inventory itself out at `c7ade30`. It survived the gap, so nothing was lost. The exposure was one
+compaction wide, and one compaction is exactly what destroyed the two `docs/heatmap-poc-plan.md` gates
+on 2026-08-14.
+
+**Why I did not notice.** Not haste, and this is the part that generalises. I *did* write a tracked
+file, immediately, and it was a good one. At no point did the work look undocumented, so the alarm that
+should have fired had nothing to fire on. The order document names its six tiers and drops the evidence
+under them by design: the 22 contradictions, the per-document cites and the four unverified-claims
+caveats live only in the source. So the file that looked like the record was the one that could not
+serve as the record, and its existence is what made the omission invisible.
+
+**The rule.** A derived document does not discharge the durability rule for the document it derives
+from, and producing the derived one first is the condition under which you will forget. When a subagent
+returns anything substantial, the write-out is the *first* action, before the summary, before the
+answer, before the fix it recommends. If you catch it late, raise it as an incident in the turn you
+notice rather than adding it to a list, and record the destination in `tasks/operator-rulings.md`,
+because an empty destination is the alarm.
