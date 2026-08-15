@@ -55,6 +55,27 @@ fix, and the pre-send state defect found alongside it. §57 is the gate-report r
 **Status: NOT approved and NOT started.** Rev 1 and rev 2 were both REJECTed. Rev 3 answers rev 2's
 rejection and **has not itself been reviewed by anyone**, so nothing here is settled or locked.
 
+> ✅ **PARKED 2026-08-15, and deliberately NOT sent to a gate. Read this before scheduling a review.**
+> Rev 3 was written on 2026-08-14 and the four rulings in the box at §"FOUR OPERATOR RULINGS" below
+> landed later the same day. They supersede two of this document's four phases, so a gate on rev 3 would
+> return a report on a plan nobody will build:
+>
+> - **Phase 1 is gone.** Ruling 3 moved `src/booksmart/heatmap/` into `tasks/book-persistence-plan.md`
+>   part A, at the paths and with the semantics D3/D4/D6/D7/D8/D9 specify. Part A builds `column.py` and
+>   the sampler at a 1 s base tier. Phase 1 was going to.
+> - **Phase 3 cannot produce the ruled surface.** It is "`HeatmapEngine`, WebGL2, live ring": a fixed
+>   2,400-slot ring at 50 ms with wrap arms, no tiers, no store query. Ruling 2 makes the heatmap
+>   level-of-detail with column duration derived from the visible span, which is the architecture that
+>   replaced the fixed ring.
+>
+> **What happens instead: a rev 4, triggered by A5 landing** (that plan's schedule row 10, the
+> server-side read path), because A5 determines what the renderer consumes and writing rev 4 first means
+> guessing at that interface. Rev 4 must also answer R1's *when* half, which is genuinely open: does
+> Phase 3 build the store reader, or stay live-only and merely fix the ingestion seam so history is later
+> a source rather than a rework? **Gate rev 4. Do not gate rev 3.**
+>
+> Phases 0 and 2 are untouched by all of this and stand as written; ruling 3 says so explicitly.
+
 ---
 
 ## 0. What rev 3 changes

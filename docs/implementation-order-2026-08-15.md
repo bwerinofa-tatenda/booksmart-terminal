@@ -18,9 +18,38 @@
 > | Tier 0, correct the record | ✅ **Done, all six.** |
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
 > | Persistence plan | **rev 7**, all 19 gate 5 findings cleared. Released half SHIPPED and startable. A3 to A7 need **gate 6** over the rev 7 delta. |
-> | Heatmap POC plan | **Unblocked.** F12 closed, both halves (D-F). Next action is a gate on rev 3, which has never been reviewed. |
+> | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
 > | Open operator items | **Three.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
-> | Blocks scheduled work | **D-B and D-G.** Tier 5 cannot start until tier 2 has produced data; Part C stops at its third step without D-G. |
+> | Blocks scheduled work | **Gate 6, D-B and D-G.** Gate 6 releases the persistence plan's 12 CONTESTED schedule rows; tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. |
+>
+> ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
+> false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
+> parked one carries its reason in tier 6. That half is unconditional. Implementation is released as
+> follows, counted against the persistence plan's schedule table:
+>
+> | | Rows | Needs |
+> |---|---|---|
+> | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
+> | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
+> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | **gate 6** over the rev 7 delta |
+> | Tier 5 calibration | all of it | **D-B**, then tier 2 data |
+>
+> **Why gate 6 is not skippable the way rev 3's gate was.** A-D33 is a recorded release condition: a
+> rejected phase is released by a gate that passes, not by its blockers clearing. A3 to A7 were rejected
+> by gate 4 and rev 7 is fresh text written to discharge gate 5's nineteen findings, two of them
+> blockers that sat inside decisions rev 6 had itself added. The plan's own lesson from that is **the
+> newest text in a document is the least reviewed text in it**, and rev 7 is now the newest text.
+> Skipping the gate would ship exactly the class of defect gate 5 caught.
+>
+> ⚠️ **Gate 6 is not dispatched, and its instrument is already ruled rather than open.** The operator's
+> standing rev 2 ruling is that a re-gate is **the two-model council again**, which
+> `tasks/book-persistence-plan.md:224-243` records along with the three things to carry into the
+> dispatch: point it at the rev 7 delta first, keep the third axis (is the sweep itself complete), and
+> pin the sha in the dispatch. That is `opus-reviewer`, not the cheaper per-phase reviewer, and it is
+> the one place in this order where the recorded instrument and the weekly token budget pull against
+> each other. **Not resolved unilaterally: downgrading a gate the operator specified is a change to the
+> release condition, not a coding call.** Say council or say `opus-phase-reviewer` at `xhigh`, and it
+> runs.
 >
 > ⚠️ **Every ✅ and ⚠️ box below is a correction to text that is still printed underneath it, kept
 > deliberately.** This document has been overtaken by events five times in one day, and a superseded
@@ -449,14 +478,31 @@ Ordered inside the tier, because the first item changes what the tape looks like
 
 ### Tier 6. Deliberately not scheduled, with the reason
 
-- **The heatmap POC plan.** Not approved and not started. Rev 1 and rev 2 were both rejected and **rev 3
-  has never been reviewed by anyone**, which is now the whole of what holds it. ⚠️ **This bullet used to
-  carry F12 as a second blocker and that half is CLOSED, 2026-08-15, see D-F.** Both halves of F12 are
-  answered: the surface by an operator ruling of 2026-08-14, the span mismatch by the column store's
-  tier ladder. So "scheduling it before F12 is scheduling a rewrite" no longer applies; what applies is
-  that scheduling it before a gate on rev 3 is scheduling an ungated plan. **The next action on it is a
-  review of rev 3, and that review is now cheaper than it was**, because the persistence plan builds
-  `src/booksmart/heatmap/` first and Phase 3 no longer starts from an empty directory.
+- **The heatmap POC plan.** Not approved and not started. Rev 1 and rev 2 were both rejected and rev 3
+  has never been reviewed by anyone. ⚠️ **This bullet used to carry F12 as a second blocker and that half
+  is CLOSED, 2026-08-15, see D-F.** Both halves of F12 are answered: the surface by an operator ruling of
+  2026-08-14, the span mismatch by the column store's tier ladder.
+  ✅ **CORRECTED 2026-08-15, and the correction reverses this bullet's own next action.** It read "the
+  next action on it is a review of rev 3, and that review is now cheaper than it was". That is wrong, and
+  it is wrong for the reason the sentence itself gives. **Rev 3 is not the document that would get built,
+  so gating it would buy a report on a superseded plan.** Two of its four phases were overtaken by the
+  rulings of 2026-08-14, which are recorded in the plan's own box at `docs/heatmap-poc-plan.md:112-132`
+  and postdate its body:
+  - **Phase 1 is gone.** Ruling 3 moved `src/booksmart/heatmap/` into the persistence plan's part A, "at
+    the paths and with the semantics D3/D4/D6/D7/D8/D9 specify". Those are Phase 1's decisions, and part
+    A implements them. Phase 1 was going to build `column.py` and the sampler; part A does.
+  - **Phase 3 cannot produce the ruled surface.** Its heading is "`HeatmapEngine`, WebGL2, live ring"
+    and its steps are a fixed 2,400-slot ring with wrap arms at 50 ms, no tiers and no store query
+    (`docs/heatmap-poc-plan.md:1646-1671`, D17). Ruling 2 makes the heatmap level-of-detail with column
+    duration derived from the visible span. A fixed ring is the architecture that ruling replaced.
+
+  **So it is PARKED at rev 3 rather than awaiting a gate, and what it needs is a rev 4.** The trigger for
+  writing rev 4 is **A5 landing**, schedule row 10, because A5 is the server-side read path and it
+  determines what the renderer consumes; writing rev 4 before A5 settles means guessing at that interface
+  and revising again. Rev 4 also has to answer the one question that box left genuinely open, R1's *when*
+  half: whether Phase 3 builds the store reader, or stays live-only and merely fixes the ingestion seam
+  so history is later a source rather than a rework. `AGENTS.md`'s "grow in layers" points at the second,
+  and the seam is the half that cannot be deferred. **Gate rev 4, not rev 3.**
 - **The GC roll volume-crossover plan.** Not built at all: no `roll_gate.py`, no `contract_state.py`, no
   `rollMarker.ts`, and the migration slot it planned is occupied by something else. Nothing technical
   blocks it; it is simply unscheduled, and the interim `GCZ6:COMEX` pin is holding the surface. ⚠️ **It
@@ -475,11 +521,15 @@ Ordered inside the tier, because the first item changes what the tape looks like
 **Not M1, despite it being the highest-value item in the record.** It is gated on mechanical rows
 existing, which cannot accumulate until tier 2's flags are on. Starting it first buys a blocked task.
 
-**Not the heatmap, despite it being the subject this whole investigation grew out of.** Its plan is
-ungated at rev 3. ⚠️ **The second half of this sentence used to read "and its placement question is
-unruled", which is no longer true: F12 closed on 2026-08-15, D-F.** The reason stands on the gate alone
-now, and it is a smaller reason than it was. The heatmap's most useful contribution to the next month is
-still the work it already produced: the sizing arithmetic, the recorder defect, and the gutter ruling.
+**Not the heatmap, despite it being the subject this whole investigation grew out of.** ⚠️ **This
+paragraph has been wrong twice and both corrections are kept, because the pair is the useful part.** It
+first read "its plan is ungated at rev 3 and its placement question is unruled"; the placement half died
+when F12 closed on 2026-08-15 (D-F), and the gate half died the same day for a different reason. ✅ **The
+reason now is neither: rev 3 is SUPERSEDED, not merely ungated.** Its Phase 1 moved into the persistence
+plan and its Phase 3 is built on the fixed ring that the level-of-detail ruling replaced, so the plan
+needs a rev 4 written against A5's read path, not a gate on rev 3. See the tier 6 bullet. The heatmap's
+most useful contribution to the next month is still the work it already produced: the sizing arithmetic,
+the recorder defect, and the gutter ruling.
 
 **Not the whole persistence plan, and the reason has changed twice since this line was written.** It
 said "rev 4 is being written as this is read"; the document is at **rev 7** and gate 5 has returned. So
@@ -726,6 +776,14 @@ premise, not just the sections that name the ruling.**
 nothing, so a longer span means raising retention against the 8 GiB ceiling in that plan's A-D21, on a
 compression ratio that stays *not measured and it matters* until A4 step 6 harvests it. **Ask that when
 the 7+ day sprint is scheduled.** The heatmap POC plan is unblocked now.
+
+✅ **One consequence of this closure was drawn wrong on the day and is corrected here.** This section
+concluded that the POC plan's remaining action was a gate on rev 3. It is not: the same two rulings that
+closed F12 also superseded rev 3's Phase 1 and Phase 3, so the plan is **parked at rev 3 pending a rev 4
+triggered by A5**, and gating rev 3 would buy a report on a document nobody will build. The tier 6
+bullet carries the argument. The shape of the mistake is worth naming, because it is this document's own
+recurring one: closing a blocker does not by itself tell you what the next action is, and the rulings
+that closed F12 had already moved the next action somewhere else.
 
 **Reversal.** Nothing was built by this closure; it records a ruling and an arithmetic result. If the
 operator wants the heatmap on its own page after all, the standalone dev route in Phase 3 is still the
