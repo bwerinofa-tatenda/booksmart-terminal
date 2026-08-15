@@ -1,8 +1,14 @@
 # T20 blocker: the fix, finished and NOT applied
 
-Opened 2026-08-13. This exists so the operator's decision on the blocked D224 deploy is one word
+⛔ **APPLIED AND DEPLOYED. This file is closed, corrected 2026-08-15.** The fix landed at `b05eafc`
+on 2026-08-14 10:17:52, with `63370a2` alongside it, and the image was built at 22:21:35Z the same
+day, so it went out twelve hours later on the very deploy it was blocking. D224 is discharged; see
+the ✅ CLEARED block at `docs/work-inventory.md:490`.
+
+~~Opened 2026-08-13. This exists so the operator's decision on the blocked D224 deploy is one word
 rather than a new sprint. **Nothing here has been applied.** The no-autonomous-fix rule binds, and
-T20 is the live AI emission path for all three products.
+T20 is the live AI emission path for all three products.~~ Kept as the record of the finished-but-
+unapplied handoff, which is the shape the rule asks for and worth reading as an example of it.
 
 Context: the council review returned FIX FIRST on `714a92b` (`hydrate_latest`), which blocks the
 deploy (D226). `714a92b` is on `main` with descendants, so the deploy cannot be scoped around it.

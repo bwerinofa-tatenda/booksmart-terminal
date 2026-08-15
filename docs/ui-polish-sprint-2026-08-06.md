@@ -9,8 +9,15 @@ Item namespace is **`U`**, so it cannot collide with the `T` namespace of
 `docs/tape-svi-sprint-2026-08-06.md` or the `#nnn` sequence a concurrent session extends. Decisions
 continue the work-inventory log at **D173**.
 
-**Nothing here is implemented.** This document is the record of what was measured, what was ruled,
-and what is still unknown. Every item is filed, none is patched.
+⛔ **SPRINT COMPLETE. All five items shipped 2026-08-10 and 2026-08-11**, recorded in
+`docs/work-inventory.md` under Phase 11. Corrected 2026-08-15: the header below was true on the day
+it was written and has read as a live backlog ever since. Only U1 self-corrected in place, at `:35`,
+which is why the other four kept looking open. Read this document as the record of what was measured
+and ruled, not as a work list.
+
+~~**Nothing here is implemented.** This document is the record of what was measured, what was ruled,
+and what is still unknown. Every item is filed, none is patched.~~ The first sentence is superseded;
+the second and third still describe what the document is for.
 
 **Relationship to Phase 10.** No dependency in either direction. None of these items is
 volume-anchored, so **T1 does not gate any of them**. They can run in any gap.

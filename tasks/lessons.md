@@ -2129,3 +2129,51 @@ returns anything substantial, the write-out is the *first* action, before the su
 answer, before the fix it recommends. If you catch it late, raise it as an incident in the turn you
 notice rather than adding it to a list, and record the destination in `tasks/operator-rulings.md`,
 because an empty destination is the alarm.
+
+## 2026-08-15. Three documents agreeing is not a measurement when they were copied from each other
+
+**What happened.** I delivered an implementation order whose tier 2 recommended switching on
+`AI_MECH_DIMENSIONS_ENABLED` and `AI_MECH_CANDIDATE_ENABLED`, on the strength of three separate
+documents saying they were unset. They are `true` in all three containers and have been since
+2026-07-19, with 1,282 mechanical rows accumulated. I even wrote a paragraph correcting one of those
+three documents, about the image date, and still did not check the thing the row actually turned on.
+
+**Why the corroboration was worthless.** `docs/mech-sprint-implementation-plan.md:622-626`,
+`docs/work-inventory.md` Phase 3, and the order document all said the same thing because the second
+was written from the first and the third from both. Three copies of one claim read exactly like three
+independent confirmations, and they are the same single unverified assertion. This is the same shape
+as `feedback-use-the-existing-instrument`, one level up: there the self-composed grep was the wrong
+instrument, here the document *was* the instrument.
+
+**The rule.** For any claim about what the running system is configured to do, the source is the
+running system, and one `docker exec ... python -c "import os; print(os.environ.get(...))"` settles
+it. Never a document, however many documents. Corroboration counts only across *independent*
+instruments; when a fact appears in several files, ask which file the others copied it from, and go
+measure instead of counting. The tell is cheapness: the check that would have refuted this cost one
+command, which is exactly why not running it looks harmless at the time.
+
+## 2026-08-15. My control pooled the closed days, so a normal weekend read as a nine-hour outage
+
+**What happened.** Chasing the flags above, I found `signal_attempts` and `staging_mech_directives`
+both silent since Friday 21:00Z, about nine hours. As a control I took the hour-of-day distribution
+over 14 days: every hour carried 133 to 177 attempts, including 00:00 to 05:00, so the overnight
+window looked reliably productive and the silence looked like a genuine outage. I was one step from
+reporting a production incident.
+
+**What settled it.** Cutting the same 14 days by day of week instead: Mon 795, Fri 718, Tue 661, Thu
+647, Wed 623, Sun 72, **Saturday absent entirely**. It was Saturday. The market closed Friday 21:00Z
+and reopens Sunday 22:00Z; the last trade in `public.trades` is `2026-08-14 20:59:59.995Z`, which is
+the close landing exactly on time.
+
+**Why the first control actively misled.** Pooling 14 days into 24 hourly buckets averages the two
+closed days into every bucket. That does not merely add noise, it manufactures the appearance of a
+24/7 baseline for a market that is 24/5, and it does it most convincingly in the overnight hours
+where the weekday counts are lowest. A flat profile is exactly what a pooled 24/5 series looks like,
+so the control produced the confident wrong answer rather than an ambiguous one.
+
+**The rule.** On this product the grouping variable is always the session calendar. Before reading
+any gap in market-derived data as a fault, cut by day of week and check the boundary against
+`public.trades`, and only then look at hour of day. More generally, and this is the half worth
+carrying off this repo: a control that pools across the grouping variable you are trying to rule out
+is not a weak control, it is a control that argues for the wrong conclusion. See memory
+`research-screen-margin-vs-harness-error`, which is the same error in the other direction.

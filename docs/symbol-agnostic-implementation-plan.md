@@ -1,6 +1,6 @@
 # Symbol-Agnostic BookSmart — Implementation Plan
 
-**Status:** PROPOSED — awaiting operator confirmation of the settings shapes in Appendix A. No implementation yet.
+**Status:** ✅ **IMPLEMENTED.** Corrected 2026-08-15. ~~PROPOSED — awaiting operator confirmation of the settings shapes in Appendix A. No implementation yet.~~ The product-config model this plan specifies is live: `src/booksmart/products/` carries `base.py`, `gc.py`, `es.py`, `nq.py`, `registry.py`, `templates.py`, `profiles.py` and `cme_holidays.py`, and ES and NQ run in production against it. `docs/product-config-model-design.md:3` has read IMPLEMENTED since; this header is the half that never got updated, and the two have disagreed for weeks. Read this document as the design record, not as a work list. ⚠️ One line below is now actively misleading and is corrected in place: `for_gold()` retirement is **done**, and `rg "for_gold" src/` returns nothing at all.
 **Implementer:** Opus 4.8 (xhigh). All design/architecture decisions are pre-locked across this plan and its companions — implementation is transcription + wiring, not design.
 **Companion sources (implementation-time inputs):** `docs/es-calibration-plan.md` + `docs/nq-calibration-plan.md` (every ES/NQ template value, §9 of each) · `docs/prompt-pack.md` (every prompt-surface string, verbatim).
 **Date:** 2026-07-05

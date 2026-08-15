@@ -2655,3 +2655,31 @@ profile from bars to check it.
 
 *This is a study-design entry sitting in the volume-profile section on purpose,* because it is not
 readable without 7.2's grid. Its family is section 3, beside 3.5.
+
+## 7.4 The week has two dead days, and pooling them into an hour-of-day profile hides the fact completely
+
+**Manual:** risk (study design). **Evidence:** *measured*, with a *convention* underneath it.
+**Date:** 2026-08-15.
+
+**Source:** `booksmart_data.signal_attempts` and `public.trades`, production, 14 days to 2026-08-15.
+
+These products trade 24/5, not 24/7. Measured on the platform's own activity rather than assumed:
+signal attempts by day of week over 14 days run **Mon 795, Fri 718, Tue 661, Thu 647, Wed 623, Sun
+72, and Saturday does not appear at all**. Sunday's 72 is one evening, the reopen. The last trade
+before a weekend lands at **21:00Z Friday** to the second, and the tape resumes **22:00Z Sunday**.
+
+**The trap is what a pooled hour-of-day profile does to this.** Counting the same 14 days into 24
+hourly buckets returns **133 to 177 attempts in every hour, including 00:00 to 05:00**, which reads
+as a flat, reliably productive 24-hour cycle. The two closed days are averaged into every bucket, so
+the profile does not merely lose precision, it **asserts activity in hours that are dead two days in
+seven**. On a real weekend that profile makes a normal quiet period look like a nine-hour outage,
+which is exactly how it was found.
+
+**What follows for any study on this data.** Cut by day of week before cutting by hour, and check any
+gap against the 21:00Z Friday boundary before calling it a fault. The weekday numbers above are also
+the honest denominators: a rate computed as total over 14 days understates the weekday rate by about
+40%, because two of the fourteen contribute almost nothing.
+
+*Not measured and it matters:* the holiday calendar does the same thing at lower frequency, and
+nothing here quantifies it. `market_hours` carries the closures; no study in this repo has yet
+excluded them from a pooled distribution.

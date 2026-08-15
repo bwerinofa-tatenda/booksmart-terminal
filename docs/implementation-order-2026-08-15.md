@@ -224,9 +224,36 @@ code, each producing data that has to accumulate before anything downstream can 
 They are in section 4. The reason they belong at tier 2 rather than tier 5 is not their value; it is that
 their lead time is the longest thing on this list and it starts only when they are switched on.
 
-Note the stale reason attached to the first row: `mech-sprint-implementation-plan.md:622-626` says the
+🔴 **CORRECTED 2026-08-15, and this correction is against my own text above. Row 1 of that table is
+wrong: the two mech flags are ALREADY ON, and have been since 2026-07-19.** I wrote that they were
+unset because three documents said so, and I did not check the running processes before repeating it.
+Measured since, as D243:
+
+- `AI_MECH_DIMENSIONS_ENABLED = true` and `AI_MECH_CANDIDATE_ENABLED = true` in all three containers,
+  read with `docker exec <c> python -c "import os; print(os.environ.get(...))"`.
+- `booksmart_data.staging_mech_directives` holds **1,282 rows** from 2026-07-19, **53 per product in
+  the last 48 trading hours**. The data this tier exists to start accumulating has been accumulating
+  for four weeks.
+
+**The real gate is different in kind, and it does not have a long lead time.** `brain_bias` is NULL on
+all 397 rows of the last 7 days, because `AI_BRIEF_MODE=mech` makes no shadow reference call by
+contract (`src/booksmart/config.py:373-382`). So M1 has mechanical verdicts and nothing to compare
+them against, and the switch that fixes that is `AI_BRIEF_MODE=mech_shadow`. Once it is set, the
+comparison starts filling from the next brief cycle.
+
+**What this does to the tier.** Row 1's *lead time* argument collapses, since the mech rows are
+already four weeks deep; what survives is that the comparison column starts empty and needs its own
+accumulation. Rows 2 and 3 stand exactly as written, and `AI_VALUE_REJECT_ENABLED` is confirmed
+genuinely absent from all three containers. **Tier 2 stays where it is**, and the reasoning is now
+better rather than worse: one of its three switches turns out to be nearly free.
+
+~~Note the stale reason attached to the first row: `mech-sprint-implementation-plan.md:622-626` says the
 gate is an image dating from 2026-07-31. The rebuild happened on 2026-08-14. What actually remains is the
-two flags.
+two flags.~~ That paragraph was right that the image reason was stale and wrong about what replaced it.
+
+**The lesson generalises past this row.** §1 of this document warns that its own shelf life is short.
+The failure here was not staleness, it was that I treated three documents agreeing with each other as
+a measurement. They agreed because they were copied from one another.
 
 ### Tier 3. The chart chain. The largest block of ready work with no decision outstanding
 
@@ -373,10 +400,18 @@ Each makes the system more active, which is the category this project flags rath
 them is autonomous. They are grouped because the reasoning is identical and because taking them
 separately costs three cycles for one answer.
 
-1. **`AI_MECH_DIMENSIONS_ENABLED` and `AI_MECH_CANDIDATE_ENABLED`.** Env only, no code. Turning them on
+1. ~~**`AI_MECH_DIMENSIONS_ENABLED` and `AI_MECH_CANDIDATE_ENABLED`.** Env only, no code. Turning them on
    starts mechanical rows accumulating, which is the sole precondition for M1 and for the parity reading
-   that the mech sprint's whole retirement argument rests on. Note that the parity reading has never been
-   taken, so the mechanical path has never actually been compared with the LLM path on live tape.
+   that the mech sprint's whole retirement argument rests on.~~ **REPLACED 2026-08-15 by D243: both flags
+   are already `true` in all three containers and 1,282 mechanical rows have accumulated since
+   2026-07-19. The decision that is actually open is `AI_BRIEF_MODE`.** It sits at `mech`, which by
+   contract runs no shadow reference call, so `brain_bias` is NULL on every row and the parity reading
+   has nothing to compare against. **Recommendation: set `AI_BRIEF_MODE=mech_shadow`**, which keeps the
+   synthesizer canonical so emission behaviour does not change, and adds the reference brain call that
+   fills the diff. The cost is one extra LLM call per brief cycle, which is why it is here and not taken.
+   The last clause of the original still stands and is the point: the parity reading has never been
+   taken, so the mechanical path has never been compared with the LLM path on live tape, and for four
+   weeks the reason was not that the mechanical side was missing.
 2. **`AI_VALUE_REJECT_ENABLED` on ES and NQ.** Env only. Admits a new recipe arm into the live menu.
    Until it is set, `RECIPE_VP_EDGE` cannot fire on those products and the value-area trigger's seven
    acceptance criteria cannot be evaluated at all.

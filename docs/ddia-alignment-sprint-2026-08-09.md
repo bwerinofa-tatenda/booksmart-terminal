@@ -5,8 +5,17 @@ Items are filed in `docs/work-inventory.md` as **#150 to #160** and sequenced th
 This document holds the evidence, the mechanism and the per-item implementation contract. The
 inventory holds only the item and its slot.
 
-**Nothing here is implemented. Nothing here is a bug fix applied autonomously.** Each item states its
-root cause and waits on an operator ruling, per the project rule.
+⚠️ **PARTLY IMPLEMENTED. Corrected 2026-08-15: six of the eleven items have shipped**, and the
+header below has read as a full backlog since 2026-08-09. Per `docs/work-inventory.md:957-967`:
+**#150** already shipped (`49004b6`), **#151** shipped (`5ab596b`, `c185bdd`, `accc1fd`), **#152**
+shipped (`77a4951`), **#153** shipped (`75be2b6`, `272673a`), **#156** shipped (`9c9cb99`,
+`1f0a20b`), **#160** already shipped (`a8f9c68`). **Still open: #154, #155, #157, #158, #159.** This
+document's own `:45` carries a correction written after #151 shipped, so the two halves of the file
+have disagreed from the start.
+
+~~**Nothing here is implemented.**~~ **Nothing here is a bug fix applied autonomously**, and that
+half still holds: each item states its root cause and waits on an operator ruling, per the project
+rule. Six of them got one.
 
 ---
 
@@ -458,11 +467,15 @@ unreconciled derivation of the same quantity.
 **Phase 12 in `docs/work-inventory.md`.** Two things run before the rest and one of them is a
 prerequisite question, not work.
 
-### Gate: settle the .NET prerequisite, because it decides whether #151 can start
+### ✅ Gate: settle the .NET prerequisite — DISSOLVED 2026-08-09, corrected here 2026-08-15
 
-Phase 9c records that no .NET SDK is installed on this host and the C# pass could not run. **#151 is
+**#151 shipped** (`5ab596b`, `c185bdd`, review items at `accc1fd`, 189 of 189 passing), so the
+prerequisite dissolved with it rather than being settled. **T1 is CLOSED** (D193,
+`docs/work-inventory.md:850`). Nothing in Phase 10 is blocked by this gate any more.
+
+~~Phase 9c records that no .NET SDK is installed on this host and the C# pass could not run. **#151 is
 a C# change.** Install an SDK or commit to building in the Docker SDK image. Until this is answered,
-**#151 cannot start and T1 stays open**, which keeps every volume-anchored item in Phase 10 blocked.
+**#151 cannot start and T1 stays open**, which keeps every volume-anchored item in Phase 10 blocked.~~
 
 ### First, and independent of everything
 

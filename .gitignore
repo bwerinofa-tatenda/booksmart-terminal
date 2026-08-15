@@ -159,3 +159,6 @@ docs/archive/*
 !docs/book-persistence-plan-council-3-review.md
 !docs/implementation-order-2026-08-15.md
 !docs/open-work-inventory-2026-08-15.md
+!docs/mech-sprint-implementation-plan.md
+!docs/specialist-own-payload-keys-plan.md
+!docs/value-area-trigger-spec.md
