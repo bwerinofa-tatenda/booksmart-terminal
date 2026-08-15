@@ -264,3 +264,35 @@ def test_entry_is_hashable_and_comparable() -> None:
 @pytest.mark.parametrize("roots", [{}, {"root": _Holder()}])
 def test_empty_input_returns_empty_list(roots) -> None:
     assert census(roots) == []
+
+
+def test_reports_whether_the_walk_finished() -> None:
+    # A truncated ranking and a complete one are the same shape, so "nothing
+    # grew between samples" cannot be told apart from "the walk never reached
+    # the thing that grew". That ambiguity is what made the first live reading
+    # unreadable; see `docs/docker-wedge-root-cause-2026-08-14.md` section 11,
+    # where the 25th entry fell from 83 to 24 on three processes at once and
+    # the log could not say whether that was the data or the budget.
+    root = _Holder(
+        **{f"c{index}": _Holder(inner=list(range(index + 1))) for index in range(60)}
+    )
+
+    generous = census({"root": root}, top_n=1000, time_budget_ms=5000)
+    spent = census({"root": root}, top_n=1000, time_budget_ms=0)
+
+    assert generous.complete is True
+    assert spent.complete is False
+
+
+def test_reports_which_bound_the_walk_spent() -> None:
+    # `complete` says the ranking is short; these say which knob to turn. A
+    # walk stopped with visits at the cap wants a bigger cap, one stopped well
+    # inside it wants more milliseconds. Also pins `complete` against the visit
+    # cap rather than the time budget, so neither bound can go unreported.
+    root = _Holder(**{f"c{index}": list(range(index + 1)) for index in range(30)})
+
+    result = census({"root": root}, max_visits=5)
+
+    assert result.visits == 5
+    assert result.elapsed_ms > 0.0
+    assert result.complete is False
