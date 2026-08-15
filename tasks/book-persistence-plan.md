@@ -26,6 +26,17 @@ correction, and rev 6 applies them.
   initialise to `None` ahead of the construction block (m3); the Part C banner names
   `opus-phase-reviewer` for its `high` half instead of leaving the reviewer to be inferred (m4).
 
+- **And one thing no finding asked for: rev 6 sweeps the stale cross-references.** Applying two fix
+  lists in two revisions left the document contradicting itself about what is still open, and the
+  contradictions all pointed the same way, at work that was startable reading as blocked. **Twenty-six
+  edits in four classes.** *O3 as open* in seven places, closed as A-D30. *O1 as open* in eight,
+  closed as A-D31. *"A fourth council gate"* in seven, when gate 4 has run and rejected; the release
+  condition is now **gate 5**, scoped by the new **A-D33**. *O2 blocking "steps 5 and 9"* in four,
+  when rev 5 added step 8. Two more went with them: the "standing implementation hold" survived in
+  two places after B1 lifted it, and schedule row 9a was blocked by O3 rather than by the C2 gate
+  A-D30 replaced it with. Nothing here changes a decision; every one of them changes what a reader
+  believes is startable.
+
 **Unchanged from rev 5, and still the only thing blocking anything: O2.** The migration harness was
 red before this work began, which is a STOP condition, so the plan records four options and picks
 none. **A3 steps 5, 8 and 9 do not start until it is answered. Schedule row 1 is blocked by nothing.**
@@ -179,11 +190,18 @@ GATE:   Council gate 1, rev 1: REJECT, 36 findings (10 blockers, 14 majors, 12 m
         shutdown does not own it, fixed as A-D32), major M6 (O3 decided as A-D30 with two sections
         left unswept), minors m1 to m4. Rev 6 applies all six.
         O2 does not close at either pass and is the only thing blocking anything.
-LAST UPDATED: rev 6 finished. Rev 6 changed the header, this block, O1's heading, the Part C
-              banner's reviewer, the gate 2 provenance count, A4 step 2 and its lifecycle site
-              list (four sites to FIVE), A4's red tests (one added), A-D28's scope note, the new
-              A-D32 row, and the two paragraphs that restated O3's old answer at C2 and in the
-              Ordering section. Everything else is in rev 5 form, and rev 5 changed the header, the
+LAST UPDATED: rev 6 finished, INCLUDING the stale-cross-reference sweep. Rev 6 changed the header,
+              this block, O1's heading, the Part C banner's reviewer, the gate 2 provenance count,
+              A4 step 2 and its lifecycle site list (four sites to FIVE), A4's red tests (one
+              added), A-D28's scope note, the new A-D32 row, and the two paragraphs that restated
+              O3's old answer at C2 and in the Ordering section.
+              THEN the sweep, 26 further edits carrying no new finding: O3 as open in 7 places
+              (closed A-D30), O1 as open in 8 (closed A-D31), "a fourth council gate" in 7
+              (renumbered to GATE 5, scoped by the new A-D33), O2 blocking "steps 5 and 9" in 4
+              (it is 5, 8 and 9 since rev 5), the lifted implementation hold in 2, and schedule
+              row 9a's blocker. The four O1 rows in the clause audit are `:24`, `:58`, `:303`
+              and `:331`; they keep their clauses and lose the open-question framing.
+              Everything else is in rev 5 form, and rev 5 changed the header, the
               Part C banner, the C2 STOP, the retention-target count, A-D28's site list and anchors,
               the new A-D30 and A-D31 rows, O2's four options and schedule rows 7, 7h, 7m and 7g.
               The list that follows is the REV 4 rewrite, which is what put every section below into
@@ -238,18 +256,18 @@ DECIDED (rev 2, Part A, surviving into rev 3): base64 inside the JSON reply, bou
          which docs/heatmap-feasibility.md:6639 (§65.5) independently specifies; scale_ref in
          SECONDS, stamped identically on every tier; the size alarm is a per-table CEILING because
          the code computes no per-table growth rate (gate 2 B10, upheld).
-OPEN: three items, all the operator's, all at the top of this document under "Open, needs a ruling".
-      O1 (was R1): who owns the renderer that draws the stored columns. Ownership is settled by
-         arithmetic; only the timing is open.
+OPEN: ONE item. It was three until rev 5; O1 and O3 were closed under the standing autonomy
+      ruling and only O2 survives, because O2 is a pre-existing failing test rather than a design
+      choice, and that is a STOP condition the ruling does not reach.
       O2 (gate 3 finding 6): the migration harness is red for a pre-existing reason and repairing
-         it is a forbidden autonomous bug fix. Rev 4 writes the repair out in full, FINISHED BUT
-         UNAPPLIED, and blocks BOTH A3 step 5 and A3 step 9 on the ruling. Rev 3's schedule
-         authorised step 5 ahead of it; that is corrected.
-      O3 (gate 3 finding 7): does A4 ACTIVATION wait on a passing C2 gate, or does the operator
-         accept a permanently incomplete archive for the period before C works? The measurement
-         record recommends C then A (docs/heatmap-feasibility.md:6653-6659) and rev 3 departed
-         from it without recording the departure.
-      None of the three blocks the released scope. A0 to A2 and Part C run without any of them.
+         it is a forbidden autonomous bug fix. Rev 4 wrote a repair out in full as FINISHED BUT
+         UNAPPLIED; gate 4 blocker B5 established that the repair does not work, so rev 5 records
+         FOUR OPTIONS and picks none. It blocks A3 steps 5, 8 and 9 and nothing else.
+      CLOSED, kept here so a reader who remembers three items can see where two went:
+      O1 -> A-D31 (POC Phase 3 owns the history reader outright), operative half written into
+         docs/heatmap-poc-plan.md as D24.
+      O3 -> A-D30 (A4 step 5, the turn-on, is gated on C2 passing).
+      O2 does not block the released scope. A0 to A2 and Part C run without it.
 ```
 
 ---
@@ -265,15 +283,17 @@ would drift, and a drifted plan is how rev 2 came to be written from a review ra
 | **A0**, both baseline steps | **RELEASED** | Unchanged since rev 1 in substance. Gate 3's finding 6 attaches to what A0 step 2 HANDS OVER, not to A0 running. |
 | **A1**, the codec | **RELEASED, amended** | Amended by gate 3 major 8: the module is `column.py`, not `codec.py`. |
 | **A2**, the sampler and rollup | **RELEASED, amended** | Amended by gate 3 blocker 3 (the clock has three branches), major 8 (`scale_ref` in seconds, ruled once for both paths) and major 10 (the accumulator is cleared, not pruned). |
-| **A3** migration | **CONTESTED** | Gate 3 blocker 5 and findings 6, 13, 18. Needs operator ruling O2 before steps 5 and 9. |
-| **A4** wiring and deploy | **CONTESTED** | Gate 3 blocker 2. Needs operator ruling O3 on activation. |
+| **A3** migration | **CONTESTED** | Gate 3 blocker 5 and findings 6, 13, 18. Needs operator ruling O2 before steps 5, **8** and 9 (rev 5 added step 8, gate 4 major M3). |
+| **A4** wiring and deploy | **CONTESTED** | Gate 3 blocker 2, plus gate 4 blocker B6 answered by A-D32. Activation is settled: **A-D30** gates step 5 on C2 passing, so O3 is closed and no ruling is outstanding here. |
 | **A5** read path | **CONTESTED** | Gate 3 blocker 4. |
 | **A6**, **A7** frontend | **CONTESTED** | Gate 3 finding 9 (the two 2048s, and the withdrawn `texSubImage2D` claim) lands on A6; A7 inherits blocker 4's cursor change from A5, being its client half. |
 
 **What "released" means here, exactly.** It means an implementer may write the code for that phase
-without waiting for a fourth council gate, at the effort the schedule names, under the ordinary
-red-before-green and per-phase-review rules. It does **not** lift the operator's standing
-implementation hold, which is a separate thing and is named in the Ordering section.
+without waiting for a further council gate, at the effort the schedule names, under the ordinary
+red-before-green and per-phase-review rules. ⚠️ **Rev 6 deletes the second half of this paragraph.**
+It used to add that release does not lift "the operator's standing implementation hold". That hold
+was lifted on 2026-08-15, which was gate 4's blocker B1, and the sentence was the reason a fully
+startable plan read as fully stopped. **There is no hold. The released scope is startable now.**
 
 **What "contested" means.** The design in those sections is rev 4's best answer to gate 3 and it is
 written to be implementable, but it has not been through a gate in that form. Do not start it.
@@ -377,8 +397,10 @@ option. What must not happen again is rev 1's sentence claiming the requirement 
 that the receiving document refuses.
 
 **Naming note.** This item was `R1` in rev 2 and rev 3. Every reference to `R1` elsewhere in this
-document means O1. The label changed only because there are now three open items and one of them
-had to stop being "the" open item.
+document means O1. The label changed because there were three open items at rev 4 and one of them
+had to stop being "the" open item. Two are since closed and **O2 is the only one left**, which does
+not restore the old label: `R1` stays retired, because a reference that changed meaning once should
+not change back.
 
 ### O2. The migration harness is red for a pre-existing reason (gate 3 finding 6)
 
@@ -561,7 +583,7 @@ there is one, and it makes the finding worse rather than milder.
 | # | Answered in | How |
 |---|---|---|
 | 6 the harness handoff is unfinished and the schedule authorises it early | **O2**, A3 step 5, the schedule | the change is written out in full, four parts, with no literal in it: `Get-RepoHead` off Alembic's `ScriptDirectory`, one `Assert-HeadRevision([string]$expected)`, the revision checks deleted out of `Assert-0022Applied` and `Assert-0022Reverted`, and the two call sites. Schedule row 7 is split so that **both** A3 step 5 and step 9 are blocked on the ruling |
-| 7 rev 3 departs from "C then A" without recording it | **O3** | raised as an operator ruling with the two available sentences and their costs, citing `docs/heatmap-feasibility.md:6653-6659` and section 65.6. Rev 4 does not choose. It blocks A4 step 5 only |
+| 7 rev 3 departs from "C then A" without recording it | **O3, CLOSED as A-D30** | raised as an operator ruling with the two available sentences and their costs, citing `docs/heatmap-feasibility.md:6653-6659` and section 65.6. Rev 4 declined to choose and all three gate 4 passes called that wrong, since the recommendation was already on the measurement record. **Rev 5 takes option 1**: A4 step 5 is gated on C2 passing. It blocks A4 step 5 only |
 | 8 module names and the `scale_ref` window diverge from POC D3 and D8 | **A-D29**, A-D11, "External preconditions" | the pure encoder is **`column.py`**, POC D3's name, not `codec.py`; `sampler.py` is already D3's; `repository.py` is additive and D3 names no read path; `divergence.py` is the POC's and Part A does not build it. `scale_ref` is **ruled once, in seconds, for both paths**, and that ruling needs a POC amendment, which is now tracked as external precondition EP2 rather than left implicit |
 | 9 "2048" names two quantities and the `texSubImage2D` claim is false | A-D9's frame note, A6 step 2 | the two quantities are named apart: `dense.length == 2048` is 1024 rows x 2 channels, and POC D17's `texRows = 2048` is a texture **height**, double `row_count`, so a 1024-row column sits at a variable row offset inside it. The claim that the POC's upload path takes A6's array unchanged is **withdrawn**: Phase 3 still owns the placement step. A6's own tests were already correct |
 | 10 the coarse accumulator is both zeroed and pruned | **A-D4**, A-D25, A2 step 1 | ruled: every accumulator is **cleared at its own bucket close**. The prune rationale is deleted, the within-bucket bound is stated as `2 * (row_count + D)`, and A2's `test_accumulator_is_pruned_to_the_emitted_band` becomes `test_accumulator_is_cleared_at_its_own_bucket_close` |
@@ -737,7 +759,7 @@ the exact defect this pass exists to prevent.
 | `:21` | POC D8: `scale_ref` = p99 of the last 50,000 non-zero in-band level sizes, band-scoped per section 36.6 | **Supersede in units, keep in substance** | A-D11, EP2 | A sample count is a column-rate specification: the identical words mean a 12.3 s window at the POC's 20 Hz and a 246 s window at Part A's 1 Hz. Ruled once, in seconds, for both paths, against section 67's measured 30 s (NQ) and 54 s (GC) change interval at the open. The POC amendment this needs is tracked as external precondition EP2 |
 | `:22` | POC D9: a level above 65,535 clamps and sets the SATURATED bit. **Do not invent a second threshold** | **Keep** | A1 step 2, A-D25 | Rev 3's table filed D9 as "the palette" and dropped it; D9 is saturation. A1 step 2 tests the 70,000-lot clamp with rev 1's own mutation ("use a second saturation threshold"), and A-D25 ORs bit2 across a coarse bucket. The palette is POC D18 and rev 1 never inherited it, so it has no row here |
 | `:23` | POC D17: ring = 2,400 columns = 2 minutes at 20 Hz; `texRows = 2048` | **Keep as context** | A-D17, A6 | Gate 3 finding 9: two different 2048s. `texRows` is a texture **height**, double `row_count`, so a 1024-row column sits at a variable row offset inside it and POC Phase 3 owns that placement. The ring's 2-minute span is what A-D17 joins against |
-| `:24` | POC D19: Phase 3 mounts the engine on a dev-only route, so F12 stays open | **Keep as context** | O1 | It is why the renderer is an ownership question for the operator rather than work this plan silently absorbs |
+| `:24` | POC D19: Phase 3 mounts the engine on a dev-only route, so F12 stays open | **Keep as context** | O1, closed as **A-D31** | It is why the renderer's ownership had to be RULED rather than silently absorbed by this plan. Rev 5 ruled it: POC Phase 3 owns the reader outright, recorded there as D24 |
 | `:26` | The D14 non-conflict note: "heat frames are never buffered or persisted" is about the WebSocket server's in-memory replay machinery and says nothing about a database sink | **Keep** | A5 step 2 | Still true, and it is exactly the kind of note that gets re-litigated by the next reader if it is deleted |
 | `:28` | The D14 guard itself: `HEAT_COLUMN` is in none of `_LATEST_ONLY_TYPES`, `_history_buffers`, `_HISTORY_TYPES` or `TOPIC_FILTER_BYPASS`, and A must leave that assertion standing and passing | **Keep** | A5 step 2 | Carried as a test that must stay green through A5, with rev 1's own mutation: register the type in `_history_buffers` and the assertion fails |
 
@@ -753,7 +775,7 @@ the exact defect this pass exists to prevent.
 |---|---|---|---|---|
 | `:46` | `src/booksmart/heatmap/` does not exist; `rg "ColumnSampler\|BKH1"` over `src/` returns nothing, so the POC plan is designed and unbuilt | **Keep** | A. Scope boundary | Re-verified against the tree at HEAD and still true. It is the premise that makes A1 a new module rather than an edit |
 | `:53` | Consequence 1: A builds `src/booksmart/heatmap/` itself at D3's paths, clocked at A's 1 s base tier with the database as its only consumer, and Phase 3 later raises the cadence on top of it | **Keep** | A-D1, A-D27 | This is the growing-in-layers argument, and it is what A-D27's keyword-only-with-defaults extension rule exists to protect |
-| `:58` | Consequence 2: A cannot make the picture appear; "market closed, chart opens, last 3 days visible" additionally needs POC Phase 3's `HeatmapEngine` | **Keep** | O1, A. Scope boundary | Stated at the top of Part A and repeated in the risks so it cannot be read as delivered. It is now O1's whole subject |
+| `:58` | Consequence 2: A cannot make the picture appear; "market closed, chart opens, last 3 days visible" additionally needs POC Phase 3's `HeatmapEngine` | **Keep** | A-D31, A. Scope boundary | Stated at the top of Part A and repeated in the risks so it cannot be read as delivered. It was O1's whole subject, and **A-D31 answers it**: Phase 3 owns the reader, A7 builds the producing half, so the boundary now separates two owned halves rather than an owned half and an open question |
 
 ### Rev 1's goal and success criteria (source lines 63 to 83)
 
@@ -859,7 +881,7 @@ the exact defect this pass exists to prevent.
 | `:289` | A5 step 15, the weekend acceptance for criterion 4: on a Saturday with the tape shut, issue the same request twice a few hours apart, verified by identical frame counts and identical newest `epoch_ms` | **Keep, restored, and moved** | Criterion 9, A4 step 7 | Rev 2 dropped it and rev 3 replaced it with a different measurement (finding 11). It is restored with identical **bytes** added alongside identical counts, and it moves to A4 because it needs live stored data over a real session close; A5 is not what makes it true |
 | `:294` | A6 phase header: `high`, `opus-phase-reviewer` | **Keep** | A6 | Frontend only, no backend surface |
 | `:296` | A6 step 16, a vitest decoder suite: magic discrimination against a msgpack payload and against a `BKH1` frame (D15's check extended); walking a concatenated multi-frame buffer; expanding a sparse frame into a zeroed dense scratch; and the join arithmetic, that the requested range ends at the oldest ring epoch and no instant appears in both sources. Mutation: make the range inclusive of `t_join` | **Keep, one case superseded** | A6 steps 1 to 2, A-D14, A-D17 | Magic discrimination, the sparse expansion and the join mutation are kept, and the join assertion is now literally the same inequality A5 asserts, which is what B8 was about. **The concatenated-buffer walk goes with A-D14**: the reply is one base64 string per column in a JSON array, so there is no multi-frame buffer |
-| `:303` | A6 step 17: the decoder beside `frontend/src/services/ws/codec.ts` and the range helper. **No renderer**: A stops here, per the scope boundary. Verified by `npm run test`, `npx tsc --noEmit` and `npm run check:no-legacy-client` | **Keep** | A6 step 3, O1 | Kept including the boundary and all three verification commands. The boundary is what makes the renderer O1's question for the operator rather than silent scope creep |
+| `:303` | A6 step 17: the decoder beside `frontend/src/services/ws/codec.ts` and the range helper. **No renderer**: A stops here, per the scope boundary. Verified by `npm run test`, `npx tsc --noEmit` and `npm run check:no-legacy-client` | **Keep** | A6 step 3, A-D31 | Kept including the boundary and all three verification commands. The boundary is what forced the renderer's ownership to be ruled rather than crept into; **A-D31 rules it to POC Phase 3**. The boundary itself is unchanged: A still stops at the decoder |
 
 ### Rev 1's risks and escalation (source lines 308 to 332)
 
@@ -871,7 +893,7 @@ the exact defect this pass exists to prevent.
 | `:321` | The RTH depth-rate multiplier is UNMEASURED (section 65.3); every sizing figure is derived from an overnight ETH sample; the store's cost scales with level count and not with message rate, so this bites less here than elsewhere, but the level count itself may be higher in RTH | **Keep** | A. Risks | Still unmeasured and still exactly the right caveat, including the reason it bites less: this design pays for level count, not for message rate |
 | `:325` | A partial bucket is lost on restart, up to 255 s at tier 4; that is a blank stripe, which is the failure mode section 65.5 chose this design for. Recorded, not mitigated | **Keep, split in two** | A. Risks, A2 step 1 | Gate 3 finding 19: as one bullet it reads as two mutually exclusive outcomes. Split into **resume mid-bucket** (the bucket is present with a short `source_count` and bit6 PARTIAL) and **downtime across a boundary** (the bucket is absent at a fixed epoch-aligned address). One test each, and "recorded, not mitigated" still holds for both |
 | `:327` | The `capture.py` scoping defect (section 66.1) is untouched and must stay untouched; the sampler reads the in-process `OrderBook` and subscribes to no NATS subject, so it cannot ingest a back month by the same route; do not "fix" `capture.py` inside this work, it is an open operator decision at section 66.4 | **Keep** | A. Risks | Unchanged. It is also an AGENTS.md rule in its own right: pre-existing code this work does not touch is mentioned, not deleted or repaired |
-| `:331` | This plan does not build the renderer; the weekend requirement is met only once POC Phase 3 is in; stated at the top of Part A and repeated here so it cannot be read as delivered | **Keep** | O1, A. Scope boundary | Unchanged, and the "stated twice on purpose" instruction is itself kept, because a scope boundary stated once is the one a reader skips |
+| `:331` | This plan does not build the renderer; the weekend requirement is met only once POC Phase 3 is in; stated at the top of Part A and repeated here so it cannot be read as delivered | **Keep** | A-D31, A. Scope boundary | Unchanged, and the "stated twice on purpose" instruction is itself kept, because a scope boundary stated once is the one a reader skips. The clause survives A-D31 intact: **who** builds the renderer is now decided, and that this plan does not build it is exactly what A-D31 decided |
 
 ### Rev 1's `.env` snippet (source lines 334 to 343)
 
@@ -1959,6 +1981,7 @@ is how a correction lands in one copy only on a tree two sessions share. There i
 | **A-D30** | **NEW in rev 5. A4 step 5, the turn-on, is gated on the C2 measurement gate passing.** A1, A2, A3 and A4 steps 1 to 4 proceed regardless and are not gated on anything in Part C. If C2 fails, the store is built, deployed and left off, and the operator decides at that point whether to switch it on into an under-filled book. | **Open item O3, closed under the standing autonomy ruling** (`tasks/operator-rulings.md:111`), which both council legs said rev 4 should have applied. The recommendation is on the measurement record, not in this plan: `docs/heatmap-feasibility.md:6658`, *"Recommendation: C then A"*, with `:6656` giving the reason, *"A needs a correct book to sample, and C is what makes the book correct at startup."* Rev 3 departed from that record and recorded no decision for the departure, which is what made it a gate finding rather than a preference. **The cost is real and is accepted rather than glossed:** if C2 fails the archive never starts. It is accepted because the alternative buys a pre-C archive that is permanently under-filled and not re-derivable, while a failed C2 is itself a STOP that returns to the operator anyway. **Reversibility high**, one flag per product; **blast radius A4 step 5 only.** |
 | **A-D31** | **NEW in rev 5. POC Phase 3 owns the history reader outright**, rather than staying live-only with a fixed ingestion seam. This plan's A7 builds the producing half, `fetchHeatmapHistory` returning decoded, dense, upload-ready columns, so the POC side is a mount rather than a build. The matching decision row is written into `docs/heatmap-poc-plan.md` in the same change, because that plan owns the engine, the texture, the palette and the F12 mount. | **Open item O1, closed under the same ruling.** Leg A's A-13 named the error precisely: "rule-forced" was the wrong label, because the one-file scope was self-imposed by this planning pass and by no rule, and an item held open by a constraint the document set for itself is not an operator question. **Why outright rather than seam-only, which was the whole of what remained open:** the arithmetic already in the POC plan's ruling box at `7481b43` decides it. F12 spans the chart's entire viewable range, initially three days, while the live ring holds 2,400 columns at 50 ms, which is 120 seconds. A Phase 3 that only fixes its seam draws nothing older than two minutes, so "market closed, chart opens, last 3 days visible" stays unmet for as long as the seam sits unused, and no other document is queued to pick it up. Seam-only is a stopping point, not an end state, which is what already killed option 3. **Reversibility moderate**; nothing built for A7 is wasted under any answer. |
 | **A-D32** | **NEW in rev 6. The sampler task is a producer and the shutdown owns it: it is bound to a name, cancelled, and AWAITED immediately before the writer is stopped.** This is the fifth lifecycle site in A4 and the only one that is not the writer. `sampler_task` is initialised to `None` ahead of the construction block, assigned when the sampler starts, and at shutdown cancelled and awaited with `CancelledError` suppressed, inside the existing producer-cancel run at `main.py:6206-6220` and ahead of the `if writer:` block at `:6226`. | **Gate 4 blocker B6**, the one finding neither leg A nor the first Codex run reached. **The ordering follows a convention this file already has**: `main.py:6206-6220` cancels thirteen producer tasks, including the optional ones behind `if recorder_task:` and `if options_stream_task:`, and only then does `:6226-6234` stop the writer and await its final flush, so the flush is the last thing to touch the queue. A4 started a `ColumnSampler` task and joined none of that. Its `emit` is bound straight to `writer.add("heatmap_columns", row)`, so a sampler still running through `writer.stop()` enqueues into a queue nothing will drain again, and the row is lost with no counter moving. **Both configurations that have the store on are affected**, because `test_both_writers_are_the_same_object_when_both_enabled` makes heatmap-only and recorder-plus-heatmap share one writer. **Why it AWAITS when the other twelve do not, which is the only part of this that departs from the convention:** a bare `.cancel()` schedules the cancellation and returns, and it lands before `:6226` today only because two awaits happen to sit in between, at `:6221` and at `:6223`, the second of them conditional. A persistence guarantee must not rest on unrelated lines staying where they are. **Reversibility high**, four lines; **blast radius A4 step 2 and the shutdown path.** |
+| **A-D33** | **NEW in rev 6. The gate that releases A3 to A7 is GATE 5, and its scope is the two-model council again over (a) every section rev 5 and rev 6 changed, (b) the composition axis, and (c) one axis the earlier gates did not have: whether the sweep itself is complete.** Gate 4's own report is an input to it, since gate 5 is the first gate to run against a plan whose previous gate was consolidated from the wrong source. | **The council shape is not a new decision**; it is the operator's rev 2 ruling, recorded at the head of this file: *"Re-gate = the two-model council again, scoped to the changed sections plus the composition axis."* What rev 6 adds is the third axis and the renumbering. **The renumbering is the load-bearing half.** Seven places in this document said A3 to A7 wait on "a fourth council gate", and gate 4 has already run, so as written the release condition read as satisfied by the event that did the opposite of satisfying it. **Why the third axis exists:** rev 5 was a nine-item fix list applied against a leg B that was not the leg B, and rev 6 is a six-item delta applied on top of it, so this document has now been edited twice from partially wrong inputs and once, in this revision, by a scripted sweep of stale cross-references. M6 is the worked example of the failure mode, since rev 5 decided O3 and left two sections stating rev 3's answer, and the gate that would have caught it is the one that had not run yet. **Reversibility high**, it is a gate scope; **blast radius: what gate 5 reads.** |
 
 ### External preconditions (new in rev 4)
 
@@ -2184,8 +2207,12 @@ references existed. Rev 3 states the whole mapping instead.*
    failing before this work started, which is an AGENTS.md STOP condition. Hand the operator the root
    cause and the exact repair, which is two hard-coded revisions, `'0022'` at `:217-219` and `0021`
    as the `downgrade -1` target at `:238-240`, both needing to track the current head. **Do not apply
-   it.** This finding becomes operator item **O2**, which carries the full repair. It blocks **A3
-   steps 5 and 9**, and no other phase; rev 3 said step 9 alone (gate 3 major 6).
+   it.** This finding becomes operator item **O2**. ⚠️ **Rev 6 corrects two things in this sentence.**
+   Rev 4 said O2 "carries the full repair"; gate 4 blocker B5 established that the written repair
+   does not make the harness pass, so **O2 carries four options and no choice**. And it blocks **A3
+   steps 5, 8 and 9**, not two of them: rev 3 said step 9 alone (gate 3 major 6), rev 4 said 5 and
+   9, and rev 5 added step 8 because migration 0035 was running ahead of the assertion that pins it
+   (gate 4 major M3). No other phase is blocked.
 
 **Step numbers in PART A are LOCAL to each phase from rev 3 onward.** Rev 2 numbered them
 continuously across A0 to A7, which made every cross-reference break whenever a step was inserted,
@@ -2344,11 +2371,12 @@ lands; see the ordering section.
 ### A3. Migration 0035 and the table
 
 > **RELEASE STATE: CONTESTED (rev 4). Do not start this phase.** Gate 3 blocker 5 and findings 6, 13
-> and 18 land here, rev 4 answers all four, and that answer has not been through a gate. It ships
-> after a fourth council gate passes it. Effort when it does run: **`xhigh`**, because this is a
+> and 18 land here, rev 4 answers all four, and that answer has not been through a **passing** gate.
+> Gate 4 ran and REJECTED the contested scope; rev 5 and rev 6 answer it. **It ships after gate 5
+> passes it** (A-D33). Effort when it does run: **`xhigh`**, because this is a
 > schema migration against a live Timescale volume, which is an irreversible data operation.
 
-**Two of its nine steps are gated on operator ruling O2, and they are steps 5 and 9.** ⚠️ **Rev 4
+**THREE of its nine steps are gated on operator ruling O2, and they are steps 5, 8 and 9.** ⚠️ **Rev 5 added step 8** (gate 4 major M3); rev 4 said two steps here and the count was wrong in the direction that authorises work. ⚠️ **Rev 4
 corrects rev 3 here** (gate 3 major 6): rev 3 named step 9 alone and its schedule row 7 then
 authorised step 5, which **edits** the harness, ahead of the ruling about whether the harness may be
 edited at all. Steps 1 to 4 and 6 to 8 are not gated by it and run regardless.
@@ -2518,8 +2546,10 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
 ### A4. Wire it in, deploy, turn it on
 
 > **RELEASE STATE: CONTESTED (rev 4). Do not start this phase.** Gate 3 **blocker 2** lands here and
-> A-D28 is rev 4's answer to it; that answer has not been through a gate. Activation additionally
-> needs operator ruling **O3**. Effort when it does run: **`xhigh`**, because this phase edits the
+> A-D28 is rev 4's answer to it; gate 4 **blocker B6** also lands here and **A-D32** is rev 6's
+> answer to it. Neither answer has been through a passing gate, so this phase ships after **gate 5**
+> (A-D33). ⚠️ **Activation no longer needs a ruling**: O3 is closed as **A-D30** and step 5 is gated
+> on C2 passing. Effort when it does run: **`xhigh`**, because this phase edits the
 > live startup and shutdown path in `src/booksmart/main.py` and then turns the store on in
 > production.
 
@@ -2684,12 +2714,15 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
    inert here because step 3 ships the flag false everywhere.
 5. **Turn it on for one product.** Set `HEATMAP_STORE_ENABLED: "true"` on one service in
    `docker-compose.yml` and `docker compose up -d <that service>`.
-   ⚠️ **BLOCKED ON OPERATOR ITEM O3.** This is the step that starts writing an archive from a
-   possibly unseeded book, and rev 1's C-before-A rationale says a column persisted from an unseeded
-   book is a picture of a book that was never there. O3 asks the operator whether this step waits on
-   C2 or proceeds and accepts a permanently incomplete archive. **Rev 4 does not choose**, because
-   it is a data-permanence question about production. Steps 1 to 4 are not blocked; they ship the
-   code with the flag false everywhere.
+   ⚠️ **GATED ON C2 PASSING, per A-D30. This is no longer an open operator item.** This is the
+   step that starts writing an archive from a possibly unseeded book, and rev 1's C-before-A
+   rationale says a column persisted from an unseeded book is a picture of a book that was never
+   there. O3 asked whether this step waits on C2 or proceeds and accepts a permanently incomplete
+   archive; **rev 5 took option 1 under the standing autonomy ruling, because the recommendation was
+   already on the measurement record** at `docs/heatmap-feasibility.md:6658`. **If C2 fails, this
+   step does not run and the store stays deployed and off**, and whether to turn it on anyway is a
+   decision taken then, with the failure known, rather than inherited now. Steps 1 to 4 are not
+   blocked; they ship the code with the flag false everywhere.
    → verify, and these are five of the nine success criteria at once: a 60-second window holds
    exactly 60 tier-0 rows with no gap and no duplicate `(ts, instrument, tier)` (criterion 4);
    after one hour, `SELECT tier, count(*) ... GROUP BY tier` returns five tiers at
@@ -3014,12 +3047,15 @@ hold.**
 until "rev 3 passes the re-gate". Rev 3 did not pass; gate 3 rejected it, and the operator then
 split this plan into two release states. So the rule is now per phase, not per document:
 
-- **Part C, A0, A1 and A2 need no further gate.** They are RELEASED as amended by rev 4. Once the
-  hold lifts, an implementer may write them at the effort the schedule names, under the ordinary
+- **Part C, A0, A1 and A2 need no further gate.** They are RELEASED as amended by rev 4. **There is
+  no hold in front of them either**, since the operator lifted it on 2026-08-15 (gate 4 blocker B1),
+  so an implementer may write them now at the effort the schedule names, under the ordinary
   red-before-green and per-phase-review rules.
-- **A3, A4, A5, A6 and A7 need a fourth council gate** before any of them starts. The gate is the
-  **two-model council**, per the operator's standing ruling, scoped to the sections rev 4 changed
-  plus the composition axis.
+- **A3, A4, A5, A6 and A7 need GATE 5** before any of them starts. ⚠️ **Rev 6 renumbers this from
+  "a fourth council gate", which has already happened.** Gate 4 ran on 2026-08-15 and REJECTED the
+  contested scope; rev 5 answered its nine-item fix list and rev 6 answered the six-item delta from
+  the corrected leg B. What these five phases wait on is a gate that PASSES, and that is gate 5.
+  Its shape and scope are **A-D33**.
 
 **And the first step is not A3.** Gate 3 section 3.10 ruled it and the schedule below states it as
 row 1: the first implementation step in this plan is **the C0 and A0 baselines, one run serving
@@ -3047,13 +3083,18 @@ Most of the two parts are independent. Four links are real:
    harvest on a seeded book is what turns that into a number.
 3. **A3 depends on operator ruling O2**, which is A0 step 2's finding handed over, because the
    migration harness is part of A3's verification and the harness is red today for a pre-existing
-   reason. ⚠️ **Two of A3's steps are blocked by it, 5 and 9, and rev 4 corrects rev 3 here** (gate
-   3 major 6): rev 3 said step 9 alone, and step 5 **edits** the harness, so it cannot precede the
-   decision about whether the harness may be edited at all. Steps 1 to 4 and 6 to 8 are pytest and a
-   scratch database and run regardless. The narrowing to a subset came from gate 2 BL2's repair and
-   survives; only its boundary moves.
-4. **A7 wants O1 ruled** (the item rev 2 and rev 3 called R1), not to be built, but for its output
-   to have a caller.
+   reason. ⚠️ **THREE of A3's steps are blocked by it: 5, 8 and 9.** The count has moved every
+   revision, which is why it is spelled out rather than cited: rev 3 said step 9 alone; rev 4 added
+   step 5 (gate 3 major 6), because step 5 **edits** the harness and cannot precede the decision
+   about whether the harness may be edited at all; rev 5 added step 8 (gate 4 major M3), because
+   migration 0035 was running ahead of the harness assertion that pins it. Steps 1 to 4, 6 and 7 are
+   pytest and a scratch database and run regardless. The narrowing to a subset came from gate 2
+   BL2's repair and survives; only its boundary moves.
+4. **A7's output has a caller, and this is settled.** ⚠️ **Rev 6 rewrites this item**, which read
+   "A7 wants O1 ruled" and named a dependency that no longer exists. O1 is closed as **A-D31**: POC
+   Phase 3 owns the history reader outright, recorded in `docs/heatmap-poc-plan.md` as **D24**. A7
+   builds `fetchHeatmapHistory` as the producing half and Phase 3 mounts it. Nothing in this plan
+   waits on an operator answer for it.
 
 Everything else can run in either order or at the same time.
 
@@ -3102,7 +3143,9 @@ the operator decides whether to accept that rather than inheriting it.**
 ### The schedule
 
 **Rev 4 adds a `Release` column, and it binds exactly as hard as `Blocked by`.** A row marked
-CONTESTED does not start when its blockers clear; it starts when the fourth council gate passes it.
+CONTESTED does not start when its blockers clear; it starts when **gate 5** passes it. ⚠️ **Rev 6
+renumbers this.** It said "the fourth council gate", and gate 4 has already run and rejected the
+contested scope, so as written the condition read as met by an event that did the opposite.
 Rev 3's table had no such column, which is how a reader could reach row 7 and see nothing telling
 them A3 had five open findings against it.
 
@@ -3116,19 +3159,19 @@ them A3 had five open findings against it.
 | 5 | **C2**, the deciding measurement. **STOP GATE** | **RELEASED** | `xhigh` | step 3 |
 | 6a | **C3 steps 10 to 13**, the reseed module and the live rollout, only if the gate passed | **RELEASED** | `xhigh` | step 5 |
 | 6b | **A2**, the sampler and the rollup | **RELEASED**, amended | `high` | steps 3p, 4 |
-| 7 | **A3 steps 1 to 4 and 6 to 7**, the red tests, the settings and the model. ⚠️ **Rev 5 removes step 8 from this row** (gate 4 major M3) | CONTESTED | `xhigh` | gate 4, then step 6b. **Not** step 2 |
+| 7 | **A3 steps 1 to 4 and 6 to 7**, the red tests, the settings and the model. ⚠️ **Rev 5 removes step 8 from this row** (gate 4 major M3) | CONTESTED | `xhigh` | **gate 5**, then step 6b. **Not** step 2 |
 | 7h | **A3 step 5**, the harness edit. ⚠️ **New row in rev 4**: rev 3 folded this into row 7 and thereby authorised editing the harness before the ruling about whether it may be edited (gate 3 major 6) | CONTESTED | `xhigh` | **O2**, then steps 2, 6b |
 | 7m | **A3 step 8**, migration 0035. ⚠️ **New row in rev 5** (gate 4 major M3): rev 4 left this in row 7, which ran the migration **before** the harness assertion that pins it. Step 5 adds `Assert-0035Applied`, which asserts on the objects step 8 creates, so 8-before-5 is green before red, and AGENTS.md makes red-first binding for behaviour changes. Rev 4 had a real reason for the order, which is that step 5 is blocked on O2 and step 8 was not; the resolution is to block step 8 on O2 as well rather than to run it early | CONTESTED | `xhigh` | step 7h |
 | 7g | **A3 step 9**, the harness run that closes success criterion 2 | CONTESTED | `xhigh` | step 7m |
 | 8 | **C3 step 14**, harvest D7's seeded geometry into the feasibility doc and the ledger | **RELEASED** | `high` | step 6a |
-| 9 | **A4 steps 1 to 4**, wire in per A-D28, compose plumbing, deploy with the flag false everywhere | CONTESTED | `xhigh` | gate 4, then steps 6b, 7, 7g |
-| 9a | **A4 step 5**, turn it on for one product. ⚠️ **New row in rev 4**: this is the only A4 step **O3** blocks, and rev 3's single row 9 made the ruling look like a blocker on the code as well | CONTESTED | `xhigh` | **O3**, then step 9, and step 8 where it exists |
+| 9 | **A4 steps 1 to 4**, wire in per A-D28, compose plumbing, deploy with the flag false everywhere | CONTESTED | `xhigh` | **gate 5**, then steps 6b, 7, 7g |
+| 9a | **A4 step 5**, turn it on for one product. ⚠️ **Rev 6 replaces this row's blocker.** It named **O3**, which closed as **A-D30**; the surviving blocker is the thing A-D30 gates it on, which is C2 at row 5. Rev 4's point still holds: this is the only A4 step the activation ruling ever touched, and rev 3's single row 9 made it look like a blocker on the code as well | CONTESTED | `xhigh` | **step 5 (C2) PASSING**, then step 9, and step 8 where it exists |
 | 9b | **A4 step 6**, the other two products, then the 24-hour harvest of the size **and the compression ratio** | CONTESTED | `xhigh` | step 9a |
 | 9w | **A4 step 7**, the weekend test (success criterion 9) | CONTESTED | `high` | step 9b, and a Saturday |
-| 10 | **A5**, the read path plus the deflate observation | CONTESTED | `high` | gate 4, then steps 7, 9b |
-| 11 | **A6**, the TypeScript decoder and the join | CONTESTED | `high` | gate 4, then steps 3p, 10 |
-| 12 | **A7**, `fetchHeatmapHistory`; then STOP | CONTESTED | `high` | gate 4, then step 11 |
-| any | **O1 ruled**, so A7's output has a consumer | operator | operator | wanted by 12, blocks nothing before it |
+| 10 | **A5**, the read path plus the deflate observation | CONTESTED | `high` | **gate 5**, then steps 7, 9b |
+| 11 | **A6**, the TypeScript decoder and the join | CONTESTED | `high` | **gate 5**, then steps 3p, 10 |
+| 12 | **A7**, `fetchHeatmapHistory`; then STOP | CONTESTED | `high` | **gate 5**, then step 11 |
+| ~~any~~ | ~~**O1 ruled**, so A7's output has a consumer~~ **CLOSED as A-D31 / POC D24.** POC Phase 3 owns the history reader, so A7's output has a consumer by decision rather than by pending ruling. Row kept struck through rather than deleted, because the schedule is read for what moved as well as for what is left | closed | none | nothing |
 
 Read this table with the semantics stated above: `Blocked by` binds, `Order` does not.
 

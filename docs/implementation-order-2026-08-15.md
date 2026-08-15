@@ -323,6 +323,16 @@ on a document.** Neither the released nor the contested verdict moved under the 
   order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
   the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads
   in its two halves: A is still **built**, A is not **switched on**.
+- ⚠️ **Correction to the bullet above, and it is why "one reason only" was too strong. A3 to A7 also
+  wait on a gate that PASSES, which is now numbered gate 5** (**A-D33**). D-A is the only *operator*
+  item left, and that is what "one reason" meant, but a rejected phase does not become released by
+  its blockers closing; it becomes released by a gate. The renumber is the point. Rev 6 found the
+  plan saying in seven places that A3 to A7 wait on "a fourth council gate", and gate 4 has already
+  run, so the release condition read as satisfied by the event that rejected them. Gate 5's scope is
+  the operator's rev 2 council ruling, the changed sections plus the composition axis, with one axis
+  added: whether the sweep is complete. **Practical effect on this order: nothing before tier 4
+  moves, and inside tier 4 only Part C and A0 to A2 are startable today**, which is what the first
+  bullet already said.
 
 ### Tier 5. Calibration and the mechanical path, once tier 2 has produced data
 

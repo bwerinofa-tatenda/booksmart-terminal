@@ -7137,3 +7137,51 @@ from two passes; the third pass found a design defect. The honest version is nar
 finds what its passes happen to look at, and a killed leg is not a leg you have.** Re-running it was
 the right call and the recovery was the shortcut. *Convention.*
 
+### 70.6 The stale-reference sweep, and why two fix lists left the plan reading as blocked
+
+Written after §70.5, on the same day, and it is about the document rather than about the system. It
+belongs here because the failure it describes has now happened twice in this plan and once in the
+autoheal work, and the shape is the same every time.
+
+**What was found.** With rev 6's six findings applied, the plan was read end to end for
+contradictions rather than for defects. It carried **twenty-six** stale cross-references in four
+classes, every one of them a place where a decision had been taken and the sections that restate it
+had not been swept:
+
+- **O3 as an open operator item, in seven places**, after A-D30 closed it. One of them was A4 step
+  5's own banner, reading "**Rev 4 does not choose**" directly above the step rev 5 had gated on C2.
+- **O1 as an open operator item, in eight places**, after A-D31 closed it. Four sit in the clause
+  audit, where the row's substance is still correct and only its framing had expired.
+- **"A fourth council gate" as the release condition, in seven places.** Gate 4 has run. It
+  **rejected** the contested scope. So the condition that releases A3 to A7 was written as satisfied
+  by the event that did the opposite of satisfying it, and a reader checking whether the gate had
+  happened would have found that it had.
+- **O2 blocking "steps 5 and 9", in four places**, after rev 5 added step 8.
+
+Plus two singles: the operator's implementation hold survived in two paragraphs after gate 4's
+blocker B1 lifted it, and schedule row 9a was blocked by O3 rather than by the C2 gate that replaced
+it.
+
+**Why it is worth a section.** Not one of the twenty-six changes a decision, a mechanism, or a
+number. Every single one changes what a reader believes is **startable**, and they all point the
+same way: work that is released reads as blocked. That direction is not a coincidence and it is the
+part to carry forward. A revision applies a fix list by editing the sections the findings name. The
+sections that merely *restate* a decision are not in the finding list, because the finding was about
+the decision and not about its echoes, so a document accumulates stale echoes at exactly the rate it
+is corrected. **The more gates a plan passes, the more of them it has.** *Mechanism.*
+
+**The worked example is M6, and it is the whole argument in one finding.** Rev 4 was internally
+consistent: it had not decided O3, and both places that discussed a failed C2 said "A still
+proceeds", which was rev 3's answer. Rev 5 decided O3 the other way as A-D30 and swept neither. So
+the act of *correcting* the plan is what made it contradict itself, and the contradiction survived
+into a revision only because the corrected leg B happened to look at those two lines. Nothing
+systematic would have caught it. That is why **A-D33 adds a third axis to gate 5**: the earlier gates
+asked whether the plan is right and whether its phases compose, and neither asks whether its
+cross-references still say what its decisions say.
+
+**What to do about it, stated as a rule rather than as a lesson.** After applying any fix list to a
+long plan, grep for the identifiers of every item the list closed and for the gate number the list
+was produced by. Both are mechanical, both take one command, and both find echoes that no reviewer
+reading for defects will report, because an echo is not a defect until someone acts on it. This is
+the same instrument as the `AGENTS.md` rule that a gate report is written to disk before the next
+action: cheap, mechanical, and aimed at a failure that only shows up later. *Convention.*
