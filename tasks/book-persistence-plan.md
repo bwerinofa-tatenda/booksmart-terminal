@@ -29,13 +29,19 @@ correction, and rev 6 applies them.
 - **And one thing no finding asked for: rev 6 sweeps the stale cross-references.** Applying two fix
   lists in two revisions left the document contradicting itself about what is still open, and the
   contradictions all pointed the same way, at work that was startable reading as blocked. **Twenty-six
-  edits in four classes.** *O3 as open* in seven places, closed as A-D30. *O1 as open* in eight,
+  edits, and the class counts below are STATEMENTS rather than edits, so they do not sum to it**: one
+  edit to the "Open, needs a ruling" block retired an O1 statement and an O3 statement together.
+  *O3 as open* in seven places, closed as A-D30. *O1 as open* in eight,
   closed as A-D31. *"A fourth council gate"* in seven, when gate 4 has run and rejected; the release
   condition is now **gate 5**, scoped by the new **A-D33**. *O2 blocking "steps 5 and 9"* in four,
   when rev 5 added step 8. Two more went with them: the "standing implementation hold" survived in
   two places after B1 lifted it, and schedule row 9a was blocked by O3 rather than by the C2 gate
   A-D30 replaced it with. Nothing here changes a decision; every one of them changes what a reader
-  believes is startable.
+  believes is startable. **Twenty-six point the same way, at released work reading as blocked. The
+  twenty-seventh points the other way and is the one that could have cost something**: schedule row
+  7h, A3's harness edit, was blocked by O2 and two released steps and by no gate at all, so all
+  three of its blockers could clear while A3 was still rejected. It is the only CONTESTED row that
+  had no path to a gate, and it has been that way since rev 4 created it.
 
 **Unchanged from rev 5, and still the only thing blocking anything: O2.** The migration harness was
 red before this work began, which is a STOP condition, so the plan records four options and picks
@@ -195,12 +201,18 @@ LAST UPDATED: rev 6 finished, INCLUDING the stale-cross-reference sweep. Rev 6 c
               A4 step 2 and its lifecycle site list (four sites to FIVE), A4's red tests (one
               added), A-D28's scope note, the new A-D32 row, and the two paragraphs that restated
               O3's old answer at C2 and in the Ordering section.
-              THEN the sweep, 26 further edits carrying no new finding: O3 as open in 7 places
-              (closed A-D30), O1 as open in 8 (closed A-D31), "a fourth council gate" in 7
-              (renumbered to GATE 5, scoped by the new A-D33), O2 blocking "steps 5 and 9" in 4
-              (it is 5, 8 and 9 since rev 5), the lifted implementation hold in 2, and schedule
-              row 9a's blocker. The four O1 rows in the clause audit are `:24`, `:58`, `:303`
-              and `:331`; they keep their clauses and lose the open-question framing.
+              THEN the sweep, 27 further edits carrying no new finding. 26 of them retire stale
+              STATEMENTS (the per-class numbers here count statements, not edits, so they do not
+              sum to 26): O3 as open in 7 places (closed A-D30), O1 as open in 8 (closed A-D31),
+              "a fourth council gate" in 7 (renumbered to GATE 5, scoped by the new A-D33), O2
+              blocking "steps 5 and 9" in 4 (it is 5, 8 and 9 since rev 5), the lifted
+              implementation hold in 2, and schedule row 9a's blocker. The four O1 rows in the
+              clause audit are `:24`, `:58`, `:303` and `:331`; they keep their clauses and lose
+              the open-question framing.
+              The 27th is the only one pointing the other way: schedule row 7h had no gate in its
+              blocker column at all, so A3's harness edit could have read as startable the moment
+              O2 was answered. Every CONTESTED row now reaches gate 5, five directly and five
+              through a predecessor.
               Everything else is in rev 5 form, and rev 5 changed the header, the
               Part C banner, the C2 STOP, the retention-target count, A-D28's site list and anchors,
               the new A-D30 and A-D31 rows, O2's four options and schedule rows 7, 7h, 7m and 7g.
@@ -3160,7 +3172,7 @@ them A3 had five open findings against it.
 | 6a | **C3 steps 10 to 13**, the reseed module and the live rollout, only if the gate passed | **RELEASED** | `xhigh` | step 5 |
 | 6b | **A2**, the sampler and the rollup | **RELEASED**, amended | `high` | steps 3p, 4 |
 | 7 | **A3 steps 1 to 4 and 6 to 7**, the red tests, the settings and the model. ⚠️ **Rev 5 removes step 8 from this row** (gate 4 major M3) | CONTESTED | `xhigh` | **gate 5**, then step 6b. **Not** step 2 |
-| 7h | **A3 step 5**, the harness edit. ⚠️ **New row in rev 4**: rev 3 folded this into row 7 and thereby authorised editing the harness before the ruling about whether it may be edited (gate 3 major 6) | CONTESTED | `xhigh` | **O2**, then steps 2, 6b |
+| 7h | **A3 step 5**, the harness edit. ⚠️ **New row in rev 4**: rev 3 folded this into row 7 and thereby authorised editing the harness before the ruling about whether it may be edited (gate 3 major 6). ⚠️ **Rev 6's sweep adds gate 5 to this row's blockers, and this is the only edit in the sweep that points the OTHER way**, at work reading as startable when it is not. The row has named O2 and two released steps since rev 4, all three of which can clear while A3 is still rejected, so it was the one CONTESTED row with no path to a gate: rows 7, 9, 10, 11 and 12 name it directly and 7m, 7g, 9a, 9b and 9w inherit it through their predecessors. The Ordering section's rule always covered it, but a rule two hundred lines away does not correct a blocker column an implementer reads as the answer | CONTESTED | `xhigh` | **gate 5** and **O2**, then steps 2, 6b |
 | 7m | **A3 step 8**, migration 0035. ⚠️ **New row in rev 5** (gate 4 major M3): rev 4 left this in row 7, which ran the migration **before** the harness assertion that pins it. Step 5 adds `Assert-0035Applied`, which asserts on the objects step 8 creates, so 8-before-5 is green before red, and AGENTS.md makes red-first binding for behaviour changes. Rev 4 had a real reason for the order, which is that step 5 is blocked on O2 and step 8 was not; the resolution is to block step 8 on O2 as well rather than to run it early | CONTESTED | `xhigh` | step 7h |
 | 7g | **A3 step 9**, the harness run that closes success criterion 2 | CONTESTED | `xhigh` | step 7m |
 | 8 | **C3 step 14**, harvest D7's seeded geometry into the feasibility doc and the ledger | **RELEASED** | `high` | step 6a |

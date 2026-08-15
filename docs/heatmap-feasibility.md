@@ -7144,8 +7144,8 @@ belongs here because the failure it describes has now happened twice in this pla
 autoheal work, and the shape is the same every time.
 
 **What was found.** With rev 6's six findings applied, the plan was read end to end for
-contradictions rather than for defects. It carried **twenty-six** stale cross-references in four
-classes, every one of them a place where a decision had been taken and the sections that restate it
+contradictions rather than for defects. It carried **twenty-seven** stale cross-references, twenty-six of
+them in four classes, every one of them a place where a decision had been taken and the sections that restate it
 had not been swept:
 
 - **O3 as an open operator item, in seven places**, after A-D30 closed it. One of them was A4 step
@@ -7178,6 +7178,20 @@ into a revision only because the corrected leg B happened to look at those two l
 systematic would have caught it. That is why **A-D33 adds a third axis to gate 5**: the earlier gates
 asked whether the plan is right and whether its phases compose, and neither asks whether its
 cross-references still say what its decisions say.
+
+**One of the twenty-seven points the other way, and it is the one that could have cost something.**
+The twenty-six above all make released work read as blocked, which is expensive but safe. Schedule
+row 7h is the inverse. It is A3's harness edit, it has been blocked by "O2, then steps 2, 6b" since
+rev 4 created it, and steps 2 and 6b are both RELEASED. So all three of its blockers could clear
+while A3 itself was still rejected, and the row would have read as startable. It was the only
+CONTESTED row in the table with no path to a gate: five name the gate directly and five inherit it
+through a predecessor.
+
+The Ordering section's rule always covered it, in the sentence that says A3 to A7 need a gate before
+any of them starts. That is the part worth keeping: **a rule two hundred lines away does not correct
+a blocker column, because the column is what an implementer reads as the answer.** A document with
+both a rule and a table has to keep them agreeing, and only the table gets read at the moment of
+starting work. *Convention.*
 
 **What to do about it, stated as a rule rather than as a lesson.** After applying any fix list to a
 long plan, grep for the identifiers of every item the list closed and for the gate number the list

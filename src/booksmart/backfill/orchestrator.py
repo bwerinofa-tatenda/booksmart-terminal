@@ -388,12 +388,28 @@ class BackfillOrchestrator:
                 if data_type == "trade" and await self._live_trades_present(
                     instrument=instrument, start_ts=start_ts, end_ts=end_ts
                 ):
-                    # Live trades already own this sub-range, so the history request
-                    # would be fetched and then thrown away by
-                    # `_write_synthetic_trades`. On the measured startup that was 159
-                    # of 160 chunks on GC, 26.7 of the 27.5 minutes SVI spends cold.
-                    # The check is one indexed LIMIT 1; asking it before the fetch
-                    # instead of after costs nothing and skips the fetch.
+                    # `_live_trades_present` is true, so the history request would be
+                    # fetched and then thrown away by `_write_synthetic_trades`. The
+                    # check is one indexed LIMIT 1, so asking it before the fetch
+                    # rather than after costs nothing and skips the fetch. On the
+                    # measured startup it skipped 159 of 160 chunks on GC, 26.7 of the
+                    # 27.5 minutes SVI spends cold.
+                    #
+                    # ⚠️ What that number MEANS is not what this comment said until
+                    # 2026-08-15. It read "live trades already own this sub-range",
+                    # which describes the 159 chunks as covered ground. They are not
+                    # covered. `compute_gaps` has already subtracted live coverage
+                    # before `_fill_chunk` is reached, so every range arriving here is
+                    # a gap by construction. Those chunks are gaps that
+                    # `_live_trades_present` *discards*, because it asks
+                    # `ts BETWEEN :start_ts AND :end_ts` over a range whose own
+                    # endpoints are trade rows, so a gap between two trades always
+                    # matches its own boundary. That is T24 Layer 1, still open, and
+                    # it is why the number is so large. The hoist is still correct and
+                    # must not be reverted on the strength of this correction: the same
+                    # query ran inside `_write_synthetic_trades` before, so the same
+                    # gaps were discarded either way and the hoist only stopped paying
+                    # for the fetch first.
                     #
                     # It sits INSIDE the try deliberately. Before the hoist this same
                     # query ran within `_write_synthetic_trades`, so a transient

@@ -11,6 +11,38 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### The 2026-08-15 standing rulings, and what the Q4 sweep turned up in passing
+
+**STATUS:** closed
+**LAST UPDATED:** 2026-08-15
+**Scope, ruled by the operator mid-task:** this session closes **its own** items only. The Q4 table of
+`docs/open-work-inventory-2026-08-15.md` is another session's queue and is left to it. What follows is
+the record of this session's work plus four verified facts about that queue, recorded so the owning
+session does not spend time re-opening rows that are already shut.
+
+**DONE**
+- `1c642e1` the three rulings, into `AGENTS.md`, `~/.claude/CLAUDE.md` §§9-11 and
+  `tasks/operator-rulings.md`. Autonomous bug fixes are ON; no open items; multi-step work carries a
+  STATUS block (this one is the first).
+- The mount-ordered work the rebuild released, earlier in the session: the `{{svi_gate}}` token
+  (`19b8955` red, `cdc2d60` mount), the two `-default.yaml` templates (`77099e1`), GC's
+  `bucket_volume` move (`3337dd9` red). D245 and D246.
+- The T19 comment correction at `src/booksmart/backfill/orchestrator.py:391`. Comment only, and taken
+  because the sweep put a misleading comment in front of me, not as a claim on that queue.
+
+**DECIDED**
+- Stop at the T19 comment. The remaining Q4 rows are not this session's to take.
+- Do not revert the T19 comment on the scope ruling: it is already written, it is correct, and
+  leaving a misleading comment in place to respect a boundary is a worse outcome than crossing it by
+  one comment. Flagged in the report rather than done silently.
+
+**HANDED TO THE OWNING SESSION**, all four measured here and none of them acted on: row 7 is closed
+by `f3f703f`; row 8 is closed, `complete: bool` at `src/booksmart/monitoring/heap_census.py:105`; row
+4 is closed by `2d0ee9c`, which took the cooldown-guard remedy rather than the doc's "drop
+`_index = 0`" and shuts the same defect; row 16 is closed, measured live at `MemTotal 11217120 kB`.
+Row 19's stated blocker is also gone, since `last_flush_ms_by_table` now exists at
+`src/booksmart/recorder/batch_writer.py:161`. The inventory was assembled at `8e1fd8f` and has drifted.
+
 ### Trade journal: the council's nine MAJOR findings
 
 **Started:** 2026-08-10 | **Approved:** operator, "yes continue with councils majors".
@@ -3454,3 +3486,233 @@ reverted; every per-site mutation killed exactly one test. 211 of 211 green at
 `c935b0b`. The reject half is unbuilt on purpose and handed over in §56 with
 the staged measurement that de-risks it. Needs a `rithmic-bridge` image rebuild
 to take effect.
+
+---
+
+## 2026-08-14. T20 second half, the hydrate-age number, and the item 5 to 13 close
+
+**Request, operator, verbatim:** "lets fix t20 now? or is there another blocker?
+lets also complete these, ill go with your recommendations: ... T22 (item 5),
+T21 (item 6), the browser check of the composition panel (item 9), the T25
+re-measure inside RTH (item 10), the CME-break-vs-3-bucket-window ruling (11),
+the D234 gold follow-on (12), and housekeeping (13). but I want you to spend
+more effort on the important things. lets address this as well: ... how often a
+hydrate actually carries a genuinely old payload." Plus: on OIC, "we dont have
+to fully wipe it now ... we can just ensure that it doesnt affect the rest of
+the project in any way", and "if you find faults or issues, i want you to fix
+them autonomously (according to our development practices and settings - except
+stop conditions)".
+
+**Blocker check, answered before starting.** No pending code deploy: every
+commit between the running image `17a6095-dirty` and HEAD touches only `docs/`,
+`tasks/`, `scripts/` and the two files that already rode along in the dirty
+build, and `git status --porcelain -- src/` is empty. Baseline suite green is
+the remaining gate and is checked below before any edit.
+
+### The measurement, done first because it sizes the fix
+
+A hydrate happens at every boot (`main.py:2437-2455`) and is accepted whenever
+the newest `public.hedging_pressure` row is under `HYDRATE_MAX_AGE = 24 h`
+(`engine.py:53`). **Predicted before running:** GC and ES gaps near the 30 min
+pipeline interval, NQ carrying a roughly 17.5 h overnight hole because NDX
+options are RTH-only (`nq.py:81 rth_only=True`), and that hole falling under the
+24 h cut so it hydrates rather than being refused.
+
+Measured over 30 days, time-weighted, so it reads as "if a restart lands at a
+uniformly random moment, what does it hydrate":
+
+| symbol | fresh, under 1 h | **stale but accepted, 1 to 24 h** | refused, over 24 h | p95 write gap |
+|---|---|---|---|---|
+| ES | 55.1% | **29.8%** | 15.1% | 77.1 min |
+| GC | 54.8% | **26.3%** | 18.9% | 82.8 min |
+| NQ | 17.8% | **60.4%** | 21.9% | **1061.3 min (17.7 h)** |
+
+The prediction held and the NQ figure is worse than the shape suggested. This is
+not an edge case; on NQ it is the modal condition. **This is what makes the
+second half of T20 worth fixing rather than documenting.**
+
+### Design ruling, and why this is not an invented threshold
+
+`classify_options` (`mech_dimensions.py:860-906`) reads `ctx["hedging_pressure"]`
+and applies no freshness test at all, so a 12 h restored row votes at weight 1.0
+with `degraded=False`. The fix follows `_svi_stale_class`
+(`mech_dimensions.py:176-217`) exactly: read the production grade out of
+`ctx["_freshness_meta"]`, and recompute the identical judgement from the same
+production constant when the meta is absent, so the two paths cannot drift.
+
+Two sites in this module deliberately decline a freshness gate
+(`:453-457` liquidity, `:1029-1031` large_trades). Both decline for the same
+stated reason, that the window is already applied upstream and a second one
+"would be a threshold with no source". That reasoning does not transfer here and
+in fact points the other way: the source already exists, because
+`_compute_freshness_meta` grades this payload on both paths
+(`context_engine.py:730-751`). So the gate reads the existing grade rather than
+inventing one.
+
+**Threshold: `coverage_complete is False`, not `freshness != "live"`.** Copying
+`_svi_stale_class`'s literal `== "live"` test would defer past 30 min, which is
+below the p50 write gap on all three products and would be a tighter bound than
+the system's own. `coverage_complete` is the line the system already calls
+"stale beyond 2x horizon" (`context_engine.py:717`), that is 1 h at the 30 min
+interval. New `failure_class`: `hedging_data_stale`. Gate goes first, before the
+regime and bias reads, matching `classify_svi`'s order.
+
+### Steps, with the verification fixed before starting
+
+1. Baseline suite green. → verify: `PYTHONPATH=src python -m pytest tests -q`
+   is 5610-ish passed, 0 failed. A pre-existing failure is a STOP condition.
+2. Red: a test giving `classify_options` a complete, valid hedging payload
+   graded `coverage_complete: False`, asserting a `hedging_data_stale` DEFER.
+   → verify: it fails because the classifier returns a full-weight finding, not
+   on a typo. Committed on its own, so the red state is in git history.
+3. Apply the gate plus the no-meta fallback.
+   → verify: suite green, `ruff` clean.
+4. Mutate each clause separately and require a distinct killing test per clause,
+   per the lesson recorded at `80068d2`. → verify: no clause is unpinned.
+5. Items 5, 6, 9, 10, 11, 12, 13 in that order, each with its own criterion
+   recorded below as it is reached.
+6. Deploy, verify in the running image, record decisions, commit and push.
+
+### Completion criteria, fixed before starting
+
+- [ ] Baseline suite green established before the first edit
+- [ ] `classify_options` defers on a stale hedging payload, red-first, mutation-pinned
+- [ ] The hydrate-age number recorded where decisions are logged, with the query
+- [ ] T22 and T21 diagnosed to a root cause with a probe and its output pasted
+- [ ] Items 9, 10, 11, 12, 13 each closed or explicitly handed back with a reason
+- [ ] OIC isolation verified by running the guard tests, and the part that
+      isolation does NOT fix stated plainly
+- [ ] Deployed, confirmed in the running image, decisions recorded, pushed
+
+---
+
+# Heap census instrument, 2026-08-14
+
+Operator chose this on 2026-08-14 after the wedge root cause landed in
+`docs/docker-wedge-root-cause-2026-08-14.md`. The wedge is unbounded heap growth
+in the three product processes (16 to 33 MB/min, combined 6,388 MB into a
+7,942 MB VM). The leak SITE is unknown; three candidates were refuted by
+inspection. This builds the instrument that names it.
+
+## Constraint that shapes the design
+
+The process is already near the VM ceiling, so the instrument must not itself
+allocate heavily.
+
+- `tracemalloc` is rejected: it stores a traceback per live allocation block,
+  which is gigabytes at this heap size.
+- `gc.get_objects()` is rejected: it materialises a list of every tracked
+  object, an allocation spike at 95% VM occupancy.
+- Chosen: `sys.getallocatedblocks()` (O(1)) plus a bounded walk of instance
+  `__dict__`s from roots the monitoring service already holds.
+
+Read `vars(obj)`, never `getattr`, so no property or descriptor fires on a live
+trading object. Record `len()` of containers; do not iterate into large ones.
+
+## Plan
+
+1. Baseline suite green. → verify: `PYTHONPATH=src python -m pytest tests -q`,
+   0 failed. A pre-existing failure is a STOP condition.
+2. Red: `tests/test_heap_census.py` asserting the census ranks a
+   grown collection first, reports its dotted path, refuses to invoke a
+   property, terminates on a reference cycle, and honours the depth bound.
+   → verify: fails because the module does not exist, not on a typo.
+   Committed on its own so the red state is in git history.
+3. Implement `src/booksmart/monitoring/heap_census.py`.
+   → verify: suite green, `ruff` clean.
+4. Wire into `_collect_process_metrics`: a `process.allocated_blocks` gauge
+   every cycle, and the census logged at a low cadence.
+   → verify: an existing monitoring test still passes with the new gauge.
+5. Mutate each guard separately, one killing test per guard.
+   → verify: no guard is unpinned.
+
+## Completion criteria, fixed before starting
+
+- [ ] Baseline suite green established before the first edit
+- [ ] Red test committed on its own, before the implementation
+- [ ] Census names a grown collection by dotted path, mutation-pinned
+- [ ] `vars()` not `getattr` proven by a test with a raising property
+- [ ] Cycle safety and depth bound each pinned by their own test
+- [ ] `process.allocated_blocks` emitted every cycle
+- [ ] `ruff check src scripts tests` clean, full suite green
+- [ ] NOT deployed. The deploy is the operator's call.
+
+---
+
+## 2026-08-14 22:1xZ. Deploy the heap census, and the three autoheal items
+
+Operator authorised both in one message: "ill go with your recommendations for those 3
+items, also you can deploy and rebuild the images".
+
+### Deploy premise, checked before planning rather than after
+
+| check | result |
+|---|---|
+| `src/booksmart` uncommitted (would ship in a `-dirty` image) | **clean** |
+| `services/rithmic-bridge` uncommitted | **clean** |
+| `12c2939` in HEAD / in deployed `3200e90` | **yes / no** |
+| `CADDY_DOMAIN` in running caddy (admin API, no env read) | `localhost` |
+| timescaledb / nats / caddy config-hash vs compose | **all OK, no recreate** |
+| VM available | 769 MB of 7,942 |
+
+The third row is the one that changes the risk direction. `config/` is a bind mount and
+`src/` is not, so the deployed image is running code from *before* `12c2939` against
+config the working tree has already moved past. A restart without a rebuild would
+crash-loop; the rebuild is what closes that. This deploy is overdue, not optional.
+
+The fifth row is the expensive hazard avoided: recreating `timescaledb` cost 65,050
+dropped rows on 2026-08-12, and none of the three infra services will be recreated.
+
+### Steps, with the verification fixed before starting
+
+1. `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force` -> verify: exit 0, health
+   gate passes on 5 containers. `-Force` is correct here and is not a workaround; the
+   deploy note says so explicitly, because a second session owns most of the dirt.
+2. Confirm the image actually carries the census, image-vs-commit not exit code
+   -> verify: `heap_census.py` present in `/app/src` in all three product containers.
+3. Confirm the census fires and names something -> verify: a `process.heap_census` line
+   per product within 10 minutes of start, with a non-empty `largest`.
+4. Autoheal item 1: `run-start` line to the JSONL on every run -> verify: the line
+   appears on the next scheduled run and carries the previous run's start.
+5. Autoheal item 2: the measurement half only. See the ruling below.
+6. Autoheal item 3: enable the Task Scheduler Operational log -> verify: `wevtutil gl`
+   reports `enabled: true`.
+
+### Item 2 ruling: my own recommendation does not survive reading the script
+
+The note offered two options and neither works. Recorded here rather than quietly
+substituting a third, because the operator approved a recommendation, not a blank cheque.
+
+- **"Cut the probe budget so a wedged run fits inside 5 minutes" is not achievable.**
+  The probe loop is bounded at `Probes*20 + (Probes-1)*ProbeIntervalSec` = 100 s and
+  measured 144 s. The recovery path after it is bounded at roughly 838 s
+  (`wsl --shutdown` 120, engine wait 420, container settle 180, health 20, caddy 98).
+  No probe budget makes a *recovering* run fit a 5-minute tick.
+- **Cutting the per-probe timeout is the wrong trade anyway.** 20 s is what separates
+  'timeout' from 'error', and a direct `docker ps` was measured hanging 62,414 ms before
+  returning its 500. Under memory pressure the engine goes slow before it goes wedged,
+  so a shorter timeout buys false positives, and a false positive is an unnecessary
+  `wsl --shutdown` on the whole stack.
+- **"Lengthen the interval" directly worsens detection latency**, which is the number
+  the document exists to reduce.
+
+**What actually blocks the decision is a missing measurement.** The run that started
+16:09:30Z wrote `wedge-detected` at 16:15:07Z: 337 s, of which `probeSeconds` accounts
+for 144. **193 s are unaccounted**, and where they sit decides the question. If they are
+inside the probe path, then even a cooldown-suppressed run (which otherwise exits in
+~100 s) overruns the tick and the halving is real and persistent. If they are elsewhere,
+the dropped ticks are IgnoreNew behaving correctly and cost about 5 minutes of a 60
+minute gap, which the document's own arithmetic already says.
+
+So step 5 is: stamp elapsed-since-run-start on every record, locate the 193 s, and bring
+the firing-behaviour change back with a number behind it.
+
+### Completion criteria, fixed before starting
+
+- [ ] Deploy exit 0, health gate green on 5 containers
+- [ ] `heap_census.py` present in all three running product containers
+- [ ] `process.heap_census` observed per product with a non-empty `largest`
+- [ ] `run-start` observed in the JSONL on a real scheduled run
+- [ ] Elapsed-since-run-start on `wedge-detected` and both `skipped` records
+- [ ] Task Scheduler Operational log enabled, or named as needing elevation
+- [ ] Item 2's firing-behaviour half handed back finished-but-unapplied, not silently done
