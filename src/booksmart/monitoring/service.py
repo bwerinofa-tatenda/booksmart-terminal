@@ -707,6 +707,25 @@ class MonitoringService:
                 "recorder.queue_depth_max",
                 float(getattr(self._batch_writer, "queue_depth_max", 0)),
             )
+            # Item I: which table owns a flush cycle. flush_once writes the
+            # tables sequentially, so a slow table delays every other table by
+            # its own duration and the aggregate below is the sum of the parts.
+            # Published together because the number that picks the remedy is the
+            # SHARE, and a share needs its denominator in the same table.
+            # One gauge NAME per table: the registry keys gauges by name and
+            # carries labels beside the value, so a single key relabelled per
+            # table would keep only the last one written.
+            self._registry.set_gauge(
+                "recorder.flush_ms",
+                float(getattr(self._batch_writer, "last_flush_ms", 0.0)),
+            )
+            by_table = getattr(self._batch_writer, "last_flush_ms_by_table", {}) or {}
+            for table_key, elapsed_ms in by_table.items():
+                self._registry.set_gauge(
+                    f"recorder.flush_ms_{table_key}",
+                    float(elapsed_ms),
+                    labels={"table": table_key},
+                )
             decode_errors = (
                 float(getattr(self._recorder, "decode_errors", 0))
                 if self._recorder is not None
