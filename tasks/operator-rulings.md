@@ -236,3 +236,40 @@ resolves the front month three ways (calendar, live `rithmic.front_month` subscr
 pull) and already owns the calendar, so this leans on existing machinery rather than adding any.
 The recorder currently holds only a bare `_instrument_root` string and will need the provider
 injected.
+
+---
+
+## 2026-08-15, three standing rules given in one message
+
+All three are cross-project ("a few other changes I want to my projects"), so the home for each is
+`~/.claude/CLAUDE.md`; the two that a **subagent** must obey also carry a bound form in `AGENTS.md`,
+because subagents load that file and do not load memory or the global instructions.
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **Autonomous bug fixes are ON**, held to the nine-part lifecycle. A bug found while doing a task belongs to that task | `AGENTS.md` bullet 1, rewritten with the seven-point standard; general form in `~/.claude/CLAUDE.md` §9 | applied |
+| **A coding decision is yours; a decision whose product is text a human reads comes back to me** | `AGENTS.md` bullet 1 closing line; `~/.claude/CLAUDE.md` §9 | applied |
+| **No open items. "I verified this and did nothing about it" is an incomplete task presented as complete** | `AGENTS.md` "Finish it, don't hand it back", new closing paragraph; `~/.claude/CLAUDE.md` §9 | applied |
+| **Responses communicate only important information.** No over-explaining, no tangents | `~/.claude/CLAUDE.md` §10 | applied |
+| **Log progress for long work so an interruption resumes** | `~/.claude/CLAUDE.md` §11; `AGENTS.md` "Multi-step work carries a progress log", naming `tasks/todo.md` and the six STATUS fields | applied |
+
+**What actually changed, because one of these reverses a rule that stood since the file was written.**
+`AGENTS.md` opened with *"No autonomous bug fixes - surface it and let the operator decide"*, and that
+rule is what produced the failure the operator named. It did not stop bugs being found or diagnosed;
+it stopped them being **applied**, so the expensive half was paid every time and the cheap half was
+withheld. The lift is not a lowering of the bar. The bar moved from *ask first* to *root cause,
+red-first test committed on its own, mutation, minimal blast radius, full suite plus ruff, and a
+`Dnnn` row recording the call you took on the operator's behalf.* The STOP conditions still outrank
+all of it, so the handoff path survives for exactly the cases that always needed it.
+
+**The three forbidden closing phrases**, quoted, because the ruling is easier to apply as a grep over
+your own draft than as a principle: *"I verified this but did nothing about it"*, *"I confirmed this
+and did nothing about it"*, *"I found something related to this task and verified it but I did nothing
+about it"*. Each one is a proof that the work was already done.
+
+**On ruling 2, and this is the trap in it.** "Say less" and this file's own founding lesson - *the
+shorter the answer, the more likely it needs a file* - point in opposite directions if you read the
+first one as covering everything. It does not. Ruling 2 binds the **reply**; the rulings, the
+decision rows, the plans and the rule files are unaffected and stay as long as they need to be. The
+correct reading is that shortening the chat message makes the written artifact **more** necessary,
+not less, since there is now nothing else holding the detail.
