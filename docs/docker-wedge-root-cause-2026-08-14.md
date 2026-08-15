@@ -402,45 +402,82 @@ objects over ten minutes is about 11 per second, against a memory rate the sampl
 rather than small-record-shaped. If it holds over an hour it points away from a growing list of
 scalars and towards retained payloads.
 
-**That defect is now fixed, and it is not live.** `762ece7` lands `CensusResult` with `complete`,
-`visits` and `elapsed_ms`, the red test first at `c967f54`, both guards mutated and killed. But
-`src/` is not bind-mounted, so unlike `config/` and `skills/` this reaches the three products only
-on the next image rebuild. Every census line quoted in this document, including the whole of §12
-below, was produced by the instrument **without** `complete`, so the caveat above still governs
-every ranking here. The next rebuild is what makes §11's ambiguity go away, not this commit.
+**That defect is now fixed, and it went live while this section was being written.** `762ece7`
+lands `CensusResult` with `complete`, `visits` and `elapsed_ms`, red test first at `c967f54`, both
+guards mutated and killed. `src/` is not bind-mounted, so it needed an image rebuild; the parallel
+session built one at **06:03:21Z** and recreated all three product containers at **06:06:30Z**, and
+the running image carries both `CensusResult` and `perf_counter`. So every census line **before**
+06:06:30Z was produced without `complete` and inherits the caveat above; every line after it does
+not.
 
-## 12. Seven hours after the deploy, the growth rate is down by a factor of about 40
+## 12. Seven hours after the deploy, and the whole window is a closed market
 
-The one-hour reading in §11 was too short to separate a fix from a quiet patch of tape. This is the
-same measurement over seven hours, 22:23Z to 05:26Z, extended by a confirmation sample at 05:39Z.
+**Correction, 2026-08-15 06:20Z. This section first claimed the growth rate was down by a factor of
+about 40, and that claim does not survive its own control.** The comparison is a live-tape control
+against a dead-feed treatment. What follows is the corrected form; the numbers are unchanged, the
+reading of them is not.
+
+**The premise that breaks it.** 2026-08-15 is a Saturday. CME closed the week on Friday at 21:00Z,
+and the newest row in both tape tables is exactly that:
+
+```
+now                |2026-08-15 06:18:18+00
+trades  newest     |2026-08-14 21:00:00+00
+minute_bars newest |2026-08-14 21:00:00+00
+```
+
+The restart was at 22:22Z on Friday, **83 minutes after the weekly close**. So the entire post-deploy
+window carried no market data at all, while every control cycle in §4 ran on Friday's live session.
 
 | | pre-deploy control | post-deploy |
 |---|---|---|
-| growth rate | **15.8 to 24.1 MB/min** | **0.47 MB/min** |
-| window | overnight, same products, same hours | 22:23Z to 05:26Z |
-| wedges | one every **1.4 to 2.7 h** (five in 8.4 h) | **none in 7 h** |
+| growth rate | 15.8 to 24.1 MB/min | 0.47 MB/min |
+| window | 22:23Z to 05:26Z, **live tape** | 22:23Z to 05:26Z, **no tape** |
+| wedges | one every 1.4 to 2.7 h (five in 8.4 h) | none in 7 h |
 
-The post-deploy figure is 1,318 MB at 22:23Z against 1,517 MB at 05:26Z, so 199 MB over 423 minutes.
-At the control's low end the same window would have cost about 6.7 GB, which the 7,942 MB VM does
-not have. At 05:39Z all eight containers still report their original start (products `Up 7 hours`,
-infrastructure `Up 10 hours`, so no recreate and no restart), and the VM has 5,622 MB of 7,942
-available.
+The post-deploy figure itself stands: 1,318 MB at 22:23Z against 1,517 MB at 05:26Z, 199 MB over 423
+minutes. **What it measures is the idle floor of these three processes, not the effect of the
+rebuild.** The wedge is driven by tape volume, so "no wedge on a closed market" is close to a
+tautology, and it is not evidence of anything. The 0.47 MB/min number is worth keeping for exactly
+one purpose: it is the baseline any future rate has to be read against.
 
-Census object counts over the 43 samples in that window: GC **+8,145**, ES **+59,413** with most of
-it in before 01:53Z, NQ **+14,092**. The top entries are frozen to the unit throughout, exactly as in
-§11, which is why the sentence above about §11's caveat matters: with `complete` missing, a frozen
-ranking is still not evidence that nothing grew.
+**The prediction in §10 fails for this reason too, and that is a better explanation than the one
+recorded there.** §10 predicted growth resuming "when the session reopens at 22:00 UTC" and a wedge
+near 22:35 to 23:30Z. That was written against the daily 21:00 to 22:00Z maintenance break. On a
+Friday there is no 22:00Z reopen; the next one is Sunday 22:00Z. So the restart at 22:22Z is not the
+only reason the prediction went untested, and it is not the main one.
 
-**What is NOT established, and it is the larger half.**
+**Census object counts** over the 43 samples in that window: GC **+8,145**, ES **+59,413** with most
+of it in before 01:53Z, NQ **+14,092**. Those accumulated with no tape arriving, which makes them the
+one part of this section that got more interesting rather than less.
 
-- **Which commit did it.** The image moved `3200e90` to `7111821`, which is a range, not a change.
-  Nothing here isolates a cause, and the honest reading is "the rebuild coincided with the rate
-  dropping", not "the fix worked".
-- **Whether it survives RTH.** The entire seven hours is overnight tape. The first real test is the
-  13:30Z open, and the pre-deploy control that gives the 15.8 to 24.1 MB/min band is also overnight,
-  so the comparison is like-for-like but neither side has been under load.
-- **Whether 0.47 MB/min is zero or slow.** At that rate the VM's remaining 5,622 MB lasts about
-  eight days. That is a different problem from a 1.4 hour wedge cycle, and it may still be a leak.
+**§11's ambiguity is resolved, and it resolves in favour of the rankings.** First readings from the
+live instrument, 06:06:59Z and 06:17:20Z:
 
-A wedge during the coming session, or a rate that jumps at the open, refutes the first row of the
-table. Re-run the same sampler rather than re-arguing this section.
+| product | `complete` | `visits` | `elapsed_ms` |
+|---|---|---|---|
+| GC | true | 617, 715 | 5.7, 13.1 |
+| ES | true | 619, 716 | 5.8, 9.3 |
+| NQ | true | 648, 714 | 4.0, 8.3 |
+
+The walk drains its queue every time, at roughly 700 visits against a 10,000 cap and under 13 ms
+against a 100 ms budget. So the §11 rankings were true rankings, and the guess recorded there that
+the 100 ms budget was the operative bound was wrong by two orders of magnitude. The unstable tail
+has a plain cause visible in the same two samples: the
+`batch_writer._queues['clusterer_checkpoints'][0][...]['qualified_bins']` paths are present at
+06:06:59Z and gone at 06:17:20Z, because the queue flushed between them. Entries leaving the
+ranking as a queue drains is the writer working, not the instrument truncating.
+
+**What is NOT established.**
+
+- **Whether the rebuild changed anything.** Nothing in a closed-market window can say. The image
+  also moved `3200e90` to `7111821`, which is a range rather than a change, so even a clean result
+  would not isolate a cause.
+- **When the real test is.** Not the 13:30Z open, which this section originally said and which is
+  wrong for a Saturday. Globex reopens **Sunday 2026-08-16 at 22:00Z**, and the first RTH open is
+  **Monday 2026-08-17 at 13:30Z**. The Sunday reopen is the first moment any of this is testable.
+- **Whether 0.47 MB/min is zero or a slow leak.** It accrued with no input, which argues it is a
+  timer-driven or poller-driven accumulation rather than tape retention.
+
+Re-run the sampler at the Sunday reopen against the §4 control. Until then this section supports no
+conclusion about the fix, and it should not be cited as if it did.
