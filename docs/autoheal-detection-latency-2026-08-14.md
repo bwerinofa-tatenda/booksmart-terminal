@@ -353,6 +353,99 @@ for #33 and retracted above. It exists; it was simply a different wedge. That do
 `Get-HealthCode` gate, because the two shapes are indistinguishable at the moment a decision must be
 made, and gating on the one that happened to be benign would have suppressed the #33 recovery.
 
+## Weekend gate, 2026-08-15. Operator ruling, D247
+
+The operator asked for the autoheal to be paused at weekends and chose, from four options offered,
+to gate the **recovery** and not the run. `wsl --shutdown` is refused between Friday 21:00Z and
+Sunday 21:00Z. Nothing else changes: the run still probes, still writes its `run-start` record, and
+`lastHealthyUtc` still advances on every healthy tick, so a weekend outage stays datable to the
+minute. Pausing the run instead would have saved one `docker ps` every five minutes and erased the
+only evidence dating this same weekend's 09:09:54Z stop.
+
+This is a new ruling rather than a reading of D129. The script's own FIRING POLICY block says in as
+many words that its any-time policy is deliberate and must not be narrowed without one, so the
+narrowing and the ruling that authorises it are now both in the header.
+
+**The window is not the calendar weekend, and that difference is the whole of the design.** The
+tape stops at the CME weekly close, 16:00 CT, which is 21:00Z. This host runs UTC+2 with no
+daylight saving, so a calendar weekend would open the window at 22:00Z on Friday, a full hour after
+the market had already gone, and close it at 22:00Z on Sunday, exactly as the reopen begins. The
+close time was measured rather than assumed: the newest row in both `public.trades` and
+`public.minute_bars` is `2026-08-14 21:00:00+00` for all three products.
+
+The closing edge is deliberately an hour early. Globex reopens Sunday at 22:00Z, and handing
+recovery back on that exact minute leaves no margin at the one moment a memory-driven wedge is most
+likely, which is first load after roughly 49 idle hours.
+
+**Where the gate sits is load-bearing.** It is below the DESKTOP-DOWN branch and above COOLDOWN,
+because "somebody stopped Docker Desktop" is the more specific diagnosis of the two and a stopped
+Desktop is not a wedge in any week. That ordering is visible in the live log right now: with Docker
+Desktop down all weekend, every tick records the desktop-down reason and the market gate has not
+yet been reached once.
+
+**Two things it does not cover.** CME holiday closures make a day-of-week rule wrong a handful of
+times a year, and the products' holiday calendar is Python-side with no PowerShell equivalent; the
+error runs the safe way round, because the guard reads open on a holiday and a wedge is still
+recovered. CME's boundary also shifts an hour with US daylight saving while this host's never does,
+and that drift is absorbed by the same margin: the worst case moves the reopen to 23:00Z, which is
+inside the window already declined.
+
+### The testability split, and why it was forced
+
+The gate has no behavioural seam. Reaching it needs the engine unresponsive **and** Docker Desktop
+still running at the same moment, which no dry run can manufacture, so a test asserting on it would
+pass or fail according to what the engine happened to be doing while it ran. Same shape as the
+reserved-field guard in the section above, and the same resolution: the predicate moves into
+`scripts/market_window.ps1` where it is unit-testable on both edges, and an AST guard pins that
+`Test-MarketClosed` is called ahead of the only `wsl.exe` invocation in the file.
+
+Red first and committed separately, at `8ec0a7d`: 6 passed, 4 failed, the three predicate tests
+unable to find `market_window.ps1` and the wiring guard finding no `Test-MarketClosed` call. Green
+at `4fe0dab`: 10 passed, 0 failed. Four mutants, four kills, one distinct test each.
+
+| mutant | killed by |
+|---|---|
+| Friday edge 21:00Z to 22:00Z | opens the window at the CME weekly close, not at midnight |
+| Sunday edge 21:00Z to 22:00Z, margin removed | closes the window an hour before the session reopens |
+| Saturday reports open | holds all of Saturday closed and the whole trading week open |
+| gate relocated below `wsl --shutdown` | consults the market window before it can reach `wsl --shutdown` |
+
+Both files restored bit-identical afterwards, verified by hash, and the scheduled task was disabled
+for the duration of the mutation run and confirmed back at `Ready`.
+
+### The console popup, and what actually fixed it
+
+Separately reported by the operator: the autoheal put a window on screen. The cause was in the task
+registration, not the script. `\BookSmartDockerAutoHeal` ran bare `powershell` with no
+`-WindowStyle Hidden` under an interactive token, so a console opened on the desktop every five
+minutes. With the engine down that is not a flash: three probes at 20 s timeouts hold the window
+open for about 41 seconds a tick.
+
+The action now carries `-WindowStyle Hidden`, applied through `Set-ScheduledTask` so the trigger,
+principal and settings survived unchanged, and verified by re-reading the task afterwards. Running
+the task as "whether user is logged on or not" would have removed the window outright and was
+rejected on merit: the escalation at `scripts/docker_autoheal.ps1:369` launches the Docker Desktop
+GUI, which needs the interactive desktop session.
+
+`BookSmartPgBackup` has the same shape and was left alone, since it was not what was reported. It
+also points at `Projects\booksmart\scripts\pg_backup.ps1`, in the sibling repo rather than this one.
+
+### The hazard this work exposed, and it is not in AGENTS.md
+
+**`scripts/docker_autoheal.ps1` is a live program.** The Scheduled Task reads it from this working
+tree every five minutes, so an `Edit` to it is a deploy with nothing in front of it, in the same
+class as the `config/` and `skills/` bind mounts and not currently named anywhere as such.
+
+It was measured, not reasoned. Two scheduled runs launched while the file was being edited and both
+died after writing `run-start` and before writing anything else: 10:09:45Z and 10:14:46Z have no
+closing record, while 10:04:50Z closed normally at 10:05:33Z and every run after the edits settled
+closed normally again (10:18:56Z to 10:19:37Z, 10:19:43Z to 10:20:24Z). Both files parse clean, so
+the fault was transient and in the reading, not the text. Cost: roughly 41 seconds of lost recovery
+capability per affected tick, which is small here only because Docker Desktop was already down.
+
+The `run-start` record is what made this visible at all, which is the second time that field has
+paid for itself.
+
 ## Related
 
 `docs/rth-open-bar-outage-2026-08-14.md`, which concluded that bar staleness must **not** be wired
