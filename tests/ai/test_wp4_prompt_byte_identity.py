@@ -161,12 +161,28 @@ def _sha(text: str) -> str:
 # after it. The other five are unchanged and deliberately not re-pinned; a second
 # hash moving here would mean the calibration reached a file it had no business
 # in.
+# `svi` ALONE re-pinned a FIFTH time 2026-08-15, hours after the fourth and in the
+# same paragraph the fourth one left alone: regime_pressure_threshold was a literal
+# 0.13 and is now {{svi_gate}}, resolved per product through load_svi_config. This
+# is the held-back half of 7ba3a54, which 6f5ce22 reverted off the mount because
+# the running image could not fill the token; that image is now deployed and all
+# three containers were confirmed rendering it before this hash was touched.
+# The reason it needed re-deriving rather than restoring: 7ba3a54's own message
+# said "GC's rendered VALUE does not move; its bytes do", and that has stopped
+# being true. GC's gate moved 0.13 -> 0.145 with bucket_volume in ee5ecf2, so the
+# GC prompt had been quoting a gate its own tracker no longer classified on, and
+# this substitution closes that too. The worked example beside it moved with the
+# gate, because it carried its own 0.11-versus-0.13 literal that inverts for both
+# index products. Confirmed by diffing the GC render before and after: one hunk,
+# that paragraph, nothing else. The other five are unchanged and deliberately not
+# re-pinned; no other specialist states an SVI gate, so a second hash moving here
+# would mean the edit reached a file it had no business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
     "liquidity": "f3d28df8359ea34dcafa52e1af49ca0b81512a9c95e6eb23092e6859e57aeae8",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
-    "svi": "5988e1d55f4e36f8c6ce33885d2673762a239f7d602569c526c75a7ba1c9eac2",
+    "svi": "42ae9163589b1fdecd89de417858ee6c2a2c57b67c023b17f46540910903bbf2",
     "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",
 }
 
