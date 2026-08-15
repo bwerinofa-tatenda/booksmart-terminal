@@ -6,6 +6,7 @@ import asyncio
 import time
 from collections import deque
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -671,6 +672,39 @@ class TestMonitoringService:
         bot.broadcast_monitoring.assert_called_once()
         msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "Feed disconnected" in msg
+
+    def test_recorder_flush_share_is_published_per_table(self):
+        """The per-table breakout has to leave the process to be usable.
+
+        ``last_flush_ms`` has been computed since the writer was written and is
+        read by nothing, so the flush cost has never been queryable at all. The
+        aggregate is published alongside the per-table values because the
+        quantity that picks the remedy is a SHARE, and a share needs its
+        denominator in the same table as its numerator.
+
+        Distinct metric NAMES rather than one name with a table label, because
+        ``MetricsRegistry`` keys gauges by name alone: one key with rotating
+        labels would keep only whichever table was written last. The label is
+        set as well, for querying.
+        """
+        writer = SimpleNamespace(
+            rows_written=0,
+            rows_dropped=0,
+            write_errors=0,
+            last_flush_ms=200.0,
+            last_flush_ms_by_table={"bbo_quotes": 180.0, "trades": 15.0},
+        )
+        svc, _bot, registry = self._make_service(batch_writer=writer)
+
+        svc._collect_recorder_metric()
+        gauges = {
+            f"{p.component}.{p.metric_name}": p for p in registry.flush()
+        }
+
+        assert gauges["recorder.flush_ms"].value == 200.0
+        assert gauges["recorder.flush_ms_bbo_quotes"].value == 180.0
+        assert gauges["recorder.flush_ms_trades"].value == 15.0
+        assert gauges["recorder.flush_ms_bbo_quotes"].labels == {"table": "bbo_quotes"}
 
     @pytest.mark.asyncio
     async def test_recorder_rows_dropped_delta_threshold_fires_after_sustain(self):
