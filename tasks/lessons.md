@@ -2577,3 +2577,42 @@ thread looks like from inside. I wrote all three down and drew the conclusion fr
   of budget conjures a second model. Reporting them as one constraint would have made the usage number
   look like it settled the instrument, and it never did. That distinction survives intact; what does
   not survive is my reading of which one had lifted.
+
+
+## 2026-08-15. Two failures in one day, and both were correct measurements of the wrong quantity
+
+Gate 7 found a blocker in rev 8 and the operator refuted my Codex claim, and the entry above treats
+those as separate incidents. They are not. **Neither was a measurement error. Every command I ran
+returned exactly what I said it returned.** In both cases I measured a real thing and then treated it
+as proof of a different thing.
+
+- **The probe.** `codex --version` returned `codex-cli 0.144.1` and a one-shot `codex exec` round
+  tripped with exit 0. Both true. Neither says a fifty-minute agentic thread survives, which was the
+  question.
+- **The sweep.** Rev 8 replaced a gate number with a pointer in twelve schedule rows. I grepped and
+  found eleven live instances of the **replacement** pattern, and reported "SWEEP CONFIRMED
+  COMPLETE". Finding the new string everywhere it was added says nothing about whether the old
+  string survives somewhere it was missed. It did, in the A3 release banner, which the previous
+  gate had **quoted** when it raised the blocker.
+
+**The rule: name the quantity the claim needs, then check that the command returns THAT quantity.**
+Write it out before running anything. "Is Codex up" is not the question; "does a long thread finish"
+is. "Did I add the pointer" is not the question; "does the number survive anywhere binding" is.
+
+**Three concrete checks that fall out of it, all cheap:**
+
+1. **Sweep for the RETIRED string, never for the replacement.** The absence of the old form is the
+   claim; the presence of the new form is not evidence for it.
+2. **Sweep MULTILINE.** `rg -U`, always. Rev 8's grep was clean because "gate 5" ended one line and
+   "passes it" began the next. **A phrase that wraps is invisible to a single-line grep**, and
+   nothing about the output tells you it wrapped. This is the cheapest of the three and it is the
+   one that cost a gate.
+3. **Read the diff stat before claiming a correction was applied.** All insertions and no deletions
+   means it was annotated, not applied. Rev 9 is 247 insertions against **76 deletions**; that ratio
+   is the evidence, and it takes one command.
+
+**And the shape to recognise, because it is what makes this class survive review:** a correct
+measurement feels like evidence. It has a command behind it, it can be pasted, it satisfies "no claim
+without a command" on its face. That rule was written to stop me asserting things I had not checked.
+It does not stop me checking the wrong thing, and this is the second half it never covered. See
+[[feedback-no-claim-without-a-command]] and [[feedback-use-the-existing-instrument]].
