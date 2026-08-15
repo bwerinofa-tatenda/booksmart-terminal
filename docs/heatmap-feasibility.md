@@ -7199,3 +7199,44 @@ was produced by. Both are mechanical, both take one command, and both find echoe
 reading for defects will report, because an echo is not a defect until someone acts on it. This is
 the same instrument as the `AGENTS.md` rule that a gate report is written to disk before the next
 action: cheap, mechanical, and aimed at a failure that only shows up later. *Convention.*
+
+### 70.7 O2 closed, and the harness gap the chosen option leaves open
+
+The persistence plan's last open operator item closed on 2026-08-15. Recorded here rather than only
+in the plan because the thing it decides is a property of the **migration harness**, which outlives
+this plan and is what stands between a bad schema change and the production Timescale volume.
+
+**The defect.** `scripts/test_migrations_timescale.ps1` has one idempotence leg: `downgrade -1`, then
+assert that migration 0022's tables are gone, then `upgrade head`. That is coherent only while 0022
+is the head. The head is `0034`, so `downgrade -1` lands on `0033`, where 0022's tables are still
+present, and `:243` asserts the opposite of the truth. **This is not a stale-literal defect even
+though it presents as one**, which is what two earlier passes got wrong: the block encodes a
+structural assumption, that head-minus-one is the 0021-to-0022 boundary, and the two literals are
+where the assumption shows. *Measured, by reading the file at `d1f6c65`.*
+
+**The ruling: downgrade to `0021` by revision.** `Assert-0022Reverted` then asserts about the segment
+it was written for, and the downgrade target sits next to the assertions it feeds instead of four
+hundred lines away, which is what let the two drift apart in the first place.
+
+**The gap it leaves, stated because a harness that looks repaired is worse than one that is visibly
+red.** The harness has one idempotence leg, so retargeting it to `0021` means **no migration's
+downgrade between `0023` and `0034` is exercised, nor any future one.** The property that leaves
+coverage is "the newest migration must be reversible and re-appliable", which is the generic one
+worth having. A3 step 5 restores it for `0035` alone, by adding `Assert-0035Applied` and
+`Assert-0035Reverted`, because `0035` is the migration that plan introduces.
+
+Closing the gap costs one additional block and does not conflict with the ruling, since the two
+blocks test different segments: `downgrade -1`, assert the revision equals the head's own parent,
+`upgrade head`, assert the expected tables are back, with no 0022-specific assertion in it. It is not
+built, because what the harness tests is the substance of the decision that was ruled and therefore
+the operator's, not a coding detail inside it. *Convention.*
+
+**The reason this one could not be taken autonomously, which is the part that generalises.** On the
+same day the operator turned autonomous bug fixes **on**, and this bug still went back to them. The
+ruling moves the bar from ask-first to root-cause-plus-red-test-plus-mutation, and it expressly keeps
+the STOP conditions above itself; `AGENTS.md:392` is "a test was already failing before your changes
+started". So the two rules compose exactly as intended rather than colliding: **a bug you introduce
+or discover in your own working area is yours to fix, and a red you inherited is evidence about the
+system that somebody else has to interpret.** The plan had carried a second ground for the same
+handoff, the no-autonomous-fixes rule itself, and that ground evaporated within hours of being
+restated. The item survived on the other one. *Convention.*

@@ -315,10 +315,11 @@ on a document.** Neither the released nor the contested verdict moved under the 
   prescribed rename covered one of the four `batch_writer_task` sites and would have raised before
   recorder startup. Rev 6 closed the fourth as **A-D32**: A4 started a `ColumnSampler` task and never
   cancelled it, while `main.py:6206-6220` cancels every other producer before the writer's final
-  flush, so a column could be enqueued after the last flush in either store-on configuration. **The
-  one that remains open is D-A below, and it is the whole of what blocks anything.** A3 steps 5, **8**
-  and 9 wait on it; rev 5 added step 8 to that list, because migration 0035 was running ahead of the
-  harness assertion that pins it.
+  flush, so a column could be enqueued after the last flush in either store-on configuration. ✅ **D-A is
+  now closed too, ruled by the operator on 2026-08-15 as option 1 and written up as A-D34**, so A3
+  steps 5, 8 and 9 carry no operator item. Rev 5 had added step 8 to that list, because migration
+  0035 was running ahead of the harness assertion that pins it. **Nothing in this plan is waiting on
+  the operator any more. What A3 to A7 wait on is gate 5, and only that.**
 - **A4 activation waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
   order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
   the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads
@@ -332,7 +333,9 @@ on a document.** Neither the released nor the contested verdict moved under the 
   the operator's rev 2 council ruling, the changed sections plus the composition axis, with one axis
   added: whether the sweep is complete. **Practical effect on this order: nothing before tier 4
   moves, and inside tier 4 only Part C and A0 to A2 are startable today**, which is what the first
-  bullet already said.
+  bullet already said. ⚠️ **The "one reason only" wording above is now doubly wrong** and is kept
+  only so the correction is legible: D-A closed the same day, so gate 5 is not one reason among two,
+  it is the single one.
 
 ### Tier 5. Calibration and the mechanical path, once tier 2 has produced data
 
@@ -389,7 +392,33 @@ as this is read. Anything built against rev 3 is built against a rejected docume
 
 _(collected here so they can be answered in one pass)_
 
-### D-A. The migration harness is red, and it is not two stale literals
+### D-A. The migration harness is red, and it is not two stale literals. ✅ RULED
+
+✅ **CLOSED 2026-08-15. The operator ruled option 1 of the four the plan recorded: the harness
+downgrades to `0021` BY REVISION rather than by `-1`.** Written up as **A-D34** in
+`tasks/book-persistence-plan.md`, with the four-part change's part 4 rewritten to it, and as a row in
+`tasks/operator-rulings.md`. **A3 steps 5, 8 and 9 are unblocked**; A3 remains CONTESTED and waits on
+gate 5, which is now the only precondition left anywhere in that plan.
+
+⚠️ **The ruling takes this section's item 3 and NOT its item 2, and that is a real divergence rather
+than a wording difference, so it is recorded rather than smoothed over.** Item 3 said that if the
+`0021` to `0022` boundary is worth pinning, it should get its own explicit `downgrade 0021` block
+instead of being reached through a relative step. That is exactly option 1 and it is what ships.
+Item 2 argued for **keeping** a head-minus-one leg alongside it, on the grounds that "the newest
+migration must be reversible and re-appliable" is the generic property worth having. **The harness
+has one idempotence leg, so retargeting it to `0021` removes that property from coverage.** The gap
+is migrations `0023` to `0034` and any future one: none of their downgrades is exercised. A3 step 5
+adds `Assert-0035Applied` and `Assert-0035Reverted`, which restores it for `0035`, the only migration
+this plan introduces, and for nothing else.
+
+**What it would cost to close the gap, stated so the option stays open rather than being rediscovered
+later.** A second block: `downgrade -1`, assert the revision equals `$repo.Parent`, `upgrade head`,
+assert the expected tables are back, with no `0022`-specific assertion anywhere in it. That is item 2
+in its generic form and it composes with option 1 rather than competing with it, since the two blocks
+test different segments. It was not ruled and it is not being added on my own initiative, because
+what gets tested is the substance of the four options and therefore the operator's call, not a coding
+detail inside one of them.
+
 
 ✅ **CONFIRMED INDEPENDENTLY BY COUNCIL GATE 4, 2026-08-15, and this section was right while the plan
 was wrong.** Both gate 4 legs re-derived the `:243` point below without having seen this document, and
@@ -397,9 +426,9 @@ it became gate 4's blocker B5. The persistence plan's open item O2 had meanwhile
 four-part repair described as finished but unapplied, needing one word; that repair deletes the
 revision literals and **keeps** the object assertions, which is exactly the half that does not survive
 at head `0034`. So the plan would have taken the operator's one word and returned a still-red harness.
-`tasks/book-persistence-plan.md` O2 now carries four options rather than a repair, and rev 5 picks
-none of them, because a test that was already failing is a STOP condition. **The decision below is
-still the operator's and it is now the only thing blocking A3 steps 5, 8 and 9.**
+`tasks/book-persistence-plan.md` O2 then carried four options rather than a repair, and rev 5 picked
+none of them, because a test that was already failing is a STOP condition. **The decision was the
+operator's and it has been taken: option 1, above.**
 
 **This corrects something I told the operator earlier.** I described the repair as changing two revision
 literals. Council gate 3's BL3 showed that is wrong, and reading the script today confirms it. The
@@ -431,11 +460,15 @@ changes:
 3. If the `0021` to `0022` boundary is still worth pinning specifically, give it its own explicit
    `downgrade 0021` block rather than reaching it through a relative step.
 
-**Why it needs the operator and cannot just be done.** It is a pre-existing red, which is a STOP
-condition on this project, and gate 3's finding 6 ties it to the persistence plan: schedule row 7
-currently authorises A3 step 5 ahead of this ruling, and A3 is a schema migration against the production
-Timescale volume with an irreversible downgrade path. The harness is the thing that would catch a bad
-one.
+**Why it needed the operator and could not just be done.** It is a pre-existing red, which is a STOP
+condition on this project, and gate 3's finding 6 ties it to the persistence plan: A3 is a schema
+migration against the production Timescale volume with an irreversible downgrade path, and the
+harness is the thing that would catch a bad one. ⚠️ **Two facts in this paragraph have since moved.**
+Schedule row 7 no longer authorises A3 step 5, which has had its own row 7h since rev 4 and now waits
+on gate 5. And the same day's operator ruling turning autonomous bug fixes **on** removed the second
+ground this handoff used to rest on, leaving the STOP condition as the whole of it, which is exactly
+why the ruling still had to come from the operator: `AGENTS.md:392` is expressly kept above that
+ruling.
 
 **Scope note.** The pytest suite is green at HEAD (5,669 passed, 27 skipped, gate 3), so this is one
 isolated red. It does not gate work that touches no migration.
