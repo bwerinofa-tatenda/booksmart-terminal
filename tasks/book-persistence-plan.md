@@ -325,7 +325,15 @@ GATE:   Council gate 5, 2026-08-15, on rev 6 at a7ed212, scope A-D33 plus the di
         left unswept), minors m1 to m4. Rev 6 applies all six.
         O2 did not close at either pass and was the only thing blocking anything; the operator
         closed it as A-D34 on 2026-08-15, leaving gate 5 as the sole precondition for A3 to A7.
-LAST UPDATED: REV 7 FINISHED, 2026-08-15, clearing all 19 gate 5 findings. Rev 7 changed: A3 step 5
+LAST UPDATED: REV 7 PLUS ONE FACTUAL CORRECTION, 2026-08-15. The correction is NOT a gate 5 finding and
+              is listed first so gate 6 sees it as part of the delta: `:1717-1722`'s §61.4 citation is
+              updated, because F12 closed the same day (D249) and §61.5 retires the "the heatmap is two
+              candles wide" framing that bullet rests on. It moves the argument FOR this plan's Part A
+              from "one of three answers to a mismatch" to "the answer, and the other two are refuted".
+              No design, decision, step or schedule row changes. Also added, outside this file: the
+              implementation order gains D-G, which is C2's live-feed cost raised as the operator item
+              it always was in this plan (`:1208`) and never was in that list.
+              BEFORE that, REV 7, clearing all 19 gate 5 findings. Rev 7 changed: A3 step 5
               (F1, the blocker: keep `Assert-0022Reverted`, ADD `Assert-0035Reverted` beside it, and
               call `Assert-0035Applied` in the re-upgrade block, which F12 found was created and
               never called); A4 step 2's shutdown block (F2, the blocker: bound the await, catch a
@@ -1720,6 +1728,14 @@ to a 1 MiB incoming cap, which the A5 test must raise.
   history is two candles wide, and §61.4 calls the span mismatch "the blocking half of F12". A
   persisted column store is one of the three answers it lists, and the only one that does not require
   changing the chart.
+  ✅ **UPDATED 2026-08-15: §61.4 is CLOSED by §61.5, and the argument for Part A gets stronger rather
+  than weaker.** §61.4's "blocking half of F12" framing is retired, because this plan's own store is
+  what answers it: at `max_columns` 2600 the tier ladder returns 3.75 heatmap columns per 60 s candle at
+  200 candles and 15 at 60 candles, so the heatmap is *finer* than the candles rather than two of them
+  wide, and coarser only at the ruled 3-day default where that is level-of-detail working correctly.
+  **So Part A is not one of three answers to a mismatch, it is the answer**, and the other two are
+  refuted rather than merely more expensive. F12 itself is closed, both halves, as D249. Nothing in this
+  plan's design changes; only the sentence above, and the strength of the case for building it.
 - **§62.2 confirms the re-seed lever's precondition is satisfied in the RUNNING bridge**
   (`docs/heatmap-feasibility.md:6263-6288`): `cef154e` and `c935b0b` both predate the image build of
   2026-08-14T05:55:00Z, and the container was created from that image at 08:26:50Z. So this is not

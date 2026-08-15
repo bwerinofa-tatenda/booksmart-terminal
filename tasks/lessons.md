@@ -2443,3 +2443,40 @@ GUI-subsystem binary at all: `& wscript.exe ...` returns instantly with an empty
 which is why the harness needed an explicit wait in the first place and how the wrong wait got in.
 
 Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]].
+
+---
+
+## 2026-08-15. A ruling that removes a PREMISE has to be swept against the questions resting on it
+
+Closing the operator's decision list, two of the six items turned out not to be open, and both failed
+the same way. Not by being unrecorded, which is the failure `AGENTS.md` already covers; by being
+recorded correctly and never connected to the question they answered.
+
+**F12.** The operator ruled it on 2026-08-14, it went into `tasks/operator-rulings.md` that day with a
+destination, and the destination file carries it at `:116`. Forty-eight lines below that box, the same
+file said "F12 is still genuinely unruled", and the implementation order carried F12 as an open
+operator decision gating the largest parked plan in the repo. The register worked and the ruling still
+did not arrive.
+
+**The mechanism, and it is the transferable part.** The residual half of F12 was a real finding:
+`heatmap-feasibility.md` §61.4 measured a 60 s finest chart timeframe against a 120 s ring and
+concluded the heatmap would be two candles wide on the chart behind it. Ruling 3 the same day approved
+a persisted column store, which makes the ring irrelevant to history. So the ruling did not *answer*
+§61.4, it **removed the premise §61.4 was built on**, and nothing carried it back. A ruling that
+answers a question gets filed against that question and is found. A ruling that invalidates a premise
+is filed against something else entirely, and the question it silently killed goes on being asked.
+
+**The second one is the inverse direction and it is worth as much.** `book-persistence-plan.md:1208`
+says C2 "remains an invasive live measurement that stops for the operator rather than proceeding on a
+plan's authority", and `heatmap-feasibility.md` §62.2 says the same in its own words. Neither reached
+the decision list the operator actually reads, so that list said tier 4 was "blocked by nothing" while
+a STOP costing a live product's feed sat three steps in. **A STOP recorded inside a plan is not a
+question asked.** It is now D-G.
+
+**How to apply.** Two sweeps, and they are cheap because both are keyed on documents you already have.
+When a ruling lands, grep for the *premise* it invalidates, not only for the question it answers, and
+correct the sections that rest on that premise in the same turn. And when you assemble or update a
+decision list for the operator, walk each referenced plan's own STOP conditions and internal operator
+items against it; the list is the surface they read, so an item that exists only inside a plan does
+not exist. Related: [[feedback-answers-before-work]], [[feedback-surface-queued-items]] and
+[[feedback-no-claim-without-a-command]].

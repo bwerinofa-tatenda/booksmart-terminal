@@ -328,6 +328,10 @@ on a document.** Neither the released nor the contested verdict moved under the 
   implementation hold, which the operator had already lifted; that was gate 4's blocker B1 and it is
   deleted. Effort is `xhigh` for C1, C2 and C3 with `opus-reviewer`, `high` for C0's baseline and C3
   step 14, which is gate 4's blocker B2 and is now consistent across all four places that state it.
+  ⚠️ **"Blocked by nothing" is true of row 1 and NOT of Part C as a whole, added 2026-08-15 as D-G.**
+  C2 is a STOP that costs a live product's trade and BBO feed for up to 23.6 s, and it is the operator's
+  by the plan's own words. It is the third step of Part C, so it does not delay starting; it does need an
+  answer before C2 is reached, and Part C's whole premise fails if the answer is no.
 - **Part A steps A3 onward, still CONTESTED but for one reason only.** Gate 4 rejected on three
   blockers, and a fourth arrived with the corrected leg B. Rev 5 closed two, both inside A-D28, whose
   prescribed rename covered one of the four `batch_writer_task` sites and would have raised before
@@ -439,18 +443,21 @@ _(collected here so they can be answered in one pass)_
 > only a decision whose product is **text a human reads**; both turned out to be the first kind once the
 > facts were measured, and each closure below carries the command that reverses it.
 >
-> **What is left for you, and it is two lines:**
+> **What is left for you, and it is three lines:**
 >
 > | | Question | Answer needed |
 > |---|---|---|
 > | **D-B** | Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and open an ES/NQ soak window? | yes / no, per item |
+> | **D-G** | Authorise C2, which drops one live product's trade and BBO feed for 0.6 s to 23.6 s to find out whether the re-seed lever works at all. | yes / no, and which product |
 > | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
 >
-> **D-B is the only one that gates scheduled work.** It is tier 2, and tier 5 cannot start until tier 2
-> has produced data, so a no or a silence stalls the calibration half of this order and nothing else. It
-> stays with you because every item in it makes the system **more active**, which is the one category
-> this project flags rather than ships, and that flag is expressly kept above the autonomy ruling. D-E
-> gates nothing here and is a security item flagged urgent on 2026-08-13; no deploy can perform it.
+> **D-B and D-G both gate scheduled work, and D-G is the one that was missing from this list.** D-B is
+> tier 2, and tier 5 cannot start until tier 2 has produced data, so a no or a silence stalls the
+> calibration half of this order and nothing else. It stays with you because every item in it makes the
+> system **more active**, which is the one category this project flags rather than ships, and that flag is
+> expressly kept above the autonomy ruling. D-G sits inside tier 4, which is why it was easy to miss: row
+> 1 is startable today and C2 is a STOP three steps in. D-E gates nothing here and is a security item
+> flagged urgent on 2026-08-13; no deploy can perform it.
 
 ### D-A. The migration harness is red, and it is not two stale literals. ✅ RULED
 
@@ -665,6 +672,40 @@ the 7+ day sprint is scheduled.** The heatmap POC plan is unblocked now.
 **Reversal.** Nothing was built by this closure; it records a ruling and an arithmetic result. If the
 operator wants the heatmap on its own page after all, the standalone dev route in Phase 3 is still the
 thing that gets built first either way, and the mount is the ~30 lines plus the `registerOverlay` blit.
+
+### D-G. C2 is a STOP that costs live feed, and it sits inside tier 4
+
+⚠️ **ADDED 2026-08-15, and it was missing rather than deferred.** Every other item here was listed the
+day this document was written. This one was recorded correctly in `tasks/book-persistence-plan.md`
+(`:1208`, "C2 remains an invasive live measurement that stops for the operator rather than proceeding on
+a plan's authority") and in `docs/heatmap-feasibility.md` §62.2 ("that is an operator decision, not a
+session decision"), and it reached neither this list nor tier 4's "blocked by nothing". **It is the same
+orphaned-question failure as D-F, found the same day by looking for it**, which is the argument for
+checking a plan's internal STOPs against this list rather than trusting either one alone.
+
+**What it is.** Part C's entire premise is that a genuine unsubscribe followed by a resubscribe returns a
+`SNAPSHOT_IMAGE`, which is the re-seed lever. That was measured on 2026-08-12 and came back *no image at
+all*, and §62.2 supplies the confound: every unsubscribe in those measurements was rejected by Rithmic
+for a missing `update_bits`, so the subscription never dropped and the following subscribe was a
+duplicate on a stream Rithmic still held live, which is owed no image. **So the premise has never
+actually been tested.**
+
+**Why it needs you and cannot be taken here.** `cef154e` fixed the unsubscribe and §62.2 verified it is
+in the running bridge, image built 2026-08-14T05:55:00Z against a container created 08:26:50Z, so this is
+not the config-ships-on-restart case. The measurement is therefore available for the first time. What it
+costs is that a *working* unsubscribe genuinely drops that product's trade and BBO feed for the 0.6 s to
+23.6 s seed latency the study measured, on a live product. That is a deliberate live-feed interruption,
+which no autonomy ruling here covers.
+
+**What turns on the answer.** If Rithmic still withholds the image after a genuine unsubscribe, **Part C
+as specified cannot work and the plan stops at C2**, and A-D30 then leaves A4 step 5 permanently ungated,
+so the column store is built and never switched on. If the image arrives, C3 and A4's turn-on both
+proceed. Either way the answer is worth more than the interruption: this is the only open item on the
+whole order that carries a cost to *measure* rather than a cost to implement.
+
+**Not a recommendation, but the two facts that shrink the question.** It is one product, not all three,
+and the study's own upper bound is 23.6 s. Schedule row 1 and every step up to C1 run without it, so an
+answer is not needed today; it is needed before C2, and C2 is the third step of Part C.
 
 ---
 
