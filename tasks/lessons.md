@@ -2214,3 +2214,42 @@ against the current on-disk `config/` and `skills/`, which is the exact pre-edit
 demands before touching either bind mount, and it passed. When someone else restarts production
 while you are mid-verification, read their restart rather than only working around it. Numbers and
 the corrected recovery cost in `docs/wsl-shutdown-recovery-cost-2026-08-15.md`.
+
+---
+
+## 2026-08-15. The parallel session committed my staged deletion and left main red
+
+I staged two things as one change: `git rm` on `config/templates/es-default.yaml` and
+`nq-default.yaml`, and the edit to `tests/test_svi.py` moving its template glob count from `>= 5` to
+`== 3`. They are one change because the glob resolves every yaml it finds, so the deletion without
+the count is a red suite and the count without the deletion is a lie. I then ran a mutation to prove
+the count guard was load-bearing, and when I came back the index was empty and both files were gone
+from `git status` entirely.
+
+The parallel session's commit `942d0b2 docs(wedge): retract the post-deploy improvement claim` had
+staged wholesale and taken both deletions with it. Its diffstat carries 160 and 167 deleted lines of
+production template under a subject about a docs retraction, its body mentions neither file, and
+`git log -- config/templates/es-default.yaml` now names it as the commit that removed them. `main`
+sat red from that commit until I noticed, because the guard that makes the deletion safe stayed in my
+working tree.
+
+**What is new here, because memory `two-sessions-one-tree` already covers the general hazard.** That
+memory says commit path-scoped and immediately, and I did commit path-scoped. What it does not say is
+that **the danger runs the other way too**: my discipline protects the other session's files from me,
+and protects nothing of mine from them. A wholesale `git add -A` in the other session is indifferent
+to how carefully I scoped my own staging. And the failure is silent in the worst possible way, since
+an empty index and a clean `git status` are exactly what a successful commit looks like.
+
+The second half is subtler and is the reason this cost more than a re-stage. The sweep did not take a
+broken change. It took a **correct** change and separated it from the guard that made it safe, which
+is a state neither session would ever have produced deliberately. A conflict announces itself; this
+does not.
+
+**How to apply.** Treat the staging index as shared, unreliable storage with a lifetime of seconds,
+not as a place to assemble a change. Stage and commit in the same call, never with a test run or a
+mutation between them; if a change has two halves that must land together, write both files first and
+let one `git add` plus one `git commit` be a single command. After any commit, read `git log
+--oneline -3` rather than trusting that yours is on top. And when a file you deleted stops appearing
+in `git status` without you committing it, the first hypothesis is not that git lost it: run `git log
+-- <path>` and find out whose commit took it. Related: [[two-sessions-one-tree]],
+[[feedback-commit-and-push-each-task]], [[feedback-no-claim-without-a-command]].
