@@ -17,10 +17,10 @@
 > |---|---|
 > | Tier 0, correct the record | ✅ **Done, all six.** |
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
-> | Persistence plan | **rev 8**, all 12 gate 6 findings and all 3 of its open questions cleared. Released half SHIPPED and startable. **Gate 7 is RUNNING** over the rev 8 delta as the two-model council; A3 to A7 stay contested until it returns and only a PASS releases them. |
+> | Persistence plan | **rev 9**, all 7 gate 7 findings cleared (gate 7 returned FIX-FIRST on 1 blocker, 0 majors, 6 minors). Released half SHIPPED and startable **today**. **Gate 8 is RUNNING** over the rev 9 delta as a single Fable leg at max; A3 to A7 stay contested until it returns and only a PASS releases them. |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
 > | Open operator items | **Three.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
-> | Blocks scheduled work | **Gate 7 (running), D-B and D-G.** Gate 7 is what can release the persistence plan's 12 CONTESTED schedule rows and is dispatched; tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. |
+> | Blocks scheduled work | **Gate 8 (running), D-B and D-G.** Gate 8 is what can release the persistence plan's 12 CONTESTED schedule rows and is dispatched; gate 7 returned FIX-FIRST and rev 9 cleared it. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. **Nothing blocks schedule row 1, which is startable now.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
 > false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
@@ -31,7 +31,7 @@
 > |---|---|---|
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
 > | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
-> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🚀 **gate 7 is running.** Rev 8 clears all 12 of gate 6's findings; what these rows wait on is a gate that PASSES, which gates 4, 5 and 6 did not, so a returned verdict is not by itself a release |
+> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🚀 **gate 8 is running.** Rev 9 clears all 7 of gate 7's findings; what these rows wait on is a gate that PASSES, which gates 4, 5, 6 and 7 did not, so a returned verdict is not by itself a release |
 > | Tier 5 calibration | all of it | **D-B**, then tier 2 data |
 >
 > **Why a gate is not skippable here the way rev 3's was.** A-D33 is a recorded release condition: a
@@ -70,28 +70,31 @@
 > `main.py:1850-1862` while `order_book = OrderBook()` binds at `:1900`, a `NameError` as written,
 > which predated rev 7 and survived gates 3, 4 and 5.
 >
-> 🚀 **GATE 7 IS DISPATCHED AND RUNNING, 2026-08-15, AS THE TWO-MODEL COUNCIL (`opus-reviewer`).**
-> The report lands at `docs/book-persistence-plan-gate-7-review.md`, which `.gitignore` already
-> un-ignores; **an absent file there after an interruption is a lost artifact to escalate, not a
-> step to quietly repeat**, so `ls -la docs/book-persistence-plan-gate-7-review.md` is the first
-> command a cold reader runs. The agent was told to pin its own `HEAD` as its first action and
-> prints that sha at the top of its report, so resolve a cited line with `git show <that sha>:...`
-> rather than by opening the working copy. Scope: the rev 8 delta first (373 insertions and 84
-> deletions off `531d03b`), then composition, then "is the sweep itself complete", then the
-> question gate 6 added, which is whether each of its twelve corrections was **applied** or merely
-> **annotated**. `tasks/book-persistence-plan.md` is frozen until it returns.
+> ✅ **GATE 7 RETURNED FIX-FIRST, 2026-08-15**, on 1 blocker, 0 majors and 6 minors from a 15-raw
+> cull. Report `docs/book-persistence-plan-gate-7-review.md`, raw independent leg beside it at
+> `docs/book-persistence-plan-gate-7-fable-leg.md`. **Rev 9 applies all seven** (`ce829c6`).
+> 🚀 **GATE 8 IS NOW DISPATCHED AND RUNNING** over the rev 9 delta; report lands at
+> `docs/book-persistence-plan-gate-8-review.md` and `ls -la` on that path is the first command a
+> cold reader runs, because an absent file there is a lost artifact to escalate rather than a step
+> to quietly repeat. `tasks/book-persistence-plan.md` is frozen until it returns.
 >
-> **Why the council and not the single leg.** The condition was already written down: two-model
-> council if Codex is back, `opus-reviewer` at `max` if it is not. It resolved by **measurement**
-> rather than by carrying forward the operator's last statement, which was two days old and said
-> the opposite: `codex --version` returns `codex-cli 0.144.1` and a live `codex exec` probe
-> round-tripped end to end. The `--version` half alone would not have settled it, because a CLI on
-> PATH whose account is exhausted answers that and then fails the first real call. Of the two
-> constraints that forced gate 6 into a single leg, only the 98% usage one was ever a cost
-> decision, and it is unchanged; what Codex being back adds is a second leg billing to the ChatGPT
-> account rather than to Claude quota. The blast-radius grounds are unchanged and are why this is
-> `opus-reviewer` at all: an irreversible operation (A3 step 8, migration 0035 against the live
-> Timescale volume) and a live-path change (A4 step 5).
+> 🛑 **THE PARAGRAPH THAT STOOD HERE SAID GATE 7 WAS THE TWO-MODEL COUNCIL BECAUSE "CODEX IS BACK",
+> AND THAT WAS WRONG. The operator said there was no Codex and the operator was right.** It is
+> corrected here rather than annotated, because an annotation that leaves the claim standing is the
+> defect gate 7 itself returned FIX-FIRST on. What was measured was real: `codex --version` returned
+> `codex-cli 0.144.1` and a one-shot `codex exec` probe round-tripped. What it measured was the
+> wrong thing. The actual review thread went **58 minutes with no log write** while `status` still
+> read `running`, `cancel` returned `thread not found` and `result` returned `No job found`.
+> **Shape the probe like the work**: a one-shot round trip and a fifty-minute agentic review are
+> different products of the same CLI, and only the first was tested. **Read liveness off something
+> the tool cannot fake**, which here was the job log's mtime.
+>
+> **What actually ran, and what is available now.** Gate 7 was a **single Fable leg at max** on the
+> `opus-reviewer` definition, and gate 8 is the same. Both other instruments are measured, not
+> assumed: the **Opus subagent path is exhausted on the Claude weekly limit until 2026-08-19**,
+> which is a quota fact that spending more cannot lift, and **Codex is dead**. The blast-radius
+> grounds for using the `opus-reviewer` definition at all are unchanged: an irreversible operation
+> (A3 step 8, migration 0035 against the live Timescale volume) and a live-path change (A4 step 5).
 >
 > The paragraph below records how gate 6's own instrument was decided and is kept for that.
 >
@@ -498,6 +501,17 @@ on a document.** Neither the released nor the contested verdict moved under the 
   stated here the way rev 8 states it everywhere: the next gate that PASSES.** The number is at the
   top of this document, in the status table, and deliberately nowhere else in this tier. Report:
   `docs/book-persistence-plan-gate-6-review.md`.
+  ✅ **UPDATED AGAIN 2026-08-15: gate 7 has run and rev 9 is written.** Gate 7 returned FIX-FIRST on
+  one blocker, **no majors** and six minors; rev 9 clears all seven (`ce829c6`). Its blocker was the
+  A3 release banner still reading *"It ships after gate 5 passes it"* while the note under it
+  claimed rev 8 had replaced that number, which is the same annotate-do-not-apply shape as G6-2 and
+  the fifth instance of it. **The mechanism is the part to carry**: the phrase straddled a line
+  break, so every single-line grep over it returned clean. A sweep is evidence only if the tool can
+  cross a line break (`rg -U`). Reports: `docs/book-persistence-plan-gate-7-review.md` and the raw
+  independent leg at `docs/book-persistence-plan-gate-7-fable-leg.md`.
+  **Majors have now gone to zero and what remains is the document's bookkeeping about itself**, not
+  its design: gate 7's composition axis passed clean over all 21 rows and B6's determinism argument
+  was independently traced and holds.
 - **A4 activation waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
   order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
   the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads
