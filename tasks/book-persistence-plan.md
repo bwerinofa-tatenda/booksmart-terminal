@@ -330,10 +330,51 @@ rev 3. The change below has no literal in it.
    leg's meaning, which a two-literal swap does not: it asserts the database landed on **the head's
    own parent**, whatever that is, rather than on a number somebody typed.
 
-**What it blocks, corrected.** A3 **step 5** writes the `Assert-0035*` functions into this file, and
-A3 **step 9** runs it. Rev 3 blocked step 9 only, and its schedule row 7 then authorised "A3 steps
-1 to 8", which includes writing the prohibited repair. **Both step 5 and step 9 are blocked on this
-ruling in rev 4**, and the schedule says so. Nothing else in the plan is blocked by it.
+**What it blocks, corrected twice.** A3 **step 5** writes the `Assert-0035*` functions into this file,
+A3 **step 9** runs it, and ⚠️ **rev 5 adds A3 step 8, migration 0035 itself** (gate 4 major M3). Rev 3
+blocked step 9 only, and its schedule row 7 then authorised "A3 steps 1 to 8", which includes writing
+the prohibited repair. Rev 4 blocked steps 5 and 9 but left step 8 in row 7, which ran the migration
+before the assertion that pins it; red-first is binding for behaviour changes, so step 8 joins them
+rather than running early. **Steps 5, 8 and 9 are all blocked on this ruling**, the schedule rows 7h,
+7m and 7g say so, and nothing else in the plan is blocked by it.
+
+---
+
+🛑 **GATE 4 BLOCKER B5: the four-part change above does NOT make the harness pass, and both council
+legs found this independently.** Do not read the four parts as a repair that is ready to apply on one
+word. Verified at commit `d1f6c65` by reading `scripts/test_migrations_timescale.ps1:238-250`.
+
+**The mechanism.** Part 3 deletes the revision literals and keeps the object assertions, on the stated
+grounds that "0022's tables, columns, indexes and identity generation are all still true at head
+`0034`, and it was only the revision literal that made a true assertion fail". That is true of
+`Assert-0022Applied` and **false of `Assert-0022Reverted`**. That function asserts revision `0021` at
+`:240`, then that `staging_mech_directives` and `regime_transitions` are **absent** at `:241-244`, then
+that `decision_json` is absent at `:245-248`. The whole block is written on the premise that 0022 is
+the head, so that `downgrade -1` rolls 0022 back. At head `0034`, `downgrade -1` lands on `0033` and
+touches nothing 0022 created, so those tables are still present and `:243` throws. The repair moves
+the failure from `:219` to `:243`, and the operator says the one word and gets a still-red harness.
+
+**Root cause, in full.** The harness's idempotence leg is not parameterised on "the head"; it is
+*written for* head 0022. The two literals are a symptom. `A-D12` repeats the same two-literal
+diagnosis, so this is not confined to O2.
+
+**The real question, and it is four options rather than one word.** This is a test that was failing
+before any of this work started, which is a named STOP condition in AGENTS.md, so no option below is
+applied autonomously and rev 5 does not pick one.
+
+1. **Downgrade to `0021` by revision** rather than by `-1`, keeping `Assert-0022Reverted` meaningful
+   and testing the same chain segment forever. `Get-RepoHead` and `Assert-HeadRevision` survive
+   unchanged under this option.
+2. **Keep `downgrade -1` and assert the current head's own objects.** The function is then rewritten
+   every revision, which is not what "no literal" was supposed to buy.
+3. **Keep `downgrade -1` and assert only the revision landed on**, `$repo.Parent`, dropping the object
+   assertions. Loses coverage rev 4 correctly wants to keep.
+4. **Assert the parent revision AND that 0022 remains applied**, then add applied and reverted
+   assertions specific to the actual head, including 0035 once A3 starts. This is leg B's proposal,
+   recorded as an option rather than adopted, because leg B prescribed it without noting the STOP.
+
+**Until one is chosen, A3 steps 5, 8 and 9 do not start.** Everything else in this plan, including all
+of Part C and A0 through A2, is unaffected.
 
 ### O3. Does A4 activation wait on C2? (gate 3 finding 7)
 
@@ -2889,9 +2930,10 @@ them A3 had five open findings against it.
 | 5 | **C2**, the deciding measurement. **STOP GATE** | **RELEASED** | `xhigh` | step 3 |
 | 6a | **C3 steps 10 to 13**, the reseed module and the live rollout, only if the gate passed | **RELEASED** | `xhigh` | step 5 |
 | 6b | **A2**, the sampler and the rollup | **RELEASED**, amended | `high` | steps 3p, 4 |
-| 7 | **A3 steps 1 to 4 and 6 to 8**, the red tests, the settings, the model and migration 0035 | CONTESTED | `xhigh` | gate 4, then step 6b. **Not** step 2 |
-| 7h | **A3 step 5**, the harness edit. ⚠️ **New row in rev 4**: rev 3 folded this into row 7 and thereby authorised editing the harness before the ruling about whether it may be edited (gate 3 major 6) | CONTESTED | `xhigh` | gate 4, then steps 2, 6b |
-| 7g | **A3 step 9**, the harness run that closes success criterion 2 | CONTESTED | `xhigh` | gate 4, then steps 2, 7, 7h |
+| 7 | **A3 steps 1 to 4 and 6 to 7**, the red tests, the settings and the model. ⚠️ **Rev 5 removes step 8 from this row** (gate 4 major M3) | CONTESTED | `xhigh` | gate 4, then step 6b. **Not** step 2 |
+| 7h | **A3 step 5**, the harness edit. ⚠️ **New row in rev 4**: rev 3 folded this into row 7 and thereby authorised editing the harness before the ruling about whether it may be edited (gate 3 major 6) | CONTESTED | `xhigh` | **O2**, then steps 2, 6b |
+| 7m | **A3 step 8**, migration 0035. ⚠️ **New row in rev 5** (gate 4 major M3): rev 4 left this in row 7, which ran the migration **before** the harness assertion that pins it. Step 5 adds `Assert-0035Applied`, which asserts on the objects step 8 creates, so 8-before-5 is green before red, and AGENTS.md makes red-first binding for behaviour changes. Rev 4 had a real reason for the order, which is that step 5 is blocked on O2 and step 8 was not; the resolution is to block step 8 on O2 as well rather than to run it early | CONTESTED | `xhigh` | step 7h |
+| 7g | **A3 step 9**, the harness run that closes success criterion 2 | CONTESTED | `xhigh` | step 7m |
 | 8 | **C3 step 14**, harvest D7's seeded geometry into the feasibility doc and the ledger | **RELEASED** | `high` | step 6a |
 | 9 | **A4 steps 1 to 4**, wire in per A-D28, compose plumbing, deploy with the flag false everywhere | CONTESTED | `xhigh` | gate 4, then steps 6b, 7, 7g |
 | 9a | **A4 step 5**, turn it on for one product. ⚠️ **New row in rev 4**: this is the only A4 step **O3** blocks, and rev 3's single row 9 made the ruling look like a blocker on the code as well | CONTESTED | `xhigh` | **O3**, then step 9, and step 8 where it exists |
