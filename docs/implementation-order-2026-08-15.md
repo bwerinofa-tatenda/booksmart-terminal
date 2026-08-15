@@ -314,12 +314,19 @@ on a document.** Neither the released nor the contested verdict moved under the 
   blockers, and a fourth arrived with the corrected leg B. Rev 5 closed two, both inside A-D28, whose
   prescribed rename covered one of the four `batch_writer_task` sites and would have raised before
   recorder startup. Rev 6 closed the fourth as **A-D32**: A4 started a `ColumnSampler` task and never
-  cancelled it, while `main.py:6206-6220` cancels every other producer before the writer's final
+  cancelled it, while `main.py:6196-6220` cancels every other producer (twenty-two of them; ⚠️ this
+  line said `:6206-6220` until council gate 5's F7 read the range) before the writer's final
   flush, so a column could be enqueued after the last flush in either store-on configuration. ✅ **D-A is
   now closed too, ruled by the operator on 2026-08-15 as option 1 and written up as A-D34**, so A3
   steps 5, 8 and 9 carry no operator item. Rev 5 had added step 8 to that list, because migration
   0035 was running ahead of the harness assertion that pins it. **Nothing in this plan is waiting on
-  the operator any more. What A3 to A7 wait on is gate 5, and only that.**
+  the operator any more.**
+  ✅ **UPDATED 2026-08-15: gate 5 has run and rev 7 is written.** The gate returned SHIP on the
+  released half and FIX-FIRST on the contested half, on two blockers, nine majors and eight minors;
+  all nineteen findings are cleared in rev 7 of `tasks/book-persistence-plan.md`. Both blockers sat
+  inside decisions rev 6 itself had added, which is the fact worth carrying forward: **the newest
+  text in a document is the least reviewed text in it.** What A3 to A7 wait on now is a gate 6 over
+  the rev 7 delta, and nothing else. Report: `docs/book-persistence-plan-council-5-review.md`.
 - **A4 activation waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
   order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
   the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads

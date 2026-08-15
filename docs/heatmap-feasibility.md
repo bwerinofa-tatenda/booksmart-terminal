@@ -7101,8 +7101,16 @@ past a single manual run. The finding the second Codex run produced and nothing 
 
 *Mechanism.* The plan's A4 starts a `ColumnSampler` task whose `emit` is bound straight to
 `BatchWriter.add("heatmap_columns", row)`, and then never binds, cancels or awaits that task.
-`src/booksmart/main.py` already settles this question for every other producer: `:6206-6220` cancels
-thirteen tasks, including the optional ones behind `if recorder_task:` and `if options_stream_task:`,
+`src/booksmart/main.py` already settles this question for every other producer: `:6196-6220` cancels
+**twenty-two** tasks, including the optional ones behind `if recorder_task:` and
+`if options_stream_task:`, (⚠️ **corrected 2026-08-15 by council gate 5 major F7**, which read the
+range rather than trusting it: this entry, and `tasks/book-persistence-plan.md`'s A-D32 which it
+fed, both said "thirteen tasks" over `:6206-6220`. The run starts at `:6196` with `feed_task`, ten
+lines earlier, and holds nineteen unconditional cancels plus three conditional ones. Both halves of
+the citation were wrong and the direction is the same in each: the convention A-D32 argues from is
+**broader** than the plan claimed, so the argument survives and gets stronger. The lesson is the
+transferable half: a count in prose goes stale the next time a producer is added, and a range does
+not, so cite the range.)
 and only after that does `:6226-6234` stop the writer and await its final flush with a 5-second
 timeout. The ordering is the design. Producers stop, then the last `flush_once()` runs, so the flush
 is the final thing to touch the queue. A sampler that is never cancelled runs straight through
