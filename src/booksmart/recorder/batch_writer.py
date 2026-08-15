@@ -158,6 +158,13 @@ class BatchWriter:
         self.rows_written = 0
         self.rows_dropped = 0
         self.last_flush_ms = 0.0
+        self.last_flush_ms_by_table: dict[str, float] = {}
+        """Milliseconds spent inside each table's write, for the LAST cycle only.
+
+        ``flush_once`` writes sequentially and awaits one transaction per table,
+        so the values partition ``last_flush_ms`` and a share is a real share.
+        Rebuilt per cycle rather than accumulated: a table that wrote nothing
+        this cycle must not appear to have cost time in it."""
         self.write_errors = 0
         self.ingest_loss_rows = 0
         # #156: batches a retry saved. write_errors stays the count of batches
@@ -260,7 +267,11 @@ class BatchWriter:
             return
 
         started = time.perf_counter()
+        # Built locally and swapped in whole, so a reader mid-cycle sees the
+        # previous complete cycle rather than a half-filled one.
+        per_table: dict[str, float] = {}
         for table_key, rows in batches.items():
+            table_started = time.perf_counter()
             try:
                 await self._write_with_retry(table_key, rows)
                 self.rows_written += len(rows)
@@ -278,6 +289,11 @@ class BatchWriter:
                     # it is not handed over here the durable loss record can
                     # never say why the batch died (#162).
                     self.on_loss(table_key, rows, kind="flush_failure", cause=exc)
+            finally:
+                # A table that failed still held the cycle for as long as it
+                # took to fail, and that time is charged to the others.
+                per_table[table_key] = (time.perf_counter() - table_started) * 1000.0
+        self.last_flush_ms_by_table = per_table
         self.last_flush_ms = (time.perf_counter() - started) * 1000.0
 
     async def _write_with_retry(self, table_key: str, rows: list[dict]) -> None:
