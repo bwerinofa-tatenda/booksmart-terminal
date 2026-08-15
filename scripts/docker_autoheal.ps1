@@ -21,18 +21,31 @@
 # a wedge takes out both the detector and its detection channel. Detection has to
 # come from outside Docker entirely, which is why this is a Scheduled Task.
 #
-# FIRING POLICY: any time, RTH included (operator ruling D129, option 2 of 4). A
-# wedge during RTH is recovered immediately rather than waited out, accepting that
-# `wsl --shutdown` drops live ingest for the ~60-90 s the stack takes to come back.
-# That trade was made deliberately - do NOT add an RTH guard without a new ruling.
+# FIRING POLICY: any time the market week is open, RTH included (operator ruling
+# D129, option 2 of 4). A wedge during RTH is recovered immediately rather than
+# waited out, accepting that `wsl --shutdown` drops live ingest for the ~60-90 s
+# the stack takes to come back. That trade was made deliberately - do NOT add an
+# RTH guard without a new ruling.
 #
-# Three guards keep it from firing when it should not:
+# D247 is the only narrowing that policy carries, and it IS the new ruling the
+# line above demands rather than a reading of D129: between Friday 21:00Z and
+# Sunday 21:00Z there is no tape to protect, so the recovery is declined and
+# nothing else about the run changes. See MARKET-WEEK below.
+#
+# Four guards keep it from firing when it should not:
 #   * CONFIRMATION - $Probes consecutive failures $ProbeIntervalSec apart. A single
 #     failed probe is not a wedge; a manual `docker compose` restart or a deploy
 #     produces transient errors, and firing into one would be worse than the wedge.
 #   * DESKTOP-DOWN - if the `Docker Desktop` process is absent the engine is down
 #     because somebody stopped it. Reviving it would override that intent, so the
 #     script logs and exits. Only "Desktop running, API unresponsive" is a wedge.
+#   * MARKET-WEEK - no recovery between Friday 21:00Z and Sunday 21:00Z (D247).
+#     The predicate lives in `market_window.ps1`, which carries the reasoning for
+#     both edges and for why a calendar weekend is the wrong window on a UTC+2
+#     host. Note what this guard does NOT stop: the run still probes, still
+#     writes its run-start record, and `lastHealthyUtc` still carries the last
+#     good probe, so a weekend outage is still datable to the minute afterwards.
+#     Only `wsl --shutdown` is refused.
 #   * COOLDOWN - no second recovery within $CooldownMinutes. If `wsl --shutdown`
 #     did not fix it, doing it again every 5 minutes turns one outage into a
 #     restart loop that never lets Postgres finish WAL replay.
@@ -107,6 +120,9 @@ foreach ($d in @((Split-Path -Parent $LogPath), (Split-Path -Parent $StatePath))
 
 $CADDY = "booksmart-caddy-1"
 $HEALTH_URL = "https://localhost/"
+
+# Defines Test-MarketClosed and nothing else, so this has no side effects.
+. (Join-Path $PSScriptRoot 'market_window.ps1')
 
 # Stamped once, at the top, and written by every Save-State. Deliberately the time
 # the run BEGAN rather than the time the file was written: the failure this records
@@ -294,6 +310,21 @@ if ($lastHealthy) { $downSeconds = [int]([datetime]::UtcNow - $lastHealthy).Tota
 if (-not (Test-DesktopRunning)) {
     Write-Event 'skipped' @{ reason = "Docker Desktop is not running - treating as deliberately stopped, not a wedge"; probes = ($seen -join ',') }
     exit 0
+}
+
+# D247, and it sits HERE rather than at the top of the run on purpose. The run
+# has already probed, already written run-start, and already advanced
+# lastHealthyUtc on every healthy tick, so declining the recovery costs the
+# record nothing: a weekend outage is still dated to the minute. Pausing the run
+# instead would have saved one `docker ps` every 5 minutes and erased the only
+# evidence that dates the 2026-08-15 09:09:54Z stop.
+#
+# Below the DESKTOP-DOWN branch because that one's diagnosis is the more
+# specific of the two: "somebody stopped Docker Desktop" is a better record than
+# "market closed", and a stopped Desktop is not a wedge in any week.
+if (Test-MarketClosed -UtcNow ([datetime]::UtcNow)) {
+    Write-Event 'skipped' @{ reason = "market closed"; downSeconds = $downSeconds; probes = ($seen -join ',') }
+    exit 2
 }
 
 if ($lastRecovery -and ([datetime]::UtcNow - $lastRecovery).TotalMinutes -lt $CooldownMinutes) {
