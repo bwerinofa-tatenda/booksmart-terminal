@@ -289,8 +289,20 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
       of the plan and hand the operator a question answered on 2026-08-15. Record the throw, do not
       repair it, and continue; the repair belongs to A3 step 5.
       Nothing gates row 1, and nothing in gate 6 touched it.
-      THEN, AND IT IS AN OPERATOR DISPATCH RATHER THAN A SESSION ONE: GATE 7 OVER THE REV 8 DELTA.
-      Everything a cold reader needs to make that dispatch is under "the gate 7 dispatch" below.
+      🚀 GATE 7 IS DISPATCHED AND RUNNING, 2026-08-15. It is the TWO-MODEL COUNCIL, `opus-reviewer`,
+      because the instrument condition written into the dispatch block below resolved: Codex is
+      BACK. Measured before dispatching rather than assumed, which is the whole reason that field
+      was written as a condition and not as a name: `codex --version` returns `codex-cli 0.144.1`
+      and `codex exec` served a live probe end to end (session 01a0061f, model gpt-5.6-terra,
+      12,521 tokens, exit 0). So the fallback arm, `opus-reviewer` at max as a single leg, does not
+      apply. THE FILE IS FROZEN AGAIN until docs/book-persistence-plan-gate-7-review.md exists.
+      ⚠️ IF THIS SESSION DIED HERE, RUN `ls -la docs/book-persistence-plan-gate-7-review.md` FIRST.
+      An absent file is a LOST ARTIFACT to escalate, not a step to silently repeat.
+      The agent was told to pin its own HEAD as its first action, so the sha its findings cite is
+      whatever `git rev-parse --short HEAD` returned inside it, and it is printed at the top of its
+      report. Do not assume it is the sha of this commit.
+      Everything else a cold reader needs is under "the gate 7 dispatch" below.
+      WHEN IT RETURNS: write the report to that path and COMMIT IT BEFORE ACTING ON ANY FINDING.
       ✅ GATE 6 HAS RETURNED, 2026-08-15. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
       3 blockers, 4 majors, 5 minors, pinned 531d03b, cull 23 raw -> 12 verified -> 11 refuted.
       Report: docs/book-persistence-plan-gate-6-review.md, saved and committed at df19f0e BEFORE
@@ -354,7 +366,9 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
                       Having the agent pin its own HEAD ends the recursion.
         DELTA:        531d03b..HEAD -- tasks/book-persistence-plan.md. 531d03b is the sha gate 6
                       read; `git diff --stat 531d03b..HEAD -- tasks/book-persistence-plan.md`
-                      gives the size at dispatch time.
+                      gives the size at dispatch time. ✅ MEASURED AT DISPATCH: 373 insertions and
+                      84 deletions over two commits, 620bafe (the gate 6 verdict) and 20a6590
+                      (rev 8 itself), plus this block.
         FROZEN:       nothing else edits tasks/book-persistence-plan.md until the report lands.
         SCOPE:        the rev 8 delta FIRST, then the composition axis, then "is the sweep itself
                       complete". Verdict on whether A3 to A7 are RELEASED.
@@ -367,6 +381,16 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
                       back, or `opus-reviewer` at `max` if it is not. Note which of the two
                       constraints has lifted: only the usage one is a cost decision, so spending
                       more cannot conjure a second model.
+                      ✅ RESOLVED 2026-08-15: THE TWO-MODEL COUNCIL, `opus-reviewer`. Codex is back,
+                      and it was MEASURED rather than inherited from the operator's last statement,
+                      which was two days old and said the opposite: `codex --version` returns
+                      `codex-cli 0.144.1`, and a live `codex exec` probe round-tripped (session
+                      01a0061f, gpt-5.6-terra, 12,521 tokens, exit 0). The `--version` half alone
+                      would not have been enough; a CLI on PATH whose account is exhausted answers
+                      it fine and fails the first real call, so the probe is the check that counts.
+                      The usage constraint is unchanged and does not alter the instrument: both
+                      arms of the condition run `opus-reviewer`, and what Codex being back adds is
+                      a second leg that bills to the ChatGPT account rather than to Claude quota.
         DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-7-review.md
                       An absent file after an interruption is a LOST ARTIFACT, not a non-event.
                       Say so in the turn you notice it; that is AGENTS.md's escalation rule.
