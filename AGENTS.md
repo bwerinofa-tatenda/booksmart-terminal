@@ -105,6 +105,17 @@ anything.
   `scripts/pg_backup.ps1` is the same shape on a daily trigger. What made it visible at all was the
   `run-start` record, since a run that dies mid-flight still leaves that trace. Full record:
   `docs/autoheal-detection-latency-2026-08-14.md`.
+  ⚠️ **And a second trap on the same task, because it wastes a whole diagnosis: `-WindowStyle
+  Hidden` does nothing on this host.** Measured 2026-08-15. `HKCU:\Console\%%Startup` has
+  `DelegationConsole` and `DelegationTerminal` both `{00000000-0000-0000-0000-000000000000}`, which
+  means "let Windows decide", and build 10.0.26200 decides Windows Terminal; `-WindowStyle` is
+  honoured by the classic console host and **ignored by Windows Terminal**. So the console the
+  operator sees is an `OpenConsole.exe` spawned by `svchost` out of the WindowsTerminal package, not
+  the task's own `powershell.EXE`, and the flag can be applied, live, and inert, which is exactly
+  what happened and what got recorded as a fix before the operator refuted it. The task therefore
+  launches through `wscript.exe //B //Nologo scripts/run_hidden.vbs`, a GUI-subsystem binary for
+  which Task Scheduler allocates no console at all. **Do not "fix" a popup here by adding
+  `-WindowStyle`, and do not remove the launcher indirection thinking it is redundant.** D248.
 - **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile, and since 2026-08-15 so does every
   other reader, so a config edit now lands in one place. Read the rest of this bullet as the record of
   a defect that is closed, not as a live trap; what survives is the closing paragraph's warning about

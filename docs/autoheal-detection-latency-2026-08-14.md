@@ -415,20 +415,60 @@ for the duration of the mutation run and confirmed back at `Ready`.
 
 ### The console popup, and what actually fixed it
 
-Separately reported by the operator: the autoheal put a window on screen. The cause was in the task
-registration, not the script. `\BookSmartDockerAutoHeal` ran bare `powershell` with no
-`-WindowStyle Hidden` under an interactive token, so a console opened on the desktop every five
-minutes. With the engine down that is not a flash: three probes at 20 s timeouts hold the window
-open for about 41 seconds a tick.
+⚠️ **This section replaces what `9d34472` said, and that version was wrong.** It recorded
+`-WindowStyle Hidden` as the fix. The operator's reply is the refutation: "i still see the terminal
+popping up here and there". The flag was applied, it is still applied, and it never had any effect.
 
-The action now carries `-WindowStyle Hidden`, applied through `Set-ScheduledTask` so the trigger,
-principal and settings survived unchanged, and verified by re-reading the task afterwards. Running
-the task as "whether user is logged on or not" would have removed the window outright and was
-rejected on merit: the escalation at `scripts/docker_autoheal.ps1:369` launches the Docker Desktop
-GUI, which needs the interactive desktop session.
+Separately reported by the operator: the autoheal put a window on screen every five minutes. With
+the engine down that is not a flash, because three probes at 20 s timeouts hold the window open for
+about 41 seconds a tick.
 
-`BookSmartPgBackup` has the same shape and was left alone, since it was not what was reported. It
-also points at `Projects\booksmart\scripts\pg_backup.ps1`, in the sibling repo rather than this one.
+**The window was never the task's own PowerShell.** Sampling process creation across one scheduled
+tick showed `OpenConsole.exe` out of the WindowsTerminal package, spawned by `svchost`, in the same
+second as the task's `powershell.EXE`, and that `powershell.EXE` already carried `-WindowStyle
+Hidden`. `HKCU:\Console\%%Startup` has `DelegationConsole` and `DelegationTerminal` both set to
+`{00000000-0000-0000-0000-000000000000}`, which means "let Windows decide", and this build
+(10.0.26200) decides Windows Terminal. `-WindowStyle` is honoured by the classic console host and
+**ignored by Windows Terminal**, so the flag was live and doing nothing at all.
+
+The control was already inside the same capture and is what makes this a finding rather than a
+story: console processes started by other tooling on this host during the same window got a plain
+`conhost.exe` and never an `OpenConsole`. Only the scheduled task got one.
+
+The fix is `scripts/run_hidden.vbs`, and the task action now reads:
+
+```
+wscript.exe //B //Nologo "<repo>\scripts\run_hidden.vbs" "<repo>\scripts\docker_autoheal.ps1"
+```
+
+Task Scheduler allocates no console for a GUI-subsystem binary, so with `wscript.exe` as the action
+there is no console to attach and nothing for Windows Terminal to host. The PowerShell it then
+starts is created with `SW_HIDE`. `//B` suppresses script errors and prompts, so a fault inside the
+launcher cannot put a modal dialog on the desktop, which is the one way this file could cause the
+problem it exists to solve.
+
+Two alternatives were rejected on merit, recorded so neither is retried. Running the task as
+"whether user is logged on or not" puts it in session 0 and removes the window outright, but the
+escalation at `scripts/docker_autoheal.ps1:369` launches the Docker Desktop GUI, which needs the
+interactive desktop session. Repointing `DelegationConsole` at conhost
+(`{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}`) would fix this task by changing how every console
+application on the machine behaves, which is the operator's preference to set.
+
+Verified twice, because "the mechanism is gone" and "the window is gone" are different claims:
+`OpenConsole/WindowsTerminal processes created: 0` across a triggered run, and a separate window
+enumerator watching the same 70 seconds reported `new visible windows during the run: 0` against a
+30 window baseline. The run itself completed normally, `run-start` 11:15:57.4820012Z to `skipped`
+11:16:38.1322667Z.
+
+The launcher is pinned by four tests under `Describe "hidden launcher"`: it blocks until its target
+finishes, it returns the target's exit code rather than its own, it fails loudly with no target, and
+a source guard asserts `.Run(cmd, 0, True)`. Mutation: `bWaitOnReturn` `True` to `False` kills three
+of the four; `intWindowStyle` `0` to `1` is caught **only** by the source guard, which is why that
+guard exists, since restoring the visible window changes no behaviour any test could otherwise see.
+
+`BookSmartPgBackup` has the same shape on its 03:17 daily trigger and was left alone, since it was
+not what was reported. It also points at `Projects\booksmart\scripts\pg_backup.ps1`, in the sibling
+repo rather than this one.
 
 ### The hazard this work exposed, and it is not in AGENTS.md
 
