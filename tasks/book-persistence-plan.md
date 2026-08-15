@@ -1,5 +1,43 @@
 # Book persistence plan (C = re-seed lever, A = column store)
 
+**REVISION 10, 2026-08-15.** Gate 8 returned **FIX-FIRST on the contested half**, on 3 majors and 4
+minors and no blocker, from a 15-raw cull that refuted 5 and declassified 2. **Rev 10 applies all
+seven**, each one verified against source first. The report is
+`docs/book-persistence-plan-gate-8-review.md`, committed raw and unread before any finding was acted
+on.
+
+- 🛑 **The finding that changes a deliverable: the red test rev 9 wrote to pin the shutdown bound
+  does not go red under its own mutation.** Gate 8 demonstrated it by running it, and it was
+  re-measured here at the real constants before being accepted: both arms green, the mutated arm
+  returning at 15.01 s. The mechanism is worth carrying past this plan. **An outer `wait_for` around
+  code that catches `CancelledError` is not a bound.** The outer bound cancels the shutdown task,
+  that cancel is delivered INTO the task being awaited, the shutdown site swallows the resulting
+  `CancelledError` exactly as designed, and the shutdown then completes normally, so the outer
+  `wait_for` returns instead of raising. Rev 10 pins the bound with an elapsed-time assertion, which
+  is red under the mutation on either interpreter and needs no view about what the outer bound does.
+- 🛑 **A-D33 prescribed an instrument that has not existed since gate 7, and rev 10 rules it as
+  D252** (G8-6, taken under the operator's delegation of 2026-08-15). The cell defined the releasing
+  gate as "the two-model council" while Codex is dead and the Opus subagent path is quota-exhausted,
+  so a gate that PASSED could not have released cleanly on the phase whose step 8 is an irreversible
+  migration. A-D33 now names a single strong leg at `max` as valid while no second model exists, and
+  it **defines a pass: no blocker and no major**. That word was undefined for eight gates. It lowers
+  nothing, since gates 5, 6, 7 and 8 all fail the definition.
+- **Four of gate 8's seven findings were defects rev 9 introduced while fixing gate 7**, and all
+  four are one shape: a fix that restated a countable or citable fact and got it wrong. So rev 10
+  adds a rule rather than another note. **Fix at the claim, and do not write a new sentence
+  restating a count, an ordinal, a line number or an attribution.** The gate report is where that
+  history belongs. This is the fifth consecutive gate whose findings sat mostly in the previous
+  revision's newest text, and it is the only lever this document has not yet pulled.
+- **The axes that govern implementation safety stayed clean.** Gate 8's attack on gate 7's own
+  verification table ran twelve rows against source and broke none, and no finding at this gate
+  touched a schedule row, a dependency or a mutex. What failed, again, was the document's
+  bookkeeping about itself.
+- ⚠️ **Gate 8 was a SINGLE Fable leg at `max`, and three of its own line anchors were wrong** while
+  every substance claim held. Verify an anchor before quoting it. That is now true of two gates
+  running, and it is cheap insurance: the finding survives the correction, the citation does not.
+
+---
+
 **REVISION 9, 2026-08-15.** Gate 7 returned **FIX-FIRST on the contested half**, on 1 blocker and 6
 minors and no majors, from a 15-raw cull that refuted 6 and folded 1. **Rev 9 applies all seven.**
 The report is `docs/book-persistence-plan-gate-7-review.md`, with the independent leg preserved
@@ -10,7 +48,8 @@ unedited beside it at `docs/book-persistence-plan-gate-7-fable-leg.md`.
   claimed rev 8 had already replaced that number with the pointer. **The document asserted its own
   repair one paragraph below the unrepaired claim**, on the phase whose step 8 is an irreversible
   migration against the live Timescale volume. This is the fifth instance of G6-2's annotate-do-not-
-  apply shape and the first one committed inside the cell that documents G6-2.
+  apply shape, and it was committed inside an annotation about a gate blocker rather than inside the
+  decision cell that documents G6-2.
 - **Why the rev 8 sweep missed it, which is the part worth carrying:** "gate 5" ended one line and
   "passes it" began the next, so every single-line grep over the phrase returned nothing.
   **A sweep for a phrase is evidence only if the tool can cross a line break.** Rev 9's sweep is
@@ -19,7 +58,7 @@ unedited beside it at `docs/book-persistence-plan-gate-7-fable-leg.md`.
 - **Six minors, all bookkeeping and all fixed at the claim rather than annotated:** G6-5 and G6-6
   had the wrong sites in two places and the minor count demoted G6-7 from major; a 48% survival rate
   that was the refuted share wearing the survival label; A-D32's "two sites" contradicted by its own
-  enumeration of three; `:3022`'s and A-D33's exclusivity claims, both falsified; and the
+  enumeration of three; the `:3007@149a364` and A-D33 exclusivity claims, both falsified; and the
   `:220`-to-`:372` unexercised-region claim, which is self-contradictory because reaching the `:219`
   throw requires `:252-344` to have run and passed. **A definition site and a call site are
   different places**, and that distinction is what both the plan and the author's own verification
@@ -57,8 +96,10 @@ blocker.
   careless, and that is the transferable part: "gate 5" ended one line and "passes it" began the
   next, so every single-line grep over the phrase returned nothing. **A sweep for a phrase is only
   evidence if the tool can cross a line break** (`rg -U`). Rev 9 fixes the site and re-runs the sweep
-  multiline; the only surviving gate numbers in a release position are now past-tense narrative,
-  and `:2586` is the whole of that list.
+  multiline. ⚠️ **Rev 9 then claimed that list was closed and gate 8 falsified it** (G8-5): one live
+  present-tense instance survived, on the verb "wait on", which no sweep pattern carried. That makes
+  the sweep axis positive for a fourth consecutive gate on a fourth distinct mechanism, so rev 10
+  stops sweeping for paraphrases and puts the pointer form into the field itself.
 - 🛑 **Blocker G6-2: A-D32's shutdown site was corrected in a ⚠️ note and left wrong in the claim.**
   Rev 7 retired the `main.py:6206-6220` anchor and the "suppress `CancelledError`" form, and both
   were still standing five occurrences later, including the decision cell an implementer reads
@@ -79,7 +120,7 @@ blocker.
   ⚠️ **rev 9 corrects their sites, which rev 8 gave as the A3 banner and schedule row 2 and are
   neither** (gate 7 minor). Gate 6's report puts **G6-5 at `:2883@531d03b`**, A3 step 7's stale
   `tests/test_monitoring.py` anchor, and **G6-6 at `:895@531d03b`**, O3's own uncorrected
-  blast-radius section; the banner belongs to G6-1 and row 2 to G6-10. G6-7 is the third major, the
+  blast-radius section; the banner belongs to G6-1 and row 2 to G6-10. G6-7 is the fourth major, the
   three-file collision set. The rest are anchors, counts and one effort banner.
 - **Three open questions, closed in place rather than carried.** A0 step 2 gains a bullet repairing
   the six `Assert-001x` comments that describe a rollback A-D34's option 1 no longer performs. A4's
@@ -271,17 +312,25 @@ what was fine. Rev 3 was rejected by council gate 3. The rejection history is no
 revision.
 
 ```
-STATUS: REV 9 IS WRITTEN AND IS NOT GATED. All seven of gate 7's findings are applied, at the
-        claim and not in a note, and the sweep that proves the blocker class is dead is now
-        MULTILINE. A3 to A7 REMAIN CONTESTED, because A-D33 releases a rejected phase on A GATE
-        THAT PASSES and no gate has passed on them; the next action is GATE 8.
+STATUS: REV 10 IS WRITTEN AND IS NOT GATED. All seven of gate 8's findings are applied, at the
+        claim and not in a note. A3 to A7 REMAIN CONTESTED, because A-D33 releases a rejected phase
+        on A GATE THAT PASSES and no gate has passed on them; the next action is GATE 9.
+        **A-D33 now says what a pass IS** (rev 10, D252): no blocker and no major. It also names a
+        single strong leg at `max` as a valid releasing instrument while no second model exists,
+        which is what gate 8 raised as G8-6 and what the operator delegated on 2026-08-15.
+        ⚠️ REV 9'S ONE DELIVERABLE CHANGE WAS DEFECTIVE AND GATE 8 MEASURED IT. The red test rev 9
+        added for the shutdown bound passed both arms of its own mutation. Re-measured here at the
+        real constants before it was accepted. That is the fourth revision running whose fresh text
+        carried the next gate's findings, and rev 10 answers it with a rule rather than a note:
+        fix at the claim, and do not write a new sentence restating a count, an ordinal, a line
+        number or an attribution.
         ⚠️ REV 8'S LINE HERE READ "every sweep is verified by grep rather than asserted" AND THAT
         SENTENCE WAS ITSELF THE FALSE ONE. The grep was single-line, the surviving instance
         straddled a line break, and gate 7 found it in the A3 release banner, which gate 6 had
         QUOTED when it raised the blocker. A claim that a sweep was run is not a claim the sweep
         could find what it was looking for. State the TOOL, not the diligence: `rg -U`.
-        ⚠️ IMPLEMENTATION IS NOT BLOCKED BY GATE 8. Schedule row 1 is RELEASED and blocked by
-        nothing, so Part C and A0 to A2 can start while gate 8 runs. Only A3 onward waits.
+        ⚠️ IMPLEMENTATION IS NOT BLOCKED BY GATE 9. Schedule row 1 is RELEASED and blocked by
+        nothing, so Part C and A0 to A2 can start while gate 9 runs. Only A3 onward waits.
         ⚠️ DO NOT WRITE "the FIX-FIRST is discharged" HERE AGAIN. Rev 7's STATUS said exactly that
         and gate 6 refuted it: 14 of gate 5's 19 findings were genuinely closed, 4 were partial and
         1 left a residual, and BOTH of gate 5's blockers were among the partials. Effort spent
@@ -321,12 +370,12 @@ STATUS: REV 9 IS WRITTEN AND IS NOT GATED. All seven of gate 7's findings are ap
 RELEASE: PART C and PART A steps A0, A1, A2 are RELEASED FOR IMPLEMENTATION, as amended by rev 4
          and corrected by rev 5.
          PART A steps A3, A4, A5, A6, A7 are STILL CONTESTED, and what they wait on is **THE NEXT
-         GATE THAT PASSES**, per A-D33. Not a fix list, not a revision number, and not a gate
-         number: rev 6 named gate 5 and rev 7 named gate 6, and each was overtaken by the gate it
-         named returning FIX-FIRST. Gate 7 ran on rev 8 and returned FIX-FIRST too, so the next one
-         is GATE 8 on rev 9; if gate 8 also finds something, this sentence does not change and
-         gate 9 becomes the one. That is the whole point of the forward reference: this paragraph
-         has now survived four gates without needing an edit to its release condition. Gate 4 rejected the contested scope on
+         GATE THAT PASSES**, which rev 10 also DEFINES in A-D33: a gate passes when it returns no
+         blocker and no major. Not a fix list, not a revision number, and not a gate number: rev 6
+         named gate 5 and rev 7 named gate 6, and each was overtaken by the gate it named returning
+         FIX-FIRST. Which gate is running on any given day lives in the NEXT field, which is a log
+         and is expected to move. That is the whole point of the forward reference: the condition
+         itself does not move when a gate returns. Gate 4 rejected the contested scope on
          three blockers; rev 5 closed two (B3 and B4, both in A-D28) and ✅ **the third, B5, closed
          on 2026-08-15 as A-D34.** ⚠️ Rev 6 left this line reading "the third, B5, is O2 and is the
          operator's" after O2 had been answered (gate 5 major F5), which put a released-looking
@@ -368,23 +417,27 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
       here was the job log's mtime. Three signals had already been recorded and none was read:
       sibling jobs stuck at 12h, 23h and 44h, and the first gate 7 agent reporting its Codex leg had
       "returned" before dying with a zero-byte transcript. Full entry in tasks/lessons.md.
-      🚀 GATE 8 IS DISPATCHED AND RUNNING, 2026-08-15. A SINGLE FABLE LEG AT max, on the
-      `opus-reviewer` definition with the model overridden and with an explicit instruction NOT to
-      dispatch a Codex leg. Full spec under "the gate 8 dispatch" below.
-        REPORT PATH: docs/book-persistence-plan-gate-8-review.md
-        READING:     the agent pins its own HEAD as its first action, so the sha its findings cite
-                     is whatever `git rev-parse --short HEAD` returned inside it and is printed at
-                     the top of its report. Do not assume it is the sha of this commit. The rev 9
-                     commit is ce829c6 and the delta it was given is 149a364..HEAD.
-        SCOPE:       the rev 9 delta first and hardest at A4 step 2's two new red tests; then the
-                     sweep axis with a MULTILINE tool; then applied-or-annotated over gate 7's
-                     seven findings; then attack section 7 of the gate 7 report, which is this
-                     session's own verification of those seven and is not independent.
-        FROZEN:      nothing else edits tasks/book-persistence-plan.md until the report lands.
-        DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-8-review.md
-      ⚠️ IF THIS SESSION DIED HERE, RUN THAT `ls` FIRST. An absent file is a LOST ARTIFACT to
-      escalate in the turn you notice it, not a step to silently repeat.
-      WHEN IT RETURNS: write the report to its path and COMMIT IT BEFORE ACTING ON ANY FINDING.
+      ✅ GATE 8 HAS RETURNED, 2026-08-15. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
+      0 blockers, 3 majors, 4 minors, pinned ce829c6, cull 15 raw -> 7 confirmed -> 5 refuted ->
+      2 declassified. A SINGLE Fable leg at max, reported as one; no Codex leg was dispatched.
+      Committed RAW and UNREAD at adb6c50 before any finding was acted on:
+      docs/book-persistence-plan-gate-8-review.md. THE FILE IS UNFROZEN and rev 10 clears all seven.
+      THE ONE THAT CHANGES A DELIVERABLE IS G8-1, and it is the finding to remember from this gate:
+      the red test rev 9 wrote for the shutdown bound DOES NOT GO RED under its own mutation.
+      Re-measured independently here, at the real constants, on Python 3.12.10: both arms green, the
+      mutated arm returning at 15.01 s. **An outer `wait_for` around code that catches
+      `CancelledError` is not a bound**, because the outer bound's cancel is delivered INTO the
+      awaited task, the site then swallows it, and the shutdown completes normally. Rev 10 replaces
+      the "assert it returns" arm with an elapsed-time assertion, which is red under the mutation on
+      either interpreter.
+      🛑 G8-6 WAS AN OPERATOR ITEM AND IS NOW RULED AS D252, under the operator's delegation of
+      2026-08-15. A-D33 still named the two-model council as the releasing instrument while no
+      council is runnable, so even a passing gate could not have released cleanly. A-D33 now names a
+      single strong leg at `max` as valid while no second model exists, AND DEFINES A PASS: no
+      blocker and no major. Gates 5, 6, 7 and 8 all fail that definition, so it lowers nothing.
+      🎯 GATE 9 IS THE NEXT ACTION ON THE CONTESTED HALF, and nothing else is. Full spec under
+      "the gate 9 dispatch" below. Dispatch it, then record the dispatch in THIS field in the same
+      turn, with the report path, the delta and the `ls` that reveals whether it left anything.
       ✅ GATE 6 HAS RETURNED, 2026-08-15. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
       3 blockers, 4 majors, 5 minors, pinned 531d03b, cull 23 raw -> 12 verified -> 11 refuted.
       Report: docs/book-persistence-plan-gate-6-review.md, saved and committed at df19f0e BEFORE
@@ -432,10 +485,14 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
         DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-6-review.md
                       An absent file after an interruption is a LOST ARTIFACT, not a non-event.
                       Say so in the turn you notice it; that is AGENTS.md's escalation rule.
-      --- THE GATE 8 DISPATCH, which is the next action on the contested half ---
+      --- THE GATE 9 DISPATCH, which is the next action on the contested half ---
       It is written out here rather than left to be re-derived, because a cold reader resuming this
       file is the person who has to make it and every field below cost a gate to learn.
-        REPORT PATH:  docs/book-persistence-plan-gate-8-review.md
+      ⚠️ **A-D33 now DEFINES the verdict this dispatch is asking for**, amended in rev 10 as D252:
+      a gate PASSES when it returns no blocker and no major, and a single strong leg at `max` is a
+      valid releasing instrument while no second model exists. Tell the agent that, because a gate
+      that does not know what a pass is cannot return one.
+        REPORT PATH:  docs/book-persistence-plan-gate-9-review.md
                       Add the matching `!docs/...` line to .gitignore IN THE SAME EDIT that
                       dispatches, not after the report lands. `docs/*` is ignored, and a report
                       that returns into an ignored path is one `git clean` from gone.
@@ -446,39 +503,49 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
                       so any sha written here is stale before it is pushed. Gate 6's pin was
                       corrected once (9a76d12 -> 5003922) and would have needed correcting again.
                       Having the agent pin its own HEAD ends the recursion.
-        DELTA:        149a364..HEAD -- tasks/book-persistence-plan.md. 149a364 is the sha gate 7
-                      read; `git diff --stat 149a364..HEAD -- tasks/book-persistence-plan.md`
+        DELTA:        ce829c6..HEAD -- tasks/book-persistence-plan.md. ce829c6 is the sha gate 8
+                      read; `git diff --stat ce829c6..HEAD -- tasks/book-persistence-plan.md`
                       gives the size at dispatch time.
         FROZEN:       nothing else edits tasks/book-persistence-plan.md until the report lands.
-        SCOPE:        ⚠️ NARROWER THAN GATES 5 TO 7, DELIBERATELY, and the narrowing is a recorded
-                      call rather than a shortcut. Gate 7 ran the full three-axis scope and the two
-                      axes that govern implementation safety came back CLEAN: composition over all
-                      21 rows, and B6's determinism argument traced independently. Rev 9 changed no
-                      schedule row, no dependency, no mutex and no decision cell's substance; it
-                      fixed seven bookkeeping defects and added two red tests. Re-running the full
-                      composition axis over a delta that cannot have moved it buys nothing and costs
-                      a review cycle we are rationing. So gate 8 is:
-                        (a) THE REV 9 DELTA, every line of it, and hardest at the two new red tests,
-                            which are the only text that changes a deliverable and the only text no
-                            gate has ever seen;
-                        (b) THE SWEEP AXIS, which is the axis that has now returned positive THREE
-                            times running and is the one that caught this gate's blocker. Re-run it
-                            with a MULTILINE tool and treat a single-line grep as no evidence;
-                        (c) APPLIED-OR-ANNOTATED for each of gate 7's seven findings, the fourth
-                            axis gate 7 added, which is what found its blocker.
+        SCOPE:        ⚠️ NARROW, DELIBERATELY, and the narrowing is a recorded call rather than a
+                      shortcut; gate 8 ran the same narrowing and its own composition falsification
+                      check found nothing, which is the evidence for repeating it. Gate 7 ran the
+                      full three-axis scope and the two axes that govern implementation safety came
+                      back CLEAN: composition over all 21 rows, and B6's determinism argument traced
+                      independently. Neither rev 9 nor rev 10 changed a schedule row, a dependency
+                      or a mutex. So gate 9 is:
+                        (a) THE REV 10 DELTA, every line of it, and HARDEST at A4 step 2's
+                            redesigned bound test, which is the only text that changes a deliverable
+                            and which gate 8 broke in its rev 9 form. Attack the new form the same
+                            way: WRITE THE TEST AND RUN BOTH ARMS. A reasoned argument that it goes
+                            red is exactly what rev 9 shipped and it was wrong;
+                        (b) THE SWEEP AXIS, positive at FOUR consecutive gates on four distinct
+                            mechanisms (alias, status-not-mechanism, line-straddle, verb-outside-the-
+                            pattern). Re-run it with a MULTILINE tool; a single-line grep is no
+                            evidence, for defect sweeps and for verification counts alike;
+                        (c) APPLIED-OR-ANNOTATED for each of gate 8's seven findings, the axis that
+                            produced the blocker at two gates running;
+                        (d) A-D33 AS AMENDED (D252): is the release rule now decidable, does it
+                            lower the bar, and does any binding cell still name an instrument or a
+                            gate number that a verdict can falsify.
                       Composition is IN SCOPE only as a falsification target: if the agent believes
-                      rev 9 moved a row or a dependency, that is a finding and it outranks the
-                      narrowing. Verdict on whether A3 to A7 are RELEASED.
-        AGENT:        ⚠️ AN OPERATOR CALL, NOT A SESSION ONE, and gate 6 escalated it as separate
-                      from its own verdict. This plan carries an irreversible operation (A3 step 8,
+                      rev 10 moved a row or a dependency, that is a finding and it outranks the
+                      narrowing. Verdict on whether A3 to A7 are RELEASED, against A-D33's
+                      definition of a pass.
+        AGENT:        ⚠️ WAS AN OPERATOR CALL AND IS NOW RULED (A-D33 as amended, D252); gate 6 had
+                      escalated it as separate from its own verdict and gate 8 forced it as G8-6.
+                      This plan carries an irreversible operation (A3 step 8,
                       migration 0035 against the live Timescale volume) and a live-path change
                       (A4 step 5), which is `opus-reviewer` territory by the blast-radius rule.
-                      Gate 6 ran as a single Opus leg at `xhigh`, gate 7 as a single FABLE leg at
-                      `max`, both because no second model was reachable.
-                      ✅ RESOLVED 2026-08-15 FOR GATE 8: A SINGLE FABLE LEG AT `max`, on the
+                      Gate 6 ran as a single Opus leg at `xhigh`, gates 7 and 8 as single FABLE legs
+                      at `max`, all because no second model was reachable.
+                      ✅ RESOLVED 2026-08-15 FOR GATE 9: A SINGLE FABLE LEG AT `max`, on the
                       `opus-reviewer` definition with the model overridden. Not a council, and it
-                      is reported as a single leg in its own verdict. Both other instruments are
-                      measured, not assumed:
+                      is reported as a single leg in its own verdict. ⚠️ **This no longer needs an
+                      operator call**: A-D33 as amended in rev 10 (D252) makes a single strong leg a
+                      valid releasing instrument while no second model exists, which is exactly the
+                      contradiction gate 8 raised as G8-6. Both other instruments are measured, not
+                      assumed:
                         - THE OPUS SUBAGENT PATH IS EXHAUSTED UNTIL 2026-08-19. The first gate 7
                           agent hit the Claude weekly limit mid-review and died leaving no report.
                           This is a QUOTA fact, so spending more cannot lift it, and it does not
@@ -492,16 +559,17 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
                           The probe has to be a long agentic run with a checkable artifact, and
                           liveness has to be read off the job log's mtime rather than off any
                           status the tool reports about itself.
-        DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-8-review.md
+        DID IT LEAVE ANYTHING BEHIND?  ls -la docs/book-persistence-plan-gate-9-review.md
                       An absent file after an interruption is a LOST ARTIFACT, not a non-event.
                       Say so in the turn you notice it; that is AGENTS.md's escalation rule.
-      Carry FIVE things into that dispatch. Three are inherited from gate 5, the fourth is what
-      gate 6 added and gate 7 proved out, and the fifth is what gate 7 added:
-        1. THE NEWEST TEXT IS THE WEAKEST TEXT, FIVE gates running. Gate 4's surviving blockers were
+      Carry SIX things into that dispatch. Three are inherited from gate 5, the fourth is what
+      gate 6 added and gate 7 proved out, the fifth is what gate 7 added, and the sixth is what
+      gate 8 forced:
+        1. THE NEWEST TEXT IS THE WEAKEST TEXT, SIX gates running. Gate 4's surviving blockers were
            inside rev 5's additions, gate 5's two were inside rev 6's, gate 6's three were inside
-           rev 7's, and gate 7's one was inside rev 8's. Point gate 8 at the rev 9 delta FIRST and
-           at everything else second, and hardest at the two red tests rev 9 adds, because those are
-           the newest text in the newest text.
+           rev 7's, gate 7's one was inside rev 8's, and four of gate 8's seven were inside rev 9's.
+           Point gate 9 at the rev 10 delta FIRST and at everything else second, and hardest at the
+           redesigned bound test, because that is the newest text in the newest text.
         2. KEEP THE THIRD AXIS. "Is the sweep itself complete" was added at gate 5's dispatch and has
            now returned positive THREE TIMES, on three different mechanisms, none of which a
            self-review would have caught. ⚠️ **Gate 7's mechanism is the one to run first, because it
@@ -524,15 +592,45 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
            now produced the blocker at two gates running. It is cheap to check, it needs no
            judgement, and the check is always the same one: grep for the string the note says is
            retired, multiline, and read the sentence the note sits under.
-        5. AND A FIFTH, NEW AT GATE 8: ATTACK THE AUTHOR'S OWN VERIFICATION, DO NOT INHERIT IT.
+        5. ADDED AT GATE 8, KEPT: ATTACK THE AUTHOR'S OWN VERIFICATION, DO NOT INHERIT IT.
            Gate 7 was given the rev 8 author's verification pass and found two of its conclusions
            wrong, including a "SWEEP CONFIRMED COMPLETE" that was the exact opposite of the truth
            and an endorsement built on two true facts that refute the claim they were cited for
            (a definition site at `:217` read as though it were the call site at `:345`). **A
            verification pass written by the author of the text is evidence about effort, not about
            correctness.** Spot-check it against source and report any error in it as a finding in
-           its own right, because everything resting on it weakens at once.
-GATE:   Gate 7, 2026-08-15, on rev 8 at 149a364, scope the rev 8 delta then composition then "is the
+           its own right, because everything resting on it weakens at once. Gate 8 ran this axis
+           over gate 7's verification table, 12 rows, and broke none of them; that is what the axis
+           returning clean looks like, and it is not a reason to drop it.
+        6. AND A SIXTH, NEW AT GATE 9, WHICH IS THE LOOP ITSELF. Four of gate 8's seven findings
+           were defects rev 9 introduced while FIXING gate 7's findings, and every one of them was
+           the same shape: **a fix that restated a countable or citable fact and got it wrong** (a
+           wrong ordinal, two wrong line citations, a wrong attribution). Rev 10 answers that with a
+           rule rather than another note: **fix at the claim, and do not write a new sentence that
+           restates a count, an ordinal, a line number or an attribution; the gate report is where
+           that history belongs.** Check whether rev 10 kept it. A revision whose insertions are
+           mostly commentary about its own defect record is feeding the next gate, and this plan has
+           done that five times.
+GATE:   Gate 8, 2026-08-15, on rev 9 at ce829c6, scope the rev 9 delta then the sweep axis multiline
+        then applied-or-annotated then an attack on the author's own verification pass. **FIX-FIRST
+        on the contested half.** A SINGLE Fable leg at max, reported as one; no Codex leg.
+        Cull 15 raw -> 7 confirmed -> 5 refuted -> 2 declassified. 0 blockers, 3 majors, 4 minors,
+        in docs/book-persistence-plan-gate-8-review.md, committed raw and unread at adb6c50.
+          MAJORS: G8-1, rev 9's new red test for the shutdown bound passes both arms of its own
+          mutation, demonstrated by running it and re-measured independently before it was accepted;
+          G8-5, the OPEN field still named a completed gate as the live blocker, a fourth sweep-axis
+          survivor on a fourth mechanism; G8-6, A-D33 prescribed an instrument that has not existed
+          since gate 7, now ruled as D252.
+          FOUR OF THE SEVEN SAT INSIDE REV 9'S OWN FRESH COMMENTARY, all of one shape: a fix that
+          restated a countable or citable fact and got it wrong. That is the loop rev 10 attacks.
+          THE AXES THAT GOVERN IMPLEMENTATION SAFETY STAYED CLEAN. Gate 8's attack on gate 7's
+          verification table ran 12 rows against source and broke none of them, and no finding at
+          this gate touched a schedule row, a dependency or a mutex.
+          ⚠️ THREE OF GATE 8'S OWN LINE ANCHORS WERE WRONG (`:75`, `:31`, `:345`; the true sites are
+          `:82`, `:22`, `:652` in the blob it reviewed). Every substance claim held. Verify anchors
+          before quoting them, at every gate; this is the second gate running where the leg's
+          citations needed correcting and its findings did not.
+        Gate 7, 2026-08-15, on rev 8 at 149a364, scope the rev 8 delta then composition then "is the
         sweep complete", plus a fourth axis new at this gate: was each gate 6 correction APPLIED or
         merely ANNOTATED. **FIX-FIRST on the contested half, released half untouched.** A SINGLE
         Fable leg at max; the Opus subagent path hit the weekly limit mid-review and Codex was dead.
@@ -647,9 +745,24 @@ GATE:   Gate 7, 2026-08-15, on rev 8 at 149a364, scope the rev 8 delta then comp
         left unswept), minors m1 to m4. Rev 6 applies all six.
         O2 did not close at either pass and was the only thing blocking anything; the operator
         closed it as A-D34 on 2026-08-15, leaving gate 5 as the sole precondition for A3 to A7.
-LAST UPDATED: REV 9, 2026-08-15, clearing all 7 gate 7 findings. Rev 9 changed: the A3 release
+LAST UPDATED: REV 10, 2026-08-15, clearing all 7 gate 8 findings. Rev 10 changed: A4 step 2's bound
+              test, REDESIGNED because rev 9's version passed both arms of its own mutation, and it
+              is the only change to a deliverable; A-D32's "bounded", narrowed to what the guard
+              delivers; the OPEN field, which now carries the pointer instead of a gate number;
+              A-D33, which gains the INSTRUMENT and the DEFINITION OF A PASS as D252; the effort
+              routing's council sentence; test 2's structural assertion, dropped for having no
+              public API; and four wrong facts in rev 9's own commentary, one ordinal, two line
+              citations and one attribution.
+              Every finding was verified against source before it was applied, and G8-1 was
+              re-measured by writing the test and running both arms.
+              ⚠️ THE RULE THIS REVISION ADDS, because it is the one that stops the loop: fix at the
+              claim, and do NOT write a new sentence restating a count, an ordinal, a line number or
+              an attribution. All four of gate 8's minors were defects introduced by rev 9 while
+              fixing gate 7. The gate report is where that history belongs.
+              REV 9, 2026-08-15, clearing all 7 gate 7 findings. Rev 9 changed: the A3 release
               banner, which is the blocker and the only site rev 8's sweep missed; A-D33's and
-              `:3022`'s exclusivity claims, both of which asserted a completeness gate 7 falsified;
+              `:3007@149a364`'s exclusivity claims, both of which asserted a completeness gate 7
+              falsified;
               the G6-5/G6-6 attribution and the minor count, in the header and in this field; the
               48% survival figure in the GATE block; A-D32's "two sites"; A3 step 5's
               unexercised-region boundary; and A4 step 2, which GAINS TWO RED TESTS for the
@@ -865,15 +978,17 @@ DECIDED (rev 2, Part A, surviving into rev 3): base64 inside the JSON reply, bou
          SECONDS, stamped identically on every tier; the size alarm is a per-table CEILING because
          the code computes no per-table growth rate (gate 2 B10, upheld).
 OPEN: NO OPERATOR ITEM. All three closed, the last on 2026-08-15.
-      ⚠️ **What A3 to A7 wait on is GATE 6 over the rev 7 delta.** The chain of preconditions on
-      this half has now moved twice in one day and each move made it smaller: gate 5 -> rev 7 ->
-      gate 6. Rev 7 discharged the FIX-FIRST by clearing all 19 findings, so what is left is the
-      confirmation, not the work. Part C and A0 to A2 are SHIPPED and need nothing further; row 1
-      starts whenever you want it to.
-      This line said "what A3 to A7 wait on is GATE 5" until the gate returned, and then "REV 7"
-      until rev 7 landed. Kept visible because a plan that still names a completed gate as its
-      blocker is exactly the stale cross-reference class that rev 6 swept 27 of, and gate 5's third
-      axis then found fifteen more it had missed.
+      **What A3 to A7 wait on is the releasing gate A-D33 names, and that is a verdict, not a
+      number.** Part C and A0 to A2 are SHIPPED and need nothing further; row 1 starts whenever you
+      want it to.
+      ⚠️ **This field is where the release condition kept going stale, and rev 10 is the revision
+      that stops it by construction** (gate 8 major G8-5). It read "GATE 5", then "REV 7", then
+      "GATE 6 over the rev 7 delta ... what is left is the confirmation, not the work"; it was still
+      saying that last one after gate 6, gate 7 and gate 8 had each run and each returned FIX-FIRST. Two consecutive gates falsified "the confirmation, not the work" while the sentence
+      claiming it stood unedited. Every sweep missed it because its verb was "wait on" while the
+      sweep patterns carried "ships", "passes" and "released by": the pattern list is enumerable and
+      the paraphrase space is not. The pointer form above is not a better sweep. It is this field no
+      longer carrying a fact that can go stale.
       CLOSED, in the order they closed, kept because a reader who remembers three items needs to
       see where all three went:
       O1 -> A-D31 (POC Phase 3 owns the history reader outright), operative half written into
@@ -2726,8 +2841,8 @@ C2 stops step 5, which blocks 9b, which blocks 9w, so success criterion 9's week
 also lifts row 10 off 9b: A5 needs the schema and the wiring, not the turn-on, so the read path and
 the whole frontend chain behind it have no business being gated on C2. |
 | **A-D31** | **NEW in rev 5. POC Phase 3 owns the history reader outright**, rather than staying live-only with a fixed ingestion seam. This plan's A7 builds the producing half, `fetchHeatmapHistory` returning decoded, dense, upload-ready columns, so the POC side is a mount rather than a build. The matching decision row is written into `docs/heatmap-poc-plan.md` in the same change, because that plan owns the engine, the texture, the palette and the F12 mount. | **Open item O1, closed under the same ruling.** Leg A's A-13 named the error precisely: "rule-forced" was the wrong label, because the one-file scope was self-imposed by this planning pass and by no rule, and an item held open by a constraint the document set for itself is not an operator question. **Why outright rather than seam-only, which was the whole of what remained open:** the arithmetic already in the POC plan's ruling box at `7481b43` decides it. F12 spans the chart's entire viewable range, initially three days, while the live ring holds 2,400 columns at 50 ms, which is 120 seconds. A Phase 3 that only fixes its seam draws nothing older than two minutes, so "market closed, chart opens, last 3 days visible" stays unmet for as long as the seam sits unused, and no other document is queued to pick it up. Seam-only is a stopping point, not an end state, which is what already killed option 3. **Reversibility moderate**; nothing built for A7 is wasted under any answer. |
-| **A-D32** | **NEW in rev 6. The sampler task is a producer and the shutdown owns it: it is bound to a name, cancelled, and AWAITED immediately before the writer is stopped.** This is the fifth lifecycle site in A4 and the only one that is not the writer. `sampler_task` is initialised to `None` ahead of the writer construction block at `main.py:1850`, assigned when the sampler starts, and at shutdown cancelled and awaited **at ONE site: immediately after `main.py:6220`, the end of the producer-cancel run, and before `await ws_server.stop()` at `:6221`**, ahead of the `if writer:` block at `:6226`. The await is **bounded**, `asyncio.wait_for(..., timeout=5.0)`, catching `(asyncio.CancelledError, asyncio.TimeoutError)` with a broad `except Exception` that logs, and the task carries an exception-logging done-callback installed at its creation site. 🛑 **Rev 8 rewrote this cell and it is the reason gate 6 returned FIX-FIRST** (blocker **G6-2**). It read *"cancelled and awaited with `CancelledError` suppressed, inside the existing producer-cancel run at `main.py:6206-6220`"*, which carries all three defects gate 5's blocker F2 and major F7 say were fixed: the suppression IS F2, the anchor IS what F7 corrected, and naming a run plus a block IS the two-insertion-point defect. Rev 7 applied both findings to the ⚠️ annotations underneath and left the normative cell untouched, so the design authority an implementer is told to follow (*"per A-D28 and A-D32"*) still prescribed the rejected form. **The lesson generalises past this cell: a correction written as an annotation has not been applied until the annotated sentence is edited, and a grep for the retired string is what proves it.** | **Gate 4 blocker B6**, the one finding neither leg A nor the first Codex run reached. **The ordering follows a convention this file already has**: `main.py:6196-6220` cancels **twenty-two** producer tasks (⚠️ rev 7, gate 5 major **F7**: rev 6 said thirteen and started the run at `:6206`; the run begins at `:6196` and holds twenty-two cancels, so the plan now names the RANGE and no count, because a count in prose goes stale the next time a producer is added and a range does not), including the optional ones behind `if recorder_task:` and `if options_stream_task:`, and only then does `:6226-6234` stop the writer and await its final flush, so the flush is the last thing to touch the queue. A4 started a `ColumnSampler` task and joined none of that. Its `emit` is bound straight to `writer.add("heatmap_columns", row)`, so a sampler still running through `writer.stop()` enqueues into a queue nothing will drain again, and the row is lost with no counter moving. **Both configurations that have the store on are affected**, because `test_both_writers_are_the_same_object_when_both_enabled` makes heatmap-only and recorder-plus-heatmap share one writer. **Why it AWAITS when none of the others do, which is the only part of this that departs from the convention:** a bare `.cancel()` schedules the cancellation and returns, and it lands before `:6226` today only because two awaits happen to sit in between, at `:6221` and at `:6223`, the second of them conditional. A persistence guarantee must not rest on unrelated lines staying where they are. **Reversibility high**, ten lines across THREE sites: eight at the shutdown site, one `add_done_callback` at the task-creation site (`main.py:5783-5789`) and one `sampler_task = None` initialisation (`main.py:1850`). ⚠️ **Rev 8 corrects "four lines"** (gate 6 minor **G6-12**), which described rev 6's block and was left behind by rev 7's own three-line-longer replacement; same class as F11, a size claim outliving its correction. ⚠️ **Rev 9 corrects "two sites" to three** (gate 7 minor): rev 8's repair of the line count contradicted its own enumeration one clause later, which is G6-12's shape reintroduced by the fix for G6-12. The three sites are distinct by construction, because G6-3 is precisely the finding that split the declaration at `:1850` from the construction at `:5783-5789`. **Blast radius A4 step 2 and the shutdown path.** |
-| **A-D33** | **NEW in rev 6. AMENDED IN REV 8 TO A FORWARD REFERENCE, WHICH IS THE WHOLE POINT OF THE AMENDMENT. The gate that releases A3 to A7 is THE NEXT GATE THAT PASSES.** Which gate that is on any given day is a fact about the schedule and lives in the STATUS block, which is a log and is expected to move; it is deliberately NOT repeated here, because a number written into a decision cell is what has now gone stale twice. No BINDING cell in this document names a gate NUMBER as a pending release condition; every one of them cites this decision instead, so the next renumber is one edit here rather than twelve across a binding table. 🛑 **Rev 9 corrects this sentence, which rev 8 wrote as "no other site" and which gate 7 falsified within a day.** The A3 release banner was still saying "It ships after gate 5 passes it", so the cell asserting the sweep's completeness was itself the strongest evidence the sweep had not been re-run. It now claims only what a sweep can check, binding cells, and the sweep that checks it is multiline; narrative and quoted instances are exempt and there are several by design, since a document that explains why the number was removed has to be able to print the number. 🛑 **Gate 6 found the reason this had to change** (G6-1): rev 6 renumbered seven instances of "a fourth council gate" and wrote *this decision* to explain why, and rev 7 then reproduced the identical defect one number later, leaving twelve of twenty-one schedule rows naming gate 5 as their releasing gate after gate 5 had run and returned FIX-FIRST. The error is bidirectional and both directions are bad: before a passing gate it reads as satisfied, because the GATE: block records gate 5 as having run; after one it reads as still blocked, because gate 5 never passed them. **A number in a binding column is a defect waiting for the next gate. A pointer is not.** ⚠️ Its scope is unchanged and is still the two-model council over (a) every section rev 5 and rev 6 changed, (b) the composition axis, and (c) one axis the earlier gates did not have: whether the sweep itself is complete.** Gate 4's own report is an input to it, since gate 5 is the first gate to run against a plan whose previous gate was consolidated from the wrong source. | **The council shape is not a new decision**; it is the operator's rev 2 ruling, recorded at the head of this file: *"Re-gate = the two-model council again, scoped to the changed sections plus the composition axis."* What rev 6 adds is the third axis and the renumbering. **The renumbering is the load-bearing half.** Seven places in this document said A3 to A7 wait on "a fourth council gate", and gate 4 has already run, so as written the release condition read as satisfied by the event that did the opposite of satisfying it. **Why the third axis exists:** rev 5 was a nine-item fix list applied against a leg B that was not the leg B, and rev 6 is a six-item delta applied on top of it, so this document has now been edited twice from partially wrong inputs and once, in this revision, by a scripted sweep of stale cross-references. M6 is the worked example of the failure mode, since rev 5 decided O3 and left two sections stating rev 3's answer, and the gate that would have caught it is the one that had not run yet. **Reversibility high**, it is a gate scope; **blast radius: what gate 5 reads.** ⚠️ **Rev 7 adds the
+| **A-D32** | **NEW in rev 6. The sampler task is a producer and the shutdown owns it: it is bound to a name, cancelled, and AWAITED immediately before the writer is stopped.** This is the fifth lifecycle site in A4 and the only one that is not the writer. `sampler_task` is initialised to `None` ahead of the writer construction block at `main.py:1850`, assigned when the sampler starts, and at shutdown cancelled and awaited **at ONE site: immediately after `main.py:6220`, the end of the producer-cancel run, and before `await ws_server.stop()` at `:6221`**, ahead of the `if writer:` block at `:6226`. The await is **bounded against a cancellable task**, `asyncio.wait_for(..., timeout=5.0)`, catching `(asyncio.CancelledError, asyncio.TimeoutError)` with a broad `except Exception` that logs, and the task carries an exception-logging done-callback installed at its creation site. ⚠️ **Rev 10 narrows the word "bounded" to what the guard actually delivers** (gate 8 major **G8-1**). `wait_for(task, 5.0)` bounds the shutdown against a sampler that honours cancellation at its next await point. Against one that swallows `CancelledError` in a loop, or one wedged in a blocking synchronous call, the shutdown still hangs forever with the guard in place, and no test can pin that case: measured, such a double hangs the un-mutated arm too, and this suite carries no `pytest-timeout`, so it wedges the run instead of failing it. For the real `ColumnSampler`, whose loop awaits, the cancellable case is the only one that occurs, so **the design stands unchanged**; what changes is the claim made for it. 🛑 **Rev 8 rewrote this cell and it is the reason gate 6 returned FIX-FIRST** (blocker **G6-2**). It read *"cancelled and awaited with `CancelledError` suppressed, inside the existing producer-cancel run at `main.py:6206-6220`"*, which carries all three defects gate 5's blocker F2 and major F7 say were fixed: the suppression IS F2, the anchor IS what F7 corrected, and naming a run plus a block IS the two-insertion-point defect. Rev 7 applied both findings to the ⚠️ annotations underneath and left the normative cell untouched, so the design authority an implementer is told to follow (*"per A-D28 and A-D32"*) still prescribed the rejected form. **The lesson generalises past this cell: a correction written as an annotation has not been applied until the annotated sentence is edited, and a grep for the retired string is what proves it.** | **Gate 4 blocker B6**, the one finding neither leg A nor the first Codex run reached. **The ordering follows a convention this file already has**: `main.py:6196-6220` cancels **twenty-two** producer tasks (⚠️ rev 7, gate 5 major **F7**: rev 6 said thirteen and started the run at `:6206`; the run begins at `:6196` and holds twenty-two cancels, so the plan now names the RANGE and no count, because a count in prose goes stale the next time a producer is added and a range does not), including the optional ones behind `if recorder_task:` and `if options_stream_task:`, and only then does `:6226-6234` stop the writer and await its final flush, so the flush is the last thing to touch the queue. A4 started a `ColumnSampler` task and joined none of that. Its `emit` is bound straight to `writer.add("heatmap_columns", row)`, so a sampler still running through `writer.stop()` enqueues into a queue nothing will drain again, and the row is lost with no counter moving. **Both configurations that have the store on are affected**, because `test_both_writers_are_the_same_object_when_both_enabled` makes heatmap-only and recorder-plus-heatmap share one writer. **Why it AWAITS when none of the others do, which is the only part of this that departs from the convention:** a bare `.cancel()` schedules the cancellation and returns, and it lands before `:6226` today only because two awaits happen to sit in between, at `:6221` and at `:6223`, the second of them conditional. A persistence guarantee must not rest on unrelated lines staying where they are. **Reversibility high**, ten lines across THREE sites: eight at the shutdown site, one `add_done_callback` at the task-creation site (`main.py:5783-5789`) and one `sampler_task = None` initialisation (`main.py:1850`). ⚠️ **Rev 8 corrects "four lines"** (gate 6 minor **G6-12**), which described rev 6's block and was left behind by rev 7's own three-line-longer replacement; same class as F11, a size claim outliving its correction. ⚠️ **Rev 9 corrects "two sites" to three** (gate 7 minor): rev 8's repair of the line count contradicted its own enumeration one clause later, which is G6-12's shape reintroduced by the fix for G6-12. The three sites are distinct by construction, because G6-3 is precisely the finding that split the declaration at `:1850` from the construction at `:5783-5789`. **Blast radius A4 step 2 and the shutdown path.** |
+| **A-D33** | **NEW in rev 6. AMENDED IN REV 8 TO A FORWARD REFERENCE, WHICH IS THE WHOLE POINT OF THE AMENDMENT. The gate that releases A3 to A7 is THE NEXT GATE THAT PASSES.** Which gate that is on any given day is a fact about the schedule and lives in the STATUS block, which is a log and is expected to move; it is deliberately NOT repeated here, because a number written into a decision cell is what has now gone stale twice. No BINDING cell in this document names a gate NUMBER as a pending release condition; every one of them cites this decision instead, so the next renumber is one edit here rather than twelve across a binding table. 🛑 **Rev 9 corrects this sentence, which rev 8 wrote as "no other site" and which gate 7 falsified within a day.** The A3 release banner was still saying "It ships after gate 5 passes it", so the cell asserting the sweep's completeness was itself the strongest evidence the sweep had not been re-run. It now claims only what a sweep can check, binding cells, and the sweep that checks it is multiline; narrative and quoted instances are exempt and there are several by design, since a document that explains why the number was removed has to be able to print the number. 🛑 **Gate 6 found the reason this had to change** (G6-1): rev 6 renumbered seven instances of "a fourth council gate" and wrote *this decision* to explain why, and rev 7 then reproduced the identical defect one number later, leaving twelve of twenty-one schedule rows naming gate 5 as their releasing gate after gate 5 had run and returned FIX-FIRST. The error is bidirectional and both directions are bad: before a passing gate it reads as satisfied, because the GATE: block records gate 5 as having run; after one it reads as still blocked, because gate 5 never passed them. **A number in a binding column is a defect waiting for the next gate. A pointer is not.** 🛑 **REV 10 AMENDS THE INSTRUMENT AND DEFINES THE VERDICT, and that is the second half of this decision rather than a note about it** (gate 8 major **G8-6**, taken under the operator's delegation of 2026-08-15, recorded as **D252**). Its scope is unchanged: (a) every section rev 5 and rev 6 changed, (b) the composition axis, and (c) whether the sweep itself is complete. What changes is the two things this cell left a passing gate unable to satisfy. **THE INSTRUMENT: the releasing gate is a two-model council when two models are available, and a SINGLE strong leg at `max` effort when they are not. A single-leg pass releases, and the report states which shape it was.** Gates 7 and 8 both ran single-leg, because Codex is dead on this machine and the Opus subagent path is quota-exhausted until 2026-08-19; the cell as written would have made a passing gate contestable on the phase whose step 8 is an irreversible migration against the live volume. **THE VERDICT: a gate PASSES when it returns no blocker and no major.** Minors are recorded and cleared in the revision that follows, and do not re-gate. Until rev 10 the word "passes" was undefined here, and gate after gate has returned findings whose bulk sits in the previous revision's own fresh commentary about the defect record; that is a loop the release condition as written had no exit from, because every fix wrote new prose for the next gate to find. The bar is not lowered: gates 5, 6, 7 and 8 all fail this definition, three of them on blockers and gate 8 on three majors.** Gate 4's own report is an input to it, since gate 5 is the first gate to run against a plan whose previous gate was consolidated from the wrong source. | **The council shape is not a new decision**; it is the operator's rev 2 ruling, recorded at the head of this file: *"Re-gate = the two-model council again, scoped to the changed sections plus the composition axis."* What rev 6 adds is the third axis and the renumbering. **The renumbering is the load-bearing half.** Seven places in this document said A3 to A7 wait on "a fourth council gate", and gate 4 has already run, so as written the release condition read as satisfied by the event that did the opposite of satisfying it. **Why the third axis exists:** rev 5 was a nine-item fix list applied against a leg B that was not the leg B, and rev 6 is a six-item delta applied on top of it, so this document has now been edited twice from partially wrong inputs and once, in this revision, by a scripted sweep of stale cross-references. M6 is the worked example of the failure mode, since rev 5 decided O3 and left two sections stating rev 3's answer, and the gate that would have caught it is the one that had not run yet. **Reversibility high**, it is a gate scope; **blast radius: what gate 5 reads.** ⚠️ **Rev 7 adds the
 missing half of the scope, which gate 5 itself needed and had to decide for itself** (F19): a gate
 whose scope is "every section rev 5 and rev 6 changed" reaches sections inside the RELEASED half,
 because rev 5 and rev 6 both edited released text. **Findings against the released half go on the fix
@@ -3624,13 +3739,39 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
    above rests on the writer needing exactly one hop to reach `run_returned` while the sampler needs
    three, which is only true of the parking form.
 
-   **Red test, new in rev 9, and it is the one that pins the BOUND** (gate 7 minor: the mutation set
-   above left two of A-D32's four guards without an arm, and `pin-the-defect` binds here).
-   `test_shutdown_completes_when_the_sampler_ignores_cancellation`: same runtime as B6's test, but
-   the sampler double catches `asyncio.CancelledError` and then parks forever rather than returning.
-   Run the shutdown path inside the test's own `asyncio.wait_for(..., timeout=15.0)` and assert it
-   returns. **Mutation:** replace `await asyncio.wait_for(sampler_task, timeout=5.0)` with a bare
-   `await sampler_task`; the shutdown never returns, the test's outer bound fires and it goes red.
+   **Red test, new in rev 9, REDESIGNED IN REV 10, and it is the one that pins the BOUND** (gate 7
+   minor: the mutation set above left two of A-D32's four guards without an arm, and
+   `pin-the-defect` binds here).
+   `test_shutdown_completes_promptly_when_the_sampler_ignores_cancellation`: same runtime as B6's
+   test, with a sampler double that **catches `asyncio.CancelledError` once and then parks**, and a
+   test body that measures how long the shutdown takes.
+   ```python
+   t0 = loop.time()
+   await asyncio.wait_for(shutdown_path(), timeout=15.0)   # it DOES return; that is not the pin
+   assert loop.time() - t0 < 10.0                          # THIS is the pin
+   ```
+   **Mutation:** replace `await asyncio.wait_for(sampler_task, timeout=5.0)` with a bare
+   `await sampler_task`. Un-mutated, the shutdown returns in about 5 s through the site's own
+   `TimeoutError` and the assertion holds; mutated, it returns in about 15 s and the assertion fails.
+   🛑 **Rev 9 wrote this test to assert only that the shutdown RETURNS, and that version does not
+   work: the mutant survives it** (gate 8 major **G8-1**, measured on Python 3.12.10 at the real
+   constants, both arms green, the mutated arm returning at 15.01 s). The mechanism is worth
+   carrying, because it defeats the obvious design and will defeat the next person who writes this
+   test. When the test's own outer bound fires it **cancels the shutdown**, and a task blocked on
+   `await sampler_task` delivers that cancel INTO the awaited task; the second cancel kills the
+   parked double, `await sampler_task` raises `CancelledError` at the shutdown site, where the
+   mutation left `except (asyncio.CancelledError, asyncio.TimeoutError): pass` standing, so **the
+   shutdown completes normally and the outer `wait_for` returns its value instead of raising**.
+   **An outer bound around code that catches `CancelledError` is not a bound.** The elapsed-time
+   assertion is immune to that, and it is also immune to the interpreter: whether the outer bound
+   returns late (3.12, measured) or raises `TimeoutError` (the 3.11 tail the container runs, not
+   measured because the Docker daemon is down), both readings are RED.
+   ⚠️ **Do not make the double swallow EVERY cancel in order to force the hang.** That shape matches
+   the test's name more literally and breaks the other arm: the honest code then hangs as well,
+   because `wait_for` cancels the task and then waits for it to actually finish. Measured, that arm
+   was killed only by a hard subprocess bound, and `pyproject.toml` carries no `pytest-timeout`
+   (measured), so in this suite it is a wedged run rather than a failure. Catch once and then park
+   is the only double shape under which one arm passes and the other fails.
    ⚠️ **Do NOT make this test fast by patching the 5.0 constant down.** The constant is the guard;
    a test that substitutes its own value pins nothing and the mutant survives. This test costs about
    five seconds of real time and that cost is the point. Without it, gate 5 F2's second half has no
@@ -3639,8 +3780,11 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
 
    **Red test, new in rev 9, and it is the one that pins the SAMPLER'S done-callback.**
    `test_startup_attaches_sampler_task_callback`: mirror of the rev 5 writer test, built with
-   `heatmap_store_enabled=True`; assert `sampler_task` carries a done-callback, then drive the
-   sampler to raise and assert the ERROR record appears. **Mutation:** delete the `add_done_callback`
+   `heatmap_store_enabled=True`; drive the sampler to raise and assert the ERROR record appears.
+   ⚠️ **Rev 10 drops the structural half of this assertion** (gate 8 observation). "Assert
+   `sampler_task` carries a done-callback" has no public API and points an implementer at
+   `Task._callbacks`, a private attribute; the functional arm carries the whole pin on its own,
+   because the stated mutation deletes the attach and the ERROR record disappears with it. **Mutation:** delete the `add_done_callback`
    attach at the `main.py:5783-5789` site; the crash goes unlogged and the test goes red. Read the
    message off the callback rather than hardcoding one: `main.py:5702-5706` logs `"%s task failed"`
    at ERROR with the name A4 step 2 passes to `log_background_task_exception`, so the assertion is
@@ -3908,9 +4052,13 @@ survived. A5 and A7 are not implementable without them.
   which is both a schema migration and an irreversible data operation on its downgrade path; A4
   changes the live product process, starts a new writer inside it and touches the concurrency of the
   startup block that owns `BatchWriter`. Those are three of the four escalation surfaces at once.
-  A1, A2, A5, A6 and A7 are `high`. Separately, the **plan-level re-gate is the two-model council**,
-  per the operator's ruling, scoped to the changed sections plus the composition axis; rev 3
-  rewrote most of Part A, so all of Part A is in that scope.
+  A1, A2, A5, A6 and A7 are `high`. Separately, the **plan-level re-gate is the two-model council
+  when two models are available and a single strong leg at `max` when they are not** (A-D33 as
+  amended in rev 10, D252; gate 8 major G8-6), scoped to the changed sections plus the composition
+  axis; rev 3 rewrote most of Part A, so all of Part A is in that scope. The operator's rev 2 ruling
+  named the council and the council is still the preferred shape; what rev 10 adds is what happens
+  when the instrument it names does not exist, which is the state this machine has been in since
+  gate 7.
 - **A5's effort is a DOWNGRADE from rev 1, and rev 4 records it rather than leaving it implicit
   (gate 3 finding 26).** Rev 1 required `xhigh` with `opus-reviewer` for A5 on one stated ground:
   "A5 edits the shared WebSocket message loop". That ground stopped applying at A-D14. Teaching
