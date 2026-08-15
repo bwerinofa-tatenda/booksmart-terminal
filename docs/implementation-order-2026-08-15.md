@@ -31,7 +31,7 @@
 > |---|---|---|
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
 > | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
-> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | **gate 6** over the rev 7 delta |
+> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | ⚠️ **rev 8, then gate 7.** Gate 6 ran and returned **FIX-FIRST** |
 > | Tier 5 calibration | all of it | **D-B**, then tier 2 data |
 >
 > **Why gate 6 is not skippable the way rev 3's gate was.** A-D33 is a recorded release condition: a
@@ -41,7 +41,37 @@
 > newest text in a document is the least reviewed text in it**, and rev 7 is now the newest text.
 > Skipping the gate would ship exactly the class of defect gate 5 caught.
 >
-> ⚠️ **Gate 6 is not dispatched, and its instrument is already ruled rather than open.** The operator's
+> ⚠️ **GATE 6 HAS RUN AND IT DID NOT PASS. 2026-08-15, verdict FIX-FIRST**, 3 blockers, 4 majors, 5
+> minors, pinned `531d03b`, report `docs/book-persistence-plan-gate-6-review.md` (committed `df19f0e`
+> before any of it was acted on). **The twelve CONTESTED rows are released by rev 8 and then gate 7,
+> not by gate 6.** The released half is untouched: gate 6 found nothing that returns Part C, A0, A1 or
+> A2 to CONTESTED, so schedule row 1 still starts now and this order's front half is unchanged.
+>
+> **The blocker to read is G6-1, because it is this order's own recurring failure in its purest form.**
+> The plan's binding `Blocked by` column, A-D33's headline and the A3 banner all still name **gate 5**
+> as the gate that releases A3 to A7, across twelve of twenty-one rows, after gate 5 ran and returned
+> FIX-FIRST. A-D33 exists precisely to stop that: it was written because the release condition read
+> "the fourth council gate" after gate 4 had already run and rejected the scope, so the condition
+> appeared satisfied by the event that did the opposite. **The same defect reproduced one number
+> later, inside the decision written to prevent it.** Rev 8 must sweep it and verify the sweep by
+> grep rather than by reading.
+>
+> Two more that generalise past this plan. **G6-2:** rev 7 wrote its corrections as annotations and
+> left the annotated claims standing, so normative text and the note beneath it state opposite
+> things; the stale `main.py:6206-6220` anchor F7 claimed to have corrected still appears **five**
+> times, confirmed by `rg`. **G6-3:** A4 step 2 constructs `ColumnSampler(order_book, ...)` at
+> `main.py:1850-1862` while `order_book = OrderBook()` binds at `:1900`, a `NameError` as written,
+> which predates rev 7 and survived gates 3, 4 and 5.
+>
+> ⚠️ **Gate 7's instrument is an operator call and gate 6 escalated it.** This plan carries an
+> irreversible operation (A3 step 8, migration 0035 against the live Timescale volume) and a live-path
+> change (A4 step 5), and gate 6 ran as a single leg because Codex was unavailable. Gate 7 should be
+> the two-model council, or `opus-reviewer` at `max` if Codex is still down.
+>
+> The paragraph below records how gate 6's own instrument was decided and is kept for that.
+>
+> ⚠️ **Gate 6 was not dispatched when this was written, and its instrument was already ruled rather
+> than open.** The operator's
 > standing rev 2 ruling is that a re-gate is **the two-model council again**, which
 > `tasks/book-persistence-plan.md:224-243` records along with the three things to carry into the
 > dispatch: point it at the rev 7 delta first, keep the third axis (is the sweep itself complete), and

@@ -175,11 +175,19 @@ what was fine. Rev 3 was rejected by council gate 3. The rejection history is no
 revision.
 
 ```
-STATUS: COMPLETE AS REV 7, 2026-08-15. All 19 of gate 5's findings are cleared: 2 blockers, 9
-        majors, 8 minors. The FIX-FIRST condition on the contested half is therefore DISCHARGED, and
-        what A3 to A7 wait on is a gate 6 over the rev 7 delta and nothing else. The released half
-        (Part C, A0, A1, A2) was SHIPPED by gate 5 and schedule row 1 is startable now.
-        Report: docs/book-persistence-plan-council-5-review.md.
+STATUS: REV 7 IS GATED AND DID NOT PASS. GATE 6 RETURNED FIX-FIRST ON 2026-08-15, so A3 to A7
+        STAY CONTESTED and the next revision is REV 8. Report:
+        docs/book-persistence-plan-gate-6-review.md (3 blockers, 4 majors, 5 minors, pinned
+        531d03b). The released half (Part C, A0, A1, A2) is UNAFFECTED: gate 5 SHIPPED it, gate 6
+        found nothing that returns it to CONTESTED, and schedule row 1 is startable now.
+        ⚠️ This line said "COMPLETE AS REV 7 ... the FIX-FIRST condition is therefore DISCHARGED"
+        and was true only in the sense that all 19 of gate 5's findings had been WRITTEN AGAINST.
+        Gate 6 found 14 of the 19 genuinely closed, 4 partial (F2, F7, F8, F11) and 1 leaving a
+        residual (F15), and BOTH of gate 5's blockers are among the partials. So "cleared" was a
+        claim about effort spent, not about the defect being gone, and A-D33 is exactly the rule
+        that catches the difference: a rejected phase is released by a GATE THAT PASSES, not by
+        its author believing the findings are answered.
+        Report for the previous gate: docs/book-persistence-plan-council-5-review.md.
         This line said "complete as rev 5" until 2026-08-15 and was stale from the moment rev 6
         landed, which is the exact failure the DONE field below exists to make impossible.
         SPLIT RELEASE, and the split is the operative fact about this document.
@@ -221,8 +229,32 @@ NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both
       Nothing gates row 1. Both halves of the plan are unblocked as far as any gate can unblock
       them: the released half shipped at gate 5, and the contested half's FIX-FIRST is discharged
       by this revision.
-      ⚠️ GATE 6 IS DISPATCHED AND RUNNING AS OF 2026-08-15. This is the one kind of state a resume
-      cannot rebuild from the tree, so the four facts it needs are here rather than in a reply:
+      ✅ GATE 6 HAS RETURNED, 2026-08-15. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
+      3 blockers, 4 majors, 5 minors, pinned 531d03b, cull 23 raw -> 12 verified -> 11 refuted.
+      Report: docs/book-persistence-plan-gate-6-review.md, saved and committed at df19f0e BEFORE
+      any of it was acted on. THE FILE IS UNFROZEN. What A3 to A7 wait on is now REV 8 clearing
+      the twelve findings, and then GATE 7.
+      Three of the twelve were spot-checked against the source before this line was written, and
+      all three hold: `order_book = OrderBook()` is at main.py:1900 (G6-3), the stale `6206-6220`
+      anchor F7 claimed to correct still appears FIVE times in this file (G6-2), and main.py has
+      31 `create_task` against 2 `add_done_callback` (G6-4).
+      🔑 THE PATTERN IN REV 7, AND IT IS MECHANICAL RATHER THAN A JUDGEMENT CALL: corrections were
+      written as ANNOTATIONS and the annotated claims were left standing, so the normative text
+      and the note under it say opposite things. At :3056 a bullet header contradicts its own note
+      27 lines below. `rg '6206-6220'` catches the largest instance in one command. Rev 8 sweeps
+      the CLAIM, not only the note beside it, and greps for each stale literal afterwards.
+      🛑 G6-1 IS THE ONE TO READ FIRST: the binding `Blocked by` column, A-D33's headline and the
+      A3 banner still name GATE 5 as the gate that releases A3 to A7, twelve of twenty-one rows,
+      after gate 5 ran and returned FIX-FIRST. That is the identical defect A-D33 was written to
+      close for "the fourth council gate", reproduced one number later. Rev 8 must not reproduce
+      it a third time: the release condition is GATE 7 and the sweep has to be verified by grep.
+      ⚠️ GATE 7 IS NOT THIS GATE'S INSTRUMENT. Gate 6's own escalation, and it is separate from
+      its verdict: this plan carries an irreversible operation (A3 step 8, migration 0035 against
+      the live Timescale volume) and a live-path change (A4 step 5), and gate 6 ran as a SINGLE
+      leg with no Codex. Gate 7 on rev 8 should be the two-model council, or `opus-reviewer` at
+      `max` if Codex is still down. That is an operator call, not a session call.
+      --- the dispatch record for gate 6, kept because a resume must be able to read it back ---
+      This is the one kind of state a resume cannot rebuild from the tree:
         REPORT PATH:  docs/book-persistence-plan-gate-6-review.md
                       (.gitignore un-ignores it; the file does NOT exist until the agent returns)
         READING:      5003922. Every line number in its findings is against that revision, so
