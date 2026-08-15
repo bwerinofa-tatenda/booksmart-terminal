@@ -49,6 +49,14 @@ none. **A3 steps 5, 8 and 9 do not start until it is answered. Schedule row 1 is
 The leg B of record adds one confirmation to it: the caller is `Assert-0022Reverted` at
 `scripts/test_migrations_timescale.ps1:350`, verified present at that line.
 
+⚠️ **O2 lost one of its two grounds on 2026-08-15 and still stands on the other.** The operator
+turned autonomous bug fixes **on** that day (`1c642e1`), so "repairing it is a forbidden autonomous
+bug fix" is no longer a reason for anything. That ruling expressly keeps the STOP conditions above
+it, and the surviving ground is one of them: `AGENTS.md:392`, *"A test was already failing before
+your changes started"*. **A3 steps 5, 8 and 9 are unchanged.** This is recorded rather than quietly
+edited because the withdrawn ground is stated in two places in this document, and a reader who found
+only the old one after the ruling would have concluded the item had unblocked itself.
+
 **REVISION 5, 2026-08-15.** Rev 4 went to council gate 4
 (`docs/book-persistence-plan-council-4-review.md`), which returned **NEEDS-FIXES on the released
 scope and REJECT on the contested scope**. Both legs reached those two verdicts independently without
@@ -271,8 +279,10 @@ DECIDED (rev 2, Part A, surviving into rev 3): base64 inside the JSON reply, bou
 OPEN: ONE item. It was three until rev 5; O1 and O3 were closed under the standing autonomy
       ruling and only O2 survives, because O2 is a pre-existing failing test rather than a design
       choice, and that is a STOP condition the ruling does not reach.
-      O2 (gate 3 finding 6): the migration harness is red for a pre-existing reason and repairing
-         it is a forbidden autonomous bug fix. Rev 4 wrote a repair out in full as FINISHED BUT
+      O2 (gate 3 finding 6): the migration harness is red for a pre-existing reason, which is the
+         STOP condition at `AGENTS.md:392`. ⚠️ **Not because repairing it is a forbidden autonomous
+         bug fix**, which was the co-ground until 2026-08-15 and is withdrawn: the operator turned
+         autonomous bug fixes on that day and kept the STOP conditions above them. Rev 4 wrote a repair out in full as FINISHED BUT
          UNAPPLIED; gate 4 blocker B5 established that the repair does not work, so rev 5 records
          FOUR OPTIONS and picks none. It blocks A3 steps 5, 8 and 9 and nothing else.
       CLOSED, kept here so a reader who remembers three items can see where two went:
@@ -421,7 +431,16 @@ hard-codes the expected Alembic head as the literal `'0022'` (`:218-219`) and th
 `downgrade -1` target as the literal `0021` (`:239-240`). The repository head is `0034`. So the
 harness has thrown `Alembic head should be 0022` since `0023` landed, for a reason that has nothing
 to do with the heatmap store. **A test that was already failing before this work started is an
-AGENTS.md STOP condition and repairing it is a forbidden autonomous bug fix.**
+AGENTS.md STOP condition.** ⚠️ **This sentence used to carry a second ground and rev 6 withdraws it,
+within hours of writing it.** It read "and repairing it is a forbidden autonomous bug fix", which was
+true when rev 4 wrote it and stopped being true on 2026-08-15, when the operator turned autonomous
+bug fixes **on** (`1c642e1`, `tasks/operator-rulings.md`). That ruling moves the bar from ask-first
+to root cause plus a red test committed on its own plus mutation plus a recorded decision, and it
+**expressly keeps the STOP conditions above it**. So O2 loses one of its two grounds and survives
+whole on the other: `AGENTS.md:392`, *"A test was already failing before your changes started"*,
+verified present at that line at `bb02fea`. **The practical consequence is nil and the reasoning
+consequence is not.** O2 still blocks A3 steps 5, 8 and 9, but an implementer reading the old
+sentence after the ruling would have concluded the ground had lapsed and the item was theirs to take.
 
 **Why rev 4 writes it out rather than describing it.** AGENTS.md requires a rule-forced handoff to
 arrive *finished but unapplied*, so the operator's decision is one word rather than a new sprint.
