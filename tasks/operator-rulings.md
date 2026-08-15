@@ -275,3 +275,40 @@ first one as covering everything. It does not. Ruling 2 binds the **reply**; the
 decision rows, the plans and the rule files are unaffected and stay as long as they need to be. The
 correct reading is that shortening the chat message makes the written artifact **more** necessary,
 not less, since there is now nothing else holding the detail.
+
+---
+
+## 2026-08-15, later the same day: the progress log tracks the workflow, not only the tree
+
+**The words.** *"ensure workflow logging is always updated with the latest changes from the
+workflow"*, given immediately after gate 5 was dispatched and while it was still running.
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **A progress log tracks the WORKFLOW.** Dispatching a subagent is a step that changes state, so it is logged in the turn it happens, not when the agent returns | `~/.claude/CLAUDE.md` §11, new closing amendment; `AGENTS.md` "Multi-step work carries a progress log", sharpening clause appended | applied |
+| The four facts a dispatch must record: **report path**, **the commit the agent is reading**, **the scope it was given**, **the one command that shows whether it left anything behind** | same two files | applied |
+| Applied to the live case | `tasks/book-persistence-plan.md` STATUS block: `STATUS` corrected from rev 5 to rev 6, `NEXT` rewritten from a pending gate to a running one, and a `DONE` field added that the block had never carried | applied |
+
+**Why this is a real amendment and not a restatement.** The morning's ruling gave six fields and
+every one of them describes something **on disk**: what is committed, what changed, what was decided.
+That is the correct set for edits, and it silently excludes the one kind of state a resume can never
+rebuild. A committed edit survives an interruption **by definition**, because it is in git and can be
+read back with `git show`. An agent dispatched into a background context survives **nothing**: if the
+window closes between the dispatch and the return, there is no record that it was ever launched, no
+report on disk yet, and nothing for the next session to look for. The field set as first written was
+strongest exactly where the risk was lowest.
+
+**The line-number fact is the one that would have cost something, and it is why "the commit the agent
+is reading" is in the list.** Gate 5 is reviewing `tasks/book-persistence-plan.md` as it stood at
+`a7ed212`. Discharging this very ruling then **added 51 lines to the top of that file**, so every
+line number the report is about to cite is now wrong against the working copy by that amount, in a
+document of 3,300 lines where a citation is the only practical way to find a finding. Nothing warns
+about this: the report will look correct, the line will exist, and it will hold different text. The
+STATUS block therefore names the sha and the resolving command, `git show
+a7ed212:tasks/book-persistence-plan.md`, in the same field as the dispatch.
+
+**Where it sits against the two rules it is nearest.** The gate-report rule (`AGENTS.md`, 2026-08-14)
+says write a returned gate to a tracked file before doing anything else; this is that rule one step
+earlier, recording that a gate was **asked for**, so its absence reads as a loss rather than as
+nothing. And it inherits that rule's escalation: an artifact that exists only in a context window is
+an incident to raise in the turn you notice it, not a schedule item to carry.

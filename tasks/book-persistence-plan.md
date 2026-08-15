@@ -121,11 +121,15 @@ what was fine. Rev 3 was rejected by council gate 3. The rejection history is no
 revision.
 
 ```
-STATUS: complete as rev 5. SPLIT RELEASE, and the split is the operative fact about this document.
+STATUS: complete as rev 6, and GATE 5 IS IN FLIGHT, dispatched 2026-08-15 against a7ed212.
+        This line said "complete as rev 5" until 2026-08-15 and was stale from the moment rev 6
+        landed, which is the exact failure the DONE field below exists to make impossible.
+        SPLIT RELEASE, and the split is the operative fact about this document.
         Gate 4 returned NEEDS-FIXES on released scope and REJECT on contested scope; rev 5 applies
-        all nine fix-list items. O2 was the ONE thing still open and is now CLOSED as A-D34
-        (operator, option 1). While open it blocked A3 steps 5, 8 and 9
-        and nothing else. IMPLEMENTATION STARTS AT SCHEDULE ROW 1, WHICH IS BLOCKED BY NOTHING.
+        all nine fix-list items and rev 6 applies the six-finding delta from the leg B of record.
+        O2 was the ONE thing still open and is now CLOSED as A-D34 (operator, option 1). While open
+        it blocked A3 steps 5, 8 and 9 and nothing else.
+        IMPLEMENTATION STARTS AT SCHEDULE ROW 1, WHICH IS BLOCKED BY NOTHING.
 RELEASE: PART C and PART A steps A0, A1, A2 are RELEASED FOR IMPLEMENTATION, as amended by rev 4
          and corrected by rev 5.
          PART A steps A3, A4, A5, A6, A7 are STILL CONTESTED. Gate 4 rejected the contested scope
@@ -143,8 +147,22 @@ FIRST STEP: NOT A3. Gate 3 section 3.10 rules it and the schedule below says it 
          at `high` effort. A3 is row 7 and it is contested.
 OPEN ITEMS: none. O1 -> A-D31, O3 -> A-D30, O2 -> A-D34. The last is the operator's own ruling,
             2026-08-15; the first two were taken under the standing autonomy ruling.
-NEXT: gate 5. It is the single precondition for A3 to A7 and nothing else stands in front of it.
-      Scope is A-D33. Part C and A0 to A2 need no gate and are startable now, at schedule row 1.
+NEXT: GATE 5 IS RUNNING, not pending. Dispatched 2026-08-15 to the opus-reviewer two-model council
+      against THIS FILE AS IT STOOD AT a7ed212. It writes
+      docs/book-persistence-plan-council-5-review.md, which .gitignore:135 (`!docs/*-review.md`)
+      un-ignores, so the report is tracked from creation rather than living in a context window.
+      Scope is A-D33, plus one axis added at dispatch: whether rev 6's own stale-reference sweep is
+      complete. That axis exists because the agent that ran the sweep is not a reliable judge of
+      whether it finished, and because rev 5 had already demonstrated the failure once (gate 4
+      major M6: a decision taken, and the two sections restating it left unswept).
+      ⚠️ EVERY LINE NUMBER IN THAT REPORT IS AGAINST a7ed212, not against this file as you find it,
+      because this STATUS block grew after the dispatch. Resolve a citation with
+        git show a7ed212:tasks/book-persistence-plan.md
+      rather than by opening the working copy at the cited line.
+      WITHOUT WAITING FOR IT: schedule row 1 is startable now. It is the C0 and A0 baselines, one
+      pytest run serving both, at `high` effort. Part C and A0 to A2 need no gate; A3 to A7 do.
+      WHEN IT RETURNS: the verdict is per half. NEEDS-FIXES or REJECT on the contested scope means a
+      rev 7 fix list and no release. PASS releases A3 to A7 and with them schedule rows 7 onward.
 GATE:   Council gate 1, rev 1: REJECT, 36 findings (10 blockers, 14 majors, 12 minors) in
         tasks/book-persistence-plan-council-review.md.
         Council gate 2, 2026-08-14, scoped re-gate on the rev 2 deltas, two legs, opus blind first
@@ -257,6 +275,33 @@ LAST UPDATED: rev 6 finished, INCLUDING the stale-cross-reference sweep. Rev 6 c
               texSubImage2D withdrawal; the sizing section restated per section 68.1; A0 to A7,
               each carrying its own release banner; A. Risks; and the Ordering section with the
               first-step ruling, the release column and row 7h split out of row 7.
+DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
+      because prose describing a revision goes stale the revision after it and a sha never does):
+      a7ed212  O2 closed on the operator's option 1. A-D34 added, O2's part 4 rewritten from
+               `$repo.Parent` to `$revertTo = '0021'`, and 17 further places reading O2 as open
+               swept. This is the commit that left the plan with no open operator item.
+      864d4dc  One of O2's two grounds withdrawn. 1c642e1 turned autonomous bug fixes on the same
+               day, so "repairing it is a forbidden autonomous fix" stopped being a reason for
+               anything; the item survived on the STOP condition at AGENTS.md:392 alone.
+      fac09af  The stale-cross-reference sweep, 27 edits, carrying no new finding.
+               ⚠️ Read the next line before trusting this sha. Part of that sweep, the schedule
+               row 7h fix, is NOT in fac09af: it rode into bd58fa0, the OTHER session's commit,
+               through a shared-index crossover on a working tree two sessions share. The content
+               is in history and was verified there by string probe; only the sha is not the one
+               you would predict. Nothing was rewritten, because bd58fa0 is pushed with work on
+               top of it. The mechanism and the fix are in tasks/lessons.md under 2026-08-15.
+      c84e340  The rev 4 section list relabelled as rev 4's rather than rev 5's.
+      0adf98b  Rev 6, applying the gate 4 delta: blocker B6 as A-D32, major M6, minors m1 to m4.
+      603b388  Rev 5, applying gate 4's nine-item fix list in full.
+      4b9ee7e  O2 marked unresolved and A3 reordered so 0035 stops running ahead of its assertion.
+      3bfde7f  O1 and O3 closed as A-D31 and A-D30 under the standing autonomy ruling.
+      42aef92  Every anchor in the document re-derived at a named commit (gate 4 B4, M2).
+      d1f6c65  A-D28 rebuilt for rev 5: four lifecycle sites, not three (gate 4 B3).
+      27c3c4e  The released blockers cleared, so schedule row 1 is blocked by nothing (gate 4 B1).
+      781b39d  Rev 3 marked rejected by council gate 3. The rejection history is never deleted.
+      NOT COMMITTED HERE: gate 5's report. It does not exist on disk yet; the agent writes it. If
+      you are reading this after an interruption, `ls docs/book-persistence-plan-council-5-review.md`
+      is the one command that tells you whether the gate got far enough to leave anything behind.
 DECIDED (rev 6): the sampler task is a producer and the shutdown owns it. It is bound to a name,
          cancelled, and AWAITED before the writer stops, which is the fifth lifecycle site in A4
          and the only one that is not the writer (A-D32, gate 4 blocker B6). The await is a
