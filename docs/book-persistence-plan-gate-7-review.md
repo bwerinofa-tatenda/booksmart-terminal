@@ -70,3 +70,96 @@ Three consequences, and the second is the one that matters:
 
 Noted in passing, not part of this gate: that same listing carries jobs stuck `running` at 12h, 23h
 and 44h, which look wedged rather than live.
+
+## Verification pass, run while the Codex leg was still working
+
+This is the half this session can honestly contribute: **every checkable anchor rev 8 asserts, checked
+against the file it names rather than against the plan's description of it.** It is not a finding
+pass. Commands were run at `0fd04f9`.
+
+### Gate 6 blocker G6-3, the `NameError`: FIX CONFIRMED SOUND
+
+The whole of this fix turns on one question the plan does not state outright, which is whether the old
+site and the new site are in the same function. They are, and so are all five cited lines:
+
+| Line | What is actually there | Enclosing function |
+| --- | --- | --- |
+| `main.py:1850` | `batch_writer = None`, first of three `= None` names (`capture_recorder`, `coverage_tracker`) | `async def main()` at `:1692` |
+| `main.py:1894` | `event_bus = EventBus()` | same |
+| `main.py:1900` | `order_book = OrderBook()` | same |
+| `main.py:5695` | `def log_background_task_exception(task_name: str):`, nested | same |
+| `main.py:5783-5785` | `batch_writer_task = (asyncio.create_task(batch_writer.run()) if batch_writer is not None else None)` | same |
+| `main.py:5786-5789` | `if batch_writer_task: batch_writer_task.add_done_callback(log_background_task_exception("batch_writer"))` | same |
+
+So all three of the plan's stated grounds hold: `order_book` (`:1900`) and `event_bus` (`:1894`) are
+both bound well before `:5783`; `:5783-5789` is literally the writer's own task-creation block, which
+makes it the site where the sibling background task is started; and the done-callback helper at
+`:5695` is in scope. **Rev 8's claim that `sampler_task = None` joins "the other three names" at
+`:1850` is exact**: there are exactly three.
+
+### Gate 6 blocker G6-2, the retired `6206-6220` anchor: SWEEP CONFIRMED COMPLETE
+
+Ten occurrences survive. **All ten are historical**, and I read each in context rather than counting
+them: `:20`, `:312`, `:317`, `:429`, `:522` are past-tense narrative in the rev 8 header, the STATUS
+block and the GATE block; `:108` and `:3390` are parenthesised ⚠️ corrections that say rev 6 was
+wrong; `:3342` and `:3385` are the old text **quoted inside** the annotation that replaces it; `:2581`
+is the A-D32 cell quoting its own superseded wording. The live claims beside them all read
+`main.py:6196-6220`. The claim was edited, not merely annotated.
+
+### The convention argument A-D32 rests on: CONFIRMED, to the exact count
+
+`main.py:6196-6220` holds **nineteen unconditional `.cancel()` calls** (`:6196` to `:6214`) plus
+**three conditional ones** behind `if recorder_task:`, `if manual_brief_task:` and
+`if options_stream_task:` (`:6215-6220`). Twenty-two, exactly as the plan says, and the plan's own
+`:109` phrasing "nineteen unconditional plus three conditional" is right to the number. `:6221` is
+`await ws_server.stop()` and `:6223` is the conditional `await capture_recorder.disconnect()`, which
+is precisely the "two awaits happen to sit in between, the second of them conditional" that A-D32
+gives as its reason for awaiting rather than firing and forgetting. `:6226-6234` is the writer stop
+block. `main.py` has **31 `create_task` against 2 `add_done_callback`**, exactly as G6-4 stated.
+
+### Gate 6 blocker G6-1, the forward reference: SWEEP CONFIRMED COMPLETE
+
+Eleven live instances of `the releasing gate (A-D33)`: seven in the schedule table (rows 7, 7w, 7h, 9,
+10, 11, 12) and four in narrative. **The other five contested rows correctly inherit through a parent
+rather than naming anything**: 7m to step 7h, 7g to step 7m, 9a to step 5 (C2) then step 9, 9b to step
+9a, 9w to step 9b. Twelve contested rows, twelve accounted for. A filtered grep for a gate number
+sitting near release language returns only past-tense narrative recording the defect itself, plus the
+one permitted log field and two finding attributions (`gate 4 B1`, `gate 2 M3`). **No gate number
+survives in a pending release position.**
+
+### Open question 1, the `Assert-001x` comments: CONFIRMED EXACT
+
+`scripts/test_migrations_timescale.ps1:351-356` holds exactly six `Assert-001x` calls and every one
+carries the comment `survives a 0022-only rollback`. The line range, the count and the quoted string
+are all right. The plan's supporting claim that the region is unexercised is also right:
+`Assert-0022Applied` throws at `:219` on `if ($revision[0] -ne '0022')`, and head is `0034`.
+
+### Open question 3, the migration count: CONFIRMED, AND THE DATING IS THE RIGHT FIX
+
+`alembic/versions/` holds exactly thirteen revisions from `0022_runtime_persistence_schema` to
+`0034_svi_composition_buy_pct`. Head is `0034`. So `downgrade 0021` executes thirteen `downgrade()`
+bodies today, and rev 8 is right that A3 step 9, which runs after A3 step 8 has added `0035`, executes
+**fourteen**. Dating the number rather than restating it is the correct fix, since this count moves on
+every merge.
+
+### One candidate finding I RAISED AND THEN REFUTED against the plan itself
+
+A-D32 speaks of "the `if writer:` block at `:6226`", and `src/booksmart/main.py:6226` reads
+`if batch_writer:`; `rg "if writer"` in `main.py` returns one unrelated hit. That looks like exactly
+the class of stale literal this plan keeps producing. **It is not one.** A-D28 renames the object:
+"the outer guard `if batch_writer:` becomes `if writer:` and the inner `if batch_writer_task:` becomes
+`if writer_task:`". A-D32 is describing the post-change source, correctly. Recording the refutation
+rather than dropping it silently, because the near-miss is the point: a literal can disagree with the
+source and still be right when a sibling decision renames it, and checking the plan's own decisions is
+part of checking the plan.
+
+Similarly **not** a defect: A-D28 anchors the shutdown at `:6226-6232` while A-D32 anchors it at
+`:6226-6234`. Both are correct for their own subject. The renamed lines span `:6226` to `:6232`;
+`:6233-6234` are `except asyncio.CancelledError: pass` and reference neither name. The whole block an
+implementer stops and awaits does run to `:6234`.
+
+### What I could NOT check
+
+The tests. A4's B6 fixture, A3's red tests and the `Assert-0035Applied` addition do not exist yet;
+they are the plan's deliverables. Nothing here runs `pytest`, so no claim below rests on a suite
+result. The live Timescale volume was not touched.
