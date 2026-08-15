@@ -2616,3 +2616,73 @@ measurement feels like evidence. It has a command behind it, it can be pasted, i
 without a command" on its face. That rule was written to stop me asserting things I had not checked.
 It does not stop me checking the wrong thing, and this is the second half it never covered. See
 [[feedback-no-claim-without-a-command]] and [[feedback-use-the-existing-instrument]].
+
+## 2026-08-15. A test I only reasoned about was wrong, and the reasoning was the confident part
+
+**What happened.** Rev 9 of the persistence plan added a red test to pin a shutdown timeout. It was
+written to a plan, not to a file, so nobody ran it. Gate 8 ran it. **Both arms are green: the mutant
+survives.** Re-measured here at the real constants on 3.12.10, the mutated arm returns at 15.01 s and
+the test passes. The whole design rested on one sentence I was sure of, *"the shutdown never returns,
+the test's outer bound fires and it goes red"*, and that sentence is false.
+
+**The mechanism, which is worth more than the incident.** The test wrapped the shutdown in its own
+`asyncio.wait_for(..., timeout=15.0)`. When that bound fires it does not raise into the shutdown; it
+**cancels the shutdown task**, and a task blocked on `await sampler_task` delivers that cancel INTO
+the awaited task rather than raising where it sits. The parked sampler double dies, `await
+sampler_task` raises `CancelledError` at the shutdown site, where the code under test catches
+`CancelledError` **by design**, so the shutdown completes normally and the outer `wait_for` returns
+its value instead of raising `TimeoutError`.
+
+> **An outer `wait_for` around code that catches `CancelledError` is not a bound.**
+
+The repair is not a word fix. Assert **elapsed time** instead of return: record `loop.time()` around
+the call and assert it came back under 10 s. That is red under the mutation, and it is also immune to
+the interpreter, which the original was not: 3.12 returns late and 3.11's older `wait_for` tail
+raises, and only one of those two readings makes the original test work.
+
+**And the other double shape fails the other way, which is why "just make it hang harder" is not the
+answer.** A double that swallows *every* cancel, which is what the test's own name described, hangs
+the **un-mutated** arm forever, because `wait_for` cancels the task and then waits for it to actually
+finish. Measured, that arm was killed only by a hard subprocess bound, and this suite carries no
+`pytest-timeout`, so it is a wedged run rather than a failure. Catch once and then park is the only
+shape where one arm passes and the other fails.
+
+**The rule, and it is a gap in how "red before green" was being applied.** That rule is written for
+code, where a red test is a file you run. **A test specified inside a plan is a claim about a
+program's behaviour, and it gets the same standard as any other claim: run it, or label it
+unverified.** Writing out the mutation and arguing the outcome felt like rigour and produced a
+positive-control failure of exactly the kind [[positive-control-can-be-the-defect]] describes, one
+level up: not a control loosened until the guard admits it, but a control never executed at all. If a
+plan is going to prescribe a test, the cheapest honest options are to write the file, or to say in
+the plan that the arms have not been run.
+
+## 2026-08-15. Fixing a finding is when I introduce the next one, and the shape is always the same
+
+**Four of gate 8's seven findings were defects rev 9 introduced while fixing gate 7**, and all four
+are one shape: **a fix that restated a countable or citable fact and got it wrong.** A wrong ordinal
+("G6-7 is the third major"; it is the fourth). Two wrong line citations, one of which never named the
+text it claimed in any revision, and one that was displaced by the very commit that wrote it. One
+wrong attribution about which cell an instance sat in. Every one of them is in a sentence that exists
+only to explain a previous correction.
+
+**Why it keeps happening, stated so it can be recognised rather than resolved to try harder.** The
+correction is the part I am confident about, because I just did the work; the surrounding prose about
+*the record of* the correction is written fast and carries facts I have not re-derived. That is also
+why gate after gate finds its material in the newest text: five running now. Each revision writes
+fresh commentary about its own defect record, and fresh commentary is the least-checked text in the
+document.
+
+**The rule, adopted as A-D33's companion in rev 10.**
+
+> **Fix at the claim, and do not write a new sentence that restates a count, an ordinal, a line
+> number or an attribution. The gate report is where that history belongs.**
+
+The plan needs to be *correct*; it does not need to narrate its own bug history, and the narration is
+where the bugs are. Where a number genuinely has to be cited, qualify it with a sha
+(`:2586@149a364`), because an unqualified line number in a file that is still being edited is stale
+on commit.
+
+**Second-order, and it cost nothing to catch but would have cost a gate to miss: three of gate 8's
+own line anchors were wrong while every substance claim held.** That is two gates running with the
+same split. Verify an anchor before quoting it, including in a report you are acting on. The finding
+survives a wrong citation; a report that carries the wrong citation forward does not.
