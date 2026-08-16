@@ -253,6 +253,39 @@ def _hilo_recompute_due(
     return (now - last).total_seconds() >= _HILO_FALLBACK_RECOMPUTE_SECONDS
 
 
+async def _unseed_then_roll(
+    order_book,
+    feed,
+    old_sym: str,
+    new_sym: str,
+    exchange: str,
+) -> None:
+    """Invalidate the book's image, then roll the feed. Order is the point.
+
+    Everything resting in the book belongs to the retired contract, and
+    ``_levels`` is keyed (price, side) with no instrument dimension, so the two
+    contracts' deltas would otherwise mix in one book and read as confirmed.
+
+    The unseed runs BEFORE the roll because ``roll_contract`` subscribes the new
+    subjects before it publishes, so a failure part-way through is exactly the
+    case that must not stay stamped SEEDED. Marking only, never clearing (D11).
+
+    Extracted from ``_on_instrument_change`` so this ordering has a seam to test
+    against: C's success criterion 5 asks each trigger to move the book out of
+    ``SEEDED`` under its own test, and as a closure inside ``main()`` this one
+    was reachable by nothing. C3 gate major C3-1.
+    """
+    order_book.mark_unseeded()
+
+    # Imported here rather than at module scope, matching every other NatsFeed
+    # use in this file: nats-py is optional, and main() imports it lazily for
+    # that reason. At module scope this name is simply not bound.
+    from .feeds.nats_feed import NatsFeed
+
+    if isinstance(feed, NatsFeed):
+        await feed.roll_contract(old_sym, new_sym, exchange)
+
+
 def _staleness_banner(
     last_tick_age_seconds: float | None,
     threshold_seconds: float = 180.0,
@@ -2215,17 +2248,9 @@ async def main() -> None:
                 old, new, exchange,
             )
 
-            # Everything resting in the book belongs to the retired contract,
-            # and _levels is keyed (price, side) with no instrument dimension,
-            # so the two contracts' deltas would otherwise mix in one book and
-            # read as confirmed. This runs BEFORE the roll: roll_contract
-            # subscribes the new subjects before it publishes, so a failure
-            # part-way through is exactly the case that must not stay stamped
-            # SEEDED. Marking only, never clearing.
-            order_book.mark_unseeded()
-
-            if isinstance(feed, NatsFeed):
-                await feed.roll_contract(old_sym, new_sym, exchange)
+            # Unseed first, then roll. The ordering and its reasoning live in
+            # _unseed_then_roll, which exists so this trigger has a test.
+            await _unseed_then_roll(order_book, feed, old_sym, new_sym, exchange)
 
             heatmap.reset(new_sym)
             level_reaction_monitor.reset(new_sym)
