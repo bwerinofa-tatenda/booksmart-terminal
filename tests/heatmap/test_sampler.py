@@ -1,0 +1,492 @@
+"""A2 step 1: the sampler's red tests, driven by a fake clock and a stub book.
+
+Every test here names the decision it pins. The sampler is pure with respect to
+storage (A-D27): it takes an ``emit`` callback and does not import BatchWriter
+or know the table exists, so none of this touches a database.
+
+Bucket convention, which the whole file depends on. A-D3 aligns boundaries to
+absolute epoch seconds through ``floor(epoch_s / period) * period``, and A-D26
+makes ``ts`` the bucket CLOSE. So a sample at epoch second ``t`` belongs to
+bucket ``floor(t / period)`` and that bucket's frame carries
+``ts = (floor(t / period) + 1) * period * 1000``. The worked case in A2 step 1
+is the tier-1 frame fed by the columns at t = 0, 1, 2, 3, which carries
+ts = 4000.
+"""
+
+from __future__ import annotations
+
+import pytest
+from booksmart.heatmap.sampler import TIER_SECONDS, ColumnSampler
+
+from booksmart.feeds.rithmic.order_book import SeedState
+from booksmart.heatmap.column import (
+    FLAG_DIVERGED,
+    FLAG_NO_MID,
+    FLAG_PARTIAL,
+    FLAG_RESYNC,
+    FLAG_SATURATED,
+    FLAG_SUSPECT,
+    FLAG_UNCONFIRMED,
+    FLAG_UNSEEDED,
+    decode_column,
+)
+
+
+class _StopRun(Exception):
+    """Breaks out of run()'s infinite loop from inside the injected sleep."""
+
+
+class _BBO:
+    def __init__(self, bid: float, ask: float) -> None:
+        self.bid = bid
+        self.ask = ask
+
+
+class _StubBook:
+    """The producer surface the sampler is allowed to touch (A-D7, A-D19)."""
+
+    def __init__(
+        self,
+        levels: list[tuple[float, str, int]] | None = None,
+        *,
+        bbo: _BBO | None = None,
+        seed: SeedState = SeedState.SEEDED,
+    ) -> None:
+        self.levels = levels if levels is not None else []
+        self.bbo = bbo
+        self.seed = seed
+
+    def get_resting_levels(self) -> list[tuple[float, str, int, float]]:
+        return [(price, side, size, 0.0) for price, side, size in self.levels]
+
+    def get_bbo(self) -> _BBO | None:
+        return self.bbo
+
+    def seed_state(self, now_mono: float | None = None) -> SeedState:
+        return self.seed
+
+
+class _Clock:
+    """A monotonic clock the test advances by hand."""
+
+    def __init__(self, start: float = 1000.0) -> None:
+        self.now = start
+        self.slept: list[float] = []
+
+    def monotonic(self) -> float:
+        return self.now
+
+    async def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += seconds
+
+
+def _sampler(book: _StubBook, **kwargs) -> ColumnSampler:
+    """Tick size 1.0 throughout, so a price is its own absolute tick."""
+    return ColumnSampler(book, tick_size=1.0, **kwargs)
+
+
+def _emitted(sampler: ColumnSampler, epoch_seconds, book: _StubBook | None = None):
+    """Drive sample() over a list of epoch seconds and collect every emission."""
+    out: list[tuple[bytes, int, int]] = []
+    for t in epoch_seconds:
+        sampler.sample(int(t * 1000), emit=lambda f, ts, tier: out.append((f, ts, tier)))
+    return out
+
+
+def _by_tier(emissions, tier: int):
+    return [(decode_column(f), ts) for f, ts, k in emissions if k == tier]
+
+
+# --------------------------------------------------------------------------
+# Bucketing and the clock
+# --------------------------------------------------------------------------
+
+
+def test_tier_ladder_is_one_four_sixteen_sixtyfour_twofiftysix() -> None:
+    """A-D3. Powers of four, so each 4x zoom step moves exactly one tier."""
+    assert TIER_SECONDS == (1, 4, 16, 64, 256)
+
+
+def test_bucket_boundaries_are_epoch_aligned() -> None:
+    """A-D3, A-D26, council open question 1.
+
+    The bucket for a given epoch second does not depend on whether the
+    preceding columns arrived, and ``ts`` is the bucket close.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    full = _emitted(_sampler(book), [0, 1, 2, 3])
+    tier1_full = _by_tier(full, 1)
+    assert [ts for _, ts in tier1_full] == [4000]
+
+    # Same bucket, but the first three columns never arrived. The boundary and
+    # the ts must be identical; only source_count differs.
+    sparse = _emitted(_sampler(book), [3])
+    tier1_sparse = _by_tier(sparse, 1)
+    assert [ts for _, ts in tier1_sparse] == [4000]
+    assert tier1_full[0][0].source_count == 4
+    assert tier1_sparse[0][0].source_count == 1
+
+
+def test_tier_zero_ts_is_the_bucket_close() -> None:
+    """A-D26. A frame covers (ts - period, ts], so a 1 s column at t=0 is 1000."""
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    emissions = _emitted(_sampler(book), [0, 1, 2])
+    assert [ts for _, ts in _by_tier(emissions, 0)] == [1000, 2000, 3000]
+
+
+async def test_a_one_second_clock_jump_emits_one_column() -> None:
+    """A-D23 branch 3, gate 2 BL4, copied from docs/heatmap-poc-plan.md:1511.
+
+    One whole period consumed inside a single iteration: sample immediately
+    without sleeping, at the correct absolute target, with no drift carried
+    into the next iteration.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    out: list[int] = []
+
+    async def sleep(seconds: float) -> None:
+        if len(out) >= 2:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+
+    def emit(frame, ts, tier):
+        if tier == 0:
+            out.append(ts)
+            clock.now += 1.0  # the iteration itself burns one whole period
+
+    with pytest.raises(_StopRun):
+        await sampler.run(emit)
+
+    assert len(out) == 2
+    # Second target is exactly one period after the first, not one period after
+    # the late wakeup, so nothing drifted.
+    assert out[1] - out[0] == 1000
+    # The late iteration did not sleep: branch 3 samples immediately.
+    assert clock.slept.count(0.0) == 0
+
+
+async def test_a_multi_period_stall_resynchronises_and_emits_one_column() -> None:
+    """A-D23 branch 2, gate 3 blocker 3.
+
+    Ten whole periods inside one iteration: re-anchor, emit NO back-dated
+    columns at all, and land the next emission on the next real boundary.
+
+    Mutation carried from rev 1's A4 step 8: backfill the skipped buckets and
+    this fails while the one-period test above still passes. Rev 3 collapsed
+    the two branches and inverted this one.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    out: list[int] = []
+    stalled = False
+
+    async def sleep(seconds: float) -> None:
+        if len(out) >= 2:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+
+    def emit(frame, ts, tier):
+        nonlocal stalled
+        if tier != 0:
+            return
+        out.append(ts)
+        if not stalled:
+            stalled = True
+            clock.now += 10.0  # ten whole periods vanish
+
+    with pytest.raises(_StopRun):
+        await sampler.run(emit)
+
+    assert len(out) == 2, "exactly one column after the stall, not ten"
+    assert out[1] - out[0] >= 10_000, "the next emission is past the stall"
+    assert out[1] % 1000 == 0, "and it sits on a real epoch boundary"
+
+
+def test_bucket_spanning_full_downtime_is_absent_not_shifted() -> None:
+    """A-D3, A. Risks, gate 3 minor 19.
+
+    Stopped before a tier-1 boundary and restarted after it: nothing is emitted
+    for the bucket that was missed entirely, and the next emission sits on the
+    next epoch-aligned boundary rather than one period after the restart.
+
+    Mutation: anchor the grid to the sampler's start time and this fails while
+    test_bucket_boundaries_are_epoch_aligned also fails. Two restart shapes,
+    one rule.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    # Sample at t=1 (bucket [0,4)), then nothing until t=9 (bucket [8,12)).
+    # Bucket [4,8) never had a source and must not appear at all.
+    emissions = _emitted(sampler, [1, 9, 10, 11])
+    tier1 = [ts for _, ts in _by_tier(emissions, 1)]
+    assert 8000 not in tier1, "the wholly missed bucket is absent, not shifted"
+    assert tier1 == [4000, 12000]
+
+
+# --------------------------------------------------------------------------
+# The rollup
+# --------------------------------------------------------------------------
+
+
+def test_tier_rolls_from_tier_zero() -> None:
+    """A-D4, B5. Direct from tier 0, never cascaded through the tier below.
+
+    Sixteen columns of one level, sizes [0,0,0,3] x3 then [0,0,0,15].
+    Direct:  24 // 16 == 1.
+    Cascade: mean(3//4, 3//4, 3//4, 15//4) == (0+0+0+3)//4 == 0.
+    """
+    sizes = [0, 0, 0, 3] * 3 + [0, 0, 0, 15]
+    assert sum(sizes) == 24
+    book = _StubBook(bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    out: list[tuple[bytes, int, int]] = []
+    for t, size in enumerate(sizes):
+        book.levels = [(100.0, "BUY", size)]
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    tier2 = _by_tier(out, 2)
+    assert len(tier2) == 1
+    column, ts = tier2[0]
+    assert ts == 16_000
+    assert column.levels[(0, 100)] == 1, "direct rollup is 1; a cascade gives 0"
+
+
+def test_divisor_is_the_period_not_the_source_count() -> None:
+    """A-D5. The same input over 14 sources is a different number; assert 16."""
+    book = _StubBook(bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    out: list[tuple[bytes, int, int]] = []
+    # Total 224 over 14 present sources: 224//16 == 14, 224//14 == 16.
+    for t in range(16):
+        book.levels = [(100.0, "BUY", 16)] if t % 8 != 0 else []
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    column, _ = _by_tier(out, 2)[0]
+    assert column.levels[(0, 100)] == 14, "divided by the period, not by 14"
+
+
+def test_missing_source_sets_partial_and_source_count() -> None:
+    """A-D5, M9. Withhold 2 of 16: source_count 14 and bit6 PARTIAL."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    out: list[tuple[bytes, int, int]] = []
+    for t in range(16):
+        if t in (5, 9):
+            continue  # this column never arrived
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    column, _ = _by_tier(out, 2)[0]
+    assert column.source_count == 14
+    assert column.flags & FLAG_PARTIAL
+
+
+def test_partial_bucket_emits_with_short_source_count() -> None:
+    """A. Risks, gate 3 minor 19. Starting mid-bucket emits, never suppresses."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    emissions = _emitted(sampler, [2, 3])  # bucket [0,4) joined halfway
+
+    tier1 = _by_tier(emissions, 1)
+    assert len(tier1) == 1
+    column, ts = tier1[0]
+    assert ts == 4000
+    assert column.source_count == 2
+    assert column.flags & FLAG_PARTIAL
+
+
+def test_accumulator_is_cleared_at_its_own_bucket_close() -> None:
+    """A-D4, A-D25, gate 2 m5, re-aimed in rev 4 for gate 3 major 10.
+
+    After a tier-1 emit the tier-1 accumulator is empty and tiers 2, 3 and 4
+    are untouched, still holding every key they held.
+
+    Mutation: prune to the emitted band instead of clearing and the tier-1 half
+    fails; clear every accumulator at every emit and the untouched half fails.
+    """
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    _emitted(sampler, [0, 1, 2, 3])  # closes tier 1 only
+
+    assert sampler.accumulator(1) == {}
+    for tier in (2, 3, 4):
+        assert sampler.accumulator(tier) == {(0, 100): 16}, f"tier {tier} untouched"
+
+
+# --------------------------------------------------------------------------
+# The coarse header (A-D25)
+# --------------------------------------------------------------------------
+
+
+def test_coarse_base_tick_follows_the_last_source() -> None:
+    """A-D25, gate 2 M2. Last source's mid, not a mean; band recomputed."""
+    book = _StubBook(bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    out: list[tuple[bytes, int, int]] = []
+    mids = [100.0, 200.0, 300.0, 400.0]
+    for t, mid in enumerate(mids):
+        book.bbo = _BBO(mid, mid)
+        # A level that is in band for the first column and out of band for the
+        # emitted frame, whose band is 400 - 512 = -112 .. 911.
+        book.levels = [(100.0, "BUY", 8), (mid, "BUY", 8)]
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    column, _ = _by_tier(out, 1)[0]
+    assert column.mid_tick == 400, "the fourth column's mid, not the mean 250"
+    assert column.base_tick == 400 - 512
+    assert (0, 100) in column.levels, "100 is in band for base_tick -112"
+    # Push the band far enough that 100 falls out, and it must be counted as
+    # dropped on the coarse frame rather than clamped to an edge row.
+    book.bbo = _BBO(2000.0, 2000.0)
+    out.clear()
+    for t in range(4, 8):
+        book.levels = [(100.0, "BUY", 8), (2000.0, "BUY", 8)]
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+    column, _ = _by_tier(out, 1)[0]
+    assert column.base_tick == 2000 - 512
+    assert (0, 100) not in column.levels
+    assert column.dropped >= 1
+
+
+@pytest.mark.parametrize(
+    ("bit", "name"),
+    [(FLAG_SATURATED, "SATURATED"), (FLAG_SUSPECT, "SUSPECT"),
+     (FLAG_DIVERGED, "DIVERGED"), (FLAG_RESYNC, "RESYNC")],
+)
+def test_coarse_flag_aggregation_ors_the_monotone_bits(bit: int, name: str) -> None:
+    """A-D25. Bits 0/2/3/4 are 'something went wrong in this window'."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    flags = 0
+    sampler = _sampler(book, extra_flags=lambda: flags)
+    out: list[tuple[bytes, int, int]] = []
+    for t in range(4):
+        flags = bit if t == 2 else 0  # one source only
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    column, _ = _by_tier(out, 1)[0]
+    assert column.flags & bit, f"{name} ORs across sources"
+
+
+def test_coarse_partial_is_recomputed_and_never_inherited() -> None:
+    """A-D25. PARTIAL is a property of the emitted frame, not of its sources."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, extra_flags=lambda: FLAG_PARTIAL)
+    emissions = _emitted(sampler, [0, 1, 2, 3])  # a complete bucket
+
+    column, _ = _by_tier(emissions, 1)[0]
+    assert column.source_count == 4
+    assert not column.flags & FLAG_PARTIAL, "inherited from the sources, not recomputed"
+
+
+def test_coarse_unseeded_only_when_every_source_was_unseeded() -> None:
+    """A-D25. One seeded source in the window makes 'never seeded' false."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0), seed=SeedState.UNSEEDED)
+    sampler = _sampler(book)
+    all_unseeded = _emitted(sampler, [0, 1, 2, 3])
+    column, _ = _by_tier(all_unseeded, 1)[0]
+    assert column.flags & FLAG_UNSEEDED
+    assert not column.flags & FLAG_UNCONFIRMED
+
+
+def test_coarse_mixed_window_sets_unconfirmed_and_not_unseeded() -> None:
+    """A-D25. bit5 is the honest middle state and it already exists."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    out: list[tuple[bytes, int, int]] = []
+    for t in range(4):
+        book.seed = SeedState.UNSEEDED if t < 2 else SeedState.SEEDED
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    column, _ = _by_tier(out, 1)[0]
+    assert column.flags & FLAG_UNCONFIRMED
+    assert not column.flags & FLAG_UNSEEDED
+
+
+# --------------------------------------------------------------------------
+# mid, scale_ref and the seed states
+# --------------------------------------------------------------------------
+
+
+def test_mid_fallback_chain() -> None:
+    """A-D10, M5. One case per link, ending in the header-only frame."""
+    # 1. BBO mid.
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(98.0, 102.0))
+    assert _by_tier(_emitted(_sampler(book), [0]), 0)[0][0].mid_tick == 100
+
+    # 2. Best bid and ask from the resting levels when there is no BBO.
+    book = _StubBook([(90.0, "BUY", 4), (110.0, "SELL", 4)], bbo=None)
+    assert _by_tier(_emitted(_sampler(book), [0]), 0)[0][0].mid_tick == 100
+
+    # 3. Best bid alone.
+    book = _StubBook([(90.0, "BUY", 4)], bbo=None)
+    assert _by_tier(_emitted(_sampler(book), [0]), 0)[0][0].mid_tick == 90
+
+    # 4. Best ask alone.
+    book = _StubBook([(110.0, "SELL", 4)], bbo=None)
+    assert _by_tier(_emitted(_sampler(book), [0]), 0)[0][0].mid_tick == 110
+
+    # 5. The carried mid, still inside 64 s.
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    _emitted(sampler, [0])
+    book.levels = []
+    book.bbo = None
+    carried = _by_tier(_emitted(sampler, [63]), 0)[0][0]
+    assert carried.mid_tick == 100
+    assert not carried.flags & FLAG_NO_MID
+
+    # 6. Expired at 64 s: the header-only frame, defined exactly by A-D10.
+    expired = _by_tier(_emitted(sampler, [200]), 0)[0][0]
+    assert expired.flags & FLAG_NO_MID
+    assert expired.level_count == 0
+    assert expired.row_count == 1024
+    assert expired.base_tick == 0
+    assert expired.mid_tick == 0
+    assert expired.scale_ref == 1
+    assert expired.dropped == 0
+
+
+def test_scale_ref_follows_seconds_not_columns() -> None:
+    """A-D11, M6. 60 s window, recomputed every 10 s, at 1 Hz."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    _emitted(sampler, range(60))
+
+    assert sampler.scale_ref_recomputes == 6, "every 10 s over 60 s"
+    assert sampler.scale_window_seconds == 60
+
+
+@pytest.mark.parametrize(
+    ("state", "bit"),
+    [(SeedState.SEEDED, 0), (SeedState.UNCONFIRMED, FLAG_UNCONFIRMED),
+     (SeedState.UNSEEDED, FLAG_UNSEEDED)],
+)
+def test_seed_state_flags(state: SeedState, bit: int) -> None:
+    """A-D19, M8. One test per state, and UNSEEDED KEEPS its levels.
+
+    The row_count = 0 render rule of POC D10 is deliberately not applied here:
+    this is a storage rule, and discarding the levels the book did hold is
+    destructive for no gain. Mutation: set row_count = 0 on UNSEEDED and this
+    fails, which is the guard on that divergence.
+    """
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0), seed=state)
+    column = _by_tier(_emitted(_sampler(book), [0]), 0)[0][0]
+
+    assert column.row_count == 1024
+    assert column.levels[(0, 100)] == 4
+    if bit:
+        assert column.flags & bit
+    else:
+        assert not column.flags & (FLAG_UNSEEDED | FLAG_UNCONFIRMED)
+
+
+# No composition test exists, deliberately. B5's ruling deleted it. It is named
+# here as absent so a later reader does not add it back believing it was
+# forgotten.
