@@ -40,6 +40,10 @@ services:
       # WS_AUTH_ENABLED is true and either value is missing.
       WS_AUTH_ENABLED: "true"
       WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
+      # Heatmap column store (Part A), per-service rather than in .env.prod,
+      # which all three share and so cannot express a one-product rollout.
+      # Off everywhere until A4 step 5, which is gated on C2 passing.
+      HEATMAP_STORE_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -86,6 +90,10 @@ services:
       # WS_AUTH_ENABLED is true and either value is missing.
       WS_AUTH_ENABLED: "true"
       WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
+      # Heatmap column store (Part A), per-service rather than in .env.prod,
+      # which all three share and so cannot express a one-product rollout.
+      # Off everywhere until A4 step 5, which is gated on C2 passing.
+      HEATMAP_STORE_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -125,6 +133,10 @@ services:
       # WS_AUTH_ENABLED is true and either value is missing.
       WS_AUTH_ENABLED: "true"
       WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
+      # Heatmap column store (Part A), per-service rather than in .env.prod,
+      # which all three share and so cannot express a one-product rollout.
+      # Off everywhere until A4 step 5, which is gated on C2 passing.
+      HEATMAP_STORE_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
