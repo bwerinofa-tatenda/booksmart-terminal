@@ -188,6 +188,49 @@ def test_entries_are_sorted_ascending_by_addr():
     assert addrs == [0, 7, 512, 1023, 0x8000 | 513, 0x8000 | 600, 0x8000 | 900]
 
 
+def test_dropped_saturates_and_scale_ref_is_never_zero():
+    """The two frame-table field invariants the eight tests above do not reach.
+
+    ``dropped`` is documented as saturating, which A-D9 restates ("including
+    when `dropped` saturates at 65,535"), and ``scale_ref`` is documented as
+    never 0 because a decoder divides by it.
+    """
+    from booksmart.heatmap.column import encode_column
+
+    mid_tick = 24_000
+    base_tick = mid_tick - 512
+    out_of_band = ((0, base_tick - 1 - i, 10) for i in range(65_600))
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=mid_tick,
+        levels=out_of_band,
+        scale_ref=0,
+    )
+
+    assert struct.unpack_from("<H", frame, 34)[0] == 65_535  # dropped, saturated
+    assert struct.unpack_from("<H", frame, 32)[0] == 0  # level_count
+    assert struct.unpack_from("<H", frame, 26)[0] == 1  # scale_ref, never 0
+
+
+def test_decode_rejects_a_foreign_magic():
+    """BKH1 and BKH2 carry different magics so a divergence is visible in the
+    first four bytes rather than latent, which needs the decoder to look."""
+    import pytest
+
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=GOLDEN_MID_TICK,
+        levels=GOLDEN_LEVELS,
+        scale_ref=GOLDEN_SCALE_REF,
+    )
+    foreign = b"BKH1" + frame[4:]
+
+    with pytest.raises(ValueError):
+        decode_column(foreign)
+
+
 def test_header_only_frame():
     from booksmart.heatmap.column import FLAG_NO_MID, decode_column, encode_column
 
