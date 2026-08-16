@@ -8,17 +8,27 @@
 > **START HERE:** the persistence plan's **schedule row 1** (C0 and A0 baselines, one pytest run
 > serving both, `high`). Nothing gates it, and it needs no container.
 >
-> 🚦 **IMPLEMENTATION STARTED 2026-08-16, and THREE WORKFLOWS ARE IN FLIGHT.** Recorded here rather than
-> in the persistence plan's own STATUS block because that file is **frozen** while gate 10 reads it.
-> None of the three is on disk yet, so this is the only record that any of them exists.
+> 🚦 **IMPLEMENTATION STARTED 2026-08-16. THREE RUNS DISPATCHED; TWO HAVE REPORTED AND BOTH SAID
+> FIX-FIRST.** This table was written at dispatch and went stale under eleven commits before it was
+> updated, which is logged as a miss in `tasks/lessons.md` rather than quietly corrected. **The plan
+> freeze is LIFTED**, because its one condition was the gate 10 report landing and it has landed, so
+> the live progress log is back in `tasks/book-persistence-plan.md`'s own STATUS block and this table
+> is the dispatch record only.
 >
-> | Run | What | Reports to | Reads |
+> | Run | What | Reports to | State |
 > |---|---|---|---|
-> | `wf_5fe58301-8e2` | **Gate 10, the releasing gate**, on rev 11. Two-model council: Opus `max` and Fable `max` as parallel blind legs, then an adversarial Opus `max` consolidation | `docs/book-persistence-plan-gate-10-review.md`, legs at `-opus-leg.md` and `-fable-leg.md` | each leg pins its own HEAD; HEAD at dispatch was `ca4964b` |
-> | `wf_d06d6a1c-9d2` | **The released rows.** Row 1 alone first and it STOPS if the suite is red, then rows 3p and 4 in parallel on disjoint file sets, each reviewed, then row 6b only if both come back clean | commits on `main`; baselines to `tasks/book-persistence-baselines-2026-08-16.md` | the plan at `ca4964b` |
-> | `wf_3da8a903-3ef` | **Row 3, C1 the bridge reseed, steps 2 and 3 ONLY.** Implement at `xhigh` (all C phases touch the live market-data path), then one `opus-reviewer` leg at `max`. Confirms the C# baseline of 211 passing in the SDK container and stops if it does not reproduce | commits on `main` under `services/rithmic-bridge/` | the plan at `ca4964b` |
+> | `wf_5fe58301-8e2` | **Gate 10, the releasing gate**, on rev 11. Two-model council: Opus `max` and Fable `max` as parallel blind legs, then an adversarial Opus `max` consolidation | `docs/book-persistence-plan-gate-10-review.md`, legs at `-opus-leg.md` and `-fable-leg.md` | ✅ **REPORTED. FIX-FIRST, 0 blockers / 2 majors / 8 minors. NOT RELEASED: A3 to A7 stay CONTESTED.** Both majors were graded major by both legs independently and blind, so neither is one model's opinion |
+> | `wf_d06d6a1c-9d2` | **The released rows.** Row 1 alone first and it STOPS if the suite is red, then rows 3p and 4 in parallel on disjoint file sets, each reviewed, then row 6b only if both come back clean | commits on `main`; baselines to `tasks/book-persistence-baselines-2026-08-16.md` | 🔄 **RUNNING.** Baseline recorded (`922885b`); 3p and 4 both have code on `main`; 3p reviewed in `docs/heatmap-column-codec-review.md` |
+> | `wf_3da8a903-3ef` | **Row 3, C1 the bridge reseed, steps 2 and 3 ONLY.** Implement at `xhigh` (all C phases touch the live market-data path), then one `opus-reviewer` leg at `max` | `docs/book-persistence-c1-gate-1.md`; commits under `services/rithmic-bridge/` | ✅ **REPORTED. FIX-FIRST, 0 blockers / 2 majors / 5 minors.** Red `3544740`, green `bcf88f5`. C# baseline reproduced at 211/0/0 before any edit; suite green at 215. Both majors are test-adequacy on the live path |
 >
-> Did they land: `ls docs/book-persistence-plan-gate-10-*.md` and `git log --oneline ac7017a..HEAD`.
+> All three read the plan at `ca4964b`, the freeze commit, so a finding's line numbers resolve with
+> `git show ca4964b:tasks/book-persistence-plan.md` and not against the working copy.
+> Did they land: `ls docs/book-persistence-plan-gate-10-*.md docs/book-persistence-c1-gate-1.md` and
+> `git log --oneline ac7017a..HEAD`.
+>
+> ⚠️ **The five reports above existed ONLY UNTRACKED for a while and are now committed at `14e1d26`.**
+> Written is not tracked; a `git clean` would have taken all five, which is precisely the loss the
+> report-durability rule exists to prevent.
 >
 > ✅ **D-H IS ANSWERED and is no longer an operator item.** The limits reset on 2026-08-16 and the
 > operator confirmed Fable is available, so the block on the contested half lifted; it was an account

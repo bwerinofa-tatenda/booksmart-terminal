@@ -420,11 +420,56 @@ FIRST STEP: NOT A3. Gate 3 section 3.10 rules it and the schedule below says it 
          at `high` effort. A3 is row 7 and it is contested.
 OPEN ITEMS: none. O1 -> A-D31, O3 -> A-D30, O2 -> A-D34. The last is the operator's own ruling,
             2026-08-15; the first two were taken under the standing autonomy ruling.
-NEXT: ⚠️ TWO WORKFLOWS ARE RUNNING AS OF 2026-08-16. Both were dispatched in the same turn and
-      neither is on disk yet, so this block is the only record that they exist. The four facts each
-      one needs, per the dispatch rule, are below.
+NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 report landing, and it
+      landed. This block is the live progress log again; the dispatch table in
+      docs/implementation-order-2026-08-15.md is the dispatch record only.
 
-      (1) GATE 10, THE RELEASING GATE, on rev 11.
+      ⚠️ THREE RUNS WERE DISPATCHED, NOT TWO. Row 3 went out as a third, wf_3da8a903-3ef, once the
+      Docker daemon answered 29.6.1 minutes after the first two. TWO HAVE REPORTED AND BOTH SAID
+      FIX-FIRST. Neither result releases anything.
+
+      🛑 GATE 10 HAS RETURNED. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
+      0 blockers, 2 majors, 8 minors. Report docs/book-persistence-plan-gate-10-review.md, legs at
+      -opus-leg.md and -fable-leg.md, all three committed at 14e1d26 (they existed only UNTRACKED
+      for a while, which a git clean would have taken). BOTH MAJORS WERE GRADED MAJOR BY BOTH LEGS
+      INDEPENDENTLY AND BLIND, so neither is one model's opinion, and BOTH ARE THIS SESSION'S OWN
+      WORK rather than older debt:
+        C10-1 [MAJOR] the D-H reversal was applied at ONE site and is contradicted, live and in the
+                      present tense, at NINE others.
+        C10-2 [MAJOR] :3008, A-D33 says "Its scope is unchanged" and re-asserts a three-axis scope
+                      the releasing gate does not run. The word "unchanged" is what makes it major.
+      THE NEXT ACTION ON THE CONTESTED HALF: write rev 12 clearing all ten findings, then re-gate.
+      Do NOT read FIX-FIRST as near-enough; A-D33 as amended (D252) defines a pass as no blocker and
+      no major, and this has two.
+
+      ✅ ROW 3 (C1) HAS RETURNED. VERDICT: FIX-FIRST. 0 blockers, 2 majors, 5 minors.
+      Report docs/book-persistence-c1-gate-1.md. Red 3544740, green bcf88f5, both path-scoped to
+      services/rithmic-bridge/. The C# baseline reproduced at 211/0/0 BEFORE any edit and the suite
+      is green at 215, which is 211 plus the four new tests exactly as step 3's verify requires. All
+      three of the plan's mutations killed their named test, plus a fourth the implementer added on
+      the delay. BOTH MAJORS ARE TEST-ADEQUACY ON THE LIVE MARKET-DATA PATH:
+        G1 [MAJOR] M10's guard does not kill the natural wrong implementation.
+        G2 [MAJOR] nothing pins the re-activation, and C2's STOP gate depends on it.
+      C1 STEP 4 WAS EXCLUDED FROM THE RUN AND REMAINS UNAUTHORISED. It is a bridge image rebuild
+      plus docker compose up -d rithmic-bridge, a deploy to the live path for all three products,
+      and its verify wants tick flow resuming on all three, which the closed week cannot show.
+      TWO READ-ONLY OBSERVATIONS THAT BEAR ON IT: services/rithmic-bridge/ is NOT a live bind mount
+      (docker inspect shows an empty mount list), so unlike config/ and skills/ these two commits are
+      not deployed by having been written; and the whole stack has been down 27 hours with uniform
+      clean exits, which reads as a deliberate compose down rather than a crash.
+
+      ✅ A0 STEP 2 IS DONE, 2026-08-16, recorded in tasks/book-persistence-a0-step2-2026-08-16.md.
+      It confirmed the plan's prediction to the line: threw `Alembic head should be 0022` at :219
+      with the repository head at 0034_svi_composition_buy_pct, after ten object assertions passed.
+      Not repaired, on this plan's own instruction. ⚠️ THE HALF WORTH READING: the run died ON the
+      revision literal, which is the FIRST statement of Assert-0022Applied, so that function's
+      object assertions never ran and 0022's objects were never checked at head. Part 3 of the O2
+      change rests on exactly that claim, so the run is CONSISTENT with it and is NOT EVIDENCE for
+      it. Row 7h's verify must watch those assertions run to the end and pass, not watch the throw
+      stop; a harness that goes green because its first assertion was deleted is the same defect
+      facing the other way.
+
+      (1) GATE 10, THE RELEASING GATE, on rev 11. ✅ REPORTED, see above.
         REPORT PATH:  docs/book-persistence-plan-gate-10-review.md
                       Legs land first at docs/book-persistence-plan-gate-10-{opus,fable}-leg.md.
                       All three `!docs/...` lines were added to .gitignore in the dispatching commit.
