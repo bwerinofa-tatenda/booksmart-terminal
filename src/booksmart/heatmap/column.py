@@ -48,9 +48,16 @@ class DecodedHeader:
     """The 40-byte header alone, without walking up to 1024 payload entries.
 
     The store's write path needs exactly two of these fields (``level_count``
-    and ``dropped``) to fill the row's counter columns, at fifteen frames a
-    second per product. Decoding the payload to read them would walk the whole
-    band for nothing, so the header is decodable on its own.
+    and ``dropped``) to fill the row's counter columns, and decoding the
+    payload to read them would walk the whole band for nothing.
+
+    NOTE: this is a READABILITY change and the docstring used to oversell it as
+    a performance one, at "fifteen frames a second per product". The real rate is
+    1.332 per second per product, which is what A4 step 5's success criterion 3
+    cross-checks against: the five tier periods are (1, 4, 16, 64, 256) seconds
+    and every tier emits on its own, so the rate is their reciprocals summed. At
+    that rate walking 1024 entries costs microseconds per second. The extraction
+    is worth having anyway; it is just not worth having for that reason.
     """
 
     version: int

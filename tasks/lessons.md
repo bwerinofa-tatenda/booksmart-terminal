@@ -2807,3 +2807,41 @@ of the thing it forbids sit in the tree is a rule that will be broken by the nex
 of them and copy the pattern. Fourteen files carried at least one; the two Telegram ones are the
 exception, one was a build artifact, one was under `docs/`, and the other ten were stripped in the
 same turn.
+
+**Repeated on 2026-08-17, twice, three days after the sweep.** `src/booksmart/heatmap/column.py:54`
+and `tests/heatmap/test_store_wiring.py:628` each got a fresh warning glyph on a docstring, and the
+second one was committed. Both were written while working from a *review report*, which is a
+`docs/`-class file where the glyph is correct, so the reflex the paragraph above describes fired
+from the document being read rather than from the file being written. The check that would have
+caught it costs one command and belongs in the same breath as ruff: sweep `src/` and `tests/` for
+the emoji ranges before committing, not only when a rule is being written.
+
+## 2026-08-17. Never round-trip a repo file through `Get-Content` / `Set-Content`
+
+I wanted to prove `pytest-timeout` was actually loaded, so I mutated the marker with a one-liner:
+`$t = Get-Content $p -Raw; ($t -replace ...) | Set-Content $p -Encoding utf8 -NoNewline; ...; $t |
+Set-Content $p -Encoding utf8 -NoNewline`. The mutation worked and the plugin was proved active.
+The revert did not revert. `git diff` afterwards showed **two** changes I never made: a UTF-8 BOM
+prepended to line 1, and `⚠️` rewritten as `âš ï¸` in a docstring six hundred lines from anything
+I was touching.
+
+Both come from the same place and neither raises. `Get-Content -Raw` on PowerShell 5.1 decodes a
+BOM-less file as the system ANSI codepage, so every multi-byte UTF-8 sequence in the file is read
+as its cp1252 characters; `Set-Content -Encoding utf8` then re-encodes those characters as UTF-8
+and adds a BOM, because in 5.1 `utf8` means utf8-with-BOM and there is no `utf8NoBOM`. The file is
+still valid Python and the suite still passes, which is what makes it dangerous: nothing fails, and
+the damage is in a region the diff of your intended change does not cover.
+
+**The rule.** Mutation edits go through `Edit`, exactly like every other edit, and the revert is a
+second `Edit`. `Edit` is UTF-8 throughout in both directions and touches only the matched span, so
+a file with an emoji three hundred lines away is untouched by construction. This is the write-side
+half of the standing ruling that files are read with `Read` and not with the shell: the read side
+crashes loudly on cp1252 and the write side corrupts silently, so the write side is the worse of
+the two.
+
+**How to apply.** If a shell round-trip already happened, do not inspect it by eye. Run
+`git diff --stat` on the file and check the insertion count against the change you meant to make,
+then `[System.IO.File]::ReadAllBytes(path)[0..2]` for `239,187,191`. The recovery is
+`git checkout -- <path>` and a re-apply with `Edit`, which is cheap only while the damage is
+uncommitted. Related: [[feedback-read-not-shell-for-files]],
+[[feedback-no-claim-without-a-command]].

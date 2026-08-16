@@ -1768,6 +1768,17 @@ def _build_recorder_stack(
         and settings.feed_mode == FeedMode.NATS
         and (settings.recorder_enabled or heatmap_store_enabled)
     ):
+        if heatmap_store_enabled:
+            # m9's other arm, and the one step 5's operator actually meets:
+            # the flag is ON and the table still fills with nothing, because
+            # one of the two transitive conditions failed. Without this the
+            # only signal is silence, and silence is what m9 exists to stop.
+            logger.warning(
+                "heatmap.store_inert: heatmap_store_enabled is set but no "
+                "column frame will be persisted (postgres_ready=%s, feed_mode=%s)",
+                postgres_ready,
+                settings.feed_mode,
+            )
         return _RecorderStack(None, None, None, None, None)
 
     from .recorder import BatchWriter, CaptureRecorder, CoverageTracker

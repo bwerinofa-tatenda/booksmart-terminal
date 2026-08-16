@@ -38,6 +38,12 @@ import pytest
 from booksmart.config import FeedMode
 from booksmart.heatmap.column import decode_column, encode_column
 
+# The bound test drives a deliberately wedged double that swallows every cancel
+# and releases itself on a wall clock, so a regression in the bound under test
+# hangs the whole suite rather than failing one test. 60s is well clear of that
+# double's own 12s ceiling; it exists to turn a hang into a failure.
+pytestmark = pytest.mark.timeout(60)
+
 
 def _settings(*, recorder_enabled: bool, heatmap_store_enabled: bool):
     """Only what the construction block reads, so a new read shows up as an error."""
@@ -450,7 +456,15 @@ def test_main_hands_monitoring_the_writer_object() -> None:
 
     after = inspect.getsource(main.main)
     after = after[after.index("monitoring = MonitoringService(") :]
-    argument = after[after.index("batch_writer=") :].split("\n", 1)[0].strip()
+    # Take the first line that IS the argument rather than the first line that
+    # merely contains the text: a comment inside the call carrying
+    # `batch_writer=` would otherwise be read as the argument and the mutation
+    # would survive. Review minor 13.
+    argument = next(
+        line.strip()
+        for line in after.split("\n")
+        if line.strip().startswith("batch_writer=")
+    )
 
     assert argument == "batch_writer=writer,"
 
@@ -611,8 +625,8 @@ async def test_no_row_is_enqueued_after_the_final_flush() -> None:
 async def test_shutdown_completes_promptly_when_the_sampler_ignores_cancellation() -> None:
     """The BOUND, and it is asserted as elapsed time (G8-1).
 
-    ⚠️ The double swallows EVERY cancel, and the note that used to stand here
-    saying not to do that was measured WRONG. It said the swallow-everything
+    NOTE: the double swallows EVERY cancel, and the note that used to stand
+    here saying not to do that was measured WRONG. It said the swallow-everything
     shape hangs the honest arm too, which was true only while the honest arm
     was itself ``wait_for``; the implementation moved it to ``asyncio.wait``,
     which never issues a second cancel, and nobody re-derived the double.

@@ -558,8 +558,21 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       745ec71, each step red-first with the red committed alone, each closed by a mutation round.
       A7 step 3 is a STOP and draws nothing. The A4 phase review is on disk at e6826dd, verdict
       fix-first with seven majors; six of the seven are one defect, a mutation set drawn from the
-      plan's list after the implementation had extracted helpers the list predates. WORKING THOSE
-      SIX IS THE NEXT CODING ACTION, and none of them is behaviourally wrong in what ships today.
+      plan's list after the implementation had extracted helpers the list predates.
+      ✅ THE A4 PHASE REVIEW IS FULLY WORKED, 2026-08-17. Its six code-fixable majors are repaired
+      at 8a2620c, twelve mutants applied and twelve killed, recorded as D255. The seventh major is
+      the `.env.prod` render and is the operator item above. Its seven minors: m8 (the 11x rate
+      claim) and m9 (an enabled-but-inert store, red alone at 8c52c12) are fixed in this commit,
+      m9's warning being `heatmap.store_inert` on the early-return branch; m11 (the stale D204
+      comment on `stop_grace_period`) names `writer_task` and two five-second awaits in series;
+      m13 is fixed in BOTH limbs, the exact-linebreak assertion by normalising whitespace and the
+      first-occurrence scan by taking the line that IS the argument, proved by injecting a decoy
+      comment which the old shape read and the new shape does not; m14 adds `pytest-timeout` and a
+      60s file-level marker, proved active by mutating the marker to 0.001 and seeing the Timeout
+      banner. m9's parameter half and m10 are DECIDED, not withheld: the unused `settings`
+      parameter went with the majors commit, and the per-frame emit closure stays, because at
+      1.332 frames a second the rebuild cost is nil and the comment already explains why the
+      symbol is resolved per frame.
       A4 STEP 4, THE DEPLOY, IS STILL UNMET and step 5 must not be attempted before it.
 
       ⏹ THE THREE-RUN DISPATCH RECORD THAT STOOD HERE IS DELETED (rev 13). All three reported,
@@ -1714,6 +1727,20 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      (this commit)
+               THE A4 REVIEW'S SEVEN MINORS, closed. m8 the 11x rate claim in two docstrings, m9
+               green (heatmap.store_inert), m11 the stale D204 comment, m13 in both limbs, m14
+               pytest-timeout plus a 60s file marker. m10 declined with the reason recorded. Suite
+               5772 passed / 27 skipped, ruff clean.
+      8c52c12  m9 RED, committed alone: the store is ENABLED and still inert, and the only signal
+               was silence.
+      8a2620c  THE A4 REVIEW'S SIX CODE-FIXABLE MAJORS, repaired. Twelve mutants applied, twelve
+               killed. D255. The bound test is the one that mattered: it was shaped in the one way
+               that could not pin its own bound, and a faithful wait_for mutant survived all 54
+               heatmap tests. wait returns at 5.02 s, wait_for at 12.06 s.
+      2c0e0d3  THE COMPOSE LEAK PATH written into AGENTS.md, the plan's step 3 verify filtered, and
+               the rotation decision raised as the operator's item. `docker compose config` inlines
+               every env_file value and names no file, so the secrets rule cannot catch it.
       e6826dd  The A4 phase review landed on disk, 522 lines, fix-first, seven majors. It existed
                only in a subagent's context until this commit.
       745ec71  A7 STEP 2. fetchHeatmapHistory.ts green. Thirteen mutations applied, twelve killed

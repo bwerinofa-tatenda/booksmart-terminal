@@ -59,11 +59,13 @@ services:
     # T15/D204: the daemon default StopTimeout on this host is 1 SECOND, on every
     # container including stock images and a bare `docker run`, so a stop SIGKILLs
     # mid-teardown and exit 137 is the guaranteed outcome rather than an anomaly.
-    # main.py's teardown is a serial run of ~30 task cancels and ~10 awaits, one of
-    # which declares `wait_for(batch_writer_task, timeout=5.0)`, so the app's own
-    # budget for a SINGLE step is 5x the whole grace. 30s covers the teardown with
-    # headroom: the loop is normally parked on `await shutdown_event.wait()`, so a
-    # clean stop should finish far inside it and the grace is never reached.
+    # main.py's teardown is a serial run of ~30 task cancels and ~10 awaits. A4
+    # changed the shape this comment used to describe: there is no
+    # `batch_writer_task` any more, it is `writer_task`, and TWO five-second
+    # bounded awaits now sit in series on that path rather than one, so the app's
+    # worst case is 10s and not 5s. 30s still covers the teardown with headroom:
+    # the loop is normally parked on `await shutdown_event.wait()`, so a clean
+    # stop should finish far inside it and the grace is never reached.
     stop_grace_period: 30s
 
   booksmart-es:
