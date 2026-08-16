@@ -27,7 +27,7 @@
 > | Run | What | Reports to | State |
 > |---|---|---|---|
 > | `wf_c3a0e6a2-5c8` | **Rev 12 then gate 11.** Rev 12 at `xhigh` clears all ten gate 10 findings, C10-1 per each of its NINE sites, and is additionally told to fix the CAUSE by collapsing duplicated status narration to one authoritative site with pointers. Then gate 11: Opus `max` + Fable `max` parallel blind legs, then Opus `max` consolidation | `docs/book-persistence-plan-gate-11-review.md`, legs at `-opus-leg.md` / `-fable-leg.md`; rev 12 commits to `tasks/book-persistence-plan.md` | 🔄 **RUNNING.** Rev 12 first; gate 11 pins rev 12's own sha |
-> | `wf_fa68b93d-81d` | **The full work inventory.** Eight parallel readers, one per plan family, then one assembler. Every open item in every live plan, phase-ordered, keeping each plan's own phase names and item identifiers | `docs/all-open-work-by-phase-2026-08-16.md` | 🔄 **RUNNING.** Reads the persistence plan at the PIN `28e1fc7`, because rev 12 is editing it concurrently |
+> | `wf_fa68b93d-81d` | **The full work inventory.** Eight parallel readers, one per plan family, then one assembler | `docs/all-open-work-by-phase-2026-08-16.md` | 🚫 **DROPPED by the operator, 2026-08-16**, before it reported: *"forget the work inventory, lets just focus on finishing planning"*. ⚠️ `TaskStop` could not find the run under either its task ID or its run ID, so it may still complete and write that file. If the file appears it is this run's output, it is not part of any request, and nothing depends on it |
 >
 > ⚠️ **Those two runs overlap on `tasks/book-persistence-plan.md` and the overlap is handled, not
 > ignored:** rev 12 writes it, so the inventory reader was told to read the pinned blob via
