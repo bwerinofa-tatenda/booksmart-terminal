@@ -337,3 +337,42 @@ says write a returned gate to a tracked file before doing anything else; this is
 earlier, recording that a gate was **asked for**, so its absence reads as a loss rather than as
 nothing. And it inherits that rule's escalation: an artifact that exists only in a context window is
 an incident to raise in the turn you notice it, not a schedule item to carry.
+
+---
+
+## 2026-08-16. Gating on the book persistence plan is CLOSED, and token spend is now a first-class constraint
+
+**The ruling, verbatim:** *"after the fixes for this rev are in we are starting implementation.
+these extra reviews are adding little value to hardly consequential aspects of the plan and EATING
+our tokens, we just spent a full 5 hour limit on one planning rev and it didnt even land fully. we
+need to be more efficient with our token usage"*
+
+**Destination: `tasks/book-persistence-plan.md` rev 14, at `ef9993f`.** The GATE field carries the
+closure and the override; the NEXT field carries what replaces the re-gate. The plan is the home;
+this register is the index.
+
+**What it decides, in three parts.**
+
+1. **No gate 13, and rev 14 is the last revision.** The plan's own "dispatch spec for the releasing
+   gate" is demoted to history in the same commit, because a spec that reads as an instruction will
+   be run by the next cold reader.
+2. **A3 to A7 are released without a passing gate.** This is an operator override of A-D33, recorded
+   as an override. A-D33 is not met and rev 14 does not claim it is. What the override rests on is
+   written next to it: no gate since gate 8 moved a schedule row, a dependency, a mutex or a red
+   test, and gate 11's consolidation certified the design on measurements it took itself.
+3. **Token spend is a constraint on how work is dispatched**, not only a fact reported afterwards.
+
+**The evidence, because the ruling is a measurement and not an impatience.** Gates 6 through 12
+returned bookkeeping defects and **no design defect**, seven times running. Gate 12's own Opus leg
+grades both of its majors *"misdirects no implementer of A3 to A7"*. The mechanism is a treadmill:
+each revision's fresh text became the next gate's finding, so the loop generated its own work. The
+run that triggered the ruling spent **1,211,435 subagent tokens across 7 agents and 453 tool uses in
+1 hour 52 minutes**, and still did not land, because two of the last three agents died on the spend
+limit.
+
+⚠️ **The general rule to carry out of it, and it is the part that outlives this plan: a review loop
+that returns only bookkeeping findings is not converging, and running it again is not diligence.**
+Count what the last two gates MOVED, not what they FOUND. If nothing structural moved, the next gate
+will not move anything either, and the cost is real while the value is not. This is the token half of
+`§5 quality over token efficiency`: quality still wins, but a seventh review that cannot change an
+outcome is not quality, it is spend.
