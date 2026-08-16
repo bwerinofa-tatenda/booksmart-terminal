@@ -1,5 +1,53 @@
 # Book persistence plan (C = re-seed lever, A = column store)
 
+**REVISION 13, 2026-08-16.** Gate 11 returned **FIX-FIRST on the contested half**, on one major and
+three minors and no blocker, and it ran as a full two-model council: Opus `max` and Fable `max` in
+parallel and blind by construction, then an adversarial Opus `max` consolidation. **Rev 13 clears
+all four.** The report is `docs/book-persistence-plan-gate-11-review.md`, both legs are preserved
+beside it, and every line number in it is against `a351dc3`. What rev 13 changed is listed once, in
+`LAST UPDATED`.
+
+- 🛑 **The major is rev 12's own headline rule, asserted in a form the document falsifies: G11-A.**
+  Rev 12's structural change was sound and rev 13 keeps every part of it. What rev 12 got wrong was
+  the sentence it wrote about it. Seven sentences claimed EXCLUSIVITY - "the only home for a
+  verdict", "this field does not repeat them", "once each", "nothing outside this field states a
+  verdict", "they do not repeat what is below", "the revision header blocks carry a headline only",
+  and a trailing clause in the binding cell A-D33 - and the document contradicts every one of them,
+  in `STATUS`, in `NEXT`, in `RELEASE`, in `DONE` and in three revision header blocks. **The rule the
+  document implements is the PRESENT-TENSE one and it is sound; the strong form is what it asserted
+  and it was false.** Rev 13 deletes the exclusivity and keeps the restatements, because the
+  restatements are history and history is allowed to be quoted.
+- ⚠️ **The lesson that generalises, and it is not the one the previous six gates taught.** Every
+  earlier finding of this family was a fact that went STALE as the world moved. Six of these seven
+  sentences were **false on the day they were written**, in the commit that wrote them. A stale fact
+  is a maintenance failure; a false structural claim about one's own change is a verification
+  failure, and the check that catches it costs one grep: **after writing "this is the only place
+  X appears", grep for X.** Rev 12 announced the single-siting of a verdict in the same commit that
+  took the string "0 blockers, 2 majors, 8 minors" from one occurrence to three.
+- ➕ **The finding's second limb is an ABSENCE, and absences are what a sweep cannot find.** The C1
+  gate returned on 2026-08-16 and had no `GATE` entry at all, while `NEXT` instructed a reader to
+  repair C1's tests before C1 step 4 and named no report. Rev 13 adds the entry. A completeness
+  claim about a field is checked by enumerating what SHOULD be in it, never by reading what is.
+- ⚠️ **One limb of the major is refuted and the refutation is recorded so it is not re-raised.** The
+  consolidation added, from neither leg, that `GATE` "has no entry for gate 3, gate 4, gate 5, or
+  the C1 gate". Measured on the same blob: the field holds **ten** entries and gates 3, 4 and 5 are
+  three of them, written with the prefix "Council gate" rather than "Gate". So the completeness
+  claim was false by ONE, not by four. **A five-entry count of a field whose entries are not all
+  spelled the same way is the same defect as a single-line grep over a phrase that wraps**, one
+  level up: the pattern was narrower than the thing being counted.
+- **Three minors, all bookkeeping, all fixed at the claim:** two present-perfect claims that an
+  instrument "has not existed since gate 7", which gate 10 falsified by running as a council
+  (G11-B); "Six of C10-1's nine stale sites were inside them" against a measured ONE (G11-C); and
+  A-D33 saying gate 10 "ran none of the three axes" where the report it cites says two of three
+  (G11-D).
+- ✅ **The design is sound, re-measured at this gate rather than inherited.** The consolidation
+  proved the implementation schedule byte-identical to rev 11, confirmed that migration 0035's row
+  is blocked by the red-harness row so red-before-green is enforced by the TABLE and not by prose,
+  and checked the repo underneath it. **Seven consecutive gates have now found bookkeeping defects
+  and no design defect.**
+
+---
+
 **REVISION 12, 2026-08-16.** Gate 10 returned **FIX-FIRST on the contested half**, on 2 majors and 8
 minors and no blocker, and it ran as a real two-model council: Opus `max` and Fable `max` in
 parallel and blind, then an adversarial Opus `max` consolidation. **Rev 12 clears all ten.** The
@@ -17,21 +65,20 @@ every line number in it is against `ca4964b`.
   and nothing else:
     - `STATUS` - the release state, and which instruments are reachable today.
     - `NEXT` - what is running, what has just returned, and what to do next.
-    - `GATE` - every gate that has RETURNED, one entry each. The only home for a verdict, its
-      counts, its shape, its scope and its report path.
+    - `GATE` - every gate that has RETURNED, one entry each, with its verdict, counts, shape,
+      scope and report path. It is the field a verdict is CORRECTED in, which is the claim rev 13
+      keeps; "the only home for a verdict" is the claim rev 12 made and gate 11 falsified.
     - `OPEN` - operator items, carrying no fact a verdict can falsify.
   **No section outside the STATUS block states, in the present tense, which gate is running, which
   instruments exist, whether a phase is released, or what the next action is.** Where one used to,
   the narration is **deleted** and replaced by a pointer, never rewritten, because a rewritten
   narration is a new thing to go stale.
 - **What rev 12 collapsed to get there.** The four per-gate "HAS RETURNED" narrations inside `NEXT`
-  (gates 6, 7, 8 and 9, about 160 lines with the closed gate 6 dispatch record) are deleted, and
-  `GATE` gains the gate 9 and gate 10 entries it never had, so a verdict now has exactly one home.
-  The instrument-availability paragraph, which stood in six places, survives in `STATUS` alone;
-  A-D33, the effort routing and the dispatch spec state the conditional **rule** and point. The
-  revision header blocks carry a headline only, because the per-revision change list has one home in
-  `LAST UPDATED`. Nothing was deleted that had no other home: every lesson those blocks carried is
-  cited below to where it still lives.
+  (gates 6, 7, 8 and 9, together with the closed gate 6 dispatch record) are deleted, and `GATE`
+  gains the gate 9 and gate 10 entries it never had. The instrument-availability paragraph, which
+  stood in six places, survives in `STATUS` alone; A-D33, the effort routing and the dispatch spec
+  state the conditional **rule** and point. Nothing was deleted that had no other home: every
+  lesson those blocks carried is cited below to where it still lives.
 - 🛑 **The major that took nine edits rather than one: C10-1.** The commit before this one recorded
   that the account limits had lifted and that a council was running, at ONE site, and left nine
   others asserting in the present tense that no gate can run at all. Two of the nine were actively
@@ -84,7 +131,7 @@ on.
   `CancelledError` exactly as designed, and the shutdown then completes normally, so the outer
   `wait_for` returns instead of raising. Rev 10 pins the bound with an elapsed-time assertion, which
   is red under the mutation on either interpreter and needs no view about what the outer bound does.
-- 🛑 **A-D33 prescribed an instrument that has not existed since gate 7, and rev 10 rules it as
+- 🛑 **A-D33 prescribed an instrument that did not exist when gate 8 ran, and rev 10 rules it as
   D252** (G8-6, taken under the operator's delegation of 2026-08-15). The cell defined the releasing
   gate as "the two-model council" while Codex was dead and the Opus subagent path was on its weekly
   limit, so a gate that PASSED could not have released cleanly on the phase whose step 8 is an irreversible
@@ -382,22 +429,32 @@ what was fine. Rev 3 was rejected by council gate 3. The rejection history is no
 revision.
 
 ```
-STATUS: REV 12 IS WRITTEN AND IS NOT GATED. Gate 10 RAN IN FULL, as a two-model council, and
-        returned FIX-FIRST: 0 blockers, 2 majors, 8 minors. Rev 12 clears all ten. A3 to A7 REMAIN
-        CONTESTED, because A-D33 releases a rejected phase on A GATE THAT PASSES, a pass is no
-        blocker and no major (D252), and this gate returned two majors.
+STATUS: REV 13 IS WRITTEN AND IS NOT GATED. Gate 11 RAN IN FULL, as a two-model council, and
+        returned FIX-FIRST; its verdict, counts, shape and scope are one entry in the GATE field.
+        Rev 13 clears everything it returned. A3 to A7 REMAIN CONTESTED, because A-D33 releases a
+        rejected phase on A GATE THAT PASSES, a pass is no blocker and no major (D252), and this
+        gate returned a major.
         🔧 ONE AUTHORITATIVE SITE PER FACT. NEW IN REV 12 AND IT IS THE ONLY STRUCTURAL RULE THIS
         BLOCK HAS. CURRENT STATE IS WRITTEN ONCE, HERE. STATUS carries the release state and which
         instruments are reachable today; NEXT carries what is running and what to do next; GATE
-        carries every gate that has RETURNED, one entry each, and is the only home for a verdict;
-        OPEN carries operator items and nothing a verdict can falsify. No section outside this block
-        states, in the present tense, which gate is running, which instruments exist, whether a
-        phase is released, or what the next action is. Everywhere one used to, the narration is
-        DELETED and replaced by a pointer here. Gate 10's C10-1 is why: one fact, ten sites, stale
-        in nine.
-        ✅ INSTRUMENTS, AND THIS IS THE ONLY SITE IN THE DOCUMENT THAT STATES THEM. 2026-08-16: the
-        account limits reset and Fable is available, which discharges D-H - the block was an account
-        limit and it lifted. Gate 10 therefore ran as the shape A-D33 prefers, a two-model council.
+        carries every gate that has RETURNED, one entry each; OPEN carries operator items and
+        nothing a verdict can falsify. No section outside this block states, in the present tense,
+        which gate is running, which instruments exist, whether a phase is released, or what the
+        next action is. Everywhere one used to, the narration is DELETED and replaced by a pointer
+        here. Gate 10's C10-1 is why: one fact, ten sites, stale in nine.
+        ⚠️ REV 12 WROTE THAT RULE IN AN EXCLUSIVITY FORM THIS DOCUMENT FALSIFIES, AND THAT IS GATE
+        11'S MAJOR (G11-A). Seven sentences said the fact appears NOWHERE ELSE - "the only home for
+        a verdict", "this field does not repeat them", "once each", "nothing outside this field
+        states a verdict", "they do not repeat what is below", "carry a headline only", and a
+        trailing clause of A-D33 - while this block, the RELEASE field, DONE and three revision
+        header blocks all stated one. Rev 13 deletes the exclusivity and keeps the rule above,
+        which is scoped to the PRESENT TENSE and is the rule the document actually implements. A
+        verdict is CORRECTED in GATE and quoted elsewhere as history; history is quotable, and a
+        present-tense restatement of live state is what is not.
+        ✅ INSTRUMENTS. THIS IS THE SITE TO RESOLVE THEM FROM AND THE SITE TO CORRECT THEM AT.
+        2026-08-16: the account limits reset and Fable is available, which discharges D-H - the
+        block was an account limit and it lifted. Gates 10 and 11 therefore both ran as the shape
+        A-D33 prefers, a two-model council.
         The Docker daemon answers too, `docker info` returning server 29.6.1. The paragraph this
         replaced said "no gate can run at all" and "a re-dispatch fails identically, so do not try
         one"; both were true on 2026-08-15 and neither is true now. ⚠️ REV 11'S SUCCESSOR WROTE THAT
@@ -408,11 +465,12 @@ STATUS: REV 12 IS WRITTEN AND IS NOT GATED. Gate 10 RAN IN FULL, as a two-model 
         council use fable instead of codex". That changes the council's SHAPE, not just its roster.
         Codex was a CLI the Opus leg dispatched itself with Bash; Fable is a model reachable only as
         a subagent, and `.claude/agents/opus-reviewer.md` carries no Agent tool, so it cannot
-        dispatch its own second leg. Gate 10 is therefore composed BY THE CALLER as two parallel
+        dispatch its own second leg. A council is therefore composed BY THE CALLER as two parallel
         `agent()` legs, Opus at `max` and Fable at `max`, followed by an adversarial consolidation
-        call. Blindness improves in the swap and the old "Opus reviews FIRST" sequencing is
-        deliberately not restored: two legs launched in parallel are blind BY CONSTRUCTION in both
-        directions, where the old rule made one leg blind by discipline.
+        call, which is how gates 10 and 11 both ran. Blindness improves in the swap and the old
+        "Opus reviews FIRST" sequencing is deliberately not restored: two legs launched in parallel
+        are blind BY CONSTRUCTION in both directions, where the old rule made one leg blind by
+        discipline.
         ✅ THE ONE AXIS THAT MATTERED MOST IS NO LONGER PENDING. A4 step 2's bound test was written
         and RUN, both arms, at the real constants: un-mutated 5.02 s PASSED, mutated 15.00 s FAILED
         on the elapsed pin. Gate 8's G8-1 is the finding rev 10 was written to answer, and the
@@ -441,9 +499,11 @@ STATUS: REV 12 IS WRITTEN AND IS NOT GATED. Gate 10 RAN IN FULL, as a two-model 
         partials. Effort spent against a finding is not the finding being gone. That sentence has
         now been wrong once per revision at rev 6 and rev 7, which is why rev 8 states the release
         condition as a forward reference and never as a number.
-        EVERY GATE THAT HAS RETURNED IS RECORDED ONCE, IN THE GATE FIELD BELOW, with its verdict,
-        counts, shape, scope and report path. This field does not repeat them (rev 12). The one
-        state fact that reading them is for: the released half - Part C, A0, A1, A2 - has been
+        EVERY GATE THAT HAS RETURNED HAS ONE ENTRY IN THE GATE FIELD BELOW, with its verdict,
+        counts, shape, scope and report path. Take a verdict from there rather than from this field
+        (rev 13; rev 12 wrote "this field does not repeat them" into this field, above a sentence
+        of this field that did, gate 11 major G11-A). The one state fact that reading them is for:
+        the released half - Part C, A0, A1, A2 - has been
         UNAFFECTED at every gate since gate 5 shipped it, and no gate since has found anything that
         returns it to CONTESTED.
         SPLIT RELEASE, and the split is the operative fact about this document.
@@ -456,16 +516,15 @@ RELEASE: PART C and PART A steps A0, A1, A2 are RELEASED FOR IMPLEMENTATION, as 
          named gate 5 and rev 7 named gate 6, and each was overtaken by the gate it named returning
          FIX-FIRST. Which gate is running on any given day lives in the NEXT field, which is a log
          and is expected to move. That is the whole point of the forward reference: the condition
-         itself does not move when a gate returns. Gate 4 rejected the contested scope on
-         three blockers; rev 5 closed two (B3 and B4, both in A-D28) and ✅ **the third, B5, closed
+         itself does not move when a gate returns. The three blockers gate 4 raised against the
+         contested scope: rev 5 closed two (B3 and B4, both in A-D28) and ✅ **the third, B5, closed
          on 2026-08-15 as A-D34.** ⚠️ Rev 6 left this line reading "the third, B5, is O2 and is the
          operator's" after O2 had been answered (gate 5 major F5), which put a released-looking
-         RELEASE block in front of a question nobody still has. Gate 5 then ran and returned
-         FIX-FIRST on this half; gate 6 ran over the rev 7 delta and returned FIX-FIRST again, on
-         three blockers whose common shape was that rev 7 annotated its corrections instead of
-         applying them. Rev 8 applies them. Every affected section
-         repeats its own state at its head, so a reader who opens this file at A5 does not have to
-         scroll up to learn it.
+         RELEASE block in front of a question nobody still has. ⏹ The gate 5 and gate 6 verdicts
+         that stood here are DELETED (rev 13, gate 11 major G11-A). Both are entries in the GATE
+         field, gate 6's was therefore in two places, and this field is where the rule said no
+         verdict was. Every affected section repeats its own state at its head, so a reader who
+         opens this file at A5 does not have to scroll up to learn it.
          Three rev 4 amendments land INSIDE the released scope and must be read rather than
          skimmed, because gate 3 raised them against A1/A2 and they are new text: gate 3 blocker 3
          (A-D23's clock, three branches not two), gate 3 major 8 (the module name is column.py per
@@ -477,23 +536,25 @@ FIRST STEP: NOT A3. Gate 3 section 3.10 rules it and the schedule below says it 
          at `high` effort. A3 is row 7 and it is contested.
 OPEN ITEMS: none. O1 -> A-D31, O3 -> A-D30, O2 -> A-D34. The last is the operator's own ruling,
             2026-08-15; the first two were taken under the standing autonomy ruling.
-NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 report landing, and it
-      landed. This block is the live progress log again; the dispatch table in
+NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; that report landed
+      and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
-      ⚠️ THREE RUNS WERE DISPATCHED, NOT TWO. Row 3 went out as a third, wf_3da8a903-3ef, once the
-      Docker daemon answered 29.6.1 minutes after the first two. ALL THREE HAVE NOW REPORTED and
-      nothing they returned releases anything. THE VERDICTS AND THEIR COUNTS ARE IN THE GATE FIELD,
-      once each; this field carries only what to do next (rev 12).
+      ⏹ THE THREE-RUN DISPATCH RECORD THAT STOOD HERE IS DELETED (rev 13). All three reported,
+      each verdict they returned is one entry in the GATE field, and their landing probe is below.
+      TAKE A VERDICT FROM THE GATE FIELD RATHER THAN FROM THIS ONE: rev 12 wrote that as "once
+      each; this field carries only what to do next" and then stated three verdicts immediately
+      below it, which is gate 11's major G11-A.
 
-      🛑 THE NEXT ACTION ON THE CONTESTED HALF: RE-GATE, over the rev 12 delta, from THE DISPATCH
-      SPEC FOR THE RELEASING GATE below. Gate 10 returned FIX-FIRST on 2 majors and 8 minors and
-      rev 12 clears all ten, so what is missing is a gate that PASSES. Do NOT read FIX-FIRST as
-      near-enough: A-D33 as amended (D252) defines a pass as no blocker and no major, and gate 10
-      returned two.
+      🛑 THE NEXT ACTION ON THE CONTESTED HALF: RE-GATE, over the rev 13 delta, from THE DISPATCH
+      SPEC FOR THE RELEASING GATE below. Rev 13 clears everything gate 11 returned, so what is
+      still missing is a gate that PASSES. Do NOT read FIX-FIRST as near-enough: A-D33 as amended
+      (D252) defines a pass as no blocker and no major.
 
-      🛑 THE NEXT ACTION ON C1: its own gate returned FIX-FIRST on two test-adequacy majors, so C1's
-      tests are repaired before C1 step 4 is considered at all. C1 STEP 4 WAS EXCLUDED FROM THE RUN
+      🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
+      needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
+      has its own GATE entry below as of rev 13; before that a reader was given this instruction
+      with no in-plan route to what it meant. C1 STEP 4 WAS EXCLUDED FROM THE RUN
       AND REMAINS UNAUTHORISED: it is a bridge image rebuild plus docker compose up -d
       rithmic-bridge, a deploy to the live path for all three products, and its verify wants tick
       flow resuming on all three, which the closed week cannot show.
@@ -520,13 +581,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
       `git log --oneline ac7017a..HEAD`, which shows rows 1 (005b81e, 922885b), 3p (8ce2ea8 red,
       7986f67 green, plus 7294dae), 3 (3544740 red, bcf88f5 green) and 4 (798c2ed red, c219afa,
       then 7f00e30 and b5c9be3) landing red-first. Row 6b (A2) is the one row of that dispatch with
-      no commit in that range. THE FREEZE IS OVER and its condition, the gate 10 report landing, is
-      recorded at the head of this field.
+      no commit in that range. THE FREEZE IS OVER and the head of this field records it.
       ⏹ THE FOUR PER-GATE "HAS RETURNED" NARRATIONS THAT STOOD HERE ARE DELETED (rev 12), together
       with the closed gate 6 dispatch record. They covered gates 6, 7, 8 and 9 and restated, in this
       field, what the GATE field below already records; gate 9 and gate 10 had no GATE entry at all
-      and now have one, so no verdict lost a home and no verdict has two. Six of C10-1's nine stale
-      sites were inside them, which is the argument for the deletion rather than a rewrite. Nothing
+      and now have one, so no verdict lost a home. One of C10-1's nine stale sites was inside them;
+      the rest sat in the dispatch spec, in OPEN and in binding cells, and were repaired at the
+      claim (rev 13, gate 11 minor G11-C, which measured the count this sentence used to give as
+      six). Nothing
       that was only there went with them: the Codex liveness lesson is in the AGENT field of the
       dispatch spec below and in tasks/lessons.md; G8-1's mechanism is in the REVISION 10 header
       block and in A4 step 2; G6-1's class fix is in A-D33 and in DECIDED (rev 8); G6-2's
@@ -540,10 +602,10 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
       file is the person who has to make it and every field below cost a gate to learn. It is
       deliberately NOT titled with a gate number: gate 9 was dispatched from it, and a spec that
       names one attempt is a spec that looks spent once that attempt fails.
-      ✅ IT IS THE NEXT ACTION ON THE CONTESTED HALF. Gate 10 ran from this spec, as a two-model
-      council, and returned FIX-FIRST; rev 12 clears all ten of its findings, so the spec runs again
-      over the rev 12 delta. Which instruments are reachable is a fact about today and is stated in
-      the STATUS block, once, and nowhere else. ⚠️ **The paragraph this replaces said "Re-running
+      ✅ IT IS THE NEXT ACTION ON THE CONTESTED HALF. Gates 10 and 11 both ran from this spec, as
+      two-model councils, and both returned FIX-FIRST; rev 13 clears everything gate 11 returned,
+      so the spec runs again over the rev 13 delta. Which instruments are reachable is a fact about
+      today and is stated in the STATUS block. ⚠️ **The paragraph this replaces said "Re-running
       this spec fails identically, so do not" and it was false when read** (gate 10 major C10-1):
       it stood inside the spec for the gate that releases an irreversible migration, in the
       imperative, one revision after the limits it described had lifted.
@@ -561,8 +623,9 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
       PASSED, mutated 15.00 s FAILED on the elapsed-time pin (D253). (b) and (c) were run in rev
       11's place, and (c) paid immediately by finding G8-7 unapplied at its second site. Gate 9
       completed part of (d) before dying, verifying D252 at docs/work-inventory.md:295. What is
-      genuinely unrun from that scope is the rest of (d), the gate 7 and gate 6 report cross-checks,
-      and the composition falsification check.
+      genuinely unrun from that scope is the rest of (d) and the gate 7 and gate 6 report
+      cross-checks; the composition falsification check has since been run at gates 10 and 11, both
+      of which re-measured it directly and found it untouched.
       ⚠️ **A-D33 DEFINES the verdict this dispatch is asking for**, amended in rev 10 as D252:
       a gate PASSES when it returns no blocker and no major, and a single strong leg at `max` is a
       valid releasing instrument while no second model exists. Tell the agent that, because a gate
@@ -580,8 +643,8 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
                       so any sha written here is stale before it is pushed. Gate 6's pin was
                       corrected once (9a76d12 -> 5003922) and would have needed correcting again.
                       Having the agent pin its own HEAD ends the recursion.
-        DELTA:        ca4964b..HEAD -- tasks/book-persistence-plan.md. ca4964b is the sha gate 10
-                      read; `git diff --stat ca4964b..HEAD -- tasks/book-persistence-plan.md`
+        DELTA:        a351dc3..HEAD -- tasks/book-persistence-plan.md. a351dc3 is the sha gate 11
+                      read; `git diff --stat a351dc3..HEAD -- tasks/book-persistence-plan.md`
                       gives the size at dispatch time.
         FROZEN:       nothing else edits tasks/book-persistence-plan.md until the report lands.
         SCOPE:        ⚠️ NARROW, DELIBERATELY, and the narrowing is a recorded call rather than a
@@ -594,26 +657,33 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
                       10 re-measured composition directly and found it untouched, the last hunk of
                       the whole rev 10 and rev 11 delta being 229 lines above the schedule table
                       header, all 21 rows intact, every contested row's `Blocked by` cell still
-                      reading "the releasing gate (A-D33)". **No revision from rev 9 to rev 12 has
+                      reading "the releasing gate (A-D33)"; and gate 11 re-measured the design axis
+                      itself rather than taking either leg's word for it, proving the schedule
+                      table BYTE-IDENTICAL to rev 11, 24 table lines each, and reading rows 7m, 7h
+                      and 7g in full. **No revision from rev 9 to rev 13 has
                       changed a schedule row, a dependency or a mutex.** So the scope is:
                         (a) THE CURRENT DELTA, every line of it, and HARDEST at whatever inside it
-                            changes a deliverable. For the rev 12 delta that is nothing: rev 12 is
-                            bookkeeping and structure only, and the last text that changed a
+                            changes a deliverable. For the rev 13 delta that is nothing: rev 13 is
+                            bookkeeping only, and the last text that changed a
                             deliverable was A4 step 2's bound test, whose redesign was WRITTEN AND
                             RUN, both arms, at the real constants (D253) and independently
                             reproduced by both gate 10 legs. If a later revision does change a
                             deliverable, attack it the way gate 8 attacked rev 9's: WRITE THE TEST
                             AND RUN BOTH ARMS, because a reasoned argument that it goes red is
                             exactly what rev 9 shipped and it was wrong;
-                        (b) THE SWEEP AXIS, positive at every consecutive gate since gate 5 and on a
-                            different mechanism each time. **Carry-item 2 below enumerates them and
+                        (b) THE SWEEP AXIS, positive at every consecutive gate from gate 5 to gate
+                            10 and on a different mechanism each time, then CLEAN for the first
+                            time at gate 11. **Carry-item 2 below enumerates them and
                             is the only site that does**; read it before running this axis. Re-run
                             with a MULTILINE tool; a single-line grep is no evidence, for defect
                             sweeps and for verification counts alike. The newest mechanism needs its
                             own pass: grep for every string the revision under review RETIRED and
-                            require zero live hits;
-                        (c) APPLIED-OR-ANNOTATED for each of gate 10's ten findings, per SITE and
-                            not per finding, since C10-1 alone is nine sites. This axis produced the
+                            require zero live hits, reading each hit rather than counting them,
+                            because a correction that quotes the string it retires drives the RAW
+                            count UP;
+                        (c) APPLIED-OR-ANNOTATED for each of gate 11's four findings, per SITE and
+                            not per finding, since G11-A alone is seven assertion sites plus two
+                            additions. This axis produced the
                             blocker at two gates running and the top major at a third;
                         (d) A-D33 AS AMENDED (D252): is the release rule now decidable, does it
                             lower the bar, and does any binding cell still name an instrument, a
@@ -628,7 +698,7 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
                       migration 0035 against the live Timescale volume) and a live-path change
                       (A4 step 5), which is `opus-reviewer` territory by the blast-radius rule.
                       Gate 6 ran as a single Opus leg at `xhigh`, gates 7 and 8 as single FABLE legs
-                      at `max`, gate 10 as a two-model council.
+                      at `max`, gates 10 and 11 as two-model councils.
                       ✅ THE RULE IS CONDITIONAL AND NO LONGER NEEDS AN OPERATOR CALL (A-D33 as
                       amended in rev 10, D252, which is exactly the contradiction gate 8 raised as
                       G8-6): **a two-model council when two models are available, and a SINGLE
@@ -664,8 +734,13 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
         1. THE NEWEST TEXT IS THE WEAKEST TEXT, AT EVERY GATE SO FAR. Gate 4's surviving blockers
            were inside rev 5's additions, gate 5's two were inside rev 6's, gate 6's three were
            inside rev 7's, gate 7's one was inside rev 8's, four of gate 8's seven were inside
-           rev 9's, gate 9's G9-1 was inside rev 10's, and BOTH of gate 10's majors were rev 11's
-           own work rather than older debt, which both legs established independently and blind.
+           rev 9's, gate 9's G9-1 was inside rev 10's, BOTH of gate 10's majors were rev 11's
+           own work rather than older debt, which both legs established independently and blind,
+           and six of the seven sentences gate 11's major falsifies were written in rev 12.
+           ⚠️ Gate 11 sharpens the shape and the sharpening is the part to carry: those six were
+           not text that WENT stale, they were false in the commit that wrote them, and the
+           subject they were false about was the revision's own structural change. **The newest
+           text is weakest where it describes what the revision just did.**
            ⚠️ This headline carried a COUNT until rev 11 and the count is gone on purpose, not
            because it was wrong. Gate 9 explicitly REFUTED a finding that "SIX" was a miscount: the
            idiom counts the dispatched gate, and rev 8 and rev 9 established that convention. The
@@ -678,8 +753,12 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
            text. ⚠️ Gate 9 found the pattern reproducing INSIDE THE BLOCK THAT RECORDS IT: rev 10's
            correction of a bad line anchor was itself a bad line anchor (G9-1).
         2. KEEP THE THIRD AXIS. "Is the sweep itself complete" was added at gate 5's dispatch and
-           has returned positive at every consecutive gate since, on a DIFFERENT mechanism each
-           time, none of which a self-review would have caught. ⚠️ **THIS IS THE ONE PLACE THE
+           returned positive at every consecutive gate from gate 5 to gate 10, on a DIFFERENT
+           mechanism each time, none of which a self-review would have caught. **It came back CLEAN
+           for the first time at gate 11**, which re-ran gate 10's own prescribed sweep over all
+           seven retired strings and read all sixteen surviving hits one by one: every one is
+           quotational and none is live. Keep the axis anyway; one clean run is not a reason to drop
+           an axis that has produced a blocker at two gates. ⚠️ **THIS IS THE ONE PLACE THE
            MECHANISMS ARE ENUMERATED** (rev 12), because carry-item 1's lesson applies to this tally
            too: gate 10's C10-4 found "THREE TIMES" here against "fourth" in two other sites, so the
            tally is gone and only the list remains, since a list counts itself and a number has to
@@ -707,6 +786,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
              caught it. **The discipline is to grep for the RETIRED STRING after every correction
              and require zero live hits**, and rev 12's structural answer is that the fact has one
              site to correct in the first place.
+           - **Gate 11, and it is a READING trap rather than a survival mechanism, which is why it
+             belongs here: A RAW COUNT THAT GOES UP IS NOT A REGRESSION.** Four of the seven retired
+             strings occur MORE often after the fix than before it, because the correction quotes
+             the string it retires in order to record the retirement: `no gate can` went 3 to 5,
+             `fails identically` 4 to 5, `Not a council` 2 to 3 and `daemon is down` 1 to 3 across
+             rev 11 to rev 12, while the sweep was in fact clean. A count-based check reads that as
+             the defect coming back and a naive fixer then re-edits text that is already correct.
+             **Read every hit and classify it live or quotational; the count decides nothing.**
         3. PIN THE SUBJECT, BUT HAVE THE AGENT DO IT. Gate 5 had to detect mid-review that this file
            had grown 45 lines underneath it and pin a7ed212 itself. Gate 6 was pinned twice from
            outside and both pins were overtaken. The READING field above is the fix.
@@ -736,9 +823,81 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. Its one condition was the gate 10 re
            that history belongs.** Check whether rev 10 kept it. A revision whose insertions are
            mostly commentary about its own defect record is feeding the next gate, and this plan has
            done that five times.
-GATE:   THIS FIELD IS THE ONLY HOME FOR A RETURNED GATE'S VERDICT (rev 12). Newest work first, then
-        the older entries in the order they were written. Nothing outside this field states a
-        verdict, its counts, its shape or its report path.
+GATE:   EVERY GATE THAT HAS RETURNED HAS ONE ENTRY HERE, and this is the field a verdict is
+        CORRECTED in. Newest work first, then the older entries in the order they were written.
+        ⚠️ **Rev 12 wrote that as "the only home for a verdict ... nothing outside this field states
+        a verdict, its counts, its shape or its report path", and it was false in the commit that
+        wrote it** (rev 13, gate 11 major G11-A): STATUS, NEXT, RELEASE, DONE and three revision
+        header blocks each stated one. Several still do and that is allowed, because those are
+        history and history is quotable. What is not allowed is deriving a live verdict anywhere
+        but here, or correcting one anywhere but here.
+        Gate 11, 2026-08-16, on rev 12 at a351dc3, scope the rev 12 delta then the sweep axis then
+        applied-or-annotated over gate 10's ten then A-D33 as amended, with composition demoted to
+        a falsification target. **FIX-FIRST on the contested half. A3 to A7 stay CONTESTED.**
+        0 blockers, 1 major, 3 minors, in docs/book-persistence-plan-gate-11-review.md.
+        A TWO-MODEL COUNCIL, the second in a row: Opus `max` and Fable `max` dispatched in parallel
+        and therefore blind by construction in both directions, then an adversarial Opus `max`
+        consolidation that read both legs whole. Both legs completed; neither failed, neither was
+        partial, neither was re-run. Legs preserved at
+        docs/book-persistence-plan-gate-11-{opus,fable}-leg.md. All three committed at 5e2ab75.
+        ⚠️ The legs were TRACKED AS SKELETONS while their finished text, 344 and 189 net inserted
+        lines, sat uncommitted in a working tree two sessions share, and the report was untracked
+        entirely. The consolidation raised that as an incident rather than a schedule item, which is
+        the right escalation and is AGENTS.md's rule.
+        Cull 24 raw across both legs -> 6 into consolidation -> 4 distinct, 2 removed by dedupe,
+        0 refuted at consolidation. THE LEGS DISAGREED ON THE VERDICT, Opus FIX-FIRST and Fable
+        PASS, and the whole of the disagreement was one severity call on G11-A. It is adjudicated
+        MAJOR on this document's own precedent; Fable's minor is recorded as reasoned dissent and
+        not as an error.
+          THE MAJOR: G11-A, rev 12's headline rule is asserted at SEVEN sites in an exclusivity form
+          the document falsifies, and the field it declares the single home was missing the C1
+          gate. Six of the seven sentences are rev 12's own and were false on the day they were
+          written rather than stale. NOT a blocker, because the release condition itself is correct
+          and consistent at all seven of ITS sites, every copy of every verdict agrees with every
+          other, and no site puts a false prescription in a binding cell.
+          THE THREE MINORS: G11-B, two present-perfect claims that an instrument "has not existed
+          since gate 7", which gate 10 falsified by running as a council; G11-C, "Six of C10-1's
+          nine stale sites were inside them" against a measured ONE; G11-D, A-D33 saying gate 10
+          "ran none of the three axes" where the report it cites says two of the three are not what
+          the releasing gate ran.
+          THE AXES THAT GOVERN IMPLEMENTATION SAFETY CAME BACK CLEAN, re-measured by the
+          consolidation itself rather than inherited from either leg: the schedule table is
+          BYTE-IDENTICAL to rev 11, 24 table lines each; row 7m, migration 0035 against the live
+          volume, is blocked by row 7h, the red-harness commit that adds `Assert-0035Applied`, so
+          red-before-green is enforced by the TABLE and not by prose; all seven contested rows carry
+          the releasing gate (A-D33) and no binding cell names a gate number; the 7w mutex still
+          carries its measured collision set. Against the repo: alembic ends at 0034 with no 0035,
+          tests/monitoring/ is absent and tests/heatmap/ is present, all as the plan claims.
+          THE SWEEP AXIS CAME BACK CLEAN, for the first time since it was added at gate 5's
+          dispatch. All sixteen surviving hits on gate 10's seven retired strings were read
+          individually and every one of them is quotational.
+          ⚠️ ONE LIMB OF THE MAJOR IS REFUTED HERE AND IS NOT RE-RAISED. The consolidation added,
+          from neither leg, that this field "has no entry for gate 3, gate 4, gate 5, or the C1
+          gate", making the completeness claim false by four. Measured against the same blob: this
+          field holds TEN entries, and gates 3, 4 and 5 are three of them, written with the prefix
+          "Council gate" rather than "Gate", at `:870`, `:916` and `:849` in a351dc3. Only the C1
+          quarter holds, so the claim was false by ONE and rev 13 fixes it by adding the entry
+          below. The miss is worth keeping: a five-entry count of a field whose entries are not all
+          spelled the same way is the single-line-grep defect one level up, a pattern narrower than
+          the thing it was counting.
+          Rev 13 clears all four.
+        C1 gate 1, 2026-08-16, on schedule row 3, Part C phase C1 steps 2 and 3, at 3544740 (the red
+        test, alone) and bcf88f5 (the reseed action). **FIX-FIRST. No blocker, 2 majors, 5 minors**,
+        in docs/book-persistence-c1-gate-1.md. A SINGLE strong `opus-reviewer` leg at max, and its
+        own report says in terms that this is NOT a council and must not later be cited as one: the
+        second leg was never launchable, because the reviewing agent carries no Agent tool.
+        Cull 17 raw -> 7 verified, 10 refuted.
+          BOTH MAJORS ARE TEST-ADEQUACY ON THE LIVE MARKET-DATA PATH, with the missing test written
+          out in the report, and one of them guards what C2's STOP gate depends on. The shipped code
+          is correct; what is wrong is that two of its load-bearing guards are held by no test. The
+          C# baseline was reproduced at 211/0/0 before any edit and the suite is green at 215.
+          C1 step 4, the deploy, was excluded by the dispatch and is unauthorised; NEXT carries it.
+          ⚠️ THIS ENTRY IS NEW IN REV 13 (gate 11 major G11-A). The gate returned on 2026-08-16 and
+          had no entry here at all, while NEXT told a reader to repair C1's tests before C1 step 4
+          and named no report, so the instruction had no in-plan route to what it meant. The
+          dispatch table in docs/implementation-order-2026-08-15.md:23 did carry the path and the
+          counts throughout, so the route existed outside the plan; what was missing was the plan's
+          own half of it.
         Gate 10, 2026-08-16, on rev 11 at ca4964b, scope the rev 10 and rev 11 delta then the sweep
         axis then applied-or-annotated over gate 8's seven then A-D33 as amended, with composition
         demoted to a falsification target. **FIX-FIRST on the contested half. A3 to A7 stay
@@ -799,8 +958,8 @@ GATE:   THIS FIELD IS THE ONLY HOME FOR A RETURNED GATE'S VERDICT (rev 12). Newe
           MAJORS: G8-1, rev 9's new red test for the shutdown bound passes both arms of its own
           mutation, demonstrated by running it and re-measured independently before it was accepted;
           G8-5, the OPEN field still named a completed gate as the live blocker, a fourth sweep-axis
-          survivor on a fourth mechanism; G8-6, A-D33 prescribed an instrument that has not existed
-          since gate 7, now ruled as D252.
+          survivor on a fourth mechanism; G8-6, A-D33 prescribed an instrument that did not exist
+          when gate 8 ran, now ruled as D252.
           FOUR OF THE SEVEN SAT INSIDE REV 9'S OWN FRESH COMMENTARY, all of one shape: a fix that
           restated a countable or citable fact and got it wrong. That is the loop rev 10 attacks.
           THE AXES THAT GOVERN IMPLEMENTATION SAFETY STAYED CLEAN. Gate 8's attack on gate 7's
@@ -930,13 +1089,68 @@ GATE:   THIS FIELD IS THE ONLY HOME FOR A RETURNED GATE'S VERDICT (rev 12). Newe
         left unswept), minors m1 to m4. Rev 6 applies all six.
         O2 did not close at either pass and was the only thing blocking anything; the operator
         closed it as A-D34 on 2026-08-15, leaving gate 5 as the sole precondition for A3 to A7.
-LAST UPDATED: THIS FIELD IS THE ONLY HOME FOR THE PER-REVISION CHANGE LIST (rev 12). The header
-              blocks at the top of the file carry each revision's HEADLINE and the findings that
-              generalise past this document; they do not repeat what is below.
+LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change list is CORRECTED
+              in. The header blocks at the top of the file carry each revision's headline and the
+              findings that generalise past this document. ⚠️ **Rev 12 wrote that as "the only home
+              ... they do not repeat what is below", and the REVISION 12 block above is itself a
+              per-revision change list** (rev 13, gate 11 major G11-A). Only the REVISION 11
+              block ever obeyed the claim. The overlap is deliberate and is kept; the claim that
+              there is none is what is deleted.
+              REV 13, 2026-08-16, clearing gate 11's one major and all three of its minors, per
+              SITE. Rev 13 changed:
+              🔧 G11-A, THE SEVEN ASSERTION SITES, and the fix is subtraction at every one of them.
+              The exclusivity clause is deleted from the STATUS block's structural rule ("and is the
+              only home for a verdict"), from STATUS's gate summary ("This field does not repeat
+              them"), from NEXT ("once each; this field carries only what to do next"), from the
+              GATE intro ("Nothing outside this field states a verdict ..."), from this field's own
+              intro ("they do not repeat what is below"), from the REVISION 12 header block ("the
+              revision header blocks carry a headline only"), and from A-D33's trailing clause,
+              where the single word "once" is what was false and is the only word removed. The
+              restatements themselves all stay: they are history, and the weak PRESENT-TENSE rule at
+              the head of this file is what the document actually implements and is sound.
+              ➕ G11-A, THE TWO ADDITIONS, and only two. GATE gains an entry for the C1 gate,
+              carrying docs/book-persistence-c1-gate-1.md and its two test-adequacy majors, which
+              closes the one limb with a reader-facing consequence: NEXT instructed a reader to
+              repair C1's tests and named no report. GATE also gains its own entry for gate 11.
+              ⏹ SOME SITES ARE DELETED RATHER THAN WEAKENED, because a restatement that carries
+              nothing of its own is better gone than reworded, and because a rewritten narration is
+              a fresh thing to go stale: the gate 5 and gate 6 verdicts inside the RELEASE field,
+              which put gate 6's verdict in two places; the spent three-run dispatch record at the
+              head of NEXT, whose three verdict restatements were three of the eight falsifications;
+              "so a verdict now has exactly one home" and "no verdict has two", both false; the
+              dispatch spec's "once, and nowhere else" about the instruments; and the "about 160
+              lines" figure in the REVISION 12 header block, which the consolidation measured at
+              114 to 124 under the narrow reading and declined to raise as a finding, and which is a
+              maintained number of exactly the kind carry-item 1 says to drop.
+              🛑 THE THREE MINORS, all fixed AT THE CLAIM and none annotated: G11-B's two sites,
+              both now past tense, "an instrument that did not exist when gate 8 ran"; G11-C's count
+              in NEXT, from six to the measured one, with the correct disposition of the other
+              eight; and G11-D's axis count inside A-D33, from "none of the three axes" to "one".
+              ⚠️ ONE LIMB OF G11-A IS REFUTED AND THE REFUTATION IS IN THE GATE 11 ENTRY, not here,
+              so it is read by whoever reads the finding. GATE held TEN entries at a351dc3 and not
+              five; gates 3, 4 and 5 are in it under the prefix "Council gate". The completeness
+              claim was false by ONE, the C1 gate, and that one is fixed.
+              ➕ THE IN-CLASS FACTS GATE 11 DID NOT CITE ARE CORRECTED IN THE SAME PASS, because
+              each is a claim a verdict has now falsified and leaving one would feed gate 12: the
+              dispatch spec's DELTA moves from ca4964b to a351dc3, the sha gate 11 read; scope (a)
+              and (c) move to the rev 13 delta and to gate 11's four findings; scope (b) and the
+              sweep axis stop saying "positive at every consecutive gate since gate 5", which gate
+              11 broke by coming back clean; the AGENT field's shape list, the council-roster
+              paragraph, the instruments cell and the dispatch spec's liveness note all gain gate 11
+              beside gate 10, since every one of them named gate 10 as the only run of its kind; the
+              gate 9 scope residue records the composition falsification check as run at both; the
+              narrowing's cumulative ground gains gate 11's own design re-measurement, which is
+              C10-9's class and would otherwise be one revision behind again; and carry-items 1 and
+              2 gain what gate 11 taught, the second of them a READING trap rather than a survival
+              mechanism, that a retired string's raw count going UP is the correction quoting
+              itself and not the defect returning.
+              No schedule row, dependency, mutex, step or red test changed in rev 13, and no
+              decision was reversed. One binding cell was edited, A-D33's, at two words: "none" to
+              "one" and the deletion of "once".
               REV 12, 2026-08-16, clearing all ten of gate 10's findings and making the structural
               change that is the point of the revision. Rev 12 changed, and the first item is the
               one that matters:
-              🔧 THE DOCUMENT'S SELF-DESCRIPTION NOW HAS ONE AUTHORITATIVE SITE PER FACT. Current
+              🔧 THE DOCUMENT'S SELF-DESCRIPTION MOVED TO ONE AUTHORITATIVE SITE PER FACT. Current
               state is written once, in this STATUS block, split across STATUS (release state and
               instruments), NEXT (what is running and what to do next), GATE (every returned gate,
               one entry each) and OPEN (operator items). Every other site that narrated state has
@@ -1126,14 +1340,24 @@ LAST UPDATED: THIS FIELD IS THE ONLY HOME FOR THE PER-REVISION CHANGE LIST (rev 
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
-      (this commit)  REV 12. All 10 gate 10 findings cleared, C10-1 per SITE at all nine, plus the
+      (this commit)  REV 13. Gate 11's one major and all three minors cleared, per SITE: G11-A's
+               seven exclusivity assertions deleted, its two additions made, three restatements
+               deleted rather than reworded, G11-B at both of its sites, G11-C and G11-D at the
+               claim. GATE gains the gate 11 and C1 entries. One limb of G11-A is refuted with the
+               measurement inside the gate 11 entry, so a re-reader meets the refutation where the
+               finding is. The sha is deliberately not written in: it cannot be known before the
+               commit exists, and rev 7 proved that back-filling one costs a second commit that then
+               invalidates whatever pinned it. `git log --oneline -1 --
+               tasks/book-persistence-plan.md` resolves it from a cold start.
+      5e2ab75  Gate 11's consolidated report and both FINISHED legs committed, before any finding
+               was acted on. The legs were tracked as skeletons only and 533 net inserted lines of
+               finished review existed nowhere but the working tree; the report was untracked.
+      a351dc3  REV 12. All 10 gate 10 findings cleared, C10-1 per SITE at all nine, plus the
                structural change: ONE AUTHORITATIVE SITE PER FACT, with current state written once
                in this block and every other narration of it deleted rather than rewritten. D253's
-               last cell in docs/work-inventory.md is amended in the same change (C10-7). The sha is
-               deliberately not written in: it cannot be known before the commit exists, and rev 7
-               proved that back-filling one costs a second commit that then invalidates whatever
-               pinned it. `git log --oneline -1 -- tasks/book-persistence-plan.md` resolves it from
-               a cold start.
+               last cell in docs/work-inventory.md is amended in the same change (C10-7). This is
+               the sha gate 11 read; resolve any of its anchors with
+               `git show a351dc3:tasks/book-persistence-plan.md`.
       14e1d26  Gate 10's consolidated report and both legs committed, after they had existed only
                UNTRACKED for a while. FIX-FIRST, 0 blockers, 2 majors, 8 minors.
       ca4964b  The gate 10 and released-implementation dispatches logged, and the file frozen behind
@@ -3146,7 +3370,7 @@ also lifts row 10 off 9b: A5 needs the schema and the wiring, not the turn-on, s
 the whole frontend chain behind it have no business being gated on C2. |
 | **A-D31** | **NEW in rev 5. POC Phase 3 owns the history reader outright**, rather than staying live-only with a fixed ingestion seam. This plan's A7 builds the producing half, `fetchHeatmapHistory` returning decoded, dense, upload-ready columns, so the POC side is a mount rather than a build. The matching decision row is written into `docs/heatmap-poc-plan.md` in the same change, because that plan owns the engine, the texture, the palette and the F12 mount. | **Open item O1, closed under the same ruling.** Leg A's A-13 named the error precisely: "rule-forced" was the wrong label, because the one-file scope was self-imposed by this planning pass and by no rule, and an item held open by a constraint the document set for itself is not an operator question. **Why outright rather than seam-only, which was the whole of what remained open:** the arithmetic already in the POC plan's ruling box at `7481b43` decides it. F12 spans the chart's entire viewable range, initially three days, while the live ring holds 2,400 columns at 50 ms, which is 120 seconds. A Phase 3 that only fixes its seam draws nothing older than two minutes, so "market closed, chart opens, last 3 days visible" stays unmet for as long as the seam sits unused, and no other document is queued to pick it up. Seam-only is a stopping point, not an end state, which is what already killed option 3. **Reversibility moderate**; nothing built for A7 is wasted under any answer. |
 | **A-D32** | **NEW in rev 6. The sampler task is a producer and the shutdown owns it: it is bound to a name, cancelled, and AWAITED immediately before the writer is stopped.** This is the fifth lifecycle site in A4 and the only one that is not the writer. `sampler_task` is initialised to `None` ahead of the writer construction block at `main.py:1850`, assigned when the sampler starts, and at shutdown cancelled and awaited **at ONE site: immediately after `main.py:6220`, the end of the producer-cancel run, and before `await ws_server.stop()` at `:6221`**, ahead of the `if writer:` block at `:6226`. The await is **bounded against a cancellable task**, `asyncio.wait_for(..., timeout=5.0)`, catching `(asyncio.CancelledError, asyncio.TimeoutError)` with a broad `except Exception` that logs, and the task carries an exception-logging done-callback installed at its creation site. ⚠️ **Rev 10 narrows the word "bounded" to what the guard actually delivers** (gate 8 major **G8-1**). `wait_for(task, 5.0)` bounds the shutdown against a sampler that honours cancellation at its next await point. Against one that swallows `CancelledError` in a loop, or one wedged in a blocking synchronous call, the shutdown still hangs forever with the guard in place, and no test can pin that case: measured, such a double hangs the un-mutated arm too, and this suite carries no `pytest-timeout`, so it wedges the run instead of failing it. For the real `ColumnSampler`, whose loop awaits, the cancellable case is the only one that occurs, so **the design stands unchanged**; what changes is the claim made for it. 🛑 **Rev 8 rewrote this cell and it is the reason gate 6 returned FIX-FIRST** (blocker **G6-2**). It read *"cancelled and awaited with `CancelledError` suppressed, inside the existing producer-cancel run at `main.py:6206-6220`"*, which carries all three defects gate 5's blocker F2 and major F7 say were fixed: the suppression IS F2, the anchor IS what F7 corrected, and naming a run plus a block IS the two-insertion-point defect. Rev 7 applied both findings to the ⚠️ annotations underneath and left the normative cell untouched, so the design authority an implementer is told to follow (*"per A-D28 and A-D32"*) still prescribed the rejected form. **The lesson generalises past this cell: a correction written as an annotation has not been applied until the annotated sentence is edited, and a grep for the retired string is what proves it.** | **Gate 4 blocker B6**, the one finding neither leg A nor the first Codex run reached. **The ordering follows a convention this file already has**: `main.py:6196-6220` cancels **twenty-two** producer tasks (⚠️ rev 7, gate 5 major **F7**: rev 6 said thirteen and started the run at `:6206`; the run begins at `:6196` and holds twenty-two cancels, so the plan now names the RANGE and no count, because a count in prose goes stale the next time a producer is added and a range does not), including the optional ones behind `if recorder_task:` and `if options_stream_task:`, and only then does `:6226-6234` stop the writer and await its final flush, so the flush is the last thing to touch the queue. A4 started a `ColumnSampler` task and joined none of that. Its `emit` is bound straight to `writer.add("heatmap_columns", row)`, so a sampler still running through `writer.stop()` enqueues into a queue nothing will drain again, and the row is lost with no counter moving. **Both configurations that have the store on are affected**, because `test_both_writers_are_the_same_object_when_both_enabled` makes heatmap-only and recorder-plus-heatmap share one writer. **Why it AWAITS when none of the others do, which is the only part of this that departs from the convention:** a bare `.cancel()` schedules the cancellation and returns, and it lands before `:6226` today only because two awaits happen to sit in between, at `:6221` and at `:6223`, the second of them conditional. A persistence guarantee must not rest on unrelated lines staying where they are. **Reversibility high**, ten lines across THREE sites: eight at the shutdown site, one `add_done_callback` at the task-creation site (`main.py:5783-5789`) and one `sampler_task = None` initialisation (`main.py:1850`). ⚠️ **Rev 8 corrects "four lines"** (gate 6 minor **G6-12**), which described rev 6's block and was left behind by rev 7's own three-line-longer replacement; same class as F11, a size claim outliving its correction. ⚠️ **Rev 9 corrects "two sites" to three** (gate 7 minor): rev 8's repair of the line count contradicted its own enumeration one clause later, which is G6-12's shape reintroduced by the fix for G6-12. The three sites are distinct by construction, because G6-3 is precisely the finding that split the declaration at `:1850` from the construction at `:5783-5789`. **Blast radius A4 step 2 and the shutdown path.** |
-| **A-D33** | **NEW in rev 6. AMENDED IN REV 8 TO A FORWARD REFERENCE, WHICH IS THE WHOLE POINT OF THE AMENDMENT. The gate that releases A3 to A7 is THE NEXT GATE THAT PASSES.** Which gate that is on any given day is a fact about the schedule and lives in the STATUS block, which is a log and is expected to move; it is deliberately NOT repeated here, because a number written into a decision cell is what has now gone stale twice. No BINDING cell in this document names a gate NUMBER as a pending release condition; every one of them cites this decision instead, so the next renumber is one edit here rather than twelve across a binding table. 🛑 **Rev 9 corrects this sentence, which rev 8 wrote as "no other site" and which gate 7 falsified within a day.** The A3 release banner was still saying "It ships after gate 5 passes it", so the cell asserting the sweep's completeness was itself the strongest evidence the sweep had not been re-run. It now claims only what a sweep can check, binding cells, and the sweep that checks it is multiline; narrative and quoted instances are exempt and there are several by design, since a document that explains why the number was removed has to be able to print the number. 🛑 **Gate 6 found the reason this had to change** (G6-1): rev 6 renumbered seven instances of "a fourth council gate" and wrote *this decision* to explain why, and rev 7 then reproduced the identical defect one number later, leaving twelve of twenty-one schedule rows naming gate 5 as their releasing gate after gate 5 had run and returned FIX-FIRST. The error is bidirectional and both directions are bad: before a passing gate it reads as satisfied, because the GATE: block records gate 5 as having run; after one it reads as still blocked, because gate 5 never passed them. **A number in a binding column is a defect waiting for the next gate. A pointer is not.** 🛑 **REV 10 AMENDS THE INSTRUMENT AND DEFINES THE VERDICT, and that is the second half of this decision rather than a note about it** (gate 8 major **G8-6**, taken under the operator's delegation of 2026-08-15, recorded as **D252**). **THE SCOPE IS THE DISPATCH SPEC IN THE STATUS BLOCK'S NEXT FIELD, AS IT STANDS AT THE MOMENT OF DISPATCH**, and that spec is where a narrowing is recorded together with its ground. It is deliberately NOT frozen here, for the same reason and by the same repair rev 8 applied to the gate NUMBER one clause to the left: an axis list written into a binding cell is a fact a later gate falsifies, and the cell then contradicts the gate it is supposed to be releasing. 🛑 **Rev 12 makes that change** (gate 10 major **C10-2**). This sentence read *"Its scope is unchanged"* and then re-asserted a frozen three-axis list, and the sharp part is where it was standing: **rev 10 rewrote this very sentence** to fix its instrument half for G8-6, split the instrument clause out, and left the scope half inside the sentence it was amending. Gate 10 then ran none of the three axes as written. What rev 10 changed is the two things this cell left a passing gate unable to satisfy. **THE INSTRUMENT: the releasing gate is a two-model council when two models are available, and a SINGLE strong leg at `max` effort when they are not. A single-leg pass releases, and the report states which shape it was.** Gates 7 and 8 both ran single-leg, and the cell as written would have made a passing gate contestable on the phase whose step 8 is an irreversible migration against the live volume. 🛑 **WHICH MODELS ARE AVAILABLE IS A FACT ABOUT THE MACHINE ON THE DAY. RESOLVE IT AT DISPATCH TIME FROM THE STATUS BLOCK, NEVER FROM THIS CELL** (gate 10 major **C10-1**): this cell carried *"quota-exhausted until 2026-08-19"* for a route that was answering again on 2026-08-16. **THE VERDICT: a gate PASSES when it returns no blocker and no major.** Minors are recorded and cleared in the revision that follows, and do not re-gate. Until rev 10 the word "passes" was undefined here, and gate after gate has returned findings whose bulk sits in the previous revision's own fresh commentary about the defect record; that is a loop the release condition as written had no exit from, because every fix wrote new prose for the next gate to find. The bar is not lowered: it is the definition gates 5, 6, 7 and 8 were all measured against and all failed, three of them on blockers and gate 8 on three majors, and every returned gate's verdict against it is recorded once, in the STATUS block's GATE field.** Gate 4's own report is an input to it, since gate 5 is the first gate to run against a plan whose previous gate was consolidated from the wrong source. | **The council shape is not a new decision**; it is the operator's rev 2 ruling, recorded at the head of this file: *"Re-gate = the two-model council again, scoped to the changed sections plus the composition axis."* What rev 6 adds is the third axis and the renumbering. **The renumbering is the load-bearing half.** Seven places in this document said A3 to A7 wait on "a fourth council gate", and gate 4 has already run, so as written the release condition read as satisfied by the event that did the opposite of satisfying it. **Why the third axis exists:** rev 5 was a nine-item fix list applied against a leg B that was not the leg B, and rev 6 is a six-item delta applied on top of it, so this document has now been edited twice from partially wrong inputs and once, in this revision, by a scripted sweep of stale cross-references. M6 is the worked example of the failure mode, since rev 5 decided O3 and left two sections stating rev 3's answer, and the gate that would have caught it is the one that had not run yet. **Reversibility high**, it is a gate scope; **blast radius: what gate 5 reads.** ⚠️ **Rev 7 adds the
+| **A-D33** | **NEW in rev 6. AMENDED IN REV 8 TO A FORWARD REFERENCE, WHICH IS THE WHOLE POINT OF THE AMENDMENT. The gate that releases A3 to A7 is THE NEXT GATE THAT PASSES.** Which gate that is on any given day is a fact about the schedule and lives in the STATUS block, which is a log and is expected to move; it is deliberately NOT repeated here, because a number written into a decision cell is what has now gone stale twice. No BINDING cell in this document names a gate NUMBER as a pending release condition; every one of them cites this decision instead, so the next renumber is one edit here rather than twelve across a binding table. 🛑 **Rev 9 corrects this sentence, which rev 8 wrote as "no other site" and which gate 7 falsified within a day.** The A3 release banner was still saying "It ships after gate 5 passes it", so the cell asserting the sweep's completeness was itself the strongest evidence the sweep had not been re-run. It now claims only what a sweep can check, binding cells, and the sweep that checks it is multiline; narrative and quoted instances are exempt and there are several by design, since a document that explains why the number was removed has to be able to print the number. 🛑 **Gate 6 found the reason this had to change** (G6-1): rev 6 renumbered seven instances of "a fourth council gate" and wrote *this decision* to explain why, and rev 7 then reproduced the identical defect one number later, leaving twelve of twenty-one schedule rows naming gate 5 as their releasing gate after gate 5 had run and returned FIX-FIRST. The error is bidirectional and both directions are bad: before a passing gate it reads as satisfied, because the GATE: block records gate 5 as having run; after one it reads as still blocked, because gate 5 never passed them. **A number in a binding column is a defect waiting for the next gate. A pointer is not.** 🛑 **REV 10 AMENDS THE INSTRUMENT AND DEFINES THE VERDICT, and that is the second half of this decision rather than a note about it** (gate 8 major **G8-6**, taken under the operator's delegation of 2026-08-15, recorded as **D252**). **THE SCOPE IS THE DISPATCH SPEC IN THE STATUS BLOCK'S NEXT FIELD, AS IT STANDS AT THE MOMENT OF DISPATCH**, and that spec is where a narrowing is recorded together with its ground. It is deliberately NOT frozen here, for the same reason and by the same repair rev 8 applied to the gate NUMBER one clause to the left: an axis list written into a binding cell is a fact a later gate falsifies, and the cell then contradicts the gate it is supposed to be releasing. 🛑 **Rev 12 makes that change** (gate 10 major **C10-2**). This sentence read *"Its scope is unchanged"* and then re-asserted a frozen three-axis list, and the sharp part is where it was standing: **rev 10 rewrote this very sentence** to fix its instrument half for G8-6, split the instrument clause out, and left the scope half inside the sentence it was amending. Gate 10 then ran one of the three axes as written. What rev 10 changed is the two things this cell left a passing gate unable to satisfy. **THE INSTRUMENT: the releasing gate is a two-model council when two models are available, and a SINGLE strong leg at `max` effort when they are not. A single-leg pass releases, and the report states which shape it was.** Gates 7 and 8 both ran single-leg, and the cell as written would have made a passing gate contestable on the phase whose step 8 is an irreversible migration against the live volume. 🛑 **WHICH MODELS ARE AVAILABLE IS A FACT ABOUT THE MACHINE ON THE DAY. RESOLVE IT AT DISPATCH TIME FROM THE STATUS BLOCK, NEVER FROM THIS CELL** (gate 10 major **C10-1**): this cell carried *"quota-exhausted until 2026-08-19"* for a route that was answering again on 2026-08-16. **THE VERDICT: a gate PASSES when it returns no blocker and no major.** Minors are recorded and cleared in the revision that follows, and do not re-gate. Until rev 10 the word "passes" was undefined here, and gate after gate has returned findings whose bulk sits in the previous revision's own fresh commentary about the defect record; that is a loop the release condition as written had no exit from, because every fix wrote new prose for the next gate to find. The bar is not lowered: it is the definition gates 5, 6, 7 and 8 were all measured against and all failed, three of them on blockers and gate 8 on three majors, and every returned gate's verdict against it is recorded in the STATUS block's GATE field.** Gate 4's own report is an input to it, since gate 5 is the first gate to run against a plan whose previous gate was consolidated from the wrong source. | **The council shape is not a new decision**; it is the operator's rev 2 ruling, recorded at the head of this file: *"Re-gate = the two-model council again, scoped to the changed sections plus the composition axis."* What rev 6 adds is the third axis and the renumbering. **The renumbering is the load-bearing half.** Seven places in this document said A3 to A7 wait on "a fourth council gate", and gate 4 has already run, so as written the release condition read as satisfied by the event that did the opposite of satisfying it. **Why the third axis exists:** rev 5 was a nine-item fix list applied against a leg B that was not the leg B, and rev 6 is a six-item delta applied on top of it, so this document has now been edited twice from partially wrong inputs and once, in this revision, by a scripted sweep of stale cross-references. M6 is the worked example of the failure mode, since rev 5 decided O3 and left two sections stating rev 3's answer, and the gate that would have caught it is the one that had not run yet. **Reversibility high**, it is a gate scope; **blast radius: what gate 5 reads.** ⚠️ **Rev 7 adds the
 missing half of the scope, which gate 5 itself needed and had to decide for itself** (F19): a gate
 whose scope is "every section rev 5 and rev 6 changed" reaches sections inside the RELEASED half,
 because rev 5 and rev 6 both edited released text. **Findings against the released half go on the fix
