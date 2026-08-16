@@ -17,10 +17,10 @@
 > |---|---|
 > | Tier 0, correct the record | ✅ **Done, all six.** |
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
-> | Persistence plan | **rev 10**, all 7 gate 8 findings cleared (gate 8 returned FIX-FIRST on 0 blockers, 3 majors, 4 minors). Released half SHIPPED and startable **today**. **Gate 9 is RUNNING** over the rev 10 delta as a single Fable leg at max; A3 to A7 stay contested until it returns, and **a PASS is now defined**: no blocker and no major (A-D33 as amended, D252). |
+> | Persistence plan | **rev 11**. Released half SHIPPED and startable **today**. 🛑 **Gate 9 DIED PARTWAY THROUGH on a monthly spend limit and is a PARTIAL, not a verdict.** Its three confirmed minors are verified and applied, its own stated next action was run instead of left pending (D253), and its applied-or-annotated axis found that rev 10 had cleared six of gate 8's seven findings while claiming all seven. **A partial is not a pass, so A3 to A7 stay contested**; a PASS is no blocker and no major (A-D33 as amended, D252). |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
-> | Open operator items | **Three.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
-> | Blocks scheduled work | **Gate 9 (running), D-B and D-G.** Gate 9 is what can release the persistence plan's 12 CONTESTED schedule rows and is dispatched; gate 8 returned FIX-FIRST and rev 10 cleared it. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. **Nothing blocks schedule row 1, which is startable now.** |
+> | Open operator items | **Four, and D-H is new on 2026-08-15.** D-H (no gate can be run at all: the account spend limit, the Opus weekly limit to 08-19 and a dead Codex leave no instrument), D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
+> | Blocks scheduled work | **D-H, D-B and D-G, and D-H is new.** The releasing gate is what frees the persistence plan's 12 CONTESTED rows, and **no gate can be run at all**: Opus subagents are on the weekly limit until 2026-08-19, Codex is dead, and the Fable route now fails on a monthly account spend limit. Those rows are blocked on an ACCOUNT LIMIT, not on the plan. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. **Nothing blocks schedule row 1, which is startable now.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
 > false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
@@ -31,7 +31,7 @@
 > |---|---|---|
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
 > | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
-> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🚀 **gate 9 is running.** Rev 10 clears all 7 of gate 8's findings; what these rows wait on is a gate that PASSES, which gates 4, 5, 6, 7 and 8 did not, so a returned verdict is not by itself a release. A pass is no blocker and no major (D252) |
+> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🛑 **D-H.** What these rows wait on is a gate that PASSES, which gates 4 through 8 did not and gate 9 could not, having died mid-review. No instrument remains to run one, so this is an account limit rather than a plan defect, and it is the operator's to lift. A pass is no blocker and no major (D252) |
 > | Tier 5 calibration | all of it | **D-B**, then tier 2 data |
 >
 > **Why a gate is not skippable here the way rev 3's was.** A-D33 is a recorded release condition: a
@@ -42,7 +42,8 @@
 > itself added**. That is the plan's own lesson and it has now held four times: **the newest text in
 > a document is the least reviewed text in it.** It has since held twice more, and gate 8 sharpened it
 > into the narrower shape recorded in tier 4: the newest text is what the previous gate's own fixes
-> wrote. **Rev 10 is now the newest text**, and it is what gate 9 is reading.
+> wrote. **Rev 11 is now the newest text**, and it has had no independent pass over it, which is
+> precisely why nothing here treats the work below as a release.
 >
 > ⚠️ **GATE 6 RAN AND DID NOT PASS. 2026-08-15, verdict FIX-FIRST**, 3 blockers, 4 majors, 5
 > minors plus 3 open questions, pinned `531d03b`, report
@@ -74,8 +75,10 @@
 >
 > ✅ **GATE 8 RETURNED FIX-FIRST, 2026-08-15**, on 0 blockers, 3 majors and 4 minors from a 15-raw
 > cull. Report `docs/book-persistence-plan-gate-8-review.md`, committed raw and unread at `adb6c50`
-> before any finding was acted on. **Rev 10 applies all seven** (`04dd84a`), each one verified
-> against source first.
+> before any finding was acted on. **Rev 10 applied six of the seven while claiming all seven**
+> (`04dd84a`), each of the six verified against source first. G8-7 cited two sites, rev 10 fixed one,
+> and the survivor stood until rev 11 found it on the axis gate 9 never reached. That is G6-2's own
+> shape landing on the finding about partial application.
 > **The finding to carry off this gate is G8-1**, because it is the only one that changed a
 > deliverable and because it generalises. The red test rev 9 wrote to pin a shutdown timeout does
 > not go red under its own mutation: **an outer `asyncio.wait_for` around code that catches
@@ -88,10 +91,22 @@
 > PASSING gate could not have released cleanly. A-D33 now names a single strong leg at `max` as
 > valid while no second model exists, **and defines a pass: no blocker and no major.** That word was
 > undefined for eight gates, and gates 5 to 8 all fail the definition, so it lowers nothing.
-> 🚀 **GATE 9 IS NOW DISPATCHED AND RUNNING** over the rev 10 delta; report lands at
-> `docs/book-persistence-plan-gate-9-review.md` and `ls -la` on that path is the first command a
-> cold reader runs, because an absent file there is a lost artifact to escalate rather than a step
-> to quietly repeat. `tasks/book-persistence-plan.md` is frozen until it returns.
+> 🛑 **GATE 9 RAN AND DIED PARTWAY THROUGH, ON A MONTHLY SPEND LIMIT.** The partial is committed raw
+> at `7094089`, `docs/book-persistence-plan-gate-9-review.md`: three confirmed minors, one refutation,
+> and none of its four axes or its verdict. **A gate that did not finish is not a pass**, so A3 to A7
+> stay contested and nothing below treats this as a release.
+> **What was salvaged rather than left pending** (D253, and it is the whole point of the row): its
+> three minors were verified against source and applied; its own stated next action, writing and
+> RUNNING the A4 step 2 bound test, was executed at the real constants and the guard kills the mutant
+> (un-mutated 5.02 s passed, mutated 15.00 s failed on the elapsed pin); and two more of its axes ran,
+> one of which found the G8-7 miss above. What is still unrun is the gate 6 and 7 cross-checks, the
+> composition falsification check, and **an independent pass over rev 10 and rev 11** - which is the
+> one that matters, since everything salvaged was run by the author of the text it checks.
+> 🛑 **And the reason it cannot simply be re-run is D-H, a NEW operator item.** No instrument is
+> reachable: Opus subagents are on the weekly limit until 2026-08-19, Codex is dead on this machine,
+> and the Fable route now fails on the account spend limit that killed this gate. A re-dispatch fails
+> identically. The choice between raising the limit, waiting for the reset, and releasing A3 to A7 on
+> the evidence in hand is the operator's, because A-D33 is a recorded release condition.
 >
 > 🛑 **THE PARAGRAPH THAT STOOD HERE SAID GATE 7 WAS THE TWO-MODEL COUNCIL BECAUSE "CODEX IS BACK",
 > AND THAT WAS WRONG. The operator said there was no Codex and the operator was right.** It is
@@ -524,8 +539,9 @@ on a document.** Neither the released nor the contested verdict moved under the 
   cross a line break (`rg -U`). Reports: `docs/book-persistence-plan-gate-7-review.md` and the raw
   independent leg at `docs/book-persistence-plan-gate-7-fable-leg.md`.
   ✅ **UPDATED AGAIN 2026-08-15: gate 8 has run and rev 10 is written.** Gate 8 returned FIX-FIRST on
-  **no blocker**, three majors and four minors; rev 10 clears all seven (`04dd84a`), each verified
-  against source before it was applied. The three majors were a red test that did not go red under
+  **no blocker**, three majors and four minors; rev 10 clears six of the seven (`04dd84a`), each
+  verified against source before it was applied, and **claims all seven** - the survivor is G8-7,
+  found by rev 11 and cleared there. The three majors were a red test that did not go red under
   its own mutation (G8-1, the only change to a deliverable), a release condition that had gone stale
   in the STATUS block's OPEN field on a verb no sweep pattern carried (G8-5), and A-D33 prescribing
   an instrument that has not existed since gate 7 (G8-6, now ruled as **D252**, which also defines
@@ -539,6 +555,20 @@ on a document.** Neither the released nor the contested verdict moved under the 
   of gate 8's seven findings were defects rev 9 introduced while fixing gate 7. Rev 10 answers that
   with a rule rather than another note. Fix at the claim, and do not write a new sentence restating a
   count, an ordinal, a line number or an attribution.
+  🛑 **UPDATED AGAIN 2026-08-15: gate 9 DIED PARTWAY THROUGH on a monthly spend limit, and rev 11 is
+  written.** The partial is committed raw at `7094089`. It confirmed three minors, all of which are
+  verified and applied in rev 11, and refuted one. Its own stated next action was executed rather than
+  left pending (**D253**): the A4 step 2 bound test was written and RUN at the real constants, and it
+  kills the mutant, un-mutated 5.02 s passing and mutated 15.00 s failing on the elapsed-time pin. Two
+  further axes ran in its place; the applied-or-annotated one found the G8-7 miss above, and the sweep
+  axis came back **clean for the first time in five gates**, run multiline over both claims the plan
+  makes. **None of that is a pass**, and the reason is worth stating plainly: everything salvaged was
+  run by the author of the text it checks, and an independent pass over rev 10 and rev 11 is exactly
+  what is missing. **See D-H**, which is why one cannot currently be run.
+  ⚠️ **The rule rev 10 added held twice and broke once, in the most instructive way available.** G9-2
+  and G9-3 are the rule working, caught at the claim. G9-1 is rev 10 violating it inside the very
+  block that records the loop: it wrote a new sentence restating a line number and got the number
+  wrong. A rule against restating counts does not help if the correction is written without measuring.
 - **A4 activation waits on C2 passing** (A-D30, taken under the standing autonomy ruling), so the
   order inside this tier is C first where the two touch. A4 steps 1 to 4 are unaffected. Rev 6 swept
   the two sections that still stated the pre-A-D30 answer, so "a failed C2 does not stop A" now reads
@@ -638,8 +668,9 @@ most useful contribution to the next month is still the work it already produced
 the recorder defect, and the gutter ruling.
 
 **Not the whole persistence plan, and the reason has changed several times since this line was
-written.** It said "rev 4 is being written as this is read"; the document is at **rev 10** and gates 5
-through 8 have all run and returned. So the ban no longer applies to all of it. **Part C and A0 to A2
+written.** It said "rev 4 is being written as this is read"; the document is at **rev 11**, gates 5
+through 8 have all run and returned, and gate 9 died mid-review. So the ban no longer applies to all
+of it. **Part C and A0 to A2
 were SHIPPED by gate 5 and are schedule row 1, which starts now** and is tier 4 here. What is still
 unbuildable is A3 to A7, which wait on **the releasing gate (A-D33)**, meaning the next one that
 returns no blocker and no major; each revision since has cleared its gate's findings in full, so a
@@ -651,28 +682,66 @@ cleared gate is a confirmation rather than a work item.
 
 _(collected here so they can be answered in one pass)_
 
-> ✅ **SWEPT 2026-08-15. Six items came in here; one yes-or-no question and one vendor action are left,
-> and four are closed.** D-A was ruled by the operator. D-C closed by measurement rather than by a
-> ruling: the sequencing it warned about had already been executed in the right order. D-D and D-F closed
+> ✅ **SWEPT 2026-08-15. Six items came in here and four closed; D-G was added by the sweep and D-H
+> opened later the same day, so four are open.** D-A was ruled by the operator. D-C closed by
+> measurement rather than by a ruling: the sequencing it warned about had already been executed in the
+> right order. D-D and D-F closed
 > under the standing autonomy ruling of 2026-08-15, which makes a **coding** decision mine and returns
 > only a decision whose product is **text a human reads**; both turned out to be the first kind once the
 > facts were measured, and each closure below carries the command that reverses it.
 >
-> **What is left for you, and it is three lines:**
+> **What is left for you, and it is four lines:**
 >
 > | | Question | Answer needed |
 > |---|---|---|
+> | **D-H** | **No gate can be run.** Raise the monthly spend limit, wait for the reset, or release A3 to A7 on the evidence in hand? | raise / wait / release |
 > | **D-B** | Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and open an ES/NQ soak window? | yes / no, per item |
 > | **D-G** | Authorise C2, which drops one live product's trade and BBO feed for 0.6 s to 23.6 s to find out whether the re-seed lever works at all. | yes / no, and which product |
 > | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
 >
-> **D-B and D-G both gate scheduled work, and D-G is the one that was missing from this list.** D-B is
+> **D-H, D-B and D-G all gate scheduled work, and D-G is the one that was missing from this list.** D-B is
 > tier 2, and tier 5 cannot start until tier 2 has produced data, so a no or a silence stalls the
 > calibration half of this order and nothing else. It stays with you because every item in it makes the
 > system **more active**, which is the one category this project flags rather than ships, and that flag is
 > expressly kept above the autonomy ruling. D-G sits inside tier 4, which is why it was easy to miss: row
 > 1 is startable today and C2 is a STOP three steps in. D-E gates nothing here and is a security item
 > flagged urgent on 2026-08-13; no deploy can perform it.
+
+### D-H. No gate can be run at all, so the contested half is blocked on an account limit. 🛑 OPEN
+
+**Opened 2026-08-15, by gate 9 dying mid-review.** This is not a question about the plan. Every
+instrument that could run the releasing gate is unavailable, measured rather than assumed:
+
+- **The Opus subagent path** is exhausted on the Claude **weekly** limit until **2026-08-19**. A quota
+  fact, so spending more cannot lift it. It does not touch a session's own main loop, which still runs.
+- **Codex is dead on this machine.** Probed as a long agentic run rather than a `--version`, which is
+  the shape that gave a false positive once already: 58 minutes with no log write, `cancel` returning
+  `thread not found`, `result` returning `No job found`.
+- **The Fable route now fails on a MONTHLY account spend limit.** That is what killed gate 9 partway
+  through, and it is the newest of the three.
+- **There is no route from this machine to a GLM or `zcode` model**: no binary on PATH, no npm global,
+  no MCP server at any scope.
+
+**Why it reaches you rather than being worked around.** A-D33 is a recorded release condition and
+D252 defines what discharges it, which is a completed gate returning no blocker and no major. Nothing
+I can do substitutes for that, and a re-dispatch fails identically. The three choices:
+
+1. **Raise the limit** at `claude.ai/settings/usage` and re-dispatch from the spec in the plan's
+   STATUS block. It names what is already discharged, so the next gate resumes rather than restarts.
+2. **Wait for the reset.** Costs nothing except the contested half staying contested. **The released
+   half is unaffected and schedule row 1 starts regardless**, so this is not a stop-work.
+3. **Release A3 to A7 on the evidence in hand.** Only you can take this one, and it is the one worth
+   thinking about rather than defaulting: gate 7's composition axis over all 21 rows came back clean,
+   gate 8's attack on gate 7's verification table broke none of 12 rows, no finding at either gate
+   touched a schedule row or a dependency or a mutex, and the one finding that changed a deliverable
+   (G8-1) is now fixed and **measured**. ⚠️ **What that evidence does not cover** is the rev 10 and
+   rev 11 delta, which no independent reader has seen, and A3 step 8 is migration 0035 against the
+   live Timescale volume. Rev 11 found a real miss in rev 10 on exactly that delta, which is the
+   argument against this option stated at its strongest.
+
+**Recommendation: option 2 if you are not in a hurry, option 1 if you are.** Not option 3, because
+the phase it releases carries the irreversible operation and the delta behind it is the least-read
+text in the document.
 
 ### D-A. The migration harness is red, and it is not two stale literals. ✅ RULED
 
