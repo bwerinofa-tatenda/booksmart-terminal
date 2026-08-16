@@ -582,6 +582,28 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       C3's nine minors are NOT scheduled and nothing re-gates them. This was invisible until rev 14
       because the C3 gate had no GATE entry, which is gate 12's F1.
 
+      ✅ ROW 6b (A2) IS DONE, 2026-08-16. Step 1 red at 25f8843, twenty tests committed ALONE so the
+      red state is in git history, failing for the stated reason (no such module). Step 2 green at
+      834362f: src/booksmart/heatmap/sampler.py, ColumnSampler on POC Phase 1.4's signature, the
+      absolute-target clock, four tier accumulators, the scale_ref window, run(emit). It does not
+      import BatchWriter, so A4 remains the only place that binds emit to a writer.
+      MUTATION, all seven the plan names for step 1 applied and all seven killed: cascade tier k
+      from tier k-1 kills the direct-rollup test, divide by source_count kills the divisor test,
+      anchor buckets to the first sample kills the alignment test, sleep(period) kills both clock
+      tests, keep the first source's mid kills the coarse base-tick test, OR the UNSEEDED bit kills
+      the mixed-window test, discard levels on UNSEEDED kills the UNSEEDED state test.
+      TWO THINGS THE BUILD SETTLED THAT THE PLAN LEFT IMPLICIT, and A4 depends on both.
+      (1) An open bucket the sampler has moved past still emits, at ITS OWN ts, short. A-D5's
+      source_count and PARTIAL exist so a bucket that lost its closing second is reported rather
+      than discarded; what must be ABSENT is a bucket that got no source at all. So emissions are
+      not strictly ordered by ts, and the writer must not assume they are.
+      (2) source_count counts columns that ARRIVED, not columns that had levels, so a column
+      sampled from an empty book is a real contributor and does not set PARTIAL.
+      The divisor mutant SURVIVED on the first pass and is why (2) is written down: the test had
+      two empty-but-present columns, which made both divisors equal 14, so the assertion did not
+      discriminate. The two columns are now genuinely absent and the mutant kills. Suite 5729
+      passed / 27 skipped / 0 failed, ruff clean.
+
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
       has its own GATE entry below as of rev 13; before that a reader was given this instruction
@@ -1406,15 +1428,28 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
-      (this commit)  REV 13. Gate 11's one major and all three minors cleared, per SITE: G11-A's
+      834362f  A2 STEP 2. The sampler, green against all twenty tests, and all seven of the
+               mutations the plan names applied and killed. The divisor mutant survived first
+               time and the test was repaired to discriminate; that is recorded in NEXT.
+      25f8843  A2 STEP 1. The twenty red sampler tests, committed ALONE, failing on
+               ModuleNotFoundError: no booksmart.heatmap.sampler.
+      b7dc9f1  The C3-1 repair logged in this block.
+      b7f38b7  ROW 4's C3 major C3-1 closed. Seven tests over the three live-path unseed call
+               sites, plus main._unseed_then_roll, which is the seam the closure had none of.
+               Four mutations applied and killed.
+      ef9993f  REV 14. Gate 12's Opus leg's two majors applied by hand, that leg being the only
+               finished read of rev 13; the run died on a monthly spend limit and there is no
+               consolidated verdict. GATE gains the gate 12 and C3 entries, NEXT carries the
+               operator's release of the contested half.
+      d2304d2  REV 13. Gate 11's one major and all three minors cleared, per SITE: G11-A's
                seven exclusivity assertions deleted, its two additions made, three restatements
                deleted rather than reworded, G11-B at both of its sites, G11-C and G11-D at the
                claim. GATE gains the gate 11 and C1 entries. One limb of G11-A is refuted with the
                measurement inside the gate 11 entry, so a re-reader meets the refutation where the
-               finding is. The sha is deliberately not written in: it cannot be known before the
-               commit exists, and rev 7 proved that back-filling one costs a second commit that then
-               invalidates whatever pinned it. `git log --oneline -1 --
-               tasks/book-persistence-plan.md` resolves it from a cold start.
+               finding is. This row said "(this commit)" until rev 14 put entries above it, at which
+               point the cold-start recovery it relied on, `git log --oneline -1 --
+               tasks/book-persistence-plan.md`, stopped resolving to it. A self-reference in a
+               newest-first log is correct for exactly one commit; write the sha in at the next one.
       5e2ab75  Gate 11's consolidated report and both FINISHED legs committed, before any finding
                was acted on. The legs were tracked as skeletons only and 533 net inserted lines of
                finished review existed nowhere but the working tree; the report was untracked.
