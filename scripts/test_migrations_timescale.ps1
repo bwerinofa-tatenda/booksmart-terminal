@@ -8,8 +8,10 @@ asserts against the live database that:
   (a) every 0013/0014 hypertable exists in timescaledb_information.hypertables
   (b) compression + retention policies are present in timescaledb_information.jobs
   (c) the booksmart_data tables all exist
-It then exercises `alembic downgrade -1` + `alembic upgrade head` again to prove
-the head migration's down/up path is idempotent, and always tears the container down.
+It then exercises `alembic downgrade 0021` + `alembic upgrade head` again to prove
+the chain's down/up path is idempotent, and always tears the container down.
+The downgrade target is named rather than relative: `-1` unwinds whatever happens
+to be head today, which is not the segment the assertions below know about.
 
 Run this in EVERY phase that adds a migration (P1, P5, P6, P11).
 Exit code is non-zero on any assertion or step failure.
@@ -29,11 +31,13 @@ if (Test-Path $venvPy) { $py = $venvPy } else { $py = 'python' }
 
 $env:DATABASE_URL = "postgresql+asyncpg://postgres:test@localhost:$hostPort/postgres"
 
-# Hypertables owned by migrations 0013 (public) + 0014 (booksmart_data).
+# Hypertables owned by migrations 0013 (public) + 0014 (booksmart_data), plus
+# 0035's heatmap_columns.
 $expectedHypertables = @(
     'public.trades',
     'public.bbo_quotes',
     'public.mbp_snapshots',
+    'public.heatmap_columns',   # 0035, beside mbp_snapshots as the model is
     'public.options_trades',
     'public.large_trade_alerts',
     'public.large_trade_followthroughs',
@@ -61,6 +65,27 @@ function Invoke-Psql([string]$sql) {
 function Invoke-Alembic([string[]]$alembicArgs) {
     & $py -m alembic @alembicArgs
     if ($LASTEXITCODE -ne 0) { throw "alembic $($alembicArgs -join ' ') failed (exit $LASTEXITCODE)" }
+}
+
+function Get-RepoHead {
+    # Single source of truth: Alembic's own ScriptDirectory. A literal here is
+    # what made this harness go stale one revision at a time.
+    # SINGLE quotes around alembic.ini, and this is not a style choice. PowerShell
+    # 5.1 strips embedded double quotes when it hands an argument to a native
+    # command, so Config("alembic.ini") arrives at python as Config(alembic.ini)
+    # and dies on NameError: name 'alembic' is not defined, which reads as a
+    # missing package rather than as a quoting fault.
+    $src = 'from alembic.config import Config; from alembic.script import ScriptDirectory; ' +
+           's = ScriptDirectory.from_config(Config(''alembic.ini'')); h = s.get_heads(); ' +
+           'assert len(h) == 1, h; print(h[0]); print(s.get_revision(h[0]).down_revision)'
+    $out = @(& $py -c $src)
+    if ($LASTEXITCODE -ne 0 -or $out.Count -ne 2) { throw "could not resolve the Alembic head" }
+    return @{ Head = $out[0].Trim(); Parent = $out[1].Trim() }
+}
+
+function Assert-HeadRevision([string]$expected) {
+    $revision = @(Invoke-Psql "SELECT version_num FROM alembic_version;")
+    if ($revision[0] -ne $expected) { throw "alembic_version should be $expected, got $($revision[0])" }
 }
 
 # Objects created by migration 0015. These must be present at head AND survive
@@ -215,8 +240,10 @@ function Assert-0021Applied {
 }
 
 function Assert-0022Applied {
-    $revision = @(Invoke-Psql "SELECT version_num FROM alembic_version;")
-    if ($revision[0] -ne '0022') { throw "Alembic head should be 0022" }
+    # The revision literal that used to open this function is gone (A-D34 part 3).
+    # It claimed to be THE HEAD, so it went stale the moment the head moved past
+    # 0022 and said nothing while doing it. Everything below is a fact about
+    # 0022's objects and is still true at every head after it.
     foreach ($table in @('staging_mech_directives', 'regime_transitions')) {
         $cnt = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='booksmart_data' AND tablename='$table';")
         if ($cnt[0] -ne '1') { throw "$table table should exist at head (0022)" }
@@ -236,8 +263,9 @@ function Assert-0022Applied {
 }
 
 function Assert-0022Reverted {
-    $revision = @(Invoke-Psql "SELECT version_num FROM alembic_version;")
-    if ($revision[0] -ne '0021') { throw "downgrade -1 should land on Alembic revision 0021" }
+    # Revision literal removed (A-D34 part 3); the caller asserts where the
+    # database landed with Assert-HeadRevision $revertTo, which is the same fact
+    # written once and now adjacent to the downgrade that produces it.
     foreach ($table in @('staging_mech_directives', 'regime_transitions')) {
         $cnt = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='booksmart_data' AND tablename='$table';")
         if ($cnt[0] -ne '0') { throw "downgrade -1 should drop $table (0022)" }
@@ -249,7 +277,37 @@ function Assert-0022Reverted {
     Assert-0021Applied
 }
 
+# Objects created by migration 0035: the heatmap column store. The hypertable
+# itself is covered by $expectedHypertables at check (a); what is asserted here
+# is the pair of policies, which that check says nothing about. A migration that
+# created the table without its retention and compression jobs would otherwise
+# pass the head-side leg silently.
+#
+# The exact-interval pattern is Assert-0016Objects'. A count of retention jobs
+# alone passes on any interval, and the interval is the whole of A-D30.
+function Assert-0035Applied {
+    $ret = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='heatmap_columns' AND (config->>'drop_after')::interval = INTERVAL '7 days';")
+    if ($ret[0] -ne '1') { throw "heatmap_columns retention should be 7 days at head (0035)" }
+    $comp = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_compression' AND hypertable_name='heatmap_columns';")
+    if ($comp[0] -ne '1') { throw "MISSING heatmap_columns compression policy (0035)" }
+}
+
+function Assert-0035Reverted {
+    $tbl = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='heatmap_columns';")
+    if ($tbl[0] -ne '0') { throw "downgrade should drop heatmap_columns (0035)" }
+    # BOTH jobs, not just the table. Dropping a hypertable removes its jobs, so a
+    # surviving row here means the downgrade dropped something else or nothing.
+    $jobs = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE hypertable_name='heatmap_columns';")
+    if ($jobs[0] -ne '0') { throw "downgrade should drop both heatmap_columns policy jobs (0035)" }
+}
+
 try {
+    # Resolved once, from Alembic's own ScriptDirectory, and used by both legs.
+    # NOT named $repo: that name is already the repository PATH at the top of
+    # this file, and shadowing it here would leave two unrelated things sharing
+    # one name in a script that does Join-Path on the other one.
+    $chain = Get-RepoHead
+
     # ── Fresh scratch container of the pinned image ──────────────────────────
     # Native stderr is intentionally NOT redirected: under $ErrorActionPreference
     # 'Stop', PowerShell 5.1 wraps redirected native stderr as a terminating
@@ -284,6 +342,7 @@ try {
 
     # ── Apply the full chain ─────────────────────────────────────────────────
     Invoke-Alembic @('upgrade', 'head')
+    Assert-HeadRevision $chain.Head
 
     # (a) hypertables
     $liveHypertables = Invoke-Psql "SELECT hypertable_schema || '.' || hypertable_name FROM timescaledb_information.hypertables;"
@@ -292,7 +351,7 @@ try {
             throw "MISSING hypertable: $h (present: $($liveHypertables -join ', '))"
         }
     }
-    Write-Output "OK (a): all $($expectedHypertables.Count) expected 0013/0014 hypertables present"
+    Write-Output "OK (a): all $($expectedHypertables.Count) expected hypertables present"
 
     # (b) compression + retention policy jobs
     $procNames = Invoke-Psql "SELECT proc_name FROM timescaledb_information.jobs;"
@@ -345,15 +404,27 @@ try {
     Assert-0022Applied
     Write-Output "OK (k): 0022 runtime persistence tables, columns, indexes, and identities present"
 
-    # ── Idempotence: downgrade the head migration (0022), then re-apply ──────
-    Invoke-Alembic @('downgrade', '-1')
-    Assert-0022Reverted  # 0022 head rolled back; 0021 user_settings remains
-    Assert-0020Applied   # 0020 survives a 0022-only rollback
-    Assert-0019Applied   # 0019 survives a 0022-only rollback (program_detections still dropped)
-    Assert-0018Applied   # 0018 survives a 0022-only rollback (killzone columns still dropped)
-    Assert-0017Applied   # 0017 survives a 0022-only rollback
-    Assert-0016Objects   # 0016 survives a 0022-only rollback
-    Assert-0015Objects   # 0015 survives a 0022-only rollback
+    # (l) 0035 objects: the heatmap column store's two policies
+    Assert-0035Applied
+    Write-Output "OK (l): 0035 heatmap_columns retention (7d) + compression policies present"
+
+    # ── Idempotence: downgrade to 0021, then re-apply ────────────────────────
+    # The segment under test, named on purpose. This is NOT the stale-literal
+    # defect returning: 0022 is the revision whose objects Assert-0022Reverted
+    # knows about, so the downgrade target and those assertions are one fact
+    # written once, and they are now adjacent rather than four hundred lines
+    # apart, which is what let them drift.
+    $revertTo = '0021'
+    Invoke-Alembic @('downgrade', $revertTo)
+    Assert-HeadRevision $revertTo
+    Assert-0022Reverted  # 0022 rolled back; 0021 user_settings remains
+    Assert-0035Reverted  # and so is 0035, which sits above 0022 in the chain
+    Assert-0020Applied   # 0020 survives the rollback to 0021
+    Assert-0019Applied   # 0019 survives the rollback (program_detections still dropped)
+    Assert-0018Applied   # 0018 survives the rollback (killzone columns still dropped)
+    Assert-0017Applied   # 0017 survives the rollback
+    Assert-0016Objects   # 0016 survives the rollback
+    Assert-0015Objects   # 0015 survives the rollback
     Invoke-Alembic @('upgrade', 'head')
     $liveBdTables2 = Invoke-Psql "SELECT tablename FROM pg_tables WHERE schemaname = 'booksmart_data';"
     foreach ($t in $expectedBdTables) {
@@ -369,7 +440,10 @@ try {
     Assert-0020Applied
     Assert-0021Applied
     Assert-0022Applied
-    Write-Output "OK (idempotence): downgrade -1 + upgrade head round-trips cleanly"
+    Assert-0035Applied
+    # End by proving where the chain landed, not by proving what it found.
+    Assert-HeadRevision $chain.Head
+    Write-Output "OK (idempotence): downgrade to $revertTo + upgrade head round-trips cleanly"
 
     Write-Output "Migration rehearsal PASSED against $image"
 }
