@@ -4728,12 +4728,24 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
    **15.00 s, FAILED on the elapsed-time assertion**. The guard is load-bearing and rev 10's
    redesign holds. This was gate 9's own stated next action and it is the axis that matters most,
    since it is the one gate 8 found broken; it was executed here after that gate died.
-   ⚠️ **Do not make the double swallow EVERY cancel in order to force the hang.** That shape matches
-   the test's name more literally and breaks the other arm: the honest code then hangs as well,
-   because `wait_for` cancels the task and then waits for it to actually finish. Measured, that arm
-   was killed only by a hard subprocess bound, and `pyproject.toml` carries no `pytest-timeout`
-   (measured), so in this suite it is a wedged run rather than a failure. Catch once and then park
-   is the only double shape under which one arm passes and the other fails.
+   🛑 **THIS PARAGRAPH IS REVERSED BY REV 13, AND ACTING ON IT AS WRITTEN LEAVES THE BOUND
+   UNPINNED.** It used to read "do not make the double swallow EVERY cancel in order to force the
+   hang", on the ground that the honest code then hangs too, "because `wait_for` cancels the task
+   and then waits for it to actually finish". **That ground was true only while the honest arm was
+   itself `wait_for`.** The implementation moved it to `asyncio.wait` on G8-1, which never issues a
+   second cancel, and nobody re-derived the double. So the plan went on forbidding the one double
+   that works, and the catch-once-and-park shape it prescribed instead pins nothing: measured
+   2026-08-17 on 3.12.10, BOTH shapes return at 5 s against it, and a faithful `wait_for` mutant
+   survived all 54 heatmap tests in 6.60 s. There is a second reason park cannot work here: it
+   absorbs exactly one cancellation and `_stop_sampler` spends that one on its own explicit
+   `.cancel()`, so a `wait_for` timeout's second cancel lands on a plain await with no handler left
+   and kills it immediately.
+   ✅ **The double swallows EVERY cancel and self-releases on a wall clock.** Measured against the
+   existing `< 10.0` assertion: `wait` returns at **5.02 s and PASSES**, `wait_for` returns at
+   **12.06 s and FAILS**. The self-release is what keeps a regression a failure rather than a
+   wedged run, which still matters because `pyproject.toml` carries no `pytest-timeout`. An event
+   the test sets afterwards keeps a passing run from leaving the double alive for twelve seconds.
+   Applied at rev 13 with the twelve-mutant round behind it.
    ⚠️ **Do NOT make this test fast by patching the 5.0 constant down.** The constant is the guard;
    a test that substitutes its own value pins nothing and the mutant survives. This test costs about
    five seconds of real time and that cost is the point. Without it, gate 5 F2's second half has no

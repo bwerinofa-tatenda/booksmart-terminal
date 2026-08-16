@@ -1871,7 +1871,9 @@ def _heatmap_emit(writer, instrument: str):
     """Return the sampler's ``emit(frame, ts_ms, tier)`` for one instrument.
 
     Only the 40-byte header is decoded. The alternative reads the same two
-    counters by walking up to 1024 payload entries, fifteen times a second.
+    counters by walking up to 1024 payload entries, 1.332 times a second: the
+    five tier periods are (1, 4, 16, 64, 256) seconds and every tier emits on
+    its own, so the rate is their reciprocals summed.
     """
     from .heatmap.column import ROW_COUNT, decode_header
 
@@ -1893,13 +1895,23 @@ def _heatmap_emit(writer, instrument: str):
     return emit
 
 
-def _start_column_sampler(settings, *, order_book, product_spec, heatmap_writer):
+def _start_column_sampler(
+    *, order_book, product_spec, heatmap_writer, done_callback=None
+):
     """A-D32's fifth lifecycle site, started beside the writer's own task.
 
     Not in the construction block: ``ColumnSampler`` needs ``order_book``,
     which is bound thirty-eight lines later, and the done-callback needs
-    ``log_background_task_exception``, which is nested inside ``main()``. The
-    caller installs that callback; this returns the handle to cancel.
+    ``log_background_task_exception``, which is nested inside ``main()``.
+
+    The callback is a PARAMETER, and attaching it here rather than at the call
+    site is the whole reason this signature changed. ``_start_writer_task``
+    already worked this way, which is why its callback could be pinned by
+    driving it; this helper used to return a bare task and leave the attach to
+    ``main()``, so the only thing a test could reach was the text of a line.
+    That asymmetry is what let three separate mutations at the call site
+    survive the entire suite, including discarding the handle, which is the
+    exact shape A-D32 forbids by name.
     """
     if heatmap_writer is None:
         return None
@@ -1916,7 +1928,10 @@ def _start_column_sampler(settings, *, order_book, product_spec, heatmap_writer)
         # rows with the expired contract after the book had moved.
         _heatmap_emit(heatmap_writer, provider.get_symbol())(frame, ts_ms, tier)
 
-    return asyncio.create_task(sampler.run(emit))
+    task = asyncio.create_task(sampler.run(emit))
+    if done_callback is not None:
+        task.add_done_callback(done_callback)
+    return task
 
 
 async def main() -> None:
@@ -6008,15 +6023,11 @@ async def main() -> None:
     )
 
     sampler_task = _start_column_sampler(
-        settings,
         order_book=order_book,
         product_spec=product_spec,
         heatmap_writer=heatmap_writer,
+        done_callback=log_background_task_exception("heatmap_sampler"),
     )
-    if sampler_task:
-        sampler_task.add_done_callback(
-            log_background_task_exception("heatmap_sampler")
-        )
 
     recorder_task = None
     if capture_recorder is not None:

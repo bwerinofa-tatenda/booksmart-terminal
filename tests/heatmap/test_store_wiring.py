@@ -171,13 +171,131 @@ def test_sampler_not_started_when_store_disabled() -> None:
     from booksmart import main
 
     task = main._start_column_sampler(
-        _settings(recorder_enabled=True, heatmap_store_enabled=False),
         order_book=object(),
         product_spec=_product_spec(),
         heatmap_writer=None,
     )
 
     assert task is None
+
+
+class _SamplerDouble:
+    """Stands in for ``ColumnSampler`` and records how it was CONSTRUCTED.
+
+    The constructor arguments are the assertion, not scaffolding. Both of the
+    helper's live arguments were unguarded: a hardcoded ``0.25`` tick size
+    stores every GC frame with a geometry off by 2.5x, and neither
+    ``mid_tick``, ``base_tick`` nor any level address in the archive carries a
+    record that would say so.
+    """
+
+    instances: list["_SamplerDouble"] = []
+
+    def __init__(self, order_book, tick_size) -> None:
+        self.order_book = order_book
+        self.tick_size = tick_size
+        self.emit = None
+        _SamplerDouble.instances.append(self)
+
+    async def run(self, emit) -> None:
+        self.emit = emit
+        # One frame through the real emit path, so the assertions downstream
+        # are about a row that actually arrived rather than about a call.
+        emit(encode_column(epoch_ms=0, mid_tick=20_000, levels=[], tier=2), 1_700_000_000_000, 2)
+
+
+@pytest.fixture
+def sampler_double(monkeypatch):
+    """Patch both of the helper's deferred imports at their source modules."""
+    import booksmart.core.active_instrument as active_instrument
+    import booksmart.heatmap.sampler as sampler_module
+
+    _SamplerDouble.instances.clear()
+    monkeypatch.setattr(sampler_module, "ColumnSampler", _SamplerDouble)
+    monkeypatch.setattr(
+        active_instrument,
+        "get_active_instrument_provider",
+        lambda: SimpleNamespace(get_symbol=lambda: "GCZ6"),
+    )
+    return _SamplerDouble
+
+
+async def test_started_sampler_runs_and_carries_both_of_its_live_arguments(
+    sampler_double,
+) -> None:
+    """The helper's body had no test on it at all, only its ``None`` arm.
+
+    Three mutations survived the whole suite because of that, and this test is
+    what closes the two that are silent data corruption rather than wiring:
+    the tick size and the instrument. The third, replacing ``sampler.run(emit)``
+    with ``asyncio.sleep(0)``, dies here on the row never arriving.
+    """
+    from booksmart import main
+
+    rows: list[tuple[str, dict]] = []
+    writer = SimpleNamespace(add=lambda table, row: rows.append((table, row)))
+    book = object()
+
+    task = main._start_column_sampler(
+        order_book=book,
+        product_spec=_product_spec(),
+        heatmap_writer=writer,
+    )
+    await task
+
+    assert len(sampler_double.instances) == 1
+    built = sampler_double.instances[0]
+    assert built.order_book is book
+    # _product_spec() is 0.1. A hardcoded 0.25 passes every other assertion.
+    assert built.tick_size == 0.1
+    assert built.emit is not None, "run() was never given the emit callable"
+
+    assert len(rows) == 1, "the sampler ran but no row reached the writer"
+    # Resolved per frame from the provider, NOT product_spec.root_symbol, which
+    # is "GC". That mutant writes rows A5's reader cannot find.
+    assert rows[0][1]["instrument"] == "GCZ6"
+
+
+class _DyingSampler:
+    def __init__(self, order_book, tick_size) -> None:
+        pass
+
+    async def run(self, emit) -> None:
+        raise RuntimeError("sampler died at 09:31")
+
+
+async def test_started_sampler_attaches_the_callback_it_is_given(monkeypatch) -> None:
+    """A-D32 defect 3, pinned functionally now that the attach is in the helper.
+
+    Rev 10 ruled that the functional arm carries the whole pin and that the
+    structural half should go. What shipped was the inverse, and a source
+    assertion cannot see a handle that was discarded, which is how the shape
+    A-D32 forbids by name survived.
+    """
+    import booksmart.core.active_instrument as active_instrument
+    import booksmart.heatmap.sampler as sampler_module
+    from booksmart import main
+
+    monkeypatch.setattr(sampler_module, "ColumnSampler", _DyingSampler)
+    monkeypatch.setattr(
+        active_instrument,
+        "get_active_instrument_provider",
+        lambda: SimpleNamespace(get_symbol=lambda: "GCZ6"),
+    )
+
+    seen: list[object] = []
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=SimpleNamespace(add=lambda table, row: None),
+        done_callback=seen.append,
+    )
+    with pytest.raises(RuntimeError):
+        await task
+    await asyncio.sleep(0)
+
+    assert seen == [task]
 
 
 def test_warn_logged_when_store_disabled(caplog) -> None:
@@ -440,11 +558,25 @@ async def test_no_row_is_enqueued_after_the_final_flush() -> None:
 async def test_shutdown_completes_promptly_when_the_sampler_ignores_cancellation() -> None:
     """The BOUND, and it is asserted as elapsed time (G8-1).
 
-    A sampler double that catches ``CancelledError`` once and then parks. Do
-    not make it swallow EVERY cancel: that shape hangs the honest arm too,
-    because a bound built on ``wait_for`` cancels the task and then waits for
-    it to finish, and this suite has no ``pytest-timeout`` to convert a wedge
-    into a failure.
+    ⚠️ The double swallows EVERY cancel, and the note that used to stand here
+    saying not to do that was measured WRONG. It said the swallow-everything
+    shape hangs the honest arm too, which was true only while the honest arm
+    was itself ``wait_for``; the implementation moved it to ``asyncio.wait``,
+    which never issues a second cancel, and nobody re-derived the double.
+    Measured on 3.12.10 against this double: ``wait`` returns at 5.02 s and
+    passes, ``wait_for`` returns at 12.06 s and fails. Against the old
+    catch-once-and-park double BOTH shapes returned at 5 s, so it pinned
+    nothing, and a faithful ``wait_for`` mutant survived all 54 heatmap tests.
+
+    The park double could not have worked here for a second reason worth
+    keeping: it absorbs exactly one cancellation, and ``_stop_sampler`` spends
+    that one on its own explicit ``.cancel()``. By the time a ``wait_for``
+    timeout fired its second cancel the double was parked on a plain await
+    with no handler left, and died immediately.
+
+    The wall-clock self-release is what keeps a regression a FAILURE rather
+    than a hang, since this suite has no ``pytest-timeout``. The event is only
+    so a passing run does not leave the double running for twelve seconds.
 
     Do not make this test fast by patching the 5.0 constant down. The
     constant is the guard; a test that substitutes its own value pins nothing.
@@ -455,11 +587,16 @@ async def test_shutdown_completes_promptly_when_the_sampler_ignores_cancellation
     writer = _OrderedWriter()
     writer_task = main._start_writer_task(writer, None)
 
+    released = asyncio.Event()
+
     async def wedged() -> None:
-        try:
-            await asyncio.sleep(3600)
-        except asyncio.CancelledError:
-            await asyncio.sleep(3600)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 12.0
+        while not released.is_set() and loop.time() < deadline:
+            try:
+                await asyncio.sleep(0.05)
+            except asyncio.CancelledError:
+                continue
 
     sampler_task = asyncio.create_task(wedged())
     await asyncio.sleep(0)
@@ -476,51 +613,119 @@ async def test_shutdown_completes_promptly_when_the_sampler_ignores_cancellation
     await asyncio.wait_for(shutdown_path(), timeout=15.0)
     assert loop.time() - started < 10.0
 
-    sampler_task.cancel()
+    released.set()
+    await sampler_task
 
 
-def test_main_installs_both_done_callbacks_and_stops_the_sampler_first() -> None:
-    """Three more facts that live only as lines inside main().
+def test_main_wires_the_stack_it_built_and_stops_the_sampler_first() -> None:
+    """The facts that live only as lines inside main(), which no test can call.
 
-    The writer's callback (gate 4 B3), the sampler's (A-D32 defect 3, silent
-    until it takes the flush down at shutdown), and the ORDER of the two
-    stops, which is what B6's test cannot see because it composes the
-    sequence itself.
+    Whitespace is normalised first. The assertion here used to embed
+    ``\\n        `` and so pinned the formatter's current indentation as
+    though it were the contract; a reflow of an unrelated argument would have
+    failed it, and a test that fails for a reason it does not name teaches
+    people to edit the test.
+
+    THE UNPACK IS THE NEW PART AND IT IS THE POINT. ``_build_recorder_stack``
+    is a good extraction, but it turned one untested region into a tested
+    helper plus a five-name unpack that nothing checked, and gate 2's BL1
+    lives in the unpack now. Measured: ``batch_writer = _recorder_stack.writer``
+    passes 366 of 366 tests, which is the whole recorder data path switched on
+    in heatmap-only mode. The same swap on ``heatmap_writer`` starts the column
+    sampler in recorder-only mode, writing ``heatmap_columns`` rows that step 3
+    exists to keep off until step 5. This is the phase's own recorded lesson
+    turned on the binding the file exists to protect: a helper extracted for
+    testability pins the helper, and the call site stays unpinned.
     """
     import inspect
 
     from booksmart import main
 
-    src = inspect.getsource(main.main)
+    src = " ".join(inspect.getsource(main.main).split())
 
-    assert '_start_writer_task(\n        writer, log_background_task_exception("batch_writer")' in src
-    assert 'log_background_task_exception("heatmap_sampler")' in src
+    assert '_start_writer_task( writer, log_background_task_exception("batch_writer")' in src
+    # The handle is BOUND. Discarding it is the shape A-D32 forbids by name,
+    # and replacing the call with None is A4 doing nothing at all; neither is
+    # visible to a test of the helper, and both leave every other line intact.
+    assert "sampler_task = _start_column_sampler(" in src
+    assert 'done_callback=log_background_task_exception("heatmap_sampler")' in src
+    assert "batch_writer = _recorder_stack.batch_writer" in src
+    assert "heatmap_writer = _recorder_stack.heatmap_writer" in src
     assert src.index("_stop_sampler(sampler_task)") < src.index("_stop_writer(writer, writer_task)")
 
 
 def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
-    """The seven columns are filled from the frame, not from a second source."""
+    """The seven columns are filled from the frame, not from a second source.
+
+    TWO FRAMES, and that is the repair rather than a thoroughness flourish.
+    With one frame, three of the seven assertions were satisfied by the
+    fixture whatever the code did, so each of these passed 366 of 366 tests:
+    hardcoding ``"dropped": 0``, hardcoding ``"level_count": 2``, and reading
+    ``ts`` off ``header.epoch_ms`` instead of the emitted ``ts_ms``. An
+    assertion that compares against ``decoded.level_count`` cannot kill a
+    hardcode when the fixture's value IS the hardcoded one; only a second row
+    with a different value can. That is ``pin-the-defect``'s positive-control
+    failure three times over in one test.
+
+    The ``ts`` case is the one with production behind it: ``_pack_tier`` writes
+    ``epoch_ms=0`` into every tier above 0 (``heatmap/sampler.py:328``), so the
+    frame's own stamp and the emitted one genuinely differ up there, and the
+    mutant would stamp every tier-1 to tier-4 row at the Unix epoch. ``ts`` is
+    part of the primary key and of A-D26. Both frames here carry ``epoch_ms=0``
+    for that reason. ``dropped`` matters too: A4 step 5's success criterion 6
+    reads it out of the database and calls a reading in the hundreds a STOP.
+
+    Out-of-band levels are what make ``dropped`` non-zero. ``base_tick`` is
+    ``mid_tick - 512``, so at a mid of 20,000 the band is 19,488 to 20,511 and
+    anything past it is counted rather than clamped (A-D8).
+    """
     from booksmart import main
 
     rows: list[tuple[str, dict]] = []
     writer = SimpleNamespace(add=lambda table, row: rows.append((table, row)))
 
-    frame = encode_column(
-        epoch_ms=1_700_000_000_000,
+    two_levels_one_dropped = encode_column(
+        epoch_ms=0,
         mid_tick=20_000,
-        levels=[(0, 20_000, 7), (1, 20_001, 3)],
+        levels=[(0, 20_000, 7), (1, 20_001, 3), (1, 20_600, 5)],
         tier=2,
     )
-    main._heatmap_emit(writer, "GCZ6")(frame, 1_700_000_000_000, 2)
+    three_levels_two_dropped = encode_column(
+        epoch_ms=0,
+        mid_tick=20_000,
+        levels=[
+            (0, 19_990, 11),
+            (0, 20_000, 7),
+            (1, 20_001, 3),
+            (1, 20_600, 5),
+            (0, 19_000, 9),
+        ],
+        tier=3,
+    )
 
-    assert len(rows) == 1
-    table, row = rows[0]
-    assert table == "heatmap_columns"
-    decoded = decode_column(frame)
-    assert row["frame"] == frame
-    assert row["instrument"] == "GCZ6"
-    assert row["tier"] == 2
-    assert row["band_ticks"] == 1024
-    assert row["level_count"] == decoded.level_count
-    assert row["dropped"] == decoded.dropped
-    assert row["ts"].timestamp() == pytest.approx(1_700_000_000.0)
+    emit = main._heatmap_emit(writer, "GCZ6")
+    emit(two_levels_one_dropped, 1_700_000_000_000, 2)
+    emit(three_levels_two_dropped, 1_700_000_016_000, 3)
+
+    assert len(rows) == 2
+    for (table, row), frame, tier, ts_ms in (
+        (rows[0], two_levels_one_dropped, 2, 1_700_000_000_000),
+        (rows[1], three_levels_two_dropped, 3, 1_700_000_016_000),
+    ):
+        decoded = decode_column(frame)
+        assert table == "heatmap_columns"
+        assert row["frame"] == frame
+        assert row["instrument"] == "GCZ6"
+        assert row["tier"] == tier
+        assert row["band_ticks"] == 1024
+        assert row["level_count"] == decoded.level_count
+        assert row["dropped"] == decoded.dropped
+        assert row["ts"].timestamp() == pytest.approx(ts_ms / 1000.0)
+
+    # The two rows disagree on all three of the columns that were vacuous, so
+    # no single hardcoded value can satisfy both.
+    assert rows[0][1]["level_count"] != rows[1][1]["level_count"]
+    assert rows[0][1]["dropped"] != rows[1][1]["dropped"]
+    assert rows[0][1]["ts"] != rows[1][1]["ts"]
+    # And neither row's ts is the frame's own stamp, which is the epoch.
+    assert decode_column(two_levels_one_dropped).epoch_ms == 0
