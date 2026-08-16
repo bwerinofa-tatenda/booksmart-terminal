@@ -7,7 +7,7 @@ flag-bound name when they should read the object: the task, its done-callback,
 the shutdown, and the ``MonitoringService`` argument. A-D32 adds a fifth for the
 sampler, which is a producer with a lifetime of its own.
 
-⚠️ **The seam these tests bind to is chosen here and did not exist before.** The
+**The seam these tests bind to is chosen here and did not exist before.** The
 plan says the test exercises "the construction block as a unit" and names no
 unit: every one of these sites is inline inside ``main()``, a function of some
 six thousand lines that cannot be called from a test. So the construction and
@@ -239,7 +239,7 @@ async def test_rows_reach_the_database_in_heatmap_only_mode() -> None:
 async def test_monitoring_receives_the_writer_not_the_flag_bound_name() -> None:
     """A-D28 site 4. ``_collect_recorder_metric`` returns early on a None writer.
 
-    ⚠️ The plan calls these ``db.recorder.*``; the collector emits them as
+    The plan calls these ``db.recorder.*``; the collector emits them as
     ``recorder.*`` (monitoring/service.py:694-716). Asserted as they are.
     """
     from unittest.mock import AsyncMock
@@ -309,20 +309,10 @@ async def test_sampler_shutdown_is_bounded_and_survives_a_dead_sampler() -> None
         except asyncio.CancelledError:
             await asyncio.sleep(3600)  # ignores the cancel, as a wedge does
 
-    stuck = asyncio.create_task(wedged())
-    await asyncio.sleep(0)
-
-    loop = asyncio.get_running_loop()
-    started = loop.time()
-    await main._stop_sampler(stuck)
-    # Bounded, and asserted as ELAPSED TIME rather than as "wait_for was used":
-    # an outer wait_for around code that catches CancelledError is not a bound.
-    assert loop.time() - started < 30.0
-    stuck.cancel()
-
-    # Third arm, and without it a _stop_sampler that returns immediately
-    # survives both arms above: neither "does not raise" nor "is bounded"
-    # observes that the producer was actually stopped.
+    # Second arm, and without it a _stop_sampler that returns immediately
+    # survives the first: "does not raise" does not observe that the producer
+    # was actually stopped. The BOUND has its own test below, through the real
+    # shutdown path, which is a stronger pin than repeating a wedge here.
     async def polite() -> None:
         await asyncio.sleep(3600)
 
@@ -332,6 +322,180 @@ async def test_sampler_shutdown_is_bounded_and_survives_a_dead_sampler() -> None
     await main._stop_sampler(good)
 
     assert good.cancelled(), "the producer was not stopped before the final flush"
+
+
+async def test_start_writer_task_attaches_the_callback_it_is_given() -> None:
+    """Gate 4 blocker B3, pinned at the seam that exists.
+
+    B3 was that renaming the task's producer without renaming its
+    done-callback raises ``NameError`` on the ``recorder_enabled=True`` path.
+    That shape is closed by construction here, because the task and its
+    callback are now one call and there is no partial application. What is
+    left to pin is that the helper attaches what it is handed; that main()
+    hands it ``log_background_task_exception`` is a source fact, and
+    ``log_background_task_exception`` is a nested ``def`` inside main() that
+    no test can import.
+    """
+    from booksmart import main
+
+    seen: list[object] = []
+
+    async def dies() -> None:
+        raise RuntimeError("writer died at 09:31")
+
+    task = main._start_writer_task(SimpleNamespace(run=dies), seen.append)
+    with pytest.raises(RuntimeError):
+        await task
+    await asyncio.sleep(0)
+
+    assert seen == [task]
+
+
+class _OrderedWriter:
+    """Records adds and the moment ``run()`` returns, in ONE ordered list.
+
+    ``run()`` parks on the flush event until ``stop()`` sets it. Returning
+    immediately instead would record ``run_returned`` before either path can
+    emit, no ``add`` could ever follow it, and the mutant would pass alongside
+    the honest implementation: the positive control would BE the defect.
+    """
+
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+        self._flush = asyncio.Event()
+        self._adds = 0
+
+    def add(self, table, row) -> bool:
+        self._adds += 1
+        self.calls.append(("add", self._adds))
+        return True
+
+    async def run(self) -> None:
+        await self._flush.wait()
+        self.calls.append(("run_returned",))
+
+    def stop(self) -> None:
+        self._flush.set()
+
+
+async def _quiet() -> None:
+    """A double for the stretch between the two stops. It must NOT yield.
+
+    ``ws_server.stop()`` and ``capture_recorder.disconnect()`` sit there. An
+    ``async def`` with no ``await`` in its body completes without handing the
+    event loop anything, which is what makes the mutation below deterministic
+    rather than turn-dependent.
+    """
+    return
+
+
+async def test_no_row_is_enqueued_after_the_final_flush() -> None:
+    """A-D32, gate 4 blocker B6. The producer stops BEFORE the last flush.
+
+    Not asserted as ``sampler_task.cancelled()``: a cancelled task
+    satisfies that even when the cancellation lands after the flush, which is
+    precisely the defect. Asserted on rows, in order.
+
+    The order of the two stops inside main() is pinned separately, by source,
+    for the reason ``test_main_hands_monitoring_the_writer_object`` gives.
+    """
+    from booksmart import main
+
+    writer = _OrderedWriter()
+    writer_task = main._start_writer_task(writer, None)
+
+    parked = asyncio.Event()
+    may_finish = asyncio.Event()
+
+    async def sampler() -> None:
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            parked.set()
+            await may_finish.wait()
+            # The partial bucket it was holding: the concrete shape in which
+            # A-D32's await is load-bearing rather than decorative.
+            writer.add("heatmap_columns", {})
+            raise
+
+    async def releaser() -> None:
+        await parked.wait()
+        may_finish.set()
+
+    sampler_task = asyncio.create_task(sampler())
+    await asyncio.sleep(0)
+    release_task = asyncio.create_task(releaser())
+
+    await main._stop_sampler(sampler_task)
+    await _quiet()
+    await _quiet()
+    await main._stop_writer(writer, writer_task)
+    await release_task
+
+    assert ("add", 1) in writer.calls, "the sampler's final row never arrived"
+    tail = writer.calls[writer.calls.index(("run_returned",)) :]
+    assert tail == [("run_returned",)], f"an add followed run_returned: {writer.calls}"
+
+
+async def test_shutdown_completes_promptly_when_the_sampler_ignores_cancellation() -> None:
+    """The BOUND, and it is asserted as elapsed time (G8-1).
+
+    A sampler double that catches ``CancelledError`` once and then parks. Do
+    not make it swallow EVERY cancel: that shape hangs the honest arm too,
+    because a bound built on ``wait_for`` cancels the task and then waits for
+    it to finish, and this suite has no ``pytest-timeout`` to convert a wedge
+    into a failure.
+
+    Do not make this test fast by patching the 5.0 constant down. The
+    constant is the guard; a test that substitutes its own value pins nothing.
+    The five seconds is the cost of having the pin.
+    """
+    from booksmart import main
+
+    writer = _OrderedWriter()
+    writer_task = main._start_writer_task(writer, None)
+
+    async def wedged() -> None:
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            await asyncio.sleep(3600)
+
+    sampler_task = asyncio.create_task(wedged())
+    await asyncio.sleep(0)
+
+    async def shutdown_path() -> None:
+        await main._stop_sampler(sampler_task)
+        await _quiet()
+        await main._stop_writer(writer, writer_task)
+
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    # It DOES return; that is not the pin. The elapsed time is the pin: an
+    # outer bound around code that catches CancelledError is not a bound.
+    await asyncio.wait_for(shutdown_path(), timeout=15.0)
+    assert loop.time() - started < 10.0
+
+    sampler_task.cancel()
+
+
+def test_main_installs_both_done_callbacks_and_stops_the_sampler_first() -> None:
+    """Three more facts that live only as lines inside main().
+
+    The writer's callback (gate 4 B3), the sampler's (A-D32 defect 3, silent
+    until it takes the flush down at shutdown), and the ORDER of the two
+    stops, which is what B6's test cannot see because it composes the
+    sequence itself.
+    """
+    import inspect
+
+    from booksmart import main
+
+    src = inspect.getsource(main.main)
+
+    assert '_start_writer_task(\n        writer, log_background_task_exception("batch_writer")' in src
+    assert 'log_background_task_exception("heatmap_sampler")' in src
+    assert src.index("_stop_sampler(sampler_task)") < src.index("_stop_writer(writer, writer_task)")
 
 
 def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
