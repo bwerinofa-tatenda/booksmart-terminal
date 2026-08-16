@@ -2858,7 +2858,7 @@ async def main() -> None:
 
     heatmap_repo = HeatmapColumnRepository(
         get_pg_session,
-        max_read_bytes=int(getattr(settings, "heatmap_store_max_read_bytes", 8388608)),
+        max_read_bytes=settings.heatmap_store_max_read_bytes,
     )
     ws_server = WebSocketServer(
         event_bus,

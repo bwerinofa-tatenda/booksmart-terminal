@@ -713,6 +713,54 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       check:no-legacy-client reads source. Note the shape for the rest of Part A: a helper extracted
       for testability pins the helper, and the call site it was extracted FROM stays unpinned.
 
+      ▶ A5 STEPS 1 AND 2 ARE DONE, 2026-08-16. Step 1 red at c160c0c, eleven tests committed ALONE
+      failing on no booksmart.heatmap.repository; step 2 green at 2d6f2d3, twelve tests, suite 5764
+      passed / 27 skipped, ruff clean. src/booksmart/heatmap/repository.py holds the whole contract
+      and _dispatch_history_action gains a three-line branch, so the shared loop is untouched, which
+      is what the :270 effort downgrade rests on.
+      ⚠️ FOUR OF THE ELEVEN RED TESTS WERE WRONG ON THEIR OWN ARITHMETIC and were corrected while
+      implementing, all four for one reason worth carrying into A6 and A7: SELECTION ALREADY
+      GUARANTEES A FIRST REQUEST CANNOT EXCEED THE COLUMN CAP. span_s / period <= max_columns means
+      the window holds at most max_columns buckets, so the only first-request shape that truncates
+      is the "else the largest tier" fallback, where no tier qualifies. The truncation and paging
+      tests were rebuilt on that shape. The two paging tests also moved off to_ms = next_before and
+      onto next_before as its own request field, following get_bars, where before wins over end; that
+      is what lets the server tell a first request from a paged one, which is the whole of the
+      authorisation rule for a client-supplied tier.
+      MUTATION, TWENTY-ONE APPLIED. Nineteen killed, one equivalent, and the round found a real
+      test-adequacy hole that is now closed.
+      🛑 THE HOLE: every test in test_heatmap_history_action.py injects a fake repository, so the SQL
+      STATEMENT was pinned by nothing. Opening the range at the top and ordering ascending under the
+      same LIMIT both SURVIVED, and both are mutations this plan names as killable. That is the A4 M7
+      shape one level down: the tests drive the real dispatcher, which is why the branch is pinned,
+      but load_columns is the seam they replace. Closed by tests/heatmap/test_column_repository.py,
+      four tests resolving the real HeatmapColumnRepository against sqlite+aiosqlite, the precedent
+      being tests/feeds/bars/test_bar_repository_sources.py. Both survivors now die, and so do four
+      more the round added: dropping the LIMIT, dropping the tier predicate, dropping the instrument
+      predicate, and closing the range at the bottom.
+      ⚠️ WHAT THAT BACKEND CANNOT CHECK, and it is stated in the test module rather than glossed:
+      SQLite has no native timezone, so DateTime(timezone=True) round-trips NAIVE and _to_epoch_ms
+      then reads it as local time. Nothing there asserts the ts the repository returns; the
+      assertions are on the FRAMES, which are exact bytes carrying their own epoch_ms in the BKH2
+      header. Same treatment as test_bar_repository_sources.py.
+      ⚠️ ONE EQUIVALENT MUTANT, AND A CODE COMMENT REFUTED BY IT. Replacing _to_datetime's
+      seconds/milliseconds split with fromtimestamp(ms / 1000) killed nothing, so it was measured
+      directly rather than left as a survivor: over 700,000 epochs spanning 2017 to 2106 the two
+      agree EXACTLY, and they first diverge around 2255. The comment justifying the split claimed a
+      float divide "can land a query bound a microsecond off a stored ts", and that claim is false
+      for every epoch this store can hold. The comment is corrected to say what was measured. No
+      test was written to kill it, because a test that discriminates only past 2255 is a test about a
+      double's mantissa and not about the contract.
+      TWO DEAD getattr FALLBACKS REMOVED, both mine and both from step 2. main() read the byte budget
+      with getattr(settings, "heatmap_store_max_read_bytes", 8388608) and the field exists at
+      config.py:559, so the default could never fire and would only have masked a rename; the reply
+      builder read the same value off the repository the same way. Both are direct attribute access
+      now.
+      NEXT ON A5 is step 3, the one live permessage-deflate observation, which the market being open
+      unblocks. Raise the client's incoming cap above its 1 MiB default first or it fails for the
+      wrong reason. It needs a reachable server: WS_PORT is not published by compose, so it runs
+      either from inside the network or after the step 4 deploy.
+
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
       has its own GATE entry below as of rev 13; before that a reader was given this instruction
@@ -1537,6 +1585,20 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      2d6f2d3  A5 STEP 2. The read path green: heatmap/repository.py, the dispatcher branch and
+               main()'s wiring. Twelve tests.
+      c160c0c  A5 STEP 1, red and committed alone, on no booksmart.heatmap.repository.
+      2ba6828  The A4 phase-review dispatch logged and its report path un-ignored.
+      8e70776  A4 STEP 4 recorded as blocked at the permission layer, with the exact command.
+      c71c910  A4 steps 1 to 3 recorded in this block.
+      c4a5bea  A4 STEP 3. HEATMAP_STORE_ENABLED: "false" in all three product services.
+      0b31701  A4 STEP 2, second half.
+      004129b  A4 STEP 2. Six main() helpers extracted, ten mutations killed, M7's twelfth test.
+      eb7c2f8  A4 STEP 1, red and committed alone.
+      446ede5  A3 STEPS 8 AND 9. The 0035 migration and its rehearsal.
+      d6984fc  A3 STEP 7.
+      bf829ac  A3 STEP 6.
+      80af3e8  A3 STEP 5, red.
       9d9feca  A3 STEPS 1 TO 4, red and committed alone. Seven tests, tests/monitoring/ created.
       10a3e2b  A2 recorded in this block, and rev 13's DONE sha written in.
       834362f  A2 STEP 2. The sampler, green against all twenty tests, and all seven of the
