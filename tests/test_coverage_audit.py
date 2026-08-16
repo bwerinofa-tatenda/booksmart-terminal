@@ -381,3 +381,69 @@ def test_backfill_kind_flag_parses_and_dispatches_requests() -> None:
         assert fields[backfill_minute_bars.TEMPLATE_ID][0] == expected_template
         assert fields[expected_field][0] == expected_value
         assert response_template_id == expected_response
+
+
+# ── A3 step 3: the retention target list, by equality (gate 2 M13) ─────────
+
+
+def test_retention_policy_targets_is_the_full_list_in_order() -> None:
+    """A3 step 3. Thirteen rows, in order, each reading its own setting.
+
+    Equality on the whole list, not membership. Rev 2's prescribed repair was to
+    extend three existing exact-equality assertions to admit the new row, which
+    pins the row only for as long as nobody removes it; an equality assertion
+    owned by this phase is what makes a removal fail.
+
+    Every day count is a distinct sentinel, so a row wired to the wrong setting
+    fails here too. The real defaults cannot catch that: ``retention_bbo_days``
+    and ``retention_mbp_days`` are both 90 today, so swapping them is invisible
+    against production values. A SimpleNamespace also keeps this test off the
+    ambient environment; ``Settings`` reads ``.env``, which is absent from this
+    repo but need not be on a developer's machine.
+    """
+    from booksmart.main import _retention_policy_targets
+
+    settings = SimpleNamespace(
+        retention_trades_days=11,
+        retention_bbo_days=12,
+        retention_mbp_days=13,
+        retention_options_trades_days=14,
+        retention_indicator_events_days=15,
+        retention_delta_metrics_days=16,
+        retention_session_cvd_days=17,
+        retention_svi_metrics_days=18,
+        retention_options_strike_days=19,
+        retention_heatmap_days=20,
+    )
+
+    assert _retention_policy_targets(settings) == [
+        ("public", "trades", 11),
+        ("public", "bbo_quotes", 12),
+        ("public", "mbp_snapshots", 13),
+        ("public", "heatmap_columns", 20),
+        ("public", "options_trades", 14),
+        ("public", "large_trade_alerts", 15),
+        ("public", "large_trade_followthroughs", 15),
+        ("public", "svi_alerts", 15),
+        ("public", "uoa_events", 15),
+        ("public", "delta_metrics", 16),
+        ("public", "session_cvd", 17),
+        ("public", "svi_metrics", 18),
+        ("booksmart_data", "options_strike_data", 19),
+    ]
+
+
+def test_retention_heatmap_days_falls_back_to_seven() -> None:
+    """A-D30's seven days, as the fallback the call site carries.
+
+    Separate from the test above because that one supplies every setting and so
+    cannot see this default at all. Seven days of tier 0 at 1 Hz is what the
+    size ceiling in A3 step 4 is sized against; three would silently halve the
+    window the frontend can ask for.
+    """
+    from booksmart.main import _retention_policy_targets
+
+    rows = {
+        name: days for _schema, name, days in _retention_policy_targets(SimpleNamespace())
+    }
+    assert rows["heatmap_columns"] == 7
