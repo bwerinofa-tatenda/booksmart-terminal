@@ -604,6 +604,22 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       discriminate. The two columns are now genuinely absent and the mutant kills. Suite 5729
       passed / 27 skipped / 0 failed, ruff clean.
 
+      ✅ ROW 7 (A3 STEPS 1 TO 4) IS RED AND COMMITTED ALONE, 2026-08-16, at 9d9feca. Seven tests
+      over four steps, each red for the reason the step names: steps 1 and 2 on ImportError with no
+      HeatmapColumnModel, step 3 at index 3 with the list one row short of thirteen, step 4 on zero
+      db.hypertable_size.heatmap_columns thresholds. tests/monitoring/ is created by it.
+      THE RE-COUNT STEP 3 DEMANDS: twelve rows at HEAD, which is the number rev 4 corrected to, so
+      the literal is thirteen. ⚠️ THE ANCHOR IS STALE: _retention_policy_targets is at main.py:1119,
+      not :1086-1106 as step 3 and step 7 both say. Same drift on the monitoring anchors is already
+      annotated in step 7.
+      TWO CHOICES MADE HERE THAT STEP 7 MUST MATCH. The retention row goes FOURTH, beside
+      mbp_snapshots, because the plan already put the model beside MbpSnapshotModel and the two
+      orderings should not disagree. And the list test supplies a DISTINCT SENTINEL per setting
+      rather than running on real defaults: retention_bbo_days and retention_mbp_days are both 90
+      today, so a row wired to the wrong setting is invisible against production values. It also
+      keeps the test off the ambient environment, since Settings reads .env, which is absent from
+      this repo but need not be absent on another machine.
+
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
       has its own GATE entry below as of rev 13; before that a reader was given this instruction
@@ -1428,6 +1444,8 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      9d9feca  A3 STEPS 1 TO 4, red and committed alone. Seven tests, tests/monitoring/ created.
+      10a3e2b  A2 recorded in this block, and rev 13's DONE sha written in.
       834362f  A2 STEP 2. The sampler, green against all twenty tests, and all seven of the
                mutations the plan names applied and killed. The divisor mutant survived first
                time and the test was repaired to discriminate; that is recorded in NEXT.
