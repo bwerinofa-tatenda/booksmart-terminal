@@ -1727,8 +1727,7 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
-      (this commit)
-               THE A4 REVIEW'S SEVEN MINORS, closed. m8 the 11x rate claim in two docstrings, m9
+      a8c4a88  THE A4 REVIEW'S SEVEN MINORS, closed. m8 the 11x rate claim in two docstrings, m9
                green (heatmap.store_inert), m11 the stale D204 comment, m13 in both limbs, m14
                pytest-timeout plus a 60s file marker. m10 declined with the reason recorded. Suite
                5772 passed / 27 skipped, ruff clean.
