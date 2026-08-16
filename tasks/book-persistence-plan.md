@@ -438,10 +438,16 @@ STATUS: REV 13 IS WRITTEN AND IS NOT GATED. Gate 11 RAN IN FULL, as a two-model 
         BLOCK HAS. CURRENT STATE IS WRITTEN ONCE, HERE. STATUS carries the release state and which
         instruments are reachable today; NEXT carries what is running and what to do next; GATE
         carries every gate that has RETURNED, one entry each; OPEN carries operator items and
-        nothing a verdict can falsify. No section outside this block states, in the present tense,
-        which gate is running, which instruments exist, whether a phase is released, or what the
-        next action is. Everywhere one used to, the narration is DELETED and replaced by a pointer
-        here. Gate 10's C10-1 is why: one fact, ten sites, stale in nine.
+        nothing a verdict can falsify. Gate 10's C10-1 is why: one fact, ten sites, stale in nine.
+        ⚠️ THE RULE BINDS NEW WRITING. IT IS NOT A CLAIM THAT THE DOCUMENT IS ALREADY SWEPT, and rev
+        12 and rev 13 both stated it as though it were. Measured by gate 12's opus leg: the
+        RELEASE-STATE limb is false at 29 SITES, which still say in the present tense whether a
+        phase is released. The which-gate-is-running and which-instruments-exist limbs were swept by
+        rev 12 and hold. So: write no new present-tense statement of live state outside this block,
+        and when an old one is found, DELETE it rather than correct it. Do not read this rule as a
+        sweep that was performed. A full release-state sweep is 29 edits whose only product is a
+        cleaner document, and it is NOT DONE and NOT SCHEDULED, by operator ruling 2026-08-16 that
+        gating stops and implementation starts.
         ⚠️ REV 12 WROTE THAT RULE IN AN EXCLUSIVITY FORM THIS DOCUMENT FALSIFIES, AND THAT IS GATE
         11'S MAJOR (G11-A). Seven sentences said the fact appears NOWHERE ELSE - "the only home for
         a verdict", "this field does not repeat them", "once each", "nothing outside this field
@@ -546,10 +552,24 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       each; this field carries only what to do next" and then stated three verdicts immediately
       below it, which is gate 11's major G11-A.
 
-      🛑 THE NEXT ACTION ON THE CONTESTED HALF: RE-GATE, over the rev 13 delta, from THE DISPATCH
-      SPEC FOR THE RELEASING GATE below. Rev 13 clears everything gate 11 returned, so what is
-      still missing is a gate that PASSES. Do NOT read FIX-FIRST as near-enough: A-D33 as amended
-      (D252) defines a pass as no blocker and no major.
+      🛑 THE CONTESTED HALF IS RELEASED, AND NOT BY A GATE. OPERATOR RULING 2026-08-16 CLOSES
+      GATING ON THIS PLAN: "after the fixes for this rev are in we are starting implementation ...
+      these extra reviews are adding little value to hardly consequential aspects of the plan and
+      EATING our tokens". THERE IS NO GATE 13. The dispatch spec for the releasing gate below is
+      now HISTORY and must not be run; read it to understand what was asked of gates 6 to 12, not
+      as an instruction. A-D33 IS NOT MET AND IS NOT CLAIMED TO BE MET - see the GATE field for
+      what the override rests on and for the design certification that stands underneath it.
+      SO THE NEXT ACTION ON THE CONTESTED HALF IS TO BUILD IT: A3 step 1, in phase order, A3 to A7.
+      ⚠️ WHAT THE OVERRIDE DOES NOT TOUCH: every STOP condition in this plan still binds, and row
+      7m is still an irreversible migration against the LIVE Timescale volume with its own STOP.
+      Releasing a phase for implementation is not authorising the one step inside it that was never
+      gated on review in the first place.
+
+      🛑 THE NEXT ACTION ON ROW 4 (C3): its major C3-1 is repaired BEFORE ROW 6b (A2) STARTS. Row
+      4's code is already on main and row 6b builds on it, so carrying C3-1 forward puts a known
+      major underneath new work. C3-1 is that all three live-path trigger call sites are unpinned:
+      the tests for triggers 4 and 6 are missing. Its nine minors are NOT scheduled. This was
+      invisible until rev 14 because the C3 gate had no GATE entry, which is gate 12's F1.
 
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
@@ -831,6 +851,41 @@ GATE:   EVERY GATE THAT HAS RETURNED HAS ONE ENTRY HERE, and this is the field a
         header blocks each stated one. Several still do and that is allowed, because those are
         history and history is quotable. What is not allowed is deriving a live verdict anywhere
         but here, or correcting one anywhere but here.
+        🛑 GATING ON THIS PLAN IS CLOSED. OPERATOR RULING 2026-08-16: "after the fixes for this rev
+        are in we are starting implementation. these extra reviews are adding little value to hardly
+        consequential aspects of the plan and EATING our tokens, we just spent a full 5 hour limit on
+        one planning rev and it didnt even land fully." NO GATE 13 WILL BE RUN, and rev 14 is the
+        last revision. The evidence behind the ruling is in the record: gates 6 through 12 have
+        returned bookkeeping defects and NO DESIGN DEFECT, seven times running, and gate 12's own
+        opus leg grades both of its majors "misdirects no implementer of A3 to A7". Each revision's
+        fresh text became the next gate's finding, which is a treadmill, not convergence.
+        ⚠️ SO A3 TO A7 ARE RELEASED WITHOUT A PASSING GATE, and that is a DELIBERATE OPERATOR
+        OVERRIDE OF A-D33 rather than a gate result. A-D33 is not met and is not claimed to be met.
+        What the override rests on: no gate since gate 8 has moved a schedule row, a dependency, a
+        mutex or a red test, and gate 11's consolidation certified the design directly, having
+        re-measured it rather than inherited it - the schedule table byte-identical to rev 11, 0035
+        blocked by 7h so red-before-green is enforced by the table and not by prose, 7g blocked by
+        7m, and the 7w mutex holding the measured collision set. The irreversible step is still row
+        7m against the live Timescale volume and it still has its own STOP.
+        Gate 12, 2026-08-16, on rev 13 at d2304d2. **NO VERDICT AND THERE WILL NOT BE ONE.** The
+        Fable leg and the consolidation both died on the monthly account spend limit; only the Opus
+        leg finished. It returned FIX-FIRST, 0 blockers / 2 majors / 2 minors, at
+        docs/book-persistence-plan-gate-12-opus-leg.md, with the partial Fable leg beside it. Both
+        preserved at 999c8e6. A SINGLE UNCONSOLIDATED LEG IS NOT A GATE RESULT, so this entry
+        records findings and not a verdict. Its two majors, F1 and F2, are BOTH APPLIED BY REV 14:
+        F1 is the missing C3 entry immediately below, F2 is the release-state limb of the STATUS
+        block's structural rule, narrowed there to what is true rather than swept at 29 sites.
+        Its 2 minors are NOT applied and will not be; nothing re-gates them.
+        C3 gate 1, 2026-08-16, on schedule row 4 (C3 steps 8 and 9) at 798c2ed / c219afa, with
+        7f00e30 and b5c9be3. **FIX-FIRST, 0 blockers / 1 major / 9 minors**, in
+        docs/book-persistence-c3-gate-1.md. A SINGLE Opus leg at max, which its own report says in
+        terms is not a council. THE MAJOR IS C3-1. ⚠️ THIS ENTRY WAS MISSING UNTIL REV 14 and its
+        absence is gate 12's F1: the report is COMPLETE despite its own header reading "STATUS: in
+        progress" and despite 0f5209c's commit message calling it a scaffold, so a finished review
+        with a live major sat unread under a message declaring it empty.
+        🔑 THE DECISION ITS ABSENCE HID, and it is an implementation decision rather than a
+        restatement: **row 4's major is repaired BEFORE row 6b (A2) starts.** Row 4's code is on main
+        and row 6b builds on it, so carrying C3-1 forward puts a known major underneath new work.
         Gate 11, 2026-08-16, on rev 12 at a351dc3, scope the rev 12 delta then the sweep axis then
         applied-or-annotated over gate 10's ten then A-D33 as amended, with composition demoted to
         a falsification target. **FIX-FIRST on the contested half. A3 to A7 stay CONTESTED.**
