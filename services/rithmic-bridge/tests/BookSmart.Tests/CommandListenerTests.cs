@@ -50,6 +50,31 @@ public sealed class CommandListenerTests
         Assert.Equal(new[] { "OGQ6" }, cmd.OptionContracts);
     }
 
+    // ── reseed delay_ms parsing ───────────────────────────────────────────
+
+    /// <summary>
+    /// C1 gate 1, minor m1. delay_ms was the only non-nullable value type on
+    /// BridgeCommand, so an EXPLICIT null threw JsonException. The parse at
+    /// CommandListener.cs:64 sits upstream of DispatchCommand, so the throw is
+    /// caught as nats.command_parse_error and the WHOLE command is dropped, not
+    /// just the field, with no reseed-specific log to say a reseed was asked for.
+    /// It bites the moment C3's publisher exists: a setting that is None
+    /// serialises to "delay_ms": null. Every other optional numeric on this DTO
+    /// is nullable and tolerates it. The bridge takes JSON off NATS from anywhere,
+    /// so this is the right side of the boundary to be tolerant on.
+    /// </summary>
+    [Fact]
+    public void BridgeCommand_DelayMsExplicitNull_StillParsesTheCommand()
+    {
+        const string json = """{"action":"reseed","symbol":"MESU6","exchange":"CME","delay_ms":null}""";
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Equal("reseed", cmd!.Action);
+        Assert.Equal("MESU6", cmd.Symbol);
+    }
+
     // ── DedupeBySymbol merge ──────────────────────────────────────────────
 
     [Fact]
