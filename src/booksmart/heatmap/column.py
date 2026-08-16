@@ -1,0 +1,143 @@
+"""The BKH2 column codec: pure, offline, no I/O and no clock.
+
+BKH2 is the STORED format. It carries BKH1's header fields plus four the store
+needs, and a SPARSE payload instead of BKH1's dense interleaved plane, so the
+two carry different magics and a divergence between them is visible in the
+first four bytes. The layout is the frame table in
+``tasks/book-persistence-plan.md``; the rules below are A-D8 (band), A-D9
+(whole frame stored, sorted entries, fixed fields), A-D10 (header-only frame)
+and A-D11 (``scale_ref``).
+"""
+
+from __future__ import annotations
+
+import struct
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+MAGIC = b"BKH2"
+VERSION = 2
+HEADER_SIZE = 40
+ENTRY_SIZE = 4
+#: A-D8: the band is exactly 1024 rows and ``row_count`` is 1024 on every
+#: frame, header-only ones included (A-D9).
+ROW_COUNT = 1024
+#: Both a level size and ``dropped`` are u16, so both saturate here.
+MAX_U16 = 65_535
+
+FLAG_RESYNC = 0x01
+FLAG_UNSEEDED = 0x02
+FLAG_SATURATED = 0x04
+FLAG_SUSPECT = 0x08
+FLAG_DIVERGED = 0x10
+FLAG_UNCONFIRMED = 0x20
+FLAG_PARTIAL = 0x40
+FLAG_NO_MID = 0x80
+
+_SIDE_BIT = 0x8000
+_ROW_MASK = 0x7FFF
+
+# magic, version, flags, symbol_id, reserved0, epoch_ms, base_tick, row_count,
+# scale_ref, mid_tick, level_count, dropped, tier, reserved1, source_count.
+_HEADER = struct.Struct("<4sBBHIQiHHiHHBBH")
+_ENTRY = struct.Struct("<HH")
+
+
+@dataclass(frozen=True)
+class DecodedColumn:
+    """A decoded BKH2 frame, with levels re-keyed to absolute ticks."""
+
+    version: int
+    flags: int
+    symbol_id: int
+    epoch_ms: int
+    base_tick: int
+    row_count: int
+    scale_ref: int
+    mid_tick: int
+    level_count: int
+    dropped: int
+    tier: int
+    source_count: int
+    levels: dict[tuple[int, int], int]
+
+
+def encode_column(
+    *,
+    epoch_ms: int,
+    mid_tick: int | None,
+    levels: Iterable[tuple[int, int, int]],
+    scale_ref: int = 1,
+    tier: int = 0,
+    source_count: int = 1,
+    flags: int = 0,
+) -> bytes:
+    """Pack one column into a BKH2 frame.
+
+    ``levels`` is ``(side, abs_tick, size)`` with side 0 for bid and 1 for ask,
+    in any order. ``mid_tick`` of ``None`` means no mid was available and
+    produces the header-only frame A-D10 defines.
+    """
+    if mid_tick is None:
+        return _HEADER.pack(
+            MAGIC, VERSION, flags | FLAG_NO_MID, 0, 0, epoch_ms,
+            0, ROW_COUNT, 1, 0, 0, 0, tier, 0, source_count,
+        )
+
+    base_tick = mid_tick - ROW_COUNT // 2
+    entries: list[tuple[int, int]] = []
+    dropped = 0
+    for side, abs_tick, size in levels:
+        row_offset = abs_tick - base_tick
+        if not 0 <= row_offset < ROW_COUNT:
+            # A-D8: out of band is dropped and counted, never clamped to an
+            # edge row, because clamping paints a wall that does not exist.
+            dropped += 1
+            continue
+        if size > MAX_U16:
+            size = MAX_U16
+            flags |= FLAG_SATURATED
+        entries.append(((side << 15) | row_offset, size))
+
+    # A-D9: sorted ascending by addr, so the fixture is deterministic and a
+    # producer emitting duplicate addresses shows up as a sort violation.
+    entries.sort(key=lambda entry: entry[0])
+    header = _HEADER.pack(
+        MAGIC, VERSION, flags, 0, 0, epoch_ms,
+        base_tick, ROW_COUNT, min(max(scale_ref, 1), MAX_U16), mid_tick,
+        len(entries), min(dropped, MAX_U16), tier, 0, source_count,
+    )
+    return header + b"".join(_ENTRY.pack(addr, size) for addr, size in entries)
+
+
+def decode_column(frame: bytes) -> DecodedColumn:
+    """Unpack a BKH2 frame, re-keying every level to its absolute tick."""
+    (
+        magic, version, flags, symbol_id, _reserved0, epoch_ms,
+        base_tick, row_count, scale_ref, mid_tick,
+        level_count, dropped, tier, _reserved1, source_count,
+    ) = _HEADER.unpack_from(frame, 0)
+    if magic != MAGIC:
+        raise ValueError(f"not a BKH2 frame: magic {magic!r}")
+
+    levels: dict[tuple[int, int], int] = {}
+    for i in range(level_count):
+        addr, size = _ENTRY.unpack_from(frame, HEADER_SIZE + i * ENTRY_SIZE)
+        side = 1 if addr & _SIDE_BIT else 0
+        levels[(side, base_tick + (addr & _ROW_MASK))] = size
+
+    return DecodedColumn(
+        version=version,
+        flags=flags,
+        symbol_id=symbol_id,
+        epoch_ms=epoch_ms,
+        base_tick=base_tick,
+        row_count=row_count,
+        scale_ref=scale_ref,
+        mid_tick=mid_tick,
+        level_count=level_count,
+        dropped=dropped,
+        tier=tier,
+        source_count=source_count,
+        levels=levels,
+    )

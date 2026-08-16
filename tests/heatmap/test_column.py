@@ -10,9 +10,12 @@ A-D8, A-D9, A-D10 and A-D11, not from any implementation.
 """
 
 import struct
+from pathlib import Path
 
 # The golden column, hand built. Level set, mid and header values below; the
-# expected bytes are packed field by field from the frame table's offsets.
+# expected bytes were packed field by field from the frame table's offsets and
+# now live in the fixture file, which A6's TypeScript decoder reads too. One
+# artifact, version-controlled: never a second hand-maintained copy.
 GOLDEN_EPOCH_MS = 1_700_000_000_000
 GOLDEN_MID_TICK = 24_000
 GOLDEN_BASE_TICK = GOLDEN_MID_TICK - 512  # A-D8
@@ -30,13 +33,8 @@ GOLDEN_LEVELS = [
     (1, 24_512, 222),  # one tick above the band, dropped
 ]
 
-GOLDEN_HEX = (
-    "424b483202000000000000000068e5cf"
-    "8b010000c05b00000004fa00c05d0000"
-    "0400020000000100000005000002bc02"
-    "00822a0001828403"
-)
-GOLDEN_BYTES = bytes.fromhex(GOLDEN_HEX)
+GOLDEN_PATH = Path(__file__).resolve().parents[1] / "fixtures" / "heatmap" / "bkh2_golden.bin"
+GOLDEN_BYTES = GOLDEN_PATH.read_bytes()
 
 
 def test_encode_golden_bytes():
