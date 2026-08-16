@@ -679,6 +679,27 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       NEXT after the deploy lands is its own verify, the migration gate reporting head 0035. Step 5
       stays gated on C2 regardless. A5 does not wait on any of this and is started in the meantime,
       because it writes no data and its verify is pytest.
+      ⚠️ THE STACK CAME BACK UP ON 2026-08-16 AT 22:04Z AND STEP 4 STILL DID NOT LAND. Do not read
+      "production is running again" as "the deploy happened"; measured, they are different events and
+      only one of them occurred.
+      WHAT IS TRUE: all three product containers were RECREATED at 22:04Z, not merely restarted, and
+      live tape is flowing on all three, newest row 5 to 30 seconds old on ESU6, GCZ6 and NQU6.
+      HEATMAP_STORE_ENABLED=false is present on all three containers, so step 3's payload IS in
+      production.
+      WHAT IS NOT TRUE: it was not scripts/deploy.ps1 and it carried no build and no migration.
+      booksmart-caddy-1 was not recreated, which deploy.ps1 does; the newest image for all three
+      products is still :latest built 2026-08-15 08:03:21, tag 6d27444-dirty, and there is no image
+      built on the 16th at all; and the running container answers ModuleNotFoundError: No module
+      named 'booksmart.heatmap'. So the deployed code PREDATES A2, A3, A4 and A5 entirely.
+      AND 0035 IS NOT APPLIED: alembic_version is 0034, and to_regclass returns NULL for
+      heatmap_columns in both booksmart_data and public. STEP 4's VERIFY IS UNMET.
+      🛑 THE SHAPE OF THIS IS THE 2026-08-14 INCIDENT FACING THE OTHER WAY, and it is worth naming
+      because it makes step 5 look cheaper than it is. Compose re-reads docker-compose.yml at up
+      time, so an environment key ships on a plain up -d with no build in front of it, exactly like
+      config/ and skills/; the CODE that reads it does not. Right now a flag is live in production on
+      an image that has no module to read it. That is inert only because it is false. Flipping it to
+      true is NOT a config-only change: it needs the image AND the migration, in that order, and
+      neither is there. STEP 5 MUST NOT BE ATTEMPTED BEFORE STEP 4, independently of C2.
       ▶ A4 PHASE REVIEW DISPATCHED 2026-08-16, opus-phase-reviewer at xhigh, on operator instruction
       to run the review agents. REPORT PATH docs/book-persistence-a4-phase-review.md, un-ignored at
       .gitignore:170. IT IS READING 8e70776, and the code it reviews is eb7c2f8 (red), 004129b and
