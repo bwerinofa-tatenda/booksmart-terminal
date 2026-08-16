@@ -10,7 +10,7 @@ import zlib
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from dotenv import load_dotenv
 
@@ -1723,6 +1723,202 @@ def _resolve_options_provider(
     return env_provider
 
 
+class _RecorderStack(NamedTuple):
+    """One ``BatchWriter``, three names, plus what hangs off it (A-D28).
+
+    ``writer`` owns the LIFECYCLE: the task, its done-callback, the shutdown
+    and the ``MonitoringService`` argument all key on this name and never on a
+    flag. ``batch_writer`` stays bound to ``recorder_enabled`` because roughly
+    twenty-five ``batch_writer is None`` gates downstream read it as the DATA
+    path's switch (A-D18). ``heatmap_writer`` is the same object again under
+    the column store's own flag, so both modes share one queue and one flush
+    loop rather than racing two writers at the same tables.
+    """
+
+    writer: object | None
+    batch_writer: object | None
+    heatmap_writer: object | None
+    coverage_tracker: object | None
+    capture_recorder: object | None
+
+
+def _build_recorder_stack(
+    settings,
+    product_spec,
+    options_settings,
+    nats_config,
+    session_factory,
+    *,
+    postgres_ready: bool,
+) -> _RecorderStack:
+    """Build the writer and the recorder-only parts that sit on top of it."""
+    from .config import FeedMode
+
+    heatmap_store_enabled = bool(getattr(settings, "heatmap_store_enabled", False))
+    if not heatmap_store_enabled:
+        # A-D20: the disabled store names its own flag, once, rather than
+        # leaving an empty table to be explained later.
+        logger.warning(
+            "heatmap.store_disabled: no column frame will be persisted; set "
+            "heatmap_store_enabled (HEATMAP_STORE_ENABLED) to turn it on"
+        )
+
+    if not (
+        postgres_ready
+        and settings.feed_mode == FeedMode.NATS
+        and (settings.recorder_enabled or heatmap_store_enabled)
+    ):
+        return _RecorderStack(None, None, None, None, None)
+
+    from .recorder import BatchWriter, CaptureRecorder, CoverageTracker
+
+    writer = BatchWriter(session_factory, settings)
+    batch_writer = writer if settings.recorder_enabled else None
+    heatmap_writer = writer if heatmap_store_enabled else None
+
+    coverage_tracker = None
+    capture_recorder = None
+    if settings.recorder_enabled:
+        assert nats_config is not None
+        coverage_tracker = CoverageTracker(writer)
+        # Option-symbol grammar for the capture parse-gate (WP7b): the Rithmic
+        # arm carries its own symbology; the CBOE arm carries the CME UOA
+        # symbology on ``uoa_source``. ``None`` (analytics-only / no options)
+        # binds the GC default in the recorder — byte-identical for GC.
+        _opt_spec = product_spec.options
+        _rec_uoa_spec = getattr(_opt_spec, "uoa_source", None) or _opt_spec
+        _rec_symbology = getattr(_rec_uoa_spec, "symbology", None)
+        capture_recorder = CaptureRecorder(
+            writer,
+            nats_config.url,
+            mbp_sample_seconds=settings.recorder_mbp_sample_seconds,
+            mbp_enabled=settings.recorder_mbp_enabled,
+            # B2: stamp options rows from the ACTIVE spec's UOA source (ES/NQ);
+            # GC's spec underlying equals the env default — byte-identical. The
+            # env setting stays the fallback for no-options products.
+            options_underlying=(
+                getattr(_rec_uoa_spec, "underlying", "") or options_settings.rithmic_underlying
+            ),
+            # E2: exchange-scope the recorder's options wildcard (GC → COMEX,
+            # ES/NQ → CME); blank (no options spec) keeps the legacy wildcard.
+            options_exchange=getattr(_rec_uoa_spec, "exchange", "") or "",
+            instrument_exchange=product_spec.exchange,
+            instrument_root=product_spec.root_symbol,
+            coverage_tracker=coverage_tracker,
+            symbology=_rec_symbology,
+        )
+        logger.info("Live capture recorder configured")
+
+    return _RecorderStack(
+        writer, batch_writer, heatmap_writer, coverage_tracker, capture_recorder
+    )
+
+
+def _start_writer_task(writer, done_callback):
+    """A-D28 sites 1 and 2. ``flush_once`` is only ever called from ``run()``."""
+    if writer is None:
+        return None
+    task = asyncio.create_task(writer.run())
+    if done_callback is not None:
+        task.add_done_callback(done_callback)
+    return task
+
+
+async def _stop_writer(writer, writer_task) -> None:
+    """A-D28 site 3. ``stop()`` only sets a flag, so the loop must be awaited."""
+    if writer is None:
+        return
+    writer.stop()
+    if writer_task is None:
+        return
+    try:
+        await asyncio.wait_for(writer_task, timeout=5.0)
+    except asyncio.TimeoutError:
+        writer_task.cancel()
+    except asyncio.CancelledError:
+        pass
+
+
+async def _stop_sampler(sampler_task) -> None:
+    """A-D32. Stop the producer before the writer's final flush, and bound it.
+
+    ⚠️ The bound is ``asyncio.wait``, not the ``asyncio.wait_for`` the plan's
+    snippet writes, and the difference is G8-1: on timeout ``wait_for`` cancels
+    the inner task and then AWAITS it, so around a coroutine that swallows
+    ``CancelledError`` it is not a bound at all and shutdown hangs forever.
+    ``wait`` returns at the timeout whatever the task does.
+
+    The first branch is the one a bare ``except CancelledError`` misses: a
+    sampler that had ALREADY failed. ``.cancel()`` on a done task is a no-op
+    and the stored exception would otherwise leave the caller's ``finally``
+    before the writer flushes, losing the whole queue rather than one row.
+    """
+    if sampler_task is None:
+        return
+    sampler_task.cancel()
+    done, _pending = await asyncio.wait({sampler_task}, timeout=5.0)
+    if not done:
+        logger.warning("heatmap.sampler_shutdown_timeout")
+        return
+    if sampler_task.cancelled():
+        return
+    exc = sampler_task.exception()
+    if exc is not None:
+        logger.warning("heatmap.sampler_shutdown_failed", exc_info=exc)
+
+
+def _heatmap_emit(writer, instrument: str):
+    """Return the sampler's ``emit(frame, ts_ms, tier)`` for one instrument.
+
+    Only the 40-byte header is decoded. The alternative reads the same two
+    counters by walking up to 1024 payload entries, fifteen times a second.
+    """
+    from .heatmap.column import ROW_COUNT, decode_header
+
+    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+        header = decode_header(frame)
+        writer.add(
+            "heatmap_columns",
+            {
+                "ts": datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc),
+                "instrument": instrument,
+                "tier": tier,
+                "band_ticks": ROW_COUNT,
+                "level_count": header.level_count,
+                "dropped": header.dropped,
+                "frame": frame,
+            },
+        )
+
+    return emit
+
+
+def _start_column_sampler(settings, *, order_book, product_spec, heatmap_writer):
+    """A-D32's fifth lifecycle site, started beside the writer's own task.
+
+    Not in the construction block: ``ColumnSampler`` needs ``order_book``,
+    which is bound thirty-eight lines later, and the done-callback needs
+    ``log_background_task_exception``, which is nested inside ``main()``. The
+    caller installs that callback; this returns the handle to cancel.
+    """
+    if heatmap_writer is None:
+        return None
+
+    from .core.active_instrument import get_active_instrument_provider
+    from .heatmap.sampler import ColumnSampler
+
+    sampler = ColumnSampler(order_book, product_spec.tick_size)
+    provider = get_active_instrument_provider()
+
+    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+        # Resolved per frame, not captured once: the contract rolls under a
+        # process that runs for weeks, and a frozen symbol would keep stamping
+        # rows with the expired contract after the book had moved.
+        _heatmap_emit(heatmap_writer, provider.get_symbol())(frame, ts_ms, tier)
+
+    return asyncio.create_task(sampler.run(emit))
+
+
 async def main() -> None:
     """Main entry point — initialises all components and runs the event loop."""
 
@@ -1881,46 +2077,22 @@ async def main() -> None:
 
     volume_profile_repo = VolumeProfileRepository(session_factory=get_pg_session)
 
-    batch_writer = None
-    capture_recorder = None
-    coverage_tracker = None
-    if (
-        postgres_ready
-        and settings.feed_mode == FeedMode.NATS
-        and settings.recorder_enabled
-    ):
-        from .recorder import BatchWriter, CaptureRecorder, CoverageTracker
-
-        assert nats_config is not None
-        batch_writer = BatchWriter(get_pg_session, settings)
-        coverage_tracker = CoverageTracker(batch_writer)
-        # Option-symbol grammar for the capture parse-gate (WP7b): the Rithmic
-        # arm carries its own symbology; the CBOE arm carries the CME UOA
-        # symbology on ``uoa_source``. ``None`` (analytics-only / no options)
-        # binds the GC default in the recorder — byte-identical for GC.
-        _opt_spec = product_spec.options
-        _rec_uoa_spec = getattr(_opt_spec, "uoa_source", None) or _opt_spec
-        _rec_symbology = getattr(_rec_uoa_spec, "symbology", None)
-        capture_recorder = CaptureRecorder(
-            batch_writer,
-            nats_config.url,
-            mbp_sample_seconds=settings.recorder_mbp_sample_seconds,
-            mbp_enabled=settings.recorder_mbp_enabled,
-            # B2: stamp options rows from the ACTIVE spec's UOA source (ES/NQ);
-            # GC's spec underlying equals the env default — byte-identical. The
-            # env setting stays the fallback for no-options products.
-            options_underlying=(
-                getattr(_rec_uoa_spec, "underlying", "") or options_settings.rithmic_underlying
-            ),
-            # E2: exchange-scope the recorder's options wildcard (GC → COMEX,
-            # ES/NQ → CME); blank (no options spec) keeps the legacy wildcard.
-            options_exchange=getattr(_rec_uoa_spec, "exchange", "") or "",
-            instrument_exchange=product_spec.exchange,
-            instrument_root=product_spec.root_symbol,
-            coverage_tracker=coverage_tracker,
-            symbology=_rec_symbology,
-        )
-        logger.info("Live capture recorder configured")
+    _recorder_stack = _build_recorder_stack(
+        settings,
+        product_spec,
+        options_settings,
+        nats_config,
+        get_pg_session,
+        postgres_ready=postgres_ready,
+    )
+    # Unpacked into the names the rest of this function already uses, so the
+    # data path's ~25 ``batch_writer is None`` gates are untouched (A-D18).
+    writer = _recorder_stack.writer
+    batch_writer = _recorder_stack.batch_writer
+    heatmap_writer = _recorder_stack.heatmap_writer
+    coverage_tracker = _recorder_stack.coverage_tracker
+    capture_recorder = _recorder_stack.capture_recorder
+    sampler_task = None
 
     # ── 4. Event bus ────────────────────────────────────────────────────────
     from .core.event_bus import EventBus
@@ -3112,7 +3284,11 @@ async def main() -> None:
         orchestrator=orchestrator,
         options_feed=options_feed,
         recorder=capture_recorder,
-        batch_writer=batch_writer,
+        # A-D28 site 4: the OBJECT, not the flag-bound name.
+        # ``_collect_recorder_metric`` returns early on a None writer, so
+        # heatmap-only mode would otherwise report no recorder gauge at all,
+        # ``rows_dropped`` included.
+        batch_writer=writer,
         db_growth_warn_gb_per_day=settings.db_growth_warn_gb_per_day,
         instrument=product_spec.root_symbol,
     )
@@ -5815,12 +5991,19 @@ async def main() -> None:
         await publish_unposted_macro_actuals()
         await publish_weekly_macro_schedule()
 
-    batch_writer_task = (
-        asyncio.create_task(batch_writer.run()) if batch_writer is not None else None
+    writer_task = _start_writer_task(
+        writer, log_background_task_exception("batch_writer")
     )
-    if batch_writer_task:
-        batch_writer_task.add_done_callback(
-            log_background_task_exception("batch_writer")
+
+    sampler_task = _start_column_sampler(
+        settings,
+        order_book=order_book,
+        product_spec=product_spec,
+        heatmap_writer=heatmap_writer,
+    )
+    if sampler_task:
+        sampler_task.add_done_callback(
+            log_background_task_exception("heatmap_sampler")
         )
 
     recorder_task = None
@@ -6253,20 +6436,15 @@ async def main() -> None:
             manual_brief_task.cancel()
         if options_stream_task:
             options_stream_task.cancel()
+        # A-D32: the sampler is a producer, so it stops at the end of the
+        # producer-cancel run and before the writer's final flush below.
+        await _stop_sampler(sampler_task)
         await ws_server.stop()
         if capture_recorder:
             await capture_recorder.disconnect()
         if coverage_tracker:
             coverage_tracker.flush_final()
-        if batch_writer:
-            batch_writer.stop()
-            if batch_writer_task:
-                try:
-                    await asyncio.wait_for(batch_writer_task, timeout=5.0)
-                except asyncio.TimeoutError:
-                    batch_writer_task.cancel()
-                except asyncio.CancelledError:
-                    pass
+        await _stop_writer(writer, writer_task)
         uoa_signal_provider.stop()
         await monitoring.stop()
         await feed.disconnect()

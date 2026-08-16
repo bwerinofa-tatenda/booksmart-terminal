@@ -215,7 +215,7 @@ async def test_rows_reach_the_database_in_heatmap_only_mode() -> None:
     frame = encode_column(
         epoch_ms=1_700_000_000_000,
         mid_tick=20_000,
-        levels={(20_000, 0): 7},
+        levels=[(0, 20_000, 7)],
         tier=0,
     )
     emit = main._heatmap_emit(stack.heatmap_writer, "GCZ6")
@@ -261,6 +261,29 @@ async def test_monitoring_receives_the_writer_not_the_flag_bound_name() -> None:
     assert "recorder.rows_dropped" in registry._gauges
 
 
+def test_main_hands_monitoring_the_writer_object() -> None:
+    """A-D28 site 4 pinned where it actually lives, which is a line in main().
+
+    The test above pins what ``MonitoringService`` does when it is GIVEN a
+    writer. It does not pin which name ``main()`` hands it, and the two are
+    different claims: measured on this file, mutating that one argument back
+    to the flag-bound ``batch_writer`` left all eleven other tests green. The
+    site cannot be reached any other way, because ``main()`` is some six
+    thousand lines and no test can call it, so the instrument left is its
+    source. Reading source as a gate has precedent here: the frontend's
+    ``check:no-legacy-client`` is the same shape.
+    """
+    import inspect
+
+    from booksmart import main
+
+    after = inspect.getsource(main.main)
+    after = after[after.index("monitoring = MonitoringService(") :]
+    argument = after[after.index("batch_writer=") :].split("\n", 1)[0].strip()
+
+    assert argument == "batch_writer=writer,"
+
+
 async def test_sampler_shutdown_is_bounded_and_survives_a_dead_sampler() -> None:
     """A-D32, and gate 5 blocker F2's three defects in one test.
 
@@ -297,6 +320,19 @@ async def test_sampler_shutdown_is_bounded_and_survives_a_dead_sampler() -> None
     assert loop.time() - started < 30.0
     stuck.cancel()
 
+    # Third arm, and without it a _stop_sampler that returns immediately
+    # survives both arms above: neither "does not raise" nor "is bounded"
+    # observes that the producer was actually stopped.
+    async def polite() -> None:
+        await asyncio.sleep(3600)
+
+    good = asyncio.create_task(polite())
+    await asyncio.sleep(0)
+
+    await main._stop_sampler(good)
+
+    assert good.cancelled(), "the producer was not stopped before the final flush"
+
 
 def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
     """The seven columns are filled from the frame, not from a second source."""
@@ -308,7 +344,7 @@ def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
     frame = encode_column(
         epoch_ms=1_700_000_000_000,
         mid_tick=20_000,
-        levels={(20_000, 0): 7, (20_001, 1): 3},
+        levels=[(0, 20_000, 7), (1, 20_001, 3)],
         tier=2,
     )
     main._heatmap_emit(writer, "GCZ6")(frame, 1_700_000_000_000, 2)
@@ -320,6 +356,7 @@ def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
     assert row["frame"] == frame
     assert row["instrument"] == "GCZ6"
     assert row["tier"] == 2
+    assert row["band_ticks"] == 1024
     assert row["level_count"] == decoded.level_count
     assert row["dropped"] == decoded.dropped
     assert row["ts"].timestamp() == pytest.approx(1_700_000_000.0)

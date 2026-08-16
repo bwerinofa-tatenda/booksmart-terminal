@@ -44,6 +44,30 @@ _ENTRY = struct.Struct("<HH")
 
 
 @dataclass(frozen=True)
+class DecodedHeader:
+    """The 40-byte header alone, without walking up to 1024 payload entries.
+
+    The store's write path needs exactly two of these fields (``level_count``
+    and ``dropped``) to fill the row's counter columns, at fifteen frames a
+    second per product. Decoding the payload to read them would walk the whole
+    band for nothing, so the header is decodable on its own.
+    """
+
+    version: int
+    flags: int
+    symbol_id: int
+    epoch_ms: int
+    base_tick: int
+    row_count: int
+    scale_ref: int
+    mid_tick: int
+    level_count: int
+    dropped: int
+    tier: int
+    source_count: int
+
+
+@dataclass(frozen=True)
 class DecodedColumn:
     """A decoded BKH2 frame, with levels re-keyed to absolute ticks."""
 
@@ -110,8 +134,8 @@ def encode_column(
     return header + b"".join(_ENTRY.pack(addr, size) for addr, size in entries)
 
 
-def decode_column(frame: bytes) -> DecodedColumn:
-    """Unpack a BKH2 frame, re-keying every level to its absolute tick."""
+def decode_header(frame: bytes) -> DecodedHeader:
+    """Unpack the 40-byte header and stop there."""
     (
         magic, version, flags, symbol_id, _reserved0, epoch_ms,
         base_tick, row_count, scale_ref, mid_tick,
@@ -120,13 +144,7 @@ def decode_column(frame: bytes) -> DecodedColumn:
     if magic != MAGIC:
         raise ValueError(f"not a BKH2 frame: magic {magic!r}")
 
-    levels: dict[tuple[int, int], int] = {}
-    for i in range(level_count):
-        addr, size = _ENTRY.unpack_from(frame, HEADER_SIZE + i * ENTRY_SIZE)
-        side = 1 if addr & _SIDE_BIT else 0
-        levels[(side, base_tick + (addr & _ROW_MASK))] = size
-
-    return DecodedColumn(
+    return DecodedHeader(
         version=version,
         flags=flags,
         symbol_id=symbol_id,
@@ -139,5 +157,31 @@ def decode_column(frame: bytes) -> DecodedColumn:
         dropped=dropped,
         tier=tier,
         source_count=source_count,
+    )
+
+
+def decode_column(frame: bytes) -> DecodedColumn:
+    """Unpack a BKH2 frame, re-keying every level to its absolute tick."""
+    header = decode_header(frame)
+
+    levels: dict[tuple[int, int], int] = {}
+    for i in range(header.level_count):
+        addr, size = _ENTRY.unpack_from(frame, HEADER_SIZE + i * ENTRY_SIZE)
+        side = 1 if addr & _SIDE_BIT else 0
+        levels[(side, header.base_tick + (addr & _ROW_MASK))] = size
+
+    return DecodedColumn(
+        version=header.version,
+        flags=header.flags,
+        symbol_id=header.symbol_id,
+        epoch_ms=header.epoch_ms,
+        base_tick=header.base_tick,
+        row_count=header.row_count,
+        scale_ref=header.scale_ref,
+        mid_tick=header.mid_tick,
+        level_count=header.level_count,
+        dropped=header.dropped,
+        tier=header.tier,
+        source_count=header.source_count,
         levels=levels,
     )
