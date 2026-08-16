@@ -518,4 +518,128 @@ public sealed class SubscriptionManagerTests
         Assert.Equal(RequestDepthByOrderUpdates.Types.Request.Unsubscribe, req.Request);
         Assert.False(req.HasDepthPrice);
     }
+
+    // ── 100 reseed: drop the stream and re-ask, so Rithmic owes a fresh image ──
+
+    /// <summary>
+    /// The reseed is an UNSUBSCRIBE immediately followed by a SUBSCRIBE on the
+    /// same symbol, and nothing else. It exists because SubscribeMarketData
+    /// de-duplicates: a symbol already in _activeSubscriptions returns before it
+    /// builds a frame, so a bare re-subscribe puts nothing on the wire and
+    /// Rithmic is owed no SNAPSHOT_IMAGE for a stream it never stopped sending.
+    ///
+    /// Both frames carry update_bits. Rithmic rejects a template-100 unsubscribe
+    /// that omits it with rp_code "1010, update bits field is missing" and keeps
+    /// the stream, which would turn the whole reseed back into the no-op above.
+    /// </summary>
+    [Fact]
+    public async Task Reseed_OnActiveSymbol_SendsUnsubscribeThenSubscribe_WithUpdateBits()
+    {
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+        _sentFrames.Clear();
+
+        await _subscriptions.ReseedMarketData("GCZ6", "COMEX", 0, CancellationToken.None);
+
+        // Exactly two frames, both template 100. template_id is field 154467 in
+        // every Rithmic request, so a 117 depth-by-order frame would surface here
+        // as TemplateId 117: these two assertions are also the assertion that the
+        // reseed sent no MBO frame and touched no second subscription (C-D3).
+        Assert.Equal(2, _sentFrames.Count);
+        var unsub = RequestMarketDataUpdate.Parser.ParseFrom(_sentFrames[0]);
+        var sub = RequestMarketDataUpdate.Parser.ParseFrom(_sentFrames[1]);
+        Assert.Equal(100, unsub.TemplateId);
+        Assert.Equal(100, sub.TemplateId);
+
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe, unsub.Request);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe, sub.Request);
+        Assert.Equal("GCZ6", unsub.Symbol);
+        Assert.Equal("GCZ6", sub.Symbol);
+        Assert.Equal("COMEX", unsub.Exchange);
+        Assert.Equal("COMEX", sub.Exchange);
+
+        // Assert on the has-bit as well as the value: update_bits is optional in
+        // proto2, so an absent field and a present 0 both read back as 0 through
+        // the accessor and only the former is the defect.
+        Assert.True(unsub.HasUpdateBits,
+            "reseed unsubscribe must carry update_bits; Rithmic rejects it with rp_code 1010 otherwise");
+        Assert.True(sub.HasUpdateBits);
+        Assert.Equal(7u, unsub.UpdateBits); // LAST_TRADE | BBO | ORDER_BOOK
+        Assert.Equal(7u, sub.UpdateBits);
+    }
+
+    /// <summary>
+    /// The reseed must not touch _desiredFutures. UnsubscribeMarketData removes
+    /// the key there deliberately, because a real unsubscribe records the intent
+    /// to stop wanting the symbol; a reseed states no such intent. If the reseed
+    /// borrowed that method, any reconnect after it would replay a desired set
+    /// with the symbol missing and take that product dark until the next restart.
+    /// </summary>
+    [Fact]
+    public async Task Reseed_LeavesDesiredFuturesIntact()
+    {
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+        await _subscriptions.ReseedMarketData("GCZ6", "COMEX", 0, CancellationToken.None);
+
+        // ClearAll drops the sent-on-this-connection set, exactly as a reconnect
+        // does; the desired set is what ResubscribeFuturesAsync replays from.
+        _subscriptions.ClearAll();
+        _sentFrames.Clear();
+
+        await _subscriptions.ResubscribeFuturesAsync(CancellationToken.None);
+
+        var symbols = _sentFrames
+            .Select(f => RequestMarketDataUpdate.Parser.ParseFrom(f))
+            .Select(r => r.Symbol)
+            .ToHashSet();
+        Assert.Contains("GCZ6", symbols);
+    }
+
+    /// <summary>
+    /// A symbol the connection does not hold has nothing to unsubscribe from, so
+    /// the reseed degenerates to a plain subscribe. Sending an UNSUBSCRIBE for a
+    /// stream Rithmic is not sending draws rp_code noise for no benefit, and it
+    /// is the leg C2's probe fires first on a symbol it has never subscribed.
+    /// </summary>
+    [Fact]
+    public async Task Reseed_OnUnknownSymbol_SendsOnlySubscribe()
+    {
+        await _subscriptions.ReseedMarketData("GCZ6", "COMEX", 0, CancellationToken.None);
+
+        var sent = Assert.Single(_sentFrames);
+        var req = RequestMarketDataUpdate.Parser.ParseFrom(sent);
+        Assert.Equal(100, req.TemplateId);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe, req.Request);
+        Assert.Equal("GCZ6", req.Symbol);
+    }
+
+    /// <summary>
+    /// delay_ms is C2's escape hatch: if Rithmic withholds the image because the
+    /// two frames arrive back to back, the measurement is re-run with a gap and
+    /// no rebuild. The gap sits between two sends inside one bridge-side action,
+    /// so nothing outside the bridge can insert it, and a delay that is silently
+    /// ignored would make that second measurement a repeat of the first while
+    /// reading as a distinct one. Hence the elapsed-time assertion, which the
+    /// frame assertions alone cannot make.
+    /// </summary>
+    [Fact]
+    public async Task Reseed_WithDelayMs_StillSendsBothFramesInOrder()
+    {
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+        _sentFrames.Clear();
+
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        await _subscriptions.ReseedMarketData("GCZ6", "COMEX", 50, CancellationToken.None);
+        started.Stop();
+
+        Assert.Equal(2, _sentFrames.Count);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe,
+            RequestMarketDataUpdate.Parser.ParseFrom(_sentFrames[0]).Request);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe,
+            RequestMarketDataUpdate.Parser.ParseFrom(_sentFrames[1]).Request);
+
+        // A lower bound with headroom for timer granularity. A dropped delay is
+        // sub-millisecond here, so the margin cannot hide one.
+        Assert.True(started.ElapsedMilliseconds >= 40,
+            $"reseed with delayMs=50 returned after {started.ElapsedMilliseconds} ms; the delay was not applied");
+    }
 }
