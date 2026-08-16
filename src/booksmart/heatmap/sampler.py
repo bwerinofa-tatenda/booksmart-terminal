@@ -1,0 +1,335 @@
+"""The column sampler: one 1 Hz task per product, four tier accumulators.
+
+Written to POC Phase 1.4's signature (A-D27), so ``ColumnSampler(order_book,
+tick_size, row_count=1024, interval_ms=1000)`` and ``sample(now_ms) -> bytes``
+and ``run(emit)`` all mean what the POC plan says they mean. Everything Part A
+needs on top of that is keyword-only with a default, so the POC's own
+construction call keeps working unchanged.
+
+This module does not import BatchWriter and does not know the table exists
+(A-D27). It hands finished frames to a caller-supplied ``emit``, which is what
+lets A2 be pure and testable with no database, and leaves A4 as the only place
+that binds ``emit`` to the writer.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import math
+import time
+from collections import deque
+from collections.abc import Callable
+
+from booksmart.feeds.rithmic.order_book import SeedState
+
+from .column import (
+    FLAG_DIVERGED,
+    FLAG_PARTIAL,
+    FLAG_RESYNC,
+    FLAG_SATURATED,
+    FLAG_SUSPECT,
+    FLAG_UNCONFIRMED,
+    FLAG_UNSEEDED,
+    MAX_U16,
+    encode_column,
+)
+
+# A-D3. Powers of four, because the ruled pixel budget is about 162 seconds per
+# pixel at the 3-day zoom, so the coarsest tier is about 1.6 px wide and each 4x
+# zoom step moves exactly one tier.
+TIER_SECONDS: tuple[int, ...] = (1, 4, 16, 64, 256)
+
+# A-D25. "Something went wrong in this window" is monotone, so these OR across
+# the sources of a coarse bucket. PARTIAL is not here: it is recomputed from
+# source_count and is never inherited. The seed bits are not here either; they
+# have their own rule, because a blanket OR would make one unseeded source in a
+# 256 second window claim the whole window was never seeded.
+_MONOTONE_FLAGS = FLAG_RESYNC | FLAG_SATURATED | FLAG_SUSPECT | FLAG_DIVERGED
+
+
+class _TierState:
+    """One tier's open bucket: its sizes, how many sources fed it, its flags."""
+
+    __slots__ = ("bucket", "flags", "levels", "mid_tick", "seen_states", "sources")
+
+    def __init__(self) -> None:
+        self.bucket: int | None = None
+        self.levels: dict[tuple[int, int], int] = {}
+        self.sources = 0
+        self.flags = 0
+        self.mid_tick: int | None = None
+        self.seen_states: list[SeedState] = []
+
+    def reset(self, bucket: int) -> None:
+        """A-D4: cleared in whole at its own bucket close, never pruned."""
+        self.bucket = bucket
+        self.levels = {}
+        self.sources = 0
+        self.flags = 0
+        self.mid_tick = None
+        self.seen_states = []
+
+
+class ColumnSampler:
+    """Samples one OrderBook on a clock and rolls it up into five tiers."""
+
+    def __init__(
+        self,
+        order_book,
+        tick_size: float,
+        row_count: int = 1024,
+        interval_ms: int = 1000,
+        *,
+        monotonic: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], object] = asyncio.sleep,
+        epoch_ms: Callable[[], int] | None = None,
+        extra_flags: Callable[[], int] | None = None,
+        scale_window_seconds: int = 60,
+        scale_recompute_seconds: int = 10,
+        mid_carry_seconds: int = 64,
+        tiers: tuple[int, ...] = TIER_SECONDS,
+    ) -> None:
+        self._book = order_book
+        self._tick_size = tick_size
+        self._row_count = row_count
+        self._interval_ms = interval_ms
+        self._monotonic = monotonic
+        self._sleep = sleep
+        self._epoch_ms = epoch_ms or (lambda: int(time.time() * 1000))
+        self._extra_flags = extra_flags
+        self._tiers = tiers
+
+        # A-D11: seconds, not columns, and tier-independent. At 1 Hz a 60 s
+        # window is about 12,000 size samples, so the p99 knee rests on about
+        # 120 observations.
+        self.scale_window_seconds = scale_window_seconds
+        self._scale_recompute_seconds = scale_recompute_seconds
+        self._scale_samples: deque[tuple[int, list[int]]] = deque()
+        self._scale_bucket: int | None = None
+        self._scale_ref = 1
+        self.scale_ref_recomputes = 0
+
+        # A-D10's fifth link: the previous column's mid, if under 64 s old.
+        self._mid_carry_ms = mid_carry_seconds * 1000
+        self._last_mid_tick: int | None = None
+        self._last_mid_ms: int | None = None
+
+        self._states = [_TierState() for _ in tiers]
+
+    # -- introspection the tests and A4 use -------------------------------
+
+    def accumulator(self, tier: int) -> dict[tuple[int, int], int]:
+        """The open bucket's accumulated sizes for one tier above 0."""
+        return self._states[tier].levels
+
+    # -- the sample ------------------------------------------------------
+
+    def sample(self, now_ms: int, *, emit: Callable[[bytes, int, int], None] | None = None) -> bytes:
+        """Take one column, feed every tier, emit whatever closed.
+
+        Returns the tier-0 frame, which is POC Phase 1.4's contract. ``emit`` is
+        Part A's addition and is optional for exactly that reason: without it
+        this is the POC's ``sample(now_ms) -> bytes`` unchanged.
+        """
+        levels = self._book.get_resting_levels()
+        state = self._book.seed_state()
+        mid_tick = self._resolve_mid(levels, now_ms)
+
+        flags = self._extra_flags() if self._extra_flags is not None else 0
+        # A-D19: three states, one persistence rule each. UNSEEDED keeps its
+        # levels; POC D10's row_count = 0 is a render rule, not a storage rule.
+        if state is SeedState.UNSEEDED:
+            flags |= FLAG_UNSEEDED
+        elif state is SeedState.UNCONFIRMED:
+            flags |= FLAG_UNCONFIRMED
+
+        keyed = self._to_ticks(levels)
+        self._recompute_scale_ref(now_ms, keyed, mid_tick)
+
+        frame = encode_column(
+            epoch_ms=self._bucket_close_ms(now_ms, 0),
+            mid_tick=mid_tick,
+            levels=[(side, tick, size) for (side, tick), size in keyed.items()],
+            scale_ref=self._scale_ref,
+            tier=0,
+            source_count=1,
+            flags=flags,
+        )
+        if emit is not None:
+            emit(frame, self._bucket_close_ms(now_ms, 0), 0)
+
+        self._accumulate(now_ms, keyed, mid_tick, flags, state, emit)
+        return frame
+
+    async def run(self, emit: Callable[[bytes, int, int], None]) -> None:
+        """POC D22's absolute-target clock. Never ``sleep(period)``.
+
+        Three branches, and all three matter (A-D23). ``delay > 0`` is on time
+        or early. ``delay < -period`` is more than one whole period late, which
+        re-anchors and emits NOTHING, so the missed buckets are absent rather
+        than back-dated. Anything between is late but recoverable and samples
+        immediately without sleeping.
+        """
+        period = self._interval_ms / 1000.0
+        now_mono = self._monotonic()
+        now_ms = self._epoch_ms()
+        # Anchor the grid to the next whole period boundary in epoch time, so
+        # A-D3's alignment is a property of the clock rather than of when the
+        # process happened to start.
+        first_ms = ((now_ms // self._interval_ms) + 1) * self._interval_ms
+        t0 = now_mono + (first_ms - now_ms) / 1000.0
+
+        k = 0
+        while True:
+            delay = t0 + k * period - self._monotonic()
+            if delay > 0:
+                await self._sleep(delay)
+            elif delay < -period:
+                k = math.floor((self._monotonic() - t0) / period)
+                continue
+            self.sample(first_ms + k * self._interval_ms, emit=emit)
+            k += 1
+
+    # -- internals -------------------------------------------------------
+
+    def _to_ticks(self, levels) -> dict[tuple[int, int], int]:
+        """(price, side, size, age) to {(side_bit, abs_tick): size}."""
+        keyed: dict[tuple[int, int], int] = {}
+        for price, side, size, *_ in levels:
+            side_bit = 0 if side == "BUY" else 1
+            tick = round(price / self._tick_size)
+            keyed[(side_bit, tick)] = keyed.get((side_bit, tick), 0) + size
+        return keyed
+
+    def _resolve_mid(self, levels, now_ms: int) -> int | None:
+        """A-D10's chain. The first four links are the in-repo precedent."""
+        bbo = self._book.get_bbo() if hasattr(self._book, "get_bbo") else None
+        bids = [price for price, side, *_ in levels if side == "BUY"]
+        asks = [price for price, side, *_ in levels if side == "SELL"]
+
+        if bbo is not None and bbo.bid > 0 and bbo.ask > 0:
+            mid = (bbo.bid + bbo.ask) / 2.0
+        elif bids and asks:
+            mid = (max(bids) + min(asks)) / 2.0
+        elif bids:
+            mid = max(bids)
+        elif asks:
+            mid = min(asks)
+        else:
+            mid = None
+
+        if mid is not None:
+            tick = round(mid / self._tick_size)
+            self._last_mid_tick = tick
+            self._last_mid_ms = now_ms
+            return tick
+
+        # Link 5: the carried mid, anchored to the last REAL mid rather than to
+        # the last frame, so carrying does not extend its own life.
+        if (
+            self._last_mid_tick is not None
+            and self._last_mid_ms is not None
+            and now_ms - self._last_mid_ms < self._mid_carry_ms
+        ):
+            return self._last_mid_tick
+        return None  # link 6: the header-only frame, defined by A-D10
+
+    def _recompute_scale_ref(self, now_ms: int, keyed, mid_tick: int | None) -> None:
+        """A-D11. p99 of non-zero in-band sizes over the last 60 s, every 10 s."""
+        epoch_s = now_ms // 1000
+        sizes = [size for size in keyed.values() if size > 0]
+        if mid_tick is not None:
+            base = mid_tick - self._row_count // 2
+            sizes = [
+                size
+                for (_, tick), size in keyed.items()
+                if size > 0 and base <= tick < base + self._row_count
+            ]
+        self._scale_samples.append((epoch_s, sizes))
+        cutoff = epoch_s - self.scale_window_seconds
+        while self._scale_samples and self._scale_samples[0][0] <= cutoff:
+            self._scale_samples.popleft()
+
+        bucket = epoch_s // self._scale_recompute_seconds
+        if bucket == self._scale_bucket:
+            return
+        self._scale_bucket = bucket
+        self.scale_ref_recomputes += 1
+        pool = sorted(size for _, window in self._scale_samples for size in window)
+        if pool:
+            index = min(len(pool) - 1, int(math.ceil(0.99 * len(pool))) - 1)
+            self._scale_ref = min(max(pool[max(index, 0)], 1), MAX_U16)
+        else:
+            self._scale_ref = 1
+
+    def _bucket_close_ms(self, now_ms: int, tier: int) -> int:
+        """A-D3 plus A-D26: floor to the grid, then report the CLOSE."""
+        period = self._tiers[tier]
+        epoch_s = now_ms // 1000
+        return ((epoch_s // period) + 1) * period * 1000
+
+    def _accumulate(self, now_ms, keyed, mid_tick, flags, state, emit) -> None:
+        epoch_s = now_ms // 1000
+        for tier in range(1, len(self._tiers)):
+            period = self._tiers[tier]
+            bucket = epoch_s // period
+            tier_state = self._states[tier]
+            if tier_state.bucket != bucket:
+                # An open bucket we have moved past still emits, at ITS OWN ts,
+                # short: A-D5's source_count and PARTIAL exist precisely so a
+                # bucket that lost its closing second is reported rather than
+                # thrown away. What must be absent is a bucket that got no
+                # source at all (A-D3), and that is the sources == 0 guard: it
+                # never had a frame to emit, so the missed bucket has no ts in
+                # the output rather than a shifted one.
+                if tier_state.sources > 0 and emit is not None:
+                    emit(
+                        self._pack_tier(tier_state, tier, period),
+                        (tier_state.bucket + 1) * period * 1000,
+                        tier,
+                    )
+                tier_state.reset(bucket)
+
+            for key, size in keyed.items():
+                tier_state.levels[key] = tier_state.levels.get(key, 0) + size
+            tier_state.sources += 1
+            tier_state.flags |= flags & _MONOTONE_FLAGS
+            tier_state.seen_states.append(state)
+            if mid_tick is not None:
+                # A-D25: the LAST contributing source's mid, not a mean. A mean
+                # of mids is a price that never traded.
+                tier_state.mid_tick = mid_tick
+
+            if (epoch_s + 1) % period == 0:
+                if emit is not None:
+                    emit(self._pack_tier(tier_state, tier, period), (bucket + 1) * period * 1000, tier)
+                tier_state.reset(bucket + 1)
+
+    def _pack_tier(self, tier_state: _TierState, tier: int, period: int) -> bytes:
+        """A-D4's divisor and A-D25's header, in one place."""
+        flags = tier_state.flags
+        # A-D5: the divisor is the tier period, always. Dividing by the source
+        # count would rescale a one-second outage into invisibility.
+        rolled = {key: total // period for key, total in tier_state.levels.items()}
+
+        if tier_state.sources < period:
+            flags |= FLAG_PARTIAL  # recomputed here, never inherited
+
+        # A-D25: bit1 only when EVERY source was unseeded, because one seeded
+        # source in the window makes "never seeded" false. bit5 is the honest
+        # middle state and it already exists.
+        seen = tier_state.seen_states
+        if seen and all(s is SeedState.UNSEEDED for s in seen):
+            flags |= FLAG_UNSEEDED
+        elif any(s in (SeedState.UNSEEDED, SeedState.UNCONFIRMED) for s in seen):
+            flags |= FLAG_UNCONFIRMED
+
+        return encode_column(
+            epoch_ms=0,
+            mid_tick=tier_state.mid_tick,
+            levels=[(side, tick, size) for (side, tick), size in rolled.items()],
+            scale_ref=self._scale_ref,
+            tier=tier,
+            source_count=min(tier_state.sources, MAX_U16),
+            flags=flags,
+        )

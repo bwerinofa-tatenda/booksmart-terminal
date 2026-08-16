@@ -16,7 +16,6 @@ ts = 4000.
 from __future__ import annotations
 
 import pytest
-from booksmart.heatmap.sampler import TIER_SECONDS, ColumnSampler
 
 from booksmart.feeds.rithmic.order_book import SeedState
 from booksmart.heatmap.column import (
@@ -30,6 +29,7 @@ from booksmart.heatmap.column import (
     FLAG_UNSEEDED,
     decode_column,
 )
+from booksmart.heatmap.sampler import TIER_SECONDS, ColumnSampler
 
 
 class _StopRun(Exception):
@@ -147,7 +147,9 @@ async def test_a_one_second_clock_jump_emits_one_column() -> None:
     out: list[int] = []
 
     async def sleep(seconds: float) -> None:
-        if len(out) >= 2:
+        # Backstop only: branch 3 must not sleep, so a second sleep means the
+        # implementation collapsed the branches and the test would otherwise hang.
+        if len(clock.slept) >= 2:
             raise _StopRun
         clock.slept.append(seconds)
         clock.now += seconds
@@ -155,9 +157,12 @@ async def test_a_one_second_clock_jump_emits_one_column() -> None:
     sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
 
     def emit(frame, ts, tier):
-        if tier == 0:
-            out.append(ts)
-            clock.now += 1.0  # the iteration itself burns one whole period
+        if tier != 0:
+            return
+        out.append(ts)
+        if len(out) == 2:
+            raise _StopRun
+        clock.now += 1.0  # the iteration itself burns one whole period
 
     with pytest.raises(_StopRun):
         await sampler.run(emit)
@@ -166,8 +171,9 @@ async def test_a_one_second_clock_jump_emits_one_column() -> None:
     # Second target is exactly one period after the first, not one period after
     # the late wakeup, so nothing drifted.
     assert out[1] - out[0] == 1000
-    # The late iteration did not sleep: branch 3 samples immediately.
-    assert clock.slept.count(0.0) == 0
+    # The late iteration did not sleep: branch 3 samples immediately. The only
+    # sleep is the first one, which anchors the grid to the epoch.
+    assert len(clock.slept) == 1
 
 
 async def test_a_multi_period_stall_resynchronises_and_emits_one_column() -> None:
@@ -186,7 +192,9 @@ async def test_a_multi_period_stall_resynchronises_and_emits_one_column() -> Non
     stalled = False
 
     async def sleep(seconds: float) -> None:
-        if len(out) >= 2:
+        # Backstop: the re-anchor must land the next target exactly on the
+        # current instant, so branch 3 takes it and nothing sleeps again.
+        if len(clock.slept) >= 2:
             raise _StopRun
         clock.slept.append(seconds)
         clock.now += seconds
@@ -198,6 +206,8 @@ async def test_a_multi_period_stall_resynchronises_and_emits_one_column() -> Non
         if tier != 0:
             return
         out.append(ts)
+        if len(out) == 2:
+            raise _StopRun
         if not stalled:
             stalled = True
             clock.now += 10.0  # ten whole periods vanish
@@ -260,13 +270,21 @@ def test_tier_rolls_from_tier_zero() -> None:
 
 
 def test_divisor_is_the_period_not_the_source_count() -> None:
-    """A-D5. The same input over 14 sources is a different number; assert 16."""
-    book = _StubBook(bbo=_BBO(100.0, 100.0))
+    """A-D5. The same input over 14 sources is a different number; assert 16.
+
+    The two absent columns are absent, not empty. That distinction is the whole
+    test: ``source_count`` counts columns that ARRIVED, so a column sampled from
+    a book with nothing resting is a real contributor and still counts. Written
+    the other way round the mutant survives, because 16 sources make the two
+    divisors equal and the assertion stops discriminating.
+    """
+    book = _StubBook([(100.0, "BUY", 16)], bbo=_BBO(100.0, 100.0))
     sampler = _sampler(book)
     out: list[tuple[bytes, int, int]] = []
     # Total 224 over 14 present sources: 224//16 == 14, 224//14 == 16.
     for t in range(16):
-        book.levels = [(100.0, "BUY", 16)] if t % 8 != 0 else []
+        if t % 8 == 0:
+            continue  # this column never arrived
         sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
 
     column, _ = _by_tier(out, 2)[0]
