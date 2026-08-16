@@ -39,7 +39,15 @@
 >
 > | Run | What | Reports to | State |
 > |---|---|---|---|
-> | `wf_ea856a1e-1c2` | **Gate until pass, up to three cycles.** Each cycle is gate → and only if the gate returns a blocker or a major, a rev at `xhigh` clearing it → re-gate. Gate legs are Opus `max` + Fable `max`, parallel and blind, then an adversarial Opus `max` consolidation. Cycle 1 is **gate 11 on rev 12 at `a351dc3`**; a second cycle would be rev 13 then gate 12 | `docs/book-persistence-plan-gate-11-review.md` and its two legs; then `-gate-12-*` if a second cycle runs; rev commits to `tasks/book-persistence-plan.md` | 🔄 **RUNNING** |
+> 🛑 **GATING IS CLOSED, 2026-08-16, AND THE RUN BELOW IS THE LAST ONE.** Operator ruling: *"these
+> extra reviews are adding little value to hardly consequential aspects of the plan and EATING our
+> tokens."* Recorded in `tasks/operator-rulings.md`; the plan's own closure is rev 14 at `ef9993f`.
+> Gate 11 returned FIX-FIRST (0/1/3), rev 13 cleared it at `d2304d2`, gate 12 then lost its Fable leg
+> and its consolidation to the spend limit and has **no verdict**. Rev 14 applies gate 12's two
+> majors from its surviving Opus leg and stops. **A3 to A7 are released by operator override, not by
+> a passing gate**, and rev 14 records it as an override rather than dressing it as a pass.
+>
+> | `wf_ea856a1e-1c2` | **Gate until pass, up to three cycles.** Each cycle is gate → and only if the gate returns a blocker or a major, a rev at `xhigh` clearing it → re-gate. Gate legs are Opus `max` + Fable `max`, parallel and blind, then an adversarial Opus `max` consolidation. Cycle 1 is **gate 11 on rev 12 at `a351dc3`**; a second cycle would be rev 13 then gate 12 | `docs/book-persistence-plan-gate-11-review.md` and its two legs; then `-gate-12-*` if a second cycle runs; rev commits to `tasks/book-persistence-plan.md` | ⏹ **DONE, and it did not reach a pass.** Cycle 1: gate 11 FIX-FIRST, 0 blockers / 1 major / 3 minors, a full council, `5e2ab75`. Rev 13 cleared it at `d2304d2`. Cycle 2: gate 12's Fable leg and consolidation both died on the spend limit, so its surviving Opus leg (FIX-FIRST, 0/2/2) is findings and **not a verdict**; both legs saved at `999c8e6`. Cost: **1,211,435 subagent tokens, 7 agents, 453 tool uses, 1h52m.** Rev 14 applies gate 12's two majors and closes gating (`ef9993f`) |
 >
 > Script at `…/workflows/scripts/gate-until-pass-wf_ea856a1e-1c2.js`. Did it leave anything behind:
 > `ls docs/book-persistence-plan-gate-1[12]-*.md` and `git log --oneline a351dc3..HEAD -- tasks/book-persistence-plan.md`.
