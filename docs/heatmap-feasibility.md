@@ -7424,12 +7424,16 @@ A column is 200 bytes at 40 entries, 840 at 200 and 4,132 at 1024. Against the 8
 is 41,943, 9,986 and 2,030 columns; the 4,096-column cap binds in the first two cases and the byte
 cap binds in the third. Neither is the safety net on its own. *Measured.*
 
-**A7 must set `max_size` explicitly and the browser is not the reason.** A reply at the byte cap and a
-saturated book is about 5.8 MiB on the wire and **11.3 MB decompressed**, and `max_size` in the
-`websockets` library bounds the message after decompression. Any Python client, which means every e2e
-test and every probe, refuses that at its 1 MiB default. Note also that the server's own
-`max_size=2 * 1024 * 1024` (`server.py:472`) bounds **incoming** frames only and does not cap the
-reply, so nothing on the server side will catch this. *Mechanism.*
+**Every Python client that reads this reply must raise `max_size`, and A7 is not where that happens.**
+⚠️ This paragraph was headed *"A7 must set `max_size` explicitly and the browser is not the reason"*
+when it was written on 2026-08-16, and that heading is refuted by its own body. A7 is a TypeScript
+module reached through the browser's `WebSocket`, which has no `max_size` knob to set; the sentence
+that states the obligation already says *any Python client*. Corrected when A7 was built. A reply at
+the byte cap and a saturated book is about 5.8 MiB on the wire and **11.3 MB decompressed**, and
+`max_size` in the `websockets` library bounds the message after decompression. Any Python client,
+which means every e2e test and every probe, refuses that at its 1 MiB default. Note also that the
+server's own `max_size=2 * 1024 * 1024` (`server.py:472`) bounds **incoming** frames only and does not
+cap the reply, so nothing on the server side will catch this. *Mechanism.*
 
 ### 71.5 The caveat, stated rather than buried
 

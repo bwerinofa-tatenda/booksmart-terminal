@@ -839,9 +839,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       it does not. Nothing in the repo referenced it. Moved to the session scratchpad, not
       deleted, and the gate is CLEAN. The three new files were checked against the gate's own
       pattern independently and match nothing.
-      NEXT ON PART A is A7, fetchHeatmapHistory. Two things already measured land in it: the
-      helper must set max_size explicitly, per §71.4, and the caller never names a tier because
-      the helper carries the server's back to it.
+      NEXT ON PART A is A7, fetchHeatmapHistory. The caller never names a tier, because the helper
+      carries the server's back to it, and the paged request sends next_before as its own field
+      rather than as to_ms, which is what A5 settled and what A7's step text predates.
+      ⚠️ AND §71.4's max_size INSTRUCTION DOES NOT BIND A7, corrected there at A6 close. That
+      paragraph was headed "A7 must set max_size explicitly" and its own body says "any Python
+      client"; A7 is TypeScript reached through the browser's WebSocket, which has no such knob.
+      The obligation is real and it belongs to every Python probe and e2e client that reads this
+      reply, so it is stated where those live rather than here.
 
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
