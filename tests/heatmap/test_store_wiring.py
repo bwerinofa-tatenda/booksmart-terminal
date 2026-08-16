@@ -298,6 +298,59 @@ async def test_started_sampler_attaches_the_callback_it_is_given(monkeypatch) ->
     assert seen == [task]
 
 
+def test_warn_logged_when_store_is_enabled_but_inert(caplog) -> None:
+    """m9's OTHER arm, and the one step 5's operator actually meets.
+
+    The flag is on and the table still fills with nothing, because one of the
+    two transitive conditions failed. The disabled arm was covered from the
+    start; this one logged nothing at all, so the only signal was silence,
+    which is precisely what m9 exists to stop. Asserted on both conditions
+    separately because they fail independently and a reader needs to know
+    WHICH.
+    """
+    from booksmart import main
+
+    for settings in (
+        _settings(recorder_enabled=False, heatmap_store_enabled=True),
+        _settings(recorder_enabled=True, heatmap_store_enabled=True),
+    ):
+        caplog.clear()
+        with caplog.at_level(logging.WARNING, logger=main.__name__):
+            stack = main._build_recorder_stack(
+                settings,
+                _product_spec(),
+                _options_settings(),
+                _nats_config(),
+                _session_factory(_RecordingSession()),
+                postgres_ready=False,
+            )
+
+        assert stack.heatmap_writer is None
+        messages = [r.getMessage() for r in caplog.records]
+        assert sum("heatmap.store_inert" in m for m in messages) == 1
+        # The flag is ON, so the disabled warning must NOT also fire: two
+        # warnings that contradict each other are worse than one.
+        assert not any("heatmap.store_disabled" in m for m in messages)
+        assert any("postgres_ready=False" in m for m in messages)
+
+
+def test_no_inert_warning_when_the_store_is_simply_off(caplog) -> None:
+    """The new warning is bound to the flag being SET, not to the early return."""
+    from booksmart import main
+
+    with caplog.at_level(logging.WARNING, logger=main.__name__):
+        main._build_recorder_stack(
+            _settings(recorder_enabled=False, heatmap_store_enabled=False),
+            _product_spec(),
+            _options_settings(),
+            _nats_config(),
+            _session_factory(_RecordingSession()),
+            postgres_ready=False,
+        )
+
+    assert not any("heatmap.store_inert" in r.getMessage() for r in caplog.records)
+
+
 def test_warn_logged_when_store_disabled(caplog) -> None:
     """A-D20 / m9: the disabled flag is named once, at WARNING, not inferred."""
     from booksmart import main
