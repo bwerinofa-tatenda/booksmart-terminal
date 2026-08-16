@@ -862,7 +862,10 @@ class NatsFeed(BaseFeed):
             # This path bypasses subscribe(), so it carries its own unseed.
             # The restarted bridge holds an empty subscription registry, so
             # the book's contents predate every subscription now in force.
-            if sent and self.order_book is not None:
+            # Not conditioned on `sent`: the trigger is the restart, not the
+            # publish, and a restart whose resubscribes all failed is the case
+            # where a book left stamped SEEDED would be most wrong.
+            if self.order_book is not None:
                 self.order_book.mark_unseeded()
 
             logger.info("Bridge restart: re-sent %d instrument subscriptions", sent)
