@@ -546,6 +546,22 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
+      🔴 THE ONE ITEM THAT IS THE OPERATOR'S AND NOT MINE, 2026-08-17: DECIDE WHETHER `.env.prod`
+      IS ROTATED. The A4 phase review found that step 3's prescribed verify, bare
+      `docker compose config`, inlines every `env_file` value; I replicated the mechanism on a
+      throwaway file with a fake secret, then swept all 940 session transcripts and found TWO
+      holding a full production render. The disclosure already happened, so this is not a risk to
+      weigh but an exposure to respond to. Everything I can do about it is done: the plan's verify
+      is filtered at rev 13 and AGENTS.md carries the trap, since the secrets rule is written about
+      `Read`, `cat` and copies and names nothing that reads the file on your behalf.
+      ✅ PART A IS BUILT THROUGH A7, 2026-08-17. A6 at b2d0be3 and c1949ba, A7 at 07238cd and
+      745ec71, each step red-first with the red committed alone, each closed by a mutation round.
+      A7 step 3 is a STOP and draws nothing. The A4 phase review is on disk at e6826dd, verdict
+      fix-first with seven majors; six of the seven are one defect, a mutation set drawn from the
+      plan's list after the implementation had extracted helpers the list predates. WORKING THOSE
+      SIX IS THE NEXT CODING ACTION, and none of them is behaviourally wrong in what ships today.
+      A4 STEP 4, THE DEPLOY, IS STILL UNMET and step 5 must not be attempted before it.
+
       ⏹ THE THREE-RUN DISPATCH RECORD THAT STOOD HERE IS DELETED (rev 13). All three reported,
       each verdict they returned is one entry in the GATE field, and their landing probe is below.
       TAKE A VERDICT FROM THE GATE FIELD RATHER THAN FROM THIS ONE: rev 12 wrote that as "once
@@ -839,9 +855,35 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       it does not. Nothing in the repo referenced it. Moved to the session scratchpad, not
       deleted, and the gate is CLEAN. The three new files were checked against the gate's own
       pattern independently and match nothing.
-      NEXT ON PART A is A7, fetchHeatmapHistory. The caller never names a tier, because the helper
-      carries the server's back to it, and the paged request sends next_before as its own field
-      rather than as to_ms, which is what A5 settled and what A7's step text predates.
+      ✅ A7 IS DONE, STEPS 1 AND 2, 2026-08-17. Step 1 red at 07238cd, seven tests committed ALONE
+      failing on the reason the step names, no ./fetchHeatmapHistory, with A6's eight still green;
+      step 2 green at 745ec71. Heatmap suite 16 passed, frontend suite 1345 passed over 130 files,
+      tsc -b clean, eslint clean on the directory, check:no-legacy-client CLEAN.
+      THE CALLER NEVER NAMES A TIER, because the helper carries the server's back to it, and the
+      paged request sends next_before as its OWN field rather than as to_ms, which is what A5
+      settled and what A7's step text predates. The client argument is a narrow structural type
+      with one request method, which ConnectionManager already satisfies: A-D24 carries the
+      instrument in the payload and A-D16 leaves routing to the caller, so the two-argument
+      signature in the step text has no room for a ProductId and needs none.
+      THIRTEEN MUTATIONS APPLIED, twelve killed on the first pass, including both the step implies:
+      dropping tier from the paged request, and loosening the page cap.
+      🛑 THE SURVIVOR WAS AN EQUIVALENT MUTANT AND IS PINNED ANYWAY. Reading instrument off the
+      REQUEST instead of the reply cannot be distinguished today, because repository.py:149 echoes
+      the request string back unchanged. The reply carries an instrument field all the same, and
+      that field is redundant unless the envelope is authoritative, so an eighth test states the
+      contract: a server that starts resolving a root to a front month must not have its answer
+      overwritten by what the client asked for.
+      ⚠️ AND THE MUTATION ROUND FOUND A WRONG FIXTURE, which is the part worth carrying. Every
+      final page in the red tests carried next_before: null, a shape the server NEVER sends:
+      repository.py:186-190 sets the cursor from the oldest kept column whenever any column was
+      kept, and never consults truncated to decide it. So a complete page arrives WITH a usable
+      cursor and only truncated says the walk is over. Against the wrong fixture, a client paging
+      on the cursor's presence passed; against production it would page to the cap on every call.
+      The fixtures now carry a cursor on the last page, and the mutant that reads the wrong field
+      dies. Red-first does not protect against this: the test was written before the code and was
+      still wrong about the SERVER, which is the one thing neither half of red-green checks.
+      NEXT ON PART A IS A7 STEP 3, WHICH IS A STOP AND NOT A TASK. Part A ends here and draws
+      nothing; POC Phase 3 owns the history reader and the texture offset.
       ⚠️ AND §71.4's max_size INSTRUCTION DOES NOT BIND A7, corrected there at A6 close. That
       paragraph was headed "A7 must set max_size explicitly" and its own body says "any Python
       client"; A7 is TypeScript reached through the browser's WebSocket, which has no such knob.
@@ -1672,6 +1714,13 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      e6826dd  The A4 phase review landed on disk, 522 lines, fix-first, seven majors. It existed
+               only in a subagent's context until this commit.
+      745ec71  A7 STEP 2. fetchHeatmapHistory.ts green. Thirteen mutations applied, twelve killed
+               on the first pass; the survivor was equivalent and is pinned anyway. The round also
+               found a wrong fixture: a complete final page DOES carry a cursor.
+      07238cd  A7 STEP 1, red and committed alone, on no ./fetchHeatmapHistory.
+      f6fa047  §71.4's max_size obligation rescoped to Python clients, which A7 is not.
       c1949ba  A6 STEP 2. bkh2.ts and joinColumns.ts green. Eleven mutations applied, ten killed
                on the first pass, and the byteOffset survivor closed by a ninth test.
       b2d0be3  A6 STEP 1, red and committed alone, on no ./bkh2 and no ./joinColumns.
@@ -4721,7 +4770,21 @@ are committed red and alone. Step 5 is the harness half, also committed red and 
    per-service `environment:` block of `booksmart` (`docker-compose.yml:2`), `booksmart-es` (`:65`)
    and `booksmart-nq` (`:104`). **Not to `.env.prod`**, which all three share and which cannot
    express a per-product rollout.
-   → verify: `docker compose config` renders the three services with the variable present and false.
+   → verify: `docker compose config | Select-String HEATMAP_STORE_ENABLED` renders the three
+   services with the variable present and false.
+   ⚠️ **The filter is not tidiness, it is the whole of the safety, and rev 13 adds it after the
+   unfiltered form had already leaked.** All three product services declare `env_file: .env.prod`,
+   and `docker compose config` INLINES every one of those values into the rendered `environment:`
+   map, so the bare command prints every token, key and password in that file into whatever
+   transcript issued it. Replicated 2026-08-17 on a throwaway compose file with a fake secret: the
+   value rendered in full. Then measured across all 940 session transcripts, using compose's own
+   quoted output form together with `rithmic-bridge` on one line and excluding any line still
+   carrying `env_file`, which rules out both the raw source file and a scratch probe: **two
+   transcripts hold a full production render.** So this already happened, and rotation is the
+   operator's call, raised separately. The project rule this defeats is written in terms of `Read`,
+   `cat` and copies, and this is none of those; the door it leaves open is any command that reads
+   the file on your behalf and prints what it found. `Settings()` under `HEATMAP_STORE_ENABLED=true`
+   is the stronger of step 3's two verifications anyway and needs no render at all.
 4. **Deploy, in `scripts/deploy.ps1`'s own order, because that is the tool that will run it.**
    `deploy.ps1:477-559` does: build the image (`:482`), tag it (`:491-496`), run
    `run --rm --no-deps booksmart alembic upgrade head` **from the freshly built image** (`:544`),

@@ -159,6 +159,23 @@ anything.
   filtering with docker. And do not pipe `docker logs ... 2>&1` through PowerShell, which reorders
   and truncates it because Postgres writes to stderr; redirect at the OS level with
   `cmd /c "docker logs ... > file 2>&1"` and read the file.
+- ⚠️ **`docker compose config` PRINTS `.env.prod` IN FULL, and the secrets rule does not name it.**
+  Measured 2026-08-17. All three product services declare `env_file: .env.prod`, and the command
+  inlines every value from every `env_file` into the rendered `environment:` map, so the bare form
+  puts every token, key and password into whatever transcript issued it. Replicated on a throwaway
+  compose file with a fake secret, which rendered in full. **This is not hypothetical here: a sweep
+  of all 940 session transcripts found two holding a complete production render**, matched on
+  compose's own quoted output form together with `rithmic-bridge` on one line, excluding any line
+  still carrying `env_file` so that neither the raw source nor a scratch probe can score. The
+  disclosure is real and rotation is the operator's call.
+  **The generalisation is the part worth carrying, because the rule as written cannot catch this.**
+  That rule forbids `Read`, `cat`, copies and `.bak` files: it is written about commands that name
+  the file. `docker compose config` names no file. So the test is not "am I opening `.env.prod`" but
+  **"does this command read it on my behalf and print what it found"**, and anything that renders,
+  templates, diffs or dumps a config is in that class. Always filter at the point of use
+  (`| Select-String HEATMAP_STORE_ENABLED`, `| grep`), the same way the rule already requires for
+  `docker inspect`, and prefer a check that needs no render at all: `Settings()` under an explicit
+  env var proves the name BINDS, which a render does not.
 - **Blocked probes, RE-MEASURED 2026-08-13, and this list was two-thirds wrong.** It said production
   DB reads via `docker compose exec psql`, `scripts/deploy.ps1` and `schtasks /Create` were all
   refused by the permission layer. Measured that day:
