@@ -651,11 +651,16 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       remains the operator's. 0035 is inert either way: nothing writes the table until A4 turns
       heatmap_store_enabled on, and it is false on all three products.
 
-      ▶ A4 IS UNDER WAY. STEP 1 RED AT eb7c2f8, STEP 2 GREEN AT 004129b, 2026-08-16. Twelve tests in
-      tests/heatmap/test_store_wiring.py, suite 5748 passed / 27 skipped, ruff clean. NEXT is step 3,
-      the HEATMAP_STORE_ENABLED: "false" line in the three product services' environment: blocks in
-      docker-compose.yml, verified with docker compose config; then step 4, the deploy, which the
-      operator unblocked the same day.
+      ▶ A4 IS UNDER WAY. STEP 1 RED AT eb7c2f8, STEP 2 GREEN AT 004129b AND 0b31701, STEP 3 AT
+      c4a5bea, 2026-08-16. Sixteen tests in tests/heatmap/test_store_wiring.py, suite 5752 passed / 27
+      skipped, ruff clean. Step 3 put HEATMAP_STORE_ENABLED: "false" in the three product services'
+      own environment: blocks rather than in .env.prod, which all three share and so cannot express
+      the one-product rollout step 5 is; verified both by docker compose config rendering it on all
+      three and by Settings() under HEATMAP_STORE_ENABLED=true reporting True, since the render alone
+      does not prove the name binds. NEXT is step 4, the deploy, which the operator unblocked the same
+      day: scripts/deploy.ps1 builds, tags, runs alembic upgrade head from the freshly built image,
+      then up -d, so 0035 is applied by the deploy rather than by hand, and the verify is the deploy's
+      own migration gate reporting head 0035.
       THE SEAM STEP 2 NEEDED DID NOT EXIST AND IS CHOSEN HERE. The step says the test drives the
       construction block "as a unit" and names no unit; all five sites are inline inside main(), some
       six thousand lines that no test can call. So six module-level helpers, each called from the
