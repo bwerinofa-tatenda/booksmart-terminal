@@ -6994,7 +6994,9 @@ invasive on live tape, which is correct.
 - Whether Rithmic re-emits `SNAPSHOT_IMAGE` after a reseed. This is C2, and it is an invasive live gate.
   It is the same open that §67 ends on, reached from the other direction.
 - What the book does at session close.
-- Whether permessage-deflate is on for the base64 reply path.
+- ✅ Whether permessage-deflate is on for the base64 reply path. **Closed by §71**: it is, on the
+  library default, with a 12-bit window, and the reply crosses the wire smaller than the bytes it was
+  read from.
 - The compression ratio on a packed `bytea`, which is §68.1's open restated as a number somebody has to
   go and measure.
 - The level counts a snapshot-seeded book actually reaches, which is the depth half of §67's open.
@@ -7355,3 +7357,91 @@ or discover in your own working area is yours to fix, and a red you inherited is
 system that somebody else has to interpret.** The plan had carried a second ground for the same
 handoff, the no-autonomous-fixes rule itself, and that ground evaporated within hours of being
 restated. The item survived on the other one. *Convention.*
+
+---
+
+## 71. permessage-deflate is on, and it more than pays base64 back (2026-08-16)
+
+This closes §68.4's third bullet, "whether permessage-deflate is on for the base64 reply path", and
+it is A5 step 3 of `tasks/book-persistence-plan.md`, which the plan wrote as "one live observation,
+not an assumption" against council open question 3. The plan's reasoning was that the server passes
+no `compression` argument to `websockets.serve` (`src/booksmart/websocket/server.py:464-476`), so the
+library default decides, and nobody had looked at what the default does.
+
+### 71.1 How it was measured, because the on-wire number is the whole point
+
+A computed answer would have been worthless here: compressing the JSON with `zlib` and quoting the
+ratio assumes the very parameters the question is about. So the real `WebSocketServer` was started on
+an ephemeral port with a fake column repository, a **byte-counting TCP proxy** was put between it and
+a real `websockets` client, and the bytes were counted on the socket. The client raised its incoming
+cap to 64 MiB first, because its 1 MiB default would have failed the run for the wrong reason. One
+`get_heatmap_columns` request, 2,600 columns, tier 0, counters reset after the on-connect frames had
+drained. `websockets` 14.2. *Measured.*
+
+### 71.2 It is negotiated, and the window is smaller than anyone would assume
+
+```
+PerMessageDeflate(remote_no_context_takeover=False, local_no_context_takeover=False,
+                  remote_max_window_bits=12, local_max_window_bits=12)
+```
+
+So the answer to the open question is **yes**, on the default, with no code change. *Measured.*
+
+The finding inside the finding is `max_window_bits=12`. That is a **4 KiB** history window, not the
+32 KiB the protocol allows, because the library trades ratio for per-connection memory by default. At
+a 200-entry book a BKH2 column is 840 bytes, so the window reaches back about five columns. Every
+number below is therefore a floor rather than a ceiling: this path could be made to compress
+considerably better by asking for a wider window, at a memory cost per connection that nobody has
+priced. *Mechanism.*
+
+### 71.3 The numbers
+
+Raw is the stored `bytea` as it leaves the query, JSON is the complete reply message before the
+extension sees it, wire is what crossed the socket.
+
+| entries per column | raw bytes | JSON bytes | on the wire | JSON / raw | wire / raw |
+| --- | --- | --- | --- | --- | --- |
+| 40 | 520,000 | 785,435 | 198,110 | 1.510 | **0.381** |
+| 200 | 2,184,000 | 3,000,635 | 1,207,724 | 1.374 | **0.553** |
+| 1024 | 10,743,200 | 14,419,835 | 7,823,541 | 1.342 | **0.728** |
+
+**The reply is smaller on the wire than the bytes it was read from, in every case.** A-D14's base64
+choice costs nothing on the wire at all; what it costs is CPU and peak memory on both ends, which is
+where it should be argued, and it was never chosen on bytes in the first place. **A-D14 does not
+change.** *Measured.*
+
+**A correction the plan should carry: the expansion is not 1.334x.** The plan says base64 costs 4/3
+and that a deflate-less wire would pay "the 1.334x in full". The 4/3 is right for the frame bytes and
+wrong for the message, because the JSON envelope adds a fixed cost per column, about 32 bytes for
+`{"ts": ..., "b64": "..."}`, and that cost does not scale with the frame. So the message expansion
+runs from 1.342x at a saturated book to **1.510x** at a thin one, and it is worst exactly where the
+columns are cheapest. *Measured.*
+
+### 71.4 What this changes for A6 and A7, which is the reason to record it
+
+**Which of A-D15's two caps binds is a function of density, and it flips inside the observed range.**
+A column is 200 bytes at 40 entries, 840 at 200 and 4,132 at 1024. Against the 8 MiB raw budget that
+is 41,943, 9,986 and 2,030 columns; the 4,096-column cap binds in the first two cases and the byte
+cap binds in the third. Neither is the safety net on its own. *Measured.*
+
+**A7 must set `max_size` explicitly and the browser is not the reason.** A reply at the byte cap and a
+saturated book is about 5.8 MiB on the wire and **11.3 MB decompressed**, and `max_size` in the
+`websockets` library bounds the message after decompression. Any Python client, which means every e2e
+test and every probe, refuses that at its 1 MiB default. Note also that the server's own
+`max_size=2 * 1024 * 1024` (`server.py:472`) bounds **incoming** frames only and does not cap the
+reply, so nothing on the server side will catch this. *Mechanism.*
+
+### 71.5 The caveat, stated rather than buried
+
+**The frames are synthetic and this is not measured on real gold.** The store is off on all three
+products and 0035 is not applied to production, so no real BKH2 frame exists anywhere yet. Entries
+per column is a parameter here, not an observation, and the sizes inside each entry were drawn from a
+plausible small-lot distribution rather than from tape. Deflate's ratio is driven by exactly that
+distribution, so the three rows in §71.3 could move in either direction on real data.
+
+What settles it is one repeat of this probe after A4 step 5 turns the store on for one product. The
+binary answer in §71.2 does not depend on any of it, and neither does §71.4's `max_size` conclusion,
+which follows from the caps rather than from the ratio. *Not measured and it matters.*
+
+The other §68.4 open this does **not** close: the compression ratio on a packed `bytea` at rest in
+Postgres, which is §68.1's question about storage rather than about the wire.

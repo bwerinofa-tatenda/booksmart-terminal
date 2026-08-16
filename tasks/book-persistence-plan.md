@@ -756,10 +756,32 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       config.py:559, so the default could never fire and would only have masked a rename; the reply
       builder read the same value off the repository the same way. Both are direct attribute access
       now.
-      NEXT ON A5 is step 3, the one live permessage-deflate observation, which the market being open
-      unblocks. Raise the client's incoming cap above its 1 MiB default first or it fails for the
-      wrong reason. It needs a reachable server: WS_PORT is not published by compose, so it runs
-      either from inside the network or after the step 4 deploy.
+      ✅ A5 STEP 3 IS DONE, recorded in docs/heatmap-feasibility.md §71, which also closes §68.4's
+      third open. PERMESSAGE-DEFLATE IS NEGOTIATED on the library default, no code change, measured
+      by counting bytes on a TCP proxy between the real server and a real client rather than by
+      compressing the JSON and quoting the ratio, which would have assumed the answer. It did NOT
+      need production or live tape: the question is what websockets.serve does with no compression
+      argument, and the real WebSocketServer answers that on an ephemeral port.
+      THREE THINGS IT CHANGED, none of them A-D14, which stands and was never argued on bytes.
+      (1) The reply crosses the wire SMALLER than the bytes it was read from, at every density
+      measured: wire/raw is 0.381, 0.553 and 0.728 at 40, 200 and 1024 entries per column. Base64
+      costs nothing on the wire; it costs CPU and peak memory, which is where it should be argued.
+      (2) THE 1.334x IN THIS PLAN IS WRONG FOR THE MESSAGE. Base64's 4/3 is right for the frame bytes
+      and wrong for the reply, because the JSON envelope adds about 32 fixed bytes per column, so
+      expansion runs 1.342x at a saturated book to 1.510x at a thin one and is WORST where columns
+      are cheapest. Corrected in §71.3 rather than here.
+      (3) A7 MUST SET max_size AND THE BROWSER IS NOT THE REASON. A reply at A-D15's byte cap with a
+      saturated book is 11.3 MB DECOMPRESSED, and max_size bounds the message after decompression, so
+      every Python client refuses it at its 1 MiB default. The server's own max_size at
+      server.py:472 bounds INCOMING only and will not catch this.
+      ⚠️ AND WHICH OF A-D15's TWO CAPS BINDS FLIPS INSIDE THE OBSERVED RANGE: against the 8 MiB raw
+      budget a column of 200 / 840 / 4132 bytes gives 41,943 / 9,986 / 2,030 columns, so the 4,096
+      column cap binds at low density and the byte cap binds at high. Neither is the net on its own.
+      ⚠️ THE FRAMES ARE SYNTHETIC AND SAY SO IN §71.5. The store is off on all three products and
+      0035 is not applied to production, so no real BKH2 frame exists yet; entries per column is a
+      parameter here, not an observation. One repeat of the probe after A4 step 5 settles it. The
+      binary answer and the max_size conclusion do not depend on it.
+      NEXT ON PART A is A6, the TypeScript decoder and the join. A5 is complete.
 
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
