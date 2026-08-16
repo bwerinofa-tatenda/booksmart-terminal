@@ -802,7 +802,46 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       0035 is not applied to production, so no real BKH2 frame exists yet; entries per column is a
       parameter here, not an observation. One repeat of the probe after A4 step 5 settles it. The
       binary answer and the max_size conclusion do not depend on it.
-      NEXT ON PART A is A6, the TypeScript decoder and the join. A5 is complete.
+      ✅ A6 IS DONE, BOTH STEPS, 2026-08-17. Step 1 red at b2d0be3, seven tests committed ALONE
+      failing on the reason the step names, no ./bkh2 and no ./joinColumns; step 2 green at
+      c1949ba. Frontend suite 1337 passed over 129 files, tsc -b clean, eslint clean on the new
+      directory, check:no-legacy-client CLEAN.
+      THE FIXTURE IS THE SHARED ONE, tests/fixtures/heatmap/bkh2_golden.bin, reached four levels
+      up and read with fileURLToPath(import.meta.url); src/services/mock/cobParity.test.ts already
+      resolves a backend path that way and passes, which is why the comment at
+      src/services/mock/fixtures/contract.test.ts:16 saying jsdom hands back an http URL was not
+      taken at its word.
+      THE ONE THING THE STEP DID NOT ANTICIPATE, and it is the shape gate 2 M5 was about. Three of
+      the cases need frame shapes one fixture cannot carry: the last row of the band, a
+      header-only frame, and a flag set. So the test file has a local packFrame builder, and the
+      FIRST test licenses it by reproducing the golden file byte for byte. Without that check the
+      builder and the decoder could agree on the same wrong offsets and every assertion after it
+      would pass against them, which is a second hand-maintained fixture wearing a different hat.
+      TWO CODING CALLS TAKEN HERE. The join is its own module rather than a second concern inside
+      the codec, because it is a partition over timestamps and touches no frame; the plan's step 2
+      names only bkh2.ts and the section title names both. And the header keeps the frame table's
+      snake_case field names, with all eight flag constants mirrored rather than the two the tests
+      need, so neither a field nor a bit can drift between the two codecs under cover of a rename.
+      ELEVEN MUTATIONS APPLIED, ten killed on the first pass. The plan's named one kills: treating
+      the header-only frame as having no rows fails the header-only test, which is the guard on
+      BKH2 keeping row_count at 1024 where BKH1 marked a header-only frame with zero.
+      🛑 THE ELEVENTH SURVIVED AND A NINTH TEST EXISTS BECAUSE OF IT. Building the DataView off
+      frame.buffer alone, ignoring byteOffset, is indistinguishable from the correct form when
+      every test frame is allocated at offset 0, which all eight were. A frame reached by slicing
+      a decoded base64 payload is a view at a NON-ZERO offset, which is precisely A7's shape, so
+      the guard is load-bearing on the path A7 is about to build. The new test pads the golden
+      fixture into a larger buffer and decodes a subarray of it. Same shape as A5's statement hole
+      one layer down, and the same lesson: a seam every test happens to avoid is unpinned.
+      ⚠️ ONE REPAIR OUTSIDE A6, made because it blocked A6's own verify. check:no-legacy-client
+      was already FAILING before this work, on rev7_531d03b.md:3371, an untracked scratch dump of
+      this plan at rev 7 sitting in the repo ROOT. The gate scans untracked-but-not-ignored files
+      and excludes tasks/ by path, so the same text is excluded where it belongs and caught where
+      it does not. Nothing in the repo referenced it. Moved to the session scratchpad, not
+      deleted, and the gate is CLEAN. The three new files were checked against the gate's own
+      pattern independently and match nothing.
+      NEXT ON PART A is A7, fetchHeatmapHistory. Two things already measured land in it: the
+      helper must set max_size explicitly, per §71.4, and the caller never names a tier because
+      the helper carries the server's back to it.
 
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
@@ -1628,6 +1667,16 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      c1949ba  A6 STEP 2. bkh2.ts and joinColumns.ts green. Eleven mutations applied, ten killed
+               on the first pass, and the byteOffset survivor closed by a ninth test.
+      b2d0be3  A6 STEP 1, red and committed alone, on no ./bkh2 and no ./joinColumns.
+      e4eee05  The 22:04Z correction: production being up is not the deploy having happened, and
+               A4 step 4's verify is still unmet.
+      304316e  A5 STEP 3. permessage-deflate measured on the wire by counting bytes, written up
+               as docs/heatmap-feasibility.md §71.
+      177d9aa  A5's mutation round. Four aiosqlite tests pinning the SQL statement the fake
+               repository hid, two dead getattr fallbacks removed, and _to_datetime's comment
+               corrected to what was measured rather than what was asserted.
       2d6f2d3  A5 STEP 2. The read path green: heatmap/repository.py, the dispatcher branch and
                main()'s wiring. Twelve tests.
       c160c0c  A5 STEP 1, red and committed alone, on no booksmart.heatmap.repository.
