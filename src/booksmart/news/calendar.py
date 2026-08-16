@@ -618,7 +618,7 @@ class EconomicCalendar:
         The shared ``news_items`` store still receives actuals — from the
         broadcaster's own ``_persist_events`` — which is exactly the single-owner
         fetch / shared read topology :meth:`_persist_events` documents for S05.
-        ⚠ Read that as single-owner, NOT as redundancy: after this gate the
+        Read that as single-owner, NOT as redundancy: after this gate the
         broadcaster's ``_check_single_actual`` page scrape is the ONLY writer of
         a non-null ``actual`` anywhere in the system, because ``_fetch_ff_xml``
         hardcodes ``actual: None`` (the feed carries no ``<actual>`` element at
@@ -694,7 +694,7 @@ class EconomicCalendar:
 
         The individual FF **event page** is the only source of an ``actual``.
 
-        ⚠ There used to be a "primary, cheap" ``_fetch_ff_xml`` re-fetch ahead of
+        There used to be a "primary, cheap" ``_fetch_ff_xml`` re-fetch ahead of
         the scrape, described as the fast path with the scrape as its fallback.
         It was **unconditionally dead** and is removed. Two independent reasons,
         both structural rather than feed-dependent:

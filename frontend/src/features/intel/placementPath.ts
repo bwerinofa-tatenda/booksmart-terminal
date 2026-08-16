@@ -11,7 +11,7 @@
  * key names are used VERBATIM (`mfe_points`, `mae_points`, `planned_risk_points`,
  * `t1_reward_points`, `target_crosses[{index,planned_price,first_cross_at,...}]`).
  *
- * ⚠ Staleness: `placement_path` is MUTABLE (PENDING_ENTRY → ACTIVE → TERMINAL; MFE/MAE
+ * Staleness: `placement_path` is MUTABLE (PENDING_ENTRY → ACTIVE → TERMINAL; MFE/MAE
  * grow; target_crosses append). The live `SIGNAL_CREATED` frame carries only the INITIAL
  * (PENDING) snapshot via the P13-0 passthrough; the thin `SIGNAL_UPDATED` frame does NOT
  * re-carry the payload, so a grown path reaches the card only on the next `get_signal`

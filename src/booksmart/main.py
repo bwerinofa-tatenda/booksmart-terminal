@@ -57,7 +57,7 @@ def _calendar_refresh_minute(product: str) -> int:
     GC, ES and NQ hit the same rate-limited ForexFactory URL in the same
     instant, every day.
 
-    ⚠ Spacing the CRON does not, on its own, stop the 429 that was actually
+    Spacing the CRON does not, on its own, stop the 429 that was actually
     observed — that one came from the unstaggered BOOT refresh. See
     ``_calendar_boot_delay_seconds``. Both sites need spacing.
 
@@ -1842,7 +1842,7 @@ async def _stop_writer(writer, writer_task) -> None:
 async def _stop_sampler(sampler_task) -> None:
     """A-D32. Stop the producer before the writer's final flush, and bound it.
 
-    ⚠️ The bound is ``asyncio.wait``, not the ``asyncio.wait_for`` the plan's
+    The bound is ``asyncio.wait``, not the ``asyncio.wait_for`` the plan's
     snippet writes, and the difference is G8-1: on timeout ``wait_for`` cancels
     the inner task and then AWAITS it, so around a coroutine that swallows
     ``CancelledError`` it is not a bound at all and shutdown hangs forever.

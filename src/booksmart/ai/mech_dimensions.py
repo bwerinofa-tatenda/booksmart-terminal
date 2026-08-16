@@ -12,7 +12,7 @@ per-dimension parity measurement (plan Decision E).
 **Pure.** No I/O, no DB, no network, no LLM. Every function reads only what it is
 handed.
 
-Two invariants that the plan's 🔴 CORRECTION 2026-08-04 makes load-bearing:
+Two invariants that the plan's CORRECTION 2026-08-04 makes load-bearing:
 
 * **Every non-DEFER Finding carries a ``bias``.** The dimension's VOTE is
   ``finding.bias``, not ``finding.state`` (``specialists/fusion.py:88-96``,
@@ -875,7 +875,7 @@ def _hedging_stale(ctx: dict, hedging: dict, now: datetime | None) -> bool:
     that still falls under the 24 h cut. So about half of NQ's recoveries vote
     full weight on a stale read, and that is what this guard is sized on.
 
-    ⚠️ An earlier revision of this docstring read 29.8 % / 26.3 % / 60.4 %. That
+    An earlier revision of this docstring read 29.8 % / 26.3 % / 60.4 %. That
     was a proxy assuming restarts land at uniformly random moments, and against
     real recovery times it overstates ES by about 4x and GC by about 8x. NQ is
     the product that survives the correction. Do not re-quote the old figures.

@@ -404,3 +404,41 @@ why migrate-then-build is not available and why the sequence must not be taken a
 found: a "blocked" entry is a claim about the permission layer at one moment, and it ages. Three of
 the four entries on that list were stale by the time they were re-tested, and every stale entry had
 been costing each session a real capability for as long as it stood.
+
+---
+
+## 2026-08-16, third ruling of the day. No emoji in code files, and Telegram is the exception
+
+**The ruling, verbatim, across three messages:** *"i dont want emojis in any of my code files"*,
+then *"you can put them in docs but not in code"*, then *"except telegram"* and *"emojis being sent
+to to telegram can stay"*.
+
+**Destination: `AGENTS.md`, a new bullet under Conventions**, beside the `structlog` and
+commit-message bullets, because that is where a rule binding on every file an agent writes belongs
+and because subagents load `AGENTS.md` and do not load memory. Also recorded in
+`tasks/lessons.md` and in the session memory store. The register is the index; `AGENTS.md` is the
+home.
+
+**What it covers.** Every code file: `.py`, `.ts`, `.tsx`, `.cs`, `.ps1`, `.yaml`, `.sql` and the
+rest. Comments, docstrings, log messages, `print` calls, test names, commit messages. `docs/` and
+`tasks/` are explicitly out of scope and keep theirs, which is why this file, the plans and the
+gate reports are untouched.
+
+**What the exception is, and it is a distinction rather than a carve-out.** The glyphs in
+`src/booksmart/telegram/formatters.py` are the message a trader reads on their phone, so they are
+product output; one of them is itself fixed by the operator ruling of 2026-07-26, and
+`tests/test_telegram_formatters.py` asserts on them. Both files keep every glyph. The test that
+generalises: an emoji that RENDERS TO A USER is content, and an emoji an agent wrote to make its own
+comment louder is what this rule removes.
+
+**What was done in the turn it was given.** Swept the whole tree across every code extension.
+Fourteen files carried at least one; the two Telegram files stay, `docs/market-brief-pipeline.html`
+is under `docs/`, `frontend/dist.rollback/` is a build artifact, and the remaining nine source and
+script files plus one test file were stripped. Suite 5752 passed / 27 skipped afterwards, ruff
+clean.
+
+**Why the habit existed, which is worth naming so it does not come back.** `AGENTS.md` itself, and
+every plan and gate report under `docs/` and `tasks/`, lead their most important paragraphs with a
+warning glyph, and an agent writing a docstring about a trap reaches for the same marker. It reads
+differently in the two places: in a long planning document it is a scanning aid, and in a docstring
+it is decoration in a file the operator reads in a diff.

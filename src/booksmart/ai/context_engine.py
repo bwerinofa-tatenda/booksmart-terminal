@@ -613,12 +613,12 @@ class ContextEngine:
             # of GC and 30.7% of NQ cycles regain a flow vote. A slow bucket in
             # a quiet overnight session is not a stalled clock.
             #
-            # ⚠ On ES this is a measured NO-OP: 0 of 111 cycles flip, because
+            # On ES this is a measured NO-OP: 0 of 111 cycles flip, because
             # 99.1% are warmup-gated (100 tracker resets in 5 days). ES's
             # blocker is reconnect frequency, not this threshold. Do not read
             # the loosening as helping ES.
             #
-            # ⚠ Do NOT quote the per-bucket percentiles as the operational
+            # Do NOT quote the per-bucket percentiles as the operational
             # rate. svi_metrics is one row per CLOSED bucket, so long buckets
             # are event-underweighted and clock-overweighted: the row CDF
             # (600s -> 18-34%) and the cycle rate (600s -> 59.6% on GC) measure

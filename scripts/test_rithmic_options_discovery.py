@@ -230,7 +230,7 @@ async def discover():
                         done = True  # end marker
                     # else: heartbeat / other — ignore
         except asyncio.TimeoutError:
-            print("  ⚠ 20s budget elapsed before end marker (104)")
+            print("  20s budget elapsed before end marker (104)")
 
         # ── Report ──
         print("\n" + "=" * 64)

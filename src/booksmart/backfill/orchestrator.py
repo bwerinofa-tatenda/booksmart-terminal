@@ -395,7 +395,7 @@ class BackfillOrchestrator:
                     # measured startup it skipped 159 of 160 chunks on GC, 26.7 of the
                     # 27.5 minutes SVI spends cold.
                     #
-                    # ⚠️ What that number MEANS is not what this comment said until
+                    # What that number MEANS is not what this comment said until
                     # 2026-08-15. It read "live trades already own this sub-range",
                     # which describes the 159 chunks as covered ground. They are not
                     # covered. `compute_gaps` has already subtracted live coverage

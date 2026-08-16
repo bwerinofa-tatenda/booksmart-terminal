@@ -235,7 +235,7 @@ async def test_connection():
             print(f"    - {repr(s)}{marker}")
 
         if system not in systems:
-            print(f"\n  ⚠ '{system}' not found on {gateway}")
+            print(f"\n  '{system}' not found on {gateway}")
             print("  Scanning other known gateways...")
 
             # Scan all known gateways in parallel
@@ -369,7 +369,7 @@ async def test_connection():
                         print(f"  (template_id={tmpl})")
         except asyncio.TimeoutError:
             if tick_count == 0:
-                print("  ⚠ No market data received in 10s (market may be closed)")
+                print("  No market data received in 10s (market may be closed)")
             else:
                 print(f"  Received {tick_count} ticks in 10s")
         finally:

@@ -1741,7 +1741,7 @@ class AIOrchestrator:
             # one population that still needs it — and simultaneously made the
             # B0_VETO_UNAVAILABLE hard block unreachable for them.
             #
-            # ⚠ This makes the system MORE active where it applies. The veto is
+            # This makes the system MORE active where it applies. The veto is
             # downgrade-only, but VETO_UNAVAILABLE hard-blocks in enforce mode
             # and 2 of its 3 provider legs are dead, so its dominant live effect
             # today is fail-closed blocking, not downgrading. The old "9 of 1,528

@@ -341,6 +341,19 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 ## Conventions
 
 - **Telegram-first delivery.** Single supergroup, many topic threads. Thread IDs configured via `TELEGRAM_*_THREAD_ID` env vars. Three threads accept inbound input (Large Trades, Liquidity, Key Levels) which mutates in-memory runtime state - these inputs are NOT persisted to `.env`.
+- **No emoji in code files. Operator ruling 2026-08-16, with one exception the operator stated
+  twice.** No warning glyph, no check mark, no stop sign, in a comment, a docstring, a log message,
+  a `print`, a test name or a commit message. The habit came from this file and from the plans under
+  `docs/` and `tasks/`, where emoji **are** allowed and stay: the ruling is "you can put them in
+  docs but not in code". So `⚠️` in a docstring becomes plain emphasis, and the sentence carries the
+  warning on its own, which it has to anyway for anyone reading in a terminal or a diff.
+  **The exception is Telegram, and it is content rather than decoration**: the glyphs in
+  `src/booksmart/telegram/formatters.py` are the message the trader reads on their phone, one of
+  them fixed by the operator ruling of 2026-07-26, and `tests/test_telegram_formatters.py` asserts
+  on them. Both files keep every glyph. The same test applies anywhere else it comes up: an emoji
+  that RENDERS TO A USER is product output; an emoji an agent wrote to make a comment louder is what
+  this rule removes. Swept once on 2026-08-16 across `.py`, `.ts`, `.tsx`, `.ps1`, `.yaml`, `.sql`
+  and the rest: fourteen files carried one, and the only two left standing are the Telegram pair.
 - **`structlog` JSON logging** when `LOG_FORMAT=json`. Use stable event keys (for example, `logger.info("bridge.heartbeat", rtt_ms=...)`), not f-string concatenation.
 - **`asyncio_mode = "auto"`** in `pyproject.toml` - async test functions do not need `@pytest.mark.asyncio`.
 - **No active CI.** `.github/workflows/` does not exist. Lint and test locally before committing.

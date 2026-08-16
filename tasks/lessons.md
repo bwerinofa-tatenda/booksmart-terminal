@@ -2775,3 +2775,35 @@ makes the other two get skipped, every time.
 See [[feedback-log-progress-for-resume]], which this extends from launch to landing, and
 [[feedback-say-only-what-matters]], whose counterintuitive half is the same one: a short reply makes
 the written file *more* necessary, not less.
+
+---
+
+## 2026-08-16. I carried a documentation habit into source, and it took three messages to stop
+
+**The correction.** *"i dont want emojis in any of my code files"*, then *"you can put them in docs
+but not in code"*, then *"except telegram"*. Recorded in full at `tasks/operator-rulings.md` and
+made binding in `AGENTS.md` under Conventions, which is the copy subagents load.
+
+**The rule.** No emoji in any code file: comments, docstrings, log messages, `print` calls, test
+names, commit messages. `docs/` and `tasks/` keep theirs. The Telegram formatters keep theirs
+because those glyphs are the message a trader reads, not decoration on a comment.
+
+**Why I did it, which is the part worth keeping.** Every planning document in this repo, including
+`AGENTS.md` itself, leads its most important paragraphs with a warning glyph, and it works there:
+a reader scanning three thousand lines needs the marker. Writing a docstring about a trap, the same
+reflex fires and the same glyph goes in. The context changed underneath it and I did not notice,
+because the two contexts look identical while you are writing them and completely different when
+they are read. A plan is read whole in an editor; a docstring is read in a diff, in a terminal, on
+a machine whose console decodes as cp1252 and will not print it.
+
+**The general shape, and it is not about emoji.** A convention that is right in one class of file
+is not evidence about another class of file, and the moment to notice is when the reflex comes from
+somewhere other than the file you are writing. Ask what the reader of *this* file is doing when
+they read it. See [[feedback-technical-writing-standard]], whose surviving punctuation rules are the
+same instinct applied to prose, and [[feedback-no-em-dashes]].
+
+**And the sweep is part of the correction, not an extra.** A rule recorded while thirteen instances
+of the thing it forbids sit in the tree is a rule that will be broken by the next agent to read one
+of them and copy the pattern. Fourteen files carried at least one; the two Telegram ones are the
+exception, one was a build artifact, one was under `docs/`, and the other ten were stripped in the
+same turn.
