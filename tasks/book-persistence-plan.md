@@ -679,6 +679,16 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       NEXT after the deploy lands is its own verify, the migration gate reporting head 0035. Step 5
       stays gated on C2 regardless. A5 does not wait on any of this and is started in the meantime,
       because it writes no data and its verify is pytest.
+      ▶ A4 PHASE REVIEW DISPATCHED 2026-08-16, opus-phase-reviewer at xhigh, on operator instruction
+      to run the review agents. REPORT PATH docs/book-persistence-a4-phase-review.md, un-ignored at
+      .gitignore:170. IT IS READING 8e70776, and the code it reviews is eb7c2f8 (red), 004129b and
+      0b31701 (step 2), c4a5bea (step 3); its citations resolve with git show <sha>:<path> and not
+      against the working copy, which A5 is moving underneath it. SCOPE: the seven axes in the
+      dispatch, of which the first two are the ones that can change a schedule, namely whether
+      A-D18's data path and A-D28's lifecycle path are actually separated at every site, and whether
+      the call sites inside main() are pinned by anything now that six helpers were extracted out of
+      them. Grade is BLOCKER / MAJOR / MINOR and a PASS is no blocker and no major, per D252.
+      WHETHER IT LEFT ANYTHING BEHIND: ls docs/book-persistence-a4-phase-review.md
       THE SEAM STEP 2 NEEDED DID NOT EXIST AND IS CHOSEN HERE. The step says the test drives the
       construction block "as a unit" and names no unit; all five sites are inline inside main(), some
       six thousand lines that no test can call. So six module-level helpers, each called from the
