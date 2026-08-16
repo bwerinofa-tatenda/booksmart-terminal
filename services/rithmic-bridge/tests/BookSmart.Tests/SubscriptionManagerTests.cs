@@ -595,6 +595,42 @@ public sealed class SubscriptionManagerTests
     }
 
     /// <summary>
+    /// The test above is the one the plan calls "the one that protects a live
+    /// product from going dark", and on its own it protects nothing: it is green
+    /// against a no-op stub and green against the natural wrong implementation,
+    /// which is a reseed that borrows UnsubscribeMarketData and then subscribes.
+    /// SubscribeMarketData re-adds the desired key, so by the time that test
+    /// reaches ResubscribeFuturesAsync the desired set is whole again whatever
+    /// the reseed did to it. The hazard is the desired set DURING the reseed and
+    /// after a FAILED send: UnsubscribeMarketData removes the key before the send
+    /// and SendOrRollbackAsync restores only _activeSubscriptions, on purpose, so
+    /// a throw under the borrowed implementation leaves the desired set one symbol
+    /// short for good and the next reconnect replays without it. That is a product
+    /// dark until a bridge restart. C1 gate 1, major G1.
+    /// </summary>
+    [Fact]
+    public async Task Reseed_LeavesDesiredFuturesIntact_WhenTheUnsubscribeSendThrows()
+    {
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+        _sentFrames.Clear();
+
+        _sendThrows = true;
+        await Assert.ThrowsAsync<IOException>(() =>
+            _subscriptions.ReseedMarketData("GCZ6", "COMEX", 0, CancellationToken.None));
+        _sendThrows = false;
+
+        _subscriptions.ClearAll();
+        _sentFrames.Clear();
+        await _subscriptions.ResubscribeFuturesAsync(CancellationToken.None);
+
+        var symbols = _sentFrames
+            .Select(f => RequestMarketDataUpdate.Parser.ParseFrom(f))
+            .Select(r => r.Symbol)
+            .ToHashSet();
+        Assert.Contains("GCZ6", symbols);
+    }
+
+    /// <summary>
     /// A symbol the connection does not hold has nothing to unsubscribe from, so
     /// the reseed degenerates to a plain subscribe. Sending an UNSUBSCRIBE for a
     /// stream Rithmic is not sending draws rp_code noise for no benefit, and it
@@ -641,5 +677,36 @@ public sealed class SubscriptionManagerTests
         // sub-millisecond here, so the margin cannot hide one.
         Assert.True(started.ElapsedMilliseconds >= 40,
             $"reseed with delayMs=50 returned after {started.ElapsedMilliseconds} ms; the delay was not applied");
+    }
+
+    /// <summary>
+    /// The re-activation at the end of the reseed is what makes a SECOND reseed
+    /// work, and nothing asserted _activeSubscriptions after a reseed in any
+    /// form. Delete that one line and the whole suite stays green while C2's
+    /// deciding measurement inverts: the probe publishes reseed TWICE, and the
+    /// second pass would see wasActive false, skip the UNSUBSCRIBE and send a
+    /// bare SUBSCRIBE on a stream Rithmic never stopped. Rithmic is owed no
+    /// image, image #2 never arrives, and the STOP gate concludes "Rithmic
+    /// withholds the image per session" for a purely bridge-side reason. Two
+    /// smaller consequences ride on the same early return in
+    /// UnsubscribeMarketData: the probe's teardown would put nothing on the wire
+    /// and leave the symbol streaming on the shared production connection, and in
+    /// C3 a roll after a reseed would leak the old contract. C1 gate 1, major G2.
+    /// This is also the only test that pins C2's two-leg sequence directly.
+    /// </summary>
+    [Fact]
+    public async Task Reseed_Twice_StillSendsUnsubscribeOnTheSecondPass()
+    {
+        await _subscriptions.SubscribeMarketData("GCZ6", "COMEX", CancellationToken.None);
+        await _subscriptions.ReseedMarketData("GCZ6", "COMEX", 0, CancellationToken.None);
+        _sentFrames.Clear();
+
+        await _subscriptions.ReseedMarketData("GCZ6", "COMEX", 0, CancellationToken.None);
+
+        Assert.Equal(2, _sentFrames.Count);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Unsubscribe,
+            RequestMarketDataUpdate.Parser.ParseFrom(_sentFrames[0]).Request);
+        Assert.Equal(RequestMarketDataUpdate.Types.Request.Subscribe,
+            RequestMarketDataUpdate.Parser.ParseFrom(_sentFrames[1]).Request);
     }
 }

@@ -903,10 +903,21 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       The obligation is real and it belongs to every Python probe and e2e client that reads this
       reply, so it is stated where those live rather than here.
 
-      🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
-      needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
-      has its own GATE entry below as of rev 13; before that a reader was given this instruction
-      with no in-plan route to what it meant. C1 STEP 4 WAS EXCLUDED FROM THE RUN
+      ✅ C1's TWO TEST-ADEQUACY MAJORS ARE REPAIRED, 2026-08-17. G1 and G2 in
+      docs/book-persistence-c1-gate-1.md, one test each, both taken verbatim from the report's
+      suggested fix. 217 passed where the baseline was 215, and each new test is the ONLY test that
+      fails under its own mutation: borrowing UnsubscribeMarketData for the reseed body kills G1's
+      test alone, and deleting the re-activation at SubscriptionManager.cs:260 kills G2's test
+      alone, both at Failed 1 / Passed 216 / Total 217, which reproduces the report's measurement
+      exactly. ⚠️ THIS HOST HAS NO .NET SDK, only the 8.0 RUNTIME, so `dotnet test` fails with
+      "No .NET SDKs were found" and that is not a permission block. The command that works, and it
+      is what the C1 gate itself used:
+        docker run --rm -v "${PWD}:/src" -w /src/services/rithmic-bridge `
+          -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -e DOTNET_NOLOGO=1 `
+          mcr.microsoft.com/dotnet/sdk:8.0 dotnet test
+      The image is already pulled, bin/ and obj/ are gitignored, and the first run restores NuGet
+      packages over the network in about 30 s.
+      C1 STEP 4 WAS EXCLUDED FROM THE RUN
       AND REMAINS UNAUTHORISED: it is a bridge image rebuild plus docker compose up -d
       rithmic-bridge, a deploy to the live path for all three products, and its verify wants tick
       flow resuming on all three, which the closed week cannot show.
