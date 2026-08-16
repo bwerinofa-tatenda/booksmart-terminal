@@ -8,6 +8,35 @@
 > **START HERE:** the persistence plan's **schedule row 1** (C0 and A0 baselines, one pytest run
 > serving both, `high`). Nothing gates it, and it needs no container.
 >
+> 🚦 **IMPLEMENTATION STARTED 2026-08-16, and TWO WORKFLOWS ARE IN FLIGHT.** Recorded here rather than
+> in the persistence plan's own STATUS block because that file is **frozen** while gate 10 reads it.
+> Neither run is on disk yet, so this is the only record that either exists.
+>
+> | Run | What | Reports to | Reads |
+> |---|---|---|---|
+> | `wf_5fe58301-8e2` | **Gate 10, the releasing gate**, on rev 11. Two-model council: Opus `max` and Fable `max` as parallel blind legs, then an adversarial Opus `max` consolidation | `docs/book-persistence-plan-gate-10-review.md`, legs at `-opus-leg.md` and `-fable-leg.md` | each leg pins its own HEAD; HEAD at dispatch was `ca4964b` |
+> | `wf_d06d6a1c-9d2` | **The released rows.** Row 1 alone first and it STOPS if the suite is red, then rows 3p and 4 in parallel on disjoint file sets, each reviewed, then row 6b only if both come back clean | commits on `main`; baselines to `tasks/book-persistence-baselines-2026-08-16.md` | the plan at `ca4964b` |
+>
+> Did they land: `ls docs/book-persistence-plan-gate-10-*.md` and `git log --oneline ac7017a..HEAD`.
+>
+> ✅ **D-H IS ANSWERED and is no longer an operator item.** The limits reset on 2026-08-16 and the
+> operator confirmed Fable is available, so the block on the contested half lifted; it was an account
+> limit, not a plan problem. 🔀 **The council roster changed with it** (operator ruling 2026-08-16, *"in
+> places where we run a council use fable instead of codex"*), and that changed the council's **shape**:
+> Codex was a CLI the Opus leg dispatched itself, Fable is a model reachable only as a subagent, and
+> `opus-reviewer` has no `Agent` tool, so the council is now composed **by the caller** as two parallel
+> `agent()` legs. Blindness improves in the swap, because parallel legs are blind by construction in
+> both directions rather than one leg being blind by discipline.
+>
+> ⚠️ **Row 3 (C1) is NOT in the run, on a measurement rather than an assumption.** This host has **no
+> .NET SDK** (`dotnet --version` fails to load), so C1's red test runs only inside
+> `mcr.microsoft.com/dotnet/sdk:8.0`, and `docker info` could not reach the daemon at dispatch. Docker
+> Desktop was started in the same turn; row 3 is startable the moment the daemon answers, and nothing
+> else blocks it. **A0 step 2 is deferred for that same reason and only that reason**, since
+> `scripts/test_migrations_timescale.ps1` starts a `timescale/timescaledb` container and shells `docker
+> exec ... psql` (`:24`, `:56`). It is a baseline observation rather than a STOP, so deferring it does
+> not gate row 1's load-bearing half.
+>
 > ⚠️ **Tier 0 is COMPLETE and tier 1 is BLOCKED ON THE STACK, so the top of the order is not where the
 > next command is.** All six record corrections are done, verified by opening each target. Tier 1.2 and
 > 1.3 need Docker, and Docker Desktop is not running: it is Saturday, the CME week closed 21:00Z Friday,
