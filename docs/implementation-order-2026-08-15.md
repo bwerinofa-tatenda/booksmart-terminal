@@ -8,14 +8,15 @@
 > **START HERE:** the persistence plan's **schedule row 1** (C0 and A0 baselines, one pytest run
 > serving both, `high`). Nothing gates it, and it needs no container.
 >
-> 🚦 **IMPLEMENTATION STARTED 2026-08-16, and TWO WORKFLOWS ARE IN FLIGHT.** Recorded here rather than
+> 🚦 **IMPLEMENTATION STARTED 2026-08-16, and THREE WORKFLOWS ARE IN FLIGHT.** Recorded here rather than
 > in the persistence plan's own STATUS block because that file is **frozen** while gate 10 reads it.
-> Neither run is on disk yet, so this is the only record that either exists.
+> None of the three is on disk yet, so this is the only record that any of them exists.
 >
 > | Run | What | Reports to | Reads |
 > |---|---|---|---|
 > | `wf_5fe58301-8e2` | **Gate 10, the releasing gate**, on rev 11. Two-model council: Opus `max` and Fable `max` as parallel blind legs, then an adversarial Opus `max` consolidation | `docs/book-persistence-plan-gate-10-review.md`, legs at `-opus-leg.md` and `-fable-leg.md` | each leg pins its own HEAD; HEAD at dispatch was `ca4964b` |
 > | `wf_d06d6a1c-9d2` | **The released rows.** Row 1 alone first and it STOPS if the suite is red, then rows 3p and 4 in parallel on disjoint file sets, each reviewed, then row 6b only if both come back clean | commits on `main`; baselines to `tasks/book-persistence-baselines-2026-08-16.md` | the plan at `ca4964b` |
+> | `wf_3da8a903-3ef` | **Row 3, C1 the bridge reseed, steps 2 and 3 ONLY.** Implement at `xhigh` (all C phases touch the live market-data path), then one `opus-reviewer` leg at `max`. Confirms the C# baseline of 211 passing in the SDK container and stops if it does not reproduce | commits on `main` under `services/rithmic-bridge/` | the plan at `ca4964b` |
 >
 > Did they land: `ls docs/book-persistence-plan-gate-10-*.md` and `git log --oneline ac7017a..HEAD`.
 >
@@ -28,19 +29,36 @@
 > `agent()` legs. Blindness improves in the swap, because parallel legs are blind by construction in
 > both directions rather than one leg being blind by discipline.
 >
-> ⚠️ **Row 3 (C1) is NOT in the run, on a measurement rather than an assumption.** This host has **no
-> .NET SDK** (`dotnet --version` fails to load), so C1's red test runs only inside
-> `mcr.microsoft.com/dotnet/sdk:8.0`, and `docker info` could not reach the daemon at dispatch. Docker
-> Desktop was started in the same turn; row 3 is startable the moment the daemon answers, and nothing
-> else blocks it. **A0 step 2 is deferred for that same reason and only that reason**, since
+> ⚠️ **Row 3 (C1) was held out of the first two runs on a measurement, and the measurement changed
+> minutes later, so it is now the third run.** This host has **no .NET SDK** (`dotnet --version` fails
+> to load), so C1's red test runs only inside `mcr.microsoft.com/dotnet/sdk:8.0`, and `docker info`
+> could not reach the daemon at dispatch. Docker Desktop was started in the same turn and the re-probe
+> returned **`29.6.1`**, so the daemon is up and row 3 went out as `wf_3da8a903-3ef`. It is genuinely
+> parallel with the other two: its file set is `services/rithmic-bridge/` and it touches no Python at
+> all. It also carries its own baseline rather than waiting on row 1's, because the C# baseline is a
+> separate measurement already recorded by C0 (`dotnet build` 0/0 and `dotnet test` 211 passed) and the
+> agent re-confirms it in the container before editing anything.
+>
+> 🛑 **C1 STEP 4 IS EXCLUDED FROM THAT RUN AND THE EXCLUSION IS DELIBERATE.** Step 4 is a bridge image
+> rebuild plus `docker compose up -d rithmic-bridge`, which is a **deploy to the live market-data path
+> for all three products**, and its own verify asks for tick flow resuming on all three, which is not
+> observable with the CME week closed. So the run's deliverable is a green suite and two commits, and
+> the deploy is a separate operator decision. Nothing about steps 2 and 3 is live: C1 is titled *inert
+> on arrival* and the review's first attack axis is whether that is actually true.
+>
+> **A0 step 2 was deferred for the same daemon reason and is now also unblocked**, since
 > `scripts/test_migrations_timescale.ps1` starts a `timescale/timescaledb` container and shells `docker
-> exec ... psql` (`:24`, `:56`). It is a baseline observation rather than a STOP, so deferring it does
-> not gate row 1's load-bearing half.
+> exec ... psql` (`:24`, `:56`). It is a baseline observation rather than a STOP, so deferring it never
+> gated row 1's load-bearing half; it is picked up when the released-rows run reports.
 >
 > ⚠️ **Tier 0 is COMPLETE and tier 1 is BLOCKED ON THE STACK, so the top of the order is not where the
 > next command is.** All six record corrections are done, verified by opening each target. Tier 1.2 and
-> 1.3 need Docker, and Docker Desktop is not running: it is Saturday, the CME week closed 21:00Z Friday,
-> and D247 rules the autoheal's recovery off until Sunday 21:00Z. That is expected, not an incident.
+> 1.3 need Docker, and when this was written on 2026-08-15 Docker Desktop was not running: the CME week
+> had closed 21:00Z Friday and D247 rules the autoheal's recovery off until Sunday 21:00Z. That was
+> expected, not an incident. ✅ **Updated 2026-08-16: the DAEMON is now up, `docker info` returning
+> `29.6.1`, which is what released row 3 above. Do not read that as the STACK being up** - D247 still
+> holds the product containers off until 21:00Z tonight, and the daemon answering only means a
+> container can be *started*, not that the market-data path is live.
 >
 > | | State |
 > |---|---|
@@ -48,8 +66,8 @@
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
 > | Persistence plan | **rev 11**. Released half SHIPPED and startable **today**. 🛑 **Gate 9 DIED PARTWAY THROUGH on a monthly spend limit and is a PARTIAL, not a verdict.** Its three confirmed minors are verified and applied, its own stated next action was run instead of left pending (D253), and its applied-or-annotated axis found that rev 10 had cleared six of gate 8's seven findings while claiming all seven. **A partial is not a pass, so A3 to A7 stay contested**; a PASS is no blocker and no major (A-D33 as amended, D252). |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
-> | Open operator items | **Four, and D-H is new on 2026-08-15.** D-H (no gate can be run at all: the account spend limit, the Opus weekly limit to 08-19 and a dead Codex leave no instrument), D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F are closed. |
-> | Blocks scheduled work | **D-H, D-B and D-G, and D-H is new.** The releasing gate is what frees the persistence plan's 12 CONTESTED rows, and **no gate can be run at all**: Opus subagents are on the weekly limit until 2026-08-19, Codex is dead, and the Fable route now fails on a monthly account spend limit. Those rows are blocked on an ACCOUNT LIMIT, not on the plan. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G. **Nothing blocks schedule row 1, which is startable now.** |
+> | Open operator items | **Three, down from four: D-H closed on 2026-08-16 when the limits reset.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F and D-H are closed. **A fourth is now pending and is not yet lettered: authorising C1 step 4**, the bridge image rebuild plus `docker compose up -d rithmic-bridge`, deliberately excluded from `wf_3da8a903-3ef`. |
+> | Blocks scheduled work | **D-B and D-G. D-H blocks nothing any more**, and gate 10 is running as `wf_5fe58301-8e2` (Opus `max` + Fable `max` council) to free the persistence plan's 12 CONTESTED rows. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G, and C1 step 4 needs its own authorisation before that. **Rows 1, 3, 3p, 4 and 6b are all in flight.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
 > false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
