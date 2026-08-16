@@ -2849,6 +2849,17 @@ async def main() -> None:
         bd_session_factory=get_bd_session,
         bar_repo=bar_repo,
     )
+    # A5: the BKH2 column-store reader. Constructed unconditionally, like
+    # `large_trade_repo` above, because the session factory is lazy and the
+    # store's own flag governs whether there is anything to read, not whether
+    # the action exists. The byte budget travels with the repository so the
+    # reply builder never has to reach for Settings.
+    from .heatmap.repository import HeatmapColumnRepository
+
+    heatmap_repo = HeatmapColumnRepository(
+        get_pg_session,
+        max_read_bytes=int(getattr(settings, "heatmap_store_max_read_bytes", 8388608)),
+    )
     ws_server = WebSocketServer(
         event_bus,
         order_book=order_book,
@@ -2856,6 +2867,7 @@ async def main() -> None:
         bar_repo=bar_repo,
         large_trade_repo=large_trade_repo,
         history_api=history_api,
+        heatmap_repo=heatmap_repo,
     )
     ws_server.set_options_status(*options_status)
 

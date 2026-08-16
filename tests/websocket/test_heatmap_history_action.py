@@ -20,15 +20,15 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
+
+from booksmart.config import WebSocketAuthConfig
+from booksmart.core.event_bus import EventBus
+from booksmart.heatmap.column import ROW_COUNT, encode_column
 from booksmart.heatmap.repository import (
     DEFAULT_MAX_READ_BYTES,
     MAX_MAX_COLUMNS,
     MIN_MAX_COLUMNS,
 )
-
-from booksmart.config import WebSocketAuthConfig
-from booksmart.core.event_bus import EventBus
-from booksmart.heatmap.column import ROW_COUNT, encode_column
 from booksmart.heatmap.sampler import TIER_SECONDS
 from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.history_api import BadRequestError
@@ -187,34 +187,43 @@ async def test_range_is_closed_at_the_top() -> None:
 
 
 async def test_truncation_keeps_the_newest_columns() -> None:
-    """A-D24: descending with a limit, reversed, so the live edge survives."""
-    repo = _FakeHeatmapRepo(rows=_ladder(1_000, 500, step_ms=1_000))
+    """A-D24: descending with a limit, reversed, so the live edge survives.
+
+    The span here is wide enough that NO tier fits the budget, which is the
+    ``else the largest tier`` half of the selection rule and the only shape in
+    which a FIRST request can exceed the column cap: selection otherwise
+    guarantees the window holds at most ``max_columns`` buckets.
+    """
+    step = TIER_SECONDS[4] * 1_000
+    repo = _FakeHeatmapRepo(rows=_ladder(step, 300, step_ms=step, tier=4))
     reply = await _ask(
         _make_server(repo),
         instrument="GCZ6",
         from_ms=0,
-        to_ms=500_000,
+        to_ms=300 * step,
         max_columns=MIN_MAX_COLUMNS,
     )
 
+    assert reply["tier"] == 4
     stamps = [column["ts"] for column in reply["columns"]]
     assert len(stamps) == MIN_MAX_COLUMNS
     assert stamps == sorted(stamps)
-    assert stamps[-1] == 500_000
-    assert stamps[0] > 1_000
+    assert stamps[-1] == 300 * step
+    assert stamps[0] > step
     assert reply["truncated"] is True
 
 
 async def test_next_before_is_oldest_minus_one_and_pages_without_gap() -> None:
     """A-D24: the cursor is ``oldest - 1``, so no column is repeated or skipped."""
-    repo = _FakeHeatmapRepo(rows=_ladder(1_000, 500, step_ms=1_000))
+    step = TIER_SECONDS[4] * 1_000
+    repo = _FakeHeatmapRepo(rows=_ladder(step, 300, step_ms=step, tier=4))
     server = _make_server(repo)
 
     page1 = await _ask(
         server,
         instrument="GCZ6",
         from_ms=0,
-        to_ms=500_000,
+        to_ms=300 * step,
         max_columns=MIN_MAX_COLUMNS,
     )
     assert page1["next_before"] == page1["columns"][0]["ts"] - 1
@@ -223,17 +232,19 @@ async def test_next_before_is_oldest_minus_one_and_pages_without_gap() -> None:
         server,
         instrument="GCZ6",
         from_ms=0,
-        to_ms=page1["next_before"],
+        to_ms=300 * step,
+        next_before=page1["next_before"],
         tier=page1["tier"],
         max_columns=MIN_MAX_COLUMNS,
     )
 
     stamps1 = [column["ts"] for column in page1["columns"]]
     stamps2 = [column["ts"] for column in page2["columns"]]
+    assert stamps2
     assert not set(stamps1) & set(stamps2)
     joined = stamps2 + stamps1
     assert joined == sorted(joined)
-    assert all(b - a == 1_000 for a, b in pairwise(joined))
+    assert all(b - a == step for a, b in pairwise(joined))
 
 
 async def test_paging_holds_one_tier_across_both_pages() -> None:
@@ -261,7 +272,8 @@ async def test_paging_holds_one_tier_across_both_pages() -> None:
         server,
         instrument="GCZ6",
         from_ms=0,
-        to_ms=page1["next_before"],
+        to_ms=span_ms,
+        next_before=page1["next_before"],
         tier=page1["tier"],
         max_columns=2600,
     )
@@ -271,7 +283,8 @@ async def test_paging_holds_one_tier_across_both_pages() -> None:
         server,
         instrument="GCZ6",
         from_ms=0,
-        to_ms=page1["next_before"],
+        to_ms=span_ms,
+        next_before=page1["next_before"],
         max_columns=2600,
     )
     assert unpinned["tier"] != page1["tier"]
@@ -311,6 +324,24 @@ async def test_tick_size_and_row_count_are_in_the_reply() -> None:
     assert nq_reply["tick_size"] == pytest.approx(0.25)
 
 
+def test_main_hands_the_server_the_heatmap_repository() -> None:
+    """The wiring inside ``main()``, which no test can call.
+
+    Every test above injects a fake, so all of them stay green with the real
+    repository never constructed and never handed over: the action would answer
+    an empty page in production and nothing would say so. This is the A4 M7
+    shape exactly, and the instrument left is the source, read the way the
+    frontend's ``check:no-legacy-client`` gate reads source.
+    """
+    import inspect
+
+    from booksmart import main
+
+    source = inspect.getsource(main.main)
+    assert "HeatmapColumnRepository(" in source
+    assert "heatmap_repo=heatmap_repo," in source
+
+
 async def test_byte_cap_binds_before_column_cap_at_large_n() -> None:
     """A-D15: bounded in bytes as well as in columns, measured pre-base64.
 
@@ -325,14 +356,13 @@ async def test_byte_cap_binds_before_column_cap_at_large_n() -> None:
         max_read_bytes=budget,
     )
     reply = await _ask(
-        _make_server(repo),
-        instrument="GCZ6",
-        from_ms=0,
-        to_ms=300_000,
-        max_columns=MIN_MAX_COLUMNS,
+        _make_server(repo), instrument="GCZ6", from_ms=0, to_ms=300_000
     )
 
-    assert len(reply["columns"]) < MIN_MAX_COLUMNS
+    # The column cap here is the 2,600 default and never binds; the byte cap
+    # stops the page at twenty. Both are measured on the stored frame.
+    assert reply["tier"] == 0
+    assert len(reply["columns"]) == 20
     assert sum(len(frame) for _ in reply["columns"]) <= budget
     assert reply["truncated"] is True
     stamps = [column["ts"] for column in reply["columns"]]

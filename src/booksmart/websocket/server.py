@@ -295,6 +295,7 @@ class WebSocketServer:
         bar_repo: "BarRepository | None" = None,
         large_trade_repo: "LargeTradeRepository | None" = None,
         history_api: "HistoryApi | None" = None,
+        heatmap_repo: Any = None,
     ) -> None:
         """Initialize the WebSocket server.
 
@@ -309,6 +310,10 @@ class WebSocketServer:
             large_trade_repo: Optional large-trade history repository for chart backfill.
             history_api: Optional generic ranged-history/settings dispatcher
                 (frontend v2 ``get_history`` / ``get_settings`` / ``set_settings``).
+            heatmap_repo: Optional BKH2 column-store reader for chart heatmap
+                history (``get_heatmap_columns``, A-D24). Absent when the store
+                is off, and the action then answers with an empty page rather
+                than an error, so the client's paging loop terminates.
         """
         from booksmart.config import load_ws_auth_config
 
@@ -396,6 +401,7 @@ class WebSocketServer:
         self._bar_repo = bar_repo
         self._large_trade_repo = large_trade_repo
         self._history_api = history_api
+        self._heatmap_repo = heatmap_repo
 
     def set_brief_deps(
         self,
@@ -1364,6 +1370,10 @@ class WebSocketServer:
                 "instrument": instrument,
                 "bars": [ws_serializers.normalize_bar(bar) for bar in bars],
             }
+        if action == "get_heatmap_columns":
+            from ..heatmap.repository import get_heatmap_columns
+
+            return await get_heatmap_columns(msg, self._heatmap_repo)
         if action == "get_large_trades":
             if self._large_trade_repo is None:
                 return []
