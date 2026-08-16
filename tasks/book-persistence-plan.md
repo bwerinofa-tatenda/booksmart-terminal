@@ -565,11 +565,22 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       Releasing a phase for implementation is not authorising the one step inside it that was never
       gated on review in the first place.
 
-      🛑 THE NEXT ACTION ON ROW 4 (C3): its major C3-1 is repaired BEFORE ROW 6b (A2) STARTS. Row
-      4's code is already on main and row 6b builds on it, so carrying C3-1 forward puts a known
-      major underneath new work. C3-1 is that all three live-path trigger call sites are unpinned:
-      the tests for triggers 4 and 6 are missing. Its nine minors are NOT scheduled. This was
-      invisible until rev 14 because the C3 gate had no GATE entry, which is gate 12's F1.
+      ✅ ROW 4's MAJOR C3-1 IS REPAIRED, 2026-08-16, at b7f38b7. ROW 6b (A2) IS UNBLOCKED.
+      Seven tests in tests/integration/test_nats_feed_seed_triggers.py, one per live-path call
+      site plus the cases around them. The two NatsFeed sites drive the production methods with a
+      fake NATS client and a real OrderBook seeded through update_type=3; one covers the case
+      b5c9be3 exists for and nothing exercised, a restart where every resubscribe publish raises.
+      The roll site was a closure inside main() reachable by nothing, so its two lines moved to
+      main._unseed_then_roll, which gives the ordering a seam: roll_contract subscribes before it
+      publishes, so a part-way failure is the case that must not stay stamped SEEDED. That
+      extraction needed the lazy NatsFeed import to travel with it, because at module scope the
+      name is unbound; the new tests caught that immediately.
+      MUTATION, four applied and all killed, partitioning cleanly: each NatsFeed unseed kills only
+      its own site's tests, the roll unseed kills all three roll tests, and INVERTING the roll
+      ordering kills the two ordering tests while correctly sparing the non-NatsFeed case where
+      order cannot matter. Suite 5705 passed / 27 skipped / 0 failed, ruff clean.
+      C3's nine minors are NOT scheduled and nothing re-gates them. This was invisible until rev 14
+      because the C3 gate had no GATE entry, which is gate 12's F1.
 
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
