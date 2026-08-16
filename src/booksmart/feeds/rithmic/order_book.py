@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import datetime, timezone
+from enum import Enum
 from typing import Iterable
 
 from ...core.types import BBO, AggregatedLevel, Order, OrderBookEvent
@@ -22,6 +23,27 @@ _MBP_SNAPSHOT = 3
 _MBP_BEGIN = 4
 _MBP_MIDDLE = 5
 _MBP_END = 6
+
+
+class SeedState(str, Enum):
+    """Whether the book's contents can be trusted as a complete image.
+
+    Three states, not two, because a book that has been reset and is being
+    rebuilt from deltas is neither complete nor empty, and a renderer has to
+    treat it differently from both.
+    """
+
+    SEEDED = "SEEDED"
+    UNSEEDED = "UNSEEDED"
+    UNCONFIRMED = "UNCONFIRMED"
+
+
+# How long a reset book waits for a snapshot before it is called UNCONFIRMED
+# rather than merely UNSEEDED. Sized from the measured 0.6 s to 23.6 s seed
+# latency, clearing the measured worst case by 27 percent. NOT MEASURED AND IT
+# MATTERS: that range is a handful of observations, so this is a defensible
+# starting value and not a calibrated one.
+SEED_WAIT_SECONDS = 30.0
 
 
 class OrderBook:
@@ -47,6 +69,23 @@ class OrderBook:
         # property of the feed rather than of the book's current contents, so a
         # reconnect must not reopen the collision window described below.
         self._has_mbp_source: bool = False
+
+        # Seed state. _seeded is the authority on whether a snapshot image has
+        # been consumed and nothing has reset the book since. _unseeded_since
+        # is the monotonic stamp of the most recent reset, and is None while
+        # seeded and on a book that has never been reset at all. That second
+        # case is the window between construction and the first subscribe,
+        # which issues the explicit mark_unseeded() that starts the clock.
+        self._seeded: bool = False
+        self._unseeded_since: float | None = None
+        # Counts this book's own seeds. It is NOT the connection generation
+        # from POC D10's trigger 5, which is not implemented: that needs a new
+        # key on the bridge's NormalizedTick DTO and is its own operator
+        # decision. Consequence, stated rather than hidden: a bridge-internal
+        # Rithmic reconnect leaves the book stamped SEEDED on stale contents
+        # until the fresh subscribe's image arrives, measured at about 0.79 s
+        # and bounded at 23.6 s.
+        self._seed_generation: int = 0
 
     def process_mbo_event(self, event: OrderBookEvent) -> None:
         """Process a single MBO event. Updates both order and level views.
@@ -162,7 +201,44 @@ class OrderBook:
         self._mbp_batch_bids.clear()
         self._mbp_batch_asks.clear()
         # _has_mbp_source is deliberately NOT reset here. See __init__.
+        self.mark_unseeded()
         logger.info("Order book cleared (reconnection)")
+
+    # ── Seed state ──────────────────────────────────────────────────────────
+
+    def is_seeded(self) -> bool:
+        """True when a snapshot image has been consumed and nothing reset it."""
+        return self._seeded
+
+    def seed_state(self, now_mono: float | None = None) -> SeedState:
+        """Which of the three states the book is in right now.
+
+        Derived from the current condition on every call, never latched. A latch
+        is what made a book that lost its seed at the daily break stay
+        UNCONFIRMED for the rest of the session, because the reopen's snapshot
+        could no longer move it back.
+        """
+        if self._seeded:
+            return SeedState.SEEDED
+        if self._unseeded_since is None:
+            # Nothing has reset this book, so no wait has started and there is
+            # nothing to time the escalation from.
+            return SeedState.UNSEEDED
+        now = time.monotonic() if now_mono is None else now_mono
+        if now - self._unseeded_since >= SEED_WAIT_SECONDS:
+            return SeedState.UNCONFIRMED
+        return SeedState.UNSEEDED
+
+    def mark_unseeded(self) -> None:
+        """Record that the book's contents are no longer a confirmed image.
+
+        This moves the flag and NOTHING else. Clearing the shared book would
+        blank it for the analytics pipeline for up to the measured 23.6 s and
+        emit spurious level-removal events on the live signal path, so the
+        triggers that are not themselves a clear must not clear.
+        """
+        self._seeded = False
+        self._unseeded_since = time.monotonic()
 
     def replace_mbp_levels(
         self,
@@ -188,6 +264,10 @@ class OrderBook:
             self._mbp_batch_active = False
             self._mbp_batch_bids.clear()
             self._mbp_batch_asks.clear()
+            # This branch returns without going through clear(), so it carries
+            # its own unseed. Rithmic's "book cleared" and "no book exists"
+            # control messages both leave contents that are not an image.
+            self.mark_unseeded()
             return
 
         if update_type == _MBP_SNAPSHOT:
@@ -203,6 +283,13 @@ class OrderBook:
             self._mbp_batch_bids.clear()
             self._mbp_batch_asks.clear()
             self._apply_mbp_updates(bids, asks)
+            # The image is the ONLY thing that seeds the book, which is why the
+            # assignment lives inside this branch rather than beside
+            # _has_mbp_source above: every other MBP message is a delta and a
+            # delta cannot say the book is complete.
+            self._seeded = True
+            self._unseeded_since = None
+            self._seed_generation += 1
             return
 
         if self._mbp_batch_active and update_type not in (_MBP_BEGIN, _MBP_MIDDLE, _MBP_END):

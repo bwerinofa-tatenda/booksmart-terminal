@@ -2215,6 +2215,15 @@ async def main() -> None:
                 old, new, exchange,
             )
 
+            # Everything resting in the book belongs to the retired contract,
+            # and _levels is keyed (price, side) with no instrument dimension,
+            # so the two contracts' deltas would otherwise mix in one book and
+            # read as confirmed. This runs BEFORE the roll: roll_contract
+            # subscribes the new subjects before it publishes, so a failure
+            # part-way through is exactly the case that must not stay stamped
+            # SEEDED. Marking only, never clearing.
+            order_book.mark_unseeded()
+
             if isinstance(feed, NatsFeed):
                 await feed.roll_contract(old_sym, new_sym, exchange)
 

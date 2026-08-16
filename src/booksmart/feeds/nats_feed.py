@@ -393,6 +393,12 @@ class NatsFeed(BaseFeed):
             }
             await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
             self._last_subscribe_at = time.monotonic()
+            # A subscribe means the book's contents are no longer a confirmed
+            # image: whatever is in it predates this subscription, and the
+            # snapshot that would confirm it has not arrived yet. Marking only,
+            # never clearing, so the analytics pipeline keeps its levels.
+            if self.order_book is not None:
+                self.order_book.mark_unseeded()
             logger.info("Subscribed to %s:%s via NATS", symbol, exchange)
 
     async def unsubscribe(self, instruments: list[str]) -> None:
@@ -852,6 +858,12 @@ class NatsFeed(BaseFeed):
             # compares the bridge's start time against this field, so it must
             # be false afterwards or the next status message fires it again.
             self._last_subscribe_at = time.monotonic()
+
+            # This path bypasses subscribe(), so it carries its own unseed.
+            # The restarted bridge holds an empty subscription registry, so
+            # the book's contents predate every subscription now in force.
+            if sent and self.order_book is not None:
+                self.order_book.mark_unseeded()
 
             logger.info("Bridge restart: re-sent %d instrument subscriptions", sent)
 
