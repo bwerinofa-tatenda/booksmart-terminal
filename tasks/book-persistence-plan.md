@@ -651,6 +651,35 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       remains the operator's. 0035 is inert either way: nothing writes the table until A4 turns
       heatmap_store_enabled on, and it is false on all three products.
 
+      ▶ A4 IS UNDER WAY. STEP 1 RED AT eb7c2f8, STEP 2 GREEN AT 004129b, 2026-08-16. Twelve tests in
+      tests/heatmap/test_store_wiring.py, suite 5748 passed / 27 skipped, ruff clean. NEXT is step 3,
+      the HEATMAP_STORE_ENABLED: "false" line in the three product services' environment: blocks in
+      docker-compose.yml, verified with docker compose config; then step 4, the deploy, which the
+      operator unblocked the same day.
+      THE SEAM STEP 2 NEEDED DID NOT EXIST AND IS CHOSEN HERE. The step says the test drives the
+      construction block "as a unit" and names no unit; all five sites are inline inside main(), some
+      six thousand lines that no test can call. So six module-level helpers, each called from the
+      position the code it replaces occupies today, so no ordering moves: _build_recorder_stack,
+      _start_writer_task, _stop_writer, _stop_sampler, _start_column_sampler, _heatmap_emit. The
+      precedent is main._unseed_then_roll, extracted for the same reason while repairing C3-1.
+      🛑 TWO DELIBERATE DEVIATIONS FROM THE STEP'S TEXT, both coding calls, both recorded here rather
+      than left in a diff. (1) A-D32's snippet bounds with asyncio.wait_for, and that is not a bound:
+      on timeout wait_for cancels the inner task and then AWAITS it, so around a coroutine that
+      swallows CancelledError shutdown hangs forever. That is G8-1 exactly, one level down from where
+      gate 8 found it. _stop_sampler uses asyncio.wait, which returns at the timeout whatever the task
+      does, and the test asserts ELAPSED TIME rather than which call was used. (2) The step binds emit
+      to a fixed instrument; _start_column_sampler resolves it per frame, because the contract rolls
+      under a process that runs for weeks and a frozen symbol would stamp rows with the expired
+      contract after the book had moved.
+      TEN MUTATIONS APPLIED AND KILLED, including the decisive one: with writer.run() not started only
+      test 6 fails and the five binding tests stay green, which is gate 3 blocker 2. ⚠️ M7 SURVIVED
+      THE FIRST ROUND AND A TWELFTH TEST EXISTS BECAUSE OF IT. A-D28's site 4 is a single argument
+      inside main(), so the helper test pins what MonitoringService does when GIVEN a writer and not
+      which name main() hands it; passing the flag-bound batch_writer left all eleven green. main()
+      cannot be called, so the instrument left is its source, read the way frontend's
+      check:no-legacy-client reads source. Note the shape for the rest of Part A: a helper extracted
+      for testability pins the helper, and the call site it was extracted FROM stays unpinned.
+
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
       has its own GATE entry below as of rev 13; before that a reader was given this instruction
