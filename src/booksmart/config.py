@@ -548,7 +548,15 @@ class Settings(BaseSettings):
     retention_options_strike_days: int = 90
     retention_staging_days: int = 90
     retention_attempt_blob_days: int = 180
+    # A-D30: the heatmap column store is the only firehose-rate BYTEA table, so
+    # it gets its own short retention rather than sharing the depth window.
+    retention_heatmap_days: int = 7
     db_growth_warn_gb_per_day: float = 2.0
+
+    # Heatmap column store (Part A). Off everywhere until A4 step 5 turns it on
+    # for one product; the read cap bounds a single history reply, not the table.
+    heatmap_store_enabled: bool = False
+    heatmap_store_max_read_bytes: int = 8_388_608
 
     # Sub-configs are loaded separately to respect their prefixes
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
