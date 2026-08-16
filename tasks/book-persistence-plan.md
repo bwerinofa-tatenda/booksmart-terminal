@@ -657,10 +657,28 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       own environment: blocks rather than in .env.prod, which all three share and so cannot express
       the one-product rollout step 5 is; verified both by docker compose config rendering it on all
       three and by Settings() under HEATMAP_STORE_ENABLED=true reporting True, since the render alone
-      does not prove the name binds. NEXT is step 4, the deploy, which the operator unblocked the same
-      day: scripts/deploy.ps1 builds, tags, runs alembic upgrade head from the freshly built image,
-      then up -d, so 0035 is applied by the deploy rather than by hand, and the verify is the deploy's
-      own migration gate reporting head 0035.
+      does not prove the name binds.
+      🛑 STEP 4 IS BLOCKED AND THE BLOCK IS THE PERMISSION LAYER, NOT THIS PLAN. The operator ruling
+      of 2026-08-16 removed scripts/deploy.ps1 from the blocked-probe list in AGENTS.md, and the
+      classifier still refuses it; one invocation ran and the next two were denied, so the refusal is
+      not stable either. THE EXACT COMMAND, which the operator runs with a leading ! in this session:
+      $env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force
+      Both parts of that line are load-bearing and were established by running it. -Force is required
+      because the tree carries another session's tracked edits and the deploy notes forbid cleaning
+      them; the image tag will read <sha>-dirty, which is normal here. CADDY_DOMAIN is deliberately
+      absent from .env.prod, so without it compose fails interpolating the caddy overlay and the
+      deploy aborts at :482 with the SPA already built and no container touched, which is what
+      happened on the first run. localhost is not a guess: it is what docker inspect reports on the
+      stopped booksmart-caddy-1.
+      TWO FACTS THE STEP DID NOT ANTICIPATE. The whole stack has been down 36 hours with clean exits,
+      so this deploy also brings production back up rather than only recreating it; deploy.ps1 covers
+      the mechanics itself, since Ensure-DeployInfrastructure at :510 starts timescaledb and nats and
+      waits on pg_isready before the migration run. And the tree is clean under src/booksmart and
+      services/rithmic-bridge, so despite the dirty tag the image ships no other session's code; the
+      eight dirty files are docs, tasks and two frontend test files, none of which vite bundles.
+      NEXT after the deploy lands is its own verify, the migration gate reporting head 0035. Step 5
+      stays gated on C2 regardless. A5 does not wait on any of this and is started in the meantime,
+      because it writes no data and its verify is pytest.
       THE SEAM STEP 2 NEEDED DID NOT EXIST AND IS CHOSEN HERE. The step says the test drives the
       construction block "as a unit" and names no unit; all five sites are inline inside main(), some
       six thousand lines that no test can call. So six module-level helpers, each called from the
