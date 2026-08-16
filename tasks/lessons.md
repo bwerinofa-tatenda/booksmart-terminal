@@ -2731,3 +2731,47 @@ still missing. So the salvage is recorded as salvage, the contested rows stay co
 that no instrument can currently run a gate at all becomes an operator item rather than a quiet
 downgrade of the bar. See [[feedback-finish-it-dont-hand-it-back]] for the first half and
 [[positive-control-can-be-the-defect]] for why self-checking is not checking.
+
+## 2026-08-16. I logged the dispatch and then never logged the results, and the operator had to ask
+
+**The rule:** the progress log is written *as it goes*, and "as it goes" includes **every result that
+comes back**, not only every dispatch that goes out. A dispatch entry that is never updated is worse
+than no entry, because it reads as current.
+
+**What happened.** Three workflows went out and the dispatch rule was followed properly: report path,
+the sha each agent reads, the scope, the one command that shows whether it left anything behind. Then
+they ran. Eleven commits landed on `main`, two of the three runs reported FIX-FIRST, and the log went
+on saying *"TWO WORKFLOWS ARE RUNNING ... neither is on disk yet, so this block is the only record
+that they exist."* Every clause of that was false by the time the operator asked whether the log was
+current. I did not notice, and I would not have noticed, because I was reading the results in the
+notification stream rather than from the file.
+
+**Why the existing rule did not catch it.** The rule was sharpened on 2026-08-15 with exactly the
+right insight, that a running agent is the one kind of state a resume cannot rebuild, so the dispatch
+must be logged in the turn it happens. That sharpening is about the **launch**. It says nothing about
+the **landing**, and the landing is where the information actually arrives. So I satisfied the letter
+of the rule at the one moment it named and let the entry rot for the whole interval it was supposed
+to cover. **A log entry about work in flight has a second write, and the second write is the one that
+carries the answer.**
+
+**The tell, and it is the same shape as the ruling that created the rule:** the shorter the turn in
+which a result arrives, the more likely it never reaches disk. A notification arrives, I read a
+verdict off it, I act on the verdict, and nothing was written. The verdict lived in the transcript,
+which is exactly where a compaction eats it.
+
+**The second half, and it is a distinct defect: five review reports existed and NONE was tracked.**
+`docs/book-persistence-c1-gate-1.md`, the three gate 10 files and the heatmap codec review had all
+been written by their agents to paths that `.gitignore` un-ignores. They showed as `??`. **Written is
+not tracked.** The report-durability rule says "written to a tracked file", and I had been reading
+that as "written to a path in the tracked area", which is not the same claim: a `git clean -fd` takes
+an untracked file exactly as readily as an ignored one, and this repo generates untracked residue
+constantly, so a clean is a normal thing to run here. The agent writes it; **committing it is the
+caller's job and nobody else's**, because the agent has no idea whether its path is un-ignored.
+
+**Both halves, as one habit:** when a run reports, the same turn does three things - commit its
+report, update the log entry with the verdict, and only then act on the verdict. Acting first is what
+makes the other two get skipped, every time.
+
+See [[feedback-log-progress-for-resume]], which this extends from launch to landing, and
+[[feedback-say-only-what-matters]], whose counterintuitive half is the same one: a short reply makes
+the written file *more* necessary, not less.
