@@ -1123,6 +1123,7 @@ def _retention_policy_targets(settings) -> list[tuple[str, str, int]]:
         ("public", "trades", int(getattr(settings, "retention_trades_days", 730))),
         ("public", "bbo_quotes", int(getattr(settings, "retention_bbo_days", 14))),
         ("public", "mbp_snapshots", int(getattr(settings, "retention_mbp_days", 14))),
+        ("public", "heatmap_columns", int(getattr(settings, "retention_heatmap_days", 7))),
         ("public", "options_trades", int(getattr(settings, "retention_options_trades_days", 730))),
         ("public", "large_trade_alerts", indicator_days),
         ("public", "large_trade_followthroughs", indicator_days),

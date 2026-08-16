@@ -277,6 +277,7 @@ _HYPERTABLE_SIZE_TABLES = (
     "large_trade_followthroughs",
     "svi_alerts",
     "uoa_events",
+    "heatmap_columns",
 )
 # pgdata growth is measured against a baseline sample, not the immediately
 # preceding 30s cycle: extrapolating a single short cycle to GB/day false-fires
@@ -323,6 +324,18 @@ class MonitoringService:
                 "value": float(db_growth_warn_gb_per_day),
                 "severity": "WARNING",
                 "template": "Postgres growth high: {value:.2f} GB/day",
+            },
+            {
+                # The only firehose-rate BYTEA table, and the one whose retention
+                # is 7 days rather than 90, so it is the first place a runaway
+                # write rate shows up. 8 GiB binary, not 8e9: the difference is
+                # 590 MB, which is most of a day of tier 0 at 1 Hz, so the
+                # decimal form would fire late rather than merely differently.
+                "key": "db.hypertable_size.heatmap_columns",
+                "op": "gt",
+                "value": 8 * 1024**3,
+                "severity": "WARNING",
+                "template": "heatmap_columns above 8 GiB: {value:.0f} bytes",
             },
         ]
 

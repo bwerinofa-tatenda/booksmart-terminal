@@ -1235,11 +1235,25 @@ class TestMonitoringService:
             datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
         )
 
-        size_keys = [
+        size_keys = {
             k for k in registry._gauges if k.startswith("db.hypertable_size.")
-        ]
-        # One gauge per table — not collapsed onto a single shared key.
-        assert len(size_keys) == 8
+        }
+        # One gauge per table, not collapsed onto a single shared key, and
+        # asserted BY NAME rather than by count: a count passes when one table
+        # is silently swapped for another, which is the failure that matters
+        # here, since a table dropped from _HYPERTABLE_SIZE_TABLES stops being
+        # watched without anything going red.
+        assert size_keys == {
+            "db.hypertable_size.trades",
+            "db.hypertable_size.bbo_quotes",
+            "db.hypertable_size.mbp_snapshots",
+            "db.hypertable_size.options_trades",
+            "db.hypertable_size.large_trade_alerts",
+            "db.hypertable_size.large_trade_followthroughs",
+            "db.hypertable_size.svi_alerts",
+            "db.hypertable_size.uoa_events",
+            "db.hypertable_size.heatmap_columns",
+        }
 
     # ── Persistence: one poisoned point must not kill the batch (S39) ─────
 

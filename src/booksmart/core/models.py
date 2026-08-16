@@ -12,6 +12,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Integer,
+    LargeBinary,
     Numeric,
     SmallInteger,
     Text,
@@ -394,6 +395,26 @@ class MbpSnapshotModel(Base):
     bids = Column(JSONB)
     asks = Column(JSONB)
     update_type = Column(SmallInteger)
+
+
+class HeatmapColumnModel(Base):
+    """One encoded heatmap frame per (bucket close, instrument, tier).
+
+    `ts` is the epoch of the bucket CLOSE (A-D26), so a row covers the
+    half-open span (ts - tier_period, ts]. The composite key matches
+    MbpSnapshotModel's shape: no surrogate id, because the tuple is the
+    identity and a second row for it would be a duplicate frame.
+    """
+
+    __tablename__ = "heatmap_columns"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    tier = Column(SmallInteger, primary_key=True)
+    band_ticks = Column(Integer)
+    level_count = Column(Integer)
+    dropped = Column(Integer)
+    frame = Column(LargeBinary)
 
 
 class OptionsTradeModel(Base):

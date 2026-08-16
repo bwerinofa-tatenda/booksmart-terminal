@@ -27,6 +27,8 @@ PREEXISTING_MIGRATION_TABLES = {
     "uoa_events",
     "clusterer_checkpoints",
     "uoa_adv_state",
+    # The heatmap column store is owned by migration 0035.
+    "heatmap_columns",
 }
 
 # Tables that migration 0005 still lists in CORE_TABLE_NAMES for historical
