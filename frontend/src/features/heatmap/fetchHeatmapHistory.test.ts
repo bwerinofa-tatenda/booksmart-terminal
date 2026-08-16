@@ -51,6 +51,15 @@ function column(ts: number) {
   return { ts, b64: GOLDEN_B64 };
 }
 
+/**
+ * The default carries a CURSOR on a page that is not truncated, because that
+ * is what the server sends. `repository.py:186-190` sets `next_before` from
+ * the oldest kept column whenever any column was kept, and never consults
+ * `truncated` to decide it, so a complete final page arrives with a usable
+ * cursor and only `truncated: false` says the walk is over. A fixture that
+ * nulled the cursor on the last page would let a client paging on the wrong
+ * field pass here and then page to the cap against the real server.
+ */
 function reply(over: Record<string, unknown>): Record<string, unknown> {
   return {
     instrument: 'GCZ6',
@@ -60,7 +69,7 @@ function reply(over: Record<string, unknown>): Record<string, unknown> {
     row_count: 1024,
     band_ticks: 1024,
     truncated: false,
-    next_before: null,
+    next_before: 999,
     columns: [],
     ...over,
   };
@@ -110,6 +119,11 @@ describe('fetchHeatmapHistory', () => {
     // and each cursor reaches further back. The assembled result is ascending
     // all the same, and `next_before = oldest - 1` is what makes a column
     // belong to exactly one page.
+    //
+    // The third page carries a cursor too, and the walk stops there anyway:
+    // `truncated` is the only field that says whether more of the window is
+    // outstanding, so three calls rather than the page cap is the assertion
+    // that this client reads the right one.
     const { client, calls } = mockClient([
       reply({ columns: [column(5000), column(6000)], truncated: true, next_before: 4999 }),
       reply({ columns: [column(3000), column(4000)], truncated: true, next_before: 2999 }),
@@ -164,6 +178,23 @@ describe('fetchHeatmapHistory', () => {
     expect(history.tick_size).toBe(0.1);
     expect(history.row_count).toBe(1024);
     expect(history.band_ticks).toBe(1024);
+  });
+
+  it('reports the instrument the server answered with, not the one asked for', async () => {
+    // Today `repository.py:149` echoes the request string unchanged, so this
+    // is the one guard in the module that no realistic reply can exercise.
+    // It is pinned anyway: the reply carries an `instrument` field at all,
+    // and that field is redundant unless the envelope is authoritative. A
+    // server that starts resolving a root to a front month is the case, and
+    // there the client overwriting the answer with what it asked for would
+    // label GCZ6 columns as GC with nothing raising.
+    const { client } = mockClient([
+      reply({ instrument: 'GCZ6', columns: [column(1000)] }),
+    ]);
+
+    const history = await fetchHeatmapHistory(client, { ...WINDOW, instrument: 'GC' });
+
+    expect(history.instrument).toBe('GCZ6');
   });
 
   it('surfaces a rejected request as an error rather than as an empty result', async () => {
