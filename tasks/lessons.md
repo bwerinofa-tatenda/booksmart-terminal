@@ -2686,3 +2686,48 @@ on commit.
 own line anchors were wrong while every substance claim held.** That is two gates running with the
 same split. Verify an anchor before quoting it, including in a report you are acting on. The finding
 survives a wrong citation; a report that carries the wrong citation forward does not.
+
+## 2026-08-15. A finding that cites two sites is two fixes, and I closed it after one
+
+**What happened.** Gate 8's minor **G8-7** named a rule violation at two line numbers. Rev 10 rewrote
+the first, wrote "all seven of gate 8's findings are cleared", and left the second standing. Nothing
+caught it for a full revision, because everything downstream read the summary sentence rather than
+the finding. It surfaced only because gate 9 died and I ran its applied-or-annotated axis by hand.
+
+**Why the single-site fix feels complete, which is the part to recognise.** The finding is one
+finding. It has one identifier, one severity, one line in the summary table, and one sentence
+describing the defect. The plural lives in exactly one place, the citation list, and that is the part
+of a finding I read as *evidence for* the claim rather than as *the scope of* the work. So the fix
+gets done at the first citation, the finding gets ticked, and the tick is what every later reader
+sees.
+
+> **A finding's citation list is its work list. Close it per site, not per finding, and count the
+> sites before writing that it is cleared.**
+
+The cheap check is the same one [[feedback-no-claim-without-a-command]] asks for and it takes one
+command: sweep for the retired form again after the fix, against the same blob the gate reviewed, and
+confirm the count went to zero rather than down by one. Note it is the same failure the entry above
+describes at a different level: there, a correction restated a fact and got it wrong; here, a
+correction was applied at one site and asserted at all of them. Both are defects in the *record of*
+the fix rather than in the fix.
+
+## 2026-08-15. A dead agent's outstanding action is still work, and the default was to leave it
+
+**What happened.** Gate 9 hit an account spend limit partway through and wrote a partial report whose
+STATUS block named its own next action: run the A4 step 2 bound test at the real constants. My first
+instinct was to record the gate as failed and stop, because the gate is what releases the contested
+phases and it cannot be re-run. That is the wrong read. The dispatch is dead; the *action* it named
+needs no subagent, no container and no live data, and it is on the one axis a previous gate proved
+broken. It was written and run in the main loop in minutes, both arms, and it killed the mutant.
+
+> **When an agent dies, read its outstanding list as a work list, not as a casualty list.** Anything
+> on it that needs no instrument is mine, and the fact that the agent is gone changes nothing about
+> whether the work can be done.
+
+**And the boundary that must survive doing it, which is the harder half.** Executing three of a
+gate's axes myself does not turn a partial into a pass, because every one of them was run by the
+author of the text it checks; the release condition in A-D33 is an *independent* pass, and it is
+still missing. So the salvage is recorded as salvage, the contested rows stay contested, and the fact
+that no instrument can currently run a gate at all becomes an operator item rather than a quiet
+downgrade of the bar. See [[feedback-finish-it-dont-hand-it-back]] for the first half and
+[[positive-control-can-be-the-defect]] for why self-checking is not checking.
