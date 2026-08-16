@@ -237,6 +237,24 @@ describe('decodeBkh2', () => {
     expect(dense[513 * 2 + 1]).toBe(900);
   });
 
+  it('decodes a frame that is a view into a larger buffer', () => {
+    // Every other case here allocates its frame at offset 0, which is the one
+    // shape that cannot tell `new DataView(frame.buffer)` apart from
+    // `new DataView(frame.buffer, frame.byteOffset, frame.byteLength)`. A
+    // frame reached by slicing a decoded base64 payload is a view at a
+    // non-zero offset, and the whole-buffer form would read the header out of
+    // whatever precedes it. Added because that mutant survived the round.
+    const padded = new Uint8Array(7 + GOLDEN.length + 3).fill(0xab);
+    padded.set(GOLDEN, 7);
+
+    const { header, dense } = decodeBkh2(padded.subarray(7, 7 + GOLDEN.length));
+
+    expect(header.epoch_ms).toBe(GOLDEN_EPOCH_MS);
+    expect(header.mid_tick).toBe(GOLDEN_MID_TICK);
+    expect(header.level_count).toBe(4);
+    expect(nonZeroIndices(dense)).toEqual([0, 1024, 1025, 1027]);
+  });
+
   it('refuses a frame whose magic is not BKH2', () => {
     // The stored format and the render format carry different magics so a
     // divergence between them is visible in the first four bytes.
