@@ -1,0 +1,288 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { FLAG_NO_MID, FLAG_UNSEEDED, decodeBkh2 } from './bkh2';
+import { joinColumns } from './joinColumns';
+
+/**
+ * A6 step 1 of `tasks/book-persistence-plan.md`: the TypeScript BKH2 decoder
+ * and the history/live join, written before either module exists.
+ *
+ * The fixture is `tests/fixtures/heatmap/bkh2_golden.bin`, the exact file A1
+ * wrote and the Python codec's own golden test reads. One artifact, two
+ * codecs: two independently written decoders with two independent fixtures
+ * prove nothing about each other (gate 2 M5), so this file must never grow a
+ * second hand-maintained copy of those bytes.
+ *
+ * `packFrame` below is a local builder, not a second fixture. Three of the
+ * cases here need frame shapes the golden file cannot carry - the last row of
+ * the band, a header-only frame, a flag set - and the first test licenses the
+ * builder by reproducing the golden file byte for byte. Without that check the
+ * builder and the decoder could agree on the same wrong offsets and every
+ * assertion below would pass against them.
+ *
+ * Header field names stay in the frame table's snake_case rather than being
+ * camelCased on the way in, so a field cannot drift between the two codecs
+ * under cover of a rename.
+ */
+
+const GOLDEN_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../../../tests/fixtures/heatmap/bkh2_golden.bin',
+);
+const GOLDEN = new Uint8Array(readFileSync(GOLDEN_PATH));
+
+// The same values `tests/heatmap/test_column.py` builds the fixture from.
+const GOLDEN_EPOCH_MS = 1_700_000_000_000;
+const GOLDEN_MID_TICK = 24_000;
+const GOLDEN_BASE_TICK = GOLDEN_MID_TICK - 512; // A-D8
+const GOLDEN_SCALE_REF = 250;
+
+const HEADER_SIZE = 40;
+const ENTRY_SIZE = 4;
+const ROW_COUNT = 1024;
+
+interface FrameEntry {
+  /** 0 bid, 1 ask. */
+  side: 0 | 1;
+  /** Row offset inside the band, `abs_tick - base_tick`. */
+  row: number;
+  size: number;
+}
+
+interface FrameSpec {
+  epochMs: number;
+  baseTick: number;
+  midTick: number;
+  scaleRef: number;
+  entries: readonly FrameEntry[];
+  flags?: number;
+  dropped?: number;
+  tier?: number;
+  sourceCount?: number;
+  rowCount?: number;
+  /** Only the magic-discrimination case passes anything but `BKH2`. */
+  magic?: string;
+}
+
+/** Pack one BKH2 frame field by field at the frame table's own offsets. */
+function packFrame(spec: FrameSpec): Uint8Array {
+  const entries = spec.entries
+    .map((entry) => ({ addr: (entry.side << 15) | entry.row, size: entry.size }))
+    .sort((a, b) => a.addr - b.addr); // A-D9
+
+  const bytes = new Uint8Array(HEADER_SIZE + entries.length * ENTRY_SIZE);
+  const view = new DataView(bytes.buffer);
+  const magic = spec.magic ?? 'BKH2';
+  for (let i = 0; i < 4; i += 1) bytes[i] = magic.charCodeAt(i);
+  view.setUint8(4, 2); // version
+  view.setUint8(5, spec.flags ?? 0); // flags
+  view.setUint16(6, 0, true); // symbol_id
+  view.setUint32(8, 0, true); // reserved0
+  view.setBigUint64(12, BigInt(spec.epochMs), true); // epoch_ms
+  view.setInt32(20, spec.baseTick, true); // base_tick
+  view.setUint16(24, spec.rowCount ?? ROW_COUNT, true); // row_count
+  view.setUint16(26, spec.scaleRef, true); // scale_ref
+  view.setInt32(28, spec.midTick, true); // mid_tick
+  view.setUint16(32, entries.length, true); // level_count
+  view.setUint16(34, spec.dropped ?? 0, true); // dropped
+  view.setUint8(36, spec.tier ?? 0); // tier
+  view.setUint8(37, 0); // reserved1
+  view.setUint16(38, spec.sourceCount ?? 1, true); // source_count
+  entries.forEach((entry, i) => {
+    view.setUint16(HEADER_SIZE + i * ENTRY_SIZE, entry.addr, true);
+    view.setUint16(HEADER_SIZE + i * ENTRY_SIZE + 2, entry.size, true);
+  });
+  return bytes;
+}
+
+/**
+ * The golden column, as `tests/heatmap/test_column.py` states it. Its six
+ * levels are fed in an order that is neither sorted nor side-grouped, and two
+ * of them fall outside the band, so the frame carries four entries and
+ * `dropped = 2`.
+ */
+const GOLDEN_SPEC: FrameSpec = {
+  epochMs: GOLDEN_EPOCH_MS,
+  baseTick: GOLDEN_BASE_TICK,
+  midTick: GOLDEN_MID_TICK,
+  scaleRef: GOLDEN_SCALE_REF,
+  dropped: 2,
+  entries: [
+    { side: 1, row: 513, size: 900 }, // ask 24001
+    { side: 0, row: 512, size: 700 }, // bid 24000
+    { side: 1, row: 512, size: 42 }, // ask 24000, locked against the bid
+    { side: 0, row: 0, size: 5 }, // bid 23488
+  ],
+};
+
+function nonZeroIndices(dense: Uint16Array): number[] {
+  const out: number[] = [];
+  dense.forEach((value, index) => {
+    if (value !== 0) out.push(index);
+  });
+  return out;
+}
+
+describe('decodeBkh2', () => {
+  it('packs the golden fixture byte for byte, which is what licenses the builder', () => {
+    expect(packFrame(GOLDEN_SPEC)).toEqual(GOLDEN);
+    expect(GOLDEN.length).toBe(HEADER_SIZE + 4 * ENTRY_SIZE);
+  });
+
+  it('round-trips the golden fixture into an interleaved dense plane', () => {
+    const { header, dense } = decodeBkh2(GOLDEN);
+
+    expect(header.version).toBe(2);
+    expect(header.flags).toBe(0);
+    expect(header.symbol_id).toBe(0);
+    expect(header.epoch_ms).toBe(GOLDEN_EPOCH_MS);
+    expect(header.base_tick).toBe(GOLDEN_BASE_TICK);
+    expect(header.row_count).toBe(ROW_COUNT);
+    expect(header.scale_ref).toBe(GOLDEN_SCALE_REF);
+    expect(header.mid_tick).toBe(GOLDEN_MID_TICK);
+    expect(header.level_count).toBe(4);
+    expect(header.dropped).toBe(2);
+    expect(header.tier).toBe(0);
+    expect(header.source_count).toBe(1);
+
+    // BKH1's element order and element type: row-major, bid then ask.
+    expect(dense).toBeInstanceOf(Uint16Array);
+    expect(dense.length).toBe(header.row_count * 2);
+    expect(dense[0 * 2]).toBe(5);
+    expect(dense[512 * 2]).toBe(700);
+    expect(dense[512 * 2 + 1]).toBe(42);
+    expect(dense[513 * 2 + 1]).toBe(900);
+    // The sparse frame expands into a ZEROED plane, so nothing else is lit and
+    // the two dropped levels are absent rather than clamped to an edge row.
+    expect(nonZeroIndices(dense)).toEqual([0, 1024, 1025, 1027]);
+  });
+
+  it('writes the last row of the band at offset 1023', () => {
+    // B9's hazard: a typed-array write past the end is silently dropped in
+    // JavaScript, so rev 1's 1,025-row band would have lost the top row of
+    // every column with nothing raising anywhere.
+    const frame = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: GOLDEN_BASE_TICK,
+      midTick: GOLDEN_MID_TICK,
+      scaleRef: GOLDEN_SCALE_REF,
+      entries: [
+        { side: 0, row: 1023, size: 4321 },
+        { side: 1, row: 1023, size: 8765 },
+      ],
+    });
+
+    const { header, dense } = decodeBkh2(frame);
+
+    // `row_count * 2` is 1024 rows times two interleaved channels. It is NOT
+    // POC D17's `texRows = 2048`, which is a texture HEIGHT that a 1024-row
+    // column sits inside at a variable offset (gate 3 finding 9). The two are
+    // equal today by coincidence of the numbers, not by construction, so the
+    // assertion is written against the header and never against a literal.
+    expect(dense.length).toBe(header.row_count * 2);
+    expect(dense[1023 * 2]).toBe(4321);
+    expect(dense[1023 * 2 + 1]).toBe(8765);
+    expect(nonZeroIndices(dense)).toEqual([2046, 2047]);
+  });
+
+  it('yields an all-zero plane for a header-only frame, still 1024 rows wide', () => {
+    // A-D10. BKH1 marked a header-only frame with `row_count = 0`; BKH2 keeps
+    // `row_count = 1024` on every frame and marks it with `level_count = 0`
+    // plus NO_MID, which is gate 2 M8's repair.
+    const frame = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: 0,
+      midTick: 0,
+      scaleRef: 1,
+      flags: FLAG_NO_MID,
+      tier: 3,
+      sourceCount: 61,
+      entries: [],
+    });
+    expect(frame.length).toBe(HEADER_SIZE);
+
+    const { header, dense } = decodeBkh2(frame);
+
+    expect(header.level_count).toBe(0);
+    expect(header.row_count).toBe(ROW_COUNT);
+    expect(header.flags & FLAG_NO_MID).toBeTruthy();
+    expect(header.tier).toBe(3);
+    expect(header.source_count).toBe(61);
+    expect(dense.length).toBe(header.row_count * 2);
+    expect(nonZeroIndices(dense)).toEqual([]);
+  });
+
+  it('surfaces the UNSEEDED bit without applying it to the payload', () => {
+    // A-D19: POC D10's render rule is the renderer's job. A decoder that
+    // zeroed the levels here would destroy the one thing the renderer needs to
+    // decide what to draw.
+    const frame = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: GOLDEN_BASE_TICK,
+      midTick: GOLDEN_MID_TICK,
+      scaleRef: GOLDEN_SCALE_REF,
+      flags: FLAG_UNSEEDED,
+      entries: [
+        { side: 0, row: 512, size: 700 },
+        { side: 1, row: 513, size: 900 },
+      ],
+    });
+
+    const { header, dense } = decodeBkh2(frame);
+
+    expect(header.flags & FLAG_UNSEEDED).toBeTruthy();
+    expect(dense[512 * 2]).toBe(700);
+    expect(dense[513 * 2 + 1]).toBe(900);
+  });
+
+  it('refuses a frame whose magic is not BKH2', () => {
+    // The stored format and the render format carry different magics so a
+    // divergence between them is visible in the first four bytes.
+    const foreign = packFrame({ ...GOLDEN_SPEC, magic: 'BKH1' });
+
+    expect(() => decodeBkh2(foreign)).toThrow(/BKH2/);
+  });
+});
+
+describe('joinColumns', () => {
+  it('partitions at t_join, so the seam column appears once and comes from history', () => {
+    // A-D17, one rule stated once: history returns `ts <= t_join` and the live
+    // ring supplies `ts > t_join`. The same inequality A5 asserts on the server
+    // side. Rev 1 specified `[from, t_join)` in its decision and `ts <= t_join`
+    // in A5's test, so two of its own tests required opposite behaviour.
+    const tJoin = 1_700_000_010_000;
+    const history = [
+      { ts: tJoin - 2000, from: 'history' },
+      { ts: tJoin - 1000, from: 'history' },
+      { ts: tJoin, from: 'history' },
+      { ts: tJoin + 1000, from: 'history' },
+    ];
+    const live = [
+      { ts: tJoin, from: 'live' },
+      { ts: tJoin + 1000, from: 'live' },
+      { ts: tJoin + 2000, from: 'live' },
+    ];
+
+    const joined = joinColumns(history, live, tJoin);
+
+    expect(joined.map((column) => column.ts)).toEqual([
+      tJoin - 2000,
+      tJoin - 1000,
+      tJoin,
+      tJoin + 1000,
+      tJoin + 2000,
+    ]);
+    // Every timestamp belongs to exactly one side, and the seam belongs to
+    // history. The pair is complementary and exhaustive, so there is no gap to
+    // bound and no instant that can appear twice.
+    expect(joined.map((column) => column.from)).toEqual([
+      'history',
+      'history',
+      'history',
+      'live',
+      'live',
+    ]);
+  });
+});
