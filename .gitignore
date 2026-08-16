@@ -162,6 +162,11 @@ docs/archive/*
 !docs/book-persistence-plan-gate-6-review.md
 !docs/book-persistence-plan-gate-7-review.md
 !docs/book-persistence-plan-gate-7-fable-leg.md
+!docs/book-persistence-plan-gate-8-review.md
+!docs/book-persistence-plan-gate-9-review.md
+!docs/book-persistence-plan-gate-10-review.md
+!docs/book-persistence-plan-gate-10-opus-leg.md
+!docs/book-persistence-plan-gate-10-fable-leg.md
 !docs/implementation-order-2026-08-15.md
 !docs/open-work-inventory-2026-08-15.md
 !docs/mech-sprint-implementation-plan.md

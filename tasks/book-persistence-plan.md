@@ -320,10 +320,19 @@ STATUS: REV 11 IS WRITTEN AND IS NOT GATED. Gate 9 DIED PARTWAY THROUGH on a mon
         because
         A-D33 releases a rejected phase on A GATE THAT PASSES, a partial is not a pass, and no gate
         has passed on them.
-        🛑 THE NEXT ACTION ON THE CONTESTED HALF IS NOT MINE. No gate can run at all: the Opus
-        subagent path is on the weekly limit until 2026-08-19, Codex is dead, and the Fable route
-        now fails on an account spend limit. A3 to A7 are blocked on AN ACCOUNT LIMIT, not on the
-        plan. Carried as D-H for the operator. A re-dispatch fails identically, so do not try one.
+        ✅ D-H IS ANSWERED AND GATE 10 IS RUNNING, 2026-08-16. The operator confirmed the limits
+        reset and that Fable is available, which discharges D-H: the block was an account limit and
+        it lifted. The paragraph this replaces said "no gate can run at all" and "a re-dispatch
+        fails identically, so do not try one"; both were true on 2026-08-15 and neither is true now.
+        🔀 THE COUNCIL ROSTER CHANGED WITH IT, operator ruling 2026-08-16: "in places where we run a
+        council use fable instead of codex". That changes the council's SHAPE, not just its roster.
+        Codex was a CLI the Opus leg dispatched itself with Bash; Fable is a model reachable only as
+        a subagent, and `.claude/agents/opus-reviewer.md` carries no Agent tool, so it cannot
+        dispatch its own second leg. Gate 10 is therefore composed BY THE CALLER as two parallel
+        `agent()` legs, Opus at `max` and Fable at `max`, followed by an adversarial consolidation
+        call. Blindness improves in the swap and the old "Opus reviews FIRST" sequencing is
+        deliberately not restored: two legs launched in parallel are blind BY CONSTRUCTION in both
+        directions, where the old rule made one leg blind by discipline.
         ✅ THE ONE AXIS THAT MATTERED MOST IS NO LONGER PENDING. A4 step 2's bound test was written
         and RUN, both arms, at the real constants: un-mutated 5.02 s PASSED, mutated 15.00 s FAILED
         on the elapsed pin. Gate 8's G8-1 is the finding rev 10 was written to answer, and the
@@ -411,13 +420,44 @@ FIRST STEP: NOT A3. Gate 3 section 3.10 rules it and the schedule below says it 
          at `high` effort. A3 is row 7 and it is contested.
 OPEN ITEMS: none. O1 -> A-D31, O3 -> A-D30, O2 -> A-D34. The last is the operator's own ruling,
             2026-08-15; the first two were taken under the standing autonomy ruling.
-NEXT: START SCHEDULE ROW 1. The C0 and A0 baselines, one pytest run serving both, at `high`:
-        PYTHONPATH=src python -m pytest tests -q
-      then A0 step 2, which runs scripts/test_migrations_timescale.ps1 once, unmodified, and WRITES
-      DOWN what it does. ⚠️ A0 step 2 is a baseline OBSERVATION and no longer a STOP: rev 7 rewrote
-      it in the past tense (gate 5 F15), because it still told the reader to halt at the first step
-      of the plan and hand the operator a question answered on 2026-08-15. Record the throw, do not
-      repair it, and continue; the repair belongs to A3 step 5.
+NEXT: ⚠️ TWO WORKFLOWS ARE RUNNING AS OF 2026-08-16. Both were dispatched in the same turn and
+      neither is on disk yet, so this block is the only record that they exist. The four facts each
+      one needs, per the dispatch rule, are below.
+
+      (1) GATE 10, THE RELEASING GATE, on rev 11.
+        REPORT PATH:  docs/book-persistence-plan-gate-10-review.md
+                      Legs land first at docs/book-persistence-plan-gate-10-{opus,fable}-leg.md.
+                      All three `!docs/...` lines were added to .gitignore in the dispatching commit.
+        READING:      each leg pins its own HEAD as its first action, per the spec below. HEAD at
+                      dispatch was the commit carrying this block. DO NOT pin a sha here.
+        SCOPE:        the four axes in THE DISPATCH SPEC FOR THE RELEASING GATE below, with (a)'s
+                      bound-test half already discharged by D253. Verdict against A-D33 as amended:
+                      a pass is no blocker and no major.
+        SHAPE:        two-model council, Opus `max` + Fable `max`, parallel and blind, then an
+                      adversarial Opus `max` consolidation.
+        DID IT LAND:  ls docs/book-persistence-plan-gate-10-*.md
+      🛑 FROZEN, and this is the one constraint that binds the main loop: NOTHING edits
+      tasks/book-persistence-plan.md until the gate 10 report lands. The commit carrying this block
+      is the last edit before the freeze.
+
+      (2) THE RELEASED IMPLEMENTATION, schedule rows 1, 3p, 4 and 6b.
+        SCOPE:        row 1 (C0 + A0 baselines) FIRST and alone, and it is a STOP if the suite is
+                      red; then rows 3p (A1, the codec) and 4 (C3 steps 8 and 9) IN PARALLEL, whose
+                      file sets are disjoint; then row 6b (A2) once both land.
+        READING:      this plan at the sha of the dispatching commit.
+        DID IT LAND:  git log --oneline ac7017a..HEAD
+      ⚠️ ROW 3 (C1) IS NOT IN IT, AND THE REASON IS MEASURED, NOT ASSUMED. This host has NO .NET SDK
+      (`dotnet --version` fails to load), so C1's red test runs only in mcr.microsoft.com/dotnet/
+      sdk:8.0, and the Docker daemon was DOWN at dispatch (`docker info` could not connect to
+      npipe:////./pipe/dockerDesktopLinuxEngine). Docker Desktop was started in the same turn. Row 3
+      is startable the moment the daemon answers; nothing else blocks it.
+      ⚠️ A0 STEP 2 IS DEFERRED FOR THE SAME REASON, and only that step. It runs
+      scripts/test_migrations_timescale.ps1, which starts a timescale/timescaledb container and
+      shells `docker exec ... psql` (`:24`, `:56`). It is a baseline OBSERVATION and no longer a
+      STOP: rev 7 rewrote it in the past tense (gate 5 F15), because it still told the reader to
+      halt at the first step of the plan and hand the operator a question answered on 2026-08-15.
+      Record the throw, do not repair it, and continue; the repair belongs to A3 step 5. Deferring
+      it does not gate row 1's other half, which is the pytest baseline and is the load-bearing one.
       Nothing gates row 1, and nothing in gate 6 touched it.
       ✅ GATE 7 HAS RETURNED, 2026-08-15. VERDICT: FIX-FIRST. A3 TO A7 STAY CONTESTED.
       1 blocker, 0 majors, 6 minors, pinned 149a364, cull 15 raw -> 8 -> 6 refuted -> 1 folded.
