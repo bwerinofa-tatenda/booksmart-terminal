@@ -108,6 +108,18 @@ public sealed class CommandListener : IAsyncDisposable
                 }
                 break;
 
+            case "reseed":
+                // No _liveBars call on either leg. The reseed drops and re-asks for
+                // one market-data stream; it is not a change of what is subscribed,
+                // so the HISTORY_PLANT live-bar client has nothing to hear about it.
+                if (!string.IsNullOrEmpty(cmd.Symbol) && !string.IsNullOrEmpty(cmd.Exchange))
+                {
+                    _log.Information("{Event} {Symbol} {Exchange} {DelayMs}",
+                        "nats.command_reseed", cmd.Symbol, cmd.Exchange, cmd.DelayMs);
+                    await _subscriptions.ReseedMarketData(cmd.Symbol, cmd.Exchange, cmd.DelayMs, ct);
+                }
+                break;
+
             case "roll":
                 if (!string.IsNullOrEmpty(cmd.OldSymbol) && !string.IsNullOrEmpty(cmd.NewSymbol)
                     && !string.IsNullOrEmpty(cmd.Exchange))
@@ -564,6 +576,11 @@ internal sealed class BridgeCommand
 
     [JsonPropertyName("new_symbol")]
     public string? NewSymbol { get; set; }
+
+    // reseed command field: milliseconds to wait between the UNSUBSCRIBE and the
+    // SUBSCRIBE frames. Absent or 0 sends them back to back.
+    [JsonPropertyName("delay_ms")]
+    public int DelayMs { get; set; }
 
     // list_options command fields
     [JsonPropertyName("underlying")]

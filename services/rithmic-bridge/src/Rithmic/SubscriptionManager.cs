@@ -211,6 +211,77 @@ public sealed class SubscriptionManager
             "rithmic.unsubscribe_market_data", symbol, exchange, MarketDataUpdateBits);
     }
 
+    /// <summary>
+    /// Drop a market-data stream and immediately re-ask for it, so Rithmic owes a
+    /// fresh SNAPSHOT_IMAGE on a symbol this connection is already carrying.
+    /// </summary>
+    /// <remarks>
+    /// A bare re-subscribe cannot do this: <see cref="SubscribeMarketData"/>
+    /// returns before it builds a frame when the key is already in
+    /// <c>_activeSubscriptions</c>, so nothing reaches the wire, and a stream
+    /// Rithmic never stopped sending is owed no image.
+    ///
+    /// Neither can a call to <see cref="UnsubscribeMarketData"/> followed by a
+    /// subscribe. That method also removes the key from <c>_desiredFutures</c>,
+    /// deliberately, because a real unsubscribe records the INTENT to stop
+    /// wanting the symbol, and the rollback restores only the belief. A reseed
+    /// carries no such intent: the desired state is unchanged throughout, so this
+    /// method never touches <c>_desiredFutures</c> or <c>_desiredMbo</c> and a
+    /// reconnect landing anywhere inside the sequence replays correctly.
+    ///
+    /// On a symbol this connection does not hold there is nothing to drop, so the
+    /// unsubscribe leg is skipped and the reseed degenerates to a plain subscribe.
+    ///
+    /// <paramref name="delayMs"/> is the gap between the two frames. It sits
+    /// inside one bridge-side action, so nothing outside the bridge can insert
+    /// it; it exists so the deciding measurement can be re-run with a gap and no
+    /// rebuild. MBO is untouched: it is a separate subscription (template 117)
+    /// and does not carry the book image.
+    /// </remarks>
+    public async Task ReseedMarketData(string symbol, string exchange, int delayMs, CancellationToken ct)
+    {
+        var key = $"{symbol}:{exchange}";
+        bool wasActive;
+        lock (_subsLock) wasActive = _activeSubscriptions.Remove(key);
+
+        if (wasActive)
+        {
+            await SendOrRollbackAsync(
+                () => SendMarketDataRequestAsync(
+                    symbol, exchange, RequestMarketDataUpdate.Types.Request.Unsubscribe, ct),
+                () => { lock (_subsLock) _activeSubscriptions.Add(key); });
+
+            if (delayMs > 0) await Task.Delay(delayMs, ct);
+        }
+
+        // Record the subscription before the send, for the reason SendOrRollbackAsync
+        // documents: the mutation is what makes the dedup guard atomic, and the
+        // rollback is what stops a send that threw from being remembered.
+        lock (_subsLock) _activeSubscriptions.Add(key);
+        await SendOrRollbackAsync(
+            () => SendMarketDataRequestAsync(
+                symbol, exchange, RequestMarketDataUpdate.Types.Request.Subscribe, ct),
+            () => { lock (_subsLock) _activeSubscriptions.Remove(key); });
+
+        _log.Information("{Event} {Symbol} {Exchange} {UpdateBits}",
+            "rithmic.reseed_market_data", symbol, exchange, MarketDataUpdateBits);
+    }
+
+    private Task SendMarketDataRequestAsync(
+        string symbol, string exchange,
+        RequestMarketDataUpdate.Types.Request request, CancellationToken ct)
+    {
+        var msg = new RequestMarketDataUpdate
+        {
+            TemplateId = 100,
+            Symbol = symbol,
+            Exchange = exchange,
+            Request = request,
+            UpdateBits = MarketDataUpdateBits,
+        };
+        return _sendFrame(msg.ToByteArray(), ct);
+    }
+
     public async Task UnsubscribeDepthByOrder(string symbol, string exchange, CancellationToken ct)
     {
         var key = $"mbo:{symbol}:{exchange}";
