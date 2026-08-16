@@ -8,8 +8,9 @@
 > **START HERE:** the persistence plan's **schedule row 1** (C0 and A0 baselines, one pytest run
 > serving both, `high`). Nothing gates it, and it needs no container.
 >
-> 🚦 **IMPLEMENTATION STARTED 2026-08-16. THREE RUNS DISPATCHED; TWO HAVE REPORTED AND BOTH SAID
-> FIX-FIRST.** This table was written at dispatch and went stale under eleven commits before it was
+> 🚦 **IMPLEMENTATION STARTED 2026-08-16.** Six runs have been dispatched in total, in three waves, one
+> table each below. **The first wave was three runs; two reported and both said FIX-FIRST.** This first
+> table was written at dispatch and went stale under eleven commits before it was
 > updated, which is logged as a miss in `tasks/lessons.md` rather than quietly corrected. **The plan
 > freeze is LIFTED**, because its one condition was the gate 10 report landing and it has landed, so
 > the live progress log is back in `tasks/book-persistence-plan.md`'s own STATUS block and this table
@@ -26,13 +27,31 @@
 >
 > | Run | What | Reports to | State |
 > |---|---|---|---|
-> | `wf_c3a0e6a2-5c8` | **Rev 12 then gate 11.** Rev 12 at `xhigh` clears all ten gate 10 findings, C10-1 per each of its NINE sites, and is additionally told to fix the CAUSE by collapsing duplicated status narration to one authoritative site with pointers. Then gate 11: Opus `max` + Fable `max` parallel blind legs, then Opus `max` consolidation | `docs/book-persistence-plan-gate-11-review.md`, legs at `-opus-leg.md` / `-fable-leg.md`; rev 12 commits to `tasks/book-persistence-plan.md` | 🔄 **RUNNING.** Rev 12 first; gate 11 pins rev 12's own sha |
+> | `wf_c3a0e6a2-5c8` | **Rev 12 then gate 11.** Rev 12 at `xhigh` clears all ten gate 10 findings, C10-1 per each of its NINE sites, and is additionally told to fix the CAUSE by collapsing duplicated status narration to one authoritative site with pointers. Then gate 11: Opus `max` + Fable `max` parallel blind legs, then Opus `max` consolidation | `docs/book-persistence-plan-gate-11-review.md`, legs at `-opus-leg.md` / `-fable-leg.md`; rev 12 commits to `tasks/book-persistence-plan.md` | ⚠️ **HALF DONE. Rev 12 LANDED at `a351dc3`** (456 insertions, 354 deletions in the plan). **Gate 11 then died whole**: all three agents hit the monthly spend limit, and the script threw on the null verdict. The two leg files hold scaffolds only, committed at `0f5209c` because a dead agent's OUTSTANDING list is a work list and its pinned sha is what lets a resumed leg cite the same revision |
 > | `wf_fa68b93d-81d` | **The full work inventory.** Eight parallel readers, one per plan family, then one assembler | `docs/all-open-work-by-phase-2026-08-16.md` | 🚫 **DROPPED by the operator, 2026-08-16**, before it reported: *"forget the work inventory, lets just focus on finishing planning"*. ⚠️ `TaskStop` could not find the run under either its task ID or its run ID, so it may still complete and write that file. If the file appears it is this run's output, it is not part of any request, and nothing depends on it |
 >
 > ⚠️ **Those two runs overlap on `tasks/book-persistence-plan.md` and the overlap is handled, not
 > ignored:** rev 12 writes it, so the inventory reader was told to read the pinned blob via
 > `git show 28e1fc7:tasks/book-persistence-plan.md` rather than the working copy. A torn read of a
 > file being rewritten underneath is indistinguishable from a plan that genuinely says something odd.
+>
+> **One more dispatched 2026-08-16 on the operator's instruction** *"continue until gate 11 passes"*:
+>
+> | Run | What | Reports to | State |
+> |---|---|---|---|
+> | `wf_ea856a1e-1c2` | **Gate until pass, up to three cycles.** Each cycle is gate → and only if the gate returns a blocker or a major, a rev at `xhigh` clearing it → re-gate. Gate legs are Opus `max` + Fable `max`, parallel and blind, then an adversarial Opus `max` consolidation. Cycle 1 is **gate 11 on rev 12 at `a351dc3`**; a second cycle would be rev 13 then gate 12 | `docs/book-persistence-plan-gate-11-review.md` and its two legs; then `-gate-12-*` if a second cycle runs; rev commits to `tasks/book-persistence-plan.md` | 🔄 **RUNNING** |
+>
+> Script at `…/workflows/scripts/gate-until-pass-wf_ea856a1e-1c2.js`. Did it leave anything behind:
+> `ls docs/book-persistence-plan-gate-1[12]-*.md` and `git log --oneline a351dc3..HEAD -- tasks/book-persistence-plan.md`.
+>
+> **Three things were fixed in this run's script rather than left to bite again.** The previous run
+> crashed on `null is not an object (evaluating 'verdict.verdict')` when its agents died, which
+> destroyed the loop rather than reporting the deaths, so every agent return is null-guarded here and a
+> death is a logged outcome. A single surviving leg is now carried as a valid but **weaker** shape,
+> per A-D33 as amended by D252, and the consolidation is told to say so at the top of its report. And
+> both legs are told to write their STATUS scaffold **first** and update as they go, because three
+> agents have now been killed mid-review on this task and a report written only at the end is a total
+> loss when that happens.
 >
 > All of the first three read the plan at `ca4964b`, the freeze commit, so a finding's line numbers
 > resolve with `git show ca4964b:tasks/book-persistence-plan.md` and not against the working copy.
