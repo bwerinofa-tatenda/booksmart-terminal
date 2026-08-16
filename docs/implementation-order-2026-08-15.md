@@ -21,8 +21,21 @@
 > | `wf_d06d6a1c-9d2` | **The released rows.** Row 1 alone first and it STOPS if the suite is red, then rows 3p and 4 in parallel on disjoint file sets, each reviewed, then row 6b only if both come back clean | commits on `main`; baselines to `tasks/book-persistence-baselines-2026-08-16.md` | 🔄 **RUNNING.** Baseline recorded (`922885b`); 3p and 4 both have code on `main`; 3p reviewed in `docs/heatmap-column-codec-review.md` |
 > | `wf_3da8a903-3ef` | **Row 3, C1 the bridge reseed, steps 2 and 3 ONLY.** Implement at `xhigh` (all C phases touch the live market-data path), then one `opus-reviewer` leg at `max` | `docs/book-persistence-c1-gate-1.md`; commits under `services/rithmic-bridge/` | ✅ **REPORTED. FIX-FIRST, 0 blockers / 2 majors / 5 minors.** Red `3544740`, green `bcf88f5`. C# baseline reproduced at 211/0/0 before any edit; suite green at 215. Both majors are test-adequacy on the live path |
 >
-> All three read the plan at `ca4964b`, the freeze commit, so a finding's line numbers resolve with
-> `git show ca4964b:tasks/book-persistence-plan.md` and not against the working copy.
+> **Two more dispatched 2026-08-16 on the operator's instruction** *"do rev 12 and re-gate"* and
+> *"give me a list form of it all, ordered by the phases in each plan"*:
+>
+> | Run | What | Reports to | State |
+> |---|---|---|---|
+> | `wf_c3a0e6a2-5c8` | **Rev 12 then gate 11.** Rev 12 at `xhigh` clears all ten gate 10 findings, C10-1 per each of its NINE sites, and is additionally told to fix the CAUSE by collapsing duplicated status narration to one authoritative site with pointers. Then gate 11: Opus `max` + Fable `max` parallel blind legs, then Opus `max` consolidation | `docs/book-persistence-plan-gate-11-review.md`, legs at `-opus-leg.md` / `-fable-leg.md`; rev 12 commits to `tasks/book-persistence-plan.md` | 🔄 **RUNNING.** Rev 12 first; gate 11 pins rev 12's own sha |
+> | `wf_fa68b93d-81d` | **The full work inventory.** Eight parallel readers, one per plan family, then one assembler. Every open item in every live plan, phase-ordered, keeping each plan's own phase names and item identifiers | `docs/all-open-work-by-phase-2026-08-16.md` | 🔄 **RUNNING.** Reads the persistence plan at the PIN `28e1fc7`, because rev 12 is editing it concurrently |
+>
+> ⚠️ **Those two runs overlap on `tasks/book-persistence-plan.md` and the overlap is handled, not
+> ignored:** rev 12 writes it, so the inventory reader was told to read the pinned blob via
+> `git show 28e1fc7:tasks/book-persistence-plan.md` rather than the working copy. A torn read of a
+> file being rewritten underneath is indistinguishable from a plan that genuinely says something odd.
+>
+> All of the first three read the plan at `ca4964b`, the freeze commit, so a finding's line numbers
+> resolve with `git show ca4964b:tasks/book-persistence-plan.md` and not against the working copy.
 > Did they land: `ls docs/book-persistence-plan-gate-10-*.md docs/book-persistence-c1-gate-1.md` and
 > `git log --oneline ac7017a..HEAD`.
 >
