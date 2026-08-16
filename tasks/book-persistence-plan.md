@@ -620,6 +620,37 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       keeps the test off the ambient environment, since Settings reads .env, which is absent from
       this repo but need not be absent on another machine.
 
+      ✅ A3 IS COMPLETE, ALL NINE STEPS, 2026-08-16. Rows 7, 7h, 7w, 7m and 7g are all closed and
+      SUCCESS CRITERION 2 IS MET. Step 5 red at 80af3e8, step 6 at bf829ac, step 7 at d6984fc,
+      steps 8 and 9 together at 446ede5. Suite 5736 passed / 27 skipped, ruff clean, and the
+      rehearsal harness runs green end to end against timescale/timescaledb:2.26.1-pg16, all
+      thirteen checks including the downgrade-to-0021 and re-upgrade legs.
+      ✅ ROW 7h's VERIFY IS DISCHARGED THE WAY A0 STEP 2 DEMANDED, and by a control rather than by
+      inference. With the 0035 expectations neutralised the harness reaches exit 0, so checks (a)
+      through (k) and the downgrade round trip all EXECUTE AND PASS at head 0034. Deleting the
+      revision literal hid nothing: 0022's objects really are true at head. That is the claim part 3
+      of the O2 change rests on and the claim A0 step 2 could not supply.
+      ✅ AND THE NEW ASSERTION IS LOAD-BEARING. A second control removing only the hypertable
+      expectation fails AT Assert-0035Applied rather than passing, so it is what catches an absent
+      0035 and not a decoration behind the hypertable check.
+      TWO DEFECTS IN THE PLAN'S OWN A-D34 SNIPPET, both found by running it. Get-RepoHead as written
+      dies on `NameError: name 'alembic' is not defined`, because PowerShell 5.1 STRIPS EMBEDDED
+      DOUBLE QUOTES when handing an argument to a native command, so `Config("alembic.ini")` reaches
+      python as `Config(alembic.ini)`; the error names no quoting fault and reads as a missing
+      package. Doubled single quotes fix it. And part 4 writes `$repo = Get-RepoHead`, which collides
+      with the repository PATH already bound to `$repo` at :21; the variable is named `$chain`.
+      THE SCHEDULING CALL ON ROW 7w, taken rather than referred: its blocker is the file-collision
+      mutex with C3 over config.py and main.py, row 6a, which is blocked on C2 and so on the
+      operator. The mutex rule is stated as concurrency, "A3 steps 6 and 7 and C3's Python steps do
+      not run concurrently", and this session works serially, so nothing can hold either file while
+      those two steps run. The mutex is vacant and the row is blocked on schedule row 7 alone.
+      ⚠️ ROW 7m WAS NOT THE LIVE-VOLUME STEP THE STATUS BLOCK SIX PARAGRAPHS UP CALLS IT. Step 8
+      AUTHORS a migration and verifies it against a scratch database; the harness's container is a
+      throwaway on port 5439 with scratch storage. Nothing in A3 touches D:/booksmart-data/pgdata.
+      The irreversible act is APPLYING 0035 to production, which no step in A3 performs and which
+      remains the operator's. 0035 is inert either way: nothing writes the table until A4 turns
+      heatmap_store_enabled on, and it is false on all three products.
+
       🛑 THE NEXT ACTION ON C1: its tests are repaired before C1 step 4 is considered at all. What
       needs repairing is the two test-adequacy majors in docs/book-persistence-c1-gate-1.md, which
       has its own GATE entry below as of rev 13; before that a reader was given this instruction
