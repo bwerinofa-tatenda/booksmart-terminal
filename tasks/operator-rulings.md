@@ -376,3 +376,31 @@ Count what the last two gates MOVED, not what they FOUND. If nothing structural 
 will not move anything either, and the cost is real while the value is not. This is the token half of
 `§5 quality over token efficiency`: quality still wins, but a seventh review that cannot change an
 outcome is not quality, it is spend.
+
+## 2026-08-16, later the same day. `scripts/deploy.ps1` is NOT a blocked probe
+
+**The ruling, verbatim:** *"remove the blocked probe in agents to deploy"*
+
+**Destination: `AGENTS.md`, the blocked-probes list under the premise traps.** That list held four
+entries when it was re-measured on 2026-08-13; three turned out to be wrong and were corrected that
+day, and `scripts/deploy.ps1` was written up as *"remains blocked and is the one entry that survives
+unchanged"*. That entry is removed. The register is the index; `AGENTS.md` is the home.
+
+**What it changes.** Deploying is an action this session may run when a task calls for it, rather
+than a handoff written up for the operator. The immediate consequence is **A4 step 4 of
+`tasks/book-persistence-plan.md`**: build, then `alembic upgrade head` from the freshly built image,
+then recreate. Before this ruling that step was heading into the report as *finished but unapplied*,
+on the ground that the one command it needs was refused by the permission layer.
+
+**What it does not change, and this is the half that matters, because "not blocked" and "not
+consequential" are different claims.** A deploy still applies migration 0035 to the live Timescale
+volume and still recreates all three product containers. Every STOP condition in `AGENTS.md` stands,
+so does the ordering check on the two live bind mounts `config/` and `skills/` and on
+`scripts/docker_autoheal.ps1`, whose scheduled task reads it every five minutes, and so does
+`deploy.ps1`'s own internal order: the script migrates from the image it has just built, which is
+why migrate-then-build is not available and why the sequence must not be taken apart.
+
+**The general shape to carry out of it**, which is the shape the 2026-08-13 re-measurement already
+found: a "blocked" entry is a claim about the permission layer at one moment, and it ages. Three of
+the four entries on that list were stale by the time they were re-tested, and every stale entry had
+been costing each session a real capability for as long as it stood.

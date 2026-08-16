@@ -184,7 +184,14 @@ anything.
     did not land" and sends you to re-copy a file that is already there. Any absolute container path
     starting `/tmp`, `/app` or `/usr` is exposed. **Run container execs from PowerShell**, which does
     not rewrite, or keep the path relative. Same root cause as the `schtasks /TN` entry above.
-  - **`scripts/deploy.ps1` remains blocked** and is the one entry that survives unchanged.
+  - ✅ **`scripts/deploy.ps1` is NOT blocked.** Operator ruling 2026-08-16, which removes the last
+    entry this list still carried. It had said "remains blocked" since the 2026-08-13
+    re-measurement, and that sentence was the reason A4 step 4 was being written up as an operator
+    handoff rather than run. **Deploying is now yours to run when a task calls for it**, on the same
+    terms as any other production action here: `deploy.ps1` builds, then migrates from the freshly
+    built image, then recreates (`:477-559`), so the ordering that matters is already the script's
+    own and must not be taken apart. What did NOT change is the ordering check on the two live bind
+    mounts and the autoheal task, and neither did any STOP condition.
 
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
