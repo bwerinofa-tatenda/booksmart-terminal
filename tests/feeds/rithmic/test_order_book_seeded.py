@@ -60,11 +60,25 @@ def test_delta_does_not_mark_seeded() -> None:
     This is the test the "set the flag once, at the top of replace_mbp_levels"
     shortcut fails: every MBP message would seed the book, including the deltas
     that are exactly what an unconfirmed book is receiving.
+
+    A completed begin/middle/end batch is covered as well as a solo delta. A
+    batch that has applied looks finished, which is the reason to think it is
+    an image, and it is not one: the batch carries the prices Rithmic chose to
+    send, not every price that exists.
     """
     book = OrderBook()
 
     book.replace_mbp_levels([(3300.0, 12)], [(3300.2, 15)], update_type=7)
 
+    assert book.is_seeded() is False
+    assert book.seed_state() is SeedState.UNSEEDED
+    assert book._seed_generation == 0
+
+    book.replace_mbp_levels([(3299.0, 4)], [], update_type=4)
+    book.replace_mbp_levels([], [(3301.0, 6)], update_type=5)
+    book.replace_mbp_levels([(3298.0, 8)], [], update_type=6)
+
+    assert book.level_count() == 5
     assert book.is_seeded() is False
     assert book.seed_state() is SeedState.UNSEEDED
     assert book._seed_generation == 0
