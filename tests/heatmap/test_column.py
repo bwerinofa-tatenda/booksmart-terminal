@@ -1,0 +1,243 @@
+"""BKH2 codec tests (Part A phase A1).
+
+The import of ``booksmart.heatmap.column`` sits inside each test body on
+purpose, so the red commit that introduces this file contains no stub and each
+test fails on its own ``ModuleNotFoundError``.
+
+Every expectation here is transcribed from the frame table in
+``tasks/book-persistence-plan.md`` ("### The BKH2 frame") and from decisions
+A-D8, A-D9, A-D10 and A-D11, not from any implementation.
+"""
+
+import struct
+
+# The golden column, hand built. Level set, mid and header values below; the
+# expected bytes are packed field by field from the frame table's offsets.
+GOLDEN_EPOCH_MS = 1_700_000_000_000
+GOLDEN_MID_TICK = 24_000
+GOLDEN_BASE_TICK = GOLDEN_MID_TICK - 512  # A-D8
+GOLDEN_SCALE_REF = 250
+GOLDEN_SOURCE_COUNT = 1
+
+# (side, abs_tick, size), side 0 bid and 1 ask, fed in an order that is neither
+# insertion-sorted nor side-grouped.
+GOLDEN_LEVELS = [
+    (1, 24_001, 900),  # ask, row 513
+    (0, 24_000, 700),  # bid, row 512
+    (0, 23_487, 111),  # one tick below the band, dropped
+    (1, 24_000, 42),  # ask, row 512, locked against the bid above
+    (0, 23_488, 5),  # bid, row 0
+    (1, 24_512, 222),  # one tick above the band, dropped
+]
+
+GOLDEN_HEX = (
+    "424b483202000000000000000068e5cf"
+    "8b010000c05b00000004fa00c05d0000"
+    "0400020000000100000005000002bc02"
+    "00822a0001828403"
+)
+GOLDEN_BYTES = bytes.fromhex(GOLDEN_HEX)
+
+
+def test_encode_golden_bytes():
+    from booksmart.heatmap.column import encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=GOLDEN_MID_TICK,
+        levels=GOLDEN_LEVELS,
+        scale_ref=GOLDEN_SCALE_REF,
+        tier=0,
+        source_count=GOLDEN_SOURCE_COUNT,
+    )
+
+    assert frame == GOLDEN_BYTES
+    assert len(frame) == 40 + 4 * 4  # 40-byte header, four 4-byte entries
+
+
+def test_header_field_offsets():
+    from booksmart.heatmap.column import encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=GOLDEN_MID_TICK,
+        levels=GOLDEN_LEVELS,
+        scale_ref=GOLDEN_SCALE_REF,
+        tier=0,
+        source_count=GOLDEN_SOURCE_COUNT,
+    )
+
+    assert frame[0:4] == b"BKH2"
+    assert struct.unpack_from("<I", frame, 0)[0] == 0x32484B42
+    assert struct.unpack_from("<B", frame, 4)[0] == 2  # version
+    assert struct.unpack_from("<B", frame, 5)[0] == 0  # flags
+    assert struct.unpack_from("<H", frame, 6)[0] == 0  # symbol_id, A-D9
+    assert struct.unpack_from("<I", frame, 8)[0] == 0  # reserved0, A-D9
+    assert struct.unpack_from("<Q", frame, 12)[0] == GOLDEN_EPOCH_MS
+    assert struct.unpack_from("<i", frame, 20)[0] == GOLDEN_BASE_TICK
+    assert struct.unpack_from("<H", frame, 24)[0] == 1024  # row_count
+    assert struct.unpack_from("<H", frame, 26)[0] == GOLDEN_SCALE_REF
+    assert struct.unpack_from("<i", frame, 28)[0] == GOLDEN_MID_TICK
+    assert struct.unpack_from("<H", frame, 32)[0] == 4  # level_count
+    assert struct.unpack_from("<H", frame, 34)[0] == 2  # dropped
+    assert struct.unpack_from("<B", frame, 36)[0] == 0  # tier
+    assert struct.unpack_from("<B", frame, 37)[0] == 0  # reserved1
+    assert struct.unpack_from("<H", frame, 38)[0] == GOLDEN_SOURCE_COUNT
+
+
+def test_out_of_band_levels_are_dropped_not_clamped():
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    mid_tick = 24_000
+    base_tick = mid_tick - 512
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=mid_tick,
+        levels=[
+            (0, base_tick - 1, 111),  # below the band
+            (0, mid_tick, 700),  # in band, row 512
+            (1, base_tick + 1024, 222),  # above the band
+        ],
+        scale_ref=GOLDEN_SCALE_REF,
+    )
+
+    assert struct.unpack_from("<H", frame, 32)[0] == 1  # level_count
+    assert struct.unpack_from("<H", frame, 34)[0] == 2  # dropped
+    assert len(frame) == 40 + 4
+
+    column = decode_column(frame)
+    assert column.levels == {(0, mid_tick): 700}
+    # Neither edge row carries the dropped size, on either side.
+    assert (0, base_tick) not in column.levels
+    assert (1, base_tick) not in column.levels
+    assert (0, base_tick + 1023) not in column.levels
+    assert (1, base_tick + 1023) not in column.levels
+    assert 111 not in column.levels.values()
+    assert 222 not in column.levels.values()
+
+
+def test_saturation_sets_bit2():
+    from booksmart.heatmap.column import FLAG_SATURATED, decode_column, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=GOLDEN_MID_TICK,
+        levels=[(0, GOLDEN_MID_TICK, 70_000)],
+        scale_ref=GOLDEN_SCALE_REF,
+    )
+
+    assert FLAG_SATURATED == 0x04
+    assert struct.unpack_from("<B", frame, 5)[0] & FLAG_SATURATED
+    column = decode_column(frame)
+    assert column.flags & FLAG_SATURATED
+    assert column.levels == {(0, GOLDEN_MID_TICK): 65_535}
+
+
+def test_roundtrip():
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=GOLDEN_MID_TICK,
+        levels=GOLDEN_LEVELS,
+        scale_ref=GOLDEN_SCALE_REF,
+        tier=0,
+        source_count=GOLDEN_SOURCE_COUNT,
+    )
+    column = decode_column(frame)
+
+    assert column.levels == {
+        (0, 23_488): 5,
+        (0, 24_000): 700,
+        (1, 24_000): 42,
+        (1, 24_001): 900,
+    }
+    assert column.epoch_ms == GOLDEN_EPOCH_MS
+    assert column.base_tick == GOLDEN_BASE_TICK
+    assert column.mid_tick == GOLDEN_MID_TICK
+    assert column.row_count == 1024
+    assert column.scale_ref == GOLDEN_SCALE_REF
+    assert column.level_count == 4
+    assert column.dropped == 2
+    assert column.tier == 0
+    assert column.source_count == GOLDEN_SOURCE_COUNT
+    assert column.symbol_id == 0
+    assert column.version == 2
+
+
+def test_entries_are_sorted_ascending_by_addr():
+    from booksmart.heatmap.column import encode_column
+
+    mid_tick = 24_000
+    base_tick = mid_tick - 512
+    # Fed in strictly DESCENDING address order: asks high to low, then bids.
+    levels = [(1, base_tick + off, 100 + off) for off in (900, 600, 513)]
+    levels += [(0, base_tick + off, 200 + off) for off in (1023, 512, 7, 0)]
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=mid_tick,
+        levels=levels,
+        scale_ref=GOLDEN_SCALE_REF,
+    )
+
+    level_count = struct.unpack_from("<H", frame, 32)[0]
+    assert level_count == 7
+    addrs = [struct.unpack_from("<H", frame, 40 + 4 * i)[0] for i in range(level_count)]
+    assert addrs == sorted(addrs)
+    assert all(b > a for a, b in zip(addrs, addrs[1:], strict=False))
+    # Bids (side 0) address below 0x8000, asks (side 1) at or above it.
+    assert addrs == [0, 7, 512, 1023, 0x8000 | 513, 0x8000 | 600, 0x8000 | 900]
+
+
+def test_header_only_frame():
+    from booksmart.heatmap.column import FLAG_NO_MID, decode_column, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=None,
+        levels=[(0, 24_000, 700), (1, 24_001, 900)],
+        scale_ref=GOLDEN_SCALE_REF,
+        tier=3,
+        source_count=61,
+    )
+
+    assert len(frame) == 40
+    assert FLAG_NO_MID == 0x80
+    assert struct.unpack_from("<H", frame, 32)[0] == 0  # level_count, A-D9
+    assert struct.unpack_from("<H", frame, 24)[0] == 1024  # row_count, A-D9
+    assert struct.unpack_from("<i", frame, 20)[0] == 0  # base_tick
+    assert struct.unpack_from("<i", frame, 28)[0] == 0  # mid_tick
+    assert struct.unpack_from("<H", frame, 26)[0] == 1  # scale_ref, never 0
+    assert struct.unpack_from("<H", frame, 34)[0] == 0  # dropped
+    assert struct.unpack_from("<B", frame, 5)[0] & FLAG_NO_MID
+
+    column = decode_column(frame)
+    assert column.levels == {}
+    assert column.row_count == 1024
+    assert column.scale_ref == 1
+    assert column.tier == 3
+    assert column.source_count == 61
+
+
+def test_addr_packs_side_in_bit15():
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    mid_tick = 24_000
+    base_tick = mid_tick - 512
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=mid_tick,
+        levels=[(0, mid_tick, 700), (1, mid_tick, 42)],
+        scale_ref=GOLDEN_SCALE_REF,
+    )
+
+    assert struct.unpack_from("<H", frame, 32)[0] == 2
+    bid_addr = struct.unpack_from("<H", frame, 40)[0]
+    ask_addr = struct.unpack_from("<H", frame, 44)[0]
+    assert bid_addr == mid_tick - base_tick == 512
+    assert ask_addr == 0x8000 | 512
+    assert ask_addr - bid_addr == 0x8000
+
+    column = decode_column(frame)
+    assert column.levels == {(0, mid_tick): 700, (1, mid_tick): 42}
