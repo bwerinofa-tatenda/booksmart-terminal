@@ -426,6 +426,23 @@ NEXT (in order):
              docker compose -p booksmart ps
            A .Created older than this entry means the deploy did not land and
            the split state above is still open.
+         - FIRST ATTEMPT FAILED AT A DOCUMENTED GATE, safely: "error while
+           interpolating services.caddy.environment.CADDY_DOMAIN: required
+           variable ... is missing a value", then "ERROR: build failed -
+           running containers untouched, rollback tags intact". This is
+           deploy-notes BEFORE:137 firing exactly as written; CADDY_DOMAIN is
+           deliberately NOT in .env.prod and must be in the SHELL env.
+           The value was READ from the running container rather than guessed
+           (`docker inspect booksmart-caddy-1` filtered to that one name):
+           CADDY_DOMAIN=localhost. The SPA build had already passed before the
+           gate, so the other session's three dirty frontend test files did
+           not break the build.
+         - SECOND ATTEMPT RUNNING IN BACKGROUND, `$env:CADDY_DOMAIN='localhost';
+           .\scripts\deploy.ps1 -Force`, task b7vwr9q3e, output at
+           %TEMP%\claude\...\5c093163-...\tasks\b7vwr9q3e.output. It passed the
+           600s foreground timeout, which is expected: the script builds five
+           images, migrates from the freshly built image and recreates. DO NOT
+           start a second deploy while this is open. Read that file first.
      AFTER the verdict, in this order and not another: fix whatever it raises,
      then land the ruled prose into skills/{gc,es,nq}/trader_expert.md AND run
      scripts/deploy.ps1 as one operation (bind mount, item 8), then apply the two
