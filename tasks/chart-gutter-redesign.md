@@ -30,7 +30,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
   Mutation 14 of 15 killed; the survivor is equivalent and is recorded in DECIDED.
 - `c074bc5` G3 red. The three tick cases fail on `setTickSize` not existing, which is the
   stated reason.
-- `PENDING` G3 green. The tick reaches the engine from the hello payload, and `debugState()`
+- `8c4797e` G3 green. The tick reaches the engine from the hello payload, and `debugState()`
   gains `rowStep` and `tickSize`. 85 tests green across the two spec files, whole frontend
   suite 1435/1435 across 133 files, `npx tsc --noEmit` silent. Mutation 9 of 9 killed, which
   took three tests the work item did not list (see DECIDED).
