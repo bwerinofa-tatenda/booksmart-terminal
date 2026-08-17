@@ -116,7 +116,7 @@
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
 > | Persistence plan | **rev 11**. Released half SHIPPED and startable **today**. 🛑 **Gate 9 DIED PARTWAY THROUGH on a monthly spend limit and is a PARTIAL, not a verdict.** Its three confirmed minors are verified and applied, its own stated next action was run instead of left pending (D253), and its applied-or-annotated axis found that rev 10 had cleared six of gate 8's seven findings while claiming all seven. **A partial is not a pass, so A3 to A7 stay contested**; a PASS is no blocker and no major (A-D33 as amended, D252). |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
-> | Open operator items | **Three, down from four: D-H closed on 2026-08-16 when the limits reset.** D-B (three tier 2 switches, yes/no), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F and D-H are closed. **A fourth is now pending and is not yet lettered: authorising C1 step 4**, the bridge image rebuild plus `docker compose up -d rithmic-bridge`, deliberately excluded from `wf_3da8a903-3ef`. |
+> | Open operator items | **Three, down from four: D-H closed on 2026-08-16 when the limits reset.** D-B (item 3 only since 2026-08-17, the soak window; item 1 withdrawn by the live-only ruling, item 2 ruled yes on all three products), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F and D-H are closed. **A fourth is now pending and is not yet lettered: authorising C1 step 4**, the bridge image rebuild plus `docker compose up -d rithmic-bridge`, deliberately excluded from `wf_3da8a903-3ef`. |
 > | Blocks scheduled work | **D-B and D-G. D-H blocks nothing any more**, and gate 10 is running as `wf_5fe58301-8e2` (Opus `max` + Fable `max` council) to free the persistence plan's 12 CONTESTED rows. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G, and C1 step 4 needs its own authorisation before that. **Rows 1, 3, 3p, 4 and 6b are all in flight.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
@@ -792,7 +792,7 @@ _(collected here so they can be answered in one pass)_
 > | | Question | Answer needed |
 > |---|---|---|
 > | **D-H** | **No gate can be run.** Raise the monthly spend limit, wait for the reset, or release A3 to A7 on the evidence in hand? | raise / wait / release |
-> | **D-B** | Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and open an ES/NQ soak window? | yes / no, per item |
+> | **D-B** | ~~Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and~~ open an ES/NQ soak window? **Items 1 and 2 closed 2026-08-17**: item 1 withdrawn by the live-only ruling (no shadow legs), item 2 ruled yes and extended to GC (`tasks/operator-rulings.md`, both 08-17 sections). Only the soak window remains. | yes / no, item 3 only |
 > | **D-G** | Authorise C2, which drops one live product's trade and BBO feed for 0.6 s to 23.6 s to find out whether the re-seed lever works at all. | yes / no, and which product |
 > | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
 >
@@ -930,6 +930,14 @@ isolated red. It does not gate work that touches no migration.
 
 ### D-B. The three tier 2 switches, and they are one decision taken three times
 
+**Status 2026-08-17: two of the three are closed and only item 3 is still a question.** Item 1 is
+WITHDRAWN by the live-only ruling (no shadow legs, `tasks/operator-rulings.md` first 08-17 section),
+which takes M1's instrument with it; item 2 is RULED YES and extended to GC, so
+`AI_VALUE_REJECT_ENABLED=true` goes on all three products (snippet and restart costs in
+`tasks/standaside-fix-plan-2026-08-17.md` F5, application operator-only). Item 3, the soak window,
+remains open; its definition was answered for the operator from both calibration plans' §8 the same
+day.
+
 Each makes the system more active, which is the category this project flags rather than ships, so none of
 them is autonomous. They are grouped because the reasoning is identical and because taking them
 separately costs three cycles for one answer.
@@ -945,10 +953,16 @@ separately costs three cycles for one answer.
    fills the diff. The cost is one extra LLM call per brief cycle, which is why it is here and not taken.
    The last clause of the original still stands and is the point: the parity reading has never been
    taken, so the mechanical path has never been compared with the LLM path on live tape, and for four
-   weeks the reason was not that the mechanical side was missing.
+   weeks the reason was not that the mechanical side was missing. **WITHDRAWN 2026-08-17 by the
+   live-only ruling ("no shadow or nulls"): `mech_shadow` is off the table as a vehicle, so this
+   recommendation is dead and M1, if ever wanted, must be redesigned onto stored history (the
+   07-30 to 08-04 no-LLM window as control).**
 2. **`AI_VALUE_REJECT_ENABLED` on ES and NQ.** Env only. Admits a new recipe arm into the live menu.
    Until it is set, `RECIPE_VP_EDGE` cannot fire on those products and the value-area trigger's seven
-   acceptance criteria cannot be evaluated at all.
+   acceptance criteria cannot be evaluated at all. **RULED YES 2026-08-17, and extended to GC by the
+   same answer**, so the flag goes on all three products; application (env edit plus recreate of the
+   three product containers) is operator-only and the snippet lives in
+   `tasks/standaside-fix-plan-2026-08-17.md` F5.
 3. **An ES/NQ observe soak window.** Not a switch so much as a block of operator time, and it is what
    moves both draft templates off `calibrated: null`.
 
@@ -956,6 +970,8 @@ separately costs three cycles for one answer.
 open-ended on.** The asymmetry is worth naming: 1 and 2 change what reaches the live menu, while 3 only
 changes what is measured. If only one is taken now, take 2, because its blast radius is a single recipe
 arm on two products and it unblocks a spec that is otherwise fully built and cannot be finished.
+*(2026-08-17: overtaken by events; 1 withdrawn, 2 taken, 3 is the surviving question and the standing
+recommendation for it is yes with a stated start date.)*
 
 ### D-C. The `{{svi_gate}}` half needs the rebuild, and the rebuild is tier 1.2. ✅ CLOSED
 

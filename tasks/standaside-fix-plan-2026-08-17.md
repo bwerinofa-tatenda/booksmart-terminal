@@ -1,20 +1,65 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: awaiting operator ruling on F1 / F4 / F5; F2 design pass queued behind that ruling
-LAST UPDATED: 2026-08-17, same session as tasks/brief-standaside-recheck-2026-08-17.md
+STATUS: PRE-FLIGHT COMPLETE, PAUSED before implementation by operator instruction
+  (2026-08-17: pause after pre-flight, the operator wants to change the model first).
+  F1, F4 and F5 are ruled; nothing is built yet; no agent is dispatched.
+LAST UPDATED: 2026-08-17, after the F1/F4/F5 rulings and the pause instruction
 DONE:
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
-    cross-reference committed together (this commit)
-NEXT: on the F1 ruling, build F1 red-first (failing fusion tests committed alone,
-  then the code), mutation pass, council review (opus-reviewer shape: Opus max +
-  Fable max as two parallel agent() legs), then scripts/deploy.ps1. F2 design pass
-  (opus-planner) dispatches after the F1 ruling so the design knows F1's state.
-DECIDED: (D257) the BALANCED-vs-DEFER variant is closed, BALANCED stays; A2 stays
-  closed even though its revisit trigger fired, because F1 subsumes it.
-OPEN: F1 ruling; F2 ruling after its design pass; F4 wording sign-off at draft;
-  F5 env application (operator applies, .env writes are operator-only).
+    cross-reference committed at 62d5227
+  - recheck doc's stale A2/A3 pending bullets struck at e619cdc
+  - rulings recorded and destinations swept (register second 08-17 section, this
+    block, F5 below, implementation-order D-B) (this commit)
+DECIDED: (D257) BALANCED-vs-DEFER closed, BALANCED stays; A2 stays closed, F1
+  subsumes it. Rulings 2026-08-17: F1 SHIP LIVE; F4 YES, wording back at draft;
+  AI_VALUE_REJECT_ENABLED=true on ALL THREE products (the GC extension was ruled,
+  not assumed). Soak-window definition answered in-session; D-B item 3 still open.
+NEXT (for the post-model-change session, in order; the build seam is pinned):
+  1. F1 red tests in tests/ai/test_fusion_flow_collapse.py, committed ALONE, all
+     failing on current code:
+       R1 svi LONG + cvd present-NEUTRAL healthy, flags off  => COHERENT vote=+1
+          (today INCONCLUSIVE via fusion.py:255 first-sign check)
+       R2 svi present-NEUTRAL healthy + cvd SHORT, flags off => COHERENT vote=-1
+          (today first=0 blocks the arm entirely)
+       R3 render flag alone, svi LONG + cvd present-NEUTRAL  => COHERENT vote=+1
+          (today EMERGING; render flag alone must no longer relabel this shape,
+          matching the lone-leg/ABSENT-sibling contract at test :293-319)
+  2. F1 code in src/booksmart/ai/specialists/fusion.py fuse_flow_vote: replace the
+     COHERENT condition (:251-255) "first != 0 and all(s == first ...)" with
+     "non_zero and all agree on non_zero[0]", vote/direction from non_zero[0];
+     keep "not lone_leading_leg" so BOTH-flags-on still demotes any lone
+     directional leg (present-NEUTRAL or ABSENT sibling) to EMERGING vote=0.
+     Update the docstring (:187-213) and comment (:238-248): a healthy present
+     NEUTRAL leg ABSTAINS like an absent leg; only a degraded present leg or an
+     opposing sign collapses the vote. UNTOUCHED arms: WARMING (:219), empty-panel
+     WARMING (:229), degraded-CVD INCONCLUSIVE (:235), INTERNAL_DISAGREE (:259),
+     pure-NEUTRAL INCONCLUSIVE (:280), EXHAUSTION guard inside EMERGING (:276).
+  3. Same green commit: update the six old-doctrine tests that pin the superseded
+     invariant (test :86, :161, :170, :177, :214, :324); :214's exhaustion
+     suppression moves to the both-flags-on shape where the EMERGING branch is
+     still reachable; :324's render-flag half becomes COHERENT both-off-and-on
+     with the demotion asserted at both-flags-on.
+  4. Mutation pass (pin-the-defect), each applied, shown killed, reverted:
+     m1 restore the old first-sign condition        -> R1/R2 must fail
+     m2 drop the all-agree check (any non_zero)     -> INTERNAL_DISAGREE test :75
+     m3 remove the degraded-present-leg arm (:235)  -> tests :111 and :272
+     m4 drop "not lone_leading_leg"                 -> demotion test :303
+  5. PYTHONPATH=src python -m pytest tests -q  and  python -m ruff check src
+     scripts tests; commit green (path-scoped, two sessions share the tree).
+  6. Council (live emission path): TWO parallel agent() legs of opus-reviewer, one
+     default Opus at max, one model=fable at max; report written to
+     docs/standaside-f1-gate.md (+ .gitignore negation) BEFORE acting on it; log
+     the dispatch here (report path, commit under review, scope, ls command).
+  7. scripts/deploy.ps1 (mine to run, ruling 2026-08-16), then the live
+     verification in "Verification" below.
+  8. F2 design pass (opus-planner) dispatches alongside step 1; F4 build follows
+     F1; both were held back with the build by the same pause instruction.
+OPEN: F2 ruling after its design pass; F4 wording sign-off at draft; F5 env
+  application (operator applies, .env writes are operator-only; snippet in F5);
+  D-B item 3 (the soak window) awaiting the operator's yes/no now the definition
+  is answered.
 ```
 
 ## The operator ruling this plan is built under
@@ -160,22 +205,35 @@ dashboard) in the same change, per the ruling above.
 
 ### F5: the surviving D-B switches (operator applies; env is operator-only)
 
-Item 1 (mech_shadow) is withdrawn by today's ruling. The surviving two align exactly
-with "live and reflecting everywhere":
+Item 1 (mech_shadow) is withdrawn by today's ruling. **Item 2 was ruled 2026-08-17:
+yes, and extended to GC**, so the flag goes on all three products, which collapses the
+application to one line in the shared `.env.prod` (all three services read it):
 
-- **Item 2**: `AI_VALUE_REJECT_ENABLED=true` on ES and NQ. Unlocks `RECIPE_VP_EDGE`,
-  dead code while the flag is unset. The flag is also unset on GC; D-B scoped the
-  switch to ES/NQ, so GC is a one-word extension if wanted, not assumed here.
-- **Item 3**: the ES/NQ soak window as D-B defines it.
+- **Item 2, RULED**: `AI_VALUE_REJECT_ENABLED=true` on GC, ES and NQ. Unlocks
+  `RECIPE_VP_EDGE`, dead code while the flag is unset (`config.py:322`,
+  `value_reject_enabled`).
+- **Item 3, OPEN**: the ES/NQ soak window as D-B defines it. The operator asked what
+  it is; answered in-session from `docs/es-calibration-plan.md:308-322` and
+  `docs/nq-calibration-plan.md:292-306`: about 10 trading days of validation
+  wall-clock (hard floor: max(5 consecutive in-band days, 2 Fridays)) while the six
+  §8 measurements replace every L-flagged seed, ending with the two draft templates
+  moving to `status: calibrated`. Day-1 backfill locks measurements 1 and 3
+  immediately; the SQL harness runs are mine, the window and the close-out template
+  edits are the operator's.
 
-Application is an `.env.prod` edit plus a recreate of the two product containers, and
-`.env` writes are operator-only by standing STOP condition. Snippet on the ruling:
+Application is an `.env.prod` edit plus a recreate of the three product containers,
+and `.env` writes are operator-only by standing STOP condition. Snippet:
 
 ```
-# .env.prod (ES and NQ services read it; recreate them after editing)
+# .env.prod (all three product services read it; recreate them after editing)
 AI_VALUE_REJECT_ENABLED=true
 ```
-then: `docker compose --env-file .env.prod -p booksmart up -d booksmart-es booksmart-nq`
+then: `docker compose --env-file .env.prod -p booksmart up -d --force-recreate booksmart booksmart-es booksmart-nq`
+
+The `--force-recreate` is there so an env-only change cannot be silently skipped by
+compose's change detection. Restart cost, known and accepted with the ruling: one
+warm-up cycle per product, NQ's options dimension dark until the next RTH poll
+window, and the history-plant single-session eviction on the replay login.
 
 ## Verification, stated before the build starts
 

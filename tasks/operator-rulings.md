@@ -465,3 +465,22 @@ M1's instrument; M1, last in tier 5, would need redesigning onto stored history 
 **Status: recorded and built into the plan the same turn.** The fix choices themselves (F1 fusion
 doctrine, F2 price-led door, F4 brief content, F5 switches) went back to the operator as the
 plan's open rulings; this ruling decides how whatever is chosen ships, not what is chosen.
+
+## 2026-08-17, second batch. F1 ships live, F4 is in, VALUE_REJECT on all three products
+
+**The rulings, given as answers to the plan's question set:** (1) **F1 ships live**, the fusion
+abstain doctrine (option 3 of the 08-11 diagnosis): a healthy flat leg abstains instead of
+vetoing coherence. Build red-first, mutation pass, council at max, deploy. (2) **F4 yes**: the
+brief evidence block gains the ladder/transition state and any advisory sent in the last hour;
+the wording comes back for sign-off at draft because it is product text. (3)
+**`AI_VALUE_REJECT_ENABLED=true` ruled for ES and NQ AND extended to GC**, the one-word extension
+the plan had flagged rather than assumed, so the flag goes on all three products. In the same
+answer the operator asked what the ES/NQ soak window is (D-B item 3); answered in-session from
+`docs/es-calibration-plan.md` §8 and `docs/nq-calibration-plan.md` §8, and that item stays open
+awaiting their yes/no.
+
+**Destinations:** `tasks/standaside-fix-plan-2026-08-17.md` STATUS block and F5 section (rulings
+recorded, NEXT moved to the F1 build, snippet widened to all three product services);
+`docs/implementation-order-2026-08-15.md` §4 D-B (item 1 marked withdrawn by the live-only
+ruling above, item 2 marked ruled and extended to GC, item 3 left open) and the header table's
+open-items row. The F1 build itself is the plan's NEXT and starts the same session.
