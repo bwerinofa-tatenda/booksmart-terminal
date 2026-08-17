@@ -12,12 +12,24 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1 to V4 are DONE, green, mutated and committed. Both phase reviews that landed while V2
-        was in flight are APPLIED IN FULL. V5 is next, and it is the first item that draws.
+STATUS: V1 to V5 are DONE, green, mutated and committed. Both phase reviews that landed while V2
+        was in flight are APPLIED IN FULL. V6 is next, and it is the first item that puts pixels
+        on the canvas.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
+      fdcd293  V5 green. `engine/profileBand.ts`, the pure band layout: volume 65 px right
+               against the axis with bars right-anchored, delta 40 px left about a centre zero
+               rule, one shared scale of `0.9 * 65 / maxVolume` and an 18 px delta clip.
+               Fifteen mutants, fifteen killed on the first pass, including the three the work
+               item names. Two calls the plan left open, both taken and both in the commit
+               message: the 18 px clip is the ruled literal rather than a derivation from the
+               sub-band's 20 px half, because §4.3 states 18 twice and its "a clipped bar
+               touches the sub-band boundary" prose does not survive the arithmetic; and a
+               zero-delta bin emits no delta bar, since a band whose sign is structural has no
+               direction to draw a zero-width rect in.
+      a0952a3  V5 red, committed alone. Ten tests, failing on the unresolved import.
       c49bad7  V4 green. `KeyLevelsGear` gains `vpProfileBand`, `vpGrey` and `vpDeltaGrey`,
                optional with literal fallbacks, so no store version bump and no `defaultsRev`
                change; three `Check` controls under the lookback select. The three are kept
@@ -118,18 +130,28 @@ DONE (committed, newest first, each line with its sha):
       6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: V5, the band layout function. Read its work item in `docs/vp-dp-sprint-plan.md:483-515` first,
-      and §4.3 with VD3 for the geometry. NEW file `frontend/src/features/chart/engine/
-      profileBand.ts`, pure: band rect + bins + POC/VAH/VAL + y map + palette flags in, rects and
-      tags out. No canvas and no DOM, which is what makes all five of its red tests writable.
-      **This sprint creates the file and owns all of it**: the gutter redesign's G12 also created
-      it and was deleted in the 2026-08-13 reconciliation, so there is nothing to merge with.
-      The two geometry facts most easily got wrong, both ruled: the volume and delta halves share
-      ONE scale set by `0.9 * 65 / maxVolume` with the delta half-length clipped at 18 px (VD3, and
-      red test 5 exists to catch the independent-normalisation version), and greyscale never moves
-      a rect (VD4, red test 2 asserts byte-identical geometry).
-      Verify: `cd frontend; npx vitest run src/features/chart/engine/profileBand.test.ts` plus
-      `npx tsc -b`.
+NEXT: V6, compose the band spec and draw it. Work item at `docs/vp-dp-sprint-plan.md:519-538`,
+      palette table at `:582-591`. Four files: `overlays/compose.ts` builds `VpBandSpec` from the
+      `vp` it already receives plus `settings.keyLevelsGear`; `engine/types.ts` `LevelsData`
+      (`:127-144`) gains `vpBand?: VpBandSpec | null`; `engine/profileBand.ts` gains the draw half;
+      `engine/ChartEngine.ts:943` calls it.
+      Three things a cold reader would otherwise get wrong, all ruled:
+      - **`composeLevels` returns `null`, never an empty spec**, when the gear is off or `bins` is
+        empty. That null is ALSO the gutter redesign's gate (its revised GD2 reads
+        `levels.vpBand !== null && W >= PROFILE_MIN_W`), so an empty spec would hand that plan a
+        379 px layout with nothing in it.
+      - **`VpBandSpec`'s three levels are NOT the gutter plan's G13 three-level payload field**
+        and the two must not be merged; G13's dashing is unconditional and `vpBand` is not.
+      - **`drawProfileBand(dc)` goes immediately BEFORE `drawLevelLines(dc)` at `:943`**, in the
+        pre-price layer, not at the `registerOverlay` seam (VD12). The mutation the plan names is
+        moving it after, so the draw test needs an ORDERING assertion (the band's `fillRect`
+        before the levels' `stroke`) or the rev-4 requirement is unpinned.
+      The draw half resolves colour from `rect.tone` as a `dc.colors` key with alpha 1.0 when
+      `strong` and 0.34 when not, and the zero rule in `C.line` (VD13). V5 deliberately returns no
+      hex, because tokens are re-read per draw (D25) and must never be cached.
+      Verify: `cd frontend; npx vitest run src/features/chart/overlays/draw.test.ts
+      src/features/chart/overlays/compose.test.ts src/features/chart/engine/profileBand.test.ts`
+      plus `npx tsc --noEmit -p tsconfig.json`.
 
       Review posture for Phase A: the per-phase reviewer runs at the END of the frontend block
       (V3 to V6), not per work item, since V4 to V6 are store, popover and draw code with no
