@@ -375,6 +375,60 @@ describe('decodeBkh2', () => {
     expect(dense[100 * 2 + 1]).toBe(77);
   });
 
+  it('refuses a level outside the band rather than dropping it silently', () => {
+    // `ROW_MASK` is 0x7fff, so an address can express a row up to 32,767 while
+    // the plane holds `row_count` of them, and a typed-array write past the end
+    // is a no-op in JavaScript (A-D8's B9 note). So a corrupt `frame bytea` or a
+    // producer regression would render as a plausible half-empty column with
+    // nothing raising. `column.py:170-194` decodes the same bytes into a dict
+    // keyed by absolute tick and loses nothing, so silence here is also the two
+    // codecs disagreeing about one artifact, which is the thing this pair of
+    // files exists to prevent. Refuse, the way the magic check already does.
+    //
+    // 900 against a 512-row band is one of the three shapes the A6/A7 review
+    // measured; the other two are row 2000 in a 1024-row band, which is the
+    // producer-honours-A-D9 case, and row_count 0 below.
+    const outside = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: GOLDEN_BASE_TICK,
+      midTick: GOLDEN_MID_TICK,
+      scaleRef: GOLDEN_SCALE_REF,
+      rowCount: 512,
+      entries: [{ side: 0, row: 900, size: 55 }],
+    });
+    expect(() => decodeBkh2(outside)).toThrow(/row 900.*512/);
+
+    const wideBand = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: GOLDEN_BASE_TICK,
+      midTick: GOLDEN_MID_TICK,
+      scaleRef: GOLDEN_SCALE_REF,
+      entries: [{ side: 1, row: 2000, size: 55 }],
+    });
+    expect(() => decodeBkh2(wideBand)).toThrow(/row 2000.*1024/);
+  });
+
+  it('refuses a frame declaring no band at all', () => {
+    // A-D9: `row_count` is 1024 on every frame, header-only ones included.
+    // BKH1 marked a header-only frame with `row_count = 0` and gate 2 M8
+    // repaired that to `level_count = 0` plus NO_MID, so a zero here is a
+    // producer that never got the repair. Unguarded it returns a zero-length
+    // plane and the renderer draws an empty band for a column that may hold
+    // levels, which is the same silence as the case above with no level needed
+    // to trigger it.
+    const frame = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: 0,
+      midTick: 0,
+      scaleRef: 1,
+      flags: FLAG_NO_MID,
+      rowCount: 0,
+      entries: [],
+    });
+
+    expect(() => decodeBkh2(frame)).toThrow(/row_count/);
+  });
+
   it('refuses a frame whose magic is not BKH2', () => {
     // The stored format and the render format carry different magics so a
     // divergence between them is visible in the first four bytes.
