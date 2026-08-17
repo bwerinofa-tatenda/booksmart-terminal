@@ -406,3 +406,106 @@ def test_present_flat_sibling_matches_absent_sibling_under_both_flags():
     assert both.agreement == "EMERGING"
     assert both.vote == 0
     assert both.direction == "LONG"
+
+
+# ── B1 (2026-08-17): a COUNTER-STATE leg is saying no, not saying nothing ──────
+# Council blocker, ruled by the operator the same day F1 was ruled. F1 tested
+# ``bias == "NEUTRAL"`` to decide who abstained, and that is the wrong test for
+# two of the states the flow legs can publish:
+#
+#   cumulative_delta DIVERGENT -> bias NEUTRAL (mech_dimensions.py:419-420)
+#   svi              ABSORBING -> bias NEUTRAL (mech_dimensions.py:170-178)
+#
+# Both classifiers wrote down that this NEUTRAL is not silence. The delta one
+# says the cost of the choice is that "a present-NEUTRAL delta leg collapses the
+# flow vote to INCONCLUSIVE - which is the honest reading of 'svi says trend,
+# delta says the trend is not being paid'" (:393-396). The svi one says the
+# non-directional members "are genuinely non-directional reads, not abstentions"
+# (:234-236). F1 turned both into abstentions.
+#
+# The directive layer agrees with the classifiers and not with F1: each of these
+# two states raises ``rev_count`` (mech_directive.py:437-440) and sets ``r3_raw``
+# (:531-535). So letting the sibling carry the vote makes ``dominant_side``
+# directional (mech_inputs.py:333), which satisfies ``reversal_candidate``
+# (:456-458), which SUSPENDS R3 (:616-618) - the WAIT-class rule those states
+# exist to fire. Measured end to end by the council: svi TRENDING_LONG + delta
+# DIVERGENT with the 1h trend opposing went from BALANCE/WAIT to
+# REVERSAL_BOTTOM/LONG/WEAK/LOW.
+#
+# The rule: a present healthy leg abstains only when its STATE is genuinely
+# quiet. A counter-state leg neither abstains NOR carries a lone vote.
+#
+# The boundary matters as much as the rule. CHOPPY and NEUTRAL on svi, and
+# BALANCED on cumulative_delta, are still abstentions: the directive layer reads
+# none of them as evidence, so they are silence and F1 stays correct for them.
+# test_svi_choppy_sibling_still_abstains is that control, and it is the test that
+# stops this fix from quietly reverting F1.
+
+
+def test_divergent_delta_sibling_collapses_the_vote():
+    # THE BLOCKER. Delta has diverged, svi is trending. The delta leg is not
+    # quiet, it is contradicting the svi leg on the one question the flow duo
+    # answers: is the trend being paid?
+    findings = {
+        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
+        "cumulative_delta": _finding("cumulative_delta", "NEUTRAL", "DIVERGENT"),
+    }
+    fv = fuse_flow_vote(findings)
+    assert fv.agreement == "INCONCLUSIVE"
+    assert fv.vote == 0
+    assert fv.direction == "NEUTRAL"
+
+
+def test_absorbing_svi_sibling_collapses_the_vote():
+    # The mirror through the other leg. svi ABSORBING publishes bias NEUTRAL, and
+    # absorption is the reversal-risk read, not an absence of opinion.
+    findings = {
+        "svi": _finding("svi", "NEUTRAL", "ABSORBING"),
+        "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
+    }
+    fv = fuse_flow_vote(findings)
+    assert fv.agreement == "INCONCLUSIVE"
+    assert fv.vote == 0
+    assert fv.direction == "NEUTRAL"
+
+
+def test_exhausted_lone_leg_does_not_carry_a_vote():
+    # The other half of the same rule: a counter-state leg does not CARRY a lone
+    # vote either. Unreachable on the mech path, where ABSORBING forces bias
+    # NEUTRAL, so this is the LLM fallback path where a specialist can publish a
+    # direction and an exhausted state together.
+    findings = {"svi": _finding("svi", "LONG", "ABSORBING")}
+    fv = fuse_flow_vote(findings)
+    assert fv.agreement == "INCONCLUSIVE"
+    assert fv.vote == 0
+    assert "EXHAUSTION" in fv.quality
+
+
+def test_svi_choppy_sibling_still_abstains():
+    # THE CONTROL. CHOPPY is a genuinely quiet read: it raises no rev_count and
+    # sets no r3_raw, so nothing downstream treats it as a statement. It must
+    # keep abstaining, or this fix has reverted F1 rather than corrected it.
+    findings = {
+        "svi": _finding("svi", "NEUTRAL", "CHOPPY"),
+        "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
+    }
+    fv = fuse_flow_vote(findings)
+    assert fv.agreement == "COHERENT"
+    assert fv.vote == 1
+    assert fv.direction == "LONG"
+
+
+def test_counter_state_collapse_matches_pre_f1_under_both_flags():
+    # Both flags on is the escape hatch, and there the answer must be what it was
+    # before F1: the lone directional leg was already demoted to the advisory
+    # vote-0 EMERGING lean, so the counted ledger is unchanged and dominant_side
+    # stays NONE. The counter-state rule must not silently re-rule that path.
+    findings = {
+        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
+        "cumulative_delta": _finding("cumulative_delta", "NEUTRAL", "DIVERGENT"),
+    }
+    fv = fuse_flow_vote(
+        findings, emerging_enabled=True, emerging_counts_lone_leg=True
+    )
+    assert fv.agreement == "EMERGING"
+    assert fv.vote == 0
