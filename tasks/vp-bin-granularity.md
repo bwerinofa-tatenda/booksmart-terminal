@@ -1,4 +1,4 @@
-# VP bin granularity: the volume profile gets its own grid
+﻿# VP bin granularity: the volume profile gets its own grid
 
 VP/DP Phase B OPEN item B, opened as its own item on 2026-08-18 because it is backend work with no
 overlap with the band redraw and it has to run first: judging a new bar composition on seventeen fat
@@ -23,7 +23,7 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
   crash-loops every product on the next restart. That is the 2026-08-14 incident exactly.
 - `04e30dd` the four red tests on their own. Two are red (no `cluster_ticks` field); the two
   fallback tests pass on purpose and are the byte-identity guard rather than the red half.
-- `<pending>` the code. `VolumeProfileConfig`, `VolumeProfileTemplate` and `VolumeProfileSettings`
+- `c4a6c11` the code. `VolumeProfileConfig`, `VolumeProfileTemplate` and `VolumeProfileSettings`
   gain `cluster_ticks: int | None = None`; `from_heatmap_config` prefers it; a read-only
   `owns_bin_size` property; the guard at `heatmap.py:356`. Three mutations, three kills, and the
   first mutant exposed a probe price that could not separate a 1.0 grid from a 2.0 one, which is
