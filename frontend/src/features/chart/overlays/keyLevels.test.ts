@@ -93,6 +93,22 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
     expect(descOf(lines, 'VAL')?.va).toBe('val');
   });
 
+  it('no composed line carries both `va` and `heat`', () => {
+    // V8 gave the heat branch of `levelsOverlay.ts` the same band-crossing end-x as the
+    // plain branch, and no test can reach that line: `va` is set only on the structural
+    // drafts and `heat` only on the liquidity ones, and `pushValid` never dedups, so the
+    // two are always different drafts and `:220` maps drafts one-to-one onto lines. That
+    // is the property the untestable line rests on, so it is pinned here rather than left
+    // as a comment in another file. The zone sits ON the POC price, which is the closest
+    // the two groups ever come to sharing a line.
+    const zone: KeyLevelLive[] = [{ price: 2650, role: 'support', persistencePct: 0.8, avgVolume: 100 }];
+    const samples = new Map([[roundToTick(2650, 0.1), [{ ts: 10, vol: 400 }, { ts: 20, vol: 100 }]]]);
+    const { lines } = composeKeyLevels(input({ keyLevels: zone, samples }));
+    expect(lines.some((l) => l.va)).toBe(true); // premise: both kinds reached the payload
+    expect(lines.some((l) => l.heat)).toBe(true);
+    expect(lines.every((l) => !(l.va && l.heat))).toBe(true);
+  });
+
   it('the marker survives the label suffixes, which is what it replaces', () => {
     // The identity used to live in the label string alone, and the COB merge and the
     // naked pass both append to it. The field is what a renderer reads instead.
