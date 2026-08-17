@@ -35,7 +35,7 @@ import type {
 import type { LevelLine, MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
 import { composeLevels } from './overlays/compose';
-import { computeClientVp } from './overlays/vpProfile';
+import { computeClientVp, parseVpBins } from './overlays/vpProfile';
 import {
   addFtId,
   createOverlayData,
@@ -345,7 +345,7 @@ export function useOverlayData(
           sessionHigh: sh,
           sessionLow: sl,
           priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
-          bins: [], // V3 maps the frame's `price_buckets` here.
+          bins: parseVpBins(ev.price_buckets),
         };
         recompose();
       }),

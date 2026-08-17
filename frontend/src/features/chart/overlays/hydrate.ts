@@ -32,7 +32,7 @@ import {
   type ReactionPinLive,
 } from './data';
 import { roundToTick } from './format';
-import { deriveBinWidth } from './vpProfile';
+import { deriveBinWidth, parseVpBins } from './vpProfile';
 
 /** A key-level history batch reads the widest client cap; the ring domains read their
  *  own ring cap (a full day may exceed it — the newest survive). */
@@ -274,7 +274,7 @@ function applyVolumeProfile(data: OverlayLiveData, raw: Record<string, unknown>[
     sessionHigh: sh,
     sessionLow: sl,
     priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
-    bins: [], // V3 maps `newest.price_buckets` here.
+    bins: parseVpBins(newest.price_buckets),
   };
   // Capture the house VP bin width from the snapshot's per-bin distribution. It was the
   // ONLY frontend source of the grid step until VP/DP V1 put `price_buckets` on the live

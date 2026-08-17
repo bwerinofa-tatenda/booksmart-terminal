@@ -73,6 +73,12 @@ describe('parseVpBins', () => {
     expect(parseVpBins(undefined)).toEqual([]);
     expect(parseVpBins(null)).toEqual([]);
     expect(parseVpBins('nope')).toEqual([]);
+    // A plain object is the case that needs `Array.isArray` specifically. A null check
+    // alone passes every other input here (a string iterates to characters, which are
+    // not objects, and yields the same empty list), and then throws "is not iterable"
+    // inside the live frame handler on a payload that only has to be a serializer bug
+    // away. Measured: it is the one mutant this group did not otherwise kill.
+    expect(parseVpBins({})).toEqual([]);
     expect(parseVpBins([])).toEqual([]);
   });
 });

@@ -364,6 +364,9 @@ export interface VolumeProfileEvent {
   hvns: unknown;
   /** nested object|null — `PriorDay` via `parsePriorDay`. */
   prior_day: unknown;
+  /** nested array — `VpBin[]` via `parseVpBins`. Optional because a backend older than
+   *  VP/DP V1 sends the frame without it (`serializers.py:728`). */
+  price_buckets?: unknown;
 }
 
 export interface CobSnapshotEvent {

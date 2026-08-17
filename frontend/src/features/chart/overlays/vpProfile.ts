@@ -100,6 +100,39 @@ export function deriveBinWidth(priceBuckets: unknown): number | null {
 }
 
 /**
+ * The wire's `price_buckets` as `VpBin[]`, ascending as the producer sent them.
+ *
+ * `tracker._price_buckets` writes `{price, volume, buy_volume, sell_volume}` to BOTH the
+ * live VOLUME_PROFILE frame and the stored snapshot, and `VpLive` carries a signed
+ * `delta` instead, so this is the whole of the conversion and it lives next to
+ * `deriveBinWidth` because that is already the one place `price_buckets` is read.
+ *
+ * `volume` is taken from the producer rather than summed from the two sides. They agree
+ * today, since the tracker's `Side` is binary, but the total is the field the producer
+ * publishes and the one the snapshot stores; volume with no resolvable aggressor would
+ * otherwise be drawn shorter than it is.
+ *
+ * A bucket missing any of the four, or carrying a non-numeric one, is DROPPED rather than
+ * passed through, mirroring `parseBuckets` (`useStructureHistory.ts:89-100`). The payload
+ * crosses the wire, and one NaN is enough to break the band's layout at draw time with
+ * nothing raising.
+ */
+export function parseVpBins(priceBuckets: unknown): VpBin[] {
+  if (!Array.isArray(priceBuckets)) return [];
+  const out: VpBin[] = [];
+  for (const raw of priceBuckets) {
+    if (!isObject(raw)) continue;
+    const price = finiteNumber(raw.price);
+    const volume = finiteNumber(raw.volume);
+    const buy = finiteNumber(raw.buy_volume);
+    const sell = finiteNumber(raw.sell_volume);
+    if (price === null || volume === null || buy === null || sell === null) continue;
+    out.push({ price, volume, delta: buy - sell });
+  }
+  return out;
+}
+
+/**
  * Compute the client-side profile (POC/VAH/VAL + window extremes) from minute bars,
  * mirroring the house math. Returns null when the window is empty or the bin width is
  * unknown (the caller then falls back to the SESSION profile).
