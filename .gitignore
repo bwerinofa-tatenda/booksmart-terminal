@@ -180,3 +180,4 @@ docs/archive/*
 # docs/trade-journal-pipeline-plan.md is deliberately NOT un-ignored. The operator
 # ruled against a .gitignore exception for it. A negation line was added and
 # reverted on 2026-08-15; see tasks/operator-rulings.md for the incident.
+!docs/chart-gutter-redesign-g1-g4-review.md
