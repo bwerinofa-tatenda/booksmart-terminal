@@ -358,6 +358,20 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
     expect(lum(major[0].fill)).toBeGreaterThan(lum(minor[0].fill));
   });
 
+  it('fills the last-price chip across the axis band', () => {
+    const { engine, fills } = recordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setBars(axisBars());
+    engine.draw();
+    const b = engine.debugState().bands;
+    // Candle bodies fill inside the plot and the session shading is wider than a band, so
+    // a fill that starts exactly at the axis band's left edge is the chip and nothing else.
+    const chip = fills.filter((f) => f.x === b.axisX0);
+    expect(chip).toHaveLength(1);
+    expect(chip[0].wid).toBe(b.axisX1 - b.axisX0);
+  });
+
   it('puts the crosshair price chip in the axis band on the wide arm too', () => {
     // The narrow arm cannot see this: with the profile collapsed the axis starts exactly
     // at the plot's right edge, so hanging the chip off that edge and placing it in the
@@ -553,19 +567,27 @@ describe('ChartEngine — gutter culling + candles-fit', () => {
     expect(gutter.querySelectorAll('.lvl')).toHaveLength(1); // off-range chip absent, not clamped
   });
 
-  it('chips inside the 22px price-chip band are moved out or culled', () => {
+  it('leaves a chip at its own price: there is no last-price exclusion band', () => {
+    // This case used to assert the opposite, a 22px band the gutter held clear around the
+    // DOM `#lastpx` chip. That chip is on the canvas now, in the axis band, 164px left of
+    // the label band, so there is nothing left for a gutter chip to collide with and a
+    // displacement here would move a level away from the price it marks for no reason.
     const { engine, gutter } = makeEngine(800, 400);
     engine.setBars(flatBars());
     engine.setView({ off: 0, cnt: 10 });
     engine.setOverlayFlags(flags());
-    // a level 0.2 below the last close → its natural y is within 22px of the price chip.
+    // 0.2 below the last close, which is inside the band the old code held clear.
     engine.setLevels(emptyLevels([{ px: 99.8, cls: 'sup', d: 'NEAR PRICE' }]));
     engine.draw();
     const chip = gutter.querySelector<HTMLElement>('.lvl');
-    const lastpx = gutter.querySelector<HTMLElement>('#lastpx');
-    if (!chip || !lastpx) throw new Error('missing chip/lastpx');
-    const gap = Math.abs(parseFloat(chip.style.top) - parseFloat(lastpx.style.top));
-    expect(gap).toBeGreaterThanOrEqual(22 - 1e-6); // moved clear of the price chip
+    if (!chip) throw new Error('missing chip');
+    // The pads are `ChartEngine.ts:48-49`, module-private and not worth exporting for one
+    // assertion; the arithmetic is the same `padT + (hi - px) / (hi - lo) * plotH` the
+    // engine's own price-to-pixel map runs.
+    const { hi, lo } = engine.debugState();
+    const natural = 18 + ((hi - 99.8) / (hi - lo)) * (400 - 18 - 26);
+    expect(parseFloat(chip.style.top)).toBeCloseTo(natural, 6);
+    expect(gutter.querySelector('#lastpx')).toBeNull();
   });
 
   it('top-edge overflow culls chips instead of stacking at y=16', () => {
