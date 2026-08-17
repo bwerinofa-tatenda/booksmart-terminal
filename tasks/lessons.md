@@ -2976,3 +2976,38 @@ committing the green one early costs nothing. Read the kill LISTS, never the cou
 different guards that kill the same set is the signature. Related:
 [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
 [[feedback-no-claim-without-a-command]].
+
+## 2026-08-17. A dispatch log written before its own commit names a sha that cannot be right
+
+**The rule:** when a log entry records the commit an agent is reading, write the sha **after** the
+commit that carries the entry, never before. The dispatch block and the commit that holds it are two
+different revisions by construction, and the block always names the earlier one unless you go back.
+
+**What happened.** The re-gate dispatch block for the F1 council was written properly. It carried all
+four facts the 2026-08-15 ruling requires: both report paths, the scope, the `ls` that reveals
+whether the run left anything behind, and the base commit its findings cite against. That last one
+said `7c4a2b3`, which was HEAD at the moment the words were typed. Committing the block produced
+`34e409c`, and `34e409c` is what both legs were actually told. So the log named a revision the agents
+never saw, in the one field that exists to make a citation resolvable.
+
+**Why it is structural rather than careless.** The entry documents the state *after* itself. There is
+no ordering that gets it right in one pass: write the sha first and it is stale the moment you
+commit; commit first and the entry is not yet in the tree to be committed. It is the same shape as a
+file that records its own checksum. **So it needs a second write, and the second write is a rule, not
+a tidy-up.** The 2026-08-16 entry above found the identical shape from the other end, that a dispatch
+block has a second write when the results land; this is a second write that is due *immediately*, not
+when the agent returns.
+
+**How to apply.** Commit the dispatch block, read the sha it produced, then correct the block and
+commit that correction, all in the same turn. Or cheaper and with one fewer round trip: write
+`BASE COMMIT: this entry's own commit` in the first pass and substitute the real sha on the next log
+touch, so a resume that arrives in between reads an honest placeholder instead of a wrong sha, which
+is the failure that costs time. **A wrong sha is worse than a missing one**, because `git show
+<wrong-sha>:<path>` succeeds and returns the wrong file, so nothing warns you.
+
+**What saved it here:** the diff between the two commits touched only the plan file, so no finding's
+line numbers moved. That is luck about which files were in the interval, not a property of the
+process, and it does not hold the next time an entry is written mid-sprint.
+
+Related: [[feedback-log-progress-for-resume]], [[feedback-no-claim-without-a-command]],
+[[two-sessions-one-working-tree]].
