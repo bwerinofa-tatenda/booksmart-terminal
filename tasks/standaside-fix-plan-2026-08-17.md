@@ -1,19 +1,24 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: GATE 2 HALF IN. FABLE PASSED (no blocker, no major, 5 minors, report at
-  2b71baa); the OPUS leg is still running and the gate is not decided until it
-  lands. Both legs had died on a monthly spend limit having confirmed nothing; a
+STATUS: GATE 2 IS IN, BOTH LEGS, AND IT IS NEEDS-FIXES. Fable PASS (2b71baa, 5
+  minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker + 6 majors + 7 minors) = the
+  gate fails, because a PASS is no blocker and no major (D252) over BOTH legs.
+  F1 DOES NOT DEPLOY until the blocker is closed.
+  THE BLOCKER IS A1-5 AND ITS FIX IS NOT WHERE IT LOOKS. F1 still turns an R3
+  WAIT into a directional REVERSAL, proven to EMIT on the live mech path with an
+  EMPTY rules_fired. It gets there through r3_raw's third source
+  (inputs.svi_pressure_price_divergence, a ctx input, not a leg state), and past
+  that through rev_count's four sources, two of which (liquidity
+  ABSORPTION_WALL, large_trades ABSORBED/CLIMAX) are not flow legs at all.
+  _COUNTER_STATES IS FLOW-LEG-ONLY, SO NO ADDITION TO IT CAN CLOSE THIS; a fix
+  there passes its own tests and leaves the route open. Guard belongs at
+  reversal_candidate (mech_directive.py:456-458) or the reversal arms of
+  _select_regime (:814-818).
+  Both legs had died once on a monthly spend limit having confirmed nothing; a
   one-word probe showed the limit was TRANSIENT and both were resumed against
-  base 34e409c. The five minors are all mine and all HELD, not deferred: every
-  file they touch is inside the running opus leg's scope, and editing under a
-  live reviewer invalidates its citations. Apply them the turn opus lands.
-  F1 STILL DOES NOT DEPLOY: one leg is not a council, and a PASS is no blocker
-  and no major (D252) measured over BOTH legs.
-  (item 10, dispatched against 34e409c). B1, M1,
-  M2 and M3 are closed and committed; MAJOR-1's wording is ruled and the draft is
-  frozen. F1 STILL MUST NOT DEPLOY, for two separate reasons and both hold: the
-  council has not returned, and a PASS is no blocker and no major (D252).
+  base 34e409c. The hold on the five Fable minors is now RELEASED (no leg is
+  reading the tree).
   THE ONE THING A COLD READER WILL GET WRONG: the ruled skill prose is NOT in
   skills/ and must not be put there on its own. That directory is a live bind
   mount, so the edit publishes F1's doctrine to every new process while the
@@ -32,7 +37,7 @@ STATUS: GATE 2 HALF IN. FABLE PASSED (no blocker, no major, 5 minors, report at
   framing the Opus leg then killed as R1. The ruling holds anyway, because B1's
   second clause delivers the same conservatism, but the promotion error behind it
   is written up in the rulings register third batch and is the reusable half.
-LAST UPDATED: 2026-08-17, re-gate council dispatched and waiting on both legs
+LAST UPDATED: 2026-08-17, both gate-2 legs landed and consolidated: NEEDS-FIXES
 DONE:
   - M2 replayed, reported and committed at 0aed1ae; the flow-leg distribution it
     turned up recorded as ledger entry 2.31 at f4c0721
@@ -250,6 +255,43 @@ NEXT (in order):
            it out loud: the "4 of 1,474" ABSORBING figure was quoted in my M2
            summary. A wrong number that reached the operator gets corrected in a
            reply, not only in a file they have no reason to re-read.
+         - OPUS LEG LANDED: NEEDS-FIXES, 1 blocker + 6 majors + 7 minors, from
+           22 raw candidates (14 verified, 6 refuted, 2 self-corrected inside
+           their own findings). Report committed at 79b81e9, 1,080 lines,
+           BEFORE any finding was acted on.
+           CONSOLIDATED GATE VERDICT: NEEDS-FIXES. Fable PASS + Opus
+           NEEDS-FIXES = NEEDS-FIXES, because a PASS is no blocker and no major
+           (D252) measured over BOTH legs. F1 DOES NOT DEPLOY.
+           THE BLOCKER, A1-5, and the shape of its fix is the finding rather
+           than the bug: F1 still converts an R3 WAIT into a directional
+           REVERSAL, proven to EMIT end to end on the live mech path (net 3.25,
+           EMIT=True, rules_fired EMPTY so the audit trail says nothing). It
+           reaches it through the THIRD source of r3_raw,
+           inputs.svi_pressure_price_divergence, which is a ctx input and not a
+           leg state. STRENGTHENED past that: rev_count has FOUR sources
+           (mech_directive.py:437-444) and two of them, liquidity
+           ABSORPTION_WALL and large_trades ABSORBED/CLIMAX, are not flow legs
+           at all. _COUNTER_STATES is a flow-leg-only mechanism, so NO ADDITION
+           TO THE FROZENSET CAN CLOSE THIS. A fix there passes its own tests and
+           leaves the door open. The guard belongs at reversal_candidate
+           (:456-458) or on _select_regime's reversal arms (:814-818).
+           The six majors: A1-1 the stated _COUNTER_STATES membership criterion
+           is false with three contradicting downstream readers; A1-3 emission
+           reads panel_aligned from FUSION never the directive
+           (orchestrator.py:2281-2282), flipping EMIT in 170 combinations;
+           A1-4 the seam test cannot fail if its stated guard is deleted;
+           A1-6 cumulative_delta UNREWARDED now carries a lone vote; A2-1 the
+           M2 funnel measures the CONTINUATION route only while section 5
+           states the exclusion as a general truth; A3-1 the SVI-state guard on
+           both continuation arms survives the whole 5,799-test suite while
+           three claims rest on it.
+           WHY GATE 1 MISSED IT, recorded because it is mine: my M2 section 6
+           says r3_raw is true "on exactly the counter-state set", which is
+           false at the very lines it cites, and section 4 of the same document
+           hedges correctly. The document contradicts itself and B1's
+           sufficiency argument rests on the wrong half.
+         - THE HOLD ON THE FIVE FABLE MINORS IS RELEASED. Both legs are in, so
+           nothing is reading the tree any more.
          - NOTHING IN THEIR SCOPE MAY BE EDITED while they run, which is
            fusion.py, the four test files, config.py, repository.py,
            mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
