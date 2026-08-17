@@ -22,6 +22,8 @@ import { compactSigned, visibleIndexForTs } from '../overlays/format';
  */
 export function drawLevelLines(dc: DrawContext): void {
   const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, i2x, vb, colors: C, mix, ov, levels, pushGutter } = dc;
+  // Named `bnd` and not `b`: the two binary searches below both use `b` as a bound.
+  const bnd = dc.bands;
   if (!levels) return;
   const inRange = (v: number) => v >= lo && v <= hi;
 
@@ -85,6 +87,12 @@ export function drawLevelLines(dc: DrawContext): void {
       // rather than off `vpBand`, and unconditionally: 7.3 rules the dash independent of
       // whether the profile band is drawn, and `vpBand` is null whenever it is not.
       const dash = l.va ? [4, 4] : [];
+      // V8 of `docs/vp-dp-sprint-plan.md`: the trio runs across the profile band, so a
+      // trader reads the bars against the prices they were built from rather than as a
+      // panel beside the chart. Read off `bands()` and not off a constant, because the
+      // two edges are the same pixel on the narrow arm, where the profile is an overlay
+      // inside the plot and crossing anything would paint over the candles.
+      const x1 = l.va ? bnd.profileX1 : W - gut;
       if (l.heat && l.heat.length >= 2 && vn > 0) {
         // heatline: step segments -- each sample's alpha holds until the next
         // sample; the last holds to the axis. Samples sharing a bar are averaged.
@@ -103,14 +111,14 @@ export function drawLevelLines(dc: DrawContext): void {
         if (pts[0].x > x0) pts.unshift({ x: x0, sum: pts[0].sum / pts[0].n, n: 1 });
         for (let i = 0; i < pts.length; i++) {
           const xa = pts[i].x;
-          const xb = i + 1 < pts.length ? pts[i + 1].x : W - gut;
+          const xb = i + 1 < pts.length ? pts[i + 1].x : x1;
           if (xb > xa) hline(l.px, color, dash, pts[i].sum / pts[i].n, xa, xb, lw);
         }
       } else {
         // Section 7.3 again: POC strokes at 0.95 against 0.55 for the two value-area
         // edges, which is what the artifact's own heat pass uses. Only the default moves;
         // a liquidity line carrying its own resting-size alpha still wins.
-        hline(l.px, color, dash, l.alpha ?? (l.va === 'poc' ? 0.95 : 0.55), x0, W - gut, lw);
+        hline(l.px, color, dash, l.alpha ?? (l.va === 'poc' ? 0.95 : 0.55), x0, x1, lw);
       }
     });
   if (ov.gex) {
