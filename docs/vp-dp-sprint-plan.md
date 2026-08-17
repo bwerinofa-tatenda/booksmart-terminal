@@ -177,7 +177,9 @@ The third is the structure page, not the chart, and is out of scope (§8).
 
 Bin grid is `cluster_ticks x tick_size` (`docs/feature-requests-operator-workflow.md:116-127`): GC 20 ticks = **$2.00**, ES 16 = **4.00 points**, NQ 60 = **15 points**.
 
-Bucket counts measured 2026-07-23 (`docs/work-inventory.md:1434-1459`): GCQ6 **41 buckets** at 100.0% session coverage, ESU6 **13** at 37.6%, NQU6 **24** at 46.6%. The ES and NQ figures are truncated by the restart defect in that same item, so **the bucket count on a full uninterrupted ES or NQ session is not measured and it matters**, because it sets the byte cost of work item V1.
+Bucket counts measured 2026-07-23 (`docs/work-inventory.md:1434-1459`): GCQ6 **41 buckets** at 100.0% session coverage, ESU6 **13** at 37.6%, NQU6 **24** at 46.6%. The ES and NQ figures are truncated by the restart defect in that same item.
+
+✅ **MEASURED 2026-08-17 over every recorded session, as V1 requires; the full table and the byte cost are in `tasks/vp-dp-phase-a.md`.** Across 19 ES, 18 NQ and 34 GC sessions the means are ES **17**, NQ **27**, GC **40**, and the widest profile on any product ever recorded is **84 buckets at 6,207 bytes of JSON**, which is 2.5% of `PAGE_BYTE_BUDGET`. ⚠️ **The surprise runs the other way from the one this paragraph predicted**: the full-session ES and NQ figures are *lower* than the truncated ones, because the bucket count is set by the session's price RANGE against a fixed bin grid and not by how much of the session was captured. Coverage was the wrong variable. The byte cost is not a constraint on V1.
 
 ---
 
@@ -343,7 +345,9 @@ A is a small change to code that already exists twenty lines apart in the same f
 
 **VD8. Extend the live frame, using the same bucket shape the snapshot and the history API already use: `{price, volume, buy_volume, sell_volume}`.** Rationale: `history_api.py:416-429` ships that shape, `parseBuckets` in `useStructureHistory.ts:89-100` already reads it, and inventing a compact wire form for the same fact would need a second parser and would violate replace-do-not-accumulate for a few kilobytes.
 
-**The byte cost, honestly.** GC measured 41 buckets on a fully covered session (`work-inventory.md:1434-1459`), so roughly 3 to 4 KB of JSON every 30 seconds per product. That is small against `PAGE_BYTE_BUDGET = 240 * 1024`. But the ES and NQ counts in that measurement are from 37.6% and 46.6% covered sessions, so **the full-session bucket count for ES and NQ is not measured and it matters**. Work item V1 must measure it before the change ships, and the measurement is a one-line query against the production `volume_profile_snapshots` table.
+**The byte cost, honestly.** GC measured 41 buckets on a fully covered session (`work-inventory.md:1434-1459`), so roughly 3 to 4 KB of JSON every 30 seconds per product. That is small against `PAGE_BYTE_BUDGET = 240 * 1024`.
+
+✅ **Measured 2026-08-17 and the estimate held. See §2.7 and `tasks/vp-dp-phase-a.md`.** The widest profile on any product across every recorded session is 84 buckets at 6,207 bytes, so the worst case is 2.5% of the page budget. ES and NQ came back *below* their truncated figures rather than above them; §2.7 carries why.
 
 ### 5.4 The shape the frontend carries
 
