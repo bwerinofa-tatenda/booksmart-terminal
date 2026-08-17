@@ -1,11 +1,10 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: BLOCKER CLOSED, GATE STILL OPEN. The council's B1 and M1 are ruled,
-  applied, mutation-pinned and committed; M3's missing seam is built. F1 STILL
-  MUST NOT DEPLOY: a PASS is no blocker and no major (D252), and two majors are
-  open - MAJOR-1 (the skill prose, awaiting one wording ruling, item 8) and M2
-  (the replay measurement, item 9). What B1 was: "bias is NEUTRAL" is the WRONG
+STATUS: BLOCKER CLOSED, ONE MAJOR LEFT AND IT IS THE OPERATOR'S. B1, M1, M2 and
+  M3 are all closed, applied, measured and committed. F1 STILL MUST NOT DEPLOY:
+  a PASS is no blocker and no major (D252), and MAJOR-1 is open - the skill prose
+  at item 8, which needs one wording ruling and nothing else. What B1 was: "bias is NEUTRAL" is the WRONG
   TEST for abstention, because a cumulative_delta leg reading DIVERGENT and an svi
   leg reading ABSORBING both publish bias=NEUTRAL while the directive reads their
   STATE as evidence, so F1 treated a leg saying "no" as a leg saying nothing and
@@ -19,7 +18,7 @@ STATUS: BLOCKER CLOSED, GATE STILL OPEN. The council's B1 and M1 are ruled,
   framing the Opus leg then killed as R1. The ruling holds anyway, because B1's
   second clause delivers the same conservatism, but the promotion error behind it
   is written up in the rulings register third batch and is the reusable half.
-LAST UPDATED: 2026-08-17, B1 + M1 + M3 applied and pinned
+LAST UPDATED: 2026-08-17, M2 measured and closed; B1 + M1 + M3 applied and pinned
 DONE:
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
@@ -66,8 +65,13 @@ NEXT (in order):
      any CONTINUATION_* (mech_directive.py:822-835), whatever the flow vote says.
      So a COHERENT vote carried by the DELTA leg alone can never reach a
      directional regime; it reports BALANCE with dimensions_aligned 0 even though
-     fusion counted 1. Half of F1's newly-COHERENT class is therefore inert at the
-     directive layer, which is a partial answer to M2 obtained without a replay.
+     fusion counted 1.
+     CORRECTED BY THE REPLAY, item 9: the mechanism above is right, the SIZE I
+     attached to it was not. "Half of F1's newly-COHERENT class is inert" was read
+     off POOLED data, and the carrier distribution INVERTS between the two eras -
+     64 of 64 delta-carried on the LLM path, 67 of 74 svi-carried on the mech path.
+     The pooled number describes no system that runs. On the live path 44 of 74
+     reach the regime gate, not half.
   8. NEXT, and it is the operator's, not mine: the skill prose. MAJOR-1 from Fable.
      docs/standaside-f1-skill-prose-draft.md is redrafted for the rule as SHIPPED
      (the old Option A / Option B fork is dead - Option A's wording is now FALSE,
@@ -76,10 +80,41 @@ NEXT (in order):
      It must land WITH the deploy: skills/ is a live bind mount, prose-only, no
      {{token}}, so it is safe against the running image but reaches every new
      process the instant the edit returns.
-  9. THEN, and only then: M2's replay measurement, then the remaining minors
-     (m1-m6, MINOR-1, MINOR-3 - all mine, all mechanical), then a re-gate, then
-     deploy. A PASS is no blocker and no major (D252); the blocker and two of the
-     four majors are now closed, so the gate is not yet passed.
+  9. DONE. M2 closed, and the minors (m1-m6, MINOR-1, MINOR-3) landed with it at
+     0caa79c + eaf7cb8; full suite 5799 passed / 27 skipped against eaf7cb8.
+     Report: docs/standaside-f1-m2-replay-2026-08-17.md, and it is tracked (the
+     !docs/ line went in with it). Replayed 1,475 stored panels through the real
+     fuse_panel under three rules, joined to the 1,324 directives actually
+     produced. THE SPLIT THAT DECIDES THE ANSWER: staging_specialist_findings
+     POOLS TWO WORLDS on the `provider` column - 836 LLM panels to 2026-08-04 and
+     639 `mech` panels from 2026-08-05. Live config is specialist_enabled=False,
+     so only the mech rows describe the path F1 ships into, and the two eras give
+     opposite answers.
+     Mech era: COHERENT 4 -> 78. dims>=2 goes 36 (5.6%) -> 60 (9.4%), so +24
+     panels at the emit threshold, and B1 costs F1 three of them. The non-WAIT
+     funnel is 74 newly-COHERENT -> 46 with no WAIT-class rule -> 44 whose SVI
+     state admits CONTINUATION -> 18 at dims>=2. 18 of 639 against a live
+     baseline of ONE directional directive in 638 stored mech directives.
+     All 18 are svi DRIFT_* + delta BALANCED, 9 each way, no counter-state among
+     them: the clean case F1 was built for. By instrument GC 16, ES 2, NQ 0, and
+     the NQ zero is measured rather than guessed - NQ's options finding is live on
+     27.7% of panels against ES 68.4% and GC 71.4% (T20's rth_only=True showing up
+     in the fusion arithmetic), so NQ is short of dimensions, not of flow votes.
+     18 IS AN UPPER BOUND: a newly-COHERENT panel can newly FIRE R1/R5/R7, which
+     read flow_direction with COHERENT, and those need ctx the staging tables do
+     not carry.
+     AND WHERE B1 BITES, which was not obvious: it is REDUNDANT at the continuation
+     seam, because r3_raw already blocks it on exactly the counter-state set
+     (:531-535 against :822-835). Its independent routes are dominant_side ->
+     reversal_candidate, where REVERSAL_* has NO r3 guard and the counter-state is
+     itself what supplies rev_count>=1, plus dimensions_aligned and R4. The
+     bootstrap shape occurs 150 times in the LLM era (65 reaching a decision) and
+     ZERO times in the mech era, because the mechanical SVI emitted ABSORBING on 4
+     of 1,474 rows. So B1 is insurance on today's path and becomes load-bearing
+     the moment AI_SPECIALIST_ENABLED returns to true. Ship it now.
+  10. NEXT: the re-gate, then deploy. A PASS is no blocker and no major (D252).
+     The blocker and THREE of the four majors are closed; MAJOR-1 (item 8, the
+     skill prose) is the only one left and it is the operator's wording ruling.
   6. COMPLETE. Both legs in and committed. CONSOLIDATED VERDICT: NEEDS-FIXES,
      1 blocker, 4 majors, 9 minors. A PASS is no blocker and no major (D252), so
      F1 DOES NOT DEPLOY until B1 is closed.
