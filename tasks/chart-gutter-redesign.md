@@ -153,7 +153,18 @@ with all seven of its findings fixed, and OPEN is now empty.
 
 **NEXT:**
 
-**VP/DP Phase B (V7 to V9)**, which this plan unblocks and which the ruled order puts
+**RUNNING as of 2026-08-17: an `opus-phase-reviewer` pass over the two ruling-batch code
+commits.** Report path `docs/chart-gutter-g15-g16-review.md`; the agent is reading
+`6ec1194`, `7e257ce` and `de3488b`, so its line citations resolve with
+`git show <sha>:<path>` and not against the working copy. Scope given: those two commits
+only, explicitly not G1 to G14, which closed at `8f372d9`. It was told to attack the
+geometry of `textX`, to propose mutants the 3/3 round missed, to check the descriptor
+change's blast radius including the `includes` dedup guard and the Python side, and to
+judge whether the two golden files keeping the old strings leaves a test asserting a
+string production cannot emit. `ls docs/chart-gutter-g15-g16-review.md` shows whether it
+got far enough to leave anything behind.
+
+Then **VP/DP Phase B (V7 to V9)**, which this plan unblocks and which the ruled order puts
 directly after it. `docs/vp-dp-sprint-plan.md` is the spec, and its Phase B now opens with
 an inbound-debt note written by this session listing exactly what Phase B is owed; read
 that note before V7, because part of V7 has already arrived. V7's remaining half is
