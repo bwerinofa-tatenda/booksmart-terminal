@@ -1,7 +1,8 @@
 /**
  * VolumeProfileModule (#m-profile, span 5) — histogram bins from the PERSISTED
  * snapshot (`get_history volume_profile` `price_buckets`; the LIVE 30s VOLUME_PROFILE
- * event has NO bins), POC/VAH/VAL markers + session hi/lo + `value_area_pct` +
+ * event also carries `price_buckets` since VP/DP V1, but this card is a day browser and
+ * reads the persisted row), POC/VAH/VAL markers + session hi/lo + `value_area_pct` +
  * `prior_day` + `hvns` kv from the LIVE event. Header badge "VA {pct}%". No snapshot →
  * EmptyState in the histogram area while the live kv still renders. Detail = day browser.
  *

@@ -275,8 +275,10 @@ function applyVolumeProfile(data: OverlayLiveData, raw: Record<string, unknown>[
     sessionLow: sl,
     priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
   };
-  // Capture the house VP bin width from the snapshot's per-bin distribution — the ONLY
-  // frontend source of the grid step (the live VOLUME_PROFILE frame omits price_buckets).
+  // Capture the house VP bin width from the snapshot's per-bin distribution. It was the
+  // ONLY frontend source of the grid step until VP/DP V1 put `price_buckets` on the live
+  // VOLUME_PROFILE frame too; the snapshot is still the source used here because hydrate
+  // runs before the first live frame arrives.
   // Feeds the non-SESSION client profile (round-3 FIX 4); a null keeps the prior value.
   const binWidth = deriveBinWidth(newest.price_buckets);
   if (binWidth !== null) data.vpBinWidth = binWidth;
