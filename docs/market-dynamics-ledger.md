@@ -2592,6 +2592,53 @@ a replacement for the measurement.
 
 ---
 
+## 6.6 The S&P and Nasdaq delta floors have now been measured on their own tape, and both overshoot
+
+**Manual:** trader. **Evidence:** *measured*, all stored `public.delta_metrics` rows with no time
+bound (ES 505,812, NQ 614,822). **Date:** 2026-08-17.
+
+**Source:** `docs/es-nq-calibration-measurements-2026-08-17.md` Q7.
+
+This closes the open item 6.5 left behind. That entry recorded that the S&P and Nasdaq floors were
+seeded from gold's by a volume ratio and never measured on their own tape, and asked for the
+measurement. Here it is, against the floors those products actually run:
+
+| horizon | S&P floor | S&P p95 | S&P p99 | Nasdaq floor | Nasdaq p95 | Nasdaq p99 |
+|---|---:|---:|---:|---:|---:|---:|
+| 5m | 1750 | 684 | 1328 | 600 | 324 | 640 |
+| 30m | 5000 | 1589 | 2717 | 1750 | 812 | 1638 |
+| 1h | 7000 | 2237 | 4132 | 2500 | 1189 | 2163 |
+| 8h | 13500 | 5948 | 9553 | 5000 | 2734 | 4058 |
+
+**Both products' floors are documented in their templates as "the p95 rule" and neither is at p95.**
+The S&P sits at 2.3 to 3.7 times its own measured p95, and above its own **p99 in every bucket** of
+the seven-row ladder. The Nasdaq sits at 1.8 to 2.7 times p95, landing at or just under p99. So a
+level described as one the tape clears twenty times in four hundred windows is one the S&P clears
+fewer than four times in four hundred.
+
+**It cross-validates 6.5 rather than replacing it.** That entry measured a 150-contract floor at five
+minutes as a 31.9% event on the S&P. The p50 of the S&P's five-minute net delta measures 84 here, so
+a 150 floor being exceeded about a third of the time is the same distribution seen from the other
+side, on a different table and a different window. What changed between the two entries is not the
+tape, it is the floor: the S&P's five-minute floor is now 1750 rather than the 150 that table probed,
+and that is the whole of the overshoot.
+
+**Mechanism, and it is why this is not a tidiness point.** The same numbers are the mechanical
+dimension classifier's own thresholds, not merely prompt decoration. `configure_reward_floors` writes
+the template block into module-level dicts and the classifier compares `abs(delta) < floor` against
+those dicts rather than re-deriving the predicate, deliberately, so it cannot drift from the
+renderer. A floor above p99 therefore means the cumulative-delta dimension reports "genuinely small
+two-sided flow" almost always, on a product whose tape is not small. Read with the finding that the
+flow legs come from this classifier whenever the language specialists are off, it says the delta leg
+is flat because of its threshold and not because of the market.
+
+❓ **Not measured and it matters:** whether the S&P's large prints carrying 19.04% of total volume at
+its alert threshold against the Nasdaq's 4.81% is stable or an artifact of the current contract. The
+two products are near parity in alert RATE by design, so if that volume-share gap holds, parity in
+how often the desk is told something is not parity in how much of the tape it is being told about.
+
+---
+
 # 7. Volume at a price
 
 ## 7.1 Two nodes of the same height mean different things, and only the signed profile separates them
