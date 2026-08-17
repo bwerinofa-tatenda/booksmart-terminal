@@ -2950,3 +2950,29 @@ a gap, an absence), re-measure the surprising cell with the smallest possible si
 before repeating it as fact; agreement between two probe shapes is the pass, one well-formed
 result is not. Related: [[feedback-no-claim-without-a-command]],
 [[feedback-use-the-existing-instrument]].
+
+## 2026-08-17. The mutation harness reverted with `git checkout --`, and the fix was not committed yet
+
+A four-mutation `pin-the-defect` pass on `src/booksmart/ai/specialists/fusion.py` used a helper that
+applied each mutant with `sed -i` and reverted it with `git checkout -- <file>`. The F1 fix was
+green in the working tree and **not yet committed**, so the first revert did not restore the mutated
+line, it restored pre-F1 HEAD. Mutants m2, m3 and m4 then scored against code that did not contain
+the change under test, and every one of them was reported killed.
+
+The tell was not the pass or fail counts, which looked healthy throughout. It was that **m2's kill
+list was identical to m1's** and did not include the `INTERNAL_DISAGREE` guard that a dropped
+all-agree check logically has to break. `git diff --stat` then showed no working-tree change at all,
+and a `Read` of the file showed the old condition. Note what this defeats: the whole point of a
+mutation pass is to prove the tests are load-bearing, and a broken harness proves it with **more**
+confidence, not less, because a mutant that never landed can never survive. A silently reverted
+mutation is indistinguishable from a perfectly guarded one.
+
+**How to apply.** Two rules, and the first alone would have caught it. **Assert the mutation landed
+before running the tests**: `git diff --quiet <file> && echo "SED DID NOT MATCH" && exit 1`, so a
+sed whose pattern drifted fails loudly instead of scoring a free kill. And **commit the
+implementation before the mutation pass**, not after, so `git checkout --` reverts to the code under
+test rather than to the defect; the red-test-alone commit already puts the red state in history, so
+committing the green one early costs nothing. Read the kill LISTS, never the counts: two mutants on
+different guards that kill the same set is the signature. Related:
+[[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
+[[feedback-no-claim-without-a-command]].
