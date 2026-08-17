@@ -7,7 +7,8 @@ STATUS: F1 BUILT, GREEN AND MUTATION-PINNED. COUNCIL DIED PARTWAY, SO F1 IS NOT
   order. A partial is not a pass (D252). Both partial council reports and the
   evidence the Opus leg had already captured ARE committed; the calibration agent
   left nothing on disk at all.
-LAST UPDATED: 2026-08-17, after the spend limit killed all three agents
+LAST UPDATED: 2026-08-17, after all three agents were RESUMED and the live
+  reachability premise was measured (see 6(d), it resolved in F1's favour)
 DONE:
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
@@ -58,17 +59,48 @@ NEXT (in order):
            flags off it never runs, and F1 reaches that shape ahead of it. Chase
            this first on resume; it is the only shape so far that looks like a
            doctrine change nobody ruled.
-       (d) UNVERIFIED CLAIM, the agent's not mine: it read specialist_enabled=False
-           live in booksmart-booksmart-1. If that is right, the specialists that
-           feed the flow legs are off in production and F1 changes nothing live
-           until that is understood. Re-measure it before the deploy; it is one
-           command and it decides whether step 7 is worth running at all.
+       (d) RESOLVED 2026-08-17 by my own measurement, and the answer is the
+           OPPOSITE of the worry. The agent's specialist_enabled=False is correct,
+           confirmed twice from inside booksmart-booksmart-1: the process env holds
+           AI_SPECIALIST_ENABLED='false', and load_ai_config() resolves
+             specialist_enabled=False   mech_dimensions_enabled=True
+             flow_emerging_enabled=False  flow_emerging_counts_lone_leg=False
+             brief_mode=mech
+           F1 IS LIVE-REACHABLE at that setting, and specialists being off is what
+           makes it so rather than what blocks it. orchestrator.py:2913 returns None
+           only when specialists AND mech dimensions are both off; with mech on the
+           cycle proceeds, :2939-2941 takes the else branch and builds the panel
+           MECHANICALLY via _build_mech_panel (provider "mech", model
+           "mech-dimensions-v1"), and :2975 calls fuse_panel on it. So the legs
+           feeding fuse_flow_vote are mechanical classifier output, not LLM output,
+           which strengthens F1's premise: a mechanical classifier returns NEUTRAL
+           on a flat read reliably, and NEUTRAL from a healthy leg is precisely the
+           stand-aside shape F1 was ruled to fix.
+           Both flow flags being OFF is also the setting where the Opus leg measured
+           F1 at maximum effect (12 of 48 shapes change); with both ON it is a no-op.
+           Dead in production, worth knowing for the review: the SECOND fuse_panel
+           call site, orchestrator.py:3340, sits behind :3275
+           `if not load_ai_config().specialist_enabled:` and cannot run live.
+           Command, single line, run from PowerShell not Bash (MSYS rewrites
+           container paths): docker compose --env-file .env.prod -p booksmart exec
+           -T booksmart python -c "from booksmart.config import load_ai_config;
+           c=load_ai_config();print(c.specialist_enabled, c.mech_dimensions_enabled)"
+           Note Settings() has NO .ai attribute, and load_ai_config is imported
+           locally inside the orchestrator method, so it is booksmart.config
+           .load_ai_config; both wrong guesses cost a round trip here.
      UNREVIEWED, so the gate is genuinely open on: dimensions_aligned consumers,
      mech_directive R3 to R8, the repository flow_vote blob and EMERGING A/B, the
      render and frontend paths, the strength of the six updated tests, unmutated
      branches.
-     RESUME: re-dispatch both legs when budget allows, telling each to READ its own
-     partial file first and continue from its OUTSTANDING list rather than restart.
+     RESUMED 2026-08-17, all three agents, via SendMessage on their existing ids
+     rather than a fresh dispatch, so each keeps its transcript and does not repeat
+     work already paid for. Ids: council Opus ac82506bedccd0162, council Fable
+     a38c74860245f177c, calibration a3727129d8d44a510. Each was told to WRITE EACH
+     FINDING TO ITS FILE AS IT IS CONFIRMED and to update that file's own STATUS
+     block, which is the whole lesson of the first death: the Opus leg survived
+     because it had written its evidence down, the calibration agent lost 27 minutes
+     because it had not. The Opus leg was told to promote (c) above everything else
+     and to skip (d) since I measured it. The Fable leg stays blind to the Opus file.
   6-history. The original dispatch record, kept because a resume needs the scope:
        leg 1  default Opus 5  -> docs/standaside-f1-gate-opus.md
        leg 2  model=fable     -> docs/standaside-f1-gate-fable.md
