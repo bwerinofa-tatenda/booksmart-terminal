@@ -9,9 +9,7 @@ from dataclasses import dataclass
 class VolumeProfileConfig:
     """Parameters for volume profile analytics (POC, Value Area, HVN).
 
-    Defaults are gold-tuned and intentionally shippable. The price bin grid is
-    shared with the liquidity key-level buckets (see VolumeProfileTracker), so
-    no bin-width parameter lives here.
+    Defaults are gold-tuned and intentionally shippable.
     """
 
     value_area_pct: float = 0.70
@@ -31,3 +29,13 @@ class VolumeProfileConfig:
     # (ES 4.00, GC 2.00, NQ 15.00): ES 5, GC 8, NQ 6. This default is the GC
     # value, which the golden fixture pins equal to gc-default.yaml.
     min_occupied_bins: int = 8
+    # Bin width for the profile, in ticks. None means borrow the liquidity
+    # heatmap's key-level clustering grid, which is where the width came from
+    # for the whole of this indicator's life and is still the shipped state for
+    # every product whose template does not name a count. Naming one here buys
+    # two things: a display grid finer than a key-level bucket wants to be, and
+    # independence from the runtime write-back, since a bucket width typed into
+    # the Telegram key-levels thread reaches set_cluster_ticks and would
+    # otherwise clear the session's bins mid-session. The TICK SIZE is never
+    # set here; that is an instrument fact and stays the heatmap's.
+    cluster_ticks: int | None = None

@@ -10,7 +10,7 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
 
 ## STATUS
 
-**STATUS:** planned, measured, not yet built.
+**STATUS:** code built, tested and mutation-pinned. Not deployed. No template has moved.
 **LAST UPDATED:** 2026-08-18
 
 **DONE**
@@ -21,18 +21,26 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
 - Read the deploy hazard end to end: `_section` (`products/templates.py:249-263`) raises
   `TemplateError` on an unknown key, so a template gaining `cluster_ticks` ahead of its image
   crash-loops every product on the next restart. That is the 2026-08-14 incident exactly.
+- `04e30dd` the four red tests on their own. Two are red (no `cluster_ticks` field); the two
+  fallback tests pass on purpose and are the byte-identity guard rather than the red half.
+- `<pending>` the code. `VolumeProfileConfig`, `VolumeProfileTemplate` and `VolumeProfileSettings`
+  gain `cluster_ticks: int | None = None`; `from_heatmap_config` prefers it; a read-only
+  `owns_bin_size` property; the guard at `heatmap.py:356`. Three mutations, three kills, and the
+  first mutant exposed a probe price that could not separate a 1.0 grid from a 2.0 one, which is
+  now 3303.4 and separates all three grids in play. Full suite 5809 passed, ruff clean. D267 and
+  D268 allocated; the golden fixture gains `"cluster_ticks": null` under authorized move 5.
 
 **NEXT**
-1. Code first, templates second, and the order is not negotiable. `VolumeProfileConfig` and
-   `VolumeProfileTemplate` gain an optional `cluster_ticks`; `from_heatmap_config` prefers it;
-   `LiquidityHeatmap.set_cluster_ticks` stops re-binning the profile when the profile owns its
-   width. No template moves in that commit, so the behaviour is byte-identical and the deploy is a
-   no-op change.
-2. `python -m pytest tests -q` and `python -m ruff check src scripts tests`.
-3. Deploy (`scripts/deploy.ps1`, unblocked by operator ruling 2026-08-16), so the running image
-   knows the key.
-4. Only then edit the three templates, and restart the three product services so the new grid is
-   read.
+1. Deploy (`scripts/deploy.ps1`, unblocked by operator ruling 2026-08-16), so the running image
+   knows the key. Nothing about the running behaviour changes: every template is still silent, so
+   the profile still borrows the heatmap grid.
+2. Only then edit the three templates (GC `cluster_ticks: 10` / `min_occupied_bins: 16`, ES 4 / 20,
+   NQ 20 / 18), add the per-product resolution test alongside
+   `test_each_product_template_resolves_its_own_floor`, and take the golden fixture's GC
+   `cluster_ticks` from `null` to 10 as authorized move 6. `config/` is a live bind mount, so the
+   edit is inside the containers the moment it returns; the restart only decides when each process
+   notices.
+3. Restart the three product services.
 
 **DECIDED**
 - **The chosen widths, and the reasoning is a target BAR COUNT rather than a target width.**

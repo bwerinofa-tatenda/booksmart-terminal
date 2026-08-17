@@ -74,7 +74,22 @@ class VolumeProfileTracker:
         config: HeatmapConfig,
         vp_config: VolumeProfileConfig | None = None,
     ) -> "VolumeProfileTracker":
-        return cls(bin_size=config.cluster_ticks * config.tick_size, config=vp_config)
+        """Build the tracker, taking the tick COUNT from whichever config owns it.
+
+        The tick SIZE is always the heatmap's, because it is an instrument fact
+        rather than a grid choice and there is only one true value for it.
+        """
+        ticks = getattr(vp_config, "cluster_ticks", None) or config.cluster_ticks
+        return cls(bin_size=ticks * config.tick_size, config=vp_config)
+
+    @property
+    def owns_bin_size(self) -> bool:
+        """True when the profile's own config names its bin width.
+
+        Read by LiquidityHeatmap.set_cluster_ticks, which must not drag an owned
+        profile onto the key-level bucket grid at runtime.
+        """
+        return self._config.cluster_ticks is not None
 
     def on_trade(self, trade: TradeEvent) -> None:
         bin_p = self._round_to_bin(trade.price)

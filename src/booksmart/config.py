@@ -820,6 +820,7 @@ class VolumeProfileSettings(BaseSettings):
     developing_slice_minutes: int | None = None
     developing_min_coverage_minutes: int | None = None
     min_occupied_bins: int | None = None
+    cluster_ticks: int | None = None
 
     model_config = {"env_prefix": "VOLUME_PROFILE_", "env_file": ".env", "extra": "ignore"}
 

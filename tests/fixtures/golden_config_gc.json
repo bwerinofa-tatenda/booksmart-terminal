@@ -311,6 +311,7 @@
     "warm_up_buckets": 20
   },
   "load_volume_profile_config": {
+    "cluster_ticks": null,
     "developing_min_coverage_minutes": 30,
     "developing_slice_minutes": 30,
     "developing_va_enabled": false,
@@ -522,6 +523,7 @@
     }
   },
   "volume_profile_config_gc": {
+    "cluster_ticks": null,
     "developing_min_coverage_minutes": 30,
     "developing_slice_minutes": 30,
     "developing_va_enabled": false,

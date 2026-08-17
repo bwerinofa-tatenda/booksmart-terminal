@@ -68,6 +68,23 @@ AUTHORIZED MOVES (the "documented" half of that rule — append, never rewrite):
      and ``::test_options_provider_enum_rejects_oic`` (config), and
      ``test_wp10_review_fixes.py::test_gld_is_no_longer_a_default_sentinel``
      (the label default).
+  5. 2026-08-18, ``VolumeProfileConfig.cluster_ticks`` ADDED at ``None`` (D267,
+     operator standing instruction, ``tasks/vp-bin-granularity.md``). A new field
+     at its ABSENT value, so nothing already in the fixture changed and no GC
+     config value moved: ``None`` means the profile borrows the liquidity
+     heatmap's key-level clustering grid, which is how the bin width has been
+     derived for the whole of this indicator's life. The field exists so the
+     display grid can be refined without dragging the key-level bucket, the
+     specialist co-location grid and the heatmap's own clustering with it, and so
+     a bucket width typed into the Telegram key-levels thread stops clearing the
+     profile mid-session. GC's template does not name a count in the same commit,
+     which is why both the clean-defaults render and the resolved-GC render read
+     ``null`` here; D268 moves it to 10, and that is a separate authorized move
+     when it lands. Resolution is pinned by
+     ``test_volume_profile_tracker.py::test_vp_cluster_ticks_wins_over_the_heatmap_grid``
+     and ``::test_vp_falls_back_to_the_heatmap_grid_when_it_names_no_count``, and
+     the runtime guard by
+     ``test_liquidity_indicator.py::TestClusterTicksDoesNotRebinAnOwnedProfile``.
 
 Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 5 ``load_*_config()`` factory outputs (there is NO ``load_buysell_config``).

@@ -353,7 +353,11 @@ class LiquidityHeatmap:
             return False
 
         self.config.cluster_ticks = new_ticks
-        if self._volume_profile is not None:
+        # A profile that names its own tick count is not on this grid, so a
+        # bucket width typed into the Telegram key-levels thread must not clear
+        # its session. A profile that does not still follows, which is the
+        # shipped state for every product whose template names no count.
+        if self._volume_profile is not None and not self._volume_profile.owns_bin_size:
             self._volume_profile.set_bin_size(new_ticks * self.config.tick_size)
         rebuilt_clusterer = LiquidityClusterer(self.config)
         for frame in self._frames:

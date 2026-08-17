@@ -1441,9 +1441,12 @@ class TestClusterTicksDoesNotRebinAnOwnedProfile:
         # The heatmap's own clustering DID move, which is what the trader asked
         # for; only the profile is spared.
         assert heatmap.config.cluster_ticks == 50
-        # 10 * 0.10 = 1.0 still, not 50 * 0.10 = 5.0. Rounding is nearest, so a
-        # 5.0 grid would put 3302.4 on 3300.0 and the 1.0 grid puts it on 3302.0.
-        assert profile._round_to_bin(3302.4) == 3302.0
+        # 10 * 0.10 = 1.0 still. The probe separates all THREE grids in play,
+        # which most prices do not: rounding is nearest, so 3303.4 lands on
+        # 3303.0 at 1.0, on 3304.0 at the heatmap's old 2.0, and on 3305.0 at
+        # its new 5.0. A probe that only separated 1.0 from 5.0 would pass
+        # against a profile that had quietly fallen back to the old grid.
+        assert profile._round_to_bin(3303.4) == 3303.0
         # And the session's accumulated volume is still there. This is the half
         # the trader actually sees: a rebin clears every bin, so the grid check
         # alone would pass on a profile that had been wiped and re-derived.
@@ -1456,7 +1459,7 @@ class TestClusterTicksDoesNotRebinAnOwnedProfile:
 
         assert heatmap.set_cluster_ticks(50) is True
 
-        assert profile._round_to_bin(3302.4) == 3300.0
+        assert profile._round_to_bin(3303.4) == 3305.0
         # set_bin_size clears the session on purpose: the old bins are keyed to
         # a grid that no longer exists.
         assert profile.get_state()["total_volume"] == 0
