@@ -45,6 +45,16 @@ export interface FetchHeatmapHistoryOptions {
   fromMs: number;
   toMs: number;
   maxColumns?: number;
+  /**
+   * A previous call's `next_before`, to carry on from where it stopped.
+   *
+   * Given without `tier` this would be an ordinary first request over a
+   * strictly narrower span, which is the re-selection the opening comment
+   * describes, so the two are required together.
+   */
+  nextBefore?: number;
+  /** The tier that previous walk ran at. Only meaningful with `nextBefore`. */
+  tier?: number;
 }
 
 export interface HeatmapHistoryColumn {
@@ -128,6 +138,10 @@ export async function fetchHeatmapHistory(
   client: HeatmapClient,
   options: FetchHeatmapHistoryOptions,
 ): Promise<HeatmapHistory> {
+  if ((options.nextBefore === undefined) !== (options.tier === undefined)) {
+    throw new Error(`${ACTION}: nextBefore and tier must be given together`);
+  }
+
   const base: Record<string, unknown> = {
     instrument: options.instrument,
     from_ms: options.fromMs,
@@ -135,7 +149,13 @@ export async function fetchHeatmapHistory(
   };
   if (options.maxColumns !== undefined) base.max_columns = options.maxColumns;
 
-  const first = parsePage(await client.request(ACTION, { ...base }));
+  const opening = { ...base };
+  if (options.nextBefore !== undefined) {
+    opening.next_before = options.nextBefore;
+    opening.tier = options.tier;
+  }
+
+  const first = parsePage(await client.request(ACTION, opening));
   const pages: HeatmapHistoryColumn[][] = [first.columns];
   let page = first;
   let fetched = 1;
