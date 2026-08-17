@@ -1,8 +1,15 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL IN FLIGHT (item 10, dispatched
-  against 34e409c, reports at docs/standaside-f1-gate2-{opus,fable}.md). B1, M1,
+STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL DIED ON A SPEND LIMIT AND PRODUCED
+  NOTHING. Both legs terminated on "You've hit your monthly spend limit" before
+  either confirmed a single finding. The two files at
+  docs/standaside-f1-gate2-{opus,fable}.md are SCAFFOLDS, not reports: they carry
+  a scope list, a base commit and a STATUS block, and both say CONFIRMED: none
+  yet. Anyone greping for a gate-2 report will find one. There isn't one.
+  Second occurrence of this exact failure (book-persistence gate 9), so the rule
+  from it holds: a partial is not a pass, and this is not even a partial.
+  (item 10, dispatched against 34e409c). B1, M1,
   M2 and M3 are closed and committed; MAJOR-1's wording is ruled and the draft is
   frozen. F1 STILL MUST NOT DEPLOY, for two separate reasons and both hold: the
   council has not returned, and a PASS is no blocker and no major (D252).
@@ -167,6 +174,22 @@ NEXT (in order):
            of the package rather than editing source. That is the right shape
            for a reviewer forbidden to edit, and its result is worth reading
            against my own six-mutant pass.
+         - BOTH LEGS DIED. "Agent terminated early due to an API error: You've
+           hit your monthly spend limit." Not a technical failure and not a
+           verdict: opus got as far as "I'll start by creating the report
+           skeleton", fable as far as "Gate 1 Opus leg is fully absorbed. Now
+           the ruled skill prose draft and the plan". Both files on disk are
+           still the scaffolds committed at 46ddf75, both saying CONFIRMED: none
+           yet. THE GATE PRODUCED NOTHING.
+           THIS IS THE SECOND TIME AND THAT IS THE POINT: gate 9 of the book
+           persistence plan died the same way, on the same limit, and the rule
+           taken from it is recorded in memory as "a partial is not a pass".
+           It is not a partial this time, it is nothing, so the rule binds
+           harder rather than less.
+           DO NOT LET THE SCAFFOLDS READ AS A GATE. They carry a scope list, a
+           base commit and a STATUS block, which is exactly the shape of a real
+           report; the only thing distinguishing them is CONFIRMED: none yet.
+           A later reader who greps for the report path FINDS ONE.
          - NOTHING IN THEIR SCOPE MAY BE EDITED while they run, which is
            fusion.py, the four test files, config.py, repository.py,
            mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
