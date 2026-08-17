@@ -448,16 +448,32 @@ gains its own tick count, `from_heatmap_config` reads `vp_config` first and fall
 `cluster_ticks` so nothing else moves, and the three templates set it. `config/` is a live bind
 mount, so that edit is a deploy and takes the ordering check.
 
-**And there is a second finding underneath it, larger than the first.** The band draws **one row per
+**B IS NOW ITS OWN ITEM, `tasks/vp-bin-granularity.md`**, opened 2026-08-18 with the widths chosen
+and the deploy ordering measured. Read that file rather than this paragraph for the live plan.
+
+⛔ **WITHDRAWN 2026-08-18: the "second finding" below is wrong on both of its halves, and it is left
+here struck rather than deleted because it was carried as the larger of the two.** It claimed the
+row ladder of `docs/chart-gutter-redesign-plan.md` section 6 was never implemented. It is
+implemented in full, with its review fix applied: `frontend/src/features/chart/engine/axes.ts:90`
+holds `LADDER`, `:99` GD11's float-safe multiple test, `:113` `rowStep` with section 6.6's doubling
+fallback, `:161` `priceRows`; `ChartEngine.ts:385` calls it and `:988` draws from it. And it is a
+DIFFERENT ladder: section 6 is the price AXIS row step, which decides which prices carry a number in
+the gutter and where grid lines draw. The profile band's rows are the backend's bins and have to be,
+since a client cannot re-bin a profile finer than the buckets it was sent. So there is no floor to
+hold and nothing to reconcile, and the granularity item is one part rather than two. **The lesson:
+the evidence was a grep that returned a test fixture, which is a zero from a search rather than a
+measurement, and a zero was read as an absence.**
+
+~~And there is a second finding underneath it, larger than the first. The band draws **one row per
 backend bin**, at that bin's height in pixels: `row(bin.price, binSize, ...)` at `profileBand.ts:157`,
 computed as `px2y(price + binSize/2)` to `px2y(price - binSize/2)` at `:328-334`. Section 6 of
 `docs/chart-gutter-redesign-plan.md` rules something different: hold the row at a ~16 px legibility
 floor and pick the finest step from the ladder `0.25, 0.5, 1, 2, 5, 10, 25` that still fills the
-height, with GD11 filtering it for tick legality. **That ladder is not implemented anywhere in
-`frontend/src`** (`rowStep` appears only in `test/fixtures/mockup-golden.json:1737`). Today the two
+height, with GD11 filtering it for tick legality. That ladder is not implemented anywhere in
+`frontend/src` (`rowStep` appears only in `test/fixtures/mockup-golden.json:1737`). Today the two
 are the same thing because rows are bins; three times finer bins make rows three times thinner and
 push them under the floor the ladder exists to hold. So the granularity item is two parts, and the
-ladder is the part that makes the first one safe at any zoom rather than at one zoom.
+ladder is the part that makes the first one safe at any zoom rather than at one zoom.~~
 
 **C. CLOSED 2026-08-18 as D265: the warning goes on the LOOKBACK CONTROL.** The recommendation below
 is taken as written. Where the `SESSION` fallback warning goes, if anywhere. Falls out of ruling 4
