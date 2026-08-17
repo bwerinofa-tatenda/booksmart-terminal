@@ -617,6 +617,16 @@ async def save_staging_specialist_findings(
         return 0
 
 
+# Which flow-vote doctrine produced a persisted ``flow_vote`` blob. Bump this
+# whenever a change alters what an ``agreement`` value MEANS, so rows stay
+# comparable across the change.
+#   absent  pre-F1. A present healthy NEUTRAL leg VETOED the sibling's vote.
+#   2       F1 + B1 (2026-08-17). A present healthy leg reading NEUTRAL abstains,
+#           unless its state is a counter-state (cumulative_delta DIVERGENT, svi
+#           ABSORBING), which collapses the panel and cannot carry a lone vote.
+_FLOW_DOCTRINE = 2
+
+
 async def save_staging_fusion_panel(
     fusion,
     *,
@@ -655,15 +665,23 @@ async def save_staging_fusion_panel(
     try:
         fv = fusion.flow_vote
         is_advisory = fv.agreement == "EMERGING"
-        # Dark-default inert: the 4-key blob is byte-identical to the pre-P3 payload for
-        # every non-EMERGING row. The ``advisory`` marker is MERGED IN only for the
-        # EMERGING lean (never persisted as ``false``), so a flag-off / non-EMERGING
-        # write does not mutate the stored JSON.
+        # The ``advisory`` marker is MERGED IN only for the EMERGING lean (never
+        # persisted as ``false``), so a non-EMERGING write does not carry it.
+        #
+        # ``doctrine`` closes council m6, 2026-08-17. Without it a stored
+        # ``agreement`` of COHERENT means two different things either side of the F1
+        # deploy and the row says which nowhere, so rows are not comparable on the
+        # one column the replay tooling and ``reconstruct_emerging_ab_outcomes``
+        # both read. The key is UNCONDITIONAL: its ABSENCE is the marker for the
+        # pre-F1 doctrine, which is the only way to label rows already written.
+        # This deliberately gives up the pre-P3 byte-identity of the blob, because
+        # that identity is what made the ambiguity invisible.
         flow_vote_payload = {
             "direction": fv.direction,
             "vote": fv.vote,
             "agreement": fv.agreement,
             "quality": fv.quality,
+            "doctrine": _FLOW_DOCTRINE,
         }
         if is_advisory:
             flow_vote_payload["advisory"] = True

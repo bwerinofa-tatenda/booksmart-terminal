@@ -342,7 +342,11 @@ def fuse_flow_vote(
     # demoted from a counted COHERENT vote to the advisory vote-0 EMERGING ONLY when
     # BOTH flags are on — the ONE case where flags change counted
     # dimensions_aligned, and it is LIVE production behavior (fuse_panel feeds the
-    # sole bias path). Count flag OFF ⇒ counted ledger byte-identical to pre-P3.
+    # sole bias path). This comment used to end "count flag OFF ⇒ counted ledger
+    # byte-identical to pre-P3", which was true until F1 and is false now: at the
+    # live flag setting 12 of the 48 two-leg shapes count where they did not
+    # (council matrix, 2026-08-17). Both flags ON is the setting that IS a measured
+    # no-op, which is why it is the rollback hatch.
     present_signs = [_bias_sign(leg) for leg in present_legs]
     non_zero = [s for s in present_signs if s != 0]
     lead = non_zero[0] if non_zero else 0
@@ -391,8 +395,15 @@ def fuse_flow_vote(
 def _flow_quality(findings: dict[str, Finding]) -> str:
     """Durability / exhaustion descriptor from SVI.
 
-    SVI ABSORBING flags exhaustion. This is a label only — it NEVER changes the
-    vote.
+    SVI ABSORBING flags exhaustion. This STRING is a label only and never changes
+    a vote by itself; ``quality`` is read as a descriptor, not as an input.
+
+    Do not read that as "ABSORBING never changes a vote", which is what this
+    docstring said before B1 and is no longer true. The STATE reaches the vote by
+    two other routes: ``_COUNTER_STATES`` collapses a panel where an ABSORBING leg
+    is flat or is the lone carrier, and the both-flags EMERGING branch suppresses a
+    lean when this label is present. What is unchanged is that neither route reads
+    this string to decide anything except the EMERGING suppression.
     """
     bits: list[str] = []
     svi = findings.get("svi")

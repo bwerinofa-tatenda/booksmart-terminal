@@ -361,7 +361,12 @@ def _emerging_flow_findings(**overrides):
     return base
 
 
-def test_emerging_does_not_move_dimensions_aligned():
+def test_both_flags_demote_the_lone_leg_and_drop_one_counted_dimension():
+    # RENAMED 2026-08-17 (council m5). It was called
+    # test_emerging_does_not_move_dimensions_aligned, which is now a false invariant:
+    # the body asserts 3 against 4, so on this panel the flags DO move
+    # dimensions_aligned. That was always the point of the demotion flag; only the
+    # name said otherwise, and a name is what a later reader greps for.
     panel = _panel(_emerging_flow_findings())
     counted = fuse_panel(panel)
     advisory = fuse_panel(

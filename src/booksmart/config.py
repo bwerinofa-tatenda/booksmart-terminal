@@ -346,22 +346,29 @@ class AIConfig(BaseSettings):
     # no label, no invalidation; the signal prompt is byte-identical.
     reversal_surfacing_enabled: bool = False  # env: AI_REVERSAL_SURFACING_ENABLED
 
-    # EMERGING flow advisory (Phase 5 / P3): an ADVISORY, NON-COUNTING flow state in
-    # the fusion panel. When one flow leg leads directionally while another PRESENT
-    # leg is NEUTRAL (none opposing) AND the lean is not exhausted (not SVI
-    # ABSORBING), fuse_flow_vote emits agreement="EMERGING" with vote=0, rendered
-    # advisory="true". WARNING — this is a PRODUCTION flag, not shadow-only: under
-    # the promoted specialist architecture fuse_panel feeds the SOLE live bias path
+    # EMERGING flow advisory (Phase 5 / P3). This flag NO LONGER DOES ANYTHING ON
+    # ITS OWN — M1, operator ruling 2026-08-17. It used to gate a render-only arm
+    # that labelled a lone directional leg agreement="EMERGING" vote=0 without
+    # changing what counted, which was Decision 8's A/B arm. F1 made that arm emit
+    # nothing (a lone directional leg is claimed by COHERENT before the EMERGING
+    # branch can label it), it was never enabled in production, and F1 itself ruled
+    # the question the A/B existed to answer, so the arm is deleted and the EMERGING
+    # branch is gated on the lone-leg demotion instead. The two flags are now one
+    # switch: see flow_emerging_counts_lone_leg. WARNING — that switch is still a
+    # PRODUCTION flag, not shadow-only: fuse_panel feeds the SOLE live bias path
     # (the hourly fused brief AND the panel injected into every 10-min micro
-    # prompt), so flipping it changes the live prompt surface. It does NOT change
-    # counted dimensions_aligned by itself (see flow_emerging_counts_lone_leg).
+    # prompt), so flipping it changes the live prompt surface.
     flow_emerging_enabled: bool = False  # env: AI_FLOW_EMERGING_ENABLED
 
-    # EMERGING lone-leg COUNTING split (go-live DP3): gates the ONE counting change —
-    # demoting a LONE present directional leg (siblings ABSENT) from a counted
-    # COHERENT +1 to the vote-0 EMERGING lean. Requires flow_emerging_enabled (alone
-    # it is inert). Keep OFF to ship the advisory render dark-safe; flip ONLY after
-    # the Decision-8 A/B evidence (reconstruct_emerging_ab_outcomes) supports it.
+    # EMERGING lone-leg COUNTING split (go-live DP3): with flow_emerging_enabled,
+    # gates the ONE counting change — demoting a LONE present directional leg from a
+    # counted COHERENT +1 to the vote-0 EMERGING lean. Alone it is inert.
+    # BOTH ON is the ROLLBACK HATCH, and that is now its only purpose: it is the
+    # setting where F1 is a measured no-op against pre-F1 behaviour, so it is what to
+    # flip if the counted ledger has to go back. Do NOT flip it expecting to collect
+    # Decision-8 A/B evidence; that path is closed (M1) because the render-only arm
+    # it needed no longer exists. reconstruct_emerging_ab_outcomes still parses old
+    # rows and is not a live experiment.
     flow_emerging_counts_lone_leg: bool = False  # env: AI_FLOW_EMERGING_COUNTS_LONE_LEG
 
     # MECH DIRECTIVE (Plan 3, tasks/mech-directive-build-sheet.md §1.9): the mode

@@ -135,24 +135,29 @@ def test_svi_absorbing_flags_exhaustion_quality_without_changing_vote():
     assert "EXHAUSTION(svi_absorbing)" in fv.quality
 
 
-# ── EMERGING advisory lean (Phase 5 / P3, decision 7+8) ───────────────────────
-# A single leading directional leg (the other present legs NEUTRAL, or ABSENT), none
-# opposing and NOT exhausted ⇒ agreement="EMERGING", direction set, vote=0 (advisory,
-# non-counting) ONLY when the flag is on. For a leg beside a PRESENT-NEUTRAL sibling the
-# flag-off fall-through is already INCONCLUSIVE (vote 0) so the flag only relabels; for a
-# LONE directional leg (siblings ABSENT) the flag-off path is COHERENT (vote +1) and the
-# flag DEMOTES it to the vote-0 lean — the one Decision-7 case where the flag moves the
-# counted dimensions_aligned. Under the promoted architecture fuse_panel feeds the SOLE
-# production bias path, so this is a LIVE change gated behind BOTH flags (see F1/DP3). The
-# flag never touches INTERNAL_DISAGREE / WARMING nor genuine >=2-leg COHERENT agreement.
+# ── EMERGING advisory lean (Phase 5 / P3, decision 7) ─────────────────────────
+# A single directional leg, none opposing and NOT exhausted ⇒ agreement="EMERGING",
+# direction set, vote=0 (advisory, non-counting). Reachable ONLY with BOTH flags on.
+#
+# REWRITTEN 2026-08-17 (F1 + M1). This header used to say that for a leg beside a
+# PRESENT-NEUTRAL sibling "the flag-off fall-through is already INCONCLUSIVE so the
+# flag only relabels", and that the render flag alone did the relabelling. Both are
+# now false. F1 made that shape COHERENT +1 with the flags off, and M1 deleted the
+# render-only arm, so the render flag alone changes nothing at all and the two flags
+# are one switch. What is unchanged: the switch never touches INTERNAL_DISAGREE,
+# WARMING, or a genuine two-leg COHERENT agreement, and under the promoted
+# architecture fuse_panel feeds the SOLE production bias path, so it is LIVE.
 
 
 def _emerging_findings(**overrides):
-    """SVI LONG leads; cumulative_delta present-NEUTRAL.
+    """SVI LONG leads; cumulative_delta present-NEUTRAL and genuinely quiet.
 
-    present_signs = [+1, 0] ⇒ not all-agree (COHERENT ruled out), no opposing
-    (INTERNAL_DISAGREE ruled out) ⇒ the terminal fall-through the EMERGING refinement
-    targets. quality is NONE (SVI not ABSORBING) so it is unexhausted.
+    present_signs = [+1, 0]. Since F1 the flat leg ABSTAINS, so ``non_zero`` is
+    [+1] and this shape is COHERENT +1 with the flags off — it is no longer a
+    fall-through. Reaching the EMERGING lean from here now requires BOTH flags,
+    which route it past the COHERENT arm via ``lone_leading_leg``. quality is NONE
+    (SVI not ABSORBING) so the lean is unexhausted, and BALANCED is not a
+    counter-state, so B1 does not collapse it.
     """
     findings = {
         "svi": _finding("svi", "LONG", "TRENDING_LONG"),
@@ -298,9 +303,13 @@ def test_emerging_flag_does_not_resurrect_a_degraded_present_leg():
 # ── go-live DP3: the lone-leg COUNTING split (emerging_counts_lone_leg) ────────
 # The render flag (emerging_enabled) alone NEVER changes what is counted: a LONE
 # present directional leg stays COHERENT (vote +/-1). Demoting that lone leg to the
-# vote-0 EMERGING lean — the ONE counting change — requires BOTH flags on. The
-# present-NEUTRAL-sibling case (which never counted anyway) is relabelled to the
-# advisory EMERGING by the render flag alone.
+# vote-0 EMERGING lean — the ONE counting change — requires BOTH flags on.
+#
+# The last sentence here used to read "the present-NEUTRAL-sibling case (which never
+# counted anyway) is relabelled to the advisory EMERGING by the render flag alone".
+# That is false twice over since 2026-08-17: F1 made that case COUNT with the flags
+# off, and M1 deleted the render-only relabelling. It sat directly above the F1
+# section that contradicts it, which is how a stale header does its damage here.
 
 
 def test_lone_leg_counts_when_count_flag_off():
