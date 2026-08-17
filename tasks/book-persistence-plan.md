@@ -1356,6 +1356,24 @@ GATE:   EVERY GATE THAT HAS RETURNED HAS ONE ENTRY HERE, and this is the field a
           is correct; what is wrong is that two of its load-bearing guards are held by no test. The
           C# baseline was reproduced at 211/0/0 before any edit and the suite is green at 215.
           C1 step 4, the deploy, was excluded by the dispatch and is unauthorised; NEXT carries it.
+          ⚠️ BOTH HALVES OF THAT SENTENCE ARE STALE, 2026-08-17, AND THE STEP IS HALF-MET.
+          UNAUTHORISED IS WRONG: the operator ruling of 2026-08-16 removed the last blocked-probe
+          entry in AGENTS.md and made scripts/deploy.ps1 mine to run. That stale "blocked" line is
+          the same one that had A4 step 4 written up as an operator handoff, so this label failed
+          for the identical reason and is worth recognising as a pattern rather than fixed twice.
+          THE BUILD HALF IS ALREADY DONE, and not by a run aimed at C1: deploy.ps1 at 17:26Z
+          rebuilt the bridge image (created 17:18:53Z) from b0958d3, and C1's newest bridge commit
+          1bc37ce is an ancestor of it, so the reseed action and its five minor fixes are in the
+          running bridge. C1's two test-adequacy majors were repaired earlier the same day, so the
+          precondition NEXT names is met too.
+          🛑 WHAT IS NOT DONE IS STEP 4's VERIFY, and it is the half that matters here, because m4
+          parked an untestable log exposure ON that verify: CommandListener is never constructed in
+          the test project and _log is a static Log.ForContext, so two log strings are pinnable
+          nowhere else. Deploying without running it moves that exposure from "caught at step 4" to
+          "caught nowhere". DO NOT mark step 4 done on the build alone.
+          ⚠️ AND DO NOT USE `strings` IN THE BRIDGE CONTAINER TO CHECK WHAT SHIPPED: it is not
+          installed, so `strings /app/*.dll | grep -c reseed` returns 0 and reads as the feature
+          being absent from an image that demonstrably contains it.
           ⚠️ THIS ENTRY IS NEW IN REV 13 (gate 11 major G11-A). The gate returned on 2026-08-16 and
           had no entry here at all, while NEXT told a reader to repair C1's tests before C1 step 4
           and named no report, so the instruction had no in-plan route to what it meant. The
