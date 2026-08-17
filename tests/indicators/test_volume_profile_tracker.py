@@ -884,26 +884,98 @@ def test_the_floor_gates_estimates_but_not_observations() -> None:
     assert state["coverage_end"] is not None
 
 
-def test_each_product_template_resolves_its_own_floor(monkeypatch, tmp_path) -> None:
-    """ES 5 / GC 8 / NQ 6, resolved through the loader the runtime actually uses.
+def _resolved_vp(monkeypatch, tmp_path):
+    """The three product templates through the loader the runtime actually uses.
 
-    The floor is per product because the grid is (ES 4.00, GC 2.00, NQ 15.00),
-    so one constant cannot serve all three. This also guards the inert-edit
-    trap: ES and NQ resolve ``-draft.yaml`` while ``gc-draft.yaml`` DOES NOT
-    EXIST, so GC's value has to live in ``gc-default.yaml``. A value put in the
-    wrong file fails here instead of shipping silently and reading as refuted.
+    Guards the inert-edit trap: ES and NQ resolve ``-draft.yaml`` while
+    ``gc-draft.yaml`` DOES NOT EXIST, so GC's values have to live in
+    ``gc-default.yaml``. A value put in the wrong file fails here instead of
+    shipping silently and reading as refuted.
     """
     from booksmart.config import load_volume_profile_config
     from booksmart.products.templates import TEMPLATES_DIR, load_template
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("VOLUME_PROFILE_MIN_OCCUPIED_BINS", raising=False)
+    monkeypatch.delenv("VOLUME_PROFILE_CLUSTER_TICKS", raising=False)
 
-    expected = {"es-draft": 5, "gc-default": 8, "nq-draft": 6}
-    resolved = {
-        name: load_volume_profile_config(
-            load_template(TEMPLATES_DIR / f"{name}.yaml")
-        ).min_occupied_bins
-        for name in expected
+    return {
+        name: load_volume_profile_config(load_template(TEMPLATES_DIR / f"{name}.yaml"))
+        for name in ("es-draft", "gc-default", "nq-draft")
     }
-    assert resolved == expected
+
+
+def test_each_product_template_resolves_its_own_floor(monkeypatch, tmp_path) -> None:
+    """ES 20 / GC 16 / NQ 18, resolved through the loader the runtime uses.
+
+    The floor is per product because the grid is (ES 1.00, GC 1.00, NQ 5.00),
+    so one constant cannot serve all three.
+    """
+    resolved = _resolved_vp(monkeypatch, tmp_path)
+
+    assert {n: c.min_occupied_bins for n, c in resolved.items()} == {
+        "es-draft": 20, "gc-default": 16, "nq-draft": 18,
+    }
+
+
+def test_each_product_template_resolves_its_own_bin_width(monkeypatch, tmp_path) -> None:
+    """ES 4 / GC 10 / NQ 20 ticks, which is the profile's OWN grid (D268).
+
+    Not the liquidity heatmap's ``cluster_ticks``, which stays 16 / 20 / 60:
+    that count is also the key-level bucket, the specialist co-location grid and
+    the construction ``level_grid_ticks``, and refining the picture must not
+    refine those. A value dropped into the heatmap section instead of the
+    volume-profile one resolves to the wrong number here.
+    """
+    resolved = _resolved_vp(monkeypatch, tmp_path)
+
+    assert {n: c.cluster_ticks for n, c in resolved.items()} == {
+        "es-draft": 4, "gc-default": 10, "nq-draft": 20,
+    }
+
+
+def test_the_floor_binds_at_the_range_it_bound_at_before_the_refinement(
+    monkeypatch, tmp_path,
+) -> None:
+    """The bin count moves with the width so the RANGE stays put (D268).
+
+    Refining the grid without moving ``min_occupied_bins`` would publish the
+    value area two to four times earlier in the session, which is a behaviour
+    change nobody asked for. The invariant is stated in TICKS so it needs no
+    tick size: ES was 16 x 5, GC 20 x 8, NQ 60 x 6, and each product's product
+    is unchanged at 80 / 160 / 360.
+    """
+    resolved = _resolved_vp(monkeypatch, tmp_path)
+
+    assert {
+        n: c.cluster_ticks * c.min_occupied_bins for n, c in resolved.items()
+    } == {"es-draft": 80, "gc-default": 160, "nq-draft": 360}
+
+
+def test_the_dataclass_defaults_describe_the_borrow_mode_not_gold(
+    monkeypatch, tmp_path,
+) -> None:
+    """``cluster_ticks`` absent means borrow, and the floor default goes with it.
+
+    This is where the old "the dataclass default and ``gc-default.yaml`` carry
+    the same value" pairing stops holding, and it stops for a reason rather than
+    by drift. The default ``cluster_ticks`` cannot be GC's 10, because ``None``
+    is what makes ``owns_bin_size`` honest for a tracker built with no config at
+    all; so the defaults describe the BORROWED grid instead, and on GC's heatmap
+    that is 20 ticks. ``min_occupied_bins`` therefore stays at 8, because 20 x 8
+    is the same 160 ticks of range that GC's own 10 x 16 binds at. Moving the
+    floor to 16 to keep the old pairing would have doubled the fallback's range.
+    """
+    from booksmart.config import load_volume_profile_config
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VOLUME_PROFILE_MIN_OCCUPIED_BINS", raising=False)
+    monkeypatch.delenv("VOLUME_PROFILE_CLUSTER_TICKS", raising=False)
+
+    defaults = load_volume_profile_config()
+    gc = _resolved_vp(monkeypatch, tmp_path)["gc-default"]
+
+    assert defaults.cluster_ticks is None
+    assert defaults.min_occupied_bins == 8
+    # 20 is the heatmap count a borrowing GC profile lands on.
+    assert 20 * defaults.min_occupied_bins == gc.cluster_ticks * gc.min_occupied_bins
