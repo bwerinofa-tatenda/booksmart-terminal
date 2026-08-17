@@ -153,7 +153,20 @@ NEXT (in order):
            to .gitignore before writing. Committed here rather than left loose:
            two sessions share this tree and an uncommitted .gitignore is exactly
            what a `git add -A` from the other one swallows.
-         - neither report file exists yet; nothing to read, nothing to act on.
+         - SUPERSEDED, and this is the line the ticker exists to catch: it said
+           "neither report file exists yet" and both already did. Do not read a
+           stale ticker line as current state; re-run the ls.
+         - both legs opened with a STATUS-block scaffold of their own before
+           investigating, opus 1,319 bytes and fable 1,287. Both say
+           `STATUS: in progress` and `CONFIRMED: none yet`, both confirm base
+           34e409c, and neither has reached a verdict. Committed here while
+           partial: written is NOT tracked, and a crash loses an untracked
+           report exactly the way the 2026-08-16 lesson describes.
+         - fable's OUTSTANDING list names a step I did not ask for and want kept:
+           it will mutation-check the load-bearing tests against a mutated COPY
+           of the package rather than editing source. That is the right shape
+           for a reviewer forbidden to edit, and its result is worth reading
+           against my own six-mutant pass.
          - NOTHING IN THEIR SCOPE MAY BE EDITED while they run, which is
            fusion.py, the four test files, config.py, repository.py,
            mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
