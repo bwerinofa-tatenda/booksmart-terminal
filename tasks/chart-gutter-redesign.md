@@ -38,7 +38,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 - `31e2924` G4 red. Twelve cases in `ChartEngine.test.ts` and both cases in
   `chartLayout.contract.test.ts` fail on `debugState().bands` and `--chart-chrome` not
   existing, which is the stated reason.
-- `PENDING` G4 green. The engine computes every horizontal position from `bands()`, publishes
+- `4a1f9b4` G4 green. The engine computes every horizontal position from `bands()`, publishes
   the chrome as `--chart-chrome`, and `yLabels` is deleted from `axes.ts`. Whole frontend suite
   1440/1440 across 133 files, `npm run typecheck` clean, eslint clean on every touched file
   except four pre-existing non-null assertions confirmed present at HEAD. Mutation 12/12 killed.
