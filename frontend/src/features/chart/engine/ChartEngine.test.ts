@@ -872,3 +872,137 @@ describe('ChartEngine — PointerClient first refusal', () => {
     expect(engine.getView().off).toBe(20); // and no half-started pan either
   });
 });
+
+/**
+ * V6 — the profile band draws in the pre-price layer (VD12). `drawProfileBand` runs
+ * immediately BEFORE `drawLevelLines`, not at the `registerOverlay` seam, because F12b
+ * revision 4 requires the VAH/POC/VAL dashed lines to stay visible across the band and a
+ * registered overlay paints over them (it runs after the candles).
+ *
+ * The ordering assertion is the point of this block. Without it the call can be moved
+ * after `drawLevelLines` and nothing fails, which leaves the revision-4 requirement
+ * unpinned. `levelsOverlay.ts:67` is the FIRST `setLineDash` of the whole draw pass —
+ * every other one is at `ChartEngine.ts:1001`+, after the candles — so its index marks
+ * where the level lines begin.
+ */
+describe('ChartEngine — the VP/DP band (V6)', () => {
+  const flatBars = (): MinuteBar[] =>
+    Array.from({ length: 10 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 100,
+      high: 110,
+      low: 90,
+      close: 100,
+      volume: 1,
+      bidVolume: 0,
+      askVolume: 0,
+    }));
+
+  const W = 800;
+  const GUT = 136;
+  const BAND_W = 105;
+  /** In-plot form (VD6): the last 105 px of the plot, so the volume bars anchor here. */
+  const BAND_RIGHT = W - GUT;
+
+  type Op = { op: 'fillRect'; x: number; w: number } | { op: 'dash' };
+
+  /** An engine whose context records fillRect and setLineDash IN ORDER. */
+  function orderedEngine(): { engine: ChartEngine; ops: Op[] } {
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: W, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    const ops: Op[] = [];
+    const grad = { addColorStop: () => undefined };
+    const ctx = {
+      setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
+      closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
+      rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
+      fillRect: (x: number, _y: number, w: number) => {
+        ops.push({ op: 'fillRect', x, w });
+      },
+      strokeRect: () => undefined,
+      fillText: () => undefined,
+      setLineDash: () => {
+        ops.push({ op: 'dash' });
+      },
+      save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
+      measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
+    };
+    canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+    engine.setSeeded(true);
+    live = engine;
+    return { engine, ops };
+  }
+
+  const levels = (vpBand: LevelsData['vpBand']): LevelsData => ({
+    kl: [{ px: 100, cls: 'sup', d: 'A LEVEL' }],
+    gex: [],
+    zg: null,
+    cob: [],
+    lqm: [],
+    lts: [],
+    vpBand,
+  });
+
+  const BAND: NonNullable<LevelsData['vpBand']> = {
+    bins: [
+      { price: 98, volume: 10, delta: -6 },
+      { price: 100, volume: 30, delta: 20 },
+      { price: 102, volume: 20, delta: 0 },
+    ],
+    binSize: 2,
+    poc: 100,
+    vah: 102,
+    val: 100,
+    grey: false,
+    deltaGrey: false,
+  };
+
+  function drawWith(vpBand: LevelsData['vpBand']): Op[] {
+    const { engine, ops } = orderedEngine();
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setLevels(levels(vpBand));
+    engine.draw();
+    return ops;
+  }
+
+  const isVolBar = (o: Op) => o.op === 'fillRect' && Math.abs(o.x + o.w - BAND_RIGHT) < 1e-9;
+  /** A volume bar is the only rect that ENDS exactly at the band right edge. */
+  const volBars = (ops: Op[]) => ops.filter((o): o is Extract<Op, { op: 'fillRect' }> => isVolBar(o));
+
+  it('draws the band when the spec is present', () => {
+    const bars = volBars(drawWith(BAND));
+    expect(bars).toHaveLength(3);
+    // One shared scale, 0.9 * 65 / 30, so the POC bar is the longest and well inside 65 px.
+    expect(Math.max(...bars.map((b) => b.w))).toBeCloseTo(0.9 * 65, 9);
+    expect(Math.max(...bars.map((b) => b.w))).toBeLessThan(BAND_W);
+  });
+
+  it('draws nothing when the spec is null', () => {
+    expect(volBars(drawWith(null))).toHaveLength(0);
+  });
+
+  it('draws nothing when the spec is absent entirely (P4a fixtures)', () => {
+    const { engine, ops } = orderedEngine();
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setLevels({ kl: [], gex: [], zg: null, cob: [], lqm: [], lts: [] });
+    engine.draw();
+    expect(volBars(ops)).toHaveLength(0);
+  });
+
+  // VD12. This is the assertion the plan's named mutation flips.
+  it('draws the band BEFORE the level lines, so the dashed levels stay visible', () => {
+    const ops = drawWith(BAND);
+    const firstBar = ops.findIndex(isVolBar);
+    const firstDash = ops.findIndex((o) => o.op === 'dash');
+    expect(firstBar).toBeGreaterThanOrEqual(0);
+    expect(firstDash).toBeGreaterThanOrEqual(0); // premise: the level lines did draw
+    expect(firstBar).toBeLessThan(firstDash);
+  });
+});
