@@ -117,8 +117,28 @@ NEXT (in order):
      DID IT LEAVE ANYTHING BEHIND: ls docs/standaside-f1-gate-*.md
      Both reports are committed (with the two !docs/ negations, docs/* is ignored)
      BEFORE anything is acted on. A PASS is no blocker and no major (D252).
-  6b. ALSO DIED on the same spend limit, and this one left NOTHING on disk, so its
-     whole run is lost: the ES/NQ calibration measurement agent, general-purpose,
+  6b. DONE 2026-08-17 on the resumed run, 12 of 12 queries, committed at 3ceefa4
+     with my interpretation appended above the raw output. THREE THINGS CAME BACK
+     AND TWO OF THEM ARE NOT WHAT THIS PLAN EXPECTED:
+       - threshold_contracts: CHANGE NOTHING. F5 item 3's instruction to lock it to
+         p99.75 (ES 36, NQ 13) is SUPERSEDED BY D162, which chose notional parity
+         over p99.75 deliberately and records that in nq-draft.yaml:44 ("NOT p99.75").
+         Q10 shows D162 working: 88.4 ES vs 96.9 NQ large-trade alerts per day. Do
+         not re-open it; correct F5 item 3 rather than acting on it.
+       - returns floors: change nothing, ES ~p82 and NQ ~p84, matched.
+       - delta floors: MIS-SET 2x to 4x, and this is the UPSTREAM HALF OF THE
+         STAND-ASIDE. Both templates label the block "p95 rule"; ES sits above its
+         own p99 in EVERY bucket. Those dicts are what the mechanical dimension
+         classifier compares against (mech_dimensions.py:335), and with specialists
+         off the mech panel IS the flow legs, so the cumulative-delta leg reads
+         flat-but-healthy because its floor is unreachable, not because the tape is
+         balanced. F1 fixes the fusion half; this is why the leg is flat at all.
+         RECOMMENDED: re-seed both blocks to the measured p95. NOT APPLIED. It is a
+         live bind mount, it is operator-facing, and it makes the system MORE
+         active, so it needs a ruling. Hold it until the F1 council verdict lands,
+         so the two effects do not arrive in one unattributable step.
+  6b-history. The first attempt DIED on the spend limit leaving NOTHING on disk:
+     the ES/NQ calibration measurement agent, general-purpose,
      running the Q1 to Q12 probes off stored history (the close-out that replaced
      the 10-day soak, F5 item 3). Its last words were that Q8, book stats over the
      170M-row bbo_quotes table, had been running server-side past 27 minutes. So on

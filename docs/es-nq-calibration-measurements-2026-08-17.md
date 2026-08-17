@@ -17,6 +17,88 @@ Raw harness measurements for the ES/NQ calibration close-out, taken off stored h
 - Q11: DONE
 - Q12: DONE
 
+## Interpretation, 2026-08-17
+
+Written by me, not by the measuring agent, and kept separate from its raw output on
+purpose. Everything below Q1 is measurement; everything here is a reading of it. All
+three conclusions are recommendations for an operator ruling, because a template edit
+is both a live bind mount and operator-facing, so nothing here has been applied.
+
+**1. `threshold_contracts`: change nothing, and the close-out plan's own premise was
+wrong.** That plan said to lock `threshold_contracts` to the measured p99.75, ES 36 and
+NQ 13. That is superseded by **D162**, which deliberately chose NOTIONAL PARITY over
+p99.75 and says so in both templates: `nq-draft.yaml:44` carries the note "NOT p99.75
+(measured p99.75 is NQ 6, GC 10)". So the ask was to re-open a decision already taken,
+and I would have applied it without noticing had the raw numbers not been laid beside
+the templates.
+
+D162 is also working, which Q10 measures directly: large-trade alerts run **ES 88.4/day
+and NQ 96.9/day**, near parity, against the pre-D162 state its own note records (ES 0.81
+alerts/h vs NQ 8.42). Moving ES from 25 to 36 would cut ES alerts and break that parity.
+Q9 confirms both settings sit where a p99.75 anchor would put them anyway: ES at 36 takes
+0.2529% of prints, NQ at 13 takes 0.2596%, both the ~0.25% a p99.75 cut means by
+definition. NQ's live 15 is already at its measured p99.75 of 13; only ES's 25 sits
+below its 36, which is what notional parity requires.
+
+Worth recording rather than acting on: the two products' large prints carry very
+different shares of total volume, ES 19.04% at its threshold against NQ 4.81%. Parity in
+alert RATE is not parity in how much of the tape those alerts describe.
+
+**2. Returns floors: change nothing.** Q3 puts the ES 5-minute floor of 4.0 points at
+about the 82nd percentile of the measured 5-minute move (p75 3.0, p90 5.25), and the NQ
+floor of 30.0 at about the 84th (p75 21.75, p90 36.5). The 10-minute floors interpolate
+to roughly p90 on both. The two products are matched to each other and to their own
+distributions.
+
+**3. Delta floors are mis-set by a factor of two to four, and this is the UPSTREAM half
+of the stand-aside that F1 fixes downstream.** Both templates label the block "[p95
+rule; M]". Measured against Q7, neither is at p95:
+
+| TF | ES floor | ES p95 | ES p99 | NQ floor | NQ p95 | NQ p99 |
+|----|---------:|-------:|-------:|---------:|-------:|-------:|
+| 5m  | 1750 | 684 | 1328 | 600 | 324 | 640 |
+| 10m | 3500 | 953 | 1867 | 1250 | 469 | 927 |
+| 15m | 4250 | 1148 | 2381 | 1500 | 583 | 1139 |
+| 30m | 5000 | 1589 | 2717 | 1750 | 812 | 1638 |
+| 1h  | 7000 | 2237 | 4132 | 2500 | 1189 | 2163 |
+| 4h  | 13500 | 5365 | 7616 | 5000 | 2203 | 4246 |
+| 8h  | 13500 | 5948 | 9553 | 5000 | 2734 | 4058 |
+
+ES sits at 2.3x to 3.7x its measured p95 and **above its own p99 in every single
+bucket**. NQ sits at 1.8x to 2.7x p95, at or just below p99. So a floor documented as
+"the level 5% of windows clear" is in practice a level ES clears well under 1% of the
+time.
+
+This is load-bearing on F1 rather than a tidiness point. `configure_reward_floors`
+(`products/templates.py:458-463`) writes these numbers into the module-level dicts, and
+the MECHANICAL dimension classifier reads those same dicts rather than re-deriving the
+predicate, on purpose, so it cannot drift from the renderer
+(`ai/mech_dimensions.py:271-274` and `:300-309`). The comparison is
+`abs(delta) < floor` at `ai/mech_dimensions.py:335`, and `_has_below_floor_timeframe`
+exists precisely to isolate the skip that means "genuinely small two-sided flow" rather
+than "no data" (`:312-319`).
+
+Put together with the live config measured today (specialists off, mech dimensions on,
+so the flow legs ARE this classifier's output): the cumulative-delta leg reads
+flat-but-healthy nearly always because its floor is unreachable, not because the tape is
+balanced. F1 is still the right fix for the fusion half, since a healthy flat leg should
+abstain rather than veto. But F1 alone leaves the delta leg almost never directional, so
+COHERENT will keep resting on the svi leg on its own.
+
+**Recommendation, needing a ruling:** re-seed both delta blocks to the Q7 p95 column,
+which is what the comment already claims they are, and treat the change as making the
+config match its own stated rule rather than as new doctrine. Flagged under the standing
+rule, because it makes the system MORE active: it lowers ES's 5-minute floor from 1750 to
+684 and NQ's from 600 to 324, and every timeframe moves the same way. Ruling it should
+wait for the F1 council verdict, so the two effects do not land in one unattributable
+step.
+
+**Two smaller observations, recorded not acted on.** NQ options OI coverage runs 0.918
+against ES 0.997 (Q11), and NQ's last snapshot is 2026-08-14 against ES's 08-17, which is
+consistent with NQ being RTH-only over a weekend rather than a fault. And ES carries two
+to three fewer days of indicator coverage than NQ across svi, absorption and sweeps
+(Q10: 18/19/19 against 21/21/20), which is the same ES-quiet asymmetry F3 is tracking.
+
 ## Q1
 
 ```
