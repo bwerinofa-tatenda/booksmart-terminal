@@ -73,6 +73,9 @@ declare global {
       /** V3: the per-bin distribution behind `vp`, which has TWO producers (hydrate and
        *  the live frame) writing the same field, so both need an observable seam. */
       vpBins: VpBin[];
+      /** The grid step, which a snapshot supplies even when its profile is refused for
+       *  belonging to another session — the two need separate seams for that reason. */
+      vpBinWidth: number | null;
       cobBlocks: number;
     };
   }
@@ -593,6 +596,7 @@ export function useOverlayData(
         keyLevels: dataRef.current.keyLevels.size,
         vp: dataRef.current.vp !== null,
         vpBins: dataRef.current.vp?.bins ?? [],
+        vpBinWidth: dataRef.current.vpBinWidth,
         cobBlocks: dataRef.current.cobBlocks.length,
       });
     }

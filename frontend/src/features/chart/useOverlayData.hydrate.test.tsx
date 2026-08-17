@@ -16,6 +16,7 @@ import { useOverlayData } from './useOverlayData';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import type { MinuteBar } from './engine/types';
 import type { ProductId } from '../../products/registry';
+import { currentSessionAnchor } from '../../products/tradingDay';
 import type { ProductFacts } from '../../types/hello';
 import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
 import type { ContractEventType } from '../../types/events';
@@ -71,7 +72,10 @@ function makeDataSource() {
     request: (_product: ProductId, action: string, params?: Record<string, unknown>) => {
       if (action !== 'get_history') return Promise.resolve({ rows: [] });
       const domain = String(params?.domain);
-      const before = typeof params?.before === 'number' ? params.before : Infinity;
+      // An absent `before` is NOT unbounded: the server defaults it to now
+      // (`history_api.get_history`, `int(msg.get("before") or time.time())`). Modelling it
+      // as Infinity made a date-keyed domain look reachable here while production hid it.
+      const before = typeof params?.before === 'number' ? params.before : Math.floor(Date.now() / 1000);
       const since = typeof params?.since === 'number' ? params.since : null;
       const limit = typeof params?.limit === 'number' ? params.limit : 1000;
       historyCalls.push({ domain, since: params?.since as number, before: params?.before as number });
@@ -79,12 +83,12 @@ function makeDataSource() {
       let rows = (series.get(domain) ?? []).filter((r) => {
         const c = toEpoch(r[cursor]);
         // volume_profile is DATE-keyed server-side: before/since coerce to a DATE and the
-        // filter is `date < before_date AND date >= since_date`, so a `before = today`
-        // window hides today's snapshot (and a same-day since+before returns empty). Mirror
-        // that here so the VP hydrate's UNWINDOWED request is what actually reaches a
-        // same-day snapshot (F2).
+        // filter is `date < before_date AND date >= since_date`, so a `before` anywhere
+        // inside today hides today's snapshot (and a same-day since+before returns empty).
+        // Omitting `before` does not lift that bound, it substitutes now — the request has
+        // to name a `before` on the day AFTER the trade date to reach it (F2).
         if (domain === 'volume_profile') {
-          return (before === Infinity || dayOf(c) < dayOf(before)) && (since === null || dayOf(c) >= dayOf(since));
+          return dayOf(c) < dayOf(before) && (since === null || dayOf(c) >= dayOf(since));
         }
         return c < before && (since === null || c >= since);
       });
@@ -370,39 +374,76 @@ describe('overlay hydrate — scroll-back extension', () => {
   });
 });
 
-// F2: volume_profile is DATE-keyed; a `before = today` window hides today's snapshot. The
-// latest-only VP request must be UNWINDOWED so a same-day snapshot is reachable.
+// F2: volume_profile is DATE-keyed; a `before` anywhere inside a day hides that day's
+// snapshot, and omitting `before` substitutes now rather than lifting the bound. The
+// latest-only VP request must name the day AFTER the chart's trade date.
+//
+// The bars run to a minute ago so the chart's trade date is the live one, and the snapshot
+// is dated off the SAME anchor the hydrate uses, so nothing here turns on when it is run.
+const LIVE_BARS = 60;
+function liveBarWindow() {
+  const newest = Math.floor(Date.now() / 1000) - 60;
+  const start = newest - (LIVE_BARS - 1) * 60;
+  const tradeDate = currentSessionAnchor(newest * 1000).tradeDateEpoch;
+  return { start, tradeDate };
+}
+/** A date-keyed snapshot row: `ts` is the DATE alone, as `normalize_volume_profile_history`
+ *  emits it (`row.date.isoformat()`), never a mid-day timestamp. */
+function vpRow(tradeDateEpoch: number, poc: number) {
+  return {
+    ts: new Date(tradeDateEpoch * 1000).toISOString().slice(0, 10),
+    instrument: 'GCQ6',
+    poc,
+    vah: poc + 5,
+    val: poc - 5,
+    session_high: poc + 10,
+    session_low: poc - 10,
+    total_volume: 100000,
+    price_buckets: [
+      { price: poc - 2, volume: 1000 },
+      { price: poc, volume: 5000 },
+    ],
+  };
+}
+
 describe('overlay hydrate — volume-profile latest-snapshot window (F2)', () => {
-  it('seeds VP from a row dated TODAY (request omits since/before)', async () => {
+  it("seeds VP from the row dated the chart's own trade date", async () => {
     const { ds, setSeries, historyCalls } = makeDataSource();
-    stageOneEach(setSeries, T0 + 600); // the windowed domains seed as usual
-    const today = Math.floor(Date.now() / 1000);
-    // A VP snapshot dated today — under a `since=oldest bar / before=now` window the
-    // DATE coercion (`date < today`) hides it; the unwindowed request reaches it.
-    setSeries('volume_profile', [
-      {
-        ts: ISO(today),
-        instrument: 'GCQ6',
-        poc: 2650,
-        vah: 2655,
-        val: 2645,
-        session_high: 2660,
-        session_low: 2640,
-        total_volume: 100000,
-        price_buckets: [],
-      },
-    ]);
+    const { start, tradeDate } = liveBarWindow();
+    setSeries('volume_profile', [vpRow(tradeDate, 2650)]);
     const controller = makeController();
     renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
 
     await act(async () => {
-      controller.replaceMinuteHistory(minuteBars(T0, 60));
+      controller.replaceMinuteHistory(minuteBars(start, LIVE_BARS));
     });
     await waitFor(() => expect(probe()?.vp).toBe(true));
 
     const vpCalls = historyCalls.filter((c) => c.domain === 'volume_profile');
     expect(vpCalls.length).toBeGreaterThan(0);
-    expect(vpCalls.every((c) => c.since === undefined && c.before === undefined)).toBe(true);
+    // No lower bound (an older snapshot still carries the bin width); the upper bound is
+    // the day after the trade date, which is what makes that date's own row reachable.
+    expect(vpCalls.every((c) => c.since === undefined && c.before === tradeDate + 86400)).toBe(true);
+  });
+});
+
+// The snapshot is written once a day at 21:00 UTC, so for most of a session the newest one
+// available is the LAST session's, at last session's prices. Drawing it as the current
+// profile is what put the band out of range on first load until the first live frame
+// replaced it. Its bin width is a grid step, not a profile, and still applies.
+describe('overlay hydrate — a snapshot from another session is not the profile', () => {
+  it('does NOT seed VP from the previous trade date, but still takes the bin width', async () => {
+    const { ds, setSeries } = makeDataSource();
+    const { start, tradeDate } = liveBarWindow();
+    setSeries('volume_profile', [vpRow(tradeDate - 86400, 2600)]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(start, LIVE_BARS));
+    });
+    await waitFor(() => expect(probe()?.vpBinWidth).toBe(2));
+    expect(probe()?.vp).toBe(false);
   });
 });
 

@@ -1,0 +1,144 @@
+# VP band paints the wrong session on first load
+
+## STATUS
+
+**STATUS:** diagnosed, root cause established, fix designed, not yet written
+**LAST UPDATED:** 2026-08-17
+
+**DONE**
+- Phase 1 gate satisfied: the live DB was read before any theory was formed.
+- Hypothesis 1 REFUTED by its own control: the stale `GCQ6` row is unreachable.
+- Root cause established, two coupled defects (below).
+- Control run across ES and NQ: both carry it. It is not GC-specific.
+- Found the reason it shipped green: the test mock models the server's
+  `before` default incorrectly, so a test asserts behaviour production
+  does not have.
+
+**NEXT**
+1. Make the mock faithful in `useOverlayData.hydrate.test.tsx`: an absent
+   `before` means `now`, as `history_api.py:1074` does. Expect F2 to go red.
+2. Add the stale-session test: a snapshot dated the PREVIOUS trade date must
+   not seed `data.vp`, while `data.vpBinWidth` still comes from it.
+3. Commit both red, alone, before any fix.
+4. Fix, then mutate each guard to prove it is load-bearing.
+5. Allocate a `Dnnn` in `docs/work-inventory.md`.
+
+**DECIDED**
+- The gate is the snapshot's date against the trade date of the chart's
+  NEWEST BAR, not against wall-clock now. Wall-clock breaks the weekend:
+  on Saturday the current trade date has no snapshot, but Friday's bar and
+  Friday's snapshot agree, which is the right thing to draw.
+- `currentSessionAnchor()` in `frontend/src/products/tradingDay.ts` is the
+  helper. It already implements the house 18:00 ET convention, is
+  DST-correct, is pure, takes an arbitrary `nowMs`, and is tested. No new
+  session math.
+- The window fix goes in the CLIENT, at the one request that has the
+  problem. `_before_since_values` is shared with `daily_bars`, and making
+  it inclusive there would admit today's developing daily bar and risk a
+  second regression.
+- `before` is derived from the same anchor the gate uses, so the request
+  and the gate agree by construction rather than by coincidence.
+- The bin width keeps coming from a rejected snapshot. It is a grid step,
+  not a profile, and it does not change between sessions.
+
+**OPEN**
+- Nothing. The design is closed; what remains is writing it.
+
+## Phase 1: the command, and its output
+
+Production database, 2026-08-17 21:17 UTC.
+
+```
+ root | instrument |    date    | poc_price
+------+------------+------------+------------
+ GC   | GCZ6       | 2026-08-14 |  4430.0000
+ ES   | ESU6       | 2026-08-14 |  7804.0000
+ NQ   | NQU6       | 2026-08-14 | 30090.0000
+```
+
+That is the newest row each product's hydrate can actually reach, under the
+filter the server applies. Beside it, the row the chart is showing:
+
+| product | hydrated span (08-14) | live span (08-17) | overlap |
+|---|---|---|---|
+| GC | 4366 - 4452, POC 4430 | 4422 - 4486, POC 4452 | 30 of 64 points |
+| ES | 7796 - 7832, POC 7804 | 7763 - 7824, POC 7776 | 28 of 61 points |
+| NQ | 30045 - 30285, POC 30090 | 30054 - 30343, POC 30105 | 231 of 289 points |
+
+GC's hydrated POC and its whole value area (4398 - 4450) sit at or below the
+low of the range the chart is drawing. That is the "out of range". NQ's
+overlap is 80%, which is why the operator saw it on GC.
+
+## Hypothesis 1, refuted
+
+`volume_profile_snapshots` holds a retired `GCQ6` contract, and GC is the
+only product with one. The server resolves this date-keyed domain by root
+prefix (`GC%`, `history_api.py:1296-1299`), so both contracts match, and a
+14-day-old snapshot at POC 4030 against a live 4452 would be spectacularly
+out of range.
+
+Refuted by the control: `GCZ6` has a row for every session back to 08-04, so
+`order_by(date desc) limit 1` never reaches `GCQ6`. The prefix spans the
+roll exactly as intended. The asymmetry was real and was not the cause.
+
+## Root cause
+
+Two defects, one visible symptom. The second is why fixing the first alone
+would leave the band empty after the close.
+
+**1. The hydrate paints any snapshot it is given, with no check that it
+belongs to the session the chart is showing.**
+
+`frontend/src/features/chart/overlays/hydrate.ts:256-287`. `applyVolumeProfile`
+takes the newest row and writes `data.vp` unconditionally. During a session
+the newest snapshot available is the LAST COMPLETED session's, because
+snapshots are written once a day at 21:00 UTC. So the band opens showing
+yesterday's profile at yesterday's prices. `useOverlayData.ts:333-341`
+overwrites `data.vp` wholesale on the first live `VOLUME_PROFILE` frame,
+which is the "corrects after some seconds".
+
+**2. Today's snapshot is excluded from the moment it is written.**
+
+The request omits `before` (`useOverlayData.ts:522-523`). The server defaults
+it to now (`history_api.py:1074`), truncates it to a DATE because the domain
+is date-keyed (`:1327`), and filters strictly less-than (`:1359`). So
+`date < today` drops today's row. The comment at `useOverlayData.ts:518-521`
+states that requesting unwindowed avoids this. It does not: omitting `before`
+does not remove the bound, it substitutes now.
+
+## Why it shipped green
+
+`useOverlayData.hydrate.test.tsx:74` reads an absent `before` as `Infinity`,
+where the server reads it as `now`. Test F2 (`:373-376`) then asserts that a
+snapshot dated today IS seeded, which is true of the mock and false of the
+server. The mock's own comment at `:81-85` explains the date coercion
+correctly and then models the default wrongly.
+
+This is the "tests that pin the defect" failure in its exact form: green
+means the test and the mock agree, and the mock is what is wrong.
+
+## The fix
+
+`useOverlayData.ts`, at the hydrate call site where `newest` is already in
+scope:
+
+- compute `tradeDate = currentSessionAnchor(newest * 1000).tradeDateEpoch`
+  once;
+- send `before: tradeDate + 86400` on the latest-only request, so the
+  trade date's own snapshot is inside the window and nothing later is;
+- pass `tradeDate` into `applyOverlayHistory`.
+
+`hydrate.ts`:
+
+- `applyVolumeProfile` truncates the row's `ts` to its UTC day (reading its
+  date back) and writes `data.vp` only when that equals `tradeDate`;
+- `data.vpBinWidth` is still taken from a rejected row.
+
+Behaviour after the fix, all four cases:
+
+| when | newest snapshot | trade date | drawn |
+|---|---|---|---|
+| mid-session | last session | today | nothing until live |
+| after 21:00 UTC | today | today | today's, immediately |
+| weekend | Friday | Friday | Friday's, immediately |
+| overnight reopen | today | tomorrow | nothing until live |
