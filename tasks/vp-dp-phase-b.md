@@ -16,25 +16,36 @@ specified is partly banked and its specified red test is already satisfied.
 
 ---
 
-STATUS: V7 IN PROGRESS. Nothing committed yet in this phase.
+STATUS: V7 DONE. V8 next.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
-      nothing yet.
 
-NEXT: V7 red, committed alone. Two failures, and they are the two halves of what V7 actually
-      still owes once the banked part is subtracted:
+- `9e5fc7e` V7 green. `bands.ts` exports `PROFILE_W` and `profileBand.ts` consumes it, so the
+  ruled 105 is written down once; the reduced alpha becomes `b.profileInline ? 0.6 : 1`, read
+  once per draw before the bar loop that shadows `b`. Full suite 1486/1486, `tsc --noEmit`
+  clean, `npm run headless:golden` passes.
+- `1e22c38` V7 red, alone, plus this log. Both failures for the stated reasons: `PROFILE_W`
+  undefined, and the wide arm drawing at 0.6.
 
-      1. `bands.test.ts` imports `PROFILE_W` from `./bands`, which is module-private today, so
-         the spec does not resolve. This is the constant-unification half.
-      2. A new case in `ChartEngine.test.ts`'s V6 block asserts the WIDE arm draws the band at
-         full alpha: value-area bar 1.0, outside-the-area bar 0.34, zero rule 1.0. It fails
-         today at 0.6, `0.34 * 0.6` and 0.6, because `INLINE_ALPHA` is applied on both arms.
-         The three existing narrow-arm alpha cases are the control and must stay green
-         throughout, since the narrow arm keeps the 0.6.
+NEXT: V8, red first. Extend the VAH, POC and VAL lines across the band; every other line keeps
+      stopping at the plot edge.
 
-      Command: `npx vitest run src/features/chart/engine/bands.test.ts src/features/chart/engine/ChartEngine.test.ts`
+      Read `docs/vp-dp-sprint-plan.md:570-576` and the `:560` warning with it. The identity of
+      the trio comes from `LevelLine.va` (G13 already dashes those three off it), NOT from
+      `levels.vpBand`'s copy of the same prices, which would be a third source.
+
+      The mechanism: `hline`'s default `x1 = W - gut`, which is `plotW`, which is `profileX0`.
+      Extending means passing `x1 = b.profileX1` for those three. On the NARROW arm the two are
+      equal, so the extension is a no-op there and that is correct, not a miss: there is no
+      column to extend into.
+
+      Red: a wide-arm case asserting the VAH line reaches `profileX1` while a GEX line stops at
+      `plotW`, plus a narrow-arm control asserting the trio stops at the plot edge like
+      everything else.
+
+      Command: `npx vitest run src/features/chart/engine/`
 
 DECIDED:
 
@@ -58,6 +69,16 @@ DECIDED:
   currently reads `profileX1 - profileX0 === BAND_W`, which is vacuous once the two are one
   constant. It becomes `=== 105`, which pins the ruled number against plan section 3.1 instead
   of against itself. Same reasoning as `restingBand.test.ts` asserting its inset as a literal.
+
+- **One V7 mutant survives and no assertion on output can kill it.** Drawing the band rect at a
+  width other than the ruled one changes nothing observable: the band is right-anchored and
+  never strokes its own edge, so `x + w` is the only thing `profileBandLayout` reads off it.
+  Measured, by mutating `right - PROFILE_W` to `right - 100` and running the engine suite, which
+  stayed 140/140. The invariant that does matter, that the reserved column and the drawn content
+  are the same width, is `VOL_W + DELTA_W === PROFILE_W` in `bands.test.ts`, and that one dies
+  along with six others when the constant moves. The redundant width argument on
+  `ProfileBandInput` predates this work; it is left alone rather than removed, since narrowing a
+  Phase A interface is not what V7 was asked for.
 
 OPEN:
 
