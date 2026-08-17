@@ -71,6 +71,13 @@ the trader acts on either without inferring the other from silence, and the seco
 half that would otherwise be inferred wrongly: a two-leg agreement carrying an ABSORBING leg
 still counts, and nothing else in the prompt says so.
 
+**Gate 2, A5-1: the ruled bullet has MOVED, and the wording is untouched.** It was drafted
+inside the EMERGING section, whose own opening tells the model to ignore that section unless
+the panel carries `agreement="EMERGING"` - which, under production flags, it never does. So
+the ruled sentence would have shipped where nothing reads it. It now sits in the collapse
+section, which every panel is read against, with a pointer left behind. Placement only: not
+one word of the ruled text changed, and it is the change that makes the ruling take effect.
+
 ## Draft replacement, lines 53-69
 
 ### Collapsing the Flow vote (do this first, every time)
@@ -81,13 +88,20 @@ session-relevant timeframes}.
 - If they all point the same way, Flow vote = that direction (**still ONE vote**).
 - If **one leg is directional and the other is QUIET or absent**, Flow vote = the
   directional leg's direction (**still ONE vote**). A leg with a healthy read and nothing
-  to say **abstains**; it does not veto. This is the same answer whether the quiet leg is
-  absent or present-and-flat, because those are two spellings of the same silence.
+  to say **abstains**; it does not veto. For the Delta leg, absent and present-and-flat are
+  two spellings of the same silence and give the same answer. **SVI is not symmetric that
+  way**: if SVI is missing or still warming there is no Flow vote at all, whatever Delta
+  says, because Flow only votes once SVI is past `WARMING_UP`.
 - **But quiet is a STATE, not a NEUTRAL bias.** Two readings publish `CURRENT_BIAS=NEUTRAL`
   while contradicting the other leg outright, and they are **not** abstentions: Delta
   `DIVERGENT` (the trend is not being paid) and SVI `ABSORBING` (the push is being sat on).
   Either of those beside a directional sibling ⇒ Flow vote = **0 / NEUTRAL**. SVI `CHOPPY`
   and `NEUTRAL`, and Delta `BALANCED`, **are** genuine silence and do abstain.
+- **Exhaustion is filtered out of any vote that rests on ONE leg.** If the only leg carrying
+  direction is ABSORBING, the code gives you no lean and no vote, so a single-leg read that
+  reaches you is not exhausted. It is **not** filtered when two legs agree: there the vote
+  stands and `quality` carries `EXHAUSTION(svi_absorbing)`, which says the move is late, not
+  that it is wrong. Weigh a late move as a reason to want a tighter trigger, not as a veto.
 - If they **disagree among themselves**, Flow vote = **0 / NEUTRAL**. Internal flow
   disagreement is itself early-divergence information (see WAIT_FLOW_DISAGREE).
 - A **degraded** leg is not an abstention. If any present leg is degraded the Flow vote is
@@ -122,11 +136,8 @@ never confirmation**:
   a `<hunt_directive>` armed the same way. **Alone it is a WAIT.**
 - **Direction-check it against the macro bias** like any lean. An EMERGING read *against* a
   still-holding bias is not a reversal, it is a WAIT (GATE 1).
-- **Exhaustion is filtered out of any vote that rests on ONE leg.** If the only leg carrying
-  direction is ABSORBING, the code gives you no lean and no vote, so a single-leg read that
-  reaches you is not exhausted. It is **not** filtered when two legs agree: there the vote
-  stands and `quality` carries `EXHAUSTION(svi_absorbing)`, which says the move is late, not
-  that it is wrong. Weigh a late move as a reason to want a tighter trigger, not as a veto.
+- **Exhaustion** is covered by the collapse section above and applies to every panel, not
+  only to an EMERGING one.
 - **Temper an aged cue.** The panel is generated hourly and reused across the 10-minute
   slots. Read its age from the `<specialist_panel generated_at="...">` attribute and the
   `<panel_age minutes="N"/>` line when present. An EMERGING "start hunting" cue older than
