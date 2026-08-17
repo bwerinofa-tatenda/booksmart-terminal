@@ -6,6 +6,18 @@
  * naked-annotated. The result is the `kl` slice of `LevelsData`; the engine's
  * (P4a) pre-price pass renders the hlines + right-gutter two-line labels VERBATIM
  * — a second synced canvas is FORBIDDEN.
+ *
+ * Every structural NAME here is an abbreviation, and that is a constraint rather than a
+ * style: the gutter's descriptor field is 90 px (GD1's 110 px band less the dash and the
+ * margins), and a name plus one honest annotation has to fit inside it or the ellipsis
+ * starts eating ordinary levels instead of the maximal stacks it was ruled for. Measured
+ * 2026-08-17 by `npm run headless:g8`, which is where a new name gets its width: the
+ * spelled-out `WEEKLY HIGH · NAKED` wanted 100 px at the default text step and 135 px at
+ * `xl`, so the operator ruled the session and weekly extremes down to the register `PDH`
+ * and `PDL` already set. `HOD`/`LOD` for the live session, `WKH`/`WKL` for the last-5
+ * window. `PD POC · NAKED` is the one survivor at 98 px at `xl`, measured and accepted.
+ * The past-session segments in `historyLevels.ts` keep `S-HIGH`/`S-LOW`, which is not an
+ * oversight: those are one PRIOR session's extremes and "of day" would be false of them.
  */
 
 import type { LevelClass, LevelLine } from '../engine/types';
@@ -101,8 +113,8 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       pushVa(vp.poc, `POC${m}`, 'poc');
       pushVa(vp.vah, `VAH${m}`, 'vah');
       pushVa(vp.val, `VAL${m}`, 'val');
-      pushValid(drafts, vp.sessionHigh, null, 'SESSION HIGH', vpFrom);
-      pushValid(drafts, vp.sessionLow, null, 'SESSION LOW', vpFrom);
+      pushValid(drafts, vp.sessionHigh, null, 'HOD', vpFrom);
+      pushValid(drafts, vp.sessionLow, null, 'LOD', vpFrom);
       if (vp.priorDay) {
         // prior-day trio: measured over the PRIOR session — anchored at its 18:00 ET
         // open (derived from the newest completed daily row's trade-date stamp).
@@ -128,8 +140,8 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       const wFrom = window[0].time !== undefined ? sessionOpenForTradeDate(window[0].time) : undefined;
       const wHigh = Math.max(...window.map((r) => r.high));
       const wLow = Math.min(...window.map((r) => r.low));
-      pushValid(drafts, wHigh, null, 'WEEKLY HIGH', wFrom);
-      pushValid(drafts, wLow, null, 'WEEKLY LOW', wFrom);
+      pushValid(drafts, wHigh, null, 'WKH', wFrom);
+      pushValid(drafts, wLow, null, 'WKL', wFrom);
     }
   }
 

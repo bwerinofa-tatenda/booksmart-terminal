@@ -40,24 +40,34 @@ const PRODUCTION_DESCRIPTORS = [
   { d: 'VAL', fit: true },
   { d: 'POC · APPROX', fit: true },
   { d: 'VAH · PARTIAL', fit: true },
-  { d: 'SESSION HIGH', fit: true },
-  { d: 'WEEKLY HIGH', fit: true },
   { d: 'PD POC', fit: true },
-  { d: 'PDH · NAKED', fit: true },
+  { d: 'PD VAH', fit: true },
   { d: '86% · 234', fit: true },
   { d: 'POC +RESTING', fit: true },
-  // Measured 2026-08-17 and NOT what was expected: 11 characters is the ruling's own
-  // example and fits, but the naked marker takes it to 100px at `m` and 135px at `xl`
-  // against the 90px field. So the longest structural NAMES overflow on one annotation,
-  // which the shortening does not reach; shortening a name is product text and is the
-  // operator's call, not this harness's.
-  { d: 'WEEKLY HIGH · NAKED', fit: false },
+  { d: 'PDH · NAKED', fit: true },
+  // The four the 2026-08-17 rename produced, and the reason for it: every structural
+  // NAME is now three or four characters, so a name plus one honest annotation fits at
+  // both text steps. Before it, `WEEKLY HIGH · NAKED` wanted 100px at `m` and 135px at
+  // `xl` against the 90px field, which put the ellipsis on ordinary levels rather than
+  // on the maximal stacks it was ruled for.
+  { d: 'HOD', fit: true },
+  { d: 'LOD', fit: true },
+  { d: 'WKH', fit: true },
+  { d: 'WKL', fit: true },
+  { d: 'HOD · NAKED', fit: true },
+  { d: 'WKH · NAKED', fit: true },
+  { d: 'HOD +RESTING', fit: true },
+  // The one survivor of that class, measured and accepted rather than fixed. `PD POC`
+  // is the longest structural name left at six characters, and with one annotation it
+  // fits at `m` and wants 98px at `xl`, so about 92% shows. Taking it further means
+  // compressing the prior-day prefix, which buys 8px on one level at one text step.
+  { d: 'PD POC · NAKED', fit: false },
+  // Maximal stacks: every annotation the composer can append, at once. `PARTIAL` rather
+  // than `APPROX` is the true worst case, one character longer and equally producible
+  // (`useOverlayData.ts` sets either). These are what the ellipsis was ruled for.
   { d: 'POC · APPROX +RESTING', fit: false },
-  // `PARTIAL` rather than `APPROX` is the true worst case, one character longer and equally
-  // producible (`useOverlayData.ts` sets either). The last two are the longest a structural
-  // and a liquidity level can reach: every annotation the composer can append, at once.
   { d: 'POC · PARTIAL +RESTING · NAKED', fit: false },
-  { d: 'SESSION HIGH +RESTING · NAKED', fit: false },
+  { d: 'HOD +RESTING · NAKED', fit: false },
   { d: '100% · 12345 +RESTING · NAKED', fit: false },
 ];
 

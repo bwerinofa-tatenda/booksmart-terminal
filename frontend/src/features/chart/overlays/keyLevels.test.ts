@@ -50,7 +50,7 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
     expect(descOf(lines, 'VAH')?.cls).toBe('res'); // 2655 > 2650
     expect(descOf(lines, 'VAL')?.cls).toBe('sup'); // 2645 < 2650
     expect(descOf(lines, 'PD POC')?.px).toBe(2648);
-    expect(descOf(lines, 'SESSION HIGH')?.px).toBe(2660);
+    expect(descOf(lines, 'HOD')?.px).toBe(2660);
   });
 
   it('showStructural=false drops structural lines', () => {
@@ -63,12 +63,12 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
     const session = composeKeyLevels(input());
     expect(descOf(session.lines, 'POC')?.d).toBe('POC');
     expect(descOf(session.lines, 'VAH')?.d).toBe('VAH');
-    // Non-SESSION: an APPROX marker suffixes the value-area labels (not SESSION HIGH/LOW).
+    // Non-SESSION: an APPROX marker suffixes the value-area labels (not the extremes).
     const approx = composeKeyLevels(input({ vpMarker: 'APPROX' }));
     expect(descOf(approx.lines, 'POC')?.d).toBe('POC · APPROX');
     expect(descOf(approx.lines, 'VAH')?.d).toBe('VAH · APPROX');
     expect(descOf(approx.lines, 'VAL')?.d).toBe('VAL · APPROX');
-    expect(descOf(approx.lines, 'SESSION HIGH')?.d).toBe('SESSION HIGH');
+    expect(descOf(approx.lines, 'HOD')?.d).toBe('HOD');
   });
 });
 
@@ -81,7 +81,7 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
     // The prior-day trio measures a different session and section 7.3 dashes this one's.
     expect(descOf(lines, 'PD POC')?.va).toBeUndefined();
     expect(descOf(lines, 'PD VAH')?.va).toBeUndefined();
-    expect(descOf(lines, 'SESSION HIGH')?.va).toBeUndefined();
+    expect(descOf(lines, 'HOD')?.va).toBeUndefined();
   });
 
   it('a value that never reached the payload does not mark the line before it', () => {
@@ -282,7 +282,7 @@ describe('composeKeyLevels — liquidity min-gap thinning (crowding only)', () =
       input({ keyLevels: zones, gear: { density: 'clustered', showLiquidity: true, showStructural: true } }),
     );
     expect(lines.filter((l) => !isLiq(l))).toHaveLength(structuralCount);
-    expect(descOf(lines, 'SESSION HIGH')).toBeDefined();
+    expect(descOf(lines, 'HOD')).toBeDefined();
   });
 });
 
@@ -298,8 +298,8 @@ describe('composeKeyLevels — PDH/PDL/weekly (daily rows)', () => {
     const { lines } = composeKeyLevels(input({ vp: null, dailyRows }));
     expect(descOf(lines, 'PDH')?.px).toBe(2658);
     expect(descOf(lines, 'PDL')?.px).toBe(2635);
-    expect(descOf(lines, 'WEEKLY HIGH')?.px).toBe(2680);
-    expect(descOf(lines, 'WEEKLY LOW')?.px).toBe(2600);
+    expect(descOf(lines, 'WKH')?.px).toBe(2680);
+    expect(descOf(lines, 'WKL')?.px).toBe(2600);
   });
 
   it('excludes the current-session row (time ≥ boundary) from PDH/PDL', () => {
@@ -319,10 +319,10 @@ describe('composeKeyLevels \u2014 line-extent anchors + liquidity brightness (20
   it('value-area/extremes anchor at sessionOpenEpoch (SESSION) or vpWindowStart (lookback)', () => {
     const a = composeKeyLevels(input({ sessionOpenEpoch: 5000 }));
     expect(descOf(a.lines, 'POC')?.fromTime).toBe(5000);
-    expect(descOf(a.lines, 'SESSION HIGH')?.fromTime).toBe(5000);
+    expect(descOf(a.lines, 'HOD')?.fromTime).toBe(5000);
     const b = composeKeyLevels(input({ sessionOpenEpoch: 5000, vpWindowStart: 7000 }));
     expect(descOf(b.lines, 'POC')?.fromTime).toBe(7000); // measured window wins
-    expect(descOf(b.lines, 'SESSION LOW')?.fromTime).toBe(7000);
+    expect(descOf(b.lines, 'LOD')?.fromTime).toBe(7000);
     const c = composeKeyLevels(input()); // no anchors at all -> full-width lines
     expect(descOf(c.lines, 'POC')?.fromTime).toBeUndefined();
   });
@@ -336,8 +336,8 @@ describe('composeKeyLevels \u2014 line-extent anchors + liquidity brightness (20
     expect(descOf(lines, 'PDH')?.fromTime).toBe(sessionOpenForTradeDate(d5));
     expect(descOf(lines, 'PDL')?.fromTime).toBe(sessionOpenForTradeDate(d5));
     expect(descOf(lines, 'PD POC')?.fromTime).toBe(sessionOpenForTradeDate(d5));
-    expect(descOf(lines, 'WEEKLY HIGH')?.fromTime).toBe(sessionOpenForTradeDate(d1));
-    expect(descOf(lines, 'WEEKLY LOW')?.fromTime).toBe(sessionOpenForTradeDate(d1));
+    expect(descOf(lines, 'WKH')?.fromTime).toBe(sessionOpenForTradeDate(d1));
+    expect(descOf(lines, 'WKL')?.fromTime).toBe(sessionOpenForTradeDate(d1));
   });
 
   it('liquidity: firstSeen anchors the line; brightness scales with resting size', () => {

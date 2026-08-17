@@ -508,3 +508,33 @@ reviews clean**, which is exactly what `trace-to-request` exists to catch and wh
 separately from the defect review. The mutation round then found the paint half unpinned: the
 layout's anchor was asserted and the draw pass ignoring it was not, so a fourth mutant survived
 until the engine spec gained position assertions.
+
+## 2026-08-17, same session, second batch. Three decisions taken on the recommendation
+
+The phase review of the ruling batch closed with one item handed back and two questions of policy.
+The operator asked for recommendations only, then ruled all three at once with "we'll go with these".
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **Shorten the structural descriptor names** to the register `PDH`/`PDL` already sets: `SESSION HIGH`/`SESSION LOW` to `HOD`/`LOD`, `WEEKLY HIGH`/`WEEKLY LOW` to `WKH`/`WKL`. Keep ` · NAKED` whole. Leave GD1 at 110 px | `frontend/src/features/chart/overlays/keyLevels.ts` (the four `pushValid` labels plus the module docstring's descriptor-register paragraph); `keyLevels.test.ts`; `scripts/headless-g8.mjs` `PRODUCTION_DESCRIPTORS`; recorded at `docs/chart-gutter-redesign-plan.md` §5.3 and §10 | applied, 17 widths asserted at both text steps |
+| **Start VP/DP Phase B now**; nothing gates it and the descriptor item touches none of its files | `tasks/chart-gutter-redesign.md` NEXT, and the Phase B inbound-debt note at `docs/vp-dp-sprint-plan.md` | in progress |
+| **No em-dash sweep.** Forward-only, on the STE-retirement precedent: files created from here comply, the roughly 50 legacy `describe` titles that use one as a separator stay | `tasks/chart-gutter-redesign.md` DECIDED. No code change | applied by deciding not to act |
+
+**The em-dash decision is the general one and it is worth stating as a rule, because the question
+will come back for every absolute ruling this repo adopts.** A ban that arrives after the code does
+has two possible scopes, and they are not equally cheap. Forward-only costs nothing and is verifiable
+on the diff: the check is "did this change introduce one", which any commit can answer. Retroactive
+costs a sweep of every file, and a PARTIAL retroactive sweep is worse than neither, because a file
+where six of fifty separators were corrected now reads as though the convention were deliberate in
+both directions. So the default is forward-only unless the operator asks for the sweep as its own
+task. The STE retirement is the precedent the operator set on 2026-08-09 in the same words: the
+retirement is forward-only, and nothing already written is a work list.
+
+**And the descriptor ruling records a second thing about measurement.** The recommendation the
+operator accepted named `HOD`/`LOD`/`WKH`/`WKL` and asserted in passing that `WKH · NAKED` fits
+while `WK HIGH · NAKED` does not. That was arithmetic when it was written, not a measurement, which
+is the exact failure §5.3 of the plan exists to record. Both halves were then measured rather than
+left standing: `WKH · NAKED` is asserted at both text steps, and `WK HIGH · NAKED` was run once as a
+rejected candidate and wants 106 px at `xl` against the 90 px field. So the recommendation held, but
+it held on a check made afterwards. A recommendation is allowed to be an estimate; it has to be
+labelled as one, and the measurement has to arrive before the code is called done.
