@@ -754,6 +754,7 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
       { ts: ISO(T0 + 600), instrument: 'GCQ6', ...VP_LEVELS, price_buckets: VP_BUCKETS },
     ]);
     const controller = makeController();
+    const levels = vi.spyOn(controller, 'setLevels');
     renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
     await act(async () => {
       controller.replaceMinuteHistory(minuteBars(T0, 60));
@@ -772,7 +773,11 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
       });
     });
 
-    expect(probe()?.vp).toBe(false);
+    // Asserted on what the CHART was handed, not on the hook's own state. The clear has
+    // two halves and the state probe only sees one of them: dropping the recompose leaves
+    // the stale band on screen with the data behind it already null.
+    const last = levels.mock.calls[levels.mock.calls.length - 1]?.[0];
+    expect(last?.vpBand).toBeNull();
   });
 
   it('a live frame with no price_buckets leaves an empty band, never undefined', async () => {
