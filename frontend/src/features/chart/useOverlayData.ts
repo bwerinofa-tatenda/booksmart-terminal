@@ -56,7 +56,7 @@ import { makeLargeTradesOverlay } from './overlays/largeTrades';
 import { makePinsOverlay } from './overlays/pins';
 import { toSessionEnabledMap } from './overlays/sessions';
 import { roundToTick } from './overlays/format';
-import { applyOverlayHistory, OVERLAY_DOMAINS } from './overlays/hydrate';
+import { applyOverlayHistory, OVERLAY_DOMAINS, type HydrateSession } from './overlays/hydrate';
 import { buildHistorySegments } from './overlays/historyLevels';
 
 declare global {
@@ -496,12 +496,15 @@ export function useOverlayData(
       const oldest = controller.oldestRawEpoch();
       const newest = controller.newestRawEpoch();
       if (oldest === null || newest === null) return; // no bars yet — a later load re-fires
-      // The trade date the chart is showing (house 18:00 ET session). The volume-profile
-      // snapshot is keyed on it, so it bounds the request AND decides whether the row that
-      // comes back is this session's profile. Computed once, from the newest bar rather
-      // than from the wall clock, so the two cannot disagree and so a closed weekend still
-      // resolves to the last session that traded.
-      const sessionTradeDate = currentSessionAnchor(newest * 1000).tradeDateEpoch;
+      // The session the chart is showing. The volume-profile snapshot is keyed on both
+      // fields, and the trade date does two jobs: it bounds the request AND decides whether
+      // the row that comes back belongs to this session. Computed once, from the newest bar
+      // rather than from the wall clock, so the two cannot disagree and so a closed weekend
+      // still resolves to the last session that traded.
+      const session: HydrateSession = {
+        tradeDate: currentSessionAnchor(newest * 1000).tradeDateEpoch,
+        contract: factsRef.current?.contract ?? null,
+      };
 
       let since: number;
       let before: number;
@@ -532,7 +535,7 @@ export function useOverlayData(
           // the trade date. No lower bound: when this session has no snapshot yet, the
           // older row still reaches the hydrate for its bin width.
           const params = spec.latestOnly
-            ? { domain: spec.domain, limit: spec.limit, before: sessionTradeDate + 86400 }
+            ? { domain: spec.domain, limit: spec.limit, before: session.tradeDate + 86400 }
             : { domain: spec.domain, since, before, limit: spec.limit };
           return ds
             .request(product, 'get_history', params)
@@ -546,7 +549,7 @@ export function useOverlayData(
           let anyResolved = false;
           for (const { spec, reply, ok } of results) {
             if (ok) anyResolved = true; // server-empty counts as resolved; a client-side reject does not
-            if (applyOverlayHistory(data, spec.domain, reply, tickOf(), sessionTradeDate))
+            if (applyOverlayHistory(data, spec.domain, reply, tickOf(), session))
               any = true;
           }
           // Only mark the span covered if at least one request actually RESOLVED. If EVERY

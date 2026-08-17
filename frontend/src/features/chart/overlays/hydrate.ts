@@ -59,8 +59,28 @@ export const OVERLAY_DOMAINS: readonly OverlayDomainSpec[] = [
   { domain: 'liquidity_markers', cursor: 'timestamp', limit: RING_CAPS.marker },
   { domain: 'level_reactions', cursor: 'ts', limit: RING_CAPS.ring },
   { domain: 'liquidity_levels', cursor: 'timestamp', limit: KEY_LEVEL_LIMIT },
-  { domain: 'volume_profile', cursor: 'ts', limit: 1, latestOnly: true },
+  // limit 2, not 1: this domain resolves by ROOT prefix (`GC%`), so a roll day carries two
+  // rows for one date, the retired contract's partial and the active one's. The server
+  // picks between them with `_dedup_date_rows` (higher volume wins) AFTER the SQL limit has
+  // already truncated, so a limit of 1 hands back an arbitrary one of the pair. Two is the
+  // width of the overlap: one roll writes one extra row per date.
+  { domain: 'volume_profile', cursor: 'ts', limit: 2, latestOnly: true },
 ];
+
+/** What the hydrate knows about the session the chart is showing.
+ *
+ *  Both fields gate the volume-profile snapshot, and the date alone is not enough: a roll
+ *  writes a PARTIAL profile for the RETIRED contract stamped with the CURRENT date
+ *  (`main.py` `_on_instrument_change`), so a date match is not a session match. */
+export interface HydrateSession {
+  /** midnight-UTC epoch of the house trade date (18:00 ET) of the chart's newest bar. */
+  tradeDate: number;
+  /** the active contract, bare (`GCZ6`), which is what `volume_profile_snapshots
+   *  .instrument` holds. Null before facts arrive; the contract check is then skipped
+   *  rather than failing closed, since an unknown contract cannot tell a match from a
+   *  mismatch and refusing on it would blank the band for the whole session. */
+  contract: string | null;
+}
 
 function sideBS(side: unknown): 'B' | 'S' {
   return typeof side === 'string' && /sell/i.test(side) ? 'S' : 'B';
@@ -89,7 +109,7 @@ export function applyOverlayHistory(
   domain: ContractHistoryDomain,
   reply: unknown,
   tickSize: number,
-  sessionTradeDate: number,
+  session: HydrateSession,
 ): boolean {
   const raw = rowsOf(reply);
   if (raw.length === 0) return false;
@@ -109,7 +129,7 @@ export function applyOverlayHistory(
     case 'liquidity_levels':
       return applyKeyLevels(data, raw, tickSize);
     case 'volume_profile':
-      return applyVolumeProfile(data, raw, sessionTradeDate);
+      return applyVolumeProfile(data, raw, session);
     default:
       return false;
   }
@@ -257,7 +277,7 @@ function applyKeyLevels(data: OverlayLiveData, raw: Record<string, unknown>[], t
 function applyVolumeProfile(
   data: OverlayLiveData,
   raw: Record<string, unknown>[],
-  sessionTradeDate: number,
+  session: HydrateSession,
 ): boolean {
   const rows = normalizeHistoryRows(raw, 'ts');
   const newest = rows.length > 0 ? rows[rows.length - 1] : null; // ascending → last is newest
@@ -267,8 +287,11 @@ function applyVolumeProfile(
   // VOLUME_PROFILE frame too, and the snapshot is still the source used here because
   // hydrate runs before the first live frame arrives. Feeds the non-SESSION client profile
   // (round-3 FIX 4); a null keeps the prior value.
-  // Taken BEFORE the same-session check below, and from the newest row whatever session it
-  // belongs to: a grid step is not a profile and does not change between sessions.
+  // Taken BEFORE the two checks below, and from the newest row whatever session or contract
+  // it belongs to. The step is `cluster_ticks * tick_size` per PRODUCT, so every contract of
+  // one product shares it; it is not, however, immutable, since a bucket width typed into
+  // the Telegram key-levels thread re-tunes `cluster_ticks` at runtime. So a refused row
+  // gives the newest step available, which is the best answer here and not a certain one.
   const binWidth = deriveBinWidth(newest.price_buckets);
   if (binWidth !== null) data.vpBinWidth = binWidth;
   // A snapshot is written once a day, so for most of a session the newest one available is
@@ -276,7 +299,14 @@ function applyVolumeProfile(
   // the band out of range on first load until the live frame replaced it seconds later.
   // The row is date-keyed, so truncating its epoch to the UTC day reads its date back.
   const rowTs = finiteNumber(newest.ts);
-  if (rowTs === null || Math.floor(rowTs / 86400) * 86400 !== sessionTradeDate) {
+  if (rowTs === null || Math.floor(rowTs / 86400) * 86400 !== session.tradeDate) {
+    return binWidth !== null;
+  }
+  // And the date is not the whole of it. A roll writes a partial profile for the RETIRED
+  // contract stamped with the CURRENT date, so a row can pass the check above and still be
+  // the wrong instrument. The PER-ROW `instrument` is the contract; the reply's top-level
+  // one is the root (`GC`) and cannot answer this.
+  if (session.contract !== null && newest.instrument !== session.contract) {
     return binWidth !== null;
   }
   const poc = finiteNumber(newest.poc);
