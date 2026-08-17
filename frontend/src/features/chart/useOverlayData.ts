@@ -48,6 +48,7 @@ import {
   type DailyLevel,
   type OverlayLiveData,
   type SignalPinLive,
+  type VpBin,
   type VpLive,
 } from './overlays/data';
 import { makeLargeTradesOverlay } from './overlays/largeTrades';
@@ -69,6 +70,9 @@ declare global {
       reactions: number;
       keyLevels: number;
       vp: boolean;
+      /** V3: the per-bin distribution behind `vp`, which has TWO producers (hydrate and
+       *  the live frame) writing the same field, so both need an observable seam. */
+      vpBins: VpBin[];
       cobBlocks: number;
     };
   }
@@ -581,6 +585,7 @@ export function useOverlayData(
         reactions: dataRef.current.reactions.length,
         keyLevels: dataRef.current.keyLevels.size,
         vp: dataRef.current.vp !== null,
+        vpBins: dataRef.current.vp?.bins ?? [],
         cobBlocks: dataRef.current.cobBlocks.length,
       });
     }

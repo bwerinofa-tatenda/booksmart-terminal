@@ -530,6 +530,76 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
     expect(probe()?.vp).toBe(false);
   });
 
+  // V3. `VpLive.bins` has TWO producers writing the same field, and they run in the other
+  // order from the one the code reads in: hydrate fills it first from the stored snapshot,
+  // then every live frame overwrites it. So both are pinned, with the same fixture, because
+  // a boundary conversion done on one side and not the other shows up as a band that is
+  // correct for thirty seconds after a page load and wrong from then on.
+  const VP_LEVELS = { poc: 2650, vah: 2655, val: 2645, session_high: 2660, session_low: 2640 };
+  const VP_BUCKETS = [
+    { price: 2649, volume: 10, buy_volume: 2, sell_volume: 8 },
+    { price: 2650, volume: 30, buy_volume: 25, sell_volume: 5 },
+  ];
+  const VP_BINS = [
+    { price: 2649, volume: 10, delta: -6 },
+    { price: 2650, volume: 30, delta: 20 },
+  ];
+
+  it('hydrate maps the snapshot price_buckets into signed bins', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    setSeries('volume_profile', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', ...VP_LEVELS, price_buckets: VP_BUCKETS },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+
+    await waitFor(() => expect(probe()?.vp).toBe(true));
+    expect(probe()?.vpBins).toEqual(VP_BINS);
+  });
+
+  it('a live VOLUME_PROFILE frame maps its own price_buckets the same way', async () => {
+    const { ds, emit } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+
+    await act(async () => {
+      emit('gc', 'VOLUME_PROFILE', {
+        eventType: 'VOLUME_PROFILE',
+        ...VP_LEVELS,
+        price_buckets: VP_BUCKETS,
+      });
+    });
+
+    expect(probe()?.vp).toBe(true);
+    expect(probe()?.vpBins).toEqual(VP_BINS);
+  });
+
+  it('a live frame with no price_buckets leaves an empty band, never undefined', async () => {
+    // A backend older than VP/DP V1 sends the frame without the field. `bins` is typed as
+    // an array precisely so no consumer has to test for absence, so the producer owes it
+    // one even when the wire carries nothing.
+    const { ds, emit } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+
+    await act(async () => {
+      emit('gc', 'VOLUME_PROFILE', { eventType: 'VOLUME_PROFILE', ...VP_LEVELS });
+    });
+
+    expect(probe()?.vp).toBe(true);
+    expect(probe()?.vpBins).toEqual([]);
+  });
+
   it('a no-history connect leaves every overlay ring empty (behaves exactly as today)', async () => {
     const { ds } = makeDataSource(); // no series staged → every domain returns empty
     const controller = makeController();

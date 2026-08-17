@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeClientVp, deriveBinWidth } from './vpProfile';
+import { computeClientVp, deriveBinWidth, parseVpBins } from './vpProfile';
 import type { MinuteBar } from '../engine/types';
 
 // Single-sided bars (all volume on the buy side) keep the POC/VA fixtures identical under
@@ -19,6 +19,61 @@ describe('deriveBinWidth', () => {
     expect(deriveBinWidth([{ price: 2650, volume: 1 }])).toBeNull();
     expect(deriveBinWidth('nope')).toBeNull();
     expect(deriveBinWidth([{ volume: 1 }, { price: 'x' }])).toBeNull();
+  });
+});
+
+describe('parseVpBins', () => {
+  it('converts the wire two-field shape to a signed delta at the boundary', () => {
+    // `{price, volume, buy_volume, sell_volume}` is what `tracker._price_buckets` writes
+    // to BOTH the live frame and the stored snapshot, so this one function is the whole
+    // of the conversion and nothing downstream has to know the wire shape.
+    expect(
+      parseVpBins([
+        { price: 2650, volume: 10, buy_volume: 7, sell_volume: 3 },
+        { price: 2651, volume: 4, buy_volume: 1, sell_volume: 3 },
+        { price: 2652, volume: 6, buy_volume: 3, sell_volume: 3 },
+      ]),
+    ).toEqual([
+      { price: 2650, volume: 10, delta: 4 },
+      { price: 2651, volume: 4, delta: -2 },
+      { price: 2652, volume: 6, delta: 0 },
+    ]);
+  });
+
+  it('takes `volume` from the producer instead of re-deriving it from the two sides', () => {
+    // The tracker's `Side` is binary today, so total and buy+sell agree and a fixture
+    // where they agree cannot tell the two implementations apart. `volume` is the field
+    // the producer publishes as the total and is what the stored snapshot carries, so it
+    // is what the band draws; a bin holding volume with no resolvable aggressor would
+    // otherwise be drawn shorter than it is.
+    expect(parseVpBins([{ price: 2650, volume: 12, buy_volume: 7, sell_volume: 3 }])).toEqual([
+      { price: 2650, volume: 12, delta: 4 },
+    ]);
+  });
+
+  it('drops a malformed bucket rather than putting NaN on the chart', () => {
+    // Mirrors `parseBuckets` (useStructureHistory.ts:89-100): the payload crosses the
+    // wire, so a missing or non-numeric field is a real shape. One NaN price or height
+    // is enough to break the whole band's layout, and it fails silently at draw time.
+    expect(
+      parseVpBins([
+        { price: 2650, volume: 10, buy_volume: 7, sell_volume: 3 },
+        { price: '2651', volume: 4, buy_volume: 1, sell_volume: 3 },
+        { price: 2652, volume: 4, buy_volume: 1 },
+        { price: 2653, volume: 4, sell_volume: 1 },
+        { price: 2654, buy_volume: 1, sell_volume: 3 },
+        'not a bucket',
+        null,
+      ]),
+    ).toEqual([{ price: 2650, volume: 10, delta: 4 }]);
+  });
+
+  it('is an empty array for anything that is not a list of buckets', () => {
+    // `VpLive.bins` is always an array, so no consumer distinguishes absent from empty.
+    expect(parseVpBins(undefined)).toEqual([]);
+    expect(parseVpBins(null)).toEqual([]);
+    expect(parseVpBins('nope')).toEqual([]);
+    expect(parseVpBins([])).toEqual([]);
   });
 });
 
