@@ -376,15 +376,23 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
     expect(lum(major[0].fill)).toBeGreaterThan(lum(minor[0].fill));
   });
 
-  it('fills the last-price chip across the axis band', () => {
+  it('fills the last-price chip across the axis band, on the wide arm', () => {
+    // A profile is composed for the same reason the crosshair test below composes one:
+    // with it collapsed the axis starts exactly at the plot's right edge, so "in the
+    // band" and "hung off the plot edge" are the same pixel and the test cannot tell a
+    // correct chip from one that never moved. At 1384 with a profile they are 105 apart.
     const { engine, fills } = recordingEngine(1384, 820);
     engine.setDecimals(1);
     engine.setTickSize(0.1);
+    engine.setLevels(profileLevels());
     engine.setBars(axisBars());
     engine.draw();
     const b = engine.debugState().bands;
-    // Candle bodies fill inside the plot and the session shading is wider than a band, so
-    // a fill that starts exactly at the axis band's left edge is the chip and nothing else.
+    expect(b.profileInline).toBe(false);
+    expect(b.axisX0).toBe(b.plotW + 105);
+    // Candle bodies fill inside the plot and the profile's bars end at `profileX1` rather
+    // than starting there, so a fill that starts exactly at the axis band's left edge is
+    // the chip and nothing else.
     const chip = fills.filter((f) => f.x === b.axisX0);
     expect(chip).toHaveLength(1);
     expect(chip[0].wid).toBe(b.axisX1 - b.axisX0);
