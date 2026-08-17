@@ -12,11 +12,27 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1 is DONE, green, mutated and committed. V2 is next.
+STATUS: V1 and V2 are DONE, green, mutated and committed. The A6/A7 phase review came back
+        FIX-FIRST while V2 was in flight, and working it comes before V3.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
+      186689f  V2 green. The bin map becomes `{buy, sell}` per price and `computeClientVp` emits
+               `bins: VpBin[]` ascending, `volume = buy + sell`, `delta = buy - sell`.
+               `computePocValueArea` reads that list and reads `volume` only. Three mutations
+               applied, three killed: flipping the delta sign (2 kills), summing the sides before
+               the spread (4 kills, including the pre-existing review #6b case through VAH),
+               deriving delta from the bin total (3 kills). The third is why the first case uses
+               6/3 rather than the plan's 6/2: at 6/2 the true delta of 4 is exactly half the total
+               of 8, so the mutant survived it. The close-lump branch also stopped depositing an
+               anonymous total, matching `tracker._lump_bar_at_close`, which adds each side.
+      fa372c1  The A6/A7 phase review report, saved before any finding in it is worked.
+      b846abd  V2 red, committed alone. Three tests failing on an empty `bins` array. `VpLive`
+               gained a required `bins: VpBin[]` with `[]` at the three producers and two fixtures,
+               which is scaffolding rather than implementation: nothing computed a bin.
+      e794d81  Two comments V1 made false, both saying the live frame carries no per-bin
+               distribution. Orphans the V1 change created, so they belonged to V1.
       dfd9985  V1 green. `get_state()` gains `price_buckets` from a private `_price_buckets()`
                helper that `snapshot()` also calls, and `serialize_volume_profile_state` passes it
                through with a `[]` default. Four mutations applied, four killed: dropping the
@@ -34,19 +50,25 @@ DONE (committed, newest first, each line with its sha):
       6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: V2. Read its work item in `docs/vp-dp-sprint-plan.md` before anything else; V1's shape is
-      settled and V2 is the first frontend step, so it runs at `high` rather than `xhigh`.
-      Verify for every step from here: `PYTHONPATH=src python -m pytest tests -q` and
-      `python -m ruff check src scripts tests` for anything touching Python, and the frontend's own
-      gates for anything under `frontend/`.
+NEXT: NOT V3. Work `docs/book-persistence-a6-a7-phase-review.md`, committed at `fa372c1`, which
+      returned FIX-FIRST: one major and seven minors, so it fails D252's pass definition. Its
+      citations are against `1bc37ce`, so resolve them with `git show 1bc37ce:<path>` rather than
+      against the working copy. The major is that
+      `frontend/src/features/heatmap/bkh2.test.ts:129`'s golden-fixture check cannot discriminate
+      any header field whose golden value is zero, measured by two mutants surviving 16/0. Phase A
+      resumes at V3 once the review is applied or each finding is annotated with why not.
 
-      ⏳ ALSO OUTSTANDING AND NOT PART OF PHASE A: two `opus-phase-reviewer` agents dispatched
-      2026-08-17 on the book-persistence plan have both written their reports to disk
-      (`docs/book-persistence-a5-phase-review.md`, `docs/book-persistence-a6-a7-phase-review.md`,
-      un-ignored at `.gitignore:171-172`), both reading commit `1bc37ce`, so their citations resolve
-      with `git show 1bc37ce:<path>` and not against the working copy. Neither has been committed or
-      worked yet, and the agents still own those files until they report. Commit both before acting
-      on any finding in either.
+      ⏳ STILL RUNNING: the second `opus-phase-reviewer`, on A5, report path
+      `docs/book-persistence-a5-phase-review.md`, un-ignored at `.gitignore:171`, also reading
+      `1bc37ce`, scope A5's backend Python on the shared reply path. It owns that file until it
+      reports. Whether it left anything behind: `ls docs/book-persistence-a5-phase-review.md`.
+
+      Then V3. Read its work item in `docs/vp-dp-sprint-plan.md` before anything else. V3 populates
+      the two `bins: []` placeholders V2 left in `hydrate.ts` and `useOverlayData.ts`, which are
+      the whole of its red test.
+      Verify for every step from here: `PYTHONPATH=src python -m pytest tests -q` and
+      `python -m ruff check src scripts tests` for anything touching Python, and for anything under
+      `frontend/`, `npx vitest run src/features/chart` plus `npx tsc -b`.
 
 DECIDED:
 - **V1 is implemented at `xhigh`**, per the sprint plan §9. It touches the live emission path:
