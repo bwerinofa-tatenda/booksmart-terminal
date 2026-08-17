@@ -4,9 +4,14 @@
 STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   928c83c, fix 53eee1c, mutation pass three-for-three) AND SO ARE FIVE OF THE
   SIX MAJORS: A1-1, A1-3 (D260, accepted with a trigger), A1-4, A1-6 (D259),
-  A2-1 and A3-1. Every minor from both legs is closed too. WHAT IS LEFT BEFORE
-  THE DEPLOY IS THE DEPLOY: item 8, the ruled prose into skills/{gc,es,nq} AND
-  scripts/deploy.ps1 as ONE operation.
+  A2-1 and A3-1. Every minor from both legs is closed too.
+  ⚠️ THE PROSE IS NOW IN skills/ (b0958d3) AND THE TREE IS THEREFORE IN THE
+  SPLIT STATE THE WHOLE OF ITEM 8 EXISTS TO AVOID: that directory is a live
+  bind mount, so every process started from this moment reads F1 doctrine,
+  while the RUNNING processes hold both the old text and the pre-F1 code. The
+  deploy is what closes it and it is the immediate next action, not a step
+  that can wait for another session. If you are a cold reader and the deploy
+  has not run, run it: `.\scripts\deploy.ps1 -Force`.
   Fable PASS (2b71baa, 5 minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker +
   6 majors + 7 minors) = the gate fails, because a PASS is no blocker and no
   major (D252) over BOTH legs. F1 DOES NOT DEPLOY until the list is empty.
@@ -395,6 +400,32 @@ NEXT (in order):
              A5-2 minor    D261
              DOC-1         3d598e2, the absent-svi asymmetry
              COMMENT-2     mech_dimensions.py docstring
+         - ITEM 8 HALF DONE, AND THE HALF THAT IS DONE IS THE DANGEROUS ONE.
+           The ruled prose is spliced into skills/{gc,es,nq}/trader_expert.md
+           and committed at b0958d3. Region hash identical across the three
+           before and after; no `{{token}}` introduced, so the DEPLOYED image
+           tolerates it (that was the 2026-08-14 incident's failure mode).
+           The golden SIGNAL_SYS hash is re-pinned to
+           c736e5b4eaa26624... with its provenance note; BRIEF_SYS and both
+           USR hashes did NOT move, which is the check that the edit stayed on
+           the surface it was meant for.
+         - DEPLOY DISPATCHED: `.\scripts\deploy.ps1 -Force`, from the repo
+           root, against b0958d3. -Force is CORRECT here and not a shortcut:
+           deploy-notes BEFORE:77 says so explicitly, because two sessions
+           share this tree and the gate will always see it dirty.
+           WHAT WOULD SHIP, read before building per BEFORE:92 rather than
+           assumed: services/rithmic-bridge CLEAN, src/booksmart CLEAN,
+           skills and config CLEAN. The only dirty paths in a build context
+           are three frontend TEST files belonging to the other session
+           (optionsHistory.test.tsx, lastSession.test.ts, src/test/must.ts).
+           If the deploy fails, it will fail at the frontend build, loudly,
+           and that is the safe failure.
+           IF THIS LINE IS THE LAST ONE HERE, the deploy's outcome was never
+           recorded. Check it with:
+             docker inspect booksmart-booksmart-1 --format '{{.Created}}'
+             docker compose -p booksmart ps
+           A .Created older than this entry means the deploy did not land and
+           the split state above is still open.
      AFTER the verdict, in this order and not another: fix whatever it raises,
      then land the ruled prose into skills/{gc,es,nq}/trader_expert.md AND run
      scripts/deploy.ps1 as one operation (bind mount, item 8), then apply the two
