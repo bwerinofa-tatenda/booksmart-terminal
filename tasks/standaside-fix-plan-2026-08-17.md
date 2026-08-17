@@ -1,14 +1,21 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: F1 BUILT, GREEN AND MUTATION-PINNED. COUNCIL DIED PARTWAY, SO F1 IS NOT
-  GATE-PASSED AND MUST NOT DEPLOY. All three agents were killed mid-run by the
-  monthly spend limit, the same failure that killed gate 9 on the implementation
-  order. A partial is not a pass (D252). Both partial council reports and the
-  evidence the Opus leg had already captured ARE committed; the calibration agent
-  left nothing on disk at all.
-LAST UPDATED: 2026-08-17, after all three agents were RESUMED and the live
-  reachability premise was measured (see 6(d), it resolved in F1's favour)
+STATUS: COUNCIL COMPLETE, BOTH LEGS IN, VERDICT IS NEEDS-FIXES WITH A BLOCKER.
+  F1 MUST NOT DEPLOY AS COMMITTED. Consolidated: 1 blocker, 3 majors + 1 major,
+  6 minors + 3 minors. The blocker is B1 and it is not a bug in the arm I wrote,
+  it is that "bias is NEUTRAL" is the WRONG TEST for abstention: a cumulative_delta
+  leg reading DIVERGENT and an svi leg reading ABSORBING both publish bias=NEUTRAL
+  while the directive reads their STATE as evidence, so F1 treats a leg saying "no"
+  as a leg saying nothing. Product, measured end to end through the real
+  synthesize_directive: R3 (a WAIT-class safety rule) flips from FIRING to
+  SUSPENDED, and REVERSAL_BOTTOM/LONG/WEAK/LOW opens on a divergent tape with the
+  1h trend opposing, which is the exact market state R3 exists to stand aside from.
+  CAUTION ON THE 2026-08-17 EXHAUSTION RULING: the operator ruled "fix it in code"
+  on MY framing of the exhaustion finding, and the Opus leg REFUTED that framing as
+  R1 with a control I had not run. See DECIDED below. The ruling is not wasted, but
+  it was answering a smaller and partly non-existent question.
+LAST UPDATED: 2026-08-17, both council legs complete and committed
 DONE:
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
@@ -39,8 +46,61 @@ DECIDED: (D257) BALANCED-vs-DEFER closed, BALANCED stays; A2 stays closed, F1
   Council report path SPLIT into one file per leg, because two agents cannot write
   one file without racing; the two are read together as a single gate.
 NEXT (in order):
-  6. HALF IN. Fable leg COMPLETE and committed; Opus leg still running.
-     FABLE VERDICT: NEEDS-FIXES, 0 blockers, 1 major, 3 minors. It reproduced the
+  7. THE ONE THING TO DO NEXT, and it is a question, not an edit. B1's fix has a
+     doctrine half and a code half. The code half is mine. The doctrine half is
+     "when a cumulative_delta leg reads DIVERGENT, is that leg SILENT or is it
+     SAYING NO?", and it is the operator's because the answer is what the model
+     and the directive both read. Put it WITH the R1 refutation, because the
+     operator's 2026-08-17 exhaustion ruling was taken on my framing and R1 killed
+     that framing. The recommended answer, which is also the Opus leg's: a present
+     healthy leg abstains only when its STATE is not one of the counter-states the
+     rest of the system already reads as a statement, so cumulative_delta DIVERGENT
+     and svi ABSORBING keep collapsing the vote exactly as they did before F1, and
+     the ruled cases (C and D, a genuinely quiet BALANCED leg) still count. That
+     single rule delivers the ruled exhaustion fix as a side effect, so ONE ruling
+     closes both.
+  6. COMPLETE. Both legs in and committed. CONSOLIDATED VERDICT: NEEDS-FIXES,
+     1 blocker, 4 majors, 9 minors. A PASS is no blocker and no major (D252), so
+     F1 DOES NOT DEPLOY until B1 is closed.
+     OPUS LEG: NEEDS-FIXES, 1 blocker (B1), 3 majors (M1-M3), 6 minors (m1-m6),
+     and SIX REFUTED (R1-R6) out of 16 raw candidates. Evidence: a 192-combination
+     old-vs-new matrix, an EMERGING reachability probe over all 35 two-leg shapes,
+     and end-to-end runs through the real fuse_panel / synthesize_directive /
+     decide_emission rather than through reasoning.
+       B1, BLOCKER, and it is NOT in the arm I wrote. "bias == NEUTRAL" is the
+         wrong test for abstention. classify_cumulative_delta publishes
+         state="DIVERGENT" WITH bias="NEUTRAL" (mech_dimensions.py:419-420) and
+         _bias_sign reads only bias (fusion.py:88-96), so F1 now treats DIVERGENT
+         as an abstention. It is not one: DIVERGENT raises rev_count
+         (mech_directive.py:439-440) and sets r3_raw (:531-535), and a directional
+         dominant_side satisfies reversal_candidate (:456-458), which SUSPENDS R3,
+         a WAIT-class safety rule (:616-618), and opens the REVERSAL doors
+         (:814-818). Measured product: svi TRENDING_LONG + delta DIVERGENT with
+         the 1h TRENDING_DOWN goes from BALANCE/WAIT to
+         REVERSAL_BOTTOM/LONG/WEAK/LOW. Same defect through svi ABSORBING -> bias
+         NEUTRAL. mech_dimensions.py:393-396 documents that it CHOSE NEUTRAL bias
+         BECAUSE fusion would collapse the vote and calls that the honest outcome,
+         so that comment is now a false statement either way.
+       M1 the render-only configuration (emerging_enabled on, counts_lone_leg off)
+         is retired in fact but not in record, which closes Decision 8's A/B
+         evidence path. M2 the +1 to dimensions_aligned is worth 1.75 net emission
+         points, not 1.0 (E1 +1.00, E3 +0.50, E4 +0.25), so the arithmetic in the
+         plan understates the blast radius; a bare two-leg panel still nets 2.25
+         against a 2.5 floor and declines SCORE_BELOW_FLOOR, and the emit threshold
+         for the whole new class is dimensions_aligned >= 2. M3 there is no
+         directive-level test composed from a real fuse_panel, which is exactly the
+         seam B1 slipped through.
+       R1 REFUTES MY OWN PROMOTED CANDIDATE (c), the exhaustion finding, and this
+         is the correction that matters most. I promoted it to both legs as the
+         strongest item on the board and the operator ruled on it. The control I
+         never ran: read the sibling-ABSENT rows. Under the OLD code at the LIVE
+         flag setting an exhausted lone lean was ALREADY a counted COHERENT +1,
+         because the EXHAUSTION guard at fusion.py:288 sits inside
+         `if emerging_enabled:` at :287 and that flag is False in all three
+         containers, so the guard HAS NEVER EXECUTED ON THE LIVE PATH. Exhaustion
+         has never blocked a counted vote in production. F1 did not change
+         exhaustion doctrine; it changed the present-and-flat sibling case only.
+     FABLE LEG: NEEDS-FIXES, 0 blockers, 1 major, 3 minors. It reproduced the
      red state by execution in a scratch worktree (3 failed at 1b9e293), reproduced
      the full suite (5787 passed / 27 skipped, matching), ran a FIFTH mutant I had
      not (half-revert lead = present_signs[0] while keeping the non_zero electorate:
@@ -75,8 +135,11 @@ NEXT (in order):
          EMERGING branch sees it).
      REFUTED by Fable, so do not re-raise: A/B reconstruction corruption, and any
      frontend leg-count assumption. Both were on my own worry list.
-     HOLD ON src/ EDITS until the Opus leg returns. It is reading these files now,
-     and a moving working copy is how a review gets torn.
+     MINOR-2 IS SUPERSEDED BY OPUS R1. Both legs found the exhaustion shape and
+     both were reasoning from my framing; Opus then ran the control and refuted it.
+     The shape is real, it is just not a REGRESSION, so it is a doctrine question
+     and not a gate item. Do not carry it as a defect.
+     The src/ hold is LIFTED: both legs have returned.
   6-partial-history. Both legs were killed once by the monthly spend limit before
      writing findings, then resumed. What each left behind at that point:
        leg 1 (Opus)  docs/standaside-f1-gate-opus.md   47 lines, REAL EVIDENCE
@@ -89,7 +152,10 @@ NEXT (in order):
            degraded-CVD and all-flat byte-identical. That is F1 doing exactly and
            only what it was ruled to do, independently derived.
        (b) with BOTH flags ON the change is a complete NO-OP.
-       (c) CANDIDATE MAJOR, unwritten when it died: an EXHAUSTED lean (svi
+       (c) REFUTED 2026-08-17 by the Opus leg's own R1, having been promoted by me
+           to both legs as the strongest item on the board. Left standing as
+           written so the error is legible: it reasons from a guard that never
+           runs. CANDIDATE MAJOR, unwritten when it died: an EXHAUSTED lean (svi
            ABSORBING) beside a flat healthy sibling is now COHERENT/+-1 where it
            was INCONCLUSIVE at EVERY flag setting before. The EXHAUSTION guard was
            listed as untouched, but it sits INSIDE the EMERGING branch, so with the
