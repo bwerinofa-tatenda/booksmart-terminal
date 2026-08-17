@@ -173,6 +173,15 @@ with all seven of its findings fixed, and OPEN is now empty.
   116/116 after the em-dash pass, typecheck silent, eslint clean on the three files this
   chain created and back to the four pre-existing overall, `npm run headless:g8` green at
   both text steps.
+- `102ee55` the structural-name rename, which closes the descriptor overflow `cd08b7b`
+  surfaced. `SESSION HIGH`/`SESSION LOW`/`WEEKLY HIGH`/`WEEKLY LOW` become
+  `HOD`/`LOD`/`WKH`/`WKL` in `overlays/keyLevels.ts`, on the operator's ruling of
+  2026-08-17. `historyLevels.ts` keeps `S-HIGH`/`S-LOW`, deliberately; see DECIDED. The G8
+  probe now asserts SEVENTEEN production strings at both text steps rather than eleven, and
+  every name-plus-one-annotation form is in that set. Overlay specs 155/155, whole frontend
+  suite 1485/1485 across 134 files, typecheck silent, eslint clean on all three touched
+  files, golden fixture regenerates with no content diff. Copy change, so red-first is
+  exempt by the plan's own rule, the same exemption `de3488b` took.
 
 **NEXT:**
 
@@ -187,17 +196,9 @@ changes the `x1` argument on the same three `hline` calls G13 just touched in
 and do not collide. V9 draws the three name tags, which `profileBandLayout` already
 computes and `drawProfileBand` currently discards.
 
-Both OPEN operator items are now closed; see DECIDED. One NEW one is open, and it is the
-only thing this plan hands back. Widening the G8 probe's production list past the strings
-the shortening was aimed at measured `WEEKLY HIGH · NAKED` at 100 px at the `m` text step
-and 135 px at `xl`, against the 90 px descriptor field, so about 90 % and 67 % of it is
-shown. `SESSION HIGH +RESTING · NAKED` is worse at 60 % and 45 %. That is a plain
-structural name carrying one honest annotation, not a pathological stack, so the
-shortening does not reach the longest names and the ellipsis is doing real work on ordinary
-levels. Every remaining remedy changes text a trader reads: shorten the structural names
-(`WEEKLY HIGH` to `WK HIGH`), shorten or drop the ` · NAKED` marker, or widen the band past
-the ruled 110 px, which moves GD1. So it is the operator's call and not a coding one, and
-nothing is changed pending it.
+Every operator item this plan raised is now closed, including the descriptor overflow the
+widened G8 probe found; the operator ruled the names down on 2026-08-17 and the rename is
+in. Nothing is handed back.
 
 **DECIDED:**
 
@@ -512,6 +513,31 @@ nothing is changed pending it.
   correct wherever it is reached. What is left is a look rather than a breakpoint: the band
   draws at `INLINE_ALPHA = 0.6` on both arms, and its own comment says the gutter form
   wants full alpha. That is V7's, and it is written into the VP/DP plan's Phase B note.
+- **The structural descriptor names are abbreviations because the field is 90px, and the
+  abbreviations chosen are the ones the desk already says out loud.** Operator ruling
+  2026-08-17, taken on the recommendation. `HOD`/`LOD` for the live session's extremes and
+  `WKH`/`WKL` for the last-5 window, matching the register `PDH`/`PDL` had already set in
+  the same list. The half measure `WK HIGH` was measured and rejected: `WK HIGH · NAKED`
+  fits at `m` and wants 106px at `xl`, so it leaves the overflow exactly where it was worst.
+  Widening the band was rejected because it moves GD1 for a maximal stack that still would
+  not fit. One case survives and is accepted rather than fixed: `PD POC · NAKED` wants 98px
+  at `xl`, 92% shown, and the only remedy left is compressing the prior-day prefix for 8px
+  on one level at one text step.
+- **`historyLevels.ts` keeps `S-HIGH` and `S-LOW`; the two registers differing is correct.**
+  Those segments are one PRIOR session's extremes drawn across it, so "of day" would be
+  false of them, and they carry no gutter chip at all: the engine draws them as in-plot
+  mini-labels when a segment is wide enough, which is a different surface with a different
+  width budget. The two layers already differed before the rename, `SESSION HIGH` against
+  `S-HIGH`, so this changes the shape of a divergence rather than creating one.
+- **No em-dash sweep. Forward-only.** Operator ruling 2026-08-17, taken on the
+  recommendation, on the precedent the operator set for the STE retirement on 2026-08-09:
+  the retirement is forward-only and nothing already written is a work list. `cd08b7b`
+  removed the seven in the three files this chain created; the roughly 50 legacy `describe`
+  titles in `ChartEngine.test.ts` and `keyLevels.test.ts` that use one as a separator stay. The
+  reason is not effort. A partial retroactive sweep is worse than none, because a file where
+  six of fifty separators were corrected reads as though the convention were deliberate in
+  both directions, and nothing afterwards can tell a corrected line from an original one.
+  Forward-only is also the only version that is verifiable on a diff.
 
 **OPEN:**
 
