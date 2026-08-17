@@ -104,17 +104,30 @@ def _bias_sign(finding: Finding | None) -> int:
 # Per-leg STATES that publish ``bias="NEUTRAL"`` while making a STATEMENT rather
 # than being silent. Keyed by leg so a state name cannot leak across the duo.
 #
-# The membership test is not a judgement call: it is exactly the set of flow-leg
-# states the DIRECTIVE layer already reads as evidence. Each raises ``rev_count``
-# (``mech_directive.py:437-440``) and sets ``r3_raw`` (``:531-535``). Both
-# classifiers recorded the same thing independently — ``mech_dimensions.py``
-# ``:393-396`` chose NEUTRAL for DIVERGENT precisely BECAUSE the flow vote would
-# collapse, and ``:234-236`` says svi's non-directional members "are genuinely
-# non-directional reads, not abstentions".
+# The implemented criterion, stated exactly: a state is here when it BOTH raises
+# ``rev_count`` (``mech_directive.py:437-440``) AND sets ``r3_raw`` (``:564-568``).
+# Two states meet it, and they are the two below. Both classifiers recorded the
+# same thing independently — ``mech_dimensions.py:393-396`` chose NEUTRAL for
+# DIVERGENT precisely BECAUSE the flow vote would collapse, and ``:234-236`` says
+# svi's non-directional members "are genuinely non-directional reads, not
+# abstentions".
+#
+# Two cautions about that criterion, because neither side of it is a clean set:
+# ``rev_count`` draws on four sources and two of them (large_trades
+# ABSORBED/CLIMAX, liquidity ABSORPTION_WALL) are not flow legs at all, so no
+# membership change here can reach them; and ``r3_raw`` has a third source,
+# ``inputs.svi_pressure_price_divergence``, which is a context input rather than
+# any leg's state. This set is therefore a subset of what the directive reads as
+# evidence, never a mirror of it. Gate 2 blocker A1-5 is the case that falls in
+# the gap, and it is closed in ``mech_directive.py`` at the reversal gate.
 #
 # Deliberately NOT here: svi CHOPPY / NEUTRAL and cumulative_delta BALANCED.
-# Nothing downstream reads those as evidence, so they are silence, and they are
-# the cases the F1 abstention ruling was actually about.
+# CHOPPY fails the criterion on both halves, and the directive already answers it
+# with a stand-aside of its own — R6 fires on ``_fstate(svi) == "CHOPPY"`` and
+# holds the directive at BALANCE (``mech_directive.py:601``, ``:665``), so adding
+# it here would collapse a vote that is being declined anyway, one layer later.
+# NEUTRAL and BALANCED are genuine silence. All three are the cases the F1
+# abstention ruling was actually about.
 _COUNTER_STATES: dict[str, frozenset[str]] = {
     "svi": frozenset({"ABSORBING"}),
     "cumulative_delta": frozenset({"DIVERGENT"}),
@@ -333,7 +346,21 @@ def fuse_flow_vote(
     # the leg's STATE, not about its bias. Two states publish bias NEUTRAL while
     # declining the sibling's stance outright — see ``_COUNTER_STATES``. A leg in one
     # of those neither abstains NOR carries a lone vote, so the panel collapses to
-    # INCONCLUSIVE exactly as it did before F1. This is a guard on the COHERENT arm
+    # INCONCLUSIVE as it did before F1 whenever BOTH legs are PRESENT.
+    #
+    # Gate 2, A1-2: that qualifier is load-bearing and this comment used to omit it.
+    # Clause 2 is STRICTER than pre-F1 in exactly two cells — a DIRECTIONAL ABSORBING
+    # svi beside an ABSENT ``cumulative_delta``, long and short. Pre-F1 the rule was
+    # "every PRESENT leg directional and agreeing" and an absent leg was not present,
+    # so that lone leg was a counted COHERENT vote; B1 revokes it. Both cells are
+    # unreachable in production: the two ``SpecialistPanel`` construction sites
+    # (``orchestrator.py:2816``, ``runtime.py:499``) each fill all six finding keys,
+    # so a None ``cumulative_delta`` only occurs when a unit test calls this function
+    # directly. Accepted knowingly rather than narrowed, because narrowing clause 2 to
+    # "beside a PRESENT sibling" would buy nothing reachable and would add a second
+    # spelling of the same rule.
+    #
+    # This is a guard on the COHERENT arm
     # rather than an early return, so INTERNAL_DISAGREE keeps its priority and the
     # both-flags EMERGING lean is reached unchanged.
     #

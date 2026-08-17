@@ -1,12 +1,15 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES, AND THE BLOCKER IS NOW CLOSED
-  (red 928c83c, fix 53eee1c). Working the six majors and twelve minors next;
-  F1 still does not deploy until they are done and the suite is green. Fable PASS (2b71baa, 5
-  minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker + 6 majors + 7 minors) = the
-  gate fails, because a PASS is no blocker and no major (D252) over BOTH legs.
-  F1 DOES NOT DEPLOY until the blocker is closed.
+STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
+  928c83c, fix 53eee1c, mutation pass three-for-three) AND SO ARE FIVE OF THE
+  SIX MAJORS: A1-1, A1-3 (D260, accepted with a trigger), A1-4, A1-6 (D259),
+  A2-1 and A3-1. Every minor from both legs is closed too. WHAT IS LEFT BEFORE
+  THE DEPLOY IS THE DEPLOY: item 8, the ruled prose into skills/{gc,es,nq} AND
+  scripts/deploy.ps1 as ONE operation.
+  Fable PASS (2b71baa, 5 minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker +
+  6 majors + 7 minors) = the gate fails, because a PASS is no blocker and no
+  major (D252) over BOTH legs. F1 DOES NOT DEPLOY until the list is empty.
   THE BLOCKER IS A1-5 AND ITS FIX IS NOT WHERE IT LOOKS. F1 still turns an R3
   WAIT into a directional REVERSAL, proven to EMIT on the live mech path with an
   EMPTY rules_fired. It gets there through r3_raw's third source
@@ -330,6 +333,68 @@ NEXT (in order):
            mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
            and this plan below the STATUS block. Log entries here are the
            exception and are append-only.
+         - FULL SUITE GREEN AGAINST THE BLOCKER FIX: 5804 passed / 27 skipped
+           against 53eee1c, which is the 5799 baseline plus the five new seam
+           tests. Ruff clean on src scripts tests.
+         - MUTATION PASS ON THE NEW GUARD, three mutants, three kills, three
+           DIFFERENT tests, tree restored byte-identical afterwards (empty
+           `git diff --stat` on mech_directive.py):
+             p1 drop the guard entirely      -> exactly the 2 A1-5 pins, and
+                both controls stayed green, so the guard is not over-wide
+             p2 drop `flow_carriers < 2`     -> exactly the two-agreeing-legs
+                control, which is the half that protects pre-F1 behaviour
+             p3 drop `dom_dims - 1 <= opp_dims` -> exactly the other-dimensions-
+                carry-the-side control (it went CONTINUATION_UP, not REVERSAL)
+         - A1-1, A1-2, COMMENT-2 APPLIED. The _COUNTER_STATES comment now states
+           the IMPLEMENTED criterion (raises rev_count at :437-440 AND sets
+           r3_raw at :564-568, which the old text mis-cited as :531-535), names
+           the two ways that criterion is a SUBSET rather than a mirror, and
+           replaces "nothing downstream reads those" with R6's actual handling
+           of CHOPPY. fuse_flow_vote's "exactly as it did before F1" gains the
+           BOTH-PRESENT qualifier plus A1-2's two stricter cells and why they
+           are unreachable. mech_dimensions.py's B1 residue no longer teaches
+           the repealed present-NEUTRAL rule.
+         - A1-6 / TEST-GAP-1 RULED AND PINNED, D259. UNREWARDED stays OUT of
+           _COUNTER_STATES on the classifier's own semantics: a TIE resolves to
+           it as the WEAKER claim with the signs MATCHING (mech_dimensions.py
+           :283-285), so it is weak-but-aligned, not DIVERGENT's contradiction,
+           and it fails the membership criterion on both halves.
+           THE FIRST VERSION OF THAT PIN WAS TAUTOLOGICAL and this is the
+           reusable half: written on two agreeing directional legs, it PASSED
+           with UNREWARDED added to the set, because _counter_state_blocks only
+           fires when the counter-state leg publishes bias 0 or is the ONLY
+           directional leg. A pin has to sit on the shape the rule decides.
+           Rewritten onto the lone-leg shape, the mutant dies.
+         - A1-3 ACCEPTED WITHOUT A CODE CHANGE, D260, with a removal trigger.
+           The suggested gate would move 251 of 638 stored mech directives to
+           close the 57 that are newly COHERENT under F1, on the live emission
+           path, and the general decoupling is out of scope by the reviewer's
+           own words. Its exposure path needs the mech candidate DECLINED and
+           the LLM micro to run: all three products carry
+           AI_MECH_CANDIDATE_ENABLED=true, and "Mech candidate SKIPPED"
+           (orchestrator.py:1652-1655) appears ZERO times across ~15.7h per
+           product (GC 01:10:05Z-16:52:53Z, ES 02:13:28Z-16:53:20Z, NQ
+           01:17:45Z-16:53:30Z). Freshness checked BEFORE the count, because
+           docker logs returns a stale capture past the current file's length.
+           TRIGGER: that log line appearing, or that flag going false anywhere.
+         - A5-2 CLOSED by D261, the M1 render-only retirement's missing row.
+         - GATE 2 FINDING LIST IS NOW EMPTY, both legs, and here is the map so a
+           cold reader does not re-open a closed one:
+             A1-5 blocker  928c83c + 53eee1c, D258
+             A1-1 major    fusion.py comment rewritten (= Fable COMMENT-1)
+             A1-3 major    D260, accepted with a removal trigger
+             A1-4 major    928c83c, the CHOPPY seam test now asserts R6 fired
+             A1-6 major    D259 (= Fable TEST-GAP-1)
+             A2-1 major    5bdb184, the M2 funnel's scope stated + bound measured
+             A3-1 major    928c83c, the SVI-state guard pinned around R6
+             A1-2 minor    fusion.py:336 qualifier
+             A2-2/3/4      5bdb184 (= Fable M2-DOC-1)
+             A3-2 minor    recorded as DEAD CODE, not a test gap; M2 corrected
+             A5-1 minor    3d598e2, the ruled bullet moved into the collapse
+                           section where the model actually reads it
+             A5-2 minor    D261
+             DOC-1         3d598e2, the absent-svi asymmetry
+             COMMENT-2     mech_dimensions.py docstring
      AFTER the verdict, in this order and not another: fix whatever it raises,
      then land the ruled prose into skills/{gc,es,nq}/trader_expert.md AND run
      scripts/deploy.ps1 as one operation (bind mount, item 8), then apply the two

@@ -445,10 +445,11 @@ def test_present_flat_sibling_matches_absent_sibling_under_both_flags():
 # quiet. A counter-state leg neither abstains NOR carries a lone vote.
 #
 # The boundary matters as much as the rule. CHOPPY and NEUTRAL on svi, and
-# BALANCED on cumulative_delta, are still abstentions: the directive layer reads
-# none of them as evidence, so they are silence and F1 stays correct for them.
-# test_svi_choppy_sibling_still_abstains is that control, and it is the test that
-# stops this fix from quietly reverting F1.
+# BALANCED and UNREWARDED on cumulative_delta, are still abstentions: the
+# directive layer reads none of them as evidence, so they are silence and F1
+# stays correct for them. test_svi_choppy_sibling_still_abstains and
+# test_unrewarded_delta_is_not_a_counter_state are those controls, and they are
+# the tests that stop this fix from quietly reverting F1.
 
 
 def test_divergent_delta_sibling_collapses_the_vote():
@@ -502,6 +503,47 @@ def test_svi_choppy_sibling_still_abstains():
     assert fv.agreement == "COHERENT"
     assert fv.vote == 1
     assert fv.direction == "LONG"
+
+
+def test_unrewarded_delta_is_not_a_counter_state():
+    # THE SECOND CONTROL, and it pins a ruling rather than an accident. Gate 2
+    # A1-6 argued cumulative_delta UNREWARDED belongs in _COUNTER_STATES beside
+    # DIVERGENT, on the grounds that both describe a trend the tape is not
+    # paying for.
+    #
+    # Ruled OUT, on the classifier's own documented semantics
+    # (mech_dimensions.py:283-285): UNREWARDED is the majority outcome when more
+    # timeframes read UNREWARDED than REWARDED, and a TIE resolves to it as "the
+    # weaker claim - aggressors right, price hasn't paid YET". The signs MATCH
+    # and the reward is merely below floor. That is weak-but-aligned, not the
+    # contradiction DIVERGENT reports, and it carries the majority delta sign as
+    # its bias (:383-384) rather than collapsing to NEUTRAL the way DIVERGENT
+    # does. It also fails the membership criterion on both halves: it raises no
+    # rev_count and sets no r3_raw.
+    #
+    # The assertion is on the LONE-leg shape deliberately. _counter_state_blocks
+    # only fires when the counter-state leg publishes bias 0 or is the ONLY
+    # directional leg, so a two-agreeing-legs panel stays COHERENT whether or not
+    # UNREWARDED is in the set - it cannot see the change and would pin nothing.
+    # An UNREWARDED delta carrying the vote beside a genuinely silent svi is the
+    # case the membership question decides, and adding UNREWARDED to the set
+    # turns this INCONCLUSIVE.
+    findings = {
+        "svi": _finding("svi", "NEUTRAL", "NEUTRAL"),
+        "cumulative_delta": _finding("cumulative_delta", "LONG", "UNREWARDED"),
+    }
+    fv = fuse_flow_vote(findings)
+    assert fv.agreement == "COHERENT"
+    assert fv.vote == 1
+    assert fv.direction == "LONG"
+
+    # And the sibling-agreement shape, stated as the boundary rather than as the
+    # pin: two legs pointing the same way is a coherent read either way.
+    both = {
+        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
+        "cumulative_delta": _finding("cumulative_delta", "LONG", "UNREWARDED"),
+    }
+    assert fuse_flow_vote(both).agreement == "COHERENT"
 
 
 def test_counter_state_collapse_matches_pre_f1_under_both_flags():

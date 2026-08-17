@@ -4,6 +4,38 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-17: A pin has to sit on the shape the rule DECIDES, or the mutant walks past it
+
+Closing gate-2's A1-6 I wrote a test asserting `cumulative_delta` UNREWARDED stays
+OUT of `_COUNTER_STATES`. It used the obvious panel: svi LONG/TRENDING_LONG beside
+delta LONG/UNREWARDED, asserting COHERENT. Green. Then I ran the mutation the test
+exists to catch, adding `UNREWARDED` to the frozenset, and **the test still passed**.
+
+`_counter_state_blocks` fires on only two shapes: the counter-state leg publishes
+bias 0, or it is the ONLY directional leg. Two agreeing directional legs is
+explicitly the case the guard does not touch, and it is documented as such three
+lines above the function. So the panel I picked could not observe the membership
+change at all. What killed the mutant was a test in a different file, written for
+a different finding.
+
+**The pattern, and it is not the same as a tautological assertion.** The assertion
+was fine and the behaviour was real. What was wrong is that the INPUT sat outside
+the region the rule governs, so the test measured a path the change cannot reach.
+`pin-the-defect` catches this only because the mutation is applied; reading the
+test back would never have shown it, because the test looks exactly right.
+
+**The check that costs nothing:** before writing the pin, name the branch the
+mutation flips and confirm your fixture reaches it. Here that meant reading
+`_counter_state_blocks`'s two return conditions and noticing my fixture satisfied
+neither. Rewritten onto the lone-leg shape (svi NEUTRAL/NEUTRAL + delta
+LONG/UNREWARDED), the mutant dies.
+
+Related and already recorded: the positive control can BE the defect, and a cache
+next to a guard is a guard. All three are the same failure wearing different hats.
+A green test proves the test and the code agree about the input you handed them.
+
+---
+
 ## 2026-06-27: Test pipelines end-to-end, not just providers in isolation
 
 **Trigger:** Operator asked "did you also test if the providers are wired properly by sending test prompts to all of them, for all pipelines." I had only run a provider-level smoke test (each provider answers a "hello" prompt). That missed a deterministic production bug.

@@ -390,10 +390,19 @@ def classify_cumulative_delta(
              off a single unrewarded window. It costs nothing in the decision
              path: DIVERGENT's job there is to raise ``rev_count``
              (``mech_directive.py:439``), which reads ``state``, not ``bias``.
-             The cost it DOES carry is that a present-NEUTRAL delta leg collapses
-             the flow vote to INCONCLUSIVE (``fusion.py:238-257``) — which is the
-             honest reading of "svi says trend, delta says the trend is not being
-             paid".
+             The cost it DOES carry is that a DIVERGENT delta leg collapses the
+             flow vote to INCONCLUSIVE (``fusion.py:148-171``, ``:380``) — which
+             is the honest reading of "svi says trend, delta says the trend is
+             not being paid".
+
+             That sentence used to read "a present-NEUTRAL delta leg collapses
+             the flow vote", which was the pre-F1 rule and is no longer true.
+             Since F1 a present leg publishing NEUTRAL ABSTAINS, and the sibling
+             carries the vote alone; what collapses the panel is the STATE being
+             in ``_COUNTER_STATES``, not the bias being NEUTRAL. DIVERGENT is in
+             that set, so this dimension's own outcome is unchanged — but the
+             reason is the state, and the old wording taught the repealed rule
+             to anyone reading it for the general case.
     level  — none. The contract emits no PRIMARY_LEVEL and the spec forbids this
              dimension from naming levels (``cumulative_delta.md:49-51``).
 
