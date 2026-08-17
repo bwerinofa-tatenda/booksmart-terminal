@@ -1733,6 +1733,19 @@
     ],
     "sessionBandCount": 2,
     "hi": 4196.935002148999,
-    "lo": 4159.21947356355
+    "lo": 4159.21947356355,
+    "rowStep": 1,
+    "bands": {
+      "chrome": 274,
+      "plotW": 1110,
+      "profileX0": 1110,
+      "profileX1": 1110,
+      "axisX0": 1110,
+      "axisX1": 1184,
+      "restX0": 1184,
+      "restX1": 1274,
+      "labelX0": 1274,
+      "profileInline": true
+    }
   }
 }

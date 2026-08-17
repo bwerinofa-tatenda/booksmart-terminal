@@ -177,6 +177,36 @@ for (let k = Math.ceil(lo / step - 1e-9); k <= Math.floor(hi / step + 1e-9); k++
   yLabels.push(fmt(k * step));
 }
 
+// The right-hand band boundaries (GD1, plan section 3.1, transcribed from the layout
+// study's grid template `cols: "1fr 105px 74px 90px 110px"` at gutter-contention.html:1310).
+//
+// Unlike the ladder above, this one IS independent of the engine, and it is written as
+// constants for that reason. The golden route's width is fixed, so the ruled boundaries
+// are fixed numbers; `engine/bands.ts` arrives at the same numbers by arithmetic, and if
+// that arithmetic drifts these do not move with it. Re-typing its expressions here would
+// buy nothing, which is exactly the trap F5 of the G1-G4 review found in the ladder.
+//
+// This fixture composes no `vpBand`, so `hasProfile` is false and the frame takes the
+// NARROW arm even at 1384: the profile gets no column of its own, its two x's collapse
+// onto the plot's right edge, and the chrome is the other three bands, 74 + 90 + 110.
+// The guard is what keeps that premise from going quietly false, since a fixture that
+// later composed a profile would need the wide table instead and nothing else would say so.
+if (W !== 1384 || levels.vpBand != null) {
+  throw new Error(`the band table is written for the narrow arm at W=1384, got W=${W}`);
+}
+const bandsExpected = {
+  chrome: 274,
+  plotW: 1110,
+  profileX0: 1110,
+  profileX1: 1110,
+  axisX0: 1110,
+  axisX1: 1184,
+  restX0: 1184,
+  restX1: 1274,
+  labelX0: 1274,
+  profileInline: true,
+};
+
 // gutter chips (kl + gex + zg): cull off-range [lo,hi] (mirrors the levelsOverlay
 // inRange gate), then the ChartEngine.renderGutter §6 walk — 24px separation and the
 // top/bottom overflow culls.
@@ -264,6 +294,12 @@ const fixture = {
     sessionBandCount: bandCount,
     hi,
     lo,
+    // G10 step 4. `yLabels` already depends on the step, but only through the rendered
+    // strings at this product's one decimal: a step the engine rounded differently would
+    // have to move a label by 0.05 before the comparison saw it. The step itself is the
+    // thing GD3 rules, so it is pinned as a number.
+    rowStep: step,
+    bands: bandsExpected,
   },
 };
 

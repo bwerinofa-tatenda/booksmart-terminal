@@ -4,6 +4,7 @@
 // expected values in src/test/fixtures/mockup-golden.json:
 //   - visible candle count identical
 //   - y-axis price labels identical
+//   - the row step and every right-hand band boundary identical (G10 step 4)
 //   - gutter level-chip stack order identical + each y within ±2px
 //   - last-price chip y within ±2px
 //   - session bands present (count matches)
@@ -55,6 +56,9 @@ async function waitForServer(url, timeoutMs = 60_000) {
 
 const errors = [];
 const failures = [];
+/** Key order is not part of the band contract, so compare the entries and not the literal. */
+const canon = (o) =>
+  JSON.stringify(Object.fromEntries(Object.entries(o ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))));
 function check(name, cond, detail) {
   if (cond) console.log(`  ok  ${name}`);
   else failures.push(detail ? `${name} — ${detail}` : name);
@@ -103,6 +107,20 @@ try {
       `session bands present (=== ${expected.sessionBandCount})`,
       probe.sessionBandCount >= 1 && probe.sessionBandCount === expected.sessionBandCount,
       `got ${probe.sessionBandCount}`,
+    );
+    // G10 step 4. Worth more here than in jsdom: the unit gate sets the canvas width by
+    // hand, so it only proves `bands()` was called with 1384. Here the width comes from
+    // the route's own layout in a real browser, so this is the check that the golden frame
+    // is actually the 1384-wide narrow arm the fixture's table describes.
+    check(
+      `row step === ${expected.rowStep}`,
+      probe.rowStep === expected.rowStep,
+      `got ${probe.rowStep}`,
+    );
+    check(
+      'band boundaries identical',
+      canon(probe.bands) === canon(expected.bands),
+      `got ${canon(probe.bands)} vs ${canon(expected.bands)}`,
     );
   }
 
@@ -161,4 +179,6 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  ${f}`);
 }
 if (failed) process.exit(1);
-console.log('\nP4a GOLDEN-FRAME OK — candle count, y-labels, gutter stack + positions, session bands match; zero console errors.');
+console.log(
+  '\nP4a GOLDEN-FRAME OK — candle count, y-labels, row step, band boundaries, gutter stack + positions, session bands match; zero console errors.',
+);

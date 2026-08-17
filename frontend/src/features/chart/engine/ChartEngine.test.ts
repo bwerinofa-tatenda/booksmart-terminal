@@ -222,7 +222,7 @@ describe('ChartEngine — lifecycle', () => {
 });
 
 describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => {
-  it('reproduces the mockup y-labels, candle count, session bands and gutter stack', () => {
+  it('reproduces the mockup y-labels, candle count, session bands, bands and gutter stack', () => {
     const { engine, gutter } = makeEngine(golden.W, golden.H);
     engine.setDecimals(golden.decimals);
     engine.setTickSize(golden.tickSize);
@@ -238,6 +238,12 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
     expect(dbg.yLabels).toEqual(golden.expected.yLabels);
     expect(dbg.sessionBandCount).toBe(golden.expected.sessionBandCount);
     expect(dbg.sessionBandCount).toBeGreaterThanOrEqual(1);
+    // G10 step 4. The fixture states the ruled band boundaries as constants rather than
+    // recomputing them, so this compares the engine's `bands()` against the layout study's
+    // table and not against itself. The golden frame composes no profile, so it is the
+    // narrow arm's table at 1384 that has to come back.
+    expect(dbg.rowStep).toBe(golden.expected.rowStep);
+    expect(dbg.bands).toEqual(golden.expected.bands);
 
     // DOM gutter chips: stack order + labels + y positions (±2px, but math is exact).
     const chips = [...gutter.querySelectorAll<HTMLElement>('.lvl')].map((el) => ({
