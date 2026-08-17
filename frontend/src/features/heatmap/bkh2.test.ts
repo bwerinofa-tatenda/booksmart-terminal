@@ -66,6 +66,8 @@ interface FrameSpec {
   tier?: number;
   sourceCount?: number;
   rowCount?: number;
+  /** Only the truncated-payload case states a count the entries do not back. */
+  levelCount?: number;
   /** Only the magic-discrimination case passes anything but `BKH2`. */
   magic?: string;
 }
@@ -89,7 +91,7 @@ function packFrame(spec: FrameSpec): Uint8Array {
   view.setUint16(24, spec.rowCount ?? ROW_COUNT, true); // row_count
   view.setUint16(26, spec.scaleRef, true); // scale_ref
   view.setInt32(28, spec.midTick, true); // mid_tick
-  view.setUint16(32, entries.length, true); // level_count
+  view.setUint16(32, spec.levelCount ?? entries.length, true); // level_count
   view.setUint16(34, spec.dropped ?? 0, true); // dropped
   view.setUint8(36, spec.tier ?? 0); // tier
   view.setUint8(37, 0); // reserved1
@@ -314,6 +316,63 @@ describe('decodeBkh2', () => {
     expect(header.mid_tick).toBe(GOLDEN_MID_TICK);
     expect(header.level_count).toBe(4);
     expect(nonZeroIndices(dense)).toEqual([0, 1024, 1025, 1027]);
+  });
+
+  it('refuses a frame that claims more entries than it carries', () => {
+    // The other half of the DataView guard above. `byteOffset` is what the
+    // previous case pins; `byteLength` is what this one pins, and dropping it
+    // alone left the whole suite green. It is not decoration: it is what makes
+    // a truncated frame raise instead of decoding two bytes of whatever follows
+    // it in the buffer as a level. The frame must therefore be a VIEW into a
+    // larger buffer, because a standalone frame has nothing after it to read.
+    //
+    // This also pins the payload seam in the other direction: walking
+    // `(byteLength - HEADER_SIZE) / ENTRY_SIZE` entries instead of
+    // `header.level_count` reads the two entries that are really there and
+    // raises nothing, so the same assertion kills that mutant too.
+    const frame = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: GOLDEN_BASE_TICK,
+      midTick: GOLDEN_MID_TICK,
+      scaleRef: GOLDEN_SCALE_REF,
+      levelCount: 4,
+      entries: [
+        { side: 0, row: 512, size: 700 },
+        { side: 1, row: 513, size: 900 },
+      ],
+    });
+    expect(frame.length).toBe(HEADER_SIZE + 2 * ENTRY_SIZE);
+
+    const padded = new Uint8Array(frame.length + 16).fill(0xab);
+    padded.set(frame, 0);
+
+    expect(() => decodeBkh2(padded.subarray(0, frame.length))).toThrow(RangeError);
+  });
+
+  it('sizes the plane from the header rather than from a baked-in 1024', () => {
+    // A-D12 made `band_ticks` a row column precisely so a later widening is
+    // legible, and A-D8's B9 note is that a typed-array write past the end is
+    // dropped without an error, so a decoder with the width baked in would go
+    // silently wrong rather than raise. Every other frame in this file is 1024
+    // rows, which is the one width that cannot tell the header from the
+    // constant, and `new Uint16Array(2048)` survived the whole suite.
+    //
+    // The level sits at row 100 so it is inside the declared band; a level
+    // outside it is the case below, and the two are different faults.
+    const frame = packFrame({
+      epochMs: GOLDEN_EPOCH_MS,
+      baseTick: GOLDEN_BASE_TICK,
+      midTick: GOLDEN_MID_TICK,
+      scaleRef: GOLDEN_SCALE_REF,
+      rowCount: 512,
+      entries: [{ side: 1, row: 100, size: 77 }],
+    });
+
+    const { header, dense } = decodeBkh2(frame);
+
+    expect(header.row_count).toBe(512);
+    expect(dense.length).toBe(1024);
+    expect(dense[100 * 2 + 1]).toBe(77);
   });
 
   it('refuses a frame whose magic is not BKH2', () => {

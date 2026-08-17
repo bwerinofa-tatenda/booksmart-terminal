@@ -155,8 +155,13 @@ describe('fetchHeatmapHistory', () => {
 
     const history = await fetchHeatmapHistory(client, WINDOW);
 
-    expect(calls).toHaveLength(MAX_PAGES);
-    expect(history.columns).toHaveLength(MAX_PAGES);
+    // Both counts are stated as the literal as well as against the constant.
+    // `toHaveLength(MAX_PAGES)` alone compares the module's output to the
+    // module's own input, so the cap could be raised to any number without a
+    // test noticing; only the loop bound RELATIVE to the cap was pinned.
+    expect(MAX_PAGES).toBe(8);
+    expect(calls).toHaveLength(8);
+    expect(history.columns).toHaveLength(8);
     expect(history.truncated).toBe(true);
     expect(history.next_before).toBe(999);
   });
@@ -203,12 +208,25 @@ describe('fetchHeatmapHistory', () => {
     await expect(fetchHeatmapHistory(client, WINDOW)).rejects.toThrow(/tier_without_cursor/);
   });
 
-  it('refuses an envelope it cannot read rather than returning silent NaNs', async () => {
-    // The two halves of this contract version independently, so a reply that
-    // is missing a field is a real shape. A missing `tick_size` coerced to NaN
-    // would put the price axis out with nothing raising anywhere.
-    const { client } = mockClient([reply({ tick_size: undefined, columns: [column(1000)] })]);
+  // The two halves of this contract version independently, so a reply that is
+  // missing a field is a real shape rather than an impossible one, and the
+  // module's docstring says the whole envelope is refused rather than defaulted.
+  // Only `tick_size` was covered, so five of the six guards could each be
+  // replaced with a silent default and the suite stayed green.
+  //
+  // `tier` is the sharp one and is why this runs over all six rather than one
+  // more. A reply that omits it would yield `tier = 0`, which the walk then
+  // sends on the paged request; `repository.py:144-146` accepts tier 0 as a
+  // valid tier when it arrives with a cursor, so page 2 comes back at 1-second
+  // buckets while page 1 was at 256-second buckets and the result reports the
+  // first page's tier over the concatenation. That is gate 3 blocker 4 exactly,
+  // reached through a missing field instead of a re-selection.
+  it.each(['instrument', 'tier', 'tier_seconds', 'tick_size', 'row_count', 'band_ticks'])(
+    'refuses an envelope missing %s rather than defaulting it silently',
+    async (field) => {
+      const { client } = mockClient([reply({ [field]: undefined, columns: [column(1000)] })]);
 
-    await expect(fetchHeatmapHistory(client, WINDOW)).rejects.toThrow(/tick_size/);
-  });
+      await expect(fetchHeatmapHistory(client, WINDOW)).rejects.toThrow(new RegExp(field));
+    },
+  );
 });
