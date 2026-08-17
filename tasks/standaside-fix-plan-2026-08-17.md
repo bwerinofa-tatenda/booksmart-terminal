@@ -39,9 +39,46 @@ DECIDED: (D257) BALANCED-vs-DEFER closed, BALANCED stays; A2 stays closed, F1
   Council report path SPLIT into one file per leg, because two agents cannot write
   one file without racing; the two are read together as a single gate.
 NEXT (in order):
-  6. DIED PARTWAY, RESUME REQUIRED. Council on the live emission path, TWO parallel
-     opus-reviewer legs, both at max, both killed by the monthly spend limit before
-     writing findings. Neither is a verdict. What each left behind, committed:
+  6. HALF IN. Fable leg COMPLETE and committed; Opus leg still running.
+     FABLE VERDICT: NEEDS-FIXES, 0 blockers, 1 major, 3 minors. It reproduced the
+     red state by execution in a scratch worktree (3 failed at 1b9e293), reproduced
+     the full suite (5787 passed / 27 skipped, matching), ran a FIFTH mutant I had
+     not (half-revert lead = present_signs[0] while keeping the non_zero electorate:
+     survives the entire file except test_abstention_holds_when_the_flat_leg_is_svi_
+     and_delta_carries_direction, so that mirror-order red test is the strongest pin
+     in the set), and independently measured the live ledger (COHERENT 5/237 GCZ6,
+     6/449 ESU6, 4/450 NQU6). It found the CODE correct against the ruled doctrine
+     and the test set strictly stronger than what it replaced.
+     WHAT FAILS THE GATE is composition, not code:
+       MAJOR-1, OPERATOR'S CALL (model-facing doctrine prose): all three
+         skills/{gc,es,nq}/trader_expert.md still teach the REPEALED doctrine at
+         :62/:65/:66 ("neither disagreement nor coherence", "Do not promote it to a
+         confirmed Flow vote", "Alone it is a WAIT") against the exact panels F1
+         flips to COHERENT +1, while the same prompt calls the panel "the SOLE
+         votable ledger". Dormant on the mech candidate path, LIVE on the standing
+         LLM fallback (orchestrator.py:1650-1685, which :3028-3030 makes the
+         designed behaviour of every failed mech build). Prose-only, no {{token}},
+         so it is safe against the running image, but skills/ is a live bind mount
+         and it must land WITH the deploy, not after it.
+       MINOR-1, MINE: fusion.py:104-110, the FlowVote CLASS docstring still states
+         the pre-F1 contract and now contradicts the function docstring 80 lines
+         below it. I rewrote the function docstring and missed the class one.
+       MINOR-2, SPLIT: an EXHAUSTED lone lean (svi ABSORBING + healthy flat cvd)
+         now counts flags-off and is pinned by no test in either direction. This is
+         the SAME shape the Opus leg flagged as its candidate MAJOR, found
+         independently by both legs, which is the strongest signal on the board.
+         Fable rates it minor because R3 (mech_directive.py:533) makes such a panel
+         wait-class on the mech path; the exposure is the LLM fallback. The TEST is
+         mine; whether the shape SHOULD count is doctrine and is the operator's.
+       MINOR-3, MINE: config.py:349-358's comment still describes the render flag
+         working alone, which F1 made inert (a lone leg is COHERENT before the
+         EMERGING branch sees it).
+     REFUTED by Fable, so do not re-raise: A/B reconstruction corruption, and any
+     frontend leg-count assumption. Both were on my own worry list.
+     HOLD ON src/ EDITS until the Opus leg returns. It is reading these files now,
+     and a moving working copy is how a review gets torn.
+  6-partial-history. Both legs were killed once by the monthly spend limit before
+     writing findings, then resumed. What each left behind at that point:
        leg 1 (Opus)  docs/standaside-f1-gate-opus.md   47 lines, REAL EVIDENCE
        leg 2 (Fable) docs/standaside-f1-gate-fable.md  18 lines, skeleton only
      The Opus leg's captured evidence is worth resuming FROM rather than repeating.
