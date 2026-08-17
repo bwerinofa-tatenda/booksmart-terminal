@@ -1,7 +1,9 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: GATE 2 IS IN, BOTH LEGS, AND IT IS NEEDS-FIXES. Fable PASS (2b71baa, 5
+STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES, AND THE BLOCKER IS NOW CLOSED
+  (red 928c83c, fix 53eee1c). Working the six majors and twelve minors next;
+  F1 still does not deploy until they are done and the suite is green. Fable PASS (2b71baa, 5
   minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker + 6 majors + 7 minors) = the
   gate fails, because a PASS is no blocker and no major (D252) over BOTH legs.
   F1 DOES NOT DEPLOY until the blocker is closed.
@@ -292,6 +294,37 @@ NEXT (in order):
            sufficiency argument rests on the wrong half.
          - THE HOLD ON THE FIVE FABLE MINORS IS RELEASED. Both legs are in, so
            nothing is reading the tree any more.
+         - BLOCKER A1-5 CLOSED. Reproduced with my own instrument first (the
+           seam file's _directive helper, not the agent's script), then fixed:
+             928c83c  test: the two red tests, committed ALONE and shown
+                      failing for the stated reason - R3 SUSPENDED where it
+                      must be FIRED, REVERSAL_BOTTOM where it must be BALANCE
+             53eee1c  fix: the guard at reversal_candidate
+           THE GUARD, and its shape is the finding: a reversal candidacy is
+           refused when the dominant side exists ONLY because F1 admitted one
+           flow leg's vote. Two halves, both load-bearing and both with a test
+           that fails if the guard widens - a vote two legs AGREE on was
+           COHERENT before F1, and a lone-leg vote whose side SURVIVES without
+           it was dominant before F1. Neither is touched.
+           Probe after the fix: A1-5 and A1-6 both go to BALANCE/WAIT with R3
+           firing; the corroborated control still reaches REVERSAL_BOTTOM with
+           R3 suspended; F1's own ruled win (lone trending svi + quiet delta,
+           trend agreeing) still reaches CONTINUATION_UP.
+           TWO PRE-EXISTING DEFECTS THE RED TESTS TURNED UP, both fixed in
+           928c83c because my own tests needed them: _r3_state's SUSPENDED
+           branch was UNREACHABLE (it matched the tag R3, and the suspension
+           line is tagged R3/R8), and the CHOPPY seam test credited a
+           _select_regime gate that R6 short-circuits before it is reached
+           (A1-4). A3-1's gate is now pinned by a test that routes around R6.
+         - A3-2 IS NOT A TEST GAP, IT IS DEAD CODE, and this is mine to record
+           because an M2 claim rested on it. The `not r3_raw` guard on both
+           continuation arms can never be evaluated as False: reaching
+           _select_regime with r3_raw true requires wait_class false, which
+           requires reversal_candidate true, and a true reversal_candidate
+           always returns from the reversal block above (its own preconditions
+           are exactly one of the two arms' conditions). So no test can kill
+           it. Left in place per the do-not-delete-what-is-not-yours rule; the
+           M2 sentence that leaned on it is corrected instead.
          - NOTHING IN THEIR SCOPE MAY BE EDITED while they run, which is
            fusion.py, the four test files, config.py, repository.py,
            mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
