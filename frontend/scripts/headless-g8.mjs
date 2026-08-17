@@ -1,0 +1,180 @@
+// G8 label-band check (plan `docs/chart-gutter-redesign-plan.md` sections 5.2 and 5.3).
+//
+// Two things in G8 cannot be checked anywhere else. The class colour moved from a border
+// to the text (GD7) and the dash takes it through `currentColor`, which is a stylesheet
+// mechanism, and jsdom applies no stylesheet; and section 5.3's width argument is its own
+// admission, "arithmetic from the stylesheet, not a browser measurement". So this boots
+// the same `/dev/golden` route the golden gate uses and measures both, at the default
+// text step and at `xl`, which is the widest.
+//
+// It asserts what is ruled and REPORTS what is not: a descriptor that does not fit is
+// printed with the width it wanted, because how much of a long descriptor a trader should
+// see is the operator's call and not this script's.
+/* global document, window, getComputedStyle -- page.evaluate callbacks run in the browser */
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= 'D:/pw-browsers';
+const { chromium } = await import('playwright');
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.HEADLESS_PORT ?? 5201);
+const base = `http://localhost:${PORT}`;
+const VIEWPORT = { width: 1440, height: 900 };
+/** The ruled labels band, GD1 and `bands.ts`'s `LABEL_W`. */
+const BAND_W = 110;
+
+const viteBin = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
+const server = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort'], {
+  cwd: root,
+  stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, VITE_USE_MOCK: 'true' },
+});
+let serverLog = '';
+server.stdout.on('data', (d) => (serverLog += String(d)));
+server.stderr.on('data', (d) => (serverLog += String(d)));
+
+async function waitForServer(url, timeoutMs = 60_000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`dev server did not start on ${url}\n--- server log ---\n${serverLog}`);
+}
+
+const errors = [];
+const failures = [];
+function check(name, cond, detail) {
+  if (cond) console.log(`  ok  ${name}`);
+  else failures.push(detail ? `${name} — ${detail}` : name);
+}
+
+/** Runs in the browser: everything G8 changed, per chip and per step. */
+function probeBand() {
+  const gutter = document.querySelector('#lvl-gutter');
+  const chips = [...document.querySelectorAll('#lvl-gutter .lvl')];
+  const g = gutter.getBoundingClientRect();
+  return {
+    bandWidth: gutter.offsetWidth,
+    chips: chips.map((el) => {
+      const cs = getComputedStyle(el);
+      const dash = el.querySelector('.ldash');
+      const d = el.querySelector('.d');
+      const r = el.getBoundingClientRect();
+      return {
+        cls: el.className.replace('lvl', '').trim(),
+        d: d?.textContent ?? '',
+        color: cs.color,
+        dashColor: dash ? getComputedStyle(dash).borderTopColor : null,
+        dashWidth: dash ? getComputedStyle(dash).width : null,
+        borderRight: cs.borderRightWidth,
+        background: cs.backgroundColor,
+        left: r.left - g.left,
+        right: r.right - g.left,
+        // scrollWidth past clientWidth is the definition of "did not fit", and the
+        // difference is how much text the ellipsis is eating.
+        wanted: d?.scrollWidth ?? 0,
+        got: d?.clientWidth ?? 0,
+      };
+    }),
+  };
+}
+
+let browser;
+try {
+  await waitForServer(`${base}/`);
+  browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: VIEWPORT, colorScheme: 'dark' });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`[console.error] ${m.text()}`);
+  });
+  page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
+
+  await page.goto(`${base}/dev/golden`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__goldenReady === true, { timeout: 15_000 });
+  await page.waitForSelector('#lvl-gutter .lvl', { timeout: 15_000 });
+  await page.waitForTimeout(300);
+
+  for (const step of ['m', 'xl']) {
+    await page.evaluate((s) => (document.documentElement.dataset.chtext = s), step);
+    await page.waitForTimeout(200);
+    const probe = await page.evaluate(probeBand);
+    console.log(`\n  --- text step ${step} ---`);
+
+    check(`[${step}] the band is ${BAND_W}px`, probe.bandWidth === BAND_W, `got ${probe.bandWidth}`);
+    check(`[${step}] chips rendered`, probe.chips.length > 0, `got ${probe.chips.length}`);
+
+    for (const c of probe.chips) {
+      const tag = `[${step}] ${c.cls} "${c.d}"`;
+      // GD7: the plate and the border are gone, and the colour is on the text.
+      check(`${tag} has no border plate`, parseFloat(c.borderRight) === 0, c.borderRight);
+      check(
+        `${tag} has no background plate`,
+        c.background === 'rgba(0, 0, 0, 0)' || c.background === 'transparent',
+        c.background,
+      );
+      // GD7's mechanism: the dash takes the chip's colour through `currentColor`. If the
+      // two ever disagree the dash has acquired a colour of its own.
+      check(`${tag} dash colour === text colour`, c.dashColor === c.color, `${c.dashColor} vs ${c.color}`);
+      check(`${tag} dash is 9px`, c.dashWidth === '9px', String(c.dashWidth));
+      // 5.3: nothing may spill out of the band in either direction.
+      check(`${tag} stays inside the band`, c.left >= 0 && c.right <= BAND_W, `${c.left} to ${c.right}`);
+    }
+
+    // Section 5.3's own claim, measured. It is reported rather than asserted: the plan
+    // rules the ellipsis, so truncation is the designed behaviour, but the width it
+    // argued from is "SESSION LOW at 11 characters" and production concatenates merge
+    // annotations onto the descriptor, which is a different number.
+    const cut = probe.chips.filter((c) => c.wanted > c.got + 0.5);
+    if (cut.length === 0) {
+      console.log(`  ok  [${step}] every descriptor fits the band uncut`);
+    } else {
+      for (const c of cut) {
+        const pct = Math.round((c.got / c.wanted) * 100);
+        console.log(
+          `  NOTE [${step}] "${c.d}" (${c.d.length} chars) wanted ${c.wanted}px, got ${c.got}px — about ${pct}% shown`,
+        );
+      }
+    }
+  }
+
+  // Distinct classes must still produce distinct colours, or the class channel is gone.
+  await page.evaluate(() => (document.documentElement.dataset.chtext = 'm'));
+  const colours = await page.evaluate(() =>
+    [...document.querySelectorAll('#lvl-gutter .lvl')].map(
+      (el) => `${el.className.replace('lvl', '').trim()}=${getComputedStyle(el).color}`,
+    ),
+  );
+  const distinct = new Set(colours.map((c) => c.split('=')[0]));
+  check(
+    'a class change is a colour change',
+    distinct.size < 2 || new Set(colours.map((c) => c.split('=')[1])).size >= 2,
+    colours.join(', '),
+  );
+} catch (e) {
+  failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
+} finally {
+  await browser?.close();
+  server.kill();
+}
+
+let failed = false;
+if (errors.length > 0) {
+  failed = true;
+  console.error(`\nCONSOLE ERRORS (${errors.length}):`);
+  for (const e of errors) console.error(`  ${e}`);
+}
+if (failures.length > 0) {
+  failed = true;
+  console.error(`\nFAILED ASSERTIONS (${failures.length}):`);
+  for (const f of failures) console.error(`  ${f}`);
+}
+if (failed) process.exit(1);
+console.log('\nG8 LABEL BAND OK — 110px band, no plate, dash on currentColor, nothing spills, both text steps.');

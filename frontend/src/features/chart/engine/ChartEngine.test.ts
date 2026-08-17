@@ -687,6 +687,34 @@ describe('ChartEngine — gutter culling + candles-fit', () => {
     // no pile-up: at most one chip can sit at the top clamp.
     expect(chips.filter((c) => parseFloat(c.style.top) === 16).length).toBeLessThanOrEqual(1);
   });
+
+  /**
+   * G8 / GD8. The chip's markup is layout, which the plan exempts from red-first, but it
+   * is not covered by anything else: the golden fixture records `cls`, `d` and `top` per
+   * chip and says nothing about what is inside one, so the golden gate would pass on a
+   * chip that had lost its dash or its price. Both are ruled, so both are asserted.
+   *
+   * The dash carries no text and no colour of its own; what makes it the class colour is
+   * `currentColor` against the `color` GD7 moved onto `.lvl`, and jsdom applies no
+   * stylesheet, so its presence and its class are what can be pinned here. The colour
+   * itself is the headless check's.
+   */
+  it('builds the chip as dash + price + descriptor, with the class on the chip', () => {
+    const { engine, gutter } = makeEngine(800, 400);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags(flags());
+    engine.setLevels(emptyLevels([{ px: 105, cls: 'sup', d: 'VAH · VALUE EDGE' }]));
+    engine.draw();
+    const chip = gutter.querySelector<HTMLElement>('.lvl');
+    if (!chip) throw new Error('missing chip');
+    expect(chip.className).toBe('lvl sup');
+    expect(chip.querySelector('.ldash')).not.toBeNull();
+    expect(chip.querySelector('.t .p')?.textContent).toBe('105.00'); // the default 2 decimals
+    expect(chip.querySelector('.t .d')?.textContent).toBe('VAH · VALUE EDGE');
+    // The dash comes first, so the chip reads left to right from the band's own edge.
+    expect(chip.firstElementChild?.className).toBe('ldash');
+  });
 });
 
 describe('ChartEngine — flash animation lifecycle (tracked rAF)', () => {

@@ -1263,7 +1263,12 @@ export class ChartEngine {
       const el = document.createElement('div');
       el.className = `lvl ${l.cls}`;
       el.style.top = `${y}px`;
-      el.innerHTML = `<span class="p num">${l.px.toFixed(this.decimals)}</span><span class="d">${escapeHtml(l.d)}</span>`;
+      // GD8: dash, then the two-line text column. The price stays on the chip, which
+      // departs from the layout study on purpose (plan 5.3): the study's labels sit on
+      // row centres by construction and a production level almost never does, so with
+      // the band 274px from the plot and a 9px dash that reaches nothing, dropping the
+      // price would leave the reader nothing to tie the chip to a row.
+      el.innerHTML = `<i class="ldash"></i><span class="t"><span class="p num">${l.px.toFixed(this.decimals)}</span><span class="d">${escapeHtml(l.d)}</span></span>`;
       this.gutter.appendChild(el);
     }
   }

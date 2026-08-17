@@ -27,6 +27,7 @@
     "headless:p-flow": "node scripts/headless-p-flow.mjs",
     "headless:u2": "node scripts/headless-u2.mjs",
     "headless:u3": "node scripts/headless-u3.mjs",
+    "headless:g8": "node scripts/headless-g8.mjs",
     "golden:gen": "node scripts/gen-golden-fixture.mjs",
     "headless:golden": "node scripts/headless-golden.mjs",
     "preview": "vite preview"

@@ -62,37 +62,66 @@
   display: block;
   cursor: crosshair;
 }
+/* 110px is the ruled labels band (GD1), and `bands.ts`'s `LABEL_W` is the same number on
+   the canvas side. The two have to agree: the canvas computes the plot's right edge from
+   `LABEL_W` and this element is what occupies the space that leaves. */
 #lvl-gutter {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 128px;
+  width: 110px;
   pointer-events: none;
 }
+/* GD8: a row, the dash first and then a two-line text column, anchored at the band's own
+   left edge so the dash starts where the plot ends. `translateY(-50%)` is unchanged, so
+   the chip is still centred on its price. Both edges are anchored rather than only one:
+   the box has to be bounded for `text-overflow` to have anything to overflow, and a chip
+   that sized to its content would spill back across the resting band. */
 .lvl {
   position: absolute;
-  right: 6px;
+  left: 6px;
+  right: 0;
   transform: translateY(-50%);
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: center;
   pointer-events: none;
   line-height: 1.25;
-  padding: 1px 7px 1px 6px;
-  border-right: 3px solid transparent;
-  background: color-mix(in srgb, var(--bg0) 94%, transparent);
-  border-radius: 2px 0 0 2px;
+  padding: 1px 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* 5.1, transcribed from `gutter-contention.html:336-341` and converted from the study's
+   flex context to this one. Its colour is `currentColor`, which is the class colour GD7
+   moves onto `.lvl`, so the dash and the text cannot disagree. It is not a leader line:
+   fixed 9px, reaching nothing. */
+.lvl .ldash {
+  flex: none;
+  width: 9px;
+  margin-right: 5px;
+  border-top: 1px dashed currentColor;
+}
+/* The text column. `min-width: 0` is load-bearing: a flex item's default `min-width` is
+   `auto`, which is its content width, so without this the column refuses to shrink and
+   the descriptor's ellipsis never fires. */
+.lvl .t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .lvl .p {
   font-size: 10px;
   font-weight: 600;
 }
+/* No `color` of its own since GD7: the descriptor inherits the class colour, which is the
+   whole of the class's colour channel now that the border plate is gone. */
 .lvl .d {
   font-size: 8.5px;
-  color: var(--ink-mid);
   letter-spacing: 0.03em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 :root[data-chtext='xs'] .lvl .p {
   font-size: 8px;
@@ -118,22 +147,26 @@
 :root[data-chtext='xl'] .lvl .d {
   font-size: 11.5px;
 }
+/* GD7: the class colour is the TEXT colour now, not a border. Section 2.6 measured that
+   the 3px border was the only colour channel the chip had, so "remove the outline, keep
+   the colour" is only satisfiable by moving it. `.ldash` then picks it up for free
+   through `currentColor`, which is the mechanism the ruled build note names. */
 .lvl.res {
-  border-right-color: var(--bear);
+  color: var(--bear);
 }
 .lvl.sup {
-  border-right-color: var(--bull);
+  color: var(--bull);
 }
 .lvl.gex {
-  border-right-color: var(--accent);
+  color: var(--accent);
 }
 .lvl.zg {
-  border-right-color: var(--ink-mid);
+  color: var(--ink-mid);
 }
 /* `.lvl.cob` was here. G7 moved the resting size into the ruled band, so nothing pushes
    a chip of that class any more and `LevelClass` no longer carries the member. */
 .lvl.con {
-  border-right-color: var(--warn);
+  color: var(--warn);
 }
 #histpill {
   position: absolute;
