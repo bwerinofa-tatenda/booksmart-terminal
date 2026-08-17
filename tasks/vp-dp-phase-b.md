@@ -56,6 +56,19 @@ NEXT: V9, RULED and startable. The V7/V8 review has returned and its report is o
       Two red tests, per the spec: the trio is absent from the pushed gutter items and present
       in the band's tag list; and with the band off, all three are still pushed.
 
+      The tag's own values are the study's, already located so a resume does not re-derive
+      them. `docs/gutter-contention.html:367-376` is `.ptag`: `font-size: 9px`,
+      `font-weight: 650`, `letter-spacing: .06em`, `padding: 1px 4px`, `border-radius: 3px`,
+      `transform: translateY(-50%)` so the y IS the line's y, `background: var(--plot-2)`
+      and NO border, whose stated reason is that the backing punches the hole the dashed
+      line needs to stay readable underneath it. Colours at `:1150-1153`: VAH and VAL take
+      the ink token at 0.55 and POC the accent at 0.95, which is the same pair
+      `levelsOverlay.ts:121` already strokes the lines at. In engine terms that is `C.mid`
+      for VAH and VAL, `C.acc` for POC, `C.bg` for the backing, and neither greyscale
+      toggle reaches any of them, because C3 governs the profiles' colour and not the level
+      names (VD13's closing line). `restingBand.ts:175-185` is the precedent for the draw:
+      `save`, set font and `textAlign` once, loop, `restore`.
+
       Command: `npx vitest run src/features/chart/engine/`
 
 DECIDED:
