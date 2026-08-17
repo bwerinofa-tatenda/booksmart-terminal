@@ -11,9 +11,10 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** DONE. Every work item is closed, G14 included. G11 went with G4, G9 and G10
-step 3 went with G5b, G12 is a tombstone, and the G1-G4 phase review is closed with all
-seven of its findings fixed.
+**STATUS:** DONE. Every work item is closed, G14 included, and so is the ruling batch the
+G14 trace pass produced (G15 and G16, ruled by the operator on 2026-08-17). G11 went with
+G4, G9 and G10 step 3 went with G5b, G12 is a tombstone, the G1-G4 phase review is closed
+with all seven of its findings fixed, and OPEN is now empty.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -134,18 +135,36 @@ seven of its findings fixed.
   passed. Then `trace-to-request` against plan section 1: every hunk traced, three
   sentences corrected, no code finding. See DECIDED.
 
+- `6ec1194` G15 red, the misread fix. One failure in `restingBand.test.ts`, on the stated
+  reason: `RestingBar` carries no `textX`.
+- `7e257ce` G15 green. Each printed resting size anchors 4 px left of its own bar rather
+  than in the fixed 24 px column, per the operator's ruling on section 1's reading;
+  `RestingBandLayout.textRight` goes with the reading it implemented. 86/86 green on the
+  two specs, typecheck silent, eslint clean on the touched files. Mutation 3/3 killed, and
+  the third of those was a SURVIVOR first: the draw pass painting at `bar.x` instead of
+  `bar.textX` passed a string-only assertion, so the engine print case gained position
+  assertions before the round was re-run.
+- `de3488b` the descriptor shortening, which closes the first of the two operator items.
+  `VAH · VALUE EDGE` becomes `VAH` and ` +RESTING · BLK` becomes ` +RESTING` in
+  `overlays/keyLevels.ts`; the honest markers all stay. 150/150 green across the four
+  affected specs, typecheck silent, eslint back to the four pre-existing after the new
+  non-null assertion in the engine spec was rewritten as `?? Number.NaN`, golden fixture
+  regenerates with no diff. Copy change, so red-first is exempt by the plan's own rule.
+
 **NEXT:**
 
 **VP/DP Phase B (V7 to V9)**, which this plan unblocks and which the ruled order puts
-directly after it. `docs/vp-dp-sprint-plan.md` is the spec. V7 is where `PROFILE_W` in
-`engine/bands.ts` and `BAND_W` in `engine/profileBand.ts` stop being two copies pinned
-equal by `bands.test.ts` and become one. V8 changes the `x1` argument on the same three
-`hline` calls G13 just touched in `engine/levelsOverlay.ts`, and the ruled order puts G13
-before V8, so they are sequential and do not collide. V9 adds the three name tags inside
-the profile band, which is the half of plan section 1 item 1 this plan does not own.
+directly after it. `docs/vp-dp-sprint-plan.md` is the spec, and its Phase B now opens with
+an inbound-debt note written by this session listing exactly what Phase B is owed; read
+that note before V7, because part of V7 has already arrived. V7's remaining half is
+`PROFILE_W` in `engine/bands.ts` and `BAND_W` in `engine/profileBand.ts` becoming one
+constant, plus parameterising `INLINE_ALPHA` so the wide arm draws at full alpha. V8
+changes the `x1` argument on the same three `hline` calls G13 just touched in
+`engine/levelsOverlay.ts`, and the ruled order puts G13 before V8, so they are sequential
+and do not collide. V9 draws the three name tags, which `profileBandLayout` already
+computes and `drawProfileBand` currently discards.
 
-Read the OPEN block below first: it carries one operator item this plan raised and did not
-close, the label descriptors truncating at `xl`.
+Both OPEN operator items are now closed; see DECIDED.
 
 **DECIDED:**
 
@@ -421,24 +440,39 @@ close, the label descriptors truncating at `xl`.
   relative to what is in view. And `priceRows` guards `!(step > 0)`, which no caller can
   reach, since `rowStep` returns a finite positive candidate on every path; it is three
   lines standing between an exported pure function and an infinite loop, so it stays.
+- **OVERRULED on the first of those two, 2026-08-17: the per-bar anchor is section 1's
+  reading and it ships** (`6ec1194` red, `7e257ce` green). The argument above is not wrong
+  about G6's table being more specific; it is wrong about which document decides, because
+  section 1 is the request and G6's table is this plan's derivation from it. The jitter
+  objection also overstates: the scale changes only when the visible maximum changes, which
+  is the same event that already moves every bar's length. The 24 px field survives as what
+  the geometry RESERVES, and the spec asserts the full-length bar's anchor still lands at
+  `restX0 + TEXT_W`, so the 24 + 4 + 58 + 4 = 90 derivation stays pinned. **The lesson is
+  the trace pass's own: a compact spatial phrase admits more than one honest reading, and
+  the one that reviews clean is not automatically the one that was asked for.** The second
+  finding, the `priceRows` guard, is confirmed by the operator and stays.
+- **The label descriptors are shortened at the source, the first of §5.3's three ways out**
+  (`de3488b`, operator-delegated). The other two both move ruled geometry for a worst case
+  that still would not fit: widening the band moves GD1 and every boundary downstream, and
+  giving the descriptor both rows costs the price line this plan already argued is
+  load-bearing. `VAH · VALUE EDGE` becomes `VAH`, which drops the mockup's teaching text
+  and makes the value-area trio symmetric with POC and VAL; ` +RESTING · BLK` becomes
+  ` +RESTING`, which said "a resting block" twice. Every honest marker stays, because
+  ` · APPROX`, ` · PARTIAL` and ` · NAKED` each report a fact the shorter label cannot.
+  The golden fixture and its generator keep the old strings deliberately: those chips are
+  the mockup's verbatim and are injected pre-composed, so the golden gate pins the renderer
+  against the mockup rather than against this copy, and regenerating confirms no diff.
+- **The wide arm is deliberately live before VP/DP V7** (operator-delegated). Opening it is
+  G1's whole point, plan §3.1 rules the wide-arm layout, and F1 made `drawProfileBand`
+  correct wherever it is reached. What is left is a look rather than a breakpoint: the band
+  draws at `INLINE_ALPHA = 0.6` on both arms, and its own comment says the gutter form
+  wants full alpha. That is V7's, and it is written into the VP/DP plan's Phase B note.
 
 **OPEN:**
 
-- **Operator item, NEW with G8: the label descriptors truncate, and which way out to take
-  is a design decision.** Measured by `npm run headless:g8` and recorded in the plan at
-  §5.3. Three ways out, none of them free: shorten the annotations at the source in
-  `keyLevels.ts`, which changes what every reader of a level sees; drop the price line and
-  give the descriptor both rows, which the entry above argues against; or widen the band,
-  which moves GD1 and every boundary downstream of it. Nothing is broken until this is
-  answered, so it blocks no G item.
-- **Operator item, and it is the review's own: was the wide arm meant to be reachable
-  before VP/DP V7 at all?** The reviewer declined it as "a decision whose product is the
-  plan's text". F1 makes the arm correct wherever it is reached, so nothing is broken either
-  way; the question is whether the plan intended the profile to keep its in-plot placement
-  until the VP/DP sprint moves it, in which case G1's breakpoint should have been inert
-  until then. Answering it changes the plan, not the code.
-- Neither of the two blocks anything. Both are inherited by VP/DP Phase B, which owns the
-  profile band and the label column's contents.
+- Nothing. Both operator items are closed above, and the Phase B inbound debt is
+  enumerated in `docs/vp-dp-sprint-plan.md`'s Phase B opening rather than carried here,
+  because that plan owns the profile band and the label column's contents.
 
 ---
 
@@ -462,6 +496,8 @@ close, the label descriptors truncating at `xl`.
 | G12 | DELETED | - | tombstone; `profileBand.ts` is the VP/DP sprint's |
 | G13 Dash VAH, POC and VAL | DONE | `333022e` red, `d128db5` green | 9/9; a per-line marker, not a price triple |
 | G14 Full-gate close | DONE | `8f372d9` | every gate run; `trace-to-request` clean, 3 sentences corrected |
+| G15 The trace pass's misread | DONE | `6ec1194` red, `7e257ce` green | 3/3, one of them a survivor first |
+| G16 Shorten the descriptors | DONE | `de3488b` | operator item 1; copy change, red-first exempt |
 
 ## Baseline
 

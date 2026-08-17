@@ -484,3 +484,27 @@ recorded, NEXT moved to the F1 build, snippet widened to all three product servi
 `docs/implementation-order-2026-08-15.md` §4 D-B (item 1 marked withdrawn by the live-only
 ruling above, item 2 marked ruled and extended to GC, item 3 left open) and the header table's
 open-items row. The F1 build itself is the plan's NEXT and starts the same session.
+
+---
+
+## 2026-08-17, chart gutter session. The G14 trace findings, hashed out before Phase B opens
+
+The G14 full gate closed the chart gutter redesign and its `trace-to-request` pass reported five
+findings plus two open operator items. The operator ruled the whole set in one message, ahead of
+starting VP/DP Phase B.
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **The misread is a misread: fix it.** Section 1's "the size printed immediately to the left of the bar" means each number anchors to ITS OWN bar's left edge, not to the fixed 24 px column G6 shipped | `frontend/src/features/chart/engine/restingBand.ts` (`RestingBar.textX`, module docstring); `restingBand.test.ts`; `ChartEngine.test.ts` print case | applied, `6ec1194` red and `7e257ce` green, mutation 3/3 |
+| **The two Missing findings are to be accounted for, "they sound important"** | The three falsified sentences were already corrected at `8f372d9`; the profile band's contents are enumerated as an inbound-debt note at `docs/vp-dp-sprint-plan.md` Phase B | applied |
+| **The two Unasked findings: go with the recommendation**, which was to keep both (the `priceRows` `!(step > 0)` guard and the `headless-g8.mjs` harness) | `tasks/chart-gutter-redesign.md` DECIDED | applied, no code change |
+| **The two operator items: go with the recommendation** | Descriptor truncation resolved by shortening at source, `de3488b`, recorded at `docs/chart-gutter-redesign-plan.md` §5.3 and §10; the wide arm ruled deliberately live, recorded at §10 | applied |
+| **The Phase B handoff note belongs in the VP/DP plan** (the operator's closing question, answered yes) | `docs/vp-dp-sprint-plan.md`, Phase B opening block | applied |
+
+**The one worth carrying past this session** is the misread. The implementation had a defensible
+reading, argued it in the gate report, and shipped it; the operator's reading is the one section 1
+actually carries. **A compact spatial phrase admits more than one honest reading and the wrong one
+reviews clean**, which is exactly what `trace-to-request` exists to catch and why it is run
+separately from the defect review. The mutation round then found the paint half unpinned: the
+layout's anchor was asserted and the draw pass ignoring it was not, so a fourth mutant survived
+until the engine spec gained position assertions.

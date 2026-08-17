@@ -545,9 +545,23 @@ Geometry, per §4.3 and VD3:
 
 ### Phase B. Move the band into the gutter. Blocked on the gutter redesign.
 
+> **UNBLOCKED 2026-08-17, and here is exactly what the gutter redesign handed over.** That plan closed at its G14 full gate (`docs/chart-gutter-redesign-plan.md`, log at `tasks/chart-gutter-redesign.md`). Its trace pass reported the profile band's contents as the one thing section 1 asked for that its diff does not deliver, which is correct and is by the 2026-08-13 reconciliation: the contents are this sprint's. This note enumerates the residue so Phase B starts from a list rather than from a rediscovery.
+>
+> **What already arrived, ahead of schedule.** V7's rect handover is done. The gutter plan's F1 review fix made `drawProfileBand` read its right edge off `bands()` rather than computing it from `gut`, because the wide arm was reserving 105 px that nothing drew into. `ChartEngine.test.ts:1749` pins "draws into the reserved column on the wide arm, not over the candles". So V7's call-site change is already in the tree, and V7's own red test (the geometry contract assertion that `105 + 74` fits inside `GUT`) is satisfied by G4's band-driven layout rather than by anything Phase B will write. Re-read V7 against the tree before writing its test; the item as specified is partly banked.
+>
+> **What is genuinely still owed, and it is three things.**
+>
+> 1. **The three name tags are computed and never drawn (V9).** `profileBandLayout` already returns `tags: ProfileTag[]`, positioned at `tagX = right - VOL_W + TAG_INSET`, and `drawProfileBand` destructures `{ bars, zeroRuleX }` and drops them on the floor. V9 is therefore a draw-pass addition plus the conditional `pushGutter` exclusion, not a layout computation. The exclusion's conditionality is the warning three paragraphs down and it has not changed.
+> 2. **`INLINE_ALPHA` is applied unconditionally, including on the wide arm (V7).** `profileBand.ts` dims every bar by `INLINE_ALPHA = 0.6` regardless of which arm is drawing, and its own comment says the gutter form wants full alpha. This is why the reserved column currently reads as the dimmed Phase A form sitting in a full-width slot. Parameterise it on the arm; the operator ruled on 2026-08-17 that the wide arm is deliberately live before Phase B, so this is a look to correct rather than a breakpoint to close (`docs/chart-gutter-redesign-plan.md` §10).
+> 3. **`PROFILE_W` and `BAND_W` are still two copies of 105 (V7).** One in `engine/bands.ts`, one in `engine/profileBand.ts`, pinned equal by `bands.test.ts` rather than unified. The F1 note in the gutter log records that the handover is the point at which they were scheduled to stop being two copies, and it did not happen there.
+>
+> **Two operator items are inherited with the band, both ruled 2026-08-17 and neither blocking.** The label descriptors truncating in the 90 px field is resolved by shortening at the source (`de3488b`), which leaves only a level carrying a lookback marker plus a COB merge plus a naked annotation running past the field at `xl`; the ellipsis is the ruled behaviour for that stack. And the wide arm is live on purpose, which is item 2 above.
+>
+> **One thing V8 should check before it starts.** It extends the three level lines across the band; the gutter plan's G13 already dashes those same three lines at `[4, 4]` off `LevelLine.va`, which is a payload field distinct from `VpBandSpec`'s copy of the same prices. Read `va` rather than adding a third source of the trio's identity.
+
 **V7. Adopt the 105 px gutter slot.**
 
-*Blocked on:* the gutter redesign widening `GUT` and publishing the band rect. See §7.
+*Blocked on:* ~~the gutter redesign widening `GUT` and publishing the band rect. See §7.~~ **Delivered 2026-08-17; see the note above, which also records that this item is partly banked already.**
 
 *Change:* pass the gutter rect into `profileBandLayout` instead of the in-plot rect, chosen on the width breakpoint. Because of VD7 this is a call-site change, not a layout change.
 
