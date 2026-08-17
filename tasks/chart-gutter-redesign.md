@@ -11,9 +11,9 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 to G8 are done, G11 went with G4, G9 and G10 step 3 went with
-G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G10's
-remaining two steps are next.
+**STATUS:** IN PROGRESS. G1 to G8 and G10 are done, G11 went with G4, G9 and G10 step 3
+went with G5b, and the G1-G4 phase review is closed with all seven of its findings fixed.
+G13 is next, and then G14 closes the plan.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -101,20 +101,29 @@ remaining two steps are next.
   the layout-and-colour exemption, and the one behaviour change, the chip's markup, is
   pinned by a test written against GD8 rather than against the built string.
 
+- `2b7e7cd` G10 step 4, which closes G10. The golden comparison gains `rowStep` and
+  `bands`, in the unit gate and in the headless one. The fixture diff is exactly those
+  two keys, `rowStep: 1` and the narrow arm's ten boundaries. Engine spec 74/74, whole
+  frontend suite 1478/1478 across 134 files, typecheck clean, eslint clean except the
+  four pre-existing non-null assertions, `npm run headless:golden` green in Chromium on
+  all ten checks. Mutation 5/5 killed with the run scoped by `-t` to the golden case
+  alone, so the kills are the new assertions and not `bands.test.ts`.
+
 **NEXT:**
 
-**G10's two remaining steps**, at plan `:729-737`. Steps 1, 2, 3 and 6 are already done
-(with G4, in the generator's `tickSize: GC.tick`, with G5b, and by the generic `yLabels`
-comparison). What is left is step 4, "add `rowStep` and `bands` to the comparison", and
-then step 5's re-run. Both fields are already on `debugState()`
-(`ChartEngine.ts:471-497`) and already declared on `GoldenProbe`
-(`GoldenChartPage.tsx:19-28`), so the work is in two other places: emit them into
-`expected` in `scripts/gen-golden-fixture.mjs`, computed independently of `axes.ts` and
-`bands.ts` for the reason its header at `:9-11` gives, and assert them in the golden
-comparison at `ChartEngine.test.ts:236-258`. The fixture carries no `vpBand`, so the
-frame takes the NARROW arm even at its 1384: chrome 274, plotW 1110, profileX0 and
-profileX1 both 1110, axis 1110 to 1184, resting 1184 to 1274, labels from 1274,
-`profileInline` true. Then `npm run golden:gen`, `npm run test`, `npm run headless:golden`.
+**G13, dash VAH, POC and VAL**, at plan `:803-820`. Two changes and the field comes
+first, because the dash reads it. Give the three prices a dedicated field on the levels
+payload following the `heat` post-assignment pattern at `overlays/keyLevels.ts:165`, then
+in `levelsOverlay.ts` pass `[4, 4]` rather than `[]` for those three off that field
+rather than by matching the label string; `levelsOverlay.ts:105` keeps `[]` for
+everything else. Read plan section 7.4 before touching the field: it is deliberately
+separate from `vpBand`'s copy of the same three prices, because the dash is
+unconditional and `vpBand` is not, so the test that matters is the dashed lines drawing
+**with the profile band absent**. Red first for the field half only; the dash array is
+appearance and `AGENTS.md` exempts it. The plan's own unverified point is whether
+`overlays/draw.test.ts` already asserts on `setLineDash`; check that first, since it
+decides whether an existing assertion has to move. Then G14 is the full-gate close, which
+changes nothing and runs typecheck, the suite, lint and build with the output pasted.
 
 **DECIDED:**
 
@@ -337,6 +346,20 @@ profileX1 both 1110, axis 1110 to 1184, resting 1184 to 1274, labels from 1274,
   without failing a gate on ruled behaviour. Three ways out are named in the plan; see
   OPEN.
 
+- **The fixture's band table is written as CONSTANTS, which is the opposite call to the
+  ladder sitting above it in the same file.** F5 found that ladder to be a verbatim
+  re-typing of `rowStep`, so it cross-checks the wiring and not the formula. The
+  boundaries do not have that problem and should not inherit it: the golden route's width
+  is fixed, so the ruled positions are fixed numbers, and writing them out is a statement
+  of plan section 3.1's table rather than a restatement of how `bands.ts` reaches it. The
+  premise that makes the literal table right, no composed profile so the narrow arm, is
+  held by a guard in the generator that throws rather than by a comment.
+- **The headless leg gets the same two assertions and is the stronger of the two.** The
+  unit gate hands `makeEngine` its canvas width, so all it can prove is that `bands()` was
+  called with 1384; only the browser can say the golden route's own layout produces that
+  frame. The plan's risk 3 is the same point from the other side, that a green unit test
+  with a red probe means the engine and the browser have diverged.
+
 **OPEN:**
 
 - **Operator item, NEW with G8: the label descriptors truncate, and which way out to take
@@ -352,7 +375,7 @@ profileX1 both 1110, axis 1110 to 1184, resting 1184 to 1274, labels from 1274,
   way; the question is whether the plan intended the profile to keep its in-plot placement
   until the VP/DP sprint moves it, in which case G1's breakpoint should have been inert
   until then. Answering it changes the plan, not the code.
-- Nothing blocking G10.
+- Nothing blocking G13.
 
 ---
 
@@ -371,7 +394,7 @@ profileX1 both 1110, axis 1110 to 1184, resting 1184 to 1274, labels from 1274,
 | G7 Remove the RESTING chips | DONE | `67033f5` red, `a854912` green | 2/2; four sites, not three |
 | G8 Label band restyle | DONE | `d5ac24b` | new `headless:g8`; opens one operator item |
 | G9 Retire the DOM last-price chip | folded | into G5b | `#lastpx` exists nowhere |
-| G10 Regenerate the golden fixture | part done | with G4, step 3 with G5b | 2 steps left |
+| G10 Regenerate the golden fixture | DONE | with G4 and G5b, step 4 `2b7e7cd` | 5/5 mutants killed |
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
 | G12 | DELETED | - | tombstone; `profileBand.ts` is the VP/DP sprint's |
 | G13 Dash VAH, POC and VAL | not started | - | inherits G12's three-level field |
