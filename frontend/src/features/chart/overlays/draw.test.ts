@@ -954,16 +954,22 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
  * anything, and the tag list alone would pass for one that named them in both places.
  */
 describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)', () => {
+  /** Records the fill each name was painted in, and every rect fill, because the tag is
+   *  three ruled things and not one: the name, its colour, and the solid backing that
+   *  punches the hole the dashed line reads through. */
   const tagSpy = () => {
     const texts: string[] = [];
+    const inks: string[] = [];
+    const rectFills: string[] = [];
     const ctx = {
       save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
-      stroke() {}, fill() {}, setLineDash() {}, arc() {}, fillRect() {},
-      fillText(t: string) { texts.push(t); },
+      stroke() {}, fill() {}, setLineDash() {}, arc() {},
+      fillRect() { rectFills.push(ctx.fillStyle); },
+      fillText(t: string) { texts.push(t); inks.push(ctx.fillStyle); },
       measureText: (t: string) => ({ width: t.length * 5 }),
       fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '',
     };
-    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts, inks, rectFills };
   };
 
   const trio = (): LevelLine[] => [
@@ -994,13 +1000,29 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     d.levels = { kl: trio(), gex: [], zg: null, cob: [], lqm: [], lts: [], vpBand };
     drawLevelLines(d);
     drawProfileBand(d);
-    return { chips, texts: s.texts };
+    return { chips, texts: s.texts, inks: s.inks, rectFills: s.rectFills };
   };
 
   it('names them in the band and drops their chips, keeping every other chip', () => {
     const { chips, texts } = run(band());
     expect(chips.map((c) => c.d)).toEqual(['PDL']);
     expect(texts).toEqual(['VAH', 'POC', 'VAL']);
+  });
+
+  it('gives POC the accent and the other two the muted ink', () => {
+    // The study separates them (`docs/gutter-contention.html:1150-1153`): POC is the level
+    // the trio exists for, so it takes the same accent the heat scale peaks at, and VAH and
+    // VAL take the ink the plain level lines already stroke in.
+    const { inks } = run(band());
+    expect(inks).toEqual(['#999999', '#ffaa00', '#999999']);
+  });
+
+  it('paints a solid backing under each name', () => {
+    // Not decoration: the backing is what punches the hole the dashed line reads through,
+    // which is why the study gives the tag no border. Counted by the pane background
+    // colour, which the bars never take because they are mixed against the accent.
+    const { rectFills } = run(band());
+    expect(rectFills.filter((f) => f === '#000000')).toHaveLength(3);
   });
 
   it('keeps all three chips with the band off, where nothing else would name them', () => {
