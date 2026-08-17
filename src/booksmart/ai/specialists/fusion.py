@@ -4,15 +4,20 @@
 votable ledger the shadow brain consumes:
 
   * ``fuse_flow_vote`` collapses the flow duo (svi + cumulative_delta)
-    to ONE vote. The vote is non-zero ONLY if every PRESENT flow
-    leg agrees on ``CURRENT_BIAS``; opposing non-zero legs ⇒
-    ``vote=0, INTERNAL_DISAGREE``; flat/mixed-flat legs ⇒
-    ``vote=0, INCONCLUSIVE`` (or, under the ``emerging_enabled`` flag, an ADVISORY
-    ``vote=0, EMERGING`` lean when one leg leads, none oppose, and the lean is
-    unexhausted; the LONE-leg counting demotion additionally requires
-    ``emerging_counts_lone_leg`` — see ``fuse_flow_vote``). A
-    warming SVI ⇒ ``agreement=WARMING, vote=0``
-    (flow only past WARMING_UP). ``quality`` is a descriptor set from SVI
+    to ONE vote. The vote is non-zero when at least one PRESENT flow leg carries a
+    direction and no present leg contradicts it. A healthy leg reading NEUTRAL
+    ABSTAINS — it is treated exactly like an absent leg (F1, operator ruling
+    2026-08-17) — UNLESS its state is a counter-state, i.e. one the directive layer
+    already reads as evidence (cumulative_delta DIVERGENT, svi ABSORBING). A
+    counter-state leg is declining the sibling's stance rather than staying quiet,
+    so it neither abstains nor carries a lone vote and the panel collapses to
+    ``vote=0, INCONCLUSIVE`` (B1, ruled the same day — see ``_COUNTER_STATES``).
+    Opposing non-zero legs ⇒ ``vote=0, INTERNAL_DISAGREE``; an all-flat panel ⇒
+    ``vote=0, INCONCLUSIVE``. With BOTH ``emerging_enabled`` and
+    ``emerging_counts_lone_leg`` on — the rollback escape hatch, off in production —
+    a lone unexhausted directional leg is demoted to the ADVISORY ``vote=0,
+    EMERGING`` lean instead of counting. A warming SVI ⇒ ``agreement=WARMING,
+    vote=0`` (flow only past WARMING_UP). ``quality`` is a descriptor set from SVI
     (ABSORBING/divergence flag exhaustion) — it NEVER contributes a vote.
   * ``fuse_shared_level(vp, liq)`` returns ``1.0`` or ``1.5``: VP and book-liquidity
     resting on the same level (``PRIMARY_LEVEL`` within the $2.0 / 20-tick grid) and
@@ -96,19 +101,91 @@ def _bias_sign(finding: Finding | None) -> int:
     return 0
 
 
+# Per-leg STATES that publish ``bias="NEUTRAL"`` while making a STATEMENT rather
+# than being silent. Keyed by leg so a state name cannot leak across the duo.
+#
+# The membership test is not a judgement call: it is exactly the set of flow-leg
+# states the DIRECTIVE layer already reads as evidence. Each raises ``rev_count``
+# (``mech_directive.py:437-440``) and sets ``r3_raw`` (``:531-535``). Both
+# classifiers recorded the same thing independently — ``mech_dimensions.py``
+# ``:393-396`` chose NEUTRAL for DIVERGENT precisely BECAUSE the flow vote would
+# collapse, and ``:234-236`` says svi's non-directional members "are genuinely
+# non-directional reads, not abstentions".
+#
+# Deliberately NOT here: svi CHOPPY / NEUTRAL and cumulative_delta BALANCED.
+# Nothing downstream reads those as evidence, so they are silence, and they are
+# the cases the F1 abstention ruling was actually about.
+_COUNTER_STATES: dict[str, frozenset[str]] = {
+    "svi": frozenset({"ABSORBING"}),
+    "cumulative_delta": frozenset({"DIVERGENT"}),
+}
+
+
+def _is_counter_state(leg: str, finding: Finding | None) -> bool:
+    """True when this leg's STATE is a statement rather than silence.
+
+    A degraded leg is excluded: it is already collapsed by its own guard, and a
+    DEFER carries no usable state to read.
+    """
+    if finding is None or finding.degraded:
+        return False
+    return finding.state in _COUNTER_STATES.get(leg, frozenset())
+
+
+def _counter_state_blocks(findings: dict[str, Finding]) -> bool:
+    """True when a counter-state leg forbids the COHERENT arm (B1).
+
+    The ruling has exactly two clauses, and this is deliberately no wider than
+    they are:
+
+    * a counter-state leg does NOT ABSTAIN. If its own ``bias`` is NEUTRAL the
+      COHERENT arm would skip it as silent, and it is not silent.
+    * a counter-state leg does NOT CARRY a lone vote. Reachable only on the LLM
+      path, where a specialist can publish a direction and an exhausted state
+      together; the mech classifier forces ABSORBING to bias NEUTRAL.
+
+    What this does NOT touch, and the distinction is load-bearing: a counter-state
+    leg that is itself DIRECTIONAL and AGREES with a directional sibling. Two legs
+    pointing the same way is a genuine coherent read that the exhaustion label
+    describes rather than contradicts, and it counted before F1 as well as after.
+    ``test_svi_absorbing_flags_exhaustion_quality_without_changing_vote`` is that
+    boundary.
+    """
+    counter_legs = [leg for leg in _FLOW_LEGS if _is_counter_state(leg, findings.get(leg))]
+    if not counter_legs:
+        return False
+    if any(_bias_sign(findings[leg]) == 0 for leg in counter_legs):
+        return True
+    directional = [
+        leg
+        for leg in _FLOW_LEGS
+        if findings.get(leg) is not None and _bias_sign(findings[leg]) != 0
+    ]
+    return len(directional) == 1 and directional[0] in counter_legs
+
+
 @dataclass(frozen=True)
 class FlowVote:
     """The collapsed flow duo — ONE vote, plus a non-voting quality descriptor.
 
     ``direction`` is LONG / SHORT / NEUTRAL; ``vote`` ∈ {-1, 0, +1}; ``agreement``
-    ∈ {COHERENT, INTERNAL_DISAGREE, INCONCLUSIVE, WARMING, EMERGING}. ``EMERGING``
-    (Phase 5 / P3, flag-gated) is an ADVISORY, NON-COUNTING lean — EXACTLY ONE leading
-    directional leg while at least one OTHER PRESENT leg is NEUTRAL (none opposing) and
-    the lean is NOT exhausted; it carries a ``direction`` but ``vote=0`` so it never
-    moves ``dimensions_aligned``. A LONE present directional leg whose siblings are
-    ABSENT is COHERENT (all present legs agree), never EMERGING, so flipping the flag
-    never changes what counts. ``quality`` is the SVI durability/exhaustion
-    descriptor (never a vote).
+    ∈ {COHERENT, INTERNAL_DISAGREE, INCONCLUSIVE, WARMING, EMERGING}.
+
+    ``COHERENT`` means at least one PRESENT leg carries a direction and no present
+    leg contradicts it. Since F1 a present leg reading NEUTRAL abstains rather than
+    vetoing, so a directional leg beside a genuinely quiet sibling counts exactly as
+    it does beside an ABSENT one. Since B1 that abstention is a fact about the leg's
+    STATE and not its bias: a counter-state leg (``_COUNTER_STATES``) is contradicting
+    the sibling, so it collapses the panel to ``INCONCLUSIVE`` and cannot carry a lone
+    vote of its own.
+
+    ``EMERGING`` (Phase 5 / P3) is an ADVISORY, NON-COUNTING lean — a lone unexhausted
+    directional leg demoted to ``vote=0`` so it never moves ``dimensions_aligned``. It
+    is reachable ONLY with BOTH ``emerging_enabled`` and ``emerging_counts_lone_leg``
+    on, which is the rollback escape hatch and off in production; the render-only
+    configuration was retired by M1.
+
+    ``quality`` is the SVI durability/exhaustion descriptor (never a vote).
     """
 
     direction: str
@@ -252,6 +329,14 @@ def fuse_flow_vote(
     # it neither votes nor vetoes (F1, operator ruling 2026-08-17). ``non_zero`` is
     # therefore the electorate and ``present_signs`` only decides who abstained.
     #
+    # B1 (council blocker, operator ruling 2026-08-17): "abstained" is a fact about
+    # the leg's STATE, not about its bias. Two states publish bias NEUTRAL while
+    # declining the sibling's stance outright — see ``_COUNTER_STATES``. A leg in one
+    # of those neither abstains NOR carries a lone vote, so the panel collapses to
+    # INCONCLUSIVE exactly as it did before F1. This is a guard on the COHERENT arm
+    # rather than an early return, so INTERNAL_DISAGREE keeps its priority and the
+    # both-flags EMERGING lean is reached unchanged.
+    #
     # DECISION-7 (P3) + go-live DP3: a LONE present directional leg
     # (len(non_zero) == 1, siblings NEUTRAL or ABSENT) is the EARLIEST lean. It is
     # demoted from a counted COHERENT vote to the advisory vote-0 EMERGING ONLY when
@@ -261,33 +346,44 @@ def fuse_flow_vote(
     present_signs = [_bias_sign(leg) for leg in present_legs]
     non_zero = [s for s in present_signs if s != 0]
     lead = non_zero[0] if non_zero else 0
+    counter_state = _counter_state_blocks(findings)
     lone_leading_leg = (
         emerging_enabled and emerging_counts_lone_leg and len(non_zero) == 1
     )
-    if lead != 0 and all(s == lead for s in non_zero) and not lone_leading_leg:
+    if (
+        lead != 0
+        and all(s == lead for s in non_zero)
+        and not lone_leading_leg
+        and not counter_state
+    ):
         direction = "LONG" if lead > 0 else "SHORT"
         return FlowVote(direction=direction, vote=lead, agreement="COHERENT", quality=quality)
 
     if any(s > 0 for s in present_signs) and any(s < 0 for s in present_signs):
         return FlowVote(direction="NEUTRAL", vote=0, agreement="INTERNAL_DISAGREE", quality=quality)
 
-    # ── EMERGING (advisory, NON-counting) — Phase 5 / P3, Decision 7. Reached for any
-    # single-directional-leg shape the COHERENT / INTERNAL_DISAGREE checks did not claim:
-    # a LONE directional leg (sibling ABSENT, rerouted here by ``lone_leading_leg``
-    # above) OR a directional leg beside a PRESENT-NEUTRAL sibling. ``len(non_zero) == 1``
-    # is the "EXACTLY ONE leg carries direction" contract. It was written against three
-    # legs, where a SECOND same-direction present leg was a partial majority rather than
-    # the earliest lean and fell through to INCONCLUSIVE; at the two legs that survive
-    # `buysell_program`'s retirement that shape cannot arrive here at all, since two
-    # same-sign legs are COHERENT above and two opposed are INTERNAL_DISAGREE. The check
-    # is now a guard rather than a discriminator. The lean is surfaced ``vote=0``
-    # UNLESS already EXHAUSTED (``_flow_quality`` flags SVI ABSORBING —
-    # a late lean, not early), in which case it falls through to INCONCLUSIVE. Empty
-    # ``non_zero`` (pure-NEUTRAL) also stays INCONCLUSIVE. ``non_zero[0]`` is the lean sign.
-    if emerging_enabled:
-        if len(non_zero) == 1 and "EXHAUSTION" not in quality:
-            direction = "LONG" if non_zero[0] > 0 else "SHORT"
-            return FlowVote(direction=direction, vote=0, agreement="EMERGING", quality=quality)
+    # ── EMERGING (advisory, NON-counting) — Phase 5 / P3, Decision 7. Reached ONLY
+    # via ``lone_leading_leg``, i.e. only when BOTH flags are on, which is the
+    # both-on escape hatch and a measured no-op against pre-F1 behaviour. The lean
+    # is surfaced ``vote=0`` UNLESS already EXHAUSTED (``_flow_quality`` flags SVI
+    # ABSORBING — a late lean, not early), in which case it falls through to
+    # INCONCLUSIVE. ``non_zero[0]`` is the lean sign; ``lone_leading_leg`` already
+    # carries the ``len(non_zero) == 1`` contract, so pure-NEUTRAL cannot arrive here.
+    #
+    # M1 (council major, operator ruling 2026-08-17): this branch used to be gated on
+    # ``emerging_enabled`` ALONE, which made a THIRD configuration reachable — render
+    # the label without counting it. That was Decision 8's A/B arm, and F1 retired it
+    # in fact: with the count flag off, a lone directional leg is claimed by COHERENT
+    # above before this branch can label it, so the arm emitted nothing. It was never
+    # enabled in production (both flags are False in all three containers), and the
+    # question it existed to answer was ruled directly by F1. Gating on
+    # ``lone_leading_leg`` deletes the arm rather than leaving it as a configuration
+    # that reads live and is not; it also stops the B1 counter-state guard above from
+    # accidentally resurrecting it, since a collapsed counter-state panel would
+    # otherwise fall through to here and render a directional lean.
+    if lone_leading_leg and "EXHAUSTION" not in quality:
+        direction = "LONG" if non_zero[0] > 0 else "SHORT"
+        return FlowVote(direction=direction, vote=0, agreement="EMERGING", quality=quality)
 
     return FlowVote(direction="NEUTRAL", vote=0, agreement="INCONCLUSIVE", quality=quality)
 
