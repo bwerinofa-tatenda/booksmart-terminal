@@ -11,7 +11,8 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 to G4 are done, and G11 went with G4; G5 is next.
+**STATUS:** IN PROGRESS. G1 to G5 are done, and G11 went with G4. G5 is split in two and
+the second half is next; it carries G9.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -43,6 +44,14 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
   1440/1440 across 133 files, `npm run typecheck` clean, eslint clean on every touched file
   except four pre-existing non-null assertions confirmed present at HEAD. Mutation 12/12 killed.
   Carries G11 and the golden gate; see DECIDED for both, and for the typecheck correction.
+- `50bc2da` G5a red. Seven failures: four on `isMajorRow` not existing, three on the draw
+  loop painting the seven sixths while `debugState()` reports the 43 ladder rows.
+- `0678a93` G5a green. One label per ladder row in the ruled axis band, majors emphasised
+  (GD13), grid on the majors only (GD14), `GRID_STEPS` deleted, and the row step reduced to
+  a single `yStep` method shared by the draw and the debug channel. Whole frontend suite
+  1448/1448 across 133 files, `npm run typecheck` clean, eslint clean except the four
+  pre-existing non-null assertions. Mutation 12/12 killed, which took two extra tests (see
+  DECIDED).
 
 **NEXT, and there are two, one of them running outside this tree:**
 
@@ -61,19 +70,29 @@ that says whether it got far enough to leave anything behind:
 `ls docs/chart-gutter-redesign-g1-g4-review.md`. If that file is absent the review is LOST, not
 merely pending, and it is a re-dispatch rather than a wait.
 
-**(b) G5, the axis draw loop. The work item is at plan `:648-654` and it is the first item
-that changes what a reader sees rather than where it sits. Replace the seven-iteration
-`GRID_STEPS` loop in `draw()` with a per-row loop over `priceRows(lo, hi, rowStep(...))`: grid
-lines on majors only (GD14), a label on every row with majors in the bright ink and minors in
-`C.low`, and the last-price chip and the crosshair price chip moved into the axis band
-(`b.axisX0` to `b.axisX1`) instead of hanging off the plot's right edge. **`GRID_STEPS` is
-deleted from `axes.ts` in that same commit**, because this loop is its last caller; the DECIDED
-entry below is what deferred that deletion from G2 to here. Red first, and note that
-`debugState().yLabels` will NOT do it, because G4 already moved that field to the ladder while
-the draw loop stayed on the six intervals; that divergence IS the defect G5 closes. Assert on
-what is drawn instead: `ChartEngine.test.ts:90` already has a helper whose 2D context records
-every `fillText` string, so the red test asserts the recorded axis strings equal
-`debugState().yLabels`. Today that is 7 drawn against 37 laddered at the golden width.
+**(b) G5b, moving the last-price chip into the axis band, and it carries the whole of G9.**
+The plan splits this across two items four commits apart (`:650` puts the chip on the canvas,
+`:718-728` retires the DOM one), which would leave the product drawing the last price twice
+in two different places for the whole of G6 to G8. One move instead: `renderGutter` stops
+creating `#lastpx`, the draw pass fills an accent chip across `b.axisX0` to `b.axisX1` at
+`px2y(lastClose)`, `#lastpx` leaves `chart.css:139-149`, and the `BAND = 22` exclusion in
+`renderGutter` goes with it, because once the chip is 164px away from the label band there is
+nothing left for a gutter chip to collide with. `SEP = 24`, chip to chip, STAYS. Two more
+files move with it and both will otherwise go red: the `#lastpx` exemption at
+`uiScale.cssContract.test.ts:58` with its comment at `:53-57`, and `lastPxTop` in the golden
+fixture together with its comparison at `ChartEngine.test.ts:182-184`, which is G10 step 3
+arriving early for the same reason the rest of G10 already did. Red first, per the plan's own
+G9 note: `ChartEngine.test.ts` currently PINS the exclusion band, so write the replacement
+expectation (a chip at the last price is no longer displaced, and no `#lastpx` element
+exists) and watch the old case fail against it before touching the engine.
+
+**(c) then G6, the resting-size band**, at plan `:664-686`. It moves the drawing out of
+`levelsOverlay.ts:142-150` into a new `engine/restingBand.ts`, and the substantive change is
+that the bar scale becomes RELATIVE: the artifact scales each bar against the largest resting
+size currently in view, where the code today uses an absolute `Math.min(90, size / 8)`. The
+plan accepts the cost, which is that a bar's length means nothing across two frames, and puts
+the absolute number in the printed size. Red first for the size formatter and the
+visible-maximum, which are pure functions; the drawing itself is exempt.
 
 **DECIDED:**
 
@@ -184,9 +203,39 @@ every `fillText` string, so the red test asserts the recorded axis strings equal
   implementation is what makes the fixture evidence rather than a restatement of the code it
   checks. G10 keeps its other three steps.
 
+- **G5 is red-first after all, against the work item's "red before green: NO".** The item
+  calls G5 layout and colour, which `AGENTS.md` exempts, and that was true of the loop as the
+  plan imagined it. It is not true of what GD13 turned out to require: "every fourth row in
+  absolute price space" is a PREDICATE with a return value, not a look, and it has a real
+  float trap in it. So `isMajorRow` is a pure function in `axes.ts`, tested red first, and the
+  drawing that consumes it stays exempt. The rest of the loop got draw-level tests anyway,
+  because the label set is observable and it was WRONG: G4 moved `debugState().yLabels` to the
+  ladder and left the pixels on the sixths, so the debug channel and the canvas disagreed 7
+  against 43 for one commit and nothing would have said so.
+- **The row step is now one method, `yStep`, and that closes a mutation the tests could not
+  reach.** `draw()` and `debugState()` each computed it, and a mutant that measured the whole
+  pane instead of the plot survived in the draw copy: at the test's range both heights give
+  0.5, and no assertion compares the two computations. The honest fix is not another test but
+  removing the second copy, after which the same mutation is a single site already pinned by
+  G3's `stepFor(0.25, 5.5)` case. The failure it prevents is the invisible kind: the golden
+  gate reads the debug channel and the trader reads the pixels.
+- **Two G5 mutants needed tests the work item did not list**, and both were places where the
+  narrow arm cannot see the defect. Inverting the major and minor colours survived, because
+  the emphasis test asserted only that the two fills DIFFER, on the reasoning that naming a
+  token pins a look; the fix is to assert the DIRECTION instead, that the major's grey is the
+  lighter, which is what GD13 actually decides. Leaving the crosshair price chip at the plot's
+  right edge survived because `axisX0 === plotW` whenever the profile is collapsed, so the old
+  and new placements are the same pixel on the narrow arm; it takes a composed profile at 1384
+  to separate them by the profile's 105, and there the old chip lands on top of the profile.
+- **The axis colours are `C.mid` for majors and `C.low` for minors.** Plan section 8 leaves
+  which token each band uses open, as a look to check on screen. `C.low` is what the axis has
+  always used and stays the recessive one. The emphasised one is `C.mid` rather than `C.ink`
+  because full ink at 9.5px reads as foreground, and the axis is a reference the eye should
+  pass over. Reversible in one line, and the test pins the direction rather than the token.
+
 **OPEN:**
 
-- Nothing blocking G5.
+- Nothing blocking G5b.
 
 ---
 
@@ -198,7 +247,10 @@ every `fillText` string, so the red test asserts the recorded axis strings equal
 | G2 Tick-legal price ladder | DONE | `ae986a3` red, green below | 14/15; the survivor is equivalent |
 | G3 Plumb the tick size | DONE | `c074bc5` red, green below | 9/9 mutants killed |
 | G4 Band-driven pane geometry | DONE | `31e2924` red, green below | 12/12; carries G11 |
-| G5-G9 | not started | - | the golden gate is green and stays green |
+| G5a Price-axis band | DONE | `50bc2da` red, `0678a93` green | 12/12 mutants killed |
+| G5b Last-price chip | not started | - | carries G9; see NEXT (b) |
+| G6-G8 | not started | - | the golden gate is green and stays green |
+| G9 Retire the DOM last-price chip | folded | into G5b | see NEXT (b) |
 | G10 Regenerate the golden fixture | part done | with G4 | generator and fixture done; 3 steps left |
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
 | G12 | DELETED | - | tombstone; `profileBand.ts` is the VP/DP sprint's |
