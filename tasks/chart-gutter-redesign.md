@@ -11,17 +11,26 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 started.
+**STATUS:** IN PROGRESS. G1 is done; G2 is next.
 
 **LAST UPDATED:** 2026-08-17.
 
 **DONE:**
 
-- (nothing committed yet)
+- `b63ec5c` G1 red. `bands.test.ts` fails to resolve `./bands`, which is the stated reason.
+  Also corrects the plan's third wide-arm boundary from 1200 to 1184 (see DECIDED).
+- `<G1 green sha>` G1 green. `bands.ts` with `PROFILE_MIN_W`, the `Bands` interface and
+  `bands(W, hasProfile)`. 6 tests green, whole frontend suite 1415/1415 across 133 files,
+  `npx tsc --noEmit` silent, eslint clean on both files. Mutation 12/12 killed, including the
+  plan's two named ones (`>=` to `>`, and 105 to 100).
 
-**NEXT:** Write the red test file `frontend/src/features/chart/engine/bands.test.ts` for G1 and
-commit it alone, then write `bands.ts` to turn it green. Run with
-`cd frontend && npm run test -- --run src/features/chart/engine/bands.test.ts`.
+**NEXT:** G2, the tick-legal price ladder, in `frontend/src/features/chart/engine/axes.ts`. Red
+first. Add `LADDER`, `rowStep(range, plotH, tick, rowMinPx)` and `priceRows(lo, hi, step)` per
+plan sections 6.3, 6.5 and 6.6, and DELETE `yLabels` (`axes.ts:83-89`) and `GRID_STEPS`
+(`axes.ts:13`) in the same item. Grep for both callers first: the plan claims they are only
+`ChartEngine.ts:399` and `:871`, and lists that claim as UNVERIFIED at plan `:904`. Test with
+`cd frontend && npm run test -- --run src/features/chart/engine/axes.test.ts`. The seven named
+cases are at plan `:587-593` and the three mutations at `:595`.
 
 **DECIDED:**
 
@@ -36,6 +45,16 @@ commit it alone, then write `bands.ts` to turn it green. Run with
   corrected in the plan at the same time.
 - No G-number is a `Dnnn`. This plan's decisions are local (`GD1`-`GD14`) by the plan's own
   convention, so nothing here allocates in `docs/work-inventory.md`.
+- **The narrow arm's collapsed `profileX0 === profileX1` sits at the PLOT'S RIGHT EDGE.** GD1
+  states only that the two are equal when the band is inline and does not say where. The plot's
+  right edge is the edge section 4.3 right-anchors the in-plot overlay against, and it makes
+  `profileX1` mean the same thing on both arms: the edge the bars grow leftward from. Any other
+  value would be a number with no consumer.
+- **`PROFILE_W = 105` is a second copy of `profileBand.ts`'s `BAND_W`, deliberately.** G1's
+  "no other file changes" forbids touching `profileBand.ts`, and the reconciliation gives that
+  file to the VP/DP sprint outright. `bands.test.ts` asserts the two are equal, so a change to
+  either without the other fails there rather than drifting. They stop being two copies at VP/DP
+  V7, which is where `drawProfileBand` starts reading its rect from `bands()`.
 
 **OPEN:**
 
@@ -47,7 +66,7 @@ commit it alone, then write `bands.ts` to turn it green. Run with
 
 | Item | State | Commit | Note |
 |---|---|---|---|
-| G1 Band geometry module | IN PROGRESS | - | red test first |
+| G1 Band geometry module | DONE | `b63ec5c` red, green below | 12/12 mutants killed |
 | G2 Tick-legal price ladder | not started | - | deletes `yLabels` + `GRID_STEPS` |
 | G3 Plumb the tick size | not started | - | |
 | G4-G9 | not started | - | each leaves the golden gate red by design |

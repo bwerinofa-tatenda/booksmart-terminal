@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bands, PROFILE_MIN_W } from './bands';
+import { BAND_W } from './profileBand';
 
 // The ruled band table, `docs/chart-gutter-redesign-plan.md` section 3.1, transcribed from the
 // layout study's own grid template `cols: "1fr 105px 74px 90px 110px"`. Left to right on the
@@ -57,6 +58,14 @@ describe('bands (GD1: one function owns every x boundary)', () => {
     expect(bands(1600, false).profileInline).toBe(true);
     expect(bands(900, true).profileInline).toBe(true);
     expect(bands(1600, true).profileInline).toBe(false);
+  });
+
+  it('gives the profile the same 105 px the VP/DP band draws itself into', () => {
+    // Two modules hold the ruled 105 because two plans own the two halves: this one owns
+    // where the slot sits, `docs/vp-dp-sprint-plan.md` owns what is drawn in it. They stop
+    // being two copies at V7. Until then a change to either without the other is a defect,
+    // and this is the only place that would notice.
+    expect(bands(W_GOLDEN, true).profileX1 - bands(W_GOLDEN, true).profileX0).toBe(BAND_W);
   });
 
   it('leaves the plot exactly the width the chrome does not take', () => {
