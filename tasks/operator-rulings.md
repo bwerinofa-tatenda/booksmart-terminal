@@ -442,3 +442,26 @@ every plan and gate report under `docs/` and `tasks/`, lead their most important
 warning glyph, and an agent writing a docstring about a trap reaches for the same marker. It reads
 differently in the two places: in a long planning document it is a scanning aid, and in a docstring
 it is decoration in a file the operator reads in a diff.
+
+---
+
+## 2026-08-17, stand-aside fix session. Changes ship live everywhere, no shadow legs, no nulls
+
+**The ruling, verbatim:** *"fyi: I want the changes live and reflecting everywhere where they
+appear, no shadow or nulls."* Given mid-turn, while the fix plan for the stand-aside directive was
+being researched, so it binds that plan from before its first draft.
+
+**Destination: `tasks/standaside-fix-plan-2026-08-17.md`, the section "The operator ruling this
+plan is built under"**, which states the three-part reading (live emission path on every surface in
+the same change; no `mech_shadow`/`shadow` vehicles; `brain_*` stays NULL in `mech` mode because
+only the forbidden shadow call could fill it) and flags the one ambiguity in reading 3 for
+correction if wrong.
+
+**What it changes elsewhere, so the destinations do not orphan:** it **withdraws D-B item 1** (the
+`AI_BRIEF_MODE=mech_shadow` switch) in `docs/implementation-order-2026-08-15.md` §4, and with it
+M1's instrument; M1, last in tier 5, would need redesigning onto stored history (the 07-30 to
+08-04 no-LLM window as control) if ever wanted. D-B items 2 and 3 survive and are the plan's F5.
+
+**Status: recorded and built into the plan the same turn.** The fix choices themselves (F1 fusion
+doctrine, F2 price-led door, F4 brief content, F5 switches) went back to the operator as the
+plan's open rulings; this ruling decides how whatever is chosen ships, not what is chosen.
