@@ -555,7 +555,7 @@ No Python file changes, so `python -m pytest tests -q` and `python -m ruff check
 
 **Test that pins it.** New `frontend/src/features/chart/engine/bands.test.ts`:
 
-- `bands(1384, true).chrome === 379` and the four boundaries are 1005, 1110, 1200, 1274.
+- `bands(1384, true).chrome === 379` and the four boundaries are 1005, 1110, 1184, 1274. ⚠️ **Corrected 2026-08-17 during implementation; this line read 1200 for the third boundary and that was an arithmetic slip.** The specification is the band table in §3.1, transcribed from the study's own grid template `cols: "1fr 105px 74px 90px 110px"`: plot ends at 1005, the profile's 105 ends at 1110, the axis's 74 ends at **1184**, the resting band's 90 ends at 1274 and the labels' 110 ends at 1384. 1200 is what you get if the resting band precedes the axis, which is neither what §3.1 says nor what the study lays out. `1200` appeared exactly once in this document; every other statement of the layout is consistent with 1184.
 - `bands(1384, false).chrome === 274`, `profileInline === true`, `profileX0 === profileX1`.
 - `bands(1100, true).chrome === 379` and `bands(1099, true).chrome === 274`, which pins the breakpoint on both sides.
 - `bands(W, hasProfile).plotW === W - chrome` for a table of widths.
