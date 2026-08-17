@@ -132,7 +132,7 @@ vol_regime:                      # [same 120d window/anchors on the NQU6 RANGE C
   "24h": { elevated: 705.0, expanded: 990.0 }
 
 reward_floors:
-  delta:          { 5m: 600, 10m: 1250, 15m: 1500, 30m: 1750, 1h: 2500, 4h: 5000, 8h: 5000 }   # [p95 rule; M]
+  delta:          { 5m: 324, 10m: 469, 15m: 583, 30m: 812, 1h: 1189, 4h: 2203, 8h: 2734 }      # [p95 rule; M; re-seeded 2026-08-17, D262]
   returns_points: { 5m: 30.0, 10m: 60.0, 15m: 75.0, 30m: 90.0, 1h: 125.0, 4h: 250.0, 8h: 250.0 } # [ATR x6.15; M]
 
 bias_tracker:

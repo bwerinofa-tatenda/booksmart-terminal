@@ -154,7 +154,9 @@ The buy/sell "programs" detector was retired from the project — no calibration
 | followthrough_5m_threshold | 500 (≈1.1× avg 5-min vol) | RTH-rate | NQ avg 5-min ≈ 1,286 × 1.1 | **1500** | M |
 | followthrough windows | 60 / 300 s | keep | time | unchanged | H |
 
-*Lock rule:* threshold := NQ print-size **p99.75**, cross-checked at ~5% volume share; alerts/day in **12–50** (GC=25; avg alert ≈ 2× threshold → expect ~30).
+*Lock rule:* ~~threshold := NQ print-size **p99.75**, cross-checked at ~5% volume share; alerts/day in **12–50** (GC=25; avg alert ≈ 2× threshold → expect ~30).~~
+
+**SUPERSEDED 2026-08-17, D263. Both halves, and the second one cannot be met by any threshold.** The p99.75 half was already superseded by D162, which chose notional parity deliberately and says so in `nq-draft.yaml:44` ("NOT p99.75"); measured p99.75 is NQ 6 against the shipped 15. The **12-50 alerts/day band is now retired for large trades on ES and NQ**, measured rather than argued: the live rates are ES 88.4 and NQ 96.9 per day, out of band on both, while notional parity holds ($9.21M / $8.24M against GC's $8.10M) and rate parity between the two products holds. The reason no re-tune fixes it is that **a qualifying PRINT is not an ALERT** - ES runs about 4.5 prints per alert and NQ about 1.4 - so no print percentile maps to an alert rate on either product, and the three objectives cannot all hold at once. D162 spent the band to buy parity on its own record. Values unchanged; what is withdrawn is the band as an acceptance test for this indicator. Measurement: `docs/es-nq-calibration-measurements-2026-08-17.md`.
 
 ### 4.6 Liquidity heatmap
 
@@ -299,9 +301,9 @@ Z-scored/normalized (sd_multiplier, SVI regime internals) · ratios/percentages 
 1. **ADV + session shape** — daily `sum(volume)`, ET-hour shares (`minute_bars`) → confirms the 355k prediction, refines killzones + RTH-rate family.
 2. **Print CDF** — `trades.volume` percentiles; **lock `threshold_contracts` := p99.75**, cross-check ~5% volume share.
 3. **Move CDFs** — per-horizon |close-close| percentiles; **lock price_regime + returns floors** at GC's percentile anchors (§4.8/§4.9).
-4. **|Delta| CDFs** — `delta_metrics` p95 per tf; **lock delta floors := p95**.
+4. **|Delta| CDFs** — `delta_metrics` p95 per tf; **lock delta floors := p95**. ✅ **DONE 2026-08-17, D262**: measured and applied, NQ 5m/10m/15m/30m/1h/4h/8h := 324/469/583/812/1189/2203/2734. The shipped values had been 1.8x to 2.7x their own p95.
 5. **Book stats** — spread + L1 CDFs (`bbo_quotes`), resting-level CDFs (`mbp_snapshots`); **re-derive min_cluster_volume / marker_threshold / block_min_size** — this is the only numeric source for NQ depth that will exist.
-6. **Alert-rate parity** (0.5×–2× GC/day): absorption 10–40 · large trades 12–50 · svi 5–20 · sweeps 10–40. Out-of-band → adjust that indicator's L-flagged trigger, re-observe 2–3 days. NQ-specific: if multiple indicators run hot simultaneously, suspect the RTH-rate ratio (measured, not 4.7×) before touching individual triggers.
+6. **Alert-rate parity** (0.5×–2× GC/day): absorption 10–40 · ~~large trades 12–50~~ (**RETIRED 2026-08-17, D263** — see the §4.5 lock-rule note; the values stand on notional parity and no threshold can satisfy the band, because a qualifying print is not an alert) · svi 5–20 · sweeps 10–40. Out-of-band → adjust that indicator's L-flagged trigger, re-observe 2–3 days. NQ-specific: if multiple indicators run hot simultaneously, suspect the RTH-rate ratio (measured, not 4.7×) before touching individual triggers.
 
 **Acceptance to `status: calibrated`:** all six measurements taken; every L seed replaced by a measured value; rates in-band 5 consecutive days; killzones reviewed; `reference_price` refreshed.
 

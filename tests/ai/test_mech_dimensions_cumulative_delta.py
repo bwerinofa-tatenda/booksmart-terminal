@@ -312,20 +312,27 @@ def test_floors_come_from_the_product_template_not_a_hardcoded_constant():
     Driven through the production ``configure_reward_floors``, so the floors are
     demonstrably NOT the value under test — a classifier holding its own copy of
     GC's 5m=200 would return TRENDING for both products.
+
+    The delta under test must sit BETWEEN the two products' 5m floors, so it
+    tracks the templates and is re-centred whenever either moves. D262 re-seeded
+    NQ from 600 to its measured p95 of 324; 400 then cleared both floors and the
+    contrast this test exists to prove disappeared, so it is 260 now (GC 200 by
+    60, NQ 324 by 64). A future floor move re-centres it again rather than
+    loosening an assertion.
     """
-    timeframes = {"5m": _tf(400, 8.0)}
+    timeframes = {"5m": _tf(260, 8.0)}
 
     configure_reward_floors(load_template(REPO / "config/templates/gc-default.yaml"))
     assert prompt_builder.REWARD_DELTA_FLOOR["5m"] == 200
     gc = classify_cumulative_delta(_ctx(copy.deepcopy(timeframes)), None, NOW)
 
     configure_reward_floors(load_template(REPO / "config/templates/nq-draft.yaml"))
-    assert prompt_builder.REWARD_DELTA_FLOOR["5m"] == 600
+    assert prompt_builder.REWARD_DELTA_FLOOR["5m"] == 324
     nq = classify_cumulative_delta(_ctx(copy.deepcopy(timeframes)), None, NOW)
 
-    assert gc.state == "TRENDING"   # 400 clears GC's 200 floor, +8.0 pts pays
+    assert gc.state == "TRENDING"   # 260 clears GC's 200 floor, +8.0 pts pays
     assert gc.degraded is False
-    assert nq.state == "BALANCED"   # 400 is below NQ's 600 floor
+    assert nq.state == "BALANCED"   # 260 is below NQ's 324 floor
     # DEFER_STATE["cumulative_delta"] is ALSO "BALANCED", so the state alone
     # cannot distinguish a computed balance from a defer. Assert the flag too,
     # or a floor read from the wrong table passes this test silently.

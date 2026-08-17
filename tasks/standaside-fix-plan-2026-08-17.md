@@ -11,9 +11,22 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   inside the containers rather than from the script's own report: the image
   carries the reversal guard, all three read the new skill text at the same
   hashes as the host, and no product logged a prompt error.
-  WHAT REMAINS are the two rulings that were deliberately gated on this
-  deploy: delta floors re-seeded to a measured p95, and the
-  threshold_contracts band re-ruled with its values unchanged.
+  BOTH GATED RULINGS ARE NOW APPLIED. D262 re-seeds the ES and NQ delta
+  floors to their measured p95 (ES 5m 1750 -> 684, NQ 600 -> 324, all seven
+  buckets each); D263 retires the 12-50 alerts/day band for large trades with
+  every threshold value unchanged. Suite green at 5805 passed / 27 skipped.
+  ONE OPEN CONSEQUENCE, MEASURED NOT ASSUMED: the products are in a SPLIT
+  STATE on the floors. The three containers started 17:26:39Z and the two
+  templates were written 17:31:09Z and 17:31:11Z, so the running processes
+  still hold the OLD floors in the module-level dicts that
+  configure_reward_floors mutates at boot, while config/ being a bind mount
+  means the FILE they would re-read is already new. A fresh process in the
+  deployed image resolves the new floors cleanly through main.py's own path
+  (GC gc-default 200/400/500/600/800/1600/1600 unchanged, ES es-draft
+  684/953/1148/1589/2237/5365/5948, NQ nq-draft 324/469/583/812/1189/2203/
+  2734), which is the AGENTS.md ordering check passing: a restart cannot
+  crash-loop on these files. So the remaining action is a restart of the three
+  product services to close the split, and nothing else.
   Fable PASS (2b71baa, 5 minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker +
   6 majors + 7 minors) = the gate fails, because a PASS is no blocker and no
   major (D252) over BOTH legs. F1 DOES NOT DEPLOY until the list is empty.

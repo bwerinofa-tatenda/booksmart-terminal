@@ -315,9 +315,9 @@ Dropped from GC: ASIA3 (Shanghai gold session), LON3/LON4 (London metals/fix win
 1. **ADV + session shape** — daily `sum(volume)` and ET-hour shares from `minute_bars` (killzone refinement input).
 2. **Print CDF** — percentiles of `trades.volume`; **lock `threshold_contracts` := p99.75**, cross-check ~5% volume share.
 3. **Move CDFs** — per-horizon |close-close| percentiles; **lock price_regime** at GC's percentile anchors (§4.8 table); returns floors at their §4.9 percentiles.
-4. **|Delta| CDFs** — `delta_metrics` p95 per tf; **lock delta floors := p95**.
+4. **|Delta| CDFs** — `delta_metrics` p95 per tf; **lock delta floors := p95**. ✅ **DONE 2026-08-17, D262**: measured and applied, ES 5m/10m/15m/30m/1h/4h/8h := 684/953/1148/1589/2237/5365/5948. The shipped values had been 2.3x to 3.7x their own p95, and above ES's p99 in every bucket.
 5. **Book stats** — spread, L1-size percentiles from `bbo_quotes`; resting-level CDFs from `mbp_snapshots`; **re-derive min_cluster_volume / marker_threshold / block_min_size** from the measured wall distribution (target: top_n_per_side stays meaningfully filled, as on GC).
-6. **Alert-rate parity** (0.5×–2× GC/day): absorption 10–40 · large trades 12–50 · svi 5–20 · sweeps 10–40. Out-of-band → adjust the L-flagged trigger for that indicator only, re-observe 2–3 days.
+6. **Alert-rate parity** (0.5×–2× GC/day): absorption 10–40 · ~~large trades 12–50~~ (**RETIRED 2026-08-17, D263** — the values stand on notional parity per D162; measured live rates are ES 88.4 and NQ 96.9 per day, and no threshold can satisfy the band because a qualifying print is not an alert, ES running about 4.5 prints per alert) · svi 5–20 · sweeps 10–40. Out-of-band → adjust the L-flagged trigger for that indicator only, re-observe 2–3 days.
 
 **Acceptance to `status: calibrated`:** all six measurements taken; every L seed replaced by a measured value; rates in-band 5 consecutive days; killzone windows reviewed against measured hourly shape; `reference_price` refreshed.
 

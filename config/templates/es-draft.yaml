@@ -125,7 +125,7 @@ vol_regime:                      # [same 120d window/anchors on the ESU6 RANGE C
   "24h": { elevated: 100.0, expanded: 140.0 }
 
 reward_floors:
-  delta:          { 5m: 1750, 10m: 3500, 15m: 4250, 30m: 5000, 1h: 7000, 4h: 13500, 8h: 13500 }  # [p95 rule; M]
+  delta:          { 5m: 684, 10m: 953, 15m: 1148, 30m: 1589, 1h: 2237, 4h: 5365, 8h: 5948 }      # [p95 rule; M; re-seeded 2026-08-17, D262]
   returns_points: { 5m: 4.0, 10m: 8.0, 15m: 10.0, 30m: 12.5, 1h: 17.5, 4h: 35.0, 8h: 35.0 }      # [ATR x0.836; M]
 
 bias_tracker:
