@@ -94,8 +94,9 @@ export interface ProfileTag {
 export interface ProfileBandInput {
   /** The band slot, in canvas coordinates. The gutter redesign publishes it and the draw
    *  half below picks the arm's right edge out of `bands()`. Only the right edge and the
-   *  vertical extent are read — the sub-band split is in px from the right edge, not a
-   *  share of the width, because the 105 px is ruled. */
+   *  vertical extent are read: the sub-band split is in px from the right edge, not a
+   *  share of the width, because the 105 px is ruled. Both `x` and `w` are load-bearing,
+   *  since the right edge is their sum. */
   band: { x: number; y: number; w: number; h: number };
   bins: readonly VpBin[];
   /** House bin width (cluster_ticks × tick_size) — one bin's price extent. */

@@ -552,10 +552,11 @@ Geometry, per §4.3 and VD3:
 > **What is genuinely still owed, and it is three things.**
 >
 > 1. **The three name tags are computed and never drawn (V9).** `profileBandLayout` already returns `tags: ProfileTag[]`, positioned at `tagX = right - VOL_W + TAG_INSET`, and `drawProfileBand` destructures `{ bars, zeroRuleX }` and drops them on the floor. V9 is therefore a draw-pass addition plus the conditional `pushGutter` exclusion, not a layout computation. The exclusion's conditionality is the warning three paragraphs down and it has not changed.
-> ✅ **Items 2 and 3 are closed at `9e5fc7e`, red at `1e22c38`.** V7 is done and the list below is the shape it was handed over in, kept as written. What V7 actually wrote is not the red test item 1 of the paragraph above describes: `GUT` no longer exists for it to assert against, so pinning it would have pinned G4's work. It wrote the two halves that were genuinely still owed, one test each. Item 1 remains, and it is V9.
 >
 > 2. **`INLINE_ALPHA` is applied unconditionally, including on the wide arm (V7).** `profileBand.ts` dims every bar by `INLINE_ALPHA = 0.6` regardless of which arm is drawing, and its own comment says the gutter form wants full alpha. This is why the reserved column currently reads as the dimmed Phase A form sitting in a full-width slot. Parameterise it on the arm; the operator ruled on 2026-08-17 that the wide arm is deliberately live before Phase B, so this is a look to correct rather than a breakpoint to close (`docs/chart-gutter-redesign-plan.md` §10).
 > 3. **`PROFILE_W` and `BAND_W` are still two copies of 105 (V7).** One in `engine/bands.ts`, one in `engine/profileBand.ts`, pinned equal by `bands.test.ts` rather than unified. The F1 note in the gutter log records that the handover is the point at which they were scheduled to stop being two copies, and it did not happen there.
+>
+> ✅ **Items 2 and 3 are closed at `9e5fc7e`, red at `1e22c38`. Item 1 remains, and it is V9.** The list above is the shape Phase B was handed over in and is kept as written. What V7 actually wrote is not the red test specified for it at `:571` below: `GUT` no longer exists for that assertion to fail against, so pinning it would have pinned G4's work rather than V7's, which is what the paragraph three above predicted. It wrote the two halves that were genuinely still owed, one test each.
 >
 > **Two operator items are inherited with the band, both ruled 2026-08-17 and neither blocking.** The label descriptors truncating in the 90 px field was ruled twice: the annotations were shortened at the source (`de3488b`), and when the widened G8 probe showed that a spelled-out structural name plus one honest annotation still did not fit, the names themselves were cut to the register `PDH` and `PDL` already set (`102ee55`, `SESSION HIGH` to `HOD`, `WEEKLY HIGH` to `WKH`). What survives is measured, not estimated: `PD POC · NAKED` wants 98 px against the 90 px field at `xl`, which is accepted rather than fixed, and the maximal stacks ellipse as ruled. And the wide arm is live on purpose, which is item 2 above.
 >
@@ -573,9 +574,11 @@ Geometry, per §4.3 and VD3:
 
 *Files:* `frontend/src/features/chart/engine/levelsOverlay.ts` (the `hline` calls for VAH, POC and VAL).
 
-*Change:* pass `x1 = W - gut + bandWidth` for those three lines only, per F12b revision 4 (`:1688-1690`). Every other line still stops at `W - gut` (`levelsOverlay.ts:63`).
+*Change:* ~~pass `x1 = W - gut + bandWidth` for those three lines only~~, per F12b revision 4 (`:1688-1690`). Every other line still stops at `W - gut` (`levelsOverlay.ts:63`).
 
-*Red test:* assert the VAH line's `lineTo` x exceeds `W - gut` while a GEX line's does not.
+> **DEPARTED FROM AS SPECIFIED, and the specified form is a defect. Delivered 2026-08-17 at `6db91d2`.** The end-x is read off `bands().profileX1` and not off `W - gut + bandWidth`. Those are not the same pixel: on the narrow arm `W - gut` IS `plotW` and `plotW + 105` lands inside the price axis and the resting column, so the literal form paints 105 px of dashed line across the axis at every pane width below `PROFILE_MIN_W`. The narrow-arm case in `ChartEngine.test.ts` exists for exactly this and is the only test that catches it.
+
+*Red test:* assert the VAH line's `lineTo` x exceeds `W - gut` while a GEX line's does not. **Written as three cases rather than one, because the single case above passes for a draw pass that extends everything: the wide arm crosses and exactly three lines do, the same five levels with `va` dropped cross nothing, and the narrow arm extends nothing at all.**
 
 **V9. VAH, POC and VAL tags inside the band.**
 

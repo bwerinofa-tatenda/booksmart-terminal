@@ -16,12 +16,20 @@ specified is partly banked and its specified red test is already satisfied.
 
 ---
 
-STATUS: V7 and V8 DONE. V9 next, and it needs an operator answer before its code is written.
+STATUS: V7 and V8 DONE and REVIEWED (PASS, six minors, all applied). V9 next and startable.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
 
+- V7/V8 review landed and all six minors applied. `docs/vp-dp-phase-b-v7-v8-review.md`,
+  verdict PASS, no blocker and no major, 22 raw findings culled to 6 minors. What changed:
+  the V8 control is now DIFFERENTIAL and the narrow-arm case has a premise run, because
+  both passed with every level line culled; `keyLevels.test.ts` pins the `va`-never-carries-
+  `heat` invariant that the untestable heat branch rests on; the surviving-mutant row below
+  is corrected; V8's departure from its specified `x1` is recorded in the plan and below;
+  three em dashes removed from lines this phase added. Full suite 1490/1490, `tsc -b
+  --noEmit` clean, `npm run headless:golden` passes, eslint 4 pre-existing errors only.
 - `6db91d2` V8 green. `levelsOverlay.ts` gives the trio `x1 = bands().profileX1` and every
   other line keeps `W - gut`. Full suite 1489/1489, `tsc -b --noEmit` clean,
   `npm run headless:golden` passes.
@@ -34,23 +42,8 @@ DONE (committed, newest first, each line with its sha):
 - `1e22c38` V7 red, alone, plus this log. Both failures for the stated reasons: `PROFILE_W`
   undefined, and the wide arm drawing at 0.6.
 
-NEXT, part 1, RUNNING OUTSIDE THE TREE: `opus-phase-reviewer` was dispatched on V7 and V8 in the
-      same turn this line was written. Report path `docs/vp-dp-phase-b-v7-v8-review.md`, whose
-      `.gitignore` exception is already in place. It is reading `6db91d2`, so every line number
-      it cites resolves with `git show 6db91d2:<path>` and NOT against the working copy, which
-      V9 will have moved. Scope given: the four commits `1e22c38`, `9e5fc7e`, `8c423a4`,
-      `6db91d2`, explicitly excluding V9. Six attack lines, of which three are claims of mine it
-      was told to verify independently rather than accept: that a `va` line can never carry
-      `heat`, that the `b` shadowing in `drawProfileBand` is harmless, and that the surviving
-      width mutant is a fact about the code rather than a hole in the tests.
-
-      Did it leave anything behind: `ls docs/vp-dp-phase-b-v7-v8-review.md`
-
-NEXT, part 2: V9, now RULED and startable, but HOLD until the review above returns. The reviewer
-      was told to revert any mutation it makes and to confirm a clean tree, so an uncommitted V9
-      edit sitting in `levelsOverlay.ts` or `profileBand.ts` while it does that is a file it
-      could take with it. Every step here is committed the moment it is made for the same
-      reason: a revert then restores the committed state rather than an older one.
+NEXT: V9, RULED and startable. The V7/V8 review has returned and its report is on disk and
+      tracked, so nothing is running outside the tree any more.
 
       What V9 is: draw the three tags `profileBandLayout` already returns and
       `drawProfileBand` currently drops on the floor, and stop pushing the trio's gutter chips.
@@ -95,15 +88,32 @@ DECIDED:
   `:220` maps drafts one-to-one onto lines. No line carries both, so no test can reach that
   line and a mutation on it survives. It is written for consistency with the other branch, not
   for a case that occurs.
-- **One V7 mutant survives and no assertion on output can kill it.** Drawing the band rect at a
-  width other than the ruled one changes nothing observable: the band is right-anchored and
-  never strokes its own edge, so `x + w` is the only thing `profileBandLayout` reads off it.
-  Measured, by mutating `right - PROFILE_W` to `right - 100` and running the engine suite, which
-  stayed 140/140. The invariant that does matter, that the reserved column and the drawn content
-  are the same width, is `VOL_W + DELTA_W === PROFILE_W` in `bands.test.ts`, and that one dies
-  along with six others when the constant moves. The redundant width argument on
-  `ProfileBandInput` predates this work; it is left alone rather than removed, since narrowing a
-  Phase A interface is not what V7 was asked for.
+- **One V7 mutant survives and no assertion on output can kill it, and it is the CONSISTENT PAIR,
+  not either half.** Corrected 2026-08-17 by the V7/V8 review, which could not reproduce what this
+  row first claimed. The band is right-anchored and never strokes its own edge, so `x + w` is the
+  only thing `profileBandLayout` reads off it (`profileBand.ts:124`). Re-measured on the engine
+  suite at 143:
+
+  | mutation at `profileBand.ts:221` | result |
+  | --- | --- |
+  | `x: right - 100`, `w: PROFILE_W` | 10 killed |
+  | `x: right - PROFILE_W`, `w: 100` | 10 killed |
+  | `x: right - 100`, `w: 100` | **survives 143/143** |
+
+  So `ProfileBandInput.w` is load-bearing and this row's first wording, "the redundant width
+  argument", was wrong: what is over-determined is the PAIR `(x, w)` expressing one edge, not the
+  field. Moving either term alone moves the right edge and dies. The invariant that does matter,
+  that the reserved column and the drawn content are the same width, is
+  `VOL_W + DELTA_W === PROFILE_W` in `bands.test.ts`, and that one dies along with six others when
+  the constant moves. The call stands: `ProfileBandInput` is left alone, since narrowing a Phase A
+  interface is not what V7 was asked for.
+
+- **V8's end-x is read off `bands().profileX1`, NOT off the spec's `W - gut + bandWidth`.** The
+  specified form is a defect rather than a ruling: `W - gut` is `plotW` on the narrow arm, so
+  `plotW + 105` paints across the price axis and the resting column at every pane below
+  `PROFILE_MIN_W`. Recorded here and struck in the plan at its own line after the review found the
+  departure carried no record anywhere, unlike V7's. The narrow-arm case is the only test that
+  catches the literal form.
 
 - **V9 drops the trio's annotations rather than relocating them. Operator ruling 2026-08-17,
   register entry in `tasks/operator-rulings.md`.** A trio level can carry ` +RESTING` from the COB
@@ -116,7 +126,25 @@ DECIDED:
   chip carrying the annotation without the name, would also have left a nameless `NAKED` chip
   whenever the band composed but drew no bins (`profileBand.ts:232`).
 
+- **V9 removes nothing from the stored data, and the operator asked, so it is measured rather than
+  asserted.** The ` · NAKED` and ` +RESTING` suffixes are string concatenation done in the browser
+  onto a display label; nothing composed in `keyLevels.ts` travels back. What the mech directive and
+  the AI models read is a separate backend path and it is untouched: `ai/prompt_builder.py:1779-1786`
+  writes `volume_profile["naked_prior_pocs"]` into the prompt, and `signals/construction.py:74` and
+  `:1049-1052` turn each naked prior POC into a magnet through `_POC_SOURCES`. Persisted too:
+  `booksmart_data.level_reactions` has no `naked` column and needs none, because the monitor stamps
+  `evidence["path"] = "naked"` into the row's `evidence_json` JSONB (`signals/level_reactions.py:74`
+  writes, `websocket/history_api.py:413` reads it back through `websocket/serializers.py:669-677`,
+  which the live serializer and the history normalizer share so both derive it identically); the
+  resting side is columns rather than JSON, `block_size` and `block_age_s`. Worth carrying: the
+  backend's "naked" is `naked_prior_pocs`, a volume-profile concept, while the chart's `· NAKED` is
+  a naked `LEVEL_REACTION` within one tick. Two mechanisms sharing a word.
+
 OPEN:
 
-- Nothing. V9's one question is ruled above; the only thing outstanding is the V7/V8 review, which
-  is a dispatch and is tracked in NEXT rather than here.
+- **Legibility of the trio over full-alpha bars. The reviewer's one open question, and it is the
+  operator's by the standing rule.** V7 raised the wide-arm bars from `0.6`/`0.204` to `1.0`/`0.34`
+  and V8 then runs the trio across them. VAH and VAL stroke at `0.55` (`levelsOverlay.ts:121`) over
+  accent bars that are now fully opaque inside the value area, which is exactly where those two
+  lines sit. POC gets `0.95` and is fine. This cannot be settled headlessly. Raise it with V9, when
+  the tags land in the same column.
