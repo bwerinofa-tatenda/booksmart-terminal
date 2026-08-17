@@ -166,6 +166,46 @@ describe('fetchHeatmapHistory', () => {
     expect(history.next_before).toBe(999);
   });
 
+  it('resumes at the tier the previous walk ran at, on the FIRST request', async () => {
+    // The result documents `next_before` as where a later call should resume,
+    // and returns a live cursor whenever the walk stopped at the cap. Until now
+    // the options could not express that: the only resume available was calling
+    // again with `toMs = next_before`, which is a FIRST request, so
+    // `repository.py:132-134` re-runs `select_tier` over the strictly narrower
+    // remaining span and can return a FINER tier. That is the defect this
+    // module's opening comment exists to prevent, reached through the resume it
+    // was itself offering.
+    //
+    // Reachable rather than theoretical: exhausting the cap needs a span where
+    // no tier qualifies, and a finer tier on the resume needs the remainder to
+    // satisfy S' / 64 <= max_columns. Both hold together near the 200 floor for
+    // a span of roughly 4.74 to 4.89 days, inside A-D13's 7-day retention.
+    const { client, calls } = mockClient([reply({ columns: [column(1000)] })]);
+
+    await fetchHeatmapHistory(client, { ...WINDOW, nextBefore: 2999, tier: 4 });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].params.next_before).toBe(2999);
+    expect(calls[0].params.tier).toBe(4);
+  });
+
+  it('refuses a resume cursor without the tier that produced it', async () => {
+    // The pair is the whole point. A cursor on its own is exactly the
+    // re-selecting first request above, so accepting it would reintroduce the
+    // defect through the option meant to close it; a tier on its own is what
+    // `repository.py` rejects as `tier_without_cursor`, and saying so here
+    // costs a round trip less.
+    const { client, calls } = mockClient([reply({ columns: [column(1000)] })]);
+
+    await expect(
+      fetchHeatmapHistory(client, { ...WINDOW, nextBefore: 2999 }),
+    ).rejects.toThrow(/together/);
+    await expect(
+      fetchHeatmapHistory(client, { ...WINDOW, tier: 4 }),
+    ).rejects.toThrow(/together/);
+    expect(calls).toHaveLength(0);
+  });
+
   it('carries tick_size, row_count and tier_seconds out of the envelope', async () => {
     // Gate 2 M3: the price axis is resolved once, on the serving side, and
     // travels in the reply. The POC's mount must not look the product up a
