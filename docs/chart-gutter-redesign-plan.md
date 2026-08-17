@@ -578,7 +578,9 @@ export function priceRows(lo: number, hi: number, step: number): number[];
 
 implementing GD11, GD12, the epsilon quotient test from section 6.3, the absolute anchoring from section 6.5 and the doubling fallback from section 6.6.
 
-**Delete `yLabels` (`axes.ts:83-89`) and `GRID_STEPS` (`axes.ts:13`) in this same item**, per "replace, do not accumulate". Grep for both first and confirm the only callers are `ChartEngine.ts:399` and `ChartEngine.ts:871`; both are rewired in G3 and G4.
+⚠️ **CORRECTED 2026-08-17 during implementation. This paragraph said to delete `yLabels` (`axes.ts:83-89`) and `GRID_STEPS` (`axes.ts:13`) in this same item; it now says the opposite, and the reason is that the instruction contradicted this item's own verify step.** `ChartEngine.ts:21` imports both, `:400` calls `yLabels` inside `debugState()` and `:874` reads `GRID_STEPS` in the axis draw loop. Deleting them here leaves the tree unable to compile until G5, so `npx tsc --noEmit` below could not pass, and that half-migrated state is what the "grow in layers" rule forbids. **Each deletion moves to the item that removes its last caller: `yLabels` to G4, which rewires `debugState` to `priceRows`, and `GRID_STEPS` to G5, which replaces the seven-iteration loop.** In the same commit as the rewire, not later. "Replace, do not accumulate" is satisfied by that, because nothing supersedes either symbol until those items run.
+
+⚠️ **And the caller list this paragraph asked you to confirm is FALSE, measured 2026-08-17.** `yLabels` and `GRID_STEPS` are not read only at `ChartEngine.ts:399` and `:871`. `debugState().yLabels` is consumed by `ChartEngine.test.ts:142`, `GoldenChartPage.tsx:20`, `scripts/headless-golden.mjs:99-100` and `src/test/fixtures/mockup-golden.json:1679`. Most importantly `scripts/gen-golden-fixture.mjs:152-153` carries its own hand-written copy of the seven-label formula, independent of `axes.ts`. G10 regenerates the fixture with that script, so unless the script moves to `priceRows` as well, G10 regenerates a fixture that still describes the six-interval axis and the golden gate goes green on the wrong answer. Section 10's "unverified" entry for this is struck.
 
 **Red before green: YES, red first.** Arithmetic with three named traps in it.
 
@@ -901,7 +903,7 @@ axis at all**, so the constraint binds F12's eventual mount rather than any POC 
 - That the chip width arithmetic in section 5.3 and the last-price width arithmetic in section 6.9 hold in a real browser. Both are calculations from the stylesheet and `FS_MAP`, not measurements.
 - Whether `overlays/draw.test.ts` already asserts on `setLineDash` (G13).
 - Option B's own profile width in the artifact (section 4.3); 105 is a reuse.
-- That `yLabels` and `GRID_STEPS` have no callers beyond `ChartEngine.ts:399` and `:871`. Grep before deleting (G2).
+- ~~That `yLabels` and `GRID_STEPS` have no callers beyond `ChartEngine.ts:399` and `:871`.~~ **MEASURED 2026-08-17 and FALSE.** Five more consumers, including a second hand-written copy of the label formula in `scripts/gen-golden-fixture.mjs:152-153` that G10 must be made to update. Full list in G2.
 
 ---
 

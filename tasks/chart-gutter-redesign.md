@@ -11,7 +11,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 is done; G2 is next.
+**STATUS:** IN PROGRESS. G1 is done; G2 is red.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -24,13 +24,11 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
   `npx tsc --noEmit` silent, eslint clean on both files. Mutation 12/12 killed, including the
   plan's two named ones (`>=` to `>`, and 105 to 100).
 
-**NEXT:** G2, the tick-legal price ladder, in `frontend/src/features/chart/engine/axes.ts`. Red
-first. Add `LADDER`, `rowStep(range, plotH, tick, rowMinPx)` and `priceRows(lo, hi, step)` per
-plan sections 6.3, 6.5 and 6.6, and DELETE `yLabels` (`axes.ts:83-89`) and `GRID_STEPS`
-(`axes.ts:13`) in the same item. Grep for both callers first: the plan claims they are only
-`ChartEngine.ts:399` and `:871`, and lists that claim as UNVERIFIED at plan `:904`. Test with
-`cd frontend && npm run test -- --run src/features/chart/engine/axes.test.ts`. The seven named
-cases are at plan `:587-593` and the three mutations at `:595`.
+**NEXT:** G2 green. Add `LADDER`, `rowStep(range, plotH, tick, rowMinPx)` and
+`priceRows(lo, hi, step)` to `frontend/src/features/chart/engine/axes.ts` per plan sections 6.2,
+6.3, 6.5 and 6.6. The red test is committed and names every expected value. Run
+`cd frontend && npm run test -- --run src/features/chart/engine/axes.test.ts`, then the three
+mutations at plan `:595`. Do NOT delete `yLabels` or `GRID_STEPS` here; see DECIDED.
 
 **DECIDED:**
 
@@ -56,9 +54,27 @@ cases are at plan `:587-593` and the three mutations at `:595`.
   either without the other fails there rather than drifting. They stop being two copies at VP/DP
   V7, which is where `drawProfileBand` starts reading its rect from `bands()`.
 
+- **G2 does NOT delete `yLabels` and `GRID_STEPS`; G4 and G5 do, each in the item that removes
+  the last caller.** The work item says to delete both in G2 and to verify with
+  `npx tsc --noEmit`, and those two instructions contradict each other: `ChartEngine.ts:21`
+  imports both, `:400` calls `yLabels` inside `debugState()` and `:874` reads `GRID_STEPS` in
+  the axis draw loop, so deleting them in G2 leaves the tree unable to compile until G5. That
+  is the half-migrated state the "grow in layers" rule forbids, and "replace, do not accumulate"
+  is satisfied either way, because nothing supersedes `yLabels` until G4 rewires `debugState` to
+  `priceRows`. Trigger for the delete: G4 for `yLabels`, G5 for `GRID_STEPS`, in the same commit
+  as the rewire. The plan is corrected in place.
+- **The plan's unverified claim that `yLabels` and `GRID_STEPS` have no callers beyond
+  `ChartEngine.ts:399` and `:871` is now MEASURED and it is FALSE.** `debugState().yLabels` is
+  consumed by `ChartEngine.test.ts:142`, `GoldenChartPage.tsx:20`,
+  `scripts/headless-golden.mjs:99-100` and `src/test/fixtures/mockup-golden.json:1679`, and
+  `scripts/gen-golden-fixture.mjs:152-153` carries its own hand-written copy of the same
+  seven-label formula. That last one is the one that will bite: G10 regenerates the fixture with
+  that script, so unless the script moves to `priceRows` too, G10 regenerates a fixture that
+  still describes the six-interval axis and the gate passes on the wrong answer.
+
 **OPEN:**
 
-- Nothing blocking G1.
+- Nothing blocking G2.
 
 ---
 

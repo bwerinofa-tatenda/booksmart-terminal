@@ -5,6 +5,9 @@ import {
   axisStampSample,
   axisTimeFormatter,
   computeYRange,
+  LADDER,
+  priceRows,
+  rowStep,
   sessionBandLabel,
 } from './axes';
 import type { MinuteBar } from './types';
@@ -103,5 +106,121 @@ describe('sessionBandLabel (operator 2026-07-27)', () => {
     // The gear gate keys on the WIRE name, so the label map must never invent one —
     // a session the backend adds should render as itself, not vanish.
     expect(sessionBandLabel('TOKYO')).toBe('TOKYO');
+  });
+});
+
+// G2 of `docs/chart-gutter-redesign-plan.md`, section 6. The ruled rule is "hold the row
+// height at a legibility floor of about 16 px, then take the finest step from a fixed
+// ladder that still fills the available height".
+describe('rowStep (GD11: the ladder is filtered for tick legality)', () => {
+  // The golden pane: H 820 less the two pads is 776 (`ChartEngine.ts:47-48`). A round 800
+  // is used where the arithmetic should be legible instead: at the 16 px floor the
+  // threshold is then range/50.
+  const PLOT_H = 800;
+  const FLOOR = 16;
+
+  it('is the ruled seven on a quarter tick', () => {
+    expect(LADDER).toEqual([0.25, 0.5, 1, 2, 5, 10, 25]);
+    // threshold = 16 * range / 800 = range / 50, so each range below sits just under the
+    // step it must select. ES and NQ reproduce the ruled ladder exactly.
+    const table: [number, number][] = [
+      [10, 0.25],
+      [20, 0.5],
+      [40, 1],
+      [80, 2],
+      [200, 5],
+      [400, 10],
+      [1000, 25],
+    ];
+    for (const [range, step] of table) {
+      expect(rowStep(range, PLOT_H, 0.25, FLOOR)).toBe(step);
+    }
+  });
+
+  it('keeps 0.5 and drops 0.25 on a tenth tick (the float trap)', () => {
+    // 0.5 % 0.1 is 0.09999999999999998, not zero, so a modulo test rejects 0.5 on GC and
+    // the ladder collapses to the tick alone. The quotient-with-epsilon test accepts it:
+    // 0.5 / 0.1 is 4.999999999999999, about 1e-15 from an integer, while 0.25 / 0.1 is
+    // 2.4999999999999996, half a row away, and is correctly rejected.
+    // Same threshold of 0.2 for both products; only the ladder differs.
+    expect(rowStep(10, PLOT_H, 0.25, FLOOR)).toBe(0.25);
+    expect(rowStep(10, PLOT_H, 0.1, FLOOR)).toBe(0.5);
+  });
+
+  it('falls back to the tick itself when nothing finer is legal', () => {
+    // A very small range: the tick is always in the candidate set, so GC gets 0.10 and
+    // never the 0.25 the ruled ladder would have offered.
+    expect(rowStep(1, PLOT_H, 0.1, FLOOR)).toBe(0.1);
+    expect(rowStep(0.4, PLOT_H, 0.1, FLOOR)).toBe(0.1);
+  });
+
+  it('never names a price that cannot trade', () => {
+    for (const tick of [0.25, 0.1]) {
+      for (let range = 1; range <= 3000; range += 7) {
+        const v = rowStep(range, 776, tick, FLOOR);
+        expect(Math.abs(v / tick - Math.round(v / tick))).toBeLessThan(1e-6);
+      }
+    }
+  });
+
+  it('never returns a step that puts a row under the legibility floor', () => {
+    // Above 1,212.5 points at the golden height the ladder is exhausted and the largest
+    // candidate doubles: 25, 50, 100, 200. The sweep runs through that boundary.
+    for (let range = 1; range <= 3000; range += 1) {
+      const v = rowStep(range, 776, 0.25, FLOOR);
+      // The tolerance is float slack on the boundary case where the step IS the
+      // threshold, not room for a genuinely short row.
+      expect((v * 776) / range).toBeGreaterThanOrEqual(FLOOR - 1e-9);
+    }
+    expect(rowStep(2000, 776, 0.25, FLOOR)).toBe(50);
+    expect(rowStep(4000, 776, 0.25, FLOOR)).toBe(100);
+  });
+
+  it('scales with the row floor, not just the range', () => {
+    // GD12 grows the floor with the text step: 16 at the default and `s` and below, 17 at
+    // `l`, 18.5 at `xl`. At one range the taller row must take the coarser step, or a
+    // 12.5 px glyph ends up filling its own row.
+    expect(rowStep(240, PLOT_H, 0.25, 16)).toBe(5);
+    expect(rowStep(240, PLOT_H, 0.25, 18.5)).toBe(10);
+    expect(rowStep(600, PLOT_H, 0.25, 16)).toBe(25);
+  });
+});
+
+describe('priceRows (rows anchored in absolute price)', () => {
+  it('starts at the first legal row inside the range', () => {
+    const rows = priceRows(29907.3, 29929.7, 1);
+    expect(rows[0]).toBe(29908);
+    expect(rows[rows.length - 1]).toBe(29929);
+    for (const p of rows) expect(Math.abs(p - Math.round(p))).toBeLessThan(1e-6);
+  });
+
+  it('does not slide when the pane is panned', () => {
+    // The anchoring guard. If the first row were `lo` itself, every row would move on
+    // every frame and the numbers would churn while panning.
+    const a = priceRows(29907.3, 29929.7, 1);
+    const b = priceRows(29907.6, 29930.0, 1);
+    const shared = a.filter((p) => p >= 29907.6 && p <= 29929.7);
+    expect(shared.length).toBeGreaterThan(15);
+    for (const p of shared) expect(b).toContain(p);
+  });
+
+  it('keeps a row that lands exactly on the range edge', () => {
+    // Measured, not theorised, and both directions are reachable on GC's 0.1 tick.
+    //
+    // Bottom edge: 3260.1000000000004 / 0.1 is 32601.000000000004, so a bare `Math.ceil`
+    // rounds up to 32602 and drops the row sitting on `lo`. 21,965 of 1.2M random
+    // on-ladder prices do this, all of them on the 0.1 tick.
+    expect(priceRows(3260.1000000000004, 3261, 0.1)[0]).toBeCloseTo(3260.1, 9);
+    // Top edge, the mirror: 2048.1 / 0.1 is 20480.999999999996, so a bare `Math.floor`
+    // rounds down to 20480 and drops the row sitting on `hi`. 25,393 cases in the same
+    // sweep. Either one flickers the edge row as the pane is panned.
+    const rows = priceRows(2047, 2048.1, 0.1);
+    expect(rows[rows.length - 1]).toBeCloseTo(2048.1, 9);
+  });
+
+  it('returns nothing rather than looping forever on a degenerate step', () => {
+    expect(priceRows(100, 200, 0)).toEqual([]);
+    expect(priceRows(100, 200, -1)).toEqual([]);
+    expect(priceRows(200, 100, 1)).toEqual([]);
   });
 });
