@@ -851,8 +851,8 @@ describe('drawLevelLines + drawRestingBand — resting sizes are out of the gutt
       gex: [],
       zg: null,
       cob: [
-        { px: 2650, size: 640, d: 'RESTING 640' },
-        { px: 2700, size: 480, d: 'RESTING 480' },
+        { px: 2650, size: 640 },
+        { px: 2700, size: 480 },
       ],
       lqm: [],
       lts: [],

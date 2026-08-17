@@ -140,8 +140,9 @@ export function drawLevelLines(dc: DrawContext): void {
     });
   }
   // The resting-order blocks used to be drawn here, right-anchored at the plot's edge on
-  // an absolute `min(90, size / 8)` scale. GD1 gives them a ruled column of their own and
-  // `restingBand.ts` owns them now (G6); the gutter chip below is G7's to remove.
+  // an absolute `min(90, size / 8)` scale, and chipped into the label gutter as
+  // `RESTING {size}` below. GD1 gives them a ruled column of their own and
+  // `restingBand.ts` owns both halves now (G6, G7). Nothing about COB is in this file.
   if (ov.lqm && vn > 0) {
     // Screen-space clustering (operator design 2026-07-20): events within ~a bar
     // width (x) and ~a label height (y) of a cluster merge into ONE marker whose
@@ -235,14 +236,15 @@ export function drawLevelLines(dc: DrawContext): void {
   void H;
   void padB;
 
-  // Right-gutter chips (mockup `items` collection — kl, gex, zg, cob). Off-range
-  // levels push NOTHING (no clamped/edge-pinned chips).
+  // Right-gutter chips (mockup `items` collection — kl, gex, zg). Off-range levels push
+  // NOTHING (no clamped/edge-pinned chips). COB used to chip here too and no longer does
+  // (G7): its size is printed in the ruled band, and the label column is the scarcest
+  // space on the pane, so the same number twice is the one thing it cannot afford.
   if (ov.kl) levels.kl.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
   if (ov.gex) {
     levels.gex.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
     if (levels.zg && inRange(levels.zg.px)) pushGutter({ px: levels.zg.px, cls: levels.zg.cls, d: levels.zg.d });
   }
-  if (ov.cob) levels.cob.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: 'cob', d: l.d }); });
 }
 
 /** Post-price layer: large-trade bubbles (mockup `draw()` after the price render). */

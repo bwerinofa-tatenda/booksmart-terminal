@@ -130,9 +130,8 @@
 .lvl.zg {
   border-right-color: var(--ink-mid);
 }
-.lvl.cob {
-  border-right-color: var(--ink-low);
-}
+/* `.lvl.cob` was here. G7 moved the resting size into the ruled band, so nothing pushes
+   a chip of that class any more and `LevelClass` no longer carries the member. */
 .lvl.con {
   border-right-color: var(--warn);
 }

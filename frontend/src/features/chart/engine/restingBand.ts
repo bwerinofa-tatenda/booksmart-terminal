@@ -22,12 +22,15 @@
 
 import type { CobLevel, DrawContext } from './types';
 
-/** Clear of the label gutter, so a full-length bar does not touch it. */
-export const RIGHT_INSET = 4;
+/** Clear of the label gutter, so a full-length bar does not touch it. Not exported: the
+ *  spec asserts the inset as a literal on purpose, so that changing this number fails
+ *  there rather than moving the assertion with it. */
+const RIGHT_INSET = 4;
 /** The longest bar, which the visible maximum always gets. */
 export const MAX_BAR = 58;
-/** Between the printed size and the left edge of a full-length bar. */
-export const TEXT_GAP = 4;
+/** Between the printed size and the left edge of a full-length bar. Not exported, for the
+ *  reason above. */
+const TEXT_GAP = 4;
 /** What the ruled 90 leaves for the size field once the other three are taken, and four
  *  glyphs at the default 9.5 px monospace. Not used to POSITION anything: `textRight` is
  *  derived from the right edge, which is what "right-aligned against the bar" means. The
@@ -94,7 +97,7 @@ export interface RestingBandInput {
   px2y: (v: number) => number;
 }
 
-export interface RestingBar {
+interface RestingBar {
   x: number;
   y: number;
   w: number;

@@ -67,7 +67,11 @@ export interface ChartTokens {
 
 /* -- level / overlay data (mockup `levelsFor` shape; P4b feeds live data) --- */
 
-export type LevelClass = 'res' | 'sup' | 'gex' | 'zg' | 'cob' | 'con';
+/** `cob` was a member until G7 removed the resting-size chip. Nothing composes it now:
+ *  key levels resolve to sup/res/con, GEX to gex/zg, and resting size is drawn rather
+ *  than chipped. A member with no producer and no `.lvl.<cls>` rule in `chart.css` would
+ *  be a chip that renders with no border colour. */
+export type LevelClass = 'res' | 'sup' | 'gex' | 'zg' | 'con';
 
 /** A horizontal level line + its right-gutter label (mockup `.lvl`). */
 export interface LevelLine {
@@ -94,11 +98,12 @@ export interface LevelLine {
   w?: number;
 }
 
-/** A resting-order block (mockup `lvls.cob`). */
+/** A resting-order block (mockup `lvls.cob`). No description field: the band prints the
+ *  size itself (`engine/restingBand.ts`), and G7 removed the gutter chip that was the
+ *  only reader of the composed "RESTING {size}" string. */
 export interface CobLevel {
   px: number;
   size: number;
-  d: string;
 }
 
 /** A liquidity stack/pull EVENT (one wire marker). The draw pass clusters events

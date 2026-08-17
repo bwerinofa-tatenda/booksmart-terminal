@@ -28,9 +28,9 @@ function input(over: Partial<RestingBandInput> = {}): RestingBandInput {
   return {
     band: BAND,
     cob: [
-      { px: 2660, size: 400, d: '' },
-      { px: 2650, size: 100, d: '' },
-      { px: 2640, size: 200, d: '' },
+      { px: 2660, size: 400 },
+      { px: 2650, size: 100 },
+      { px: 2640, size: 200 },
     ],
     lo: 2600,
     hi: 2700,
@@ -75,23 +75,23 @@ describe('formatRestingSize (G6: a 24px field holds four characters)', () => {
 describe('visibleMax (the scale is RELATIVE to what is on screen)', () => {
   it('ignores levels outside the candles-fit range', () => {
     const cob = [
-      { px: 2650, size: 100, d: '' },
-      { px: 2900, size: 9_000, d: '' }, // above hi
-      { px: 2400, size: 8_000, d: '' }, // below lo
+      { px: 2650, size: 100 },
+      { px: 2900, size: 9_000 }, // above hi
+      { px: 2400, size: 8_000 }, // below lo
     ];
     expect(visibleMax(cob, 2600, 2700)).toBe(100);
   });
 
   it('counts a level sitting exactly on either edge', () => {
     const cob = [
-      { px: 2600, size: 40, d: '' },
-      { px: 2700, size: 70, d: '' },
+      { px: 2600, size: 40 },
+      { px: 2700, size: 70 },
     ];
     expect(visibleMax(cob, 2600, 2700)).toBe(70);
   });
 
   it('is 0 when nothing is in range, so the caller can tell empty from small', () => {
-    expect(visibleMax([{ px: 2900, size: 9_000, d: '' }], 2600, 2700)).toBe(0);
+    expect(visibleMax([{ px: 2900, size: 9_000 }], 2600, 2700)).toBe(0);
     expect(visibleMax([], 2600, 2700)).toBe(0);
   });
 });
@@ -127,9 +127,9 @@ describe('restingBandLayout', () => {
     const { bars } = restingBandLayout(
       input({
         cob: [
-          { px: 2660, size: 100_000, d: '' },
-          { px: 2650, size: 1, d: '' },
-          { px: 2640, size: 0, d: '' },
+          { px: 2660, size: 100_000 },
+          { px: 2650, size: 1 },
+          { px: 2640, size: 0 },
         ],
       }),
     );
@@ -143,7 +143,7 @@ describe('restingBandLayout', () => {
 
   it('culls levels outside the range rather than pinning them to an edge', () => {
     const { bars } = restingBandLayout(
-      input({ cob: [{ px: 2650, size: 100, d: '' }, { px: 2900, size: 100, d: '' }] }),
+      input({ cob: [{ px: 2650, size: 100 }, { px: 2900, size: 100 }] }),
     );
     expect(bars).toHaveLength(1);
     expect(bars[0].y).toBeCloseTo(px2y(2650) - bars[0].h / 2, 9);
@@ -160,9 +160,9 @@ describe('restingBandLayout', () => {
       input({
         lastPx: 2650,
         cob: [
-          { px: 2660, size: 100, d: '' },
-          { px: 2650, size: 100, d: '' },
-          { px: 2640, size: 100, d: '' },
+          { px: 2660, size: 100 },
+          { px: 2650, size: 100 },
+          { px: 2640, size: 100 },
         ],
       }),
     );

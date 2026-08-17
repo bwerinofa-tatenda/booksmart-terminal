@@ -16,7 +16,7 @@ describe('composeCob', () => {
       gear: gear(),
     });
     expect(out).toHaveLength(1);
-    expect(out[0]).toEqual({ px: 2655, size: 100, d: 'RESTING 100' });
+    expect(out[0]).toEqual({ px: 2655, size: 100 });
   });
 
   it('filters blocks below min block size', () => {

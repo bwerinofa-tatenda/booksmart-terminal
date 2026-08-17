@@ -1593,13 +1593,11 @@
     "cob": [
       {
         "px": 4160.9,
-        "size": 640,
-        "d": "RESTING 640"
+        "size": 640
       },
       {
         "px": 4193.3,
-        "size": 480,
-        "d": "RESTING 480"
+        "size": 480
       }
     ],
     "lqm": [
@@ -1718,11 +1716,6 @@
     ],
     "gutter": [
       {
-        "cls": "cob",
-        "d": "RESTING 640",
-        "top": 759.42
-      },
-      {
         "cls": "sup",
         "d": "POC · CONFLUENCE +RESTING · BLK",
         "top": 679.18
@@ -1731,11 +1724,6 @@
         "cls": "res",
         "d": "VAH · VALUE EDGE",
         "top": 230.64
-      },
-      {
-        "cls": "cob",
-        "d": "RESTING 480",
-        "top": 92.79
       },
       {
         "cls": "res",

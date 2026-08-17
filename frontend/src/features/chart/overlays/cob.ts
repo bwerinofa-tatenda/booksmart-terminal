@@ -1,9 +1,13 @@
 /**
  * High-resting-order (COB) block composition (§5 P4b "COB blocks draw", D9). Live
- * COB_SNAPSHOT `blocks[{price,size,...}]` → the `cob` slice of `LevelsData`; the
- * engine's (P4a) pre-price pass renders the right-aligned `w=min(90,size/8)` bars
- * + the gutter `cob` chip "RESTING {size}" VERBATIM. Blocks that merged into a key
- * level (D9 dedup, `mergedCobPrices` from `composeKeyLevels`) are NOT drawn again.
+ * COB_SNAPSHOT `blocks[{price,size,...}]` → the `cob` slice of `LevelsData`, which
+ * `engine/restingBand.ts` draws in the ruled 90 px column and labels with the size.
+ * Blocks that merged into a key level (D9 dedup, `mergedCobPrices` from
+ * `composeKeyLevels`) are NOT drawn again.
+ *
+ * This used to compose a `d` description as well, "RESTING {size}", for a chip in the
+ * label gutter. G7 removed that chip, so the size reaches the trader once, from the band,
+ * and the price is the only other thing a block carries.
  */
 
 import type { CobLevel } from '../engine/types';
@@ -30,7 +34,7 @@ export function composeCob(input: CobInput): CobLevel[] {
     if (mergedCobPrices.has(key)) continue; // merged into a key level (D9)
     if (seen.has(key)) continue; // one block per tick price (newest wins upstream)
     seen.add(key);
-    out.push({ px: b.price, size: b.size, d: `RESTING ${Math.round(b.size)}` });
+    out.push({ px: b.price, size: b.size });
   }
   return out;
 }

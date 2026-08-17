@@ -105,8 +105,8 @@ function levelsFor(bars) {
     ],
     zg: { px: q(0.22), cls: 'zg', d: 'ZERO-Γ' },
     cob: [
-      { px: q(0.46), size: 640, d: 'RESTING 640' },
-      { px: q(0.965), size: 480, d: 'RESTING 480' },
+      { px: q(0.46), size: 640 },
+      { px: q(0.965), size: 480 },
     ],
     lqm: [
       { px: q(0.52), side: 'stack', lab: '+640' },
@@ -177,9 +177,13 @@ for (let k = Math.ceil(lo / step - 1e-9); k <= Math.floor(hi / step + 1e-9); k++
   yLabels.push(fmt(k * step));
 }
 
-// gutter chips (kl + gex + zg + cob): cull off-range [lo,hi] (mirrors the
-// levelsOverlay inRange gate), then the ChartEngine.renderGutter §6 walk — 24px
-// separation and the top/bottom overflow culls.
+// gutter chips (kl + gex + zg): cull off-range [lo,hi] (mirrors the levelsOverlay
+// inRange gate), then the ChartEngine.renderGutter §6 walk — 24px separation and the
+// top/bottom overflow culls.
+//
+// COB used to be a fourth source here and is not one with G7: the resting size is drawn
+// in the ruled band instead. Its blocks stay in `levels` above, because the fixture is
+// the engine's INPUT as well as its expected output and the band still draws them.
 //
 // The 22px price-chip exclusion band that used to sit in this walk is gone with G5b of
 // docs/chart-gutter-redesign-plan.md: the last price is drawn as a canvas chip inside the
@@ -190,7 +194,6 @@ const items = [
   ...lvls.kl.map((l) => ({ px: l.px, cls: l.cls, d: l.d })),
   ...lvls.gex.map((l) => ({ px: l.px, cls: l.cls, d: l.d })),
   { px: lvls.zg.px, cls: lvls.zg.cls, d: lvls.zg.d },
-  ...lvls.cob.map((l) => ({ px: l.px, cls: 'cob', d: l.d })),
 ]
   .filter((l) => inRange(l.px))
   .sort((a, b) => a.px - b.px);

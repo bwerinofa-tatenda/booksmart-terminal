@@ -1757,9 +1757,9 @@ describe('ChartEngine — the resting-size band draws in its own column (G6)', (
     gex: [],
     zg: null,
     cob: [
-      { px: 105, size: 400, d: '' },
-      { px: 100, size: 100, d: '' },
-      { px: 95, size: 200, d: '' },
+      { px: 105, size: 400 },
+      { px: 100, size: 100 },
+      { px: 95, size: 200 },
     ],
     lqm: [],
     lts: [],
@@ -1865,7 +1865,7 @@ describe('ChartEngine — the resting-size band draws in its own column (G6)', (
     engine.setOverlayFlags({ ...defaultOverlayFlags(), cob: true, sess: false, lt: false });
     engine.setLevels({
       kl: [], gex: [], zg: null, lqm: [], lts: [],
-      cob: [{ px: 103, size: 100, d: '' }],
+      cob: [{ px: 103, size: 100 }],
     });
     engine.draw();
 
