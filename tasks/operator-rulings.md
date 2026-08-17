@@ -655,3 +655,45 @@ lookback held no bars and the session profile was substituted. That is a warning
 an attribute of the level, and the chip was its only surface. Held for the operator: a marked
 profile keeps the old gutter behaviour and draws no tags, so nothing is lost while the question of
 what surface the marker should get is open. Detail in `docs/vp-dp-sprint-plan.md` under V9.
+
+---
+
+## 2026-08-17. The profile band is redrawn to the layout study, and the label band loses two more classes
+
+Seven rulings in one message, answering the four items `tasks/vp-dp-phase-b.md` had open and adding
+three the operator raised themselves from screenshots. **Nothing is implemented**; the instruction
+was *"make this update and pause before implementation"*, so every row below is ruled and unbuilt.
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **1. The two colours are an OVERLAY of two profiles, not a split of one.** *"green is the delta profile (abs), red is the volume profile"*, confirmed against the alternative with *"what I described"*. One bar per row, right-anchored, length is the unsigned volume total, with the delta profile drawn coincident at `\|delta\|` | `docs/vp-dp-sprint-plan.md` section 4.4, the ruled box after VD4; `tasks/vp-dp-phase-b.md` DECIDED | ruled, unbuilt. Retires VD1, VD2, VD3, VD6 and the 65/40 sub-bands |
+| **2. The colourway is the chart's own up and down, with a greyscale option.** Delta in `--bull` for positive and `--bear` for negative over a greyscale volume remainder; *"with an option to make it greyscale"* | same box; `tasks/vp-dp-phase-b.md` DECIDED and OPEN item A | ruled, unbuilt. Breaks VD4 and collides with C3; the collision is the one thing open |
+| **3. The trio's tags and lines follow the screenshot.** *"follow the screenshot"*, which is the study: VAH and VAL in `--plot-ink`, POC in `--heat-mid`, the `0.55` and `0.95` applied to the LINE only so the names draw at full strength, and the tags back at `left + 5` | same box; `tasks/vp-dp-phase-b.md` DECIDED | ruled, unbuilt. Retires VD13's deliberate support-against-resistance colouring of the trio |
+| **4. No provenance marker anywhere, and the band's name tags get a hide toggle.** *"I dont want to see APPROX anywhere, I also want an option to remove the markers (POC, VAH, VAL) from the profile section"* | `tasks/vp-dp-phase-b.md` DECIDED, which records that this takes `PARTIAL` and `SESSION` with it because all three are one mechanism | ruled, unbuilt. `SESSION`'s loss is flagged back, not argued |
+| **5. The volume-profile bins are too coarse and get at least three times finer.** *"one of those bars in this screenshot should be at least 3"*, raised on NQ, with ES expected to match and GC to be checked | `tasks/vp-dp-phase-b.md` OPEN item B, which carries the measurement and the shared-grid hazard | ruled, unbuilt. `bin_size = cluster_ticks * tick_size` is a SHARED grid, so this is not a config nudge |
+| **6. POC, VAH and VAL leave the label gutter unconditionally.** *"There should be no VAH/VAL/POC labels in the labels section"* | `docs/chart-gutter-redesign-plan.md` section 5.4 item 2, replacing *"but only while the profile band is present"*, and section 5.6, whose gutter-chip fallback this kills | ruled, unbuilt |
+| **7. Liquidity levels leave the label gutter when the heatmap lands.** *"once the heatmap sprint is in, there will be no labels for liquidity levels in the labels section (none)"* | `docs/chart-gutter-redesign-plan.md` section 5.4 item 3, and `docs/heatmap-poc-plan.md` section 1 as the trigger | ruled, scheduled. Takes effect with the heatmap and not before |
+
+**Ruling 1 was never actually open, and that is the part worth carrying.** It was put to the operator
+as a fork between the study's bar and their description of it. It was not a fork: **F12c**, ruled by
+the operator on 2026-08-13, says the volume profile "does not draw buy against sell, either as two
+bars or as one bar split into two colours" (`heatmap-architecture-decisions.md:1758-1761`), and the
+study's `profileBand()` at `gutter-contention.html:1129-1139` builds exactly a buy child and a sell
+child. So the study's semantics were retired four days before anyone asked about them, and the
+operator's answer agrees with a ruling already in the register. The tell was reading the picture
+instead of the register: a screenshot carries no record of what has been ruled against it, and this
+one had been. Check the decision register for the surface before offering a fork on it.
+
+**Ruling 6 removes a guard on purpose, and rulings 4 and 6 together open a state worth naming.** The
+old wording kept the trio's chips whenever the band was absent, precisely so the three dashed lines
+were never anonymous. With 6 unconditional and 4 adding a toggle that hides the in-band tags, there
+is a reachable state where the trio is drawn and named nowhere. It takes two deliberate settings to
+get there, so it is accepted rather than guarded, and it is written down in section 5.4 so it is not
+rediscovered as a defect.
+
+**Ruling 5's destination is a warning as much as a location.** The VP bin width is
+`cluster_ticks * tick_size` (`indicators/volume_profile/tracker.py:77`, which constructs the tracker
+`from_heatmap_config`), and `cluster_ticks` is also the liquidity heatmap's clustering grid, the
+specialist co-location grid pinned by `tests/test_wp10_fix_c_esnq.py:87`, and the Telegram key-level
+bucket. Three times finer therefore means giving the volume profile its own bin width, not moving
+the shared constant. `config/` is a live bind mount, so whatever lands there is a deploy.

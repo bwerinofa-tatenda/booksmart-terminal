@@ -18,11 +18,21 @@ specified is partly banked and its specified red test is already satisfied.
 
 STATUS: V7, V8 and V9 all DONE and REVIEWED. V7/V8 PASS with six minors, all applied; V9
         NEEDS-FIXES with three majors, all three fixed. Phase B's implementation is complete
-        and nothing is running outside the tree. It now closes on FOUR operator items rather
-        than two, because on 2026-08-17 the operator produced the layout study's own profile
-        band as the spec and the shipped band diverges from it in six ways. Nothing has been
-        implemented against that: the instruction was to pause before implementation, and the
-        tree is untouched.
+        and nothing is running outside the tree.
+
+        All FOUR operator items are now ANSWERED, on 2026-08-17, and the answers are ruled
+        rather than implemented: the instruction was to pause before implementation and the
+        tree is untouched. The operator added THREE more from screenshots in the same
+        message. Seven rulings, registered with their destinations at
+        `tasks/operator-rulings.md` under 2026-08-17.
+
+        The answers redraw the band rather than finishing it, so they are NOT Phase B work.
+        Phase B is complete against its own spec; the recommendation in NEXT is to close it
+        and open the redraw as its own item, with the bin granularity ahead of it.
+
+        ONE thing is genuinely open, and it is the only thing: the ruled colourway puts the
+        delta's sign in the colour, and the ruled greyscale option then erases it. OPEN item
+        A, with a recommendation.
 
 LAST UPDATED: 2026-08-17.
 
@@ -78,14 +88,32 @@ NEXT: NOTHING IS RUNNING. The V9 review returned, its report is on disk and trac
       applied at `1f105e2`. Its findings cite lines against `b5b5497`, so resolve one with
       `git show b5b5497:<path>` and not against the working copy, which has moved past it.
 
-      The next action is the operator's, not the code's. Both OPEN items below need a human
-      to look at a pane, and the second one has an interim in place that is deliberately
-      inconsistent: a marked profile keeps its gutter chips and gets no tags, so a 24H
-      lookback that fell back to the session profile looks different from a clean one. That
-      is correct as a hold and wrong as a resting state.
+      The next action is the operator's, not the code's, and it is now ONE decision rather
+      than four: OPEN item A below, the delta's sign under the ruled greyscale option. The
+      other three items are answered and recorded in DECIDED.
 
-      After they are settled, Phase B closes and the next item comes from
-      `docs/implementation-order-2026-08-15.md` tier 3.
+      RECOMMENDED SPLIT OF THE WORK, which is the answer to the operator's question 5,
+      "what do you recommend". Three items, in this order, and the order is the whole of
+      the recommendation:
+
+      1. CLOSE PHASE B NOW, as complete. V7, V8 and V9 are built, reviewed and green
+         against the spec they were written against, and none of the seven rulings faults
+         any of them. Holding the phase open until the band is redrawn would relabel
+         finished, reviewed work as unfinished.
+      2. BIN GRANULARITY FIRST, as its own item. OPEN item B. It is backend work with no
+         overlap with the redraw, and it has to run first for a reason that is not
+         sequencing convenience: judging a new bar composition on eight fat bars is judging
+         the wrong picture. It also lands a second, larger finding, that the row ladder the
+         gutter plan ruled in its section 6 was never built, and finer bins without it push
+         rows under the legibility floor the ladder exists to hold.
+      3. THE BAND REDRAW as one new item after it, carrying rulings 1, 2, 3, 4, 6 and 7
+         together. They are one picture and splitting them ships intermediate states nobody
+         asked to see. This is NOT Phase B and it is not a fix to Phase B: it reopens the
+         band composition, which is V6 and closed at `95e131d` in Phase A.
+         `docs/implementation-order-2026-08-15.md` tier 3 owns where it sits.
+
+      After item A is settled and Phase B closes, the next item comes from that same tier 3
+      ordering.
 
       DECISION AID ON DISK, 2026-08-17. The operator asked to see the options rather than read
       them, so the four calls are rendered on canvas at 1:1 in the app's own tokens, from the
@@ -211,11 +239,10 @@ DECIDED:
   `padding: 1px 4px`, the y being the line's own y, the pane background as the backing, and
   no border.
 
-OPEN:
-
-**Four items, and the first two are new. Read them in order: item 1 changes items 2 and 4, so
-answering them out of order re-opens work.** All four are the operator's because each one's product
-is a picture a trader reads.
+RULED 2026-08-17. The four items below were the operator's and are now ANSWERED. They are kept
+here with their reasoning intact rather than collapsed into DECIDED lines, because the reasoning
+is what the redraw is built from and it is the only place the six divergences are measured.
+Register with destinations: `tasks/operator-rulings.md`. Nothing here is implemented.
 
 **Where the spec is.** The operator's screenshot of 2026-08-17 is `docs/gutter-contention.html`,
 option E/F, drawn by `profileBand()` at `:1105-1173` with its CSS at `:353-382`. That is the layout
@@ -238,50 +265,168 @@ to an identity (`--bid` `#35B37B` to `--bull` `#35A26C`, `--ask` `#E4675E` to `-
 `--heat-mid` `#F0A63F` to `--accent` `#B9892F`, `--plot-ink` `#C9D2E0` to `--ink` `#E8EAED`), so
 VD13's "no new tokens" survives the move.
 
-1. **What the split MEANS, and the operator's description is not what the study draws.** The
-   operator read the picture as *green is the delta profile (abs), red is the volume profile*. The
+1. **What the split MEANS. RULED: it is an OVERLAY of two profiles, not a split of one.** The
+   operator read the picture as *green is the delta profile (abs), red is the volume profile*, and
+   confirmed it against the alternative with *"what I described"*. So the bar's full length is the
+   unsigned volume total and the delta profile is drawn coincident inside it at `|delta|`, leaving a
+   coloured tip against the axis and the volume remainder continuing left. Two profiles in one bar,
+   in 105 px, with no delta sub-band and no zero rule.
+
+   **This was never a genuine fork and the table row above needs reading with that in mind.** The
    study sets the bar's width from volume and splits it into a **buy** child and a **sell** child
-   with `flex-direction: row-reverse` (`:1129-1139`), so buy lands right and sell continues left; its
-   own prose at `:537` says volume is "one unsigned total" and "the buy against sell question is the
-   delta profile's, not this one's". One bar answers both: length is volume, split point is delta.
-   Both readings draw red-left, green-right, total volume, and they differ only in where the boundary
-   sits. **The consequence that decides it is VD4, not appearance.** VD4 rules that the sign is
-   structural, which is what makes C3 safe. Under the study's split the sign survives any palette,
-   because whichever segment is longer wins. Under the operator's reading the green length is
-   `|delta|`, which is unsigned, so the sign lives only in the colour and `vpDeltaGrey` erases it: a
-   `+310` row and a `-310` row draw identically. So the overlay reading is available but it forces a
-   ruling on C3's delta greyscale, and the split reading needs nothing but two distinguishable greys.
-2. **The colourway, which follows from item 1 and is not a free choice.** The operator is considering
-   greyscale volume with the delta coloured by sign. That belongs to the overlay reading, where there
-   is a volume-only segment to make grey. Under the split reading there is no volume-only segment;
-   the two children are buy and sell, so bid green and ask red is what they are. Mixing them, an
-   unsigned green tip on a grey bar, carries no direction at all.
-3. **The trio's colour and strength, which ABSORBS the legibility question the reviewer opened.**
+   with `flex-direction: row-reverse` (`:1129-1139`). **F12c forbids exactly that**: ruled by the
+   operator on 2026-08-13, the volume profile "does not draw buy against sell, either as two bars or
+   as one bar split into two colours" (`heatmap-architecture-decisions.md:1758-1761`), and
+   `docs/vp-dp-sprint-plan.md:25` already carries it as binding. The study predates that ruling by
+   four days. So the study is the design of record for the band's geometry, tags, opacities and
+   ground, and its bar semantics were retired before this question was put. The operator's answer
+   agrees with a ruling that was already in the register. **The lesson, since it cost a turn:** the
+   question was derived from the picture, and a screenshot carries no record of what has been ruled
+   against it. Check the decision register for the surface before offering a fork on it.
+
+   **What the overlay keeps of F12c.** The volume profile is still one unsigned total per bin, since
+   it is the bar's whole length, and the buy-against-sell question is still answered once, by the
+   delta. What it costs is VD4, which is OPEN item A.
+2. **The colourway. RULED: the chart's own up and down, with a greyscale option.** The delta segment
+   takes `--bull` for positive and `--bear` for negative, matching the candles, over a greyscale
+   volume remainder; the operator's words are *"the color way matches the up/down in the chart, with
+   an option to make it greyscale"*, which together with their earlier *"the volume profile is
+   greyscale and the delta bars are color coded"* reads as: the volume remainder is grey by default,
+   and the option greys the delta as well so the whole band is monochrome. That reading is stated
+   here rather than assumed silently, because it is the one the ruling turns on and the alternative
+   (the option greys only the volume, which is already grey) makes the option a no-op.
+
+   **`data-updown` is inherited for free and is a separate axis.** The segment reads `C.bull` and
+   `C.bear` through `readTokens()`, so the `cb` palette (`tokens.css:129-215`, `--bull-d #3D8FD9`
+   against `--bear-d #CC7A1C`) re-tints it with no code, and `bluered` likewise. There is no
+   greyscale up/down palette, which is why the greyscale option is the band's own toggle and not a
+   palette. It also means colour-vision accessibility never depends on that toggle.
+3. **The trio's colour and strength. RULED: *"follow the screenshot"*, so the study is adopted whole.**
+   That answers this item as written and it ABSORBS the legibility question the reviewer opened.
    That question was whether VAH and VAL at `0.55` (`levelsOverlay.ts:121`) survive over bars V7
    raised to full alpha, and the study answers it directly: `0.55` and `0.95` are where the shipped
    pair came from, and `:1160` applies the opacity to the LINE only, never to the tag, so the study
    names them at full strength. The shipped code puts the tags in `C.mid`, which is dimmer than spec
    on the half that carries the identification. Adopting the study is therefore the whole fix and no
-   new number has to be picked; `0.75` stays in reserve. What makes this a ruling rather than a
-   correction is the second half: taking the study's colours means the trio stops encoding support
-   against resistance, which VD13 recorded as a deliberate departure in the other direction.
-4. **What surface the provenance marker should get. Opened by the V9 review; RE-MEASURED under item
-   1's geometry, and the measurement inverted.** The interim in the tree is a hold, not an answer: a
-   profile marked `APPROX`, `PARTIAL` or `SESSION` keeps its gutter chips and draws no tags, so a 24H
-   lookback that silently fell back to the session profile LOOKS different from a clean one, which is
-   inconsistent as a resting state even though it loses nothing. The three ways out:
+   new number has to be picked; `0.75` stays in reserve. **The second half is what made this a ruling
+   rather than a correction, and it is now accepted:** taking the study's colours means the trio stops
+   encoding support against resistance, which VD13 had recorded as a deliberate departure in the other
+   direction. VD13's departure is therefore withdrawn. The trio draws in `--plot-ink` for VAH and VAL
+   and `--heat-mid` for POC, mapped onto this app as `C.ink` and `C.acc`, and the tags return to
+   `left + 5`, which is the tag-x row of the table above.
+4. **What surface the provenance marker should get. RULED: none. It is removed outright**, which is
+   option 3 of the three that were offered, the one this file recommended against. The operator's
+   words: *"I dont want to see APPROX anywhere."* The interim in the tree, where a marked profile
+   keeps its gutter chips and draws no tags, goes with it: there is no marked path any more, so the
+   inconsistency it created disappears rather than being resolved. `VpBandSpec.mark` stops gating
+   anything and the tags always draw.
 
-   1. **A marker on the tag itself.** This row used to read *about 73 px against roughly 60 px, so it
-      overflows into the price axis*. **That was true only while the tag sat 45 px in.** Moved to
-      `left + 5` it has the band's full width, about 100 px, so it FITS. What survives is the meaning:
-      it repeats one profile-level fact on each of three prices, and it swallows the left end of
-      every bar it crosses.
-   2. **One marker badge for the whole band**, since the marker describes the profile and not the
-      three prices. Still the recommendation, and it is no longer the one that wins on geometry; it
-      wins on what the marker is about.
-   3. **Accept the loss and drop the marker on the band-on path.** Cheapest. Defensible for `APPROX`
-      and `PARTIAL`, which say the client computed the profile; not for `SESSION`, which says the
-      window on screen is not the window that was asked for.
+   **This takes `PARTIAL` and `SESSION` with it, and that is flagged back rather than argued.** All
+   three are one mechanism: `composeKeyLevels:103` appends ` · ${vpMarker}` to POC, VAH and VAL and to
+   nothing else on the pane, and `useOverlayData.resolveVp` is the only producer. So "no APPROX
+   anywhere" is not separable from the other two by any change smaller than splitting the mechanism.
+   `APPROX` and `PARTIAL` say the client computed the profile, which the operator plainly does not
+   want narrated. **`SESSION` is different in kind:** it fires when the requested lookback held no
+   loaded bars and the SESSION profile was substituted, so it says the window on screen is not the
+   window that was asked for. Removing it makes a 24H selection that silently fell back look
+   identical to a 24H selection that worked. That is OPEN item C, and it is a small question with a
+   home already available: the lookback control itself, which is where the request was made.
 
-   Whichever way it goes, `VpBandSpec.mark` is already carrying the value to the draw pass, so the
-   change is small in every direction.
+5. **RULED in the same message, from a screenshot: an option to remove the three name tags from the
+   band.** *"I also want an option to remove the markers (POC, VAH, VAL) from the profile section."*
+   A gear setting alongside the two greyscale toggles, defaulting to showing them. Note the collision
+   this creates with the label-gutter ruling of the same day, recorded in
+   `docs/chart-gutter-redesign-plan.md` section 5.4: with the trio's chips gone unconditionally and
+   the tags hidden, the three dashed lines are named nowhere. It takes two deliberate settings to
+   reach and it is accepted, not guarded.
+
+---
+
+OPEN:
+
+**Three items. A is the only one that needs a decision before the redraw can be specified; B is
+measured and needs a number confirmed; C is a small consequence flagged back.**
+
+**A. Where the delta's sign lives, now that the overlay has no zero rule.** This is the one thing
+rulings 1 and 2 leave unresolved, and they create it together rather than either doing it alone.
+
+VD4 rules the sign is carried by growth direction about a zero rule, which is what makes C3's
+greyscale toggle a pure palette swap. The overlay has no zero rule and `|delta|` is unsigned, so the
+tip's LENGTH says nothing about direction and the sign falls entirely on the colour. Turn the ruled
+greyscale option on and a `+310` row and a `-310` row draw identically. Section 4.4 of the sprint plan
+cannot arbitrate it: its options B, C and D were all rejected against a bar that HAD a zero rule.
+
+Three ways out, and the third is new because only the overlay makes it available:
+
+1. **Accept it. RECOMMENDED.** The sign is the colour, VD4 is rewritten to say so, and whole-band
+   greyscale is documented as a mode that trades direction for a monochrome band. The case for it is
+   that the operator chose colour as the sign carrier in the same breath as the toggle, so the toggle
+   is a deliberate "I read length here, not direction" state and not an accident; and that colour
+   vision is covered on a different axis entirely, since `data-updown="cb"` re-tints `--bull` and
+   `--bear` at the token level and the segment inherits it with no code. Nothing is lost that the
+   reader did not switch off themselves.
+2. **Make the anchor end carry the sign.** Positive delta grows from the axis end of the volume bar,
+   negative from the far end. Structural, so it survives any palette, costs no width, needs no zero
+   rule, and never moves a bar off its own price, which is what killed option D. This is option A of
+   section 4.4 adapted to the overlay and it is the honest way to keep VD4. Its cost is a second
+   reading grammar in a 105 px band that already carries value-area opacity, the POC row's emphasis
+   and three name tags; a small negative delta becomes a stub floating at the far left, away from the
+   axis the eye is anchored on.
+3. **Drop the greyscale option on the delta only**, so greyscale means the volume remainder and the
+   tip always keeps its sign colour. Smallest change, loses nothing, and it matches the operator's
+   earlier description word for word. It is not recommended only because it reads as overruling the
+   plain sense of *"with an option to make it greyscale"*.
+
+The product is a picture a trader reads, so it is the operator's call. `C3`'s independence
+requirement in `docs/vp-dp-sprint-plan.md:191` and VD4 at `:294` both get rewritten under 1 and 3.
+
+**B. How much finer the volume-profile bins go, and the shared grid that stops it being a config
+nudge.** The operator ruled at least three times finer on NQ, expects ES to match and asked GC to be
+checked. Measured, not assumed:
+
+- The bin width is `bin_size = config.cluster_ticks * config.tick_size`
+  (`src/booksmart/indicators/volume_profile/tracker.py:77`), and the tracker is built
+  `from_heatmap_config`, so the volume profile has no bin width of its own at all; it borrows the
+  liquidity heatmap's clustering grid.
+- Per product, from the templates: GC `cluster_ticks` 20 at a 0.10 tick is **$2.00**
+  (`config/templates/gc-default.yaml:48`); ES 16 at 0.25 is **4.00 points**
+  (`es-draft.yaml:53`); NQ 60 at 0.25 is **15.00 points** (`nq-draft.yaml:53`). NQ is by far the
+  coarsest, which is why it is the one that was noticed.
+- The frontend does not re-bin. `deriveBinWidth(ev.price_buckets)` reads the step back off the
+  backend payload (`useOverlayData.ts:355`) and both the live band and the client-computed lookback
+  profile use it (`computeClientVp(windowBars, data.vpBinWidth)`, `:143`). So there is exactly one
+  lever and it is the backend's.
+
+**The lever is shared, which is the trap.** `cluster_ticks` also sets the liquidity heatmap's
+clustering, the specialist co-location grid pinned by `tests/test_wp10_fix_c_esnq.py:87`, and the
+Telegram key-level bucket width (`dm-28-telegram-integration.md:64-66,148`). Lowering it to get finer
+bars moves all four.
+
+**One of those four writes back at RUNTIME, which is the part that turns a coupling into a defect.**
+`dm-28:148` records that a bucket-width expression sent to the Telegram key-levels thread updates
+`bot.key_level_bucket_ticks` **and** propagates the new count into `LiquidityHeatmap` through
+`on_key_level_bucket_ticks_update`, wired to `heatmap.set_cluster_ticks` in `main.py`
+(`dm-28:64-66`). So while the volume profile borrows that grid, a trader typing a bucket width into
+a Telegram thread silently re-bins the chart's volume profile, with nothing on the chart saying why.
+That is true today, before any of this work, and decoupling the VP's bin width closes it as a side
+effect rather than as a separate fix.
+
+**The shape of the fix is therefore a VP-owned bin width**: `VolumeProfileConfig`
+gains its own tick count, `from_heatmap_config` reads `vp_config` first and falls back to
+`cluster_ticks` so nothing else moves, and the three templates set it. `config/` is a live bind
+mount, so that edit is a deploy and takes the ordering check.
+
+**And there is a second finding underneath it, larger than the first.** The band draws **one row per
+backend bin**, at that bin's height in pixels: `row(bin.price, binSize, ...)` at `profileBand.ts:157`,
+computed as `px2y(price + binSize/2)` to `px2y(price - binSize/2)` at `:328-334`. Section 6 of
+`docs/chart-gutter-redesign-plan.md` rules something different: hold the row at a ~16 px legibility
+floor and pick the finest step from the ladder `0.25, 0.5, 1, 2, 5, 10, 25` that still fills the
+height, with GD11 filtering it for tick legality. **That ladder is not implemented anywhere in
+`frontend/src`** (`rowStep` appears only in `test/fixtures/mockup-golden.json:1737`). Today the two
+are the same thing because rows are bins; three times finer bins make rows three times thinner and
+push them under the floor the ladder exists to hold. So the granularity item is two parts, and the
+ladder is the part that makes the first one safe at any zoom rather than at one zoom.
+
+**C. Where the `SESSION` fallback warning goes, if anywhere.** Falls out of ruling 4 above and is
+stated there. One line to decide: put it on the lookback control, or accept that a silent fallback
+looks like a successful selection. Nothing blocks on it.

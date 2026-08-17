@@ -391,10 +391,20 @@ The cost of keeping it is one line of text. Reversing this is deleting one span,
 
 The artifact says four chips: "What remains is what has no other representation anywhere on the chart: GEX HI, PDH, PDL, SESSION LOW. Four chips in 110 px" (`gutter-contention.html:651-656`).
 
-**Four is a property of the mockup, not a target for production.** The mockup's screen model carries exactly four labels (section 5.3). In production, the band holds every level `pushGutter` receives, which is support and resistance, GEX, zero-gamma, prior-day high and low, session high and low, and the contention class. The ruling thins that list in exactly two ways and no others:
+**Four is a property of the mockup, not a target for production.** The mockup's screen model carries exactly four labels (section 5.3). In production, the band holds every level `pushGutter` receives, which is support and resistance, GEX, zero-gamma, prior-day high and low, session high and low, and the contention class. The ruling thins that list in exactly three ways and no others:
 
 1. **RESTING chips go, permanently.** The resting band prints the size.
-2. **POC, VAH and VAL go, but only while the profile band is present.** The band names them itself.
+2. **POC, VAH and VAL go, unconditionally.**
+3. **Liquidity levels go, and this one is scheduled rather than immediate.**
+
+**Items 2 and 3 are operator rulings of 2026-08-17 and they replace what this section said before.** Item 2 used to read *"but only while the profile band is present. The band names them itself."* Item 3 did not exist, and the section closed *"Nothing else is removed."* Both are superseded. The operator's words, given against two screenshots of the label band:
+
+- **On the trio:** *"There should be no VAH/VAL/POC labels in the labels section."* No condition and no fallback. Where the profile band is present it names them itself; where it is not, they are named nowhere.
+- **On liquidity:** *"once the heatmap sprint is in, there will be no labels for liquidity levels in the labels section (none)."* The heatmap draws those levels on the plot, so the chip repeats what the reader is already looking at. The parenthetical is the operator's own and rules out a thinned survivor as well as the full set.
+
+**Item 3 takes effect with the heatmap and not before**, which is the whole of the difference between the two. Until the heatmap ships, the chip is the liquidity level's only surface, so removing it early is a straight loss rather than a de-duplication. The same ruling is recorded at `docs/heatmap-poc-plan.md` section 1, so the heatmap sprint finds it without reading this plan.
+
+**What item 2 costs, stated here so nobody rediscovers it as a defect.** With the trio's chips gone unconditionally, and with the in-band name tags themselves behind a toggle the operator asked for on the same day (`tasks/vp-dp-phase-b.md`, the marker item), there is a reachable state in which the trio's dashed lines are drawn and named nowhere on the pane: band gear off, or band on with tags hidden. That is a state the operator can only reach by asking for it twice, so it is accepted rather than guarded. It is worth naming because the previous wording existed precisely to prevent it, and the ruling removes the guard on purpose.
 
 Nothing else is removed. If the band is visually crowded on a busy day, that is a separate question about how many levels the overlay pushes and it is not ruled here.
 
@@ -413,6 +423,8 @@ Nothing else is removed. If the band is visually crowded on a busy day, that is 
 **Rationale.** The artifact's `labelBand` does carry a filled-POC branch (`gutter-contention.html:1068-1103`, `background: col; color: #0A0D13; fontWeight: 700`), but that branch is unreachable in the F rendering, because the F screen model has no POC in `LABELS`. It is left over from options A, B, C and D, where POC was a gutter chip. Porting an unreachable branch would be porting a superseded option.
 
 This is an interpretation of a genuine contradiction in the ruling, so it is in section 10 as an open item.
+
+**The fallback half of this decision is DEAD as of the 2026-08-17 ruling, and the decision is smaller than it was.** The sentence above about "the one case where POC still falls back to a gutter chip" described the state where there is no profile series at all. Section 5.4 item 2 now excludes the trio from the label gutter unconditionally, so there is no case left in which POC takes a gutter chip of any kind, filled or coloured-text. What survives of GD10 is only its first half: the filled treatment belongs to the POC name tag inside the band. The contradiction it was resolving is resolved the same way, by a stronger route: the register's `:1729` sentence about a filled chip taking a dash now has no object at all.
 
 ---
 

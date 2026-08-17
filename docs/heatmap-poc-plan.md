@@ -176,6 +176,23 @@ assuming an answer.
 > What is NOT ruled and is still genuinely open: nothing in this box touches F12b or F12c, which were
 > already ruled, and none of it changes Phases 0 through 2.
 
+> ⚠️ **ONE MORE RULING, 2026-08-17, and it lands ON this sprint rather than inside it: when the heatmap
+> ships, liquidity levels lose their label-gutter chips entirely.** The operator's words, given against a
+> screenshot of the label band: *"once the heatmap sprint is in, there will be no labels for liquidity
+> levels in the labels section (none)."* The parenthetical is theirs and it rules out a thinned survivor
+> as well as the full set.
+>
+> **Why it is recorded here and not only in the gutter plan.** The trigger is this sprint's own landing,
+> so this is the document whose completion fires it, and a ruling whose destination is a plan that does
+> not know about it is the failure `AGENTS.md` calls an orphaned ruling. The substance and the geometry
+> live in `docs/chart-gutter-redesign-plan.md` section 5.4 item 3, which owns the label band; this box is
+> the trigger, not the home.
+>
+> **What it means in practice.** Once the heatmap is mounted behind the chart it draws the liquidity
+> levels on the plot, so the chip repeats what the reader is already looking at, which is the same
+> reasoning F12c used to refuse spending the gutter twice on one fact. Until then the chip is the level's
+> only surface, so it stays; removing it early is a straight loss and not a de-duplication.
+
 1. **F12 (which surface hosts the heatmap).** Phase 3 builds the engine behind a dev-only route that is
    *not* registered in `frontend/src/app/sections.ts` or `frontend/src/services/ws/topics.ts`, so no
    section commitment is made. Mounting it is a separate follow-up of roughly 30 lines.
