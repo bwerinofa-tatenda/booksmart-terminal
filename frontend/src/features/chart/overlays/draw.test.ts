@@ -9,7 +9,8 @@ import {
 import { makeLargeTradesOverlay, type LargeTradesState } from './largeTrades';
 import { bands } from '../engine/bands';
 import { drawLevelLines } from '../engine/levelsOverlay';
-import type { LevelLine, LevelsData } from '../engine/types';
+import type { GutterItem, LevelLine, LevelsData } from '../engine/types';
+import { drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
@@ -797,5 +798,69 @@ describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026
     });
     drawLevelLines(d);
     expect(s.widths).toEqual([2, 1]);
+  });
+});
+
+/**
+ * G7 of `docs/chart-gutter-redesign-plan.md` (`:696-706`), GD9 — the resting sizes leave
+ * the label gutter. G6 put the size in the ruled band, so a `RESTING 640` chip in the
+ * label column is the same number printed twice, and that column is the scarcest space on
+ * the pane.
+ *
+ * Both halves are asserted in one test on purpose. The absence on its own would pass just
+ * as well if COB data stopped reaching the draw pass at all, which is the opposite of what
+ * G7 does; and the chip for the key level is asserted alongside it so a `pushGutter` that
+ * had stopped working entirely could not read as a pass either.
+ */
+describe('drawLevelLines + drawRestingBand — resting sizes are out of the gutter (G7)', () => {
+  const mk = () => {
+    const bars: { x: number; y: number; w: number; h: number }[] = [];
+    const texts: string[] = [];
+    const ctx = {
+      save() {},
+      restore() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      closePath() {},
+      stroke() {},
+      fill() {},
+      setLineDash() {},
+      fillRect(x: number, y: number, w: number, h: number) {
+        bars.push({ x, y, w, h });
+      },
+      fillText(t: string) {
+        texts.push(t);
+      },
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 0,
+      font: '',
+      textAlign: '',
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, bars, texts };
+  };
+
+  it('chips the key level but not the resting blocks, which the band still draws', () => {
+    const s = mk();
+    const chips: GutterItem[] = [];
+    // dc(): hi = 3000, lo = 2000, px2y = identity, so all three levels are in range.
+    const d = { ...dc(s.ctx, { kl: true, cob: true }), pushGutter: (g: GutterItem) => chips.push(g) };
+    d.levels = {
+      kl: [{ px: 2600, cls: 'sup', d: 'A LEVEL' }],
+      gex: [],
+      zg: null,
+      cob: [
+        { px: 2650, size: 640, d: 'RESTING 640' },
+        { px: 2700, size: 480, d: 'RESTING 480' },
+      ],
+      lqm: [],
+      lts: [],
+    };
+    drawLevelLines(d);
+    drawRestingBand(d);
+    expect(chips.map((c) => c.cls)).toEqual(['sup']);
+    expect(s.bars).toHaveLength(2);
+    expect(s.texts).toEqual(['640', '480']);
   });
 });
