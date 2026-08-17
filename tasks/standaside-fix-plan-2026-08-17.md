@@ -2,7 +2,7 @@
 
 ```
 STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL IN FLIGHT (item 10, dispatched
-  against 7c4a2b3, reports at docs/standaside-f1-gate2-{opus,fable}.md). B1, M1,
+  against 34e409c, reports at docs/standaside-f1-gate2-{opus,fable}.md). B1, M1,
   M2 and M3 are closed and committed; MAJOR-1's wording is ruled and the draft is
   frozen. F1 STILL MUST NOT DEPLOY, for two separate reasons and both hold: the
   council has not returned, and a PASS is no blocker and no major (D252).
@@ -24,8 +24,12 @@ STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL IN FLIGHT (item 10, dispatched
   framing the Opus leg then killed as R1. The ruling holds anyway, because B1's
   second clause delivers the same conservatism, but the promotion error behind it
   is written up in the rulings register third batch and is the reusable half.
-LAST UPDATED: 2026-08-17, M2 measured and closed; B1 + M1 + M3 applied and pinned
+LAST UPDATED: 2026-08-17, re-gate council dispatched and waiting on both legs
 DONE:
+  - M2 replayed, reported and committed at 0aed1ae; the flow-leg distribution it
+    turned up recorded as ledger entry 2.31 at f4c0721
+  - the exhaustion wording ruled and the prose draft frozen at 7c4a2b3
+  - the council dispatch logged BEFORE it ran, at 34e409c
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
     cross-reference committed at 62d5227
@@ -130,9 +134,12 @@ NEXT (in order):
                      docs/standaside-f1-gate2-fable.md
                      (separate files: two agents cannot write one without racing;
                      the two are read together as a single gate)
-       BASE COMMIT   7c4a2b3. Findings cite lines against THAT revision, so
-                     resolve a citation with `git show 7c4a2b3:<path>` and not by
-                     opening the working copy, which may have moved.
+       BASE COMMIT   34e409c, which is what both legs were told. This line said
+                     7c4a2b3 when first written, because it was written before
+                     the commit that carries it; corrected on the next log pass.
+                     The two differ ONLY in this plan file, so no finding's line
+                     numbers move, but resolve citations with
+                     `git show 34e409c:<path>` and not against the working copy.
        SCOPE         src/booksmart/ai/specialists/fusion.py (the counter-state
                      rule and M1's gate deletion), the four test files, config.py
                      349-372, repository.py's _FLOW_DOCTRINE stamp, the M2 report
@@ -140,6 +147,18 @@ NEXT (in order):
        DID IT LAND?  ls docs/standaside-f1-gate2-*.md
                      An empty result after a crash means the gate produced
                      nothing and must be re-dispatched, NOT that it passed.
+       TICKER, appended as things happen, so the WAIT is legible and not a gap:
+         - dispatched, both legs, base 34e409c
+         - both legs added their own `!docs/standaside-f1-gate2-*.md` negation
+           to .gitignore before writing. Committed here rather than left loose:
+           two sessions share this tree and an uncommitted .gitignore is exactly
+           what a `git add -A` from the other one swallows.
+         - neither report file exists yet; nothing to read, nothing to act on.
+         - NOTHING IN THEIR SCOPE MAY BE EDITED while they run, which is
+           fusion.py, the four test files, config.py, repository.py,
+           mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
+           and this plan below the STATUS block. Log entries here are the
+           exception and are append-only.
      AFTER the verdict, in this order and not another: fix whatever it raises,
      then land the ruled prose into skills/{gc,es,nq}/trader_expert.md AND run
      scripts/deploy.ps1 as one operation (bind mount, item 8), then apply the two

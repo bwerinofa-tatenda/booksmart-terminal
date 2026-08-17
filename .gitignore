@@ -86,6 +86,8 @@ docs/*
 !docs/work-inventory.md
 !docs/es-nq-calibration-measurements-2026-08-17.md
 !docs/standaside-f1-gate-opus.md
+!docs/standaside-f1-gate2-opus.md
+!docs/standaside-f1-gate2-fable.md
 !docs/standaside-f1-skill-prose-draft.md
 !docs/standaside-f1-gate-fable.md
 !docs/standaside-f1-m2-replay-2026-08-17.md
