@@ -721,6 +721,11 @@ def serialize_volume_profile_state(state: dict, *, timestamp: datetime) -> dict:
             }
             for node in (state.get("high_volume_nodes") or [])
         ],
+        # The per-bin distribution, passed through in the shape snapshot() and
+        # history_api already ship, so the frontend needs one parser rather than
+        # two (VD8). Widest profile ever recorded on any product is 84 buckets
+        # at 6,207 bytes, against a 240 KB page budget.
+        "price_buckets": state.get("price_buckets") or [],
         "prior_day": (
             {
                 "date": prior.get("date"),

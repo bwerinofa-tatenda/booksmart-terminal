@@ -267,6 +267,7 @@ def test_get_state_empty_is_none_safe() -> None:
         "coverage_end": None,
         "high_volume_nodes": [],
         "low_volume_nodes": [],
+        "price_buckets": [],
         "prior_day": None,
         "naked_prior_pocs": [],
     }

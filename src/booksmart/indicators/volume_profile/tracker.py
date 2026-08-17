@@ -213,6 +213,30 @@ class VolumeProfileTracker:
                 }
             )
 
+    def _price_buckets(self) -> list[dict]:
+        """The per-bin distribution, ascending by price.
+
+        One producer for both consumers. get_state ships this on the live
+        VOLUME_PROFILE frame and snapshot writes it to volume_profile_snapshots,
+        and the two are read side by side on the same chart, so a second
+        comprehension here would let the drawn profile disagree with the stored
+        one with nothing on screen to say so.
+
+        Deliberately NOT gated by min_occupied_bins: that floor exists so a 70%
+        quantile band is never published as an estimate it cannot support, and a
+        sum per bin is honest at any bin count, exactly as session_high and
+        total_volume are.
+        """
+        return [
+            {
+                "price": price,
+                "volume": acc.total_volume,
+                "buy_volume": acc.buy_volume,
+                "sell_volume": acc.sell_volume,
+            }
+            for price, acc in sorted(self._bins.items(), key=lambda item: item[0])
+        ]
+
     def get_state(self, instrument: str = "") -> dict:
         """Return the current volume-profile state (None-safe on empty)."""
         total_volume = sum(acc.total_volume for acc in self._bins.values())
@@ -269,6 +293,7 @@ class VolumeProfileTracker:
             ),
             "high_volume_nodes": hvns,
             "low_volume_nodes": lvns,
+            "price_buckets": self._price_buckets(),
             "prior_day": self._prior_day,
             "naked_prior_pocs": self._live_filtered_naked_pocs(),
         }
@@ -283,15 +308,7 @@ class VolumeProfileTracker:
         poc = analytics.compute_poc(self._bins)
         val, vah = analytics.compute_value_area(self._bins, self._config.value_area_pct)
         date_str = date.isoformat() if hasattr(date, "isoformat") else str(date)
-        price_buckets = [
-            {
-                "price": price,
-                "volume": acc.total_volume,
-                "buy_volume": acc.buy_volume,
-                "sell_volume": acc.sell_volume,
-            }
-            for price, acc in sorted(self._bins.items(), key=lambda item: item[0])
-        ]
+        price_buckets = self._price_buckets()
         return {
             "date": date_str,
             "instrument": instrument,
