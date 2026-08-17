@@ -114,9 +114,17 @@ public sealed class CommandListener : IAsyncDisposable
                 // so the HISTORY_PLANT live-bar client has nothing to hear about it.
                 if (!string.IsNullOrEmpty(cmd.Symbol) && !string.IsNullOrEmpty(cmd.Exchange))
                 {
+                    // Awaited inline, so the delay head-of-line blocks every other
+                    // command on rithmic.command, roll and unsubscribe included.
+                    // That is against the rule list_options states thirty lines
+                    // below, and it is accepted here because the value is bounded
+                    // in practice: C3 publishes 0 and C2's escape hatch is 500 ms
+                    // (C-D4). It is an unbounded int off NATS and nothing clamps
+                    // it, so a large one would stall the loop. C1 gate 1, minor m2.
+                    var delayMs = cmd.DelayMs ?? 0;
                     _log.Information("{Event} {Symbol} {Exchange} {DelayMs}",
-                        "nats.command_reseed", cmd.Symbol, cmd.Exchange, cmd.DelayMs);
-                    await _subscriptions.ReseedMarketData(cmd.Symbol, cmd.Exchange, cmd.DelayMs, ct);
+                        "nats.command_reseed", cmd.Symbol, cmd.Exchange, delayMs);
+                    await _subscriptions.ReseedMarketData(cmd.Symbol, cmd.Exchange, delayMs, ct);
                 }
                 break;
 
@@ -578,9 +586,17 @@ internal sealed class BridgeCommand
     public string? NewSymbol { get; set; }
 
     // reseed command field: milliseconds to wait between the UNSUBSCRIBE and the
-    // SUBSCRIBE frames. Absent or 0 sends them back to back.
+    // SUBSCRIBE frames. Absent, null or 0 sends them back to back.
+    //
+    // Nullable like every other optional numeric here, and for a reason the type
+    // alone does not show: the parse runs upstream of DispatchCommand, so a value
+    // this type cannot hold drops the WHOLE command as nats.command_parse_error
+    // rather than just the field. As a bare int, an explicit "delay_ms": null
+    // silently swallowed the reseed, which is what a Python publisher sends for a
+    // setting that is None. C1 gate 1, minor m1. The plan's frozen spec cell says
+    // `public int DelayMs`; this deviates from it deliberately.
     [JsonPropertyName("delay_ms")]
-    public int DelayMs { get; set; }
+    public int? DelayMs { get; set; }
 
     // list_options command fields
     [JsonPropertyName("underlying")]

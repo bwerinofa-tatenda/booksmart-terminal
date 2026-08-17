@@ -917,6 +917,32 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
           mcr.microsoft.com/dotnet/sdk:8.0 dotnet test
       The image is already pulled, bin/ and obj/ are gitignored, and the first run restores NuGet
       packages over the network in about 30 s.
+      ✅ AND ITS FIVE MINORS ARE CLOSED IN THE SAME PASS, 2026-08-17, four applied and one declined.
+      m1: DelayMs is `int?` and the dispatcher reads `?? 0`, red alone first on the JsonException
+      the report predicted; the plan's spec cell at "Code, bridge" carries the deviation and C3's
+      publisher is now free to send null. m2: the head-of-line block is bounded by C-D4's 500 ms and
+      says so in a comment beside the await, which is what the report asked for. m3: the C0 baseline
+      is re-taken in tasks/book-persistence-baselines-2026-08-16.md, 211 at 4afddfc and 215 at
+      a61b219, so the carried figure was right and the STOP would not have fired. m4: neither log
+      string is pinnable in the test project, because CommandListener is never constructed there and
+      _log is a static Log.ForContext, so the exposure is recorded on C1 step 4's verify, which is
+      where it is actually caught.
+      🛑 m5 IS DECLINED, and the reviewer declined it first: "Low impact and I am not asking for a
+      redesign ... it is a judgement call rather than a defect". A reconnect landing inside the
+      reseed window can duplicate a SUBSCRIBE and, on a throw, clear a key the reconnect set. It is
+      self-healing, because _desiredFutures is untouched throughout and the next reconnect restores
+      the belief, and the Contains-instead-of-Remove shape that closes the window is not obviously
+      simpler than what is there. Left alone deliberately, not overlooked.
+      MUTATION, two applied and two killed. Renaming the delay_ms JSON property kills the
+      carried-value test alone at Failed 1 / Passed 219 / Total 220. Reverting DelayMs to a bare int
+      does not compile at all, CS0019 on the dispatcher's `?? 0`, which is the strongest kill a
+      static type gives and is worth naming as such rather than counting as an ordinary failure.
+      ⚠️ AND THE THIRD MUTATION IS NOT AVAILABLE, WHICH IS WORTH SAYING RATHER THAN LEAVING AS A
+      COUNT OF TWO. Replacing the dispatcher's `cmd.DelayMs ?? 0` with a literal 0 kills nothing,
+      because no test reaches DispatchCommand at all: CommandListener is never constructed in the
+      test project, which is C-D1's premise and the same structural gap m4 names. The three new
+      tests pin the DTO, and the two lines that USE it are unpinned by anything but the deploy.
+      C# suite 220 passed, 0 failed, up from the 215 this pass started at.
       C1 STEP 4 WAS EXCLUDED FROM THE RUN
       AND REMAINS UNAUTHORISED: it is a bridge image rebuild plus docker compose up -d
       rithmic-bridge, a deploy to the live path for all three products, and its verify wants tick
@@ -1738,6 +1764,15 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+      (this commit)
+               C1 GATE 1's FIVE MINORS. m1 green (DelayMs is int?, dispatcher reads ?? 0, red alone
+               at 741b7d5), m2 the bounded head-of-line comment, m3 the C0 baseline re-taken, m4 the
+               log-string exposure recorded on C1 step 4's verify, m5 declined with the reviewer's
+               own reason. C# 220 passed, two mutants applied and two killed.
+      741b7d5  m1 RED, committed alone: an explicit "delay_ms": null throws JsonException upstream
+               of DispatchCommand and drops the WHOLE command.
+      2fb3eae  C1 GATE 1's TWO TEST-ADEQUACY MAJORS, G1 and G2, one test each. 215 to 217, and each
+               new test is the only test its own mutation kills.
       a8c4a88  THE A4 REVIEW'S SEVEN MINORS, closed. m8 the 11x rate claim in two docstrings, m9
                green (heatmap.store_inert), m11 the stale D204 comment, m13 in both limbs, m14
                pytest-timeout plus a 60s file marker. m10 declined with the reason recorded. Suite
@@ -3476,6 +3511,14 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
    ct)` on `SubscriptionManager`, next to `UnsubscribeMarketData` (`:187`), logging
    `rithmic.reseed_market_data` with symbol, exchange and `UpdateBits`. Add
    `[JsonPropertyName("delay_ms")] public int DelayMs { get; set; }` to `BridgeCommand` (`:548-574`).
+   ⚠️ **THE SHIPPED TYPE IS `int?`, NOT `int`, and the deviation from this cell is deliberate**
+   (C1 gate 1 minor m1, applied 2026-08-17). The parse runs upstream of `DispatchCommand`, so a
+   value the type cannot hold drops the WHOLE command as `nats.command_parse_error` rather than
+   just the field, with no reseed-specific log; as a bare `int`, an explicit `"delay_ms": null`
+   silently swallowed the reseed, which is exactly what a Python publisher emits for a setting that
+   is `None`. Every other optional numeric on that DTO is already nullable. The dispatcher reads
+   `cmd.DelayMs ?? 0`, so absent, null and 0 all mean the same back-to-back send this cell intended.
+   **C3's publisher is therefore free to omit the key or send null**, and needs no rule about it.
    Add `case "reseed":` to `DispatchCommand` (`:88-176`), guarded on non-empty `cmd.Symbol` and
    `cmd.Exchange`, logging `nats.command_reseed`, whose body is one call and no `_liveBars` token.
    → verify: `dotnet build services/rithmic-bridge && dotnet test services/rithmic-bridge` green, and
@@ -3488,6 +3531,15 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
    from each product container's log rather than from the bridge's, because "the bridge is up" and
    "the desk is not dark" are different observations and this repo has already lost 5h11m to the
    difference (`nats_feed.py:763`). Recovery itself is automatic (`nats_feed.py:773-812`).
+   ⚠️ **AND THIS STEP IS THE ONLY PLACE THE TWO LOG STRINGS GET CHECKED** (C1 gate 1 minor m4).
+   Success criterion 3 and risk row m1 both turn on `nats.command_reseed` and
+   `rithmic.reseed_market_data` verbatim, and **no test asserts either one**: a typo in a rename
+   passes the whole C# suite and surfaces only as a criterion that can never be met on a live
+   product. Half of that is structural and is not fixable in the test project. `CommandListener` is
+   never constructed there, which is C-D1's premise, and `_log` is a static `Log.ForContext`, so
+   pinning `rithmic.reseed_market_data` means a global sink swap for one string. So the exposure is
+   recorded rather than closed, and it is closed HERE: after the first live reseed, grep the bridge
+   log for both strings and confirm each appears once per published command.
 
 ### C2. The deciding measurement (STOP GATE)
 

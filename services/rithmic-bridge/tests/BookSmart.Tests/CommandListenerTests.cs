@@ -73,6 +73,39 @@ public sealed class CommandListenerTests
         Assert.NotNull(cmd);
         Assert.Equal("reseed", cmd!.Action);
         Assert.Equal("MESU6", cmd.Symbol);
+        Assert.Equal(0, cmd.DelayMs ?? 0);
+    }
+
+    /// <summary>
+    /// The control, and it is a distinct JSON shape rather than a re-run of the
+    /// one above: absent is the case C3 publishes and null is the case a Python
+    /// None produces, and they reach the parser as different tokens.
+    /// </summary>
+    [Fact]
+    public void BridgeCommand_DelayMsAbsent_DefaultsToNoGap()
+    {
+        const string json = """{"action":"reseed","symbol":"MESU6","exchange":"CME"}""";
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Equal(0, cmd!.DelayMs ?? 0);
+    }
+
+    /// <summary>
+    /// The gap survives the nullable type. C2's escape hatch is the only reason
+    /// delay_ms exists, so a value that parses to null would make the second
+    /// measurement a silent repeat of the first while reading as a distinct one.
+    /// </summary>
+    [Fact]
+    public void BridgeCommand_DelayMsPresent_IsCarried()
+    {
+        const string json = """{"action":"reseed","symbol":"MESU6","exchange":"CME","delay_ms":500}""";
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Equal(500, cmd!.DelayMs ?? 0);
     }
 
     // ── DedupeBySymbol merge ──────────────────────────────────────────────

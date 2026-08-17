@@ -66,6 +66,26 @@ range above, are C1's red test and its implementation, and `3544740` alone adds 
 `SubscriptionManagerTests.cs`. Whoever needs a C# comparison point for a later phase should re-take
 it rather than read 211 off this page.
 
+✅ **RE-TAKEN, 2026-08-17, and the carried figure was right.** C1 gate 1 minor m3 found that the
+baseline was recorded at 14:32:14, after C1's two commits at 14:26:48 and 14:28:36, so the STOP
+condition "if anything is already red, STOP" was evaluated after the fact and could not have fired.
+The stated reason for not re-taking it does not survive: the SDK container path works, and it is
+how the gate itself took the number. Measured **211 passed, 0 failed at `4afddfc`** by the gate, and
+**215 passed, 0 failed at `a61b219`** by me, which is 211 plus C1's four tests. Nothing was red at
+any point, so the STOP would not have fired had the order been right.
+
+The command, and it is the one to use for every later C# comparison point on this host, because
+`dotnet test` fails here with "No .NET SDKs were found" and that is not a permission block:
+
+```powershell
+docker run --rm -v "${PWD}:/src" -w /src/services/rithmic-bridge `
+  -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -e DOTNET_NOLOGO=1 `
+  mcr.microsoft.com/dotnet/sdk:8.0 dotnet test
+```
+
+The image is already pulled. `bin/` and `obj/` are gitignored, so the container leaves the tree
+clean; the first run restores NuGet packages over the network in about 30 s.
+
 ## A0 step 2
 
 Run separately and recorded in full at `tasks/book-persistence-a0-step2-2026-08-16.md`. Summary: the
