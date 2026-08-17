@@ -11,8 +11,8 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 to G5 are done, and G11 went with G4. G5 is split in two and
-the second half is next; it carries G9.
+**STATUS:** IN PROGRESS. G1 to G5 are done, G11 went with G4, G9 and G10 step 3 went with
+G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G6 is next.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -52,41 +52,26 @@ the second half is next; it carries G9.
   1448/1448 across 133 files, `npm run typecheck` clean, eslint clean except the four
   pre-existing non-null assertions. Mutation 12/12 killed, which took two extra tests (see
   DECIDED).
+- `2a441bd` G5b red. Five failures: the DOM `#lastpx` chip is still created, and the four
+  new canvas-chip expectations have nothing to match.
+- `f2b2df1` G5b green. The last price is one accent chip filled across the axis band on the
+  canvas, at `b.axisX0` to `b.axisX1`. `#lastpx` is gone from the engine, from `chart.css`,
+  from the UI-scale exemption list, from the golden generator and from the headless harness,
+  which is G9 and G10 step 3 arriving with it. Whole frontend suite green, typecheck clean,
+  eslint clean except the four pre-existing non-null assertions. Mutation 9/9 killed, and the
+  12 earlier G5 mutants re-run and still killed.
+- `4bbb980`, `5113673` the G1-G4 phase review, draft then final. Verdict NEEDS-FIXES: one
+  blocker, one major, five minors, and 6 of 19 mutants surviving.
+- `6449214` review-fix red. Five failures, one per finding that has a test: F1a, F1b, F2, F6,
+  F7.
+- `11208b0` review-fix green. All seven findings closed; see DECIDED for the F1 call. Suite
+  1459/1459 across 133 files, typecheck clean, eslint clean on the touched files, golden
+  fixture regenerates with no content diff. Mutation 13/13 killed, which is all six survivors
+  the review named plus four separate mutants on the F2 predicate.
 
-**NEXT, and there are two, one of them running outside this tree:**
+**NEXT:**
 
-**(a) A phase review of G1 to G4 is DISPATCHED and its report does not exist yet.**
-`opus-phase-reviewer`, launched 2026-08-17 in the same turn as this line. Report path:
-`docs/chart-gutter-redesign-g1-g4-review.md`, which also needs a `!docs/` negation because
-`docs/` is ignored. **The commit it is reading is `1bb670a`**, and it was told to open every
-file with `git show 1bb670a:<path>` rather than the working copy, because G5 edits the same
-files underneath it; so resolve any citation in its report against that sha, not against the
-file as it stands. Scope it was given: GD1's band geometry at boundary and degenerate widths,
-GD12's ladder at tick 0 and off-ladder ticks, every horizontal position in `ChartEngine.ts`
-including the four pointer paths, the `publishChrome` guard against resize and re-init, whether
-deriving test expectations from `bands()` has made any assertion tautological, and whether the
-generator's hand-written ladder agrees with `axes.ts` for the right reason. The one command
-that says whether it got far enough to leave anything behind:
-`ls docs/chart-gutter-redesign-g1-g4-review.md`. If that file is absent the review is LOST, not
-merely pending, and it is a re-dispatch rather than a wait.
-
-**(b) G5b, moving the last-price chip into the axis band, and it carries the whole of G9.**
-The plan splits this across two items four commits apart (`:650` puts the chip on the canvas,
-`:718-728` retires the DOM one), which would leave the product drawing the last price twice
-in two different places for the whole of G6 to G8. One move instead: `renderGutter` stops
-creating `#lastpx`, the draw pass fills an accent chip across `b.axisX0` to `b.axisX1` at
-`px2y(lastClose)`, `#lastpx` leaves `chart.css:139-149`, and the `BAND = 22` exclusion in
-`renderGutter` goes with it, because once the chip is 164px away from the label band there is
-nothing left for a gutter chip to collide with. `SEP = 24`, chip to chip, STAYS. Two more
-files move with it and both will otherwise go red: the `#lastpx` exemption at
-`uiScale.cssContract.test.ts:58` with its comment at `:53-57`, and `lastPxTop` in the golden
-fixture together with its comparison at `ChartEngine.test.ts:182-184`, which is G10 step 3
-arriving early for the same reason the rest of G10 already did. Red first, per the plan's own
-G9 note: `ChartEngine.test.ts` currently PINS the exclusion band, so write the replacement
-expectation (a chip at the last price is no longer displaced, and no `#lastpx` element
-exists) and watch the old case fail against it before touching the engine.
-
-**(c) then G6, the resting-size band**, at plan `:664-686`. It moves the drawing out of
+**G6, the resting-size band**, at plan `:664-686`. It moves the drawing out of
 `levelsOverlay.ts:142-150` into a new `engine/restingBand.ts`, and the substantive change is
 that the bar scale becomes RELATIVE: the artifact scales each bar against the largest resting
 size currently in view, where the code today uses an absolute `Math.min(90, size / 8)`. The
@@ -232,10 +217,34 @@ visible-maximum, which are pure functions; the drawing itself is exempt.
   always used and stays the recessive one. The emphasised one is `C.mid` rather than `C.ink`
   because full ink at 9.5px reads as foreground, and the axis is a reference the eye should
   pass over. Reversible in one line, and the test pins the direction rather than the token.
+- **G5b is delivered as one move rather than the plan's two, and it carries G9 and G10 step
+  3 with it.** The plan puts the canvas chip at `:650` and retires the DOM one at `:718-728`,
+  four commits apart, which would have the product printing the last price twice in two
+  different places for the whole of G6 to G8. Nothing depends on the order, and the second
+  half is deletion, so there is no reason to ship the doubled state at all.
+- **F1 is fixed by drawing into the reserved column, NOT by closing the wide arm.** The
+  review offered both. Closing the arm would revert G1's whole point, break every wide-arm
+  test including G5b's chip case, and ship the layout the plan's section 3.1 rules against;
+  the column was reserved on purpose and the defect is that nothing drew into it. This is a
+  coding decision, so it is taken here. What it does mean is that VP/DP V7's rect handover
+  has arrived early: `drawProfileBand` now reads its right edge off `bands()`, which is the
+  point at which `PROFILE_W` and `BAND_W` were scheduled to stop being two copies. They are
+  still two copies, and `bands.test.ts` still pins them equal.
+- **The wide arm also requires the key-levels master, not just a composed profile.** The
+  review found `layout()` reserving 105px whenever `levels.vpBand` was non-null, including
+  with `ov.kl` false, which is the switch that stops the profile being drawn at all. A
+  reserved column for something the user has turned off is a 105px hole. The arm now needs
+  both, which is the same pair `drawProfileBand` itself tests.
 
 **OPEN:**
 
-- Nothing blocking G5b.
+- **Operator item, and it is the review's own: was the wide arm meant to be reachable
+  before VP/DP V7 at all?** The reviewer declined it as "a decision whose product is the
+  plan's text". F1 makes the arm correct wherever it is reached, so nothing is broken either
+  way; the question is whether the plan intended the profile to keep its in-plot placement
+  until the VP/DP sprint moves it, in which case G1's breakpoint should have been inert
+  until then. Answering it changes the plan, not the code.
+- Nothing blocking G6.
 
 ---
 
@@ -248,10 +257,11 @@ visible-maximum, which are pure functions; the drawing itself is exempt.
 | G3 Plumb the tick size | DONE | `c074bc5` red, green below | 9/9 mutants killed |
 | G4 Band-driven pane geometry | DONE | `31e2924` red, green below | 12/12; carries G11 |
 | G5a Price-axis band | DONE | `50bc2da` red, `0678a93` green | 12/12 mutants killed |
-| G5b Last-price chip | not started | - | carries G9; see NEXT (b) |
+| G5b Last-price chip | DONE | `2a441bd` red, `f2b2df1` green | 9/9; carries G9 and G10 step 3 |
+| G1-G4 phase review | DONE | `5113673` report, `6449214` red, `11208b0` green | NEEDS-FIXES; all 7 fixed, 13/13 |
 | G6-G8 | not started | - | the golden gate is green and stays green |
-| G9 Retire the DOM last-price chip | folded | into G5b | see NEXT (b) |
-| G10 Regenerate the golden fixture | part done | with G4 | generator and fixture done; 3 steps left |
+| G9 Retire the DOM last-price chip | folded | into G5b | `#lastpx` exists nowhere |
+| G10 Regenerate the golden fixture | part done | with G4, step 3 with G5b | 2 steps left |
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
 | G12 | DELETED | - | tombstone; `profileBand.ts` is the VP/DP sprint's |
 | G13 Dash VAH, POC and VAL | not started | - | inherits G12's three-level field |
