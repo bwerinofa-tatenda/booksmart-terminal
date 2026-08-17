@@ -89,14 +89,29 @@ export function decodeBkh2(frame: Uint8Array): DecodedColumn {
   // 1024 like every other frame's, so the loop below simply does not run and
   // the plane comes back zeroed at full width. BKH1 marked it with
   // `row_count = 0` instead; carrying that forward would hand the renderer a
-  // zero-length array for a column that is meant to render as empty band.
+  // zero-length array for a column that is meant to render as empty band, so
+  // that shape is refused here rather than drawn as an empty one.
+  if (header.row_count <= 0) {
+    throw new Error(`BKH2 frame declares row_count ${header.row_count}`);
+  }
+
   const dense = new Uint16Array(header.row_count * 2);
   for (let i = 0; i < header.level_count; i += 1) {
     const offset = HEADER_SIZE + i * ENTRY_SIZE;
     const addr = view.getUint16(offset, true);
     const size = view.getUint16(offset + 2, true);
     const side = (addr & SIDE_BIT) === 0 ? 0 : 1;
-    dense[(addr & ROW_MASK) * 2 + side] = size;
+    const row = addr & ROW_MASK;
+    // `ROW_MASK` expresses a row up to 32,767 while the plane holds
+    // `row_count` of them, and a typed-array write past the end is dropped
+    // without an error (A-D8's B9 note), so an out-of-band address would
+    // render as a plausible half-empty column. `column.py`'s decoder keys by
+    // absolute tick and loses nothing, so staying silent here is also the two
+    // codecs disagreeing about one artifact. Refuse, like the magic check.
+    if (row >= header.row_count) {
+      throw new Error(`BKH2 level ${i} is at row ${row}, outside the ${header.row_count}-row band`);
+    }
+    dense[row * 2 + side] = size;
   }
 
   // The flags are returned as they arrived. Applying POC D10's render rule for
