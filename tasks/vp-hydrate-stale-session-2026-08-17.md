@@ -2,7 +2,7 @@
 
 ## STATUS
 
-**STATUS:** diagnosed, root cause established, fix designed, not yet written
+**STATUS:** fixed, green, mutation-pinned; review pending
 **LAST UPDATED:** 2026-08-17
 
 **DONE**
@@ -13,15 +13,21 @@
 - Found the reason it shipped green: the test mock models the server's
   `before` default incorrectly, so a test asserts behaviour production
   does not have.
+- `f49a8a9` the two failing tests, committed alone, plus the mock correction
+  and the probe's bin-width seam.
+- `e2386d3` D264 allocated in `docs/work-inventory.md`, committed on its own
+  so the number stops being claimable by the other session.
+- The fix, this commit. Verified: the hydrate file 24/24, the whole frontend
+  suite 134 files / 1499 tests, `tsc --noEmit` clean, eslint clean on the
+  three changed files, `check:no-legacy-client` clean.
+- `pin-the-defect`: three mutations, three kills, one assertion each.
+  Dropping the same-session check kills only the stale-session test;
+  dropping the request's `before` bound kills only F2; moving the bin-width
+  assignment below the gate kills only the bin-width assertion.
 
 **NEXT**
-1. Make the mock faithful in `useOverlayData.hydrate.test.tsx`: an absent
-   `before` means `now`, as `history_api.py:1074` does. Expect F2 to go red.
-2. Add the stale-session test: a snapshot dated the PREVIOUS trade date must
-   not seed `data.vp`, while `data.vpBinWidth` still comes from it.
-3. Commit both red, alone, before any fix.
-4. Fix, then mutate each guard to prove it is load-bearing.
-5. Allocate a `Dnnn` in `docs/work-inventory.md`.
+1. Review the fix. See the dispatch record below once it is launched.
+2. Push.
 
 **DECIDED**
 - The gate is the snapshot's date against the trade date of the chart's

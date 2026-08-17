@@ -13,6 +13,7 @@
 import { useEffect, useRef } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
+import { currentSessionAnchor } from '../../products/tradingDay';
 import type { ProductFacts } from '../../types/hello';
 import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
 import { useOverlayFloorsStore } from '../../store/overlayFloors';
@@ -495,6 +496,12 @@ export function useOverlayData(
       const oldest = controller.oldestRawEpoch();
       const newest = controller.newestRawEpoch();
       if (oldest === null || newest === null) return; // no bars yet — a later load re-fires
+      // The trade date the chart is showing (house 18:00 ET session). The volume-profile
+      // snapshot is keyed on it, so it bounds the request AND decides whether the row that
+      // comes back is this session's profile. Computed once, from the newest bar rather
+      // than from the wall clock, so the two cannot disagree and so a closed weekend still
+      // resolves to the last session that traded.
+      const sessionTradeDate = currentSessionAnchor(newest * 1000).tradeDateEpoch;
 
       let since: number;
       let before: number;
@@ -518,12 +525,14 @@ export function useOverlayData(
 
       void Promise.all(
         domains.map((spec) => {
-          // The latest-only domain (volume_profile) is DATE-keyed: since/before coerce
-          // to a DATE server-side, and `date < before(=today)` hides today's snapshot
-          // (a same-day window returns empty). It only wants the newest row, so request
-          // it unwindowed (`limit:1` newest); windowed domains keep the span window.
+          // The latest-only domain (volume_profile) is DATE-keyed: `before` coerces to a
+          // DATE server-side and the filter is strict, so a `before` anywhere inside the
+          // trade date hides that date's own snapshot. Omitting `before` does not lift the
+          // bound, it substitutes now (`history_api.get_history`), so name the day AFTER
+          // the trade date. No lower bound: when this session has no snapshot yet, the
+          // older row still reaches the hydrate for its bin width.
           const params = spec.latestOnly
-            ? { domain: spec.domain, limit: spec.limit }
+            ? { domain: spec.domain, limit: spec.limit, before: sessionTradeDate + 86400 }
             : { domain: spec.domain, since, before, limit: spec.limit };
           return ds
             .request(product, 'get_history', params)
@@ -537,7 +546,8 @@ export function useOverlayData(
           let anyResolved = false;
           for (const { spec, reply, ok } of results) {
             if (ok) anyResolved = true; // server-empty counts as resolved; a client-side reject does not
-            if (applyOverlayHistory(data, spec.domain, reply, tickOf())) any = true;
+            if (applyOverlayHistory(data, spec.domain, reply, tickOf(), sessionTradeDate))
+              any = true;
           }
           // Only mark the span covered if at least one request actually RESOLVED. If EVERY
           // per-domain request rejected (WS hole / transport error) the cursor must stay put

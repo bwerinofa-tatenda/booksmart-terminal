@@ -89,6 +89,7 @@ export function applyOverlayHistory(
   domain: ContractHistoryDomain,
   reply: unknown,
   tickSize: number,
+  sessionTradeDate: number,
 ): boolean {
   const raw = rowsOf(reply);
   if (raw.length === 0) return false;
@@ -108,7 +109,7 @@ export function applyOverlayHistory(
     case 'liquidity_levels':
       return applyKeyLevels(data, raw, tickSize);
     case 'volume_profile':
-      return applyVolumeProfile(data, raw);
+      return applyVolumeProfile(data, raw, sessionTradeDate);
     default:
       return false;
   }
@@ -253,10 +254,31 @@ function applyKeyLevels(data: OverlayLiveData, raw: Record<string, unknown>[], t
   return any;
 }
 
-function applyVolumeProfile(data: OverlayLiveData, raw: Record<string, unknown>[]): boolean {
+function applyVolumeProfile(
+  data: OverlayLiveData,
+  raw: Record<string, unknown>[],
+  sessionTradeDate: number,
+): boolean {
   const rows = normalizeHistoryRows(raw, 'ts');
   const newest = rows.length > 0 ? rows[rows.length - 1] : null; // ascending → last is newest
   if (!newest) return false;
+  // The house VP bin width, from the snapshot's per-bin distribution. It was the ONLY
+  // frontend source of the grid step until VP/DP V1 put `price_buckets` on the live
+  // VOLUME_PROFILE frame too, and the snapshot is still the source used here because
+  // hydrate runs before the first live frame arrives. Feeds the non-SESSION client profile
+  // (round-3 FIX 4); a null keeps the prior value.
+  // Taken BEFORE the same-session check below, and from the newest row whatever session it
+  // belongs to: a grid step is not a profile and does not change between sessions.
+  const binWidth = deriveBinWidth(newest.price_buckets);
+  if (binWidth !== null) data.vpBinWidth = binWidth;
+  // A snapshot is written once a day, so for most of a session the newest one available is
+  // the LAST session's, at last session's prices. Drawing that as the current profile put
+  // the band out of range on first load until the live frame replaced it seconds later.
+  // The row is date-keyed, so truncating its epoch to the UTC day reads its date back.
+  const rowTs = finiteNumber(newest.ts);
+  if (rowTs === null || Math.floor(rowTs / 86400) * 86400 !== sessionTradeDate) {
+    return binWidth !== null;
+  }
   const poc = finiteNumber(newest.poc);
   const vah = finiteNumber(newest.vah);
   const val = finiteNumber(newest.val);
@@ -276,12 +298,5 @@ function applyVolumeProfile(data: OverlayLiveData, raw: Record<string, unknown>[
     priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
     bins: parseVpBins(newest.price_buckets),
   };
-  // Capture the house VP bin width from the snapshot's per-bin distribution. It was the
-  // ONLY frontend source of the grid step until VP/DP V1 put `price_buckets` on the live
-  // VOLUME_PROFILE frame too; the snapshot is still the source used here because hydrate
-  // runs before the first live frame arrives.
-  // Feeds the non-SESSION client profile (round-3 FIX 4); a null keeps the prior value.
-  const binWidth = deriveBinWidth(newest.price_buckets);
-  if (binWidth !== null) data.vpBinWidth = binWidth;
   return true;
 }
