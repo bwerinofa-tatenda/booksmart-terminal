@@ -585,3 +585,34 @@ narrow by construction and `n4` in the mutation pass is the mutant that re-widen
 `docs/standaside-f1-gate-opus.md` (the council report, committed before any finding was acted on);
 `docs/standaside-f1-skill-prose-draft.md`, whose exhaustion fork is now resolved to a single
 sentence and is the last thing in this batch still awaiting a wording ruling.
+
+---
+
+## 2026-08-17. V9 of the VP/DP sprint: the trio's annotations are dropped, not relocated
+
+**The ruling.** The naked and resting annotations are not ones the operator reads on a VP/DP level.
+So when POC, VAH and VAL move out of the label gutter and into the profile band as three-letter
+tags, they lose those annotations outright. No chip stays behind on the row in any form.
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **V9's gutter exclusion is unconditional on the annotation, and conditional only on the band existing.** A trio level that is naked, or merged with a resting block, or both, gets its band tag and no gutter chip at all. `+RESTING` and `· NAKED` are simply not carried for these three | `docs/vp-dp-sprint-plan.md` section 6 V9; `tasks/vp-dp-phase-b.md` DECIDED; `levelsOverlay.ts`'s `pushGutter` exclusion when V9 is written | ruled, unimplemented at the time of writing (V9 is blocked behind the V7/V8 review) |
+
+**This is option A of the three that were offered, and the ruling arrived as an approval of option
+C.** Worth recording, because the gap between the two is exactly the kind of thing a later reader
+would otherwise resolve the wrong way. C kept a chip on the row carrying the annotation without the
+name, on the reasoning that the band tag supplies the name on the same y and the pair reads as one
+line across. The operator's parenthetical, *"I assumed it meant resting and naked will be
+excluded?"*, describes A, and the sentence in front of it gives the reason A is right: those
+annotations are not read on these levels. C spends a gutter row to preserve information the operator
+does not use, which is the opposite of what V9 is for.
+
+**What this costs, stated so nobody rediscovers it as a bug.** `· NAKED` has no other visual
+anywhere on the chart, so on the trio it is gone rather than moved. `+RESTING` is different: it is
+the D9 dedup marker saying a resting block sits at this price, and G6's resting band already draws
+that block at the same y in its own column, so nothing about it disappears from the screen.
+
+**And it removes an edge rather than accepting one.** C had a failure mode that A does not: the
+exclusion condition the plan specifies is `vpBand !== null`, while `drawProfileBand` returns early
+when no bin is visible (`profileBand.ts:232`), so a composed-but-empty band would have left a chip
+reading `NAKED` with no tag beside it to name. Under A there is no chip to be orphaned.

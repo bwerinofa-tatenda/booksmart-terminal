@@ -46,18 +46,24 @@ NEXT, part 1, RUNNING OUTSIDE THE TREE: `opus-phase-reviewer` was dispatched on 
 
       Did it leave anything behind: `ls docs/vp-dp-phase-b-v7-v8-review.md`
 
-NEXT, part 2: V9, and it is NOT startable as specified. Put the recommendation in OPEN below to the
-      operator first, because the answer changes what the code does and its product is text a
-      trader reads. Everything else about V9 is ready: `profileBandLayout` already returns the
-      `tags` that `drawProfileBand` drops on the floor, so the draw half is an addition rather
-      than a computation, and the `pushGutter` exclusion is one condition at
-      `levelsOverlay.ts:251`.
+NEXT, part 2: V9, now RULED and startable, but HOLD until the review above returns. The reviewer
+      was told to revert any mutation it makes and to confirm a clean tree, so an uncommitted V9
+      edit sitting in `levelsOverlay.ts` or `profileBand.ts` while it does that is a file it
+      could take with it. Every step here is committed the moment it is made for the same
+      reason: a revert then restores the committed state rather than an older one.
 
-      Spec: `docs/vp-dp-sprint-plan.md:578-588`. Its warning is that the exclusion is
-      CONDITIONAL on `vpBand !== null`; written unconditionally it loses all three names with
-      the gear off, and nothing fails.
+      What V9 is: draw the three tags `profileBandLayout` already returns and
+      `drawProfileBand` currently drops on the floor, and stop pushing the trio's gutter chips.
+      Spec `docs/vp-dp-sprint-plan.md:578-588`; the exclusion site is the `ov.kl` branch's
+      `pushGutter` call in `levelsOverlay.ts`.
 
-      Command once ruled: `npx vitest run src/features/chart/engine/`
+      The spec's warning still binds: the exclusion is conditional on `vpBand !== null`. Written
+      unconditionally it loses all three names whenever the gear is off, and nothing fails.
+
+      Two red tests, per the spec: the trio is absent from the pushed gutter items and present
+      in the band's tag list; and with the band off, all three are still pushed.
+
+      Command: `npx vitest run src/features/chart/engine/`
 
 DECIDED:
 
@@ -99,13 +105,18 @@ DECIDED:
   `ProfileBandInput` predates this work; it is left alone rather than removed, since narrowing a
   Phase A interface is not what V7 was asked for.
 
+- **V9 drops the trio's annotations rather than relocating them. Operator ruling 2026-08-17,
+  register entry in `tasks/operator-rulings.md`.** A trio level can carry ` +RESTING` from the COB
+  merge (`keyLevels.ts:207`) and ` · NAKED` from the naked pass (`:215`), and the band tag is the
+  bare literal `'POC'` with about 60 px to the band's right edge, which holds the name and nothing
+  else. Three ways out were offered; the operator ruled that these two annotations are not ones
+  they read on a VP/DP level, so the chip goes entirely and the annotations go with it. `· NAKED`
+  has no other visual and is genuinely lost on the trio; `+RESTING` is not, because G6's resting
+  band already draws that block at the same y in its own column. The rejected middle option, a
+  chip carrying the annotation without the name, would also have left a nameless `NAKED` chip
+  whenever the band composed but drew no bins (`profileBand.ts:232`).
+
 OPEN:
 
-- **V9 carries a question about product text and it is not settled.** The exclusion moves POC,
-  VAH and VAL out of the label gutter and into the band as bare three-letter tags, but a level in
-  that trio can carry annotations the tag has no room for: the COB merge appends ` +RESTING` and
-  the naked pass appends ` · NAKED`, so `POC · NAKED` is producible and the band tag would say
-  only `POC`. The band's tag sits inside the 65 px volume sub-band, which is narrower than the
-  90 px gutter field the annotated form already fills, so carrying the suffix into the band is
-  not available. Raise it at V9 with a recommendation rather than choosing silently, because what
-  a trader reads is the operator's call. V7 and V8 do not depend on the answer.
+- Nothing. V9's one question is ruled above; the only thing outstanding is the V7/V8 review, which
+  is a dispatch and is tracked in NEXT rather than here.

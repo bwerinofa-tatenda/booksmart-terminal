@@ -579,6 +579,27 @@ Geometry, per §4.3 and VD3:
 
 **V9. VAH, POC and VAL tags inside the band.**
 
+> **RULED 2026-08-17: the trio's annotations are dropped, not relocated.** The item as written moves
+> three NAMES into the band, and the band tag is the bare literal `'POC'`. But the chip it replaces
+> carries the DESCRIPTOR, and a trio level can pick up ` +RESTING` from the COB merge
+> (`overlays/keyLevels.ts:207`) and ` · NAKED` from the naked pass (`:215`), so `POC +RESTING ·
+> NAKED` is producible. The tag has about 60 px to the band's right edge (`tagX = right - VOL_W +
+> TAG_INSET`), which holds a three-letter name and nothing else; the volume bars reach 58.5 px in
+> from that same edge, so any longer tag needs a solid backing over the profile it labels.
+>
+> The operator ruled that these two annotations are not ones they read on a VP/DP level. **So the
+> chip goes entirely and the annotations go with it. No chip stays behind on the row in any form.**
+> What that costs, stated so nobody rediscovers it as a bug: `· NAKED` has no other visual anywhere
+> on the chart and is genuinely gone for these three. `+RESTING` is not lost, because it is the D9
+> dedup marker for a resting block at that price and G6's resting band already draws that block at
+> the same y in its own column.
+>
+> The rejected alternative was a chip carrying the annotation without the name, on the reasoning
+> that the tag supplies the name at the same y. It would also have left a nameless `NAKED` chip in
+> one case: the exclusion condition below is `vpBand !== null`, while `drawProfileBand` returns
+> early when no bin is visible (`engine/profileBand.ts:232`), so a composed-but-empty band gives a
+> chip with no tag beside it. Dropping the chip removes that edge rather than accepting it.
+
 *Change:* the three names move out of the DOM label gutter (`ChartEngine.renderGutter`, `:1103-1147`) and are drawn inside the band by `drawProfileBand`, with the solid backing and no outline (F12b revision 4, `:1685-1687`), POC in its own colour. The label gutter then holds only GEX HI, PDH, PDL and SESSION LOW (`:1659-1660`).
 
 **The `pushGutter` exclusion is this item's, by the 2026-08-13 reconciliation.** The gutter redesign's §7.4 specified it too and has handed it over, because it is the same edit as moving the names in and cannot be verified without them.
