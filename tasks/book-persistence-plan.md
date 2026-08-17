@@ -903,6 +903,33 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       The obligation is real and it belongs to every Python probe and e2e client that reads this
       reply, so it is stated where those live rather than here.
 
+      ▶ TWO PHASE REVIEWS DISPATCHED 2026-08-17, opus-phase-reviewer at `high`, in parallel, on the
+      standing operator instruction to run the review agents. A4's was the only phase review this
+      plan has had, and it returned seven majors, so A5, A6 and A7 are three built phases with no
+      review between them. The split is by surface, not by convenience: A5 is backend Python on the
+      shared reply path, A6 and A7 are one TypeScript chain where A7 consumes A6's decoder, so a
+      reviewer holding both halves of that chain can check the seam that A6's eleventh mutation
+      already proved is where the defect lives.
+      BOTH ARE READING 1bc37ce. Their citations resolve with `git show 1bc37ce:<path>` and NOT
+      against the working copy, which moves underneath them.
+      `high` and `opus-phase-reviewer` are what the plan routes all three to: A5's downgrade from
+      rev 1's `xhigh` is the `:270` row and is recorded with its reason, which is that A-D14's
+      base64 choice removed the shared-loop edit that required `xhigh`; A6 is `high` at `:294`;
+      A7 inherits `high` from schedule row 12. A PASS is no blocker and no major, per D252.
+      (1) REPORT PATH docs/book-persistence-a5-phase-review.md, un-ignored at .gitignore:171.
+      SCOPE: A5 steps 1 to 3, commits c160c0c (red), 2d6f2d3 (green), plus the statement-hole
+      repair and §71. The axis that can change a schedule is whether the byte and column caps in
+      A-D15 actually bound the reply on the path the dispatcher takes, since A5 step 3 measured
+      11.3 MB decompressed at the cap and that number is what makes max_size an obligation.
+      (2) REPORT PATH docs/book-persistence-a6-a7-phase-review.md, un-ignored at .gitignore:172.
+      SCOPE: A6 steps 1 and 2 at b2d0be3 and c1949ba, A7 steps 1 and 2 at 07238cd and 745ec71.
+      A7 step 3 is a STOP and is NOT in scope; a reviewer asking for a renderer is out of scope by
+      the plan's own boundary. The axis that can change a schedule is whether the paging contract
+      A7 implements matches what repository.py:186-190 actually sends, which is the fixture defect
+      the A7 mutation round found and which red-first did not catch.
+      WHETHER THEY LEFT ANYTHING BEHIND:
+        ls docs/book-persistence-a5-phase-review.md docs/book-persistence-a6-a7-phase-review.md
+
       ✅ C1's TWO TEST-ADEQUACY MAJORS ARE REPAIRED, 2026-08-17. G1 and G2 in
       docs/book-persistence-c1-gate-1.md, one test each, both taken verbatim from the report's
       suggested fix. 217 passed where the baseline was 215, and each new test is the ONLY test that
@@ -1764,8 +1791,7 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
-      (this commit)
-               C1 GATE 1's FIVE MINORS. m1 green (DelayMs is int?, dispatcher reads ?? 0, red alone
+      1bc37ce  C1 GATE 1's FIVE MINORS. m1 green (DelayMs is int?, dispatcher reads ?? 0, red alone
                at 741b7d5), m2 the bounded head-of-line comment, m3 the C0 baseline re-taken, m4 the
                log-string exposure recorded on C1 step 4's verify, m5 declined with the reviewer's
                own reason. C# 220 passed, two mutants applied and two killed.
