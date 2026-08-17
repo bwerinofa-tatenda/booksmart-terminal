@@ -332,3 +332,71 @@ def test_present_neutral_sibling_renders_emerging_under_render_flag():
     assert on.agreement == "EMERGING"
     assert on.vote == 0
     assert on.direction == "LONG"
+
+
+# ── F1 (2026-08-17): a HEALTHY leg with nothing to say ABSTAINS ────────────────
+# Doctrine change, ruled by the operator on 2026-08-17 after the stand-aside
+# measurement: a healthy present leg reading NEUTRAL is treated EXACTLY like an
+# absent leg everywhere in the flow vote. It declines to vote; it does not veto
+# the sibling that did vote. COHERENT therefore means "at least one directional
+# present leg, and no present leg opposing it".
+#
+# The asymmetry this removes: a lone directional leg whose sibling is ABSENT
+# already counted COHERENT (test_lone_leg_counts_when_count_flag_off), while the
+# SAME leg beside a present-but-flat sibling read INCONCLUSIVE. Nothing about the
+# market differs between those two panels; only whether the quiet leg happened to
+# report. Measured consequence of the old reading: 1 COHERENT panel in 411
+# (0.24 %), rising to 40 (9.7 %) on replay under this doctrine.
+#
+# UNCHANGED by F1, and each has its own guard below or above: a degraded present
+# leg still collapses the vote (it has no usable read, which is not the same as
+# having nothing to say), opposing signs are still INTERNAL_DISAGREE, a degraded
+# or warming SVI is still WARMING, an all-flat panel is still INCONCLUSIVE, and
+# the both-flags-on EMERGING demotion still applies to any lone directional leg.
+
+
+def test_healthy_flat_sibling_abstains_so_the_lone_directional_leg_counts():
+    # svi LONG, cumulative_delta present and HEALTHY but flat. The flat leg has no
+    # opinion, so the vote is the svi leg's ⇒ COHERENT +1, exactly as it already is
+    # when the cumulative_delta leg is absent entirely.
+    findings = {
+        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
+        "cumulative_delta": _finding("cumulative_delta", "NEUTRAL", "BALANCED"),
+    }
+    fv = fuse_flow_vote(findings)
+    assert fv.agreement == "COHERENT"
+    assert fv.vote == 1
+    assert fv.direction == "LONG"
+
+
+def test_abstention_holds_when_the_flat_leg_is_svi_and_delta_carries_direction():
+    # The mirror case, and the one the old first-sign test could not express at all:
+    # the FIRST flow leg (svi) is the flat one and cumulative_delta carries the
+    # direction. Abstention is a property of the reading, not of which leg reported.
+    findings = {
+        "svi": _finding("svi", "NEUTRAL", "BALANCED"),
+        "cumulative_delta": _finding("cumulative_delta", "SHORT", "TRENDING"),
+    }
+    fv = fuse_flow_vote(findings)
+    assert fv.agreement == "COHERENT"
+    assert fv.vote == -1
+    assert fv.direction == "SHORT"
+
+
+def test_present_flat_sibling_matches_absent_sibling_under_both_flags():
+    # The abstention must be symmetric with the ABSENT-sibling case at every flag
+    # setting, or F1 has merely moved the asymmetry. Render flag alone ⇒ still
+    # COHERENT and counted (mirrors test_lone_leg_counts_when_count_flag_off); BOTH
+    # flags ⇒ demoted to the advisory EMERGING lean (mirrors
+    # test_lone_leg_demoted_when_both_flags_on).
+    findings = _emerging_findings()
+    render_only = fuse_flow_vote(findings, emerging_enabled=True)
+    both = fuse_flow_vote(
+        findings, emerging_enabled=True, emerging_counts_lone_leg=True
+    )
+    assert render_only.agreement == "COHERENT"
+    assert render_only.vote == 1
+    assert render_only.direction == "LONG"
+    assert both.agreement == "EMERGING"
+    assert both.vote == 0
+    assert both.direction == "LONG"
