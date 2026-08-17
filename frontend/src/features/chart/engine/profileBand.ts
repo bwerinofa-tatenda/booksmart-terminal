@@ -32,11 +32,10 @@
  * not as rulings of their own.
  */
 
+import { PROFILE_W } from './bands';
 import type { DrawContext } from './types';
 import type { VpBin } from '../overlays/data';
 
-/** The ruled band width (px), volume + delta (F12b revision 3). */
-export const BAND_W = 105;
 /** Volume sub-band width (px) — the right half of the ruled 105 px band. */
 export const VOL_W = 65;
 /** Delta sub-band width (px) — the left half, with the zero rule at its centre. */
@@ -57,11 +56,13 @@ const TAG_INSET = 5;
 /** Fill alpha inside the value area and outside it (VD13, study `:363-364`). */
 const STRONG_ALPHA = 1;
 const WEAK_ALPHA = 0.34;
-/** VD6's "at reduced alpha" for the in-plot form, as the study's own ratio between its
- *  overlay and band variants (`:1134`, `.5` against `.85`). It is a constant because the
- *  in-plot form is the only one Phase A has; the gutter form, which sits on its own
- *  ground and has nothing behind it to compete with, wants full alpha and so needs this
- *  to become a parameter of the draw when V7 adds it. */
+/** VD6's "at reduced alpha", as the study's own ratio between its overlay and band
+ *  variants (`:1134`, `.5` against `.85`). It multiplies the two value-area alphas on the
+ *  IN-PLOT arm only, where the bars cross the candles and have to recede behind them; the
+ *  reserved column has nothing behind them and takes them at full strength. Applying it on
+ *  both arms costs more than brightness, which is why V7 made it conditional: the value
+ *  area is drawn in the alpha and in nothing else (VD13), so the factor compresses 1.0
+ *  against 0.34 into 0.6 against 0.204 and flattens the distinction the band exists for. */
 const INLINE_ALPHA = 0.6;
 
 /** A `ChartTokens` key. The draw half reads `dc.colors[tone]` and applies the alpha
@@ -91,10 +92,10 @@ export interface ProfileTag {
 }
 
 export interface ProfileBandInput {
-  /** The band slot, in canvas coordinates. The gutter redesign publishes this; until
-   *  then V6 passes the in-plot form (VD6). Only the right edge and the vertical
-   *  extent are read — the sub-band split is in px from the right edge, not a share
-   *  of the width, because the 105 px is ruled. */
+  /** The band slot, in canvas coordinates. The gutter redesign publishes it and the draw
+   *  half below picks the arm's right edge out of `bands()`. Only the right edge and the
+   *  vertical extent are read — the sub-band split is in px from the right edge, not a
+   *  share of the width, because the 105 px is ruled. */
   band: { x: number; y: number; w: number; h: number };
   bins: readonly VpBin[];
   /** House bin width (cluster_ticks × tick_size) — one bin's price extent. */
@@ -215,7 +216,9 @@ export function drawProfileBand(dc: DrawContext): void {
   if (!spec) return;
 
   const right = b.profileInline ? b.plotW : b.profileX1;
-  const band = { x: right - BAND_W, y: padT, w: BAND_W, h: H - padB - padT };
+  // Read before the bar loop, which shadows `b` with a rect of its own.
+  const alpha = b.profileInline ? INLINE_ALPHA : 1;
+  const band = { x: right - PROFILE_W, y: padT, w: PROFILE_W, h: H - padB - padT };
   const { bars, zeroRuleX } = profileBandLayout({
     band,
     bins: spec.bins,
@@ -232,12 +235,12 @@ export function drawProfileBand(dc: DrawContext): void {
   if (bars.length === 0) return;
 
   for (const b of bars) {
-    x.fillStyle = mix(C[b.tone], (b.strong ? STRONG_ALPHA : WEAK_ALPHA) * INLINE_ALPHA);
+    x.fillStyle = mix(C[b.tone], (b.strong ? STRONG_ALPHA : WEAK_ALPHA) * alpha);
     x.fillRect(b.x, b.y, b.w, b.h);
   }
   // The zero rule last, so it reads as one continuous line rather than as the gaps
   // between the delta bars that cross it.
-  x.fillStyle = mix(C.line, INLINE_ALPHA);
+  x.fillStyle = mix(C.line, alpha);
   x.fillRect(zeroRuleX, band.y, 1, band.h);
 }
 

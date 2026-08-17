@@ -35,12 +35,16 @@
  *  resize does. */
 export const PROFILE_MIN_W = 1100;
 
-/** The four ruled band widths (section 3.1). `PROFILE_W` is the same ruled 105 as
- *  `profileBand.ts`'s `BAND_W`, which is that module's own copy because the VP/DP sprint
- *  owns what is drawn inside the slot and this plan owns where the slot sits; V7 is where
- *  the profile starts reading its rect from here and the two become one. `bands.test.ts`
- *  asserts they are equal so a change to either is caught rather than drifting. */
-const PROFILE_W = 105;
+/** The four ruled band widths (section 3.1). `PROFILE_W` is exported because it is the
+ *  only one of the four that a second module needs as a number rather than as a boundary:
+ *  `profileBand.ts` splits it into a 65 px volume half and a 40 px delta half, which are
+ *  offsets from the band's right edge and not shares of its width. It used to keep its own
+ *  copy of the 105, on the split that the VP/DP sprint owns what is drawn inside the slot
+ *  while this plan owns where the slot sits; V7 made this module the authority and that one
+ *  a consumer, since `bands()` computes `chrome` from the number and so cannot survive it
+ *  drifting. The direction is forced as well as chosen: `types.ts` imports `Bands` from
+ *  here, so importing `profileBand.ts` back would close a cycle. */
+export const PROFILE_W = 105;
 const AXIS_W = 74;
 const REST_W = 90;
 const LABEL_W = 110;
