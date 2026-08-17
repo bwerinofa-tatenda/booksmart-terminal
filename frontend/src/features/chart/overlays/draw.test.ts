@@ -991,7 +991,7 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
    *  tag when nothing is visible, so the band has to genuinely draw for the first case to
    *  mean anything. `dc()` puts hi and lo at 3000 and 2000, so every price here is in
    *  range on both sides. */
-  const band = (): LevelsData['vpBand'] => ({
+  const band = (): NonNullable<LevelsData['vpBand']> => ({
     bins: [{ price: 2650, volume: 10, delta: 0 }],
     binSize: 10,
     poc: 2650,
@@ -1009,16 +1009,19 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     const chips: GutterItem[] = [];
     const d = { ...dc(s.ctx, { kl: true }), pushGutter: (g: GutterItem) => chips.push(g) };
     d.levels = { kl: trio(), gex: [], zg: null, cob: [], lqm: [], lts: [], vpBand };
-    const tags = drawProfileBand(d);
+    const offered = drawProfileBand(d);
     drawLevelLines(d);
-    drawProfileTags(d, tags);
+    const tags = drawProfileTags(d, offered);
     return { chips, tags, texts: s.texts, inks: s.inks, rects: s.rects, ops: s.ops };
   };
 
   it('names them in the band and drops their chips, keeping every other chip', () => {
     const { chips, texts } = run(band());
     expect(chips.map((c) => c.d)).toEqual(['PDL']);
-    expect(texts).toEqual(['VAH', 'POC', 'VAL']);
+    // Top-down, which is VAL first here and VAH first on a real pane: `dc()` gives an
+    // IDENTITY `px2y`, where a higher price is a higher y, and the draw pass sorts by y so
+    // that the separation below works whichever way the caller's mapping runs.
+    expect(texts).toEqual(['VAL', 'POC', 'VAH']);
   });
 
   it('gives POC the accent and the other two the muted ink', () => {
@@ -1067,7 +1070,7 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
       vpBand: { ...band(), poc: 2652, vah: 2654, val: 2650, bins: [{ price: 2652, volume: 10, delta: 0 }] },
     };
     const tags = drawProfileTags(d, drawProfileBand(d));
-    expect(tags.map((t) => t.text).sort()).toEqual(['POC', 'VAH', 'VAL']); // none dropped
+    expect([...tags.map((t) => t.text)].sort()).toEqual(['POC', 'VAH', 'VAL']); // none dropped
     const ys = tags.map((t) => t.y).sort((a, b) => a - b);
     expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(11);
     expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(11);

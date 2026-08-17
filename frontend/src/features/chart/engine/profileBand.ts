@@ -214,14 +214,14 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
  * reserves; that is F1 of `docs/chart-gutter-redesign-g1-g4-review.md`, where the column
  * was reserved, left empty, and the profile went on painting over the candles.
  */
-export function drawProfileBand(dc: DrawContext): void {
-  const { ctx: x, H, bands: b, padT, padB, FS, hi, lo, px2y, colors: C, mix, levels, ov } = dc;
+export function drawProfileBand(dc: DrawContext): ProfileTag[] {
+  const { ctx: x, H, bands: b, padT, padB, hi, lo, px2y, colors: C, mix, levels, ov } = dc;
   // The band is a KEY LEVELS sub-toggle, so it answers to that master the same way every
   // other consumer of the gear does (`levelsOverlay.ts:76`). Without this it survives the
   // toggle a trader uses to clear the chart.
-  if (!ov.kl) return;
+  if (!ov.kl) return [];
   const spec = levels?.vpBand;
-  if (!spec) return;
+  if (!spec) return [];
 
   const right = b.profileInline ? b.plotW : b.profileX1;
   // Read before the bar loop, which shadows `b` with a rect of its own.
@@ -240,7 +240,7 @@ export function drawProfileBand(dc: DrawContext): void {
     vpGrey: spec.grey,
     vpDeltaGrey: spec.deltaGrey,
   });
-  if (bars.length === 0) return;
+  if (bars.length === 0) return [];
 
   for (const b of bars) {
     x.fillStyle = mix(C[b.tone], (b.strong ? STRONG_ALPHA : WEAK_ALPHA) * alpha);
@@ -251,28 +251,73 @@ export function drawProfileBand(dc: DrawContext): void {
   x.fillStyle = mix(C.line, alpha);
   x.fillRect(zeroRuleX, band.y, 1, band.h);
 
-  // V9: the three names, drawn after everything else so each backing covers the bars it
-  // labels. Solid backing and no outline (F12b revision 4), and the study gives the reason
-  // the outline is absent rather than merely omitted (`docs/gutter-contention.html:373`):
-  // the backing alone lifts the name off the bar AND punches the hole the dashed level
-  // line needs to stay readable underneath it, which an outline would close again.
-  //
-  // POC takes the accent and the other two the mid ink, which is the same pair their lines
-  // already stroke in. Neither greyscale toggle reaches them, because C3 governs the
-  // profiles' colour and not the level names (VD13), and `alpha` is not applied either:
-  // these are names rather than profile content, so the in-plot arm does not dim them.
+  // The names are NOT drawn here. They are handed back for `drawProfileTags`, which the
+  // engine calls after `drawLevelLines`; see that function for why the split exists.
+  // A profile that carries a provenance marker keeps its gutter chips instead, so it
+  // returns no tags at all rather than being named twice.
+  return spec.mark ? [] : tags;
+}
+
+/** Vertical clearance between two tags, as a multiple of the tag's own height. At 1 the
+ *  backings touch; the extra pixel keeps a visible seam between two names that had to be
+ *  separated, so they read as two rather than as one tall block. */
+const TAG_SEP = 1;
+
+/**
+ * Draw the three value-area names, AFTER the level lines.
+ *
+ * The split from `drawProfileBand` is the whole point of this function and not a tidiness
+ * move. VD12 puts the band before `drawLevelLines` so the bars sit behind the candles, and
+ * the trio's dashed line runs to `profileX1`, which is past the tag on both arms and at the
+ * tag's own centre y. A name drawn inside the band pass is therefore struck through by the
+ * very line it names. The study has the opposite z-order (`.ptag` z-index 2 over `.pline`
+ * z-index 1), and it is also what makes the missing outline coherent: the backing punches a
+ * hole in the dashed line, which an outline would close again, and it can only punch a hole
+ * in something already painted.
+ *
+ * Solid backing and no outline is F12b revision 4. POC takes the accent and the other two
+ * the mid ink, which is VD13's mapping and a deliberate departure from the study's
+ * `--plot-ink`; it is not the pair the lines stroke in, since those are bull/bear by `cls`.
+ * Neither greyscale toggle reaches the names, because C3 governs the profiles' colour and
+ * not the level names (VD13), and the in-plot arm's alpha is not applied either: these are
+ * names rather than profile content.
+ *
+ * Returns the tags as placed, which is what the separation pass below makes worth reading.
+ */
+export function drawProfileTags(dc: DrawContext, tags: readonly ProfileTag[]): ProfileTag[] {
+  const { ctx: x, FS, colors: C } = dc;
+  if (tags.length === 0) return [];
   x.save();
   const fs = FS - 0.5;
   x.font = `650 ${fs}px Consolas,monospace`;
   x.textAlign = 'left';
   const tagH = fs + TAG_PAD_Y * 2;
-  for (const t of tags) {
+
+  // The backings are opaque and share one x, so two prices closer than a tag height destroy
+  // one name outright, last drawn wins. That is not a wide-range curiosity: VAH and VAL
+  // converge as the visible range grows, and the 24H and 72H lookbacks in the same gear are
+  // what grow it. The chips solved the same problem with a forward separation pass and an
+  // overflow cull (`ChartEngine.ts:1237-1275`); this is that pass, over three items.
+  //
+  // The accepted cost, recorded so it is read as a consequence and not rediscovered as a
+  // defect: a separated tag no longer sits exactly on its line. It moves by at most a tag
+  // height, and only in the case where leaving it would have erased a name instead. No cull
+  // is needed at three tags, since the whole stack is 33 px against a band that is the
+  // pane's full height.
+  const placed = [...tags].sort((a, b) => a.y - b.y);
+  for (let i = 1; i < placed.length; i++) {
+    const gap = placed[i].y - placed[i - 1].y;
+    if (gap < tagH + TAG_SEP) placed[i] = { ...placed[i], y: placed[i - 1].y + tagH + TAG_SEP };
+  }
+
+  for (const t of placed) {
     x.fillStyle = C.bg;
     x.fillRect(t.x, t.y - tagH / 2, x.measureText(t.text).width + TAG_PAD_X * 2, tagH);
     x.fillStyle = t.kind === 'poc' ? C.acc : C.mid;
     x.fillText(t.text, t.x + TAG_PAD_X, t.y + 3);
   }
   x.restore();
+  return placed;
 }
 
 /** One bin's row: the full price extent, with the bar centred inside it. Clamped to the

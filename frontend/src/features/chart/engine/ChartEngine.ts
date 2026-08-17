@@ -21,7 +21,7 @@ import type { SessionSpec } from '../../../types/hello';
 import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, isMajorRow, paneMaps, priceRows, rowStep, sessionBandLabel, sessionBands, visibleTsBounds, AXIS_LABEL_GAP } from './axes';
 import { bands as layoutBands, type Bands } from './bands';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
-import { drawProfileBand } from './profileBand';
+import { drawProfileBand, drawProfileTags } from './profileBand';
 import { drawRestingBand } from './restingBand';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
@@ -1059,8 +1059,15 @@ export class ChartEngine {
     };
     // VD12: the band goes BEFORE the level lines, so the dashed VAH/POC/VAL stay
     // visible across it (F12b rev 4) and the bars sit behind the candles.
-    drawProfileBand(dc);
+    //
+    // Its three NAMES go after them, which is why the tags are a second call rather than
+    // part of the band pass: the trio's line is dashed at the tag's own centre y and runs
+    // past it to `profileX1`, so a name painted with the bars is struck through by the line
+    // it names. The study has the opposite z-order and the backing depends on it, since a
+    // hole can only be punched in something already painted.
+    const profileTags = drawProfileBand(dc);
     drawLevelLines(dc);
+    drawProfileTags(dc, profileTags);
     // The resting band is chrome, not plot, so nothing it draws can be covered by the
     // candles and its order relative to them says nothing. It sits here to keep the
     // level-derived drawing together.

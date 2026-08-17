@@ -89,7 +89,7 @@ export function composeLevels(input: ComposeInput): LevelsData {
     lqmMinSize: settings.stackPullGear.minSize ?? 0,
     lqmMaxMarks: settings.stackPullGear.maxMarks,
     lts: [],
-    vpBand: composeVpBand(vp, data.vpBinWidth, settings.keyLevelsGear),
+    vpBand: composeVpBand(vp, data.vpBinWidth, settings.keyLevelsGear, input.vpMarker ?? null),
   };
 }
 
@@ -107,6 +107,7 @@ function composeVpBand(
   vp: VpLive | null,
   binSize: number | null,
   gear: ProductOverlaySettings['keyLevelsGear'],
+  mark: string | null,
 ): VpBandSpec | null {
   if (!(gear.vpProfileBand ?? true)) return null;
   if (vp === null || vp.bins.length === 0) return null;
@@ -120,5 +121,6 @@ function composeVpBand(
     val: vp.val,
     grey: gear.vpGrey ?? false,
     deltaGrey: gear.vpDeltaGrey ?? false,
+    mark,
   };
 }

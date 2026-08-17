@@ -183,6 +183,16 @@ export interface VpBandSpec {
   grey: boolean;
   /** C3 greyscale, delta half — set independently of `grey` (VD11). */
   deltaGrey: boolean;
+  /** Provenance of the profile these bins came from: `APPROX` or `PARTIAL` for a
+   *  client-computed lookback, `SESSION` when the requested window held no bars and the
+   *  session profile was substituted, null when the profile is the window it claims to be.
+   *
+   *  It is on the SPEC rather than on each level because it describes the profile, not the
+   *  three prices, and V9 needs it here: the marker's only surface was the gutter chip
+   *  those three levels used to push (`overlays/keyLevels.ts:103`), and the band tag is the
+   *  bare name. So while a marked profile has nowhere else to say so, V9's move is held
+   *  back for it and the trio keeps the chips that carry the marker. */
+  mark?: string | null;
 }
 
 /** Master overlay enable flags (mockup `state.ov`). */

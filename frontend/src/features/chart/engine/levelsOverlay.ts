@@ -257,13 +257,24 @@ export function drawLevelLines(dc: DrawContext): void {
   // (G7): its size is printed in the ruled band, and the label column is the scarcest
   // space on the pane, so the same number twice is the one thing it cannot afford.
   // V9 takes the value-area trio out of this column for the same reason G7 took the
-  // resting sizes: `drawProfileBand` now names them at the same y, inside the band. The
-  // condition is the band being composed at all, and it is not optional: with the gear off
-  // there is nothing else on the pane that says which dashed line is which, so an
-  // unconditional exclusion loses all three names and nothing raises.
+  // resting sizes: `drawProfileTags` now names them at the same y, inside the band. Two
+  // conditions, and neither is defensive.
+  //
+  // The band must be composed. With the gear off there is nothing else on the pane that
+  // says which dashed line is which, so an unconditional exclusion loses all three names
+  // and nothing raises. Truthiness rather than the plan's `!== null`, because `undefined`
+  // is a producible state for this field and `undefined !== null` is true, which would make
+  // the literal form strip the names with no band to replace them.
+  //
+  // The profile must also carry no provenance marker. `composeKeyLevels` appends ` ·
+  // APPROX`, ` · PARTIAL` or ` · SESSION` to these three descriptors and to nothing else on
+  // the pane (`overlays/keyLevels.ts:103`), and this chip is that marker's only surface,
+  // while the band tag is the bare name. Moving a marked trio in would pass a stale-window
+  // fallback off as the lookback the trader asked for. `drawProfileBand` holds its tags
+  // back on the same condition, so the names appear once either way.
   if (ov.kl)
     levels.kl.forEach((l) => {
-      if (l.va && levels.vpBand) return;
+      if (l.va && levels.vpBand && !levels.vpBand.mark) return;
       if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d });
     });
   if (ov.gex) {

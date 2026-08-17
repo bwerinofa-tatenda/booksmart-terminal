@@ -150,10 +150,14 @@ function textRecordingEngine(w = 800, h = 400): {
 
 /** An engine whose canvas 2D context records every stroked segment as the `moveTo` that
  *  opened it and the `lineTo` that closed it. Only segments that reach `stroke()` are
- *  kept, so a path that is built and abandoned never scores. */
+ *  kept, so a path that is built and abandoned never scores.
+ *
+ *  `ops` is the same draw pass read as an ORDERED log rather than as a set, which is what
+ *  a z-order question needs: two calls can both happen and still be wrong. */
 function lineRecordingEngine(w = 800, h = 400): {
   engine: ChartEngine;
   lines: Array<{ x0: number; y0: number; x1: number; y1: number }>;
+  ops: string[];
 } {
   const canvas = document.createElement('canvas');
   const wrap = document.createElement('div');
@@ -162,6 +166,7 @@ function lineRecordingEngine(w = 800, h = 400): {
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
   const lines: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  const ops: string[] = [];
   let pending: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
   let at = { x: 0, y: 0 };
   const grad = { addColorStop: () => undefined };
@@ -173,8 +178,17 @@ function lineRecordingEngine(w = 800, h = 400): {
     lineTo: (x: number, y: number) => { pending.push({ x0: at.x, y0: at.y, x1: x, y1: y }); at = { x, y }; },
     arc: () => undefined,
     rect: () => undefined, roundRect: () => undefined, fill: () => undefined,
-    stroke: () => { lines.push(...pending); pending = []; },
-    fillRect: () => undefined, strokeRect: () => undefined, fillText: () => undefined,
+    stroke: () => {
+      // The op carries the end-x of every segment this stroke commits, which is what makes
+      // the log answer a z-order question: a frame strokes candles and chrome as well, so
+      // "after the last stroke" is far too strong an anchor and "after some stroke" is far
+      // too weak. The end-x identifies WHICH line.
+      ops.push(`stroke:${pending.map((p) => p.x1).join(',')}`);
+      lines.push(...pending);
+      pending = [];
+    },
+    fillRect: () => undefined, strokeRect: () => undefined,
+    fillText: (t: string) => { ops.push(`text:${t}`); },
     setLineDash: () => undefined,
     save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
     measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
@@ -183,7 +197,7 @@ function lineRecordingEngine(w = 800, h = 400): {
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
   engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
-  return { engine, lines };
+  return { engine, lines, ops };
 }
 
 /** A levels payload carrying a volume-profile band, which is the half of GD2 the engine
@@ -1869,12 +1883,12 @@ describe('ChartEngine: the value-area lines cross the band (V8)', () => {
   const noLevels = (): LevelsData => ({ ...vaLevels(true), kl: [], gex: [] });
 
   function drawn(w: number, levels: LevelsData) {
-    const { engine, lines } = lineRecordingEngine(w, 400);
+    const { engine, lines, ops } = lineRecordingEngine(w, 400);
     engine.setBars(bars());
     engine.setView({ off: 0, cnt: 10 });
     engine.setLevels(levels);
     engine.draw();
-    return { engine, lines, b: engine.debugState().bands };
+    return { engine, lines, ops, b: engine.debugState().bands };
   }
 
   /** Horizontal strokes that begin at the pane's left edge, which is where a level line
@@ -1922,6 +1936,31 @@ describe('ChartEngine: the value-area lines cross the band (V8)', () => {
       spans(bare.lines).filter((l) => l.x1 === b.plotW).length + 5,
     );
     expect(spans(lines).filter((l) => l.x1 > b.plotW)).toEqual([]);
+  });
+
+  /**
+   * V9's z-order, pinned at the CALL SITE rather than at the contract.
+   *
+   * `draw.test.ts` already asserts that `drawProfileTags` paints after `drawLevelLines`,
+   * but it calls the two itself, so it pins the pair and not the engine. The defect the
+   * V9 review found was in `ChartEngine.draw` alone: the tags were inside the band pass,
+   * which VD12 puts BEFORE the lines, so the trio's own dashed line was stroked straight
+   * through each name. Moving them back would leave that file green.
+   */
+  it('paints the value-area names after every stroke, not inside the band pass (V9)', () => {
+    const { ops, b } = drawn(1384, vaLevels(true));
+    const names = ['text:VAH', 'text:POC', 'text:VAL'];
+    // Premise: the pane draws plenty of other text (price rows, the time axis), so the
+    // three names are picked out by name rather than by being the only text there is.
+    expect(ops.filter((o) => names.includes(o))).toEqual(names);
+    // The trio's line is the only thing on the pane that ends at `profileX1` (V8), so the
+    // last stroke reaching that edge is the last of the three lines to be laid down.
+    const lastTrioStroke = ops.reduce(
+      (acc, o, i) => (o.startsWith('stroke:') && o.slice(7).split(',').includes(String(b.profileX1)) ? i : acc),
+      -1,
+    );
+    expect(lastTrioStroke).toBeGreaterThan(-1); // premise: the trio drew at all
+    expect(ops.indexOf('text:VAH')).toBeGreaterThan(lastTrioStroke);
   });
 });
 
