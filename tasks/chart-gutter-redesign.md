@@ -11,7 +11,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 and G2 are done; G3 is red.
+**STATUS:** IN PROGRESS. G1, G2 and G3 are done; G4 is next.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -28,13 +28,22 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 - `a2f998b` G2 green. `LADDER`, `rowStep` and `priceRows` in `axes.ts`. 19 tests green,
   whole frontend suite 1426/1426 across 133 files, `npx tsc --noEmit` silent, eslint clean.
   Mutation 14 of 15 killed; the survivor is equivalent and is recorded in DECIDED.
+- `c074bc5` G3 red. The three tick cases fail on `setTickSize` not existing, which is the
+  stated reason.
+- `PENDING` G3 green. The tick reaches the engine from the hello payload, and `debugState()`
+  gains `rowStep` and `tickSize`. 85 tests green across the two spec files, whole frontend
+  suite 1435/1435 across 133 files, `npx tsc --noEmit` silent. Mutation 9 of 9 killed, which
+  took three tests the work item did not list (see DECIDED).
 
-**NEXT:** G3, plumbing the tick size from the hello payload to the engine. Seven edits, listed
-as a table at plan `:605-613`. Red first, and the plan is specific about why: a setter that never
-reaches the ladder fails silently, so write the `ChartEngine.test.ts` case that sets the tick to
-0.10 and asserts the ladder never returns 0.25 BEFORE any of the plumbing. `0` means the tick is
-not known yet and `rowStep` already handles it by using the unfiltered ladder. Mutation: drop the
-`setTickSize` call from `ChartController.ts:115` and confirm a controller-level test fails.
+**NEXT:** G4, replacing the `GUT = 136` constant with `bands()`. The work item is at plan
+`:629-642`. Three things happen in the one commit and the third is the one a resume will miss:
+`ChartEngine.ts` imports `bands` and drops `GUT`, `debugState()` returns the `Bands` object,
+and **`yLabels` is deleted** because `debugState()` was its last caller once it moves to
+`priceRows` (the DECIDED entry below moved that deletion here from G2). `GoldenChartPage.tsx`'s
+`GoldenProbe` interface has to grow the new keys in the same commit or the dev harness stops
+typechecking. This item leaves the golden gate RED by design and G10 closes it; do not chase
+that failure. Red first: assert `debugState().plotW` against `bands(W, hasProfile).plotW` for
+the golden width before the field exists.
 
 **DECIDED:**
 
@@ -90,9 +99,31 @@ not known yet and `rowStep` already handles it by using the unfiltered ladder. M
   why the indexed form is used, which is that it is the direct expression of absolute anchoring.
   No test is invented for a difference nothing can observe.
 
+- **The golden fixture had no `tickSize`, so the plan's own call sites would have passed
+  `undefined`.** Plan `:605-613` lists `controller.setTickSize(golden.tickSize)` in both
+  `GoldenChartPage.tsx` and the engine's golden-parity test, and no such field existed.
+  `scripts/gen-golden-fixture.mjs` now emits it from the GC constant it already holds, and the
+  regenerated fixture differs by exactly that one line, which also proves the generator and the
+  checked-in fixture had not drifted.
+- **`debugState()` carries `tickSize` as well as `rowStep`.** Without it the engine's stored
+  tick is unobservable, and two mutations of the plumbing survive on that alone: forwarding
+  `undefined` into a setter typed `number`, and defaulting the field to 0.25 instead of 0. Both
+  are invisible through `rowStep`, because `rowStep` treats an unknown tick and a quarter tick
+  identically by construction (the ladder filtered by 0.25 is the ladder). It is one field on
+  the method that already exists to make engine state assertable, and G4 extends the same method
+  further.
+- **The row floor needed three tests the work item did not list**, and they are what took G3
+  from 4 of 9 mutants to 9 of 9. Nothing in the suite set `document.documentElement.dataset
+  .chtext`, so neither half of GD12's `Math.max(16, FS + 6)` was pinned, and nothing separated
+  `plotH` from the pane height. The three cases: a 5-point range at `xl` takes the half step
+  where the default text takes the quarter (pins the scaling clause); a 5.6-point range at `xs`
+  still takes the half step (pins the 16 px minimum against the 13.5 px the glyph alone would
+  allow); and a 5.5-point range takes the half step where the same range measured against the
+  undivided 400 px pane takes the quarter (pins the pads out of the plot height).
+
 **OPEN:**
 
-- Nothing blocking G3.
+- Nothing blocking G4.
 
 ---
 
@@ -102,7 +133,7 @@ not known yet and `rowStep` already handles it by using the unfiltered ladder. M
 |---|---|---|---|
 | G1 Band geometry module | DONE | `b63ec5c` red, green below | 12/12 mutants killed |
 | G2 Tick-legal price ladder | DONE | `ae986a3` red, green below | 14/15; the survivor is equivalent |
-| G3 Plumb the tick size | IN PROGRESS | red below | |
+| G3 Plumb the tick size | DONE | `c074bc5` red, green below | 9/9 mutants killed |
 | G4-G9 | not started | - | each leaves the golden gate red by design |
 | G10 Regenerate the golden fixture | not started | - | closes the gate G4-G9 leave red |
 | G11 Re-centre the control row | not started | - | |

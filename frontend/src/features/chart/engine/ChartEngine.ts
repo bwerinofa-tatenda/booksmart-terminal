@@ -18,7 +18,7 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, paneMaps, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, AXIS_LABEL_GAP, GRID_STEPS } from './axes';
+import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, paneMaps, rowStep, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, AXIS_LABEL_GAP, GRID_STEPS } from './axes';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { drawProfileBand } from './profileBand';
 import { RafScheduler, type RafLike } from './scheduler';
@@ -47,6 +47,23 @@ import {
 const GUT = 136;
 const PAD_T = 18;
 const PAD_B = 26;
+
+/**
+ * The legibility floor one price row must keep (GD12,
+ * `docs/chart-gutter-redesign-plan.md` section 6.4). The ruled floor is 16 px, and at the
+ * default text step that is exactly what this returns, so the ruled behaviour and the
+ * golden fixture are untouched by the scaling clause. At `l` it is 17 and at `xl` 18.5,
+ * which keeps a 12.5 px glyph from filling its own row; at `xs` and `s` the 16 still
+ * binds, correctly, because 16 px is a floor and not a proportion.
+ *
+ * Read off the document the same way `draw()` reads it, rather than held as state, because
+ * the text step is a global attribute and the engine re-reads it per draw.
+ */
+function rowMinPx(): number {
+  const chtext = (document.documentElement.dataset.chtext ?? 'm') as keyof typeof FS_MAP;
+  return Math.max(16, (FS_MAP[chtext] ?? 9.5) + 6);
+}
+
 /** Empty right-edge margin (in bar-slots) between the newest bar and the price
  *  gutter when the newest bar is the rightmost visible one (live-following). The
  *  x-layout, crosshair mapping, and drag-pan all divide the plot by these slots. */
@@ -104,6 +121,10 @@ export class ChartEngine {
    *  and false on `resetForProduct`. */
   private seeded = false;
   private decimals = 2;
+  /** The product's tick, from the HELLO facts. `0` means it has not arrived yet, which
+   *  `rowStep` reads as "use the unfiltered ruled ladder" and which therefore behaves like
+   *  NQ until the payload lands. */
+  private tickSize = 0;
   private historyState: HistoryState = 'idle';
   private hoverI = -1;
   private hoverY = -1;
@@ -287,6 +308,11 @@ export class ChartEngine {
     this.invalidate();
   }
 
+  setTickSize(v: number): void {
+    this.tickSize = v;
+    this.invalidate();
+  }
+
   setHistoryState(s: HistoryState): void {
     this.historyState = s;
     this.syncAffordances();
@@ -392,14 +418,32 @@ export class ChartEngine {
    * `draw()` does — visible candle count, y-axis price labels, session-band count.
    * Read-only; used ONLY by the `/dev/golden` route's headless assertions.
    */
-  debugState(): { candleCount: number; yLabels: string[]; sessionBandCount: number; hi: number; lo: number } {
+  debugState(): {
+    candleCount: number;
+    yLabels: string[];
+    sessionBandCount: number;
+    hi: number;
+    lo: number;
+    rowStep: number;
+    tickSize: number;
+  } {
     const n = this.bars.length;
     const { off, cnt } = clampView(this.view, n);
     const vb = this.bars.slice(off, off + cnt);
     const range = computeYRange(vb);
     const labels = yLabels(range, (v) => v.toFixed(this.decimals));
     const bands = this.ov.sess ? sessionBands(vb, this.sessions) : [];
-    return { candleCount: cnt, yLabels: labels, sessionBandCount: bands.length, hi: range.hi, lo: range.lo };
+    const plotH = this.wrap.clientHeight - PAD_T - PAD_B;
+    const step = rowStep(range.hi - range.lo, plotH, this.tickSize, rowMinPx());
+    return {
+      candleCount: cnt,
+      yLabels: labels,
+      sessionBandCount: bands.length,
+      hi: range.hi,
+      lo: range.lo,
+      rowStep: step,
+      tickSize: this.tickSize,
+    };
   }
 
   /**

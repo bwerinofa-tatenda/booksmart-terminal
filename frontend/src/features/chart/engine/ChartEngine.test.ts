@@ -130,6 +130,7 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
   it('reproduces the mockup y-labels, candle count, session bands, gutter stack + last-price chip', () => {
     const { engine, gutter } = makeEngine(golden.W, golden.H);
     engine.setDecimals(golden.decimals);
+    engine.setTickSize(golden.tickSize);
     engine.setSessions(golden.sessions as readonly SessionSpec[]);
     engine.setOverlayFlags(golden.overlayFlags as OverlayFlags);
     engine.setLevels(golden.levels as unknown as LevelsData);
@@ -169,25 +170,29 @@ describe('ChartEngine — the tick size reaches the row ladder', () => {
   // pads, so the threshold is 16 * 4.32 / 356 = 0.194 -- which lands between 0.1 and 0.25,
   // the one window where the two products' ladders disagree. Anywhere else and this test
   // would pass with the tick thrown away.
-  const spanBars = (): MinuteBar[] =>
+  const spanBars = (span: number): MinuteBar[] =>
     Array.from({ length: 4 }, (_, i) => ({
       time: 1_704_067_200 + i * 300,
       open: 4185,
-      high: 4189,
+      high: 4185 + span,
       low: 4185,
-      close: 4189,
+      close: 4185 + span,
       volume: 1,
       bidVolume: 0,
       askVolume: 0,
     }));
 
-  const stepFor = (tick: number | null): number => {
+  const stepFor = (tick: number | null, span = 4): number => {
     const { engine } = makeEngine(800, 400);
     if (tick !== null) engine.setTickSize(tick);
     engine.setDecimals(1);
-    engine.setBars(spanBars());
+    engine.setBars(spanBars(span));
     return engine.debugState().rowStep;
   };
+
+  afterEach(() => {
+    delete document.documentElement.dataset.chtext;
+  });
 
   it('never names a price that cannot trade on a tenth-tick product', () => {
     // GC. 0.25 is 2.5 ticks, so the ladder must skip it and take 0.5.
@@ -204,6 +209,33 @@ describe('ChartEngine — the tick size reaches the row ladder', () => {
     // Tick unknown is 0, which means the unfiltered ladder, which behaves like NQ -- the
     // artifact's own reference product.
     expect(stepFor(null)).toBe(0.25);
+  });
+
+  it('measures the rows against the plot, not against the whole pane', () => {
+    // A 5.5-point candle range pads to 5.94, and 5.94 is inside the window where the two
+    // heights disagree: 16 * 5.94 / 356 is 0.267 and takes the half step, while the same
+    // range measured against the undivided 400 px pane is 0.238 and takes the quarter.
+    // The pads are 44 px of the 400 and they hold no rows.
+    expect(stepFor(0.25, 5.5)).toBe(0.5);
+  });
+
+  it('grows the row floor with the text step (GD12)', () => {
+    // A 5-point range pads to 5.4. At the default text the threshold is 0.243 and the
+    // quarter step clears it; at `xl` the floor is 18.5 rather than 16, the threshold is
+    // 0.281, and the quarter step no longer does. Without the scaling a 12.5 px glyph
+    // ends up filling its own row.
+    expect(stepFor(0.25, 5)).toBe(0.25);
+    document.documentElement.dataset.chtext = 'xl';
+    expect(stepFor(0.25, 5)).toBe(0.5);
+  });
+
+  it('holds the 16 px floor under the smallest text step (GD12)', () => {
+    // `xs` is a 7.5 px glyph, so the scaling clause alone would allow a 13.5 px row. The
+    // floor is a touch target and a legibility bound, not a glyph bound, so it binds
+    // first: a 5.6-point range pads to 6.048, and 16 px of it is 0.272 where 13.5 px is
+    // 0.229 -- the half step and the quarter step respectively.
+    document.documentElement.dataset.chtext = 'xs';
+    expect(stepFor(0.25, 5.6)).toBe(0.5);
   });
 });
 

@@ -6,6 +6,7 @@
   "W": 1384,
   "H": 820,
   "decimals": 1,
+  "tickSize": 0.1,
   "sessions": [
     {
       "name": "SYDNEY",

@@ -42,6 +42,7 @@ export function GoldenChartPage() {
   useEffect(() => {
     if (!controller) return;
     controller.setDecimals(golden.decimals);
+    controller.setTickSize(golden.tickSize);
     controller.setSessions(golden.sessions as readonly SessionSpec[]);
     controller.setOverlayFlags(golden.overlayFlags as OverlayFlags);
     controller.setLevels(golden.levels as unknown as LevelsData);

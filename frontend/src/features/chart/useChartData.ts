@@ -4,6 +4,9 @@
  * (never React state — the hard perf gate). HELLO facts drive price decimals +
  * session shading. StrictMode-safe: subscriptions are created in the effect and
  * torn down in cleanup; a product switch unsubscribes the old feed.
+ *
+ * The tick joins decimals here rather than getting a path of its own: both are HELLO
+ * facts, both are per-product, and both are display geometry rather than data.
  */
 
 import { useEffect } from 'react';
@@ -24,6 +27,7 @@ export function useChartData(
   useEffect(() => {
     if (!controller || !facts) return;
     controller.setDecimals(facts.price_decimals);
+    controller.setTickSize(facts.tick_size);
     controller.setSessions(facts.sessions);
   }, [controller, facts]);
 

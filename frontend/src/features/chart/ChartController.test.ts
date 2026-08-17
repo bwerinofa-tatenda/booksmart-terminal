@@ -594,6 +594,7 @@ describe('ChartController — the tick size reaches the engine', () => {
     // what means "not known yet", and 0 means the ruled ladder.
     const { controller } = makeController();
     controller.replaceMinuteHistory(spanBars());
+    expect(controller.getEngine().debugState().tickSize).toBe(0);
     expect(controller.getEngine().debugState().rowStep).toBe(0.25);
   });
 });

@@ -65,6 +65,9 @@ export interface PriceTickInput {
 
 export interface ChartControllerOptions extends ChartEngineOptions {
   decimals?: number;
+  /** The product's tick. Omitted means "not known yet", which the engine's own 0 default
+   *  already stands for, so an absent option must not reach the setter. */
+  tickSize?: number;
   sessions?: readonly SessionSpec[];
   /** injectable clock for the BBO watchdog (tests). */
   setTimeoutFn?: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
@@ -113,6 +116,7 @@ export class ChartController {
       clearTimeout(h);
     });
     if (opts.decimals !== undefined) this.engine.setDecimals(opts.decimals);
+    if (opts.tickSize !== undefined) this.engine.setTickSize(opts.tickSize);
     if (opts.sessions) this.engine.setSessions(opts.sessions);
     this.engine.setBars(this.aggBuffer);
   }
@@ -332,6 +336,10 @@ export class ChartController {
 
   setDecimals(decimals: number): void {
     this.engine.setDecimals(decimals);
+  }
+
+  setTickSize(v: number): void {
+    this.engine.setTickSize(v);
   }
 
   setSessions(sessions: readonly SessionSpec[]): void {

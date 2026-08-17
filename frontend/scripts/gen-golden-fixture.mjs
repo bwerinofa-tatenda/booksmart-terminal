@@ -226,6 +226,10 @@ const fixture = {
   W,
   H,
   decimals: DECIMALS,
+  // The golden product is GC, so its tick is 0.1 and its row ladder drops 0.25. The
+  // golden route has to set it or the axis renders on the unfiltered ladder and names
+  // prices that cannot trade (G3 of docs/chart-gutter-redesign-plan.md).
+  tickSize: GC.tick,
   sessions: SESSIONS,
   overlayFlags: { kl: true, cob: true, lt: true, gex: true, sess: true, pins: false, lqm: true },
   bars,
