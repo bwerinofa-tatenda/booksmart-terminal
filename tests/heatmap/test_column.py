@@ -83,6 +83,56 @@ def test_header_field_offsets():
     assert struct.unpack_from("<H", frame, 38)[0] == GOLDEN_SOURCE_COUNT
 
 
+GOLDEN_FLAGGED_PATH = (
+    Path(__file__).resolve().parents[1] / "fixtures" / "heatmap" / "bkh2_golden_flagged.bin"
+)
+GOLDEN_FLAGGED_BYTES = GOLDEN_FLAGGED_PATH.read_bytes()
+
+# A second shared artifact, and the header fields the first one leaves at zero
+# are the whole reason it exists. A6's phase review measured that moving
+# ``flags``, or ``tier``, to any other zero-valued byte in the TypeScript builder
+# and the TypeScript decoder TOGETHER left that suite green at 16/0: the first
+# fixture carries both as zero, so it cannot tell the right offset from any other
+# empty one, and ``flags`` is the field POC D10's render rule keys on.
+# ``symbol_id``, ``reserved0`` and ``reserved1`` stay zero here because A-D9 says
+# nothing ever writes them; the two a producer does write are now covered.
+GOLDEN_FLAGGED_EPOCH_MS = 1_700_000_256_000
+GOLDEN_FLAGGED_MID_TICK = 30_000
+GOLDEN_FLAGGED_BASE_TICK = GOLDEN_FLAGGED_MID_TICK - 512  # A-D8
+GOLDEN_FLAGGED_SCALE_REF = 500
+GOLDEN_FLAGGED_SOURCE_COUNT = 61
+GOLDEN_FLAGGED_TIER = 3
+GOLDEN_FLAGGED_LEVELS = [
+    (0, 30_000, 1234),  # bid, row 512
+    (1, 30_001, 4321),  # ask, row 513
+    (1, 29_487, 999),  # one tick below the band, dropped
+]
+
+
+def test_encode_golden_flagged_bytes():
+    from booksmart.heatmap.column import FLAG_SATURATED, FLAG_UNSEEDED, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_FLAGGED_EPOCH_MS,
+        mid_tick=GOLDEN_FLAGGED_MID_TICK,
+        levels=GOLDEN_FLAGGED_LEVELS,
+        scale_ref=GOLDEN_FLAGGED_SCALE_REF,
+        tier=GOLDEN_FLAGGED_TIER,
+        source_count=GOLDEN_FLAGGED_SOURCE_COUNT,
+        flags=FLAG_UNSEEDED | FLAG_SATURATED,
+    )
+
+    assert frame == GOLDEN_FLAGGED_BYTES
+    assert len(frame) == 40 + 2 * 4
+    # Read back at the frame table's own offsets rather than through the decoder,
+    # so a matching pair of offset mistakes cannot hide in a round trip.
+    assert struct.unpack_from("<B", frame, 5)[0] == FLAG_UNSEEDED | FLAG_SATURATED
+    assert struct.unpack_from("<B", frame, 36)[0] == GOLDEN_FLAGGED_TIER
+    assert struct.unpack_from("<i", frame, 20)[0] == GOLDEN_FLAGGED_BASE_TICK
+    assert struct.unpack_from("<H", frame, 32)[0] == 2  # level_count
+    assert struct.unpack_from("<H", frame, 34)[0] == 1  # dropped
+
+
 def test_out_of_band_levels_are_dropped_not_clamped():
     from booksmart.heatmap.column import decode_column, encode_column
 

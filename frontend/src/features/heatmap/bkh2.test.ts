@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FLAG_NO_MID, FLAG_UNSEEDED, decodeBkh2 } from './bkh2';
+import { FLAG_NO_MID, FLAG_SATURATED, FLAG_UNSEEDED, decodeBkh2 } from './bkh2';
 import { joinColumns } from './joinColumns';
 
 /**
@@ -27,11 +27,15 @@ import { joinColumns } from './joinColumns';
  * under cover of a rename.
  */
 
-const GOLDEN_PATH = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  '../../../../tests/fixtures/heatmap/bkh2_golden.bin',
-);
-const GOLDEN = new Uint8Array(readFileSync(GOLDEN_PATH));
+function fixture(name: string): Uint8Array {
+  return new Uint8Array(
+    readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), `../../../../tests/fixtures/heatmap/${name}`)),
+  );
+}
+
+const GOLDEN = fixture('bkh2_golden.bin');
+/** The second shared artifact. See FLAGGED_SPEC below for why it exists. */
+const FLAGGED = fixture('bkh2_golden_flagged.bin');
 
 // The same values `tests/heatmap/test_column.py` builds the fixture from.
 const GOLDEN_EPOCH_MS = 1_700_000_000_000;
@@ -117,6 +121,36 @@ const GOLDEN_SPEC: FrameSpec = {
   ],
 };
 
+/**
+ * The flagged column, as `tests/heatmap/test_column.py` states it, and the
+ * reason for it is the licensing test below rather than any decode behaviour.
+ *
+ * The golden frame carries `flags`, `tier`, `symbol_id`, `reserved0` and
+ * `reserved1` all as ZERO, so byte-equality against it cannot tell the right
+ * offset for any of them from any other empty byte. Measured by A6's phase
+ * review: moving `flags` from offset 5 to 37 in `packFrame` AND in the decoder
+ * together, which is exactly the drift the docstring above says the licensing
+ * test closes, left this suite green at 16 passed / 0 failed. Same for `tier`.
+ *
+ * `symbol_id`, `reserved0` and `reserved1` are still zero here because A-D9
+ * says no producer ever writes them, so there is no non-zero value a shared
+ * artifact could honestly carry. The two a producer does write are covered.
+ */
+const FLAGGED_SPEC: FrameSpec = {
+  epochMs: 1_700_000_256_000,
+  baseTick: 30_000 - 512,
+  midTick: 30_000,
+  scaleRef: 500,
+  flags: FLAG_UNSEEDED | FLAG_SATURATED,
+  tier: 3,
+  sourceCount: 61,
+  dropped: 1, // one tick below the band, so the frame carries two of three levels
+  entries: [
+    { side: 0, row: 512, size: 1234 },
+    { side: 1, row: 513, size: 4321 },
+  ],
+};
+
 function nonZeroIndices(dense: Uint16Array): number[] {
   const out: number[] = [];
   dense.forEach((value, index) => {
@@ -129,6 +163,33 @@ describe('decodeBkh2', () => {
   it('packs the golden fixture byte for byte, which is what licenses the builder', () => {
     expect(packFrame(GOLDEN_SPEC)).toEqual(GOLDEN);
     expect(GOLDEN.length).toBe(HEADER_SIZE + 4 * ENTRY_SIZE);
+  });
+
+  it('packs the FLAGGED fixture too, which is what licenses the non-zero header fields', () => {
+    // The golden frame alone licenses nine of the twelve header fields. This one
+    // covers `flags` and `tier`, the two of the remaining three that a producer
+    // ever writes, and it is a byte comparison against a file `column.py`
+    // produced rather than against anything written here.
+    expect(packFrame(FLAGGED_SPEC)).toEqual(FLAGGED);
+    expect(FLAGGED.length).toBe(HEADER_SIZE + 2 * ENTRY_SIZE);
+  });
+
+  it('decodes the FLAGGED fixture with both bits and the tier intact', () => {
+    // The pack check above already fails on a paired offset drift, so this
+    // assertion is about the DECODER reading the shared artifact directly:
+    // it is the half of "one artifact, two codecs" that a builder cannot cover.
+    const { header, dense } = decodeBkh2(FLAGGED);
+
+    expect(header.flags).toBe(FLAG_UNSEEDED | FLAG_SATURATED);
+    expect(header.tier).toBe(3);
+    expect(header.source_count).toBe(61);
+    expect(header.dropped).toBe(1);
+    expect(header.level_count).toBe(2);
+    expect(header.base_tick).toBe(30_000 - 512);
+    expect(header.mid_tick).toBe(30_000);
+    expect(header.scale_ref).toBe(500);
+    expect(dense[512 * 2]).toBe(1234);
+    expect(dense[513 * 2 + 1]).toBe(4321);
   });
 
   it('round-trips the golden fixture into an interleaved dense plane', () => {
