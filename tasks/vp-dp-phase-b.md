@@ -16,12 +16,17 @@ specified is partly banked and its specified red test is already satisfied.
 
 ---
 
-STATUS: V7 DONE. V8 next.
+STATUS: V7 and V8 DONE. V9 next, and it needs an operator answer before its code is written.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
 
+- `6db91d2` V8 green. `levelsOverlay.ts` gives the trio `x1 = bands().profileX1` and every
+  other line keeps `W - gut`. Full suite 1489/1489, `tsc -b --noEmit` clean,
+  `npm run headless:golden` passes.
+- `8c423a4` V8 red, alone. Three cases: the wide arm crosses, the same five levels with `va`
+  dropped cross nothing, and the narrow arm extends nothing at all.
 - `9e5fc7e` V7 green. `bands.ts` exports `PROFILE_W` and `profileBand.ts` consumes it, so the
   ruled 105 is written down once; the reduced alpha becomes `b.profileInline ? 0.6 : 1`, read
   once per draw before the bar loop that shadows `b`. Full suite 1486/1486, `tsc --noEmit`
@@ -29,23 +34,30 @@ DONE (committed, newest first, each line with its sha):
 - `1e22c38` V7 red, alone, plus this log. Both failures for the stated reasons: `PROFILE_W`
   undefined, and the wide arm drawing at 0.6.
 
-NEXT: V8, red first. Extend the VAH, POC and VAL lines across the band; every other line keeps
-      stopping at the plot edge.
+NEXT, part 1, RUNNING OUTSIDE THE TREE: `opus-phase-reviewer` was dispatched on V7 and V8 in the
+      same turn this line was written. Report path `docs/vp-dp-phase-b-v7-v8-review.md`, whose
+      `.gitignore` exception is already in place. It is reading `6db91d2`, so every line number
+      it cites resolves with `git show 6db91d2:<path>` and NOT against the working copy, which
+      V9 will have moved. Scope given: the four commits `1e22c38`, `9e5fc7e`, `8c423a4`,
+      `6db91d2`, explicitly excluding V9. Six attack lines, of which three are claims of mine it
+      was told to verify independently rather than accept: that a `va` line can never carry
+      `heat`, that the `b` shadowing in `drawProfileBand` is harmless, and that the surviving
+      width mutant is a fact about the code rather than a hole in the tests.
 
-      Read `docs/vp-dp-sprint-plan.md:570-576` and the `:560` warning with it. The identity of
-      the trio comes from `LevelLine.va` (G13 already dashes those three off it), NOT from
-      `levels.vpBand`'s copy of the same prices, which would be a third source.
+      Did it leave anything behind: `ls docs/vp-dp-phase-b-v7-v8-review.md`
 
-      The mechanism: `hline`'s default `x1 = W - gut`, which is `plotW`, which is `profileX0`.
-      Extending means passing `x1 = b.profileX1` for those three. On the NARROW arm the two are
-      equal, so the extension is a no-op there and that is correct, not a miss: there is no
-      column to extend into.
+NEXT, part 2: V9, and it is NOT startable as specified. Put the recommendation in OPEN below to the
+      operator first, because the answer changes what the code does and its product is text a
+      trader reads. Everything else about V9 is ready: `profileBandLayout` already returns the
+      `tags` that `drawProfileBand` drops on the floor, so the draw half is an addition rather
+      than a computation, and the `pushGutter` exclusion is one condition at
+      `levelsOverlay.ts:251`.
 
-      Red: a wide-arm case asserting the VAH line reaches `profileX1` while a GEX line stops at
-      `plotW`, plus a narrow-arm control asserting the trio stops at the plot edge like
-      everything else.
+      Spec: `docs/vp-dp-sprint-plan.md:578-588`. Its warning is that the exclusion is
+      CONDITIONAL on `vpBand !== null`; written unconditionally it loses all three names with
+      the gear off, and nothing fails.
 
-      Command: `npx vitest run src/features/chart/engine/`
+      Command once ruled: `npx vitest run src/features/chart/engine/`
 
 DECIDED:
 
@@ -70,6 +82,13 @@ DECIDED:
   constant. It becomes `=== 105`, which pins the ruled number against plan section 3.1 instead
   of against itself. Same reasoning as `restingBand.test.ts` asserting its inset as a literal.
 
+- **V8's heat branch takes the same end-x and is unreachable for the trio today.** Measured
+  rather than assumed: `composeKeyLevels` sets `va` at `keyLevels.ts:111`, on the drafts the
+  value-area block pushes, and `heat` at `:188`, on the draft the liquidity-zone loop just
+  pushed; `pushValid` (`:292-307`) never dedups, so those are always different drafts, and
+  `:220` maps drafts one-to-one onto lines. No line carries both, so no test can reach that
+  line and a mutation on it survives. It is written for consistency with the other branch, not
+  for a case that occurs.
 - **One V7 mutant survives and no assertion on output can kill it.** Drawing the band rect at a
   width other than the ruled one changes nothing observable: the band is right-anchored and
   never strokes its own edge, so `x + w` is the only thing `profileBandLayout` reads off it.

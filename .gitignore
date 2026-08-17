@@ -82,6 +82,7 @@ Thumbs.db
 *.stackdump
 
 docs/*
+!docs/vp-dp-phase-b-v7-v8-review.md
 !docs/work-inventory.md
 !docs/es-nq-calibration-measurements-2026-08-17.md
 !docs/standaside-f1-gate-opus.md
