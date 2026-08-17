@@ -165,6 +165,26 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
     expect(mergedCobPrices.size).toBe(1);
     expect(mergedCobPrices.has(roundToTick(2650.05, 0.1))).toBe(true);
   });
+  it('two blocks inside ε of one level annotate it ONCE, and both are still recorded', () => {
+    // The dedup guard is what stops the descriptor growing a suffix per block. Two large
+    // resting blocks a tick or two apart is the ordinary shape of a book cluster, not a
+    // corner case: ε here is 3 ticks, so all three of these merge into POC. Without the
+    // guard the descriptor reaches 30 characters, which is the length the shortening at
+    // `de3488b` exists to remove, so this level of the record regresses in silence.
+    const { lines, mergedCobPrices } = composeKeyLevels(
+      input({
+        cobBlocks: [
+          { price: 2650.05, size: 640 },
+          { price: 2650.15, size: 400 },
+          { price: 2649.9, size: 320 },
+        ],
+      }),
+    );
+    expect(descOf(lines, 'POC')?.d).toBe('POC +RESTING');
+    // Every block is still merged away from the standalone COB pass; deduping the SUFFIX
+    // must not dedup the levels themselves.
+    expect(mergedCobPrices.size).toBe(3);
+  });
   it('appends · NAKED when a naked reaction sits within 1 tick', () => {
     const naked = new Map([[2645, { ts: 1, naked: true }]]);
     const { lines } = composeKeyLevels(input({ naked }));

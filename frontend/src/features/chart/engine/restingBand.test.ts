@@ -10,7 +10,7 @@ import {
 } from './restingBand';
 
 /**
- * G6 of `docs/chart-gutter-redesign-plan.md` (`:658-684`) — the resting-size band.
+ * G6 of `docs/chart-gutter-redesign-plan.md` (`:658-684`), the resting-size band.
  *
  * The band is the ruled 90 px column between the price axis and the label gutter, and
  * the fixture puts it at 900 to 990 so every expected x is a small sum rather than a
@@ -141,6 +141,25 @@ describe('restingBandLayout', () => {
     expect(bars[2].w).toBe(MIN_BAR);
   });
 
+  /**
+   * The case above looks like it covers an all-zero book and does not: its fixture also
+   * carries a 100,000 level, so `max > 0` and every bar takes the quotient branch. The
+   * `max === 0` fallback has its own branch, and since the per-bar anchor landed it
+   * decides `textX` as well as `w`, so a wrong fallback moves every number 55px left onto
+   * the price-axis boundary rather than merely drawing a wrong-length bar.
+   */
+  it('falls back to the minimum bar when every visible level carries size 0', () => {
+    const { bars } = restingBandLayout(
+      input({ cob: [{ px: 2650, size: 0 }, { px: 2640, size: 0 }] }),
+    );
+    expect(bars).toHaveLength(2);
+    for (const b of bars) {
+      expect(b.w).toBe(MIN_BAR);
+      expect(b.textX).toBe(BAND.x1 - 4 - MIN_BAR - 4);
+      expect(b.label).toBe('0');
+    }
+  });
+
   it('culls levels outside the range rather than pinning them to an edge', () => {
     const { bars } = restingBandLayout(
       input({ cob: [{ px: 2650, size: 100 }, { px: 2900, size: 100 }] }),
@@ -171,8 +190,8 @@ describe('restingBandLayout', () => {
 
   /**
    * Section 1 of the plan: "with the size printed immediately to the left of the bar".
-   * The anchor is PER BAR — each number right-aligns 4px left of its own bar's left
-   * edge — operator-ruled 2026-08-17 over the fixed 24px column this first shipped
+   * The anchor is PER BAR: each number right-aligns 4px left of its own bar's left
+   * edge, operator-ruled 2026-08-17 over the fixed 24px column this first shipped
    * with, which was the other honest reading of that sentence and is the layout the
    * G14 trace pass reported as the misread.
    */

@@ -46,8 +46,19 @@ const PRODUCTION_DESCRIPTORS = [
   { d: 'PDH · NAKED', fit: true },
   { d: '86% · 234', fit: true },
   { d: 'POC +RESTING', fit: true },
+  // Measured 2026-08-17 and NOT what was expected: 11 characters is the ruling's own
+  // example and fits, but the naked marker takes it to 100px at `m` and 135px at `xl`
+  // against the 90px field. So the longest structural NAMES overflow on one annotation,
+  // which the shortening does not reach; shortening a name is product text and is the
+  // operator's call, not this harness's.
+  { d: 'WEEKLY HIGH · NAKED', fit: false },
   { d: 'POC · APPROX +RESTING', fit: false },
-  { d: 'POC · APPROX +RESTING · NAKED', fit: false },
+  // `PARTIAL` rather than `APPROX` is the true worst case, one character longer and equally
+  // producible (`useOverlayData.ts` sets either). The last two are the longest a structural
+  // and a liquidity level can reach: every annotation the composer can append, at once.
+  { d: 'POC · PARTIAL +RESTING · NAKED', fit: false },
+  { d: 'SESSION HIGH +RESTING · NAKED', fit: false },
+  { d: '100% · 12345 +RESTING · NAKED', fit: false },
 ];
 
 const viteBin = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
@@ -78,7 +89,7 @@ const errors = [];
 const failures = [];
 function check(name, cond, detail) {
   if (cond) console.log(`  ok  ${name}`);
-  else failures.push(detail ? `${name} — ${detail}` : name);
+  else failures.push(detail ? `${name}: ${detail}` : name);
 }
 
 /** Runs in the browser: everything G8 changed, per chip and per step. */
@@ -164,7 +175,7 @@ try {
       for (const c of cut) {
         const pct = Math.round((c.got / c.wanted) * 100);
         console.log(
-          `  NOTE [${step}] "${c.d}" (${c.d.length} chars) wanted ${c.wanted}px, got ${c.got}px — about ${pct}% shown`,
+          `  NOTE [${step}] "${c.d}" (${c.d.length} chars) wanted ${c.wanted}px, got ${c.got}px, about ${pct}% shown`,
         );
       }
     }
@@ -189,7 +200,7 @@ try {
       } else if (!fits) {
         const pct = Math.round((c.got / c.wanted) * 100);
         console.log(
-          `  NOTE [${step}] production "${c.d}" (${c.d.length} chars) wanted ${c.wanted}px, got ${c.got}px — about ${pct}% shown`,
+          `  NOTE [${step}] production "${c.d}" (${c.d.length} chars) wanted ${c.wanted}px, got ${c.got}px, about ${pct}% shown`,
         );
       } else {
         console.log(`  NOTE [${step}] production "${c.d}" now fits; the ellipsis case has moved`);
@@ -229,4 +240,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  ${f}`);
 }
 if (failed) process.exit(1);
-console.log('\nG8 LABEL BAND OK — 110px band, no plate, dash on currentColor, nothing spills, both text steps.');
+console.log('\nG8 LABEL BAND OK: 110px band, no plate, dash on currentColor, nothing spills, both text steps.');

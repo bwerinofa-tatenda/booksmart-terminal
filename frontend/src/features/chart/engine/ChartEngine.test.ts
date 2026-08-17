@@ -110,7 +110,7 @@ function textRecordingEngine(w = 800, h = 400): {
   engine: ChartEngine;
   canvas: HTMLCanvasElement;
   texts: string[];
-  calls: Array<{ t: string; x: number; y: number; fill: string; font: string }>;
+  calls: Array<{ t: string; x: number; y: number; fill: string; font: string; align: string }>;
 } {
   const canvas = document.createElement('canvas');
   const wrap = document.createElement('div');
@@ -119,7 +119,7 @@ function textRecordingEngine(w = 800, h = 400): {
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
   const texts: string[] = [];
-  const calls: Array<{ t: string; x: number; y: number; fill: string; font: string }> = [];
+  const calls: Array<{ t: string; x: number; y: number; fill: string; font: string; align: string }> = [];
   const grad = { addColorStop: () => undefined };
   const ctx = {
     setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
@@ -128,13 +128,18 @@ function textRecordingEngine(w = 800, h = 400): {
     fillRect: () => undefined, strokeRect: () => undefined,
     fillText: (t: string, x: number, y: number) => {
       texts.push(t);
-      calls.push({ t, x, y, fill: String(ctx.fillStyle), font: ctx.font });
+      // `align` is recorded because an x alone does not locate text: the same x is a left
+      // edge or a right edge depending on it, so a draw pass that kept the anchor and lost
+      // the alignment would paint the number across its own bar with every x assertion
+      // still green.
+      calls.push({ t, x, y, fill: String(ctx.fillStyle), font: ctx.font, align: ctx.textAlign });
     },
     setLineDash: () => undefined,
     save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
     measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
     fillStyle: '' as string | CanvasGradient,
     font: '',
+    textAlign: '',
   };
   canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
@@ -1849,10 +1854,16 @@ describe('ChartEngine — the resting-size band draws in its own column (G6)', (
     // the paint reading the layout's anchor rather than deciding its own, which a
     // string-only assertion cannot see.
     const b = engine.debugState().bands;
-    const at = (t: string) => calls.find((c) => c.t === t)?.x ?? Number.NaN;
+    const call = (t: string) => calls.find((c) => c.t === t);
+    const at = (t: string) => call(t)?.x ?? Number.NaN;
     expect(at('400')).toBeCloseTo(b.restX1 - 4 - 58 - 4, 9); // the full-length bar
     expect(at('200')).toBeCloseTo(b.restX1 - 4 - 29 - 4, 9); // 200 of 400 is half of 58
     expect(at('100')).toBeGreaterThan(at('200'));
+    // And `textX` is a RIGHT edge, which is only true while the draw pass says so. Flip the
+    // alignment and every x above still passes while each number runs rightwards across its
+    // own bar, which is a worse render than the one this case exists to pin.
+    expect(call('400')?.align).toBe('right');
+    expect(call('100')?.align).toBe('right');
   });
 
   /**

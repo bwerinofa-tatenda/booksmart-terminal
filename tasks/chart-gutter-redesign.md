@@ -140,7 +140,10 @@ with all seven of its findings fixed, and OPEN is now empty.
 - `7e257ce` G15 green. Each printed resting size anchors 4 px left of its own bar rather
   than in the fixed 24 px column, per the operator's ruling on section 1's reading;
   `RestingBandLayout.textRight` goes with the reading it implemented. 86/86 green on the
-  two specs, typecheck silent, eslint clean on the touched files. Mutation 3/3 killed, and
+  two specs, typecheck silent, and eslint carrying ONE NEW error, corrected 2026-08-17 from
+  the phase review: this line first claimed "eslint clean on the touched files" and the file
+  it touched was the file that regressed, from 4 to 5 `no-non-null-assertion`. `de3488b`
+  cleaned it. Mutation 3/3 killed, and
   the third of those was a SURVIVOR first: the draw pass painting at `bar.x` instead of
   `bar.textX` passed a string-only assertion, so the engine print case gained position
   assertions before the round was re-run.
@@ -151,20 +154,19 @@ with all seven of its findings fixed, and OPEN is now empty.
   non-null assertion in the engine spec was rewritten as `?? Number.NaN`, golden fixture
   regenerates with no diff. Copy change, so red-first is exempt by the plan's own rule.
 
+- The `opus-phase-reviewer` pass over the ruling-batch commits, REPORTED and landed at
+  `33bc3e3` (`docs/chart-gutter-g15-g16-review.md`). NEEDS-FIXES: 2 majors, 4 minors, 5
+  attacks refuted, 4 open questions, from 15 mutants against the implementer's 3. Its line
+  citations are against `6ec1194`, `7e257ce` and `de3488b`, so resolve them with
+  `git show <sha>:<path>`.
+- Both majors and the actionable minors fixed in the commit below. Mutation 5/5 killed,
+  including K1 and K2 (the dedup guard, which the review demonstrated surviving) and R1
+  (the `textAlign` flip). Frontend suite 1485/1485 across 134 files, typecheck silent,
+  eslint back to the four pre-existing.
+
 **NEXT:**
 
-**RUNNING as of 2026-08-17: an `opus-phase-reviewer` pass over the two ruling-batch code
-commits.** Report path `docs/chart-gutter-g15-g16-review.md`; the agent is reading
-`6ec1194`, `7e257ce` and `de3488b`, so its line citations resolve with
-`git show <sha>:<path>` and not against the working copy. Scope given: those two commits
-only, explicitly not G1 to G14, which closed at `8f372d9`. It was told to attack the
-geometry of `textX`, to propose mutants the 3/3 round missed, to check the descriptor
-change's blast radius including the `includes` dedup guard and the Python side, and to
-judge whether the two golden files keeping the old strings leaves a test asserting a
-string production cannot emit. `ls docs/chart-gutter-g15-g16-review.md` shows whether it
-got far enough to leave anything behind.
-
-Then **VP/DP Phase B (V7 to V9)**, which this plan unblocks and which the ruled order puts
+**VP/DP Phase B (V7 to V9)**, which this plan unblocks and which the ruled order puts
 directly after it. `docs/vp-dp-sprint-plan.md` is the spec, and its Phase B now opens with
 an inbound-debt note written by this session listing exactly what Phase B is owed; read
 that note before V7, because part of V7 has already arrived. V7's remaining half is

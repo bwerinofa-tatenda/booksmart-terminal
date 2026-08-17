@@ -24,6 +24,15 @@
  * against the largest resting size CURRENTLY IN VIEW, so a bar's length means nothing
  * across two frames. The absolute number is what the printed size carries, which is why
  * the ruling puts it there.
+ *
+ * The per-bar anchor has a second accepted cost, and it is one the fixed column could not
+ * have had. A short bar's number now sits inside the horizontal span that longer bars
+ * occupy, so two levels close enough in y can put one number over another's bar. Under the
+ * column every number was left of `restX0 + TEXT_W` and every bar started at or right of
+ * it, which made the overlap impossible by construction. It needs the two prices within
+ * about 7 px of each other, so it is a wide-range or dense-book case rather than the common
+ * one, and it follows from the ruling rather than contradicting it. Recorded here so it is
+ * read as a known consequence and not rediscovered as a defect.
  */
 
 import type { CobLevel, DrawContext } from './types';
