@@ -1,14 +1,14 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL DIED ON A SPEND LIMIT AND PRODUCED
-  NOTHING. Both legs terminated on "You've hit your monthly spend limit" before
-  either confirmed a single finding. The two files at
+STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL RUNNING ON ITS SECOND ATTEMPT. Both
+  legs died on a monthly spend limit having confirmed nothing; a one-word probe
+  then showed the limit was TRANSIENT, so both were resumed against the same base
+  34e409c with instructions to write incrementally and front-load the axis most
+  likely to hold a blocker. Until a leg writes a verdict, the two files at
   docs/standaside-f1-gate2-{opus,fable}.md are SCAFFOLDS, not reports: they carry
   a scope list, a base commit and a STATUS block, and both say CONFIRMED: none
-  yet. Anyone greping for a gate-2 report will find one. There isn't one.
-  Second occurrence of this exact failure (book-persistence gate 9), so the rule
-  from it holds: a partial is not a pass, and this is not even a partial.
+  yet. Anyone greping for a gate-2 report finds one. Check for a verdict line.
   (item 10, dispatched against 34e409c). B1, M1,
   M2 and M3 are closed and committed; MAJOR-1's wording is ruled and the draft is
   frozen. F1 STILL MUST NOT DEPLOY, for two separate reasons and both hold: the
@@ -190,6 +190,26 @@ NEXT (in order):
            base commit and a STATUS block, which is exactly the shape of a real
            report; the only thing distinguishing them is CONFIRMED: none yet.
            A later reader who greps for the report path FINDS ONE.
+         - THE LIMIT WAS TRANSIENT, AND THE PROBE THAT ESTABLISHED IT IS THE
+           REUSABLE PART. Rather than assume the account was dead for the month,
+           I resumed one leg with a one-word instruction, "reply ALIVE and stop,
+           read nothing". It returned ALIVE in 2.8 seconds. A spend-limit
+           termination is therefore NOT evidence that a retry fails, and the
+           cost of finding out is one token. Do this before ever writing off a
+           gate or standing in for it yourself.
+         - BOTH LEGS RESUMED, same scope, same base 34e409c, same report paths.
+           Two instructions added because a second kill is likely:
+             * WRITE INCREMENTALLY. Append each finding as it is confirmed and
+               update the file's own STATUS block every time. Whatever is on
+               disk when a leg dies IS the gate.
+             * FRONT-LOAD the axis most likely to hold a blocker, so a partial
+               run is still worth reading. Opus: enumerate the flow-leg
+               (state, bias) space against fusion.py:118-164 first, because
+               gate 1's blocker lived exactly there. Fable: the model-facing
+               doctrine first (it raised MAJOR-1), then its mutated-COPY
+               mutation check.
+           If a leg dies again, resume it the same way rather than restarting;
+           the transcript survives and the file is append-only.
          - NOTHING IN THEIR SCOPE MAY BE EDITED while they run, which is
            fusion.py, the four test files, config.py, repository.py,
            mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
