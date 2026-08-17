@@ -43,7 +43,23 @@ DEFAULT_MAX_READ_BYTES = 8 * 1024 * 1024
 
 def clamp_max_columns(raw: Any) -> int:
     """Clamp the column budget, in ``get_bars``' shape (``server.py:1308``)."""
-    return max(MIN_MAX_COLUMNS, min(int(raw), MAX_MAX_COLUMNS))
+    return max(MIN_MAX_COLUMNS, min(_as_int(raw, "max_columns"), MAX_MAX_COLUMNS))
+
+
+def _as_int(value: Any, field: str) -> int:
+    """``int()`` on a client-supplied field, refused as a bad request.
+
+    An uncaught ``int()`` here does not stop at this function: it reaches
+    ``_handle_client_message``'s generic handler, which answers
+    ``internal_error`` and calls ``logger.exception``, so a client sending
+    ``"max_columns": null`` writes a stack trace into production logs for what
+    is a malformed request. The unresolvable-instrument path below already
+    raises ``BadRequestError``, so this is one function answering two ways.
+    """
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise BadRequestError(f"invalid_{field}") from exc
 
 
 def select_tier(span_ms: int, max_columns: int) -> int:
@@ -124,9 +140,14 @@ async def get_heatmap_columns(msg: dict[str, Any], repo: Any) -> dict[str, Any]:
         # put GC's price axis out by 2.5x with nothing raising.
         raise BadRequestError(f"unresolvable_instrument:{instrument}") from exc
 
-    from_ms = int(msg.get("from_ms", 0))
+    from_ms = _as_int(msg.get("from_ms", 0), "from_ms")
     cursor = msg.get("next_before")
-    to_ms = int(cursor) if cursor is not None else int(msg["to_ms"])
+    if cursor is not None:
+        to_ms = _as_int(cursor, "next_before")
+    elif "to_ms" in msg:
+        to_ms = _as_int(msg["to_ms"], "to_ms")
+    else:
+        raise BadRequestError("missing_to_ms")
     max_columns = clamp_max_columns(msg.get("max_columns", DEFAULT_MAX_COLUMNS))
 
     requested_tier = msg.get("tier")
@@ -141,7 +162,7 @@ async def get_heatmap_columns(msg: dict[str, Any], repo: Any) -> dict[str, Any]:
         # forged pair can ask for.
         if cursor is None:
             raise BadRequestError("tier_without_cursor")
-        tier = int(requested_tier)
+        tier = _as_int(requested_tier, "tier")
         if not 0 <= tier < len(TIER_SECONDS):
             raise BadRequestError(f"unknown_tier:{requested_tier}")
 
