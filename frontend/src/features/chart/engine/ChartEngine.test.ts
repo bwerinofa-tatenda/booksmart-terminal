@@ -1728,3 +1728,86 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     for (const r of endingAt(b.profileX1)) expect(r.x).toBeGreaterThanOrEqual(b.profileX0);
   });
 });
+
+/**
+ * G6 of `docs/chart-gutter-redesign-plan.md` (`:658-684`) — the resting-size band leaves
+ * the plot for its own ruled column.
+ *
+ * `restingBand.test.ts` owns the geometry, the scale and the colour split. What is left
+ * here is the wiring, which is the part that changes behaviour: the blocks used to be
+ * drawn by `drawLevelLines` right-anchored at the plot's edge, over the candles, on an
+ * absolute `min(90, size / 8)` scale. They now come from `restingBand.ts` and land
+ * between `restX0` and `restX1`, and nothing is left painting into the plot.
+ */
+describe('ChartEngine — the resting-size band draws in its own column (G6)', () => {
+  const bars = (): MinuteBar[] =>
+    Array.from({ length: 10 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 100,
+      high: 110,
+      low: 90,
+      close: 100,
+      volume: 1,
+      bidVolume: 0,
+      askVolume: 0,
+    }));
+
+  const cobLevels = (): LevelsData => ({
+    kl: [],
+    gex: [],
+    zg: null,
+    cob: [
+      { px: 105, size: 400, d: '' },
+      { px: 100, size: 100, d: '' },
+      { px: 95, size: 200, d: '' },
+    ],
+    lqm: [],
+    lts: [],
+  });
+
+  function drawn(w = 800) {
+    const { engine, fills } = recordingEngine(w, 400);
+    engine.setBars(bars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), cob: true, sess: false, lt: false });
+    engine.setLevels(cobLevels());
+    engine.draw();
+    return { engine, fills, b: engine.debugState().bands };
+  }
+
+  it('right-anchors every resting bar inside the ruled column, off the plot', () => {
+    const { fills, b } = drawn();
+    const inBand = fills.filter((f) => f.x >= b.restX0);
+    expect(inBand).toHaveLength(3);
+    // The 4px right inset, and the longest bar is the ruled 58.
+    for (const f of inBand) expect(f.x + f.wid).toBeCloseTo(b.restX1 - 4, 9);
+    expect(Math.max(...inBand.map((f) => f.wid))).toBeCloseTo(58, 9);
+  });
+
+  it('leaves nothing anchored to the plot edge, which is where they used to sit', () => {
+    const { fills, b } = drawn();
+    const atPlotEdge = fills.filter((f) => Math.abs(f.x + f.wid - b.plotW) < 1e-9);
+    expect(atPlotEdge).toHaveLength(0);
+  });
+
+  it('draws no band at all with the COB gear off', () => {
+    const { engine, fills } = recordingEngine(800, 400);
+    engine.setBars(bars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), cob: false, sess: false, lt: false });
+    engine.setLevels(cobLevels());
+    engine.draw();
+    const b = engine.debugState().bands;
+    expect(fills.filter((f) => f.x >= b.restX0)).toHaveLength(0);
+  });
+
+  it('prints the absolute size beside each bar, which the relative length no longer carries', () => {
+    const { engine, texts } = textRecordingEngine(800, 400);
+    engine.setBars(bars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), cob: true, sess: false, lt: false });
+    engine.setLevels(cobLevels());
+    engine.draw();
+    for (const size of ['400', '100', '200']) expect(texts).toContain(size);
+  });
+});

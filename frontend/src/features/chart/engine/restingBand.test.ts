@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_BAR,
+  MIN_BAR,
+  TEXT_W,
+  formatRestingSize,
+  restingBandLayout,
+  visibleMax,
+  type RestingBandInput,
+} from './restingBand';
+
+/**
+ * G6 of `docs/chart-gutter-redesign-plan.md` (`:658-684`) — the resting-size band.
+ *
+ * The band is the ruled 90 px column between the price axis and the label gutter, and
+ * the fixture puts it at 900 to 990 so every expected x is a small sum rather than a
+ * transcription of `bands()`. Section 3.1's four pieces fill it exactly:
+ * 24 text + 4 gap + 58 bar + 4 inset.
+ *
+ * `px2y` is the same linear fixture the profile band's spec uses: price 2700 at y 0 and
+ * 2600 at y 800, so `px2y(p) = (2700 - p) * 8`.
+ */
+
+const BAND = { x0: 900, x1: 990 };
+const px2y = (price: number) => (2700 - price) * 8;
+
+function input(over: Partial<RestingBandInput> = {}): RestingBandInput {
+  return {
+    band: BAND,
+    cob: [
+      { px: 2660, size: 400, d: '' },
+      { px: 2650, size: 100, d: '' },
+      { px: 2640, size: 200, d: '' },
+    ],
+    lo: 2600,
+    hi: 2700,
+    lastPx: 2650,
+    px2y,
+    ...over,
+  };
+}
+
+describe('formatRestingSize (GD-G6: a 24px field holds four characters)', () => {
+  it('prints the integer below 1000 and one decimal with a k at or above it', () => {
+    expect(formatRestingSize(0)).toBe('0');
+    expect(formatRestingSize(7)).toBe('7');
+    expect(formatRestingSize(999)).toBe('999');
+    expect(formatRestingSize(1000)).toBe('1.0k');
+    expect(formatRestingSize(1250)).toBe('1.3k');
+    expect(formatRestingSize(99500)).toBe('99.5k');
+  });
+
+  it('never exceeds the four characters the field was sized for', () => {
+    // The field is 24px at the default 9.5px monospace, which is four glyphs. The
+    // formatter is what keeps the number inside it, so the width is asserted against
+    // the whole documented input range rather than against the six cases above.
+    for (const n of [0, 1, 9, 10, 99, 100, 999, 1000, 9999, 10_000, 99_999, 999_900]) {
+      expect(formatRestingSize(n).length).toBeLessThanOrEqual(4);
+    }
+  });
+});
+
+describe('visibleMax (the scale is RELATIVE to what is on screen)', () => {
+  it('ignores levels outside the candles-fit range', () => {
+    const cob = [
+      { px: 2650, size: 100, d: '' },
+      { px: 2900, size: 9_000, d: '' }, // above hi
+      { px: 2400, size: 8_000, d: '' }, // below lo
+    ];
+    expect(visibleMax(cob, 2600, 2700)).toBe(100);
+  });
+
+  it('counts a level sitting exactly on either edge', () => {
+    const cob = [
+      { px: 2600, size: 40, d: '' },
+      { px: 2700, size: 70, d: '' },
+    ];
+    expect(visibleMax(cob, 2600, 2700)).toBe(70);
+  });
+
+  it('is 0 when nothing is in range, so the caller can tell empty from small', () => {
+    expect(visibleMax([{ px: 2900, size: 9_000, d: '' }], 2600, 2700)).toBe(0);
+    expect(visibleMax([], 2600, 2700)).toBe(0);
+  });
+});
+
+describe('restingBandLayout', () => {
+  it('right-anchors every bar inside the ruled column, the largest at full length', () => {
+    const { bars } = restingBandLayout(input());
+    expect(bars).toHaveLength(3);
+    for (const b of bars) {
+      expect(b.x + b.w).toBe(BAND.x1 - 4); // the 4px right inset
+      expect(b.x).toBeGreaterThanOrEqual(BAND.x0 + TEXT_W); // never into the text field
+    }
+    // Relative scale: 400 is the visible maximum, so it gets the whole 58.
+    expect(bars[0].w).toBe(MAX_BAR);
+    expect(bars[1].w).toBeCloseTo((100 / 400) * MAX_BAR, 9);
+    expect(bars[2].w).toBeCloseTo((200 / 400) * MAX_BAR, 9);
+  });
+
+  /**
+   * The scale is recomputed per frame against what is visible, which is the whole point
+   * of GD-G6 and its accepted cost: the same 100 lots is a short bar beside a 400 and a
+   * full one on its own. An absolute scale cannot produce both from one input.
+   */
+  it('rescales when the largest level leaves the range', () => {
+    const wide = restingBandLayout(input());
+    const narrow = restingBandLayout(input({ lo: 2645, hi: 2655 }));
+    expect(wide.bars[1].w).toBeCloseTo((100 / 400) * MAX_BAR, 9);
+    expect(narrow.bars).toHaveLength(1); // only the 2650 level is still in range
+    expect(narrow.bars[0].w).toBe(MAX_BAR);
+  });
+
+  it('never draws a bar shorter than 3px or longer than 58px', () => {
+    const { bars } = restingBandLayout(
+      input({
+        cob: [
+          { px: 2660, size: 100_000, d: '' },
+          { px: 2650, size: 1, d: '' },
+          { px: 2640, size: 0, d: '' },
+        ],
+      }),
+    );
+    for (const b of bars) {
+      expect(b.w).toBeGreaterThanOrEqual(MIN_BAR);
+      expect(b.w).toBeLessThanOrEqual(MAX_BAR);
+    }
+    expect(bars[1].w).toBe(MIN_BAR); // 1 of 100,000 rounds to nothing without the floor
+    expect(bars[2].w).toBe(MIN_BAR);
+  });
+
+  it('culls levels outside the range rather than pinning them to an edge', () => {
+    const { bars } = restingBandLayout(
+      input({ cob: [{ px: 2650, size: 100, d: '' }, { px: 2900, size: 100, d: '' }] }),
+    );
+    expect(bars).toHaveLength(1);
+    expect(bars[0].y).toBeCloseTo(px2y(2650) - bars[0].h / 2, 9);
+  });
+
+  /**
+   * `docs/heatmap-architecture-decisions.md:1644-1660`, "Red above the last trade, green
+   * below". A level exactly ON the last price is green: the split is `>`, so the boundary
+   * belongs to the bid side. The three cases are one test because the middle one is what
+   * makes the other two mean anything.
+   */
+  it('colours above the last price bear and at-or-below it bull', () => {
+    const { bars } = restingBandLayout(
+      input({
+        lastPx: 2650,
+        cob: [
+          { px: 2660, size: 100, d: '' },
+          { px: 2650, size: 100, d: '' },
+          { px: 2640, size: 100, d: '' },
+        ],
+      }),
+    );
+    expect(bars.map((b) => b.tone)).toEqual(['bear', 'bull', 'bull']);
+  });
+
+  it('right-aligns the printed size against the left edge of a full-length bar', () => {
+    const { bars, textRight } = restingBandLayout(input());
+    expect(textRight).toBe(BAND.x0 + TEXT_W);
+    // 24 text + 4 gap + 58 bar + 4 inset fills the ruled 90 exactly, so the longest
+    // bar starts one gap right of the text and nothing overlaps.
+    expect(textRight + 4).toBe(BAND.x1 - 4 - MAX_BAR);
+    expect(bars.map((b) => b.label)).toEqual(['400', '100', '200']);
+  });
+});
