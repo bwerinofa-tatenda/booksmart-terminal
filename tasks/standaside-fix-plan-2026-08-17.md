@@ -1,61 +1,77 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: PRE-FLIGHT COMPLETE, PAUSED before implementation by operator instruction
-  (2026-08-17: pause after pre-flight, the operator wants to change the model first).
-  F1, F4 and F5 are ruled; nothing is built yet; no agent is dispatched.
-LAST UPDATED: 2026-08-17, after the F1/F4/F5 rulings and the pause instruction
+STATUS: F1 BUILT, GREEN AND MUTATION-PINNED. Council dispatched, both legs running.
+  Nothing deployed. Steps 1 to 5 of the pinned build seam are done and committed;
+  step 6 is IN FLIGHT and is the only thing between here and the deploy.
+LAST UPDATED: 2026-08-17, in the turn the council was dispatched
 DONE:
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
     cross-reference committed at 62d5227
   - recheck doc's stale A2/A3 pending bullets struck at e619cdc
   - rulings recorded and destinations swept (register second 08-17 section, this
-    block, F5 below, implementation-order D-B) (this commit)
+    block, F5 below, implementation-order D-B) at 5a3e92b
+  - soak reframed off measured history + the corrupt-SQL lesson at 2488676
+  - seam step 1, F1 red tests committed ALONE and shown failing, at 1b9e293
+  - seam steps 2+3, F1 implementation + the six updated tests, at 694dda7
+  - seam step 5, full suite 5787 passed / 27 skipped, ruff clean on src scripts
+    tests, both run against 694dda7
+  - seam step 4, the four-mutation pass, RE-RUN against the committed code after
+    the first attempt was invalidated (see the lessons.md entry of this date: the
+    revert step wiped the then-uncommitted fix, so m2 to m4 scored against pre-F1
+    HEAD). Valid results, each mutant killed by a DIFFERENT and correct guard:
+      m1 restore the old first-sign veto  -> 6 failed: all three F1 tests, both
+         alignment tests, and test_specialist_panel.py::test_one_timeout_defers_
+         and_other_six_succeed (a real downstream consumer, not a fusion test)
+      m2 drop the all-agree check         -> exactly the 2 INTERNAL_DISAGREE tests
+      m3 remove the degraded-present arm  -> exactly the 2 degraded-CVD tests
+      m4 drop the demotion guard          -> 14 EMERGING/demotion tests
+    Tree confirmed clean after the pass.
 DECIDED: (D257) BALANCED-vs-DEFER closed, BALANCED stays; A2 stays closed, F1
   subsumes it. Rulings 2026-08-17: F1 SHIP LIVE; F4 YES, wording back at draft;
   AI_VALUE_REJECT_ENABLED=true on ALL THREE products (the GC extension was ruled,
   not assumed). Soak-window definition answered in-session; D-B item 3 still open.
-NEXT (for the post-model-change session, in order; the build seam is pinned):
-  1. F1 red tests in tests/ai/test_fusion_flow_collapse.py, committed ALONE, all
-     failing on current code:
-       R1 svi LONG + cvd present-NEUTRAL healthy, flags off  => COHERENT vote=+1
-          (today INCONCLUSIVE via fusion.py:255 first-sign check)
-       R2 svi present-NEUTRAL healthy + cvd SHORT, flags off => COHERENT vote=-1
-          (today first=0 blocks the arm entirely)
-       R3 render flag alone, svi LONG + cvd present-NEUTRAL  => COHERENT vote=+1
-          (today EMERGING; render flag alone must no longer relabel this shape,
-          matching the lone-leg/ABSENT-sibling contract at test :293-319)
-  2. F1 code in src/booksmart/ai/specialists/fusion.py fuse_flow_vote: replace the
-     COHERENT condition (:251-255) "first != 0 and all(s == first ...)" with
-     "non_zero and all agree on non_zero[0]", vote/direction from non_zero[0];
-     keep "not lone_leading_leg" so BOTH-flags-on still demotes any lone
-     directional leg (present-NEUTRAL or ABSENT sibling) to EMERGING vote=0.
-     Update the docstring (:187-213) and comment (:238-248): a healthy present
-     NEUTRAL leg ABSTAINS like an absent leg; only a degraded present leg or an
-     opposing sign collapses the vote. UNTOUCHED arms: WARMING (:219), empty-panel
-     WARMING (:229), degraded-CVD INCONCLUSIVE (:235), INTERNAL_DISAGREE (:259),
-     pure-NEUTRAL INCONCLUSIVE (:280), EXHAUSTION guard inside EMERGING (:276).
-  3. Same green commit: update the six old-doctrine tests that pin the superseded
-     invariant (test :86, :161, :170, :177, :214, :324); :214's exhaustion
-     suppression moves to the both-flags-on shape where the EMERGING branch is
-     still reachable; :324's render-flag half becomes COHERENT both-off-and-on
-     with the demotion asserted at both-flags-on.
-  4. Mutation pass (pin-the-defect), each applied, shown killed, reverted:
-     m1 restore the old first-sign condition        -> R1/R2 must fail
-     m2 drop the all-agree check (any non_zero)     -> INTERNAL_DISAGREE test :75
-     m3 remove the degraded-present-leg arm (:235)  -> tests :111 and :272
-     m4 drop "not lone_leading_leg"                 -> demotion test :303
-  5. PYTHONPATH=src python -m pytest tests -q  and  python -m ruff check src
-     scripts tests; commit green (path-scoped, two sessions share the tree).
-  6. Council (live emission path): TWO parallel agent() legs of opus-reviewer, one
-     default Opus at max, one model=fable at max; report written to
-     docs/standaside-f1-gate.md (+ .gitignore negation) BEFORE acting on it; log
-     the dispatch here (report path, commit under review, scope, ls command).
+  Council report path SPLIT into one file per leg, because two agents cannot write
+  one file without racing; the two are read together as a single gate.
+NEXT (in order):
+  6. IN FLIGHT. Council on the live emission path, TWO parallel opus-reviewer legs
+     dispatched this turn, both at max:
+       leg 1  default Opus 5  -> docs/standaside-f1-gate-opus.md
+       leg 2  model=fable     -> docs/standaside-f1-gate-fable.md
+     COMMIT UNDER REVIEW: 694dda7 (implementation) and 1b9e293 (red tests). Their
+     line citations are against THOSE revisions, so resolve one with
+     `git show 694dda7:src/booksmart/ai/specialists/fusion.py`, not by opening the
+     working copy, which will have moved.
+     SCOPE GIVEN: (a) does the new condition admit a panel it should not, over the
+     full {svi,cvd} x {LONG,SHORT,NEUTRAL,degraded,absent} matrix, (b) does any
+     consumer assume COHERENT implies BOTH legs directional, given the +1 to
+     dimensions_aligned, (c) is the added activity on a live trading path safe,
+     (d) are the six updated tests weaker than what they replaced, (e) what the
+     mutation set did not reach.
+     DID IT LEAVE ANYTHING BEHIND: ls docs/standaside-f1-gate-*.md
+     Both reports are committed (with the two !docs/ negations, docs/* is ignored)
+     BEFORE anything is acted on. A PASS is no blocker and no major (D252).
+  6b. ALSO IN FLIGHT, dispatched earlier and independent of the council: the ES/NQ
+     calibration measurement agent, general-purpose, running the Q1 to Q12 probes
+     off stored history (the close-out that replaced the 10-day soak, F5 item 3).
+     REPORT PATH: docs/es-nq-calibration-measurements-2026-08-17.md
+     SCOPE: raw measured output only, NO interpretation. It touches no source and
+     no config, so it cannot collide with the council or with the deploy.
+     DID IT LEAVE ANYTHING BEHIND: ls docs/es-nq-calibration-measurements-*.md
+     ON ARRIVAL: commit the report (+ !docs/ negation) BEFORE interpreting it, then
+     read it against F5 item 3. The interpretation ends in a template ruling
+     (threshold_contracts := p99.75, delta floors := p95, price_regime and returns
+     floors at GC's percentile anchors), and a template edit is BOTH operator-facing
+     and a live bind mount, so the numbers go back to the operator, they are not
+     applied here.
+     IF IT DIED: the probes are re-runnable from F5 item 3, which carries the depth
+     numbers already measured (ES p99.75 = 36, NQ p99.75 = 13); nothing is lost but
+     the run time.
   7. scripts/deploy.ps1 (mine to run, ruling 2026-08-16), then the live
-     verification in "Verification" below.
-  8. F2 design pass (opus-planner) dispatches alongside step 1; F4 build follows
-     F1; both were held back with the build by the same pause instruction.
+     verification in "Verification" below. Independent of 6b: the calibration
+     close-out changes no code and must not hold the F1 deploy.
+  8. F2 design pass (opus-planner); F4 build follows F1.
 OPEN: F2 ruling after its design pass; F4 wording sign-off at draft; F5 env
   application (operator applies, .env writes are operator-only; snippet in F5);
   D-B item 3 REFRAMED after the 2026-08-17 data measurement (see F5 item 3): the
