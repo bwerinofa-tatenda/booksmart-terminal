@@ -18,7 +18,7 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, paneMaps, priceRows, rowStep, sessionBandLabel, sessionBands, visibleTsBounds, AXIS_LABEL_GAP, GRID_STEPS } from './axes';
+import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, isMajorRow, paneMaps, priceRows, rowStep, sessionBandLabel, sessionBands, visibleTsBounds, AXIS_LABEL_GAP } from './axes';
 import { bands as layoutBands, type Bands } from './bands';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { drawProfileBand } from './profileBand';
@@ -366,6 +366,19 @@ export class ChartEngine {
    * the width half of GD2 lives inside `bands()`. Computed per call rather than cached,
    * because both inputs can change between frames with no event the engine listens for.
    */
+  /**
+   * The price-row step for the current pane (GD11, GD12). One method because `draw()`
+   * and `debugState()` both need it and the golden gate compares the two: computed twice
+   * they can disagree, and the disagreement would be invisible, since the gate reads the
+   * debug channel and the trader reads the pixels.
+   *
+   * The height is the PLOT's, not the pane's. The two pads carry the time axis and the
+   * top margin, and counting them would let a row sit where no row is drawn.
+   */
+  private yStep(hi: number, lo: number): number {
+    return rowStep(hi - lo, this.wrap.clientHeight - PAD_T - PAD_B, this.tickSize, rowMinPx());
+  }
+
   private layout(W = this.wrap.clientWidth): Bands {
     return layoutBands(W, (this.levels?.vpBand ?? null) !== null);
   }
@@ -464,8 +477,7 @@ export class ChartEngine {
     const vb = this.bars.slice(off, off + cnt);
     const range = computeYRange(vb);
     const sess = this.ov.sess ? sessionBands(vb, this.sessions) : [];
-    const plotH = this.wrap.clientHeight - PAD_T - PAD_B;
-    const step = rowStep(range.hi - range.lo, plotH, this.tickSize, rowMinPx());
+    const step = this.yStep(range.hi, range.lo);
     return {
       candleCount: cnt,
       yLabels: priceRows(range.lo, range.hi, step).map((v) => v.toFixed(this.decimals)),
@@ -947,20 +959,30 @@ export class ChartEngine {
       }
     }
 
-    // ---- horizontal grid + price labels (mockup verbatim) ----
+    // ---- price rows: grid on majors, a number on every row, inside the axis band ----
+    // Was seven labels at fixed sixths of the visible range, which are neither round
+    // numbers nor prices the instrument can trade. GD11 puts every row on a tick-legal
+    // ladder step, GD13 emphasises every fourth, and GD14 keeps the grid on those only,
+    // because a line per row across 43 rows is a hatch over the candles rather than a
+    // reference. The recessive colour is the `C.low` the axis has always used; the
+    // emphasised one is `C.mid` rather than `C.ink`, since full ink at this size reads
+    // as the foreground and the axis is a reference the eye should pass over.
+    const yStep = this.yStep(hi, lo);
     x.strokeStyle = C.line;
     x.lineWidth = 1;
-    for (let g = 0; g <= GRID_STEPS; g++) {
-      const v = lo + (hi - lo) * (g / GRID_STEPS);
+    x.font = `${FS}px Consolas,monospace`;
+    x.textAlign = 'left';
+    for (const v of priceRows(lo, hi, yStep)) {
       const y = px2y(v);
-      x.beginPath();
-      x.moveTo(0, y);
-      x.lineTo(W - gut, y);
-      x.stroke();
-      x.fillStyle = C.low;
-      x.font = `${FS}px Consolas,monospace`;
-      x.textAlign = 'left';
-      x.fillText(fmt(v), W - gut + 8, y + 3);
+      const major = isMajorRow(v, yStep);
+      if (major) {
+        x.beginPath();
+        x.moveTo(0, y);
+        x.lineTo(b.plotW, y);
+        x.stroke();
+      }
+      x.fillStyle = major ? C.mid : C.low;
+      x.fillText(fmt(v), b.axisX0 + 6, y + 3);
     }
 
     // ---- time axis (operator-local CAT via Intl; production uses real bar times) ----
@@ -1139,14 +1161,18 @@ export class ChartEngine {
         x.stroke();
         x.setLineDash([]);
         const hp = y2px(this.hoverY);
+        // The chip covers the axis row it sits on, so it belongs to the axis band and is
+        // sized from it (GD1). It used to be a 58px box hung off the plot's right edge,
+        // which was the same place only because the chrome was one undivided 136.
+        const chipW = b.axisX1 - b.axisX0 - 4;
         x.fillStyle = C.bg3;
-        x.fillRect(W - gut + 2, this.hoverY - 8, 58, 16);
+        x.fillRect(b.axisX0 + 2, this.hoverY - 8, chipW, 16);
         x.strokeStyle = C.line;
-        x.strokeRect(W - gut + 2, this.hoverY - 8, 58, 16);
+        x.strokeRect(b.axisX0 + 2, this.hoverY - 8, chipW, 16);
         x.fillStyle = C.ink;
         x.font = `${FS - 0.5}px Consolas,monospace`;
         x.textAlign = 'left';
-        x.fillText(fmt(hp), W - gut + 7, this.hoverY + 4);
+        x.fillText(fmt(hp), b.axisX0 + 7, this.hoverY + 4);
       } else {
         x.setLineDash([]);
       }

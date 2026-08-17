@@ -9,9 +9,6 @@
 import type { SessionSpec } from '../../../types/hello';
 import type { MinuteBar, ViewState } from './types';
 
-/** Number of horizontal grid intervals (mockup `steps`). */
-export const GRID_STEPS = 6;
-
 export interface YRange {
   hi: number;
   lo: number;
@@ -160,6 +157,19 @@ export function priceRows(lo: number, hi: number, step: number): number[] {
   const last = Math.floor(hi / step + ROW_EPS);
   for (let k = first; k <= last; k++) out.push(k * step);
   return out;
+}
+
+/** Every fourth row is emphasised (GD13). The artifact decides this on a row INDEX
+ *  (`i % LABEL_EVERY === 1`, `gutter-contention.html:1055-1057`), which gives the same
+ *  cadence but re-labels every row the moment the pane pans one step. Deciding it on the
+ *  row's position in absolute price space gives the identical spacing and holds still.
+ *
+ *  `Math.round` rather than a truncation: a row's own price divided by its own step is
+ *  not exactly an integer in binary floating point, and it lands on either side. 2048.1
+ *  over 0.1 is 20480.999999999996, which floors to a multiple of four and would paint a
+ *  minor row bright. Same failure `priceRows` guards with `ROW_EPS`, one line later. */
+export function isMajorRow(price: number, step: number): boolean {
+  return Math.round(price / step) % 4 === 0;
 }
 
 /** Display timezone for the time axis + crosshair (operator 2026-07-20: their

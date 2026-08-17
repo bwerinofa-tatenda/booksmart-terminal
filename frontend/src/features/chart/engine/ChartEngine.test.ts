@@ -98,6 +98,7 @@ function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Ar
  *  word was painted. */
 function textRecordingEngine(w = 800, h = 400): {
   engine: ChartEngine;
+  canvas: HTMLCanvasElement;
   texts: string[];
   calls: Array<{ t: string; x: number; y: number; fill: string }>;
 } {
@@ -128,7 +129,7 @@ function textRecordingEngine(w = 800, h = 400): {
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
   engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
-  return { engine, texts, calls };
+  return { engine, canvas, texts, calls };
 }
 
 /** An engine whose canvas 2D context records every stroked segment as the `moveTo` that
@@ -168,6 +169,27 @@ function lineRecordingEngine(w = 800, h = 400): {
   live = engine;
   return { engine, lines };
 }
+
+/** A levels payload carrying a volume-profile band, which is the half of GD2 the engine
+ *  supplies; the other half is the pane being at least `PROFILE_MIN_W` wide. One bin is
+ *  enough: what is under test is the arm the layout takes, never what the profile draws. */
+const profileLevels = (): LevelsData => ({
+  kl: [],
+  gex: [],
+  zg: null,
+  cob: [],
+  lqm: [],
+  lts: [],
+  vpBand: {
+    bins: [{ price: 1, volume: 1, delta: 0 }],
+    binSize: 1,
+    poc: 1,
+    vah: 1,
+    val: 1,
+    grey: false,
+    deltaGrey: false,
+  },
+});
 
 describe('ChartEngine — lifecycle', () => {
   it('create/destroy is idempotent-safe (no throw; draw is a no-op after destroy)', () => {
@@ -229,27 +251,9 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
 // golden gate and every overlay read the boundaries off `debugState().bands`, and a band
 // module that drifts from the engine would leave both looking right and drawing wrong.
 describe('ChartEngine — the pane geometry comes from bands()', () => {
-  const withBand = (): LevelsData => ({
-    kl: [],
-    gex: [],
-    zg: null,
-    cob: [],
-    lqm: [],
-    lts: [],
-    vpBand: {
-      bins: [{ price: 1, volume: 1, delta: 0 }],
-      binSize: 1,
-      poc: 1,
-      vah: 1,
-      val: 1,
-      grey: false,
-      deltaGrey: false,
-    },
-  });
-
   it('reports the wide arm when a profile is composed and the pane is wide enough', () => {
     const { engine } = makeEngine(1384, 820);
-    engine.setLevels(withBand());
+    engine.setLevels(profileLevels());
     engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
     expect(engine.debugState().bands).toEqual(bands(1384, true));
     expect(engine.debugState().bands.chrome).toBe(379);
@@ -264,7 +268,7 @@ describe('ChartEngine — the pane geometry comes from bands()', () => {
 
   it('collapses below the breakpoint even with a profile composed', () => {
     const { engine } = makeEngine(1000, 820);
-    engine.setLevels(withBand());
+    engine.setLevels(profileLevels());
     engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
     expect(engine.debugState().bands.profileInline).toBe(true);
     expect(engine.debugState().bands.chrome).toBe(274);
@@ -277,17 +281,34 @@ describe('ChartEngine — the pane geometry comes from bands()', () => {
 // (GD14). `debugState().yLabels` has been on the ladder since G4 while the draw loop stayed
 // on the sixths, so the two currently disagree; that disagreement is what this closes.
 describe('ChartEngine — the price axis draws one row per ladder step', () => {
+  // The engine reads its two axis colours from CSS custom properties, and jsdom resolves
+  // an unset property to the empty string, which would make the major and minor fills
+  // equal and the emphasis test vacuous. Give them distinct values for this block only.
+  beforeEach(() => {
+    document.documentElement.style.setProperty('--ink-mid', '#aaaaaa');
+    document.documentElement.style.setProperty('--ink-low', '#555555');
+  });
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--ink-mid');
+    document.documentElement.style.removeProperty('--ink-low');
+  });
+
   /** 20 points of candle range on a GC-like 0.1 tick, at the golden pane height. Padded
    *  4% per side that is 21.6 over a 776px plot, so the 16px floor needs 0.445 and the
    *  ladder answers 0.5: 43 rows, 11 of them majors. Both classes present, and the row
-   *  count is nowhere near the seven the old loop drew. */
+   *  count is nowhere near the seven the old loop drew.
+   *
+   *  The last close is 3279.87 and not the round 3280 for one reason: the draw also rules
+   *  a translucent accent line at the last price across the same width as a grid line, so
+   *  a last close sitting on a ladder row would put two coincident lines in the recording
+   *  and the grid test could not tell them apart. 3279.87 is not a multiple of 0.5. */
   const axisBars = (): MinuteBar[] =>
     Array.from({ length: 4 }, (_, i) => ({
       time: 1_704_067_200 + i * 300,
       open: 3260,
       high: 3280,
       low: 3260,
-      close: 3280,
+      close: 3279.87,
       volume: 0,
       bidVolume: 0,
       askVolume: 0,
@@ -326,27 +347,64 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
     const minor = labels.filter((c) => !isMajorRow(Number(c.t), dbg.rowStep));
     expect(major).toHaveLength(11);
     expect(minor).toHaveLength(32);
-    // Two colours, and which is which is a look the plan leaves open; that they SPLIT on
-    // the major test is the decision. Asserting the token names here would pin the look
-    // and break on any re-theme without catching a single wiring error.
     expect(new Set(major.map((c) => c.fill)).size).toBe(1);
     expect(new Set(minor.map((c) => c.fill)).size).toBe(1);
-    expect(major[0].fill).not.toBe(minor[0].fill);
+    // Which token is used is a look, and naming one here would break on a re-theme
+    // without catching a wiring error. What GD13 actually decides is a DIRECTION, so
+    // assert that: the major's grey is the lighter of the two. The two are set to
+    // #aaaaaa and #555555 above, so summing the channels ranks them.
+    const lum = (hex: string) =>
+      [1, 3, 5].reduce((s, i) => s + parseInt(hex.slice(i, i + 2), 16), 0);
+    expect(lum(major[0].fill)).toBeGreaterThan(lum(minor[0].fill));
   });
 
-  it('rules a grid line on the majors only (GD14)', () => {
+  it('puts the crosshair price chip in the axis band on the wide arm too', () => {
+    // The narrow arm cannot see this: with the profile collapsed the axis starts exactly
+    // at the plot's right edge, so hanging the chip off that edge and placing it in the
+    // band are the same pixel. Compose a profile at 1384 and the two are 105px apart,
+    // and the old placement puts the chip on top of the volume profile.
+    const { engine, canvas, calls } = textRecordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setLevels(profileLevels());
+    engine.setBars(axisBars());
+    engine.setCursorMode('cross');
+    stubRect(canvas, 1384, 820);
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 400, clientY: 300 }));
+    engine.draw();
+    const b = engine.debugState().bands;
+    expect(b.profileInline).toBe(false); // the arm that separates the two placements
+    // Nothing the canvas writes belongs in the profile or the resting band: the profile
+    // draws bars and the resting band is G6's, and neither writes text today.
+    const strays = calls.filter((c) => c.x >= b.profileX0 && c.x < b.restX1 && !(c.x >= b.axisX0 && c.x < b.axisX1));
+    expect(strays).toEqual([]);
+    // and the chip is really there, at the hovered row rather than merely absent.
+    expect(calls.some((c) => c.y === 304 && c.x >= b.axisX0 && c.x < b.axisX1)).toBe(true);
+  });
+
+  it('rules a grid line on the majors and on no other row (GD14)', () => {
     const { engine, lines } = lineRecordingEngine(1384, 820);
     engine.setDecimals(1);
     engine.setTickSize(0.1);
     engine.setBars(axisBars());
     engine.draw();
     const dbg = engine.debugState();
-    // Horizontal, full-plot-width, inside the plot: that is a price grid line and
-    // nothing else in the draw pass matches it.
-    const grid = lines.filter((l) => l.y0 === l.y1 && l.x0 === 0 && l.x1 === dbg.bands.plotW);
+    // Every full-plot-width horizontal stroke. Two of these are not grid: the time-axis
+    // rule and the last-price line. Rather than name their y's, compare against the rows
+    // themselves and ignore anything at neither, which is what makes the assertion a
+    // statement about the grid and not about the rest of the draw pass.
+    const ruled = new Set(
+      lines.filter((l) => l.y0 === l.y1 && l.x0 === 0 && l.x1 === dbg.bands.plotW).map((l) => l.y0),
+    );
+    // The label baseline is the row's y plus 3, set in the same loop, so it is how a row's
+    // y is recovered without exporting the engine's price-to-pixel map.
+    const { labels } = drawAxis();
+    const rowY = (t: string) => (labels.find((c) => c.t === t)?.y ?? NaN) - 3;
     const majors = dbg.yLabels.filter((t) => isMajorRow(Number(t), dbg.rowStep));
+    const minors = dbg.yLabels.filter((t) => !isMajorRow(Number(t), dbg.rowStep));
     expect(majors).toHaveLength(11);
-    expect(grid).toHaveLength(majors.length);
+    expect(majors.filter((t) => ruled.has(rowY(t)))).toEqual(majors);
+    expect(minors.filter((t) => ruled.has(rowY(t)))).toEqual([]);
   });
 });
 
