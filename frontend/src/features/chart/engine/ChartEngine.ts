@@ -1111,8 +1111,9 @@ export class ChartEngine {
     }
 
     // ---- current-price line (operator 2026-07-19) ----
-    // Thin solid accent line at the newest close, spanning the pane to meet the
-    // highlighted #lastpx gutter chip. Skipped when the last close sits outside
+    // Thin solid accent line at the newest close, spanning the plot to meet the
+    // filled chip below, which G5b moved out of the label gutter and onto the
+    // canvas in the price-axis band. Skipped when the last close sits outside
     // the candles-fit y-range (the chip clamps; a clamped line would lie).
     {
       const lastClose = bars[n - 1].close;

@@ -1,7 +1,10 @@
 /* Chart page — transcribed VERBATIM from the mockup `<style>` chart block
    (docs/frontend-v2-mockup.html lines 124-149). The mockup is the appearance
-   authority; the DOM gutter div stays 128px while the engine computes with
-   gut=136 (do not reconcile — §5 P4a). `.chip`/`.pop`/`.seg` are P0 components.
+   authority. This header used to say the DOM gutter div stays 128px while the
+   engine computes with gut=136, and not to reconcile them (§5 P4a); the gutter
+   redesign ended that overlap, so the two are reconciled now and have to be:
+   `#lvl-gutter` is the ruled 110px labels band and `bands.ts`'s `LABEL_W` is the
+   same number on the canvas side. `.chip`/`.pop`/`.seg` are P0 components.
 
    Chrome font-sizes are the one deliberate departure from the transcription: they
    are in `rem` so the 90/100/110 UI scale reaches them, at values identical to the

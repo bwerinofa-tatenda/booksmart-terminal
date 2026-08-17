@@ -51,7 +51,9 @@ Three things change about the chart's substance, not only its arrangement:
 - **The RESTING chips leave the label band permanently.** The resting band prints the size itself, so a chip repeating it is duplication.
 - **VAH, POC and VAL each get a dashed line across the plot.** Today all three are solid.
 
-Nothing on the left edge, no second canvas, no change to the candle drawing, no change to any overlay's data.
+Nothing on the left edge, no second canvas, no change to the candle drawing.
+
+⚠️ **This paragraph ended "and no change to any overlay's data", which is FALSE and was false when it was written. Corrected 2026-08-17 by G14's `trace-to-request` pass.** It contradicts two of the three substance changes directly above it. "The RESTING chips leave the label band permanently" is only reachable by deleting `CobLevel.d`, since that field exists to feed the chip and nothing else reads it (GD9, G7). "VAH, POC and VAL each get a dashed line" is only reachable by giving the three an identity the draw pass can see, which is `LevelLine.va` (section 7.4, G13); the alternative, matching on the label string, is what 7.4 rules out. So the payload changes by exactly two fields, both of them ruled later in this document, and the sentence was a leftover from an earlier reading in which the profile band carried the value area and the chips were untouched. What the clause was reaching for and still holds: **no overlay's data SOURCE changes**, no new field is computed from anything the composer did not already have, and no drawing outside the four bands changes.
 
 ---
 
