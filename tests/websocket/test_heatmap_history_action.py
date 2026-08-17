@@ -335,6 +335,30 @@ async def test_paging_holds_one_tier_across_both_pages() -> None:
     assert unpinned["tier"] != page1["tier"]
 
 
+async def test_a_server_without_a_repository_answers_an_empty_page() -> None:
+    """The ``repo is None`` branch, which every other test injects past.
+
+    Deleting it left the whole suite green. It is not reachable in production,
+    because ``main.py`` constructs the repository unconditionally and is the
+    only construction site of ``WebSocketServer`` in ``src/``, but the parameter
+    is optional and a server built without one must not answer ``internal_error``
+    from an AttributeError. An empty page with ``truncated: false`` and no
+    cursor is what stops the client's paging loop rather than sending it round
+    the same window again.
+    """
+    reply = await _ask(
+        _make_server(), instrument="GCZ6", from_ms=0, to_ms=600_000
+    )
+
+    assert reply["columns"] == []
+    assert reply["truncated"] is False
+    assert reply["next_before"] is None
+    # The envelope is still complete, because the client reads the price axis
+    # off it and has no product lookup of its own.
+    assert reply["tick_size"] == pytest.approx(0.10)
+    assert reply["row_count"] == ROW_COUNT
+
+
 async def test_rejects_unresolvable_instrument_root() -> None:
     """A-D16, M12: no silent product fallback on the price axis."""
     with pytest.raises(BadRequestError):

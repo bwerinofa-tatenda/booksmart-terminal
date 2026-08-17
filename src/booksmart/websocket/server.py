@@ -311,9 +311,13 @@ class WebSocketServer:
             history_api: Optional generic ranged-history/settings dispatcher
                 (frontend v2 ``get_history`` / ``get_settings`` / ``set_settings``).
             heatmap_repo: Optional BKH2 column-store reader for chart heatmap
-                history (``get_heatmap_columns``, A-D24). Absent when the store
-                is off, and the action then answers with an empty page rather
-                than an error, so the client's paging loop terminates.
+                history (``get_heatmap_columns``, A-D24). ``main.py`` constructs
+                it unconditionally, so in production it is never absent: the
+                session factory is lazy and the store's own flag governs whether
+                there is anything to read, not whether the action exists. It
+                stays optional for a server built without one, and the action
+                then answers an empty page rather than an error, so a client's
+                paging loop terminates instead of retrying the same window.
         """
         from booksmart.config import load_ws_auth_config
 
