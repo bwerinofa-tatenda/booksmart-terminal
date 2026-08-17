@@ -702,14 +702,15 @@ the shared constant. `config/` is a live bind mount, so whatever lands there is 
 
 ## 2026-08-18. The greyscale option is removed, which closes the sprint's last open call
 
-One ruling and one conditional instruction, in two messages. **Nothing is implemented**; the
-pause-before-implementation instruction of 2026-08-17 still stands and the tree still draws the old
-band.
+One ruling and one conditional instruction, in two messages. Nothing was implemented at the time:
+the pause-before-implementation instruction of 2026-08-17 was still standing and the tree still drew
+the old band. **Ruling 10 in the next section releases that pause**, so read this section as ruled,
+and the section after it as the point the building resumed.
 
 | Ruling | Landed in | Status |
 | --- | --- | --- |
 | **8. The greyscale option goes.** *"greyscale on delta profile does not make sense, we'll remove it"*, given with *"section 2: option A"*, which is the first of the three ways out `tasks/vp-dp-phase-b.md` held open: the sign lives in the colour | `docs/vp-dp-sprint-plan.md`, the C3 row of the section 3 table and the closing paragraphs of the ruled box after VD4; `tasks/vp-dp-phase-b.md` OPEN item A, closed into DECIDED | ruled, unbuilt. Withdraws **C3** entirely and replaces **VD4** |
-| **9. Conditional, and not yet a decision: if the profile carries per-row numbers, they go on the innermost part of the bars, at the right, in black.** *"im considering if we need the numbers? if we do i want them on the innermost part of the bars(right side) and in black"*, clarified as *"the numbers with the +/- signs on the left of the volume profile"*, so the number in question is the per-row delta | `tasks/vp-dp-phase-b.md` OPEN item D, which carries the recommendation against them and the two constraints if they are taken | held. The placement is ruled; whether they exist at all is not |
+| **9. Conditional, and not yet a decision: if the profile carries per-row numbers, they go on the innermost part of the bars, at the right, in black.** *"im considering if we need the numbers? if we do i want them on the innermost part of the bars(right side) and in black"*, clarified as *"the numbers with the +/- signs on the left of the volume profile"*, so the number in question is the per-row delta | `tasks/vp-dp-phase-b.md` OPEN item D, which carries the recommendation against them and the three constraints if they are taken | **its condition failed.** Answered 2026-08-18 by **D266** under ruling 11 below: no per-row numbers, and the quantity goes on the crosshair. The placement stays on record because it is what a reversal would need |
 
 **Ruling 8 closes a question by deleting it rather than answering it, and that is the part worth
 carrying.** The question was: with the overlay's `|delta|` unsigned and no zero rule, the sign lives
@@ -736,3 +737,32 @@ piece of text, the POC/VAH/VAL name tag. The operator is asking whether to add t
 placement instruction is a good one for a reason worth writing down: the bars are right-anchored and
 grow left, so the innermost end of every bar is painted whatever the bar's length, and black there
 always has a ground. At the far end a short bar would leave the text on the plot.
+
+---
+
+## 2026-08-18, second message. Continue unattended, and take the calls yourself
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **10. Run the VP work to completion, then the next sprint, unattended.** *"continue to implement, ill be away from my desk for a while, i want you to continue until this vp work is done, nen move onto the next sprint and continue until its done"* | `tasks/vp-dp-phase-b.md` STATUS and NEXT; `tasks/vp-hydrate-stale-session-2026-08-17.md`; the next sprint comes from `docs/implementation-order-2026-08-15.md` tier 3 | applied. **It also RELEASES the pause-before-implementation instruction of 2026-08-17**, which is what had held the band redraw at ruled-but-unbuilt |
+| **11. Where a decision is needed, take my own recommendation and record it.** *"where decisions are needed use your recommendations and add to the decision log"* | `docs/work-inventory.md` **D265** and **D266**, which are the first two taken under it; `tasks/vp-dp-phase-b.md` OPEN items C and D, closed | applied |
+
+**Ruling 11 changes who owns a class of call, so it is worth stating precisely what it moves.** The
+standing division is that a coding decision is mine and a decision whose product is text or a picture
+a human reads comes back to the operator. Items C and D were both parked on the second half of that
+rule, in those words: *"the product is a picture a trader reads, so it is the operator's call"*. This
+ruling hands those two back for the duration of the absence. It does not dissolve the division; it
+says that waiting is the worse failure while nobody is at the desk, which is the same trade the
+autonomous-bug-fix ruling of 2026-08-15 made.
+
+**What that means for a call I get wrong.** Each one is a `Dnnn` row carrying its reasoning and its
+reversibility, so the operator's review is a read rather than a re-derivation, and the rejected
+options stay written down where the call was taken. D266 is the worked example: it rules out the
+per-row numbers, and it keeps ruling 9's placement and its three constraints on record precisely
+because they are the whole of what a reversal would need.
+
+**Ruling 10's release of the pause is the half most likely to be missed later.** The 2026-08-17
+instruction was *"make this update and pause before implementation"*, and every ruled-but-unbuilt
+line in `tasks/vp-dp-phase-b.md` traces to it. Nothing in ruling 10 names it. It is released by
+being contradicted: an instruction to continue implementing until the work is done cannot coexist
+with an instruction to stop before implementing.

@@ -35,9 +35,13 @@ STATUS: V7, V8 and V9 all DONE and REVIEWED. V7/V8 PASS with six minors, all app
         registered under 2026-08-18. The band's arrangement was confirmed from a picture the
         same day and did not change.
 
-        ONE thing is now open and the redraw waits on it: OPEN item D, whether the band
-        prints a per-row delta number at all. Placement is already ruled if it does. The
-        recommendation is against, with the reasons and three constraints if it is taken.
+        PHASE B IS CLOSED, 2026-08-18. Items C and D are TAKEN rather than waiting: the
+        operator's instruction of the same day was to continue without them at the desk and
+        to use my own recommendation where a decision is needed, adding each to the decision
+        log. Both recommendations were already written here and both are taken as written.
+        D265 puts the `SESSION` fallback on the lookback control; D266 rules out per-row
+        delta numbers and moves the quantity onto the crosshair. Nothing is open and nothing
+        blocks the redraw.
 
 LAST UPDATED: 2026-08-18.
 
@@ -93,9 +97,9 @@ NEXT: NOTHING IS RUNNING. The V9 review returned, its report is on disk and trac
       applied at `1f105e2`. Its findings cite lines against `b5b5497`, so resolve one with
       `git show b5b5497:<path>` and not against the working copy, which has moved past it.
 
-      The next action is the operator's, not the code's, and it is still ONE decision, but a
-      different one since 2026-08-18: OPEN item D, whether the band prints a per-row delta
-      number. Item A closed with ruling 8 and item B is scheduled ahead of the redraw.
+      The next action is OPEN item B, the bin granularity and the row ladder, which is item
+      2 of the recommended split below and is now the item at the front of it. Items A, C
+      and D are all closed; the redraw is item 3 and waits on nothing except B.
 
       RECOMMENDED SPLIT OF THE WORK, which is the answer to the operator's question 5,
       "what do you recommend". Three items, in this order, and the order is the whole of
@@ -355,8 +359,11 @@ VD13's "no new tokens" survives the move.
 
 OPEN:
 
-**Four items, and A is CLOSED. B is measured and needs a number confirmed; C is a small consequence
-flagged back; D is new on 2026-08-18 and is the only one the redraw waits on.**
+**Four items. A, C and D are all CLOSED; B is the only one left and it is the next work.** A closed
+by operator ruling 8; C and D closed on 2026-08-18 by taking the recommendations written below, under
+the operator's instruction to continue in their absence and use my own recommendation where a decision
+is needed. **C is D265 and D is D266** in `docs/work-inventory.md`. Their reasoning is left below
+exactly as it was written, because it is what each call was taken on and neither call changed it.
 
 **A. CLOSED 2026-08-18 by operator ruling 8. The greyscale option is removed.** *"section 2: option
 A, but I also just realized that greyscale on delta profile does not make sense, we'll remove it."*
@@ -452,11 +459,16 @@ are the same thing because rows are bins; three times finer bins make rows three
 push them under the floor the ladder exists to hold. So the granularity item is two parts, and the
 ladder is the part that makes the first one safe at any zoom rather than at one zoom.
 
-**C. Where the `SESSION` fallback warning goes, if anywhere.** Falls out of ruling 4 above and is
-stated there. One line to decide: put it on the lookback control, or accept that a silent fallback
-looks like a successful selection. Nothing blocks on it.
+**C. CLOSED 2026-08-18 as D265: the warning goes on the LOOKBACK CONTROL.** The recommendation below
+is taken as written. Where the `SESSION` fallback warning goes, if anywhere. Falls out of ruling 4
+above and is stated there. One line to decide: put it on the lookback control, or accept that a silent
+fallback looks like a successful selection. Nothing blocks on it.
 
-**D. Whether the band prints a per-row delta number at all.** Raised by the operator on 2026-08-18:
+**D. CLOSED 2026-08-18 as D266: NO per-row numbers, and volume and delta go on the crosshair
+readout.** The recommendation below is taken as written, including its fourth reason, so the
+crosshair readout is ruled IN as its own item after the redraw rather than the information being
+dropped. Ruling 9's placement is unused but kept, with its three constraints, in case the call is
+ever reversed. Whether the band prints a per-row delta number at all. Raised by the operator on 2026-08-18:
 *"im considering if we need the numbers?"*, clarified as *"the numbers with the +/- signs on the left
 of the volume profile"*. Placement is already ruled if they are taken (ruling 9): innermost part of
 the bars, at the right, in black.
@@ -501,4 +513,6 @@ constraints on top of that:
 - **It can only be the delta**, since the `+`/`-` sign says so. Volume then has no number, which is
   the right way round: volume is what the silhouette already answers.
 
-This is a picture a trader reads, so the call is the operator's.
+TAKEN 2026-08-18 as D266, on the operator's instruction to use my own recommendation while they are
+away. The three constraints above are unused and kept, because they are the whole of what a reversal
+would need.
