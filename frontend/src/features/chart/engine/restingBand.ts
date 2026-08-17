@@ -9,10 +9,16 @@
  *
  * Geometry is DERIVED, not transcribed. The layout study's band is a CSS flex row with
  * percentage widths (`gutter-contention.html:996-1004`) and those do not transfer to a
- * canvas. The four pieces fill the ruled 90 exactly:
+ * canvas. The four pieces fill the ruled 90 exactly, at the worst case:
  *
  *   | size 24 | gap 4 | bar 58 | inset 4 |
  *   restX0                          restX1
+ *
+ * The printed size right-aligns 4px left of ITS OWN bar, per section 1's "printed
+ * immediately to the left of the bar" (operator ruling 2026-08-17, over the fixed
+ * 24px column this first shipped with). The table above is therefore the layout of
+ * the full-length bar only; a shorter bar's number sits further right, and the 24px
+ * field is what the geometry RESERVES, reached exactly when a bar is at `MAX_BAR`.
  *
  * The scale is RELATIVE and the cost is accepted by the design: each bar is measured
  * against the largest resting size CURRENTLY IN VIEW, so a bar's length means nothing
@@ -28,14 +34,14 @@ import type { CobLevel, DrawContext } from './types';
 const RIGHT_INSET = 4;
 /** The longest bar, which the visible maximum always gets. */
 export const MAX_BAR = 58;
-/** Between the printed size and the left edge of a full-length bar. Not exported, for the
+/** Between each printed size and its own bar's left edge. Not exported, for the
  *  reason above. */
 const TEXT_GAP = 4;
 /** What the ruled 90 leaves for the size field once the other three are taken, and four
- *  glyphs at the default 9.5 px monospace. Not used to POSITION anything: `textRight` is
- *  derived from the right edge, which is what "right-aligned against the bar" means. The
- *  spec asserts the two agree, so a change to any of the four that stops them summing to
- *  the ruled width fails there rather than silently overlapping the bars. */
+ *  glyphs at the default 9.5 px monospace. Not used to POSITION anything: each bar's
+ *  `textX` is derived from that bar's own left edge. The spec asserts the full-length
+ *  bar's anchor lands at `restX0 + TEXT_W`, so a change to any of the four that stops
+ *  them summing to the ruled width fails there rather than silently overlapping. */
 export const TEXT_W = 24;
 /** `gutter-contention.html:996-1004`. Below this a bar reads as nothing at all, and a
  *  level with resting size on it is never nothing. */
@@ -106,13 +112,14 @@ interface RestingBar {
    *  green below. Resolved to a token by the draw pass. */
   tone: 'bull' | 'bear';
   label: string;
+  /** Right edge of the printed size: `TEXT_GAP` left of THIS bar's own left edge
+   *  (section 1, operator ruling 2026-08-17). Moves with the bar as the relative scale
+   *  moves it, which is the study's own flex-row behaviour. */
+  textX: number;
 }
 
 export interface RestingBandLayout {
   bars: RestingBar[];
-  /** Right edge of the size field, which is the left edge of a full-length bar less the
-   *  gap. The printed sizes right-align here, so they read as a column. */
-  textRight: number;
 }
 
 export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
@@ -137,16 +144,17 @@ export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
       h: BAR_H,
       tone: l.px > lastPx ? 'bear' : 'bull',
       label: formatRestingSize(l.size),
+      textX: right - w - TEXT_GAP,
     });
   }
-  return { bars, textRight: right - MAX_BAR - TEXT_GAP };
+  return { bars };
 }
 
 /** Paint the layout above. Nothing is decided here; see `restingBandLayout`. */
 export function drawRestingBand(dc: DrawContext): void {
   const { ctx: x, bands: b, FS, hi, lo, px2y, colors: C, mix, levels, ov, lastPx } = dc;
   if (!ov.cob || !levels) return;
-  const { bars, textRight } = restingBandLayout({
+  const { bars } = restingBandLayout({
     band: { x0: b.restX0, x1: b.restX1 },
     cob: levels.cob,
     lo,
@@ -163,7 +171,7 @@ export function drawRestingBand(dc: DrawContext): void {
     x.fillStyle = mix(col, 0.55);
     x.fillRect(bar.x, bar.y, bar.w, bar.h);
     x.fillStyle = C.low;
-    x.fillText(bar.label, textRight, bar.y + bar.h / 2 + 3);
+    x.fillText(bar.label, bar.textX, bar.y + bar.h / 2 + 3);
   }
   x.restore();
 }

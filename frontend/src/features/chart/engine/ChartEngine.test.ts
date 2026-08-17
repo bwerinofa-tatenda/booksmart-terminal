@@ -1836,13 +1836,23 @@ describe('ChartEngine — the resting-size band draws in its own column (G6)', (
   });
 
   it('prints the absolute size beside each bar, which the relative length no longer carries', () => {
-    const { engine, texts } = textRecordingEngine(800, 400);
+    const { engine, texts, calls } = textRecordingEngine(800, 400);
     engine.setBars(bars());
     engine.setView({ off: 0, cnt: 10 });
     engine.setOverlayFlags({ ...defaultOverlayFlags(), cob: true, sess: false, lt: false });
     engine.setLevels(cobLevels());
     engine.draw();
     for (const size of ['400', '100', '200']) expect(texts).toContain(size);
+    // And beside means BESIDE ITS OWN BAR (section 1, operator ruling 2026-08-17): each
+    // number right-aligns 4px left of its bar's left edge, so a short bar's number sits
+    // further right than a long one's. `restingBand.test.ts` pins the layout; this is
+    // the paint reading the layout's anchor rather than deciding its own, which a
+    // string-only assertion cannot see.
+    const b = engine.debugState().bands;
+    const at = (t: string) => calls.find((c) => c.t === t)!.x;
+    expect(at('400')).toBeCloseTo(b.restX1 - 4 - 58 - 4, 9); // the full-length bar
+    expect(at('200')).toBeCloseTo(b.restX1 - 4 - 29 - 4, 9); // 200 of 400 is half of 58
+    expect(at('100')).toBeGreaterThan(at('200'));
   });
 
   /**
