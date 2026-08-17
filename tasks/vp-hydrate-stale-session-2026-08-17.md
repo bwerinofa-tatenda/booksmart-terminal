@@ -2,8 +2,8 @@
 
 ## STATUS
 
-**STATUS:** fixed, green, mutation-pinned; review pending
-**LAST UPDATED:** 2026-08-17
+**STATUS:** CLOSED. Reviewed, the surviving major fixed, mutation-pinned.
+**LAST UPDATED:** 2026-08-18
 
 **DONE**
 - Phase 1 gate satisfied: the live DB was read before any theory was formed.
@@ -25,24 +25,31 @@
   dropping the request's `before` bound kills only F2; moving the bin-width
   assignment below the gate kills only the bin-width assertion.
 
+- The review landed: `docs/vp-hydrate-stale-session-review.md`, verdict
+  fix-first, one surviving major. It read `c5bbc4f`, so its line citations
+  resolve with `git show c5bbc4f:<path>` and not against the working copy.
+- `8f55a00` the two red contract tests, committed alone.
+- `201a183` the contract fix, which closes the review's major. Verified: the
+  hydrate file 26/26, `tsc -b --noEmit` exit 0, eslint clean on the three
+  changed files, `check:no-legacy-client` clean, the whole frontend suite
+  134 files / 1501 tests before the last two guards went in.
+- `pin-the-defect` on the contract fix: three mutations, three kills.
+  Neutralising the instrument check kills only the retired-contract-alone
+  test; putting the request's `limit` back to 1 kills only the roll-date
+  test; dropping the day truncation off the date gate kills three.
+- A THIRD source of the same symptom, found while mutating and fixed rather
+  than filed: the live handler read a frame with no derived quantities as
+  malformed and returned, leaving the previous session's band drawn. It is
+  not malformed. `tracker.py:267` withholds poc, vah and val until the
+  session holds `min_occupied_bins` occupied bins, eight $2 bins on GC, so
+  an overnight reopen sits below that floor until $16 of range has traded.
+  `87d014a` the red test; `20adf58` its assertion moved onto the chart,
+  because the hook's own state cannot see a missing `recompose`; `4c44aca`
+  the fix. Full frontend suite 134 files / 1502 tests, tsc and eslint clean.
+
 **NEXT**
-1. `opus-phase-reviewer` is RUNNING against this fix. Dispatched 2026-08-17,
-   the same turn the fix was committed.
-   - report path: `docs/vp-hydrate-stale-session-review.md`, with the agent
-     told to add its own `!docs/...` line to `.gitignore` because `docs/` is
-     ignored here
-   - reading commit: `c5bbc4f`, scope `963065b...c5bbc4f` (three commits:
-     `f49a8a9` red, `e2386d3` D264, `c5bbc4f` fix). Its line citations resolve
-     against that revision, so read them with `git show c5bbc4f:<path>`, not
-     by opening the working copy
-   - scope given: the date-truncation gate, the newest-bar anchor against
-     clock and calendar edges, the `+ 86400` bound against the strict `<`,
-     the bin width kept from a refused row across a roll or a `cluster_ticks`
-     change, the mock's `before` default, a wall-clock flake window in the
-     two new tests, every caller of the widened `applyOverlayHistory`, and
-     whether the diff is minimal
-   - did it leave anything behind: `ls docs/vp-hydrate-stale-session-review.md`
-2. Push.
+1. Push, then close the VP/DP sprint's OPEN items C and D
+   (`tasks/vp-dp-phase-b.md`), each with a `Dnnn` row.
 
 **DECIDED**
 - The gate is the snapshot's date against the trade date of the chart's
@@ -59,11 +66,28 @@
   second regression.
 - `before` is derived from the same anchor the gate uses, so the request
   and the gate agree by construction rather than by coincidence.
-- The bin width keeps coming from a rejected snapshot. It is a grid step,
-  not a profile, and it does not change between sessions.
+- The bin width keeps coming from a rejected snapshot. It is a grid step and
+  not a profile, so the newest one available beats none at all. The second
+  half of that sentence, that a grid step does not change between sessions,
+  was WRONG and is corrected in the code comment: `cluster_ticks` is re-tuned
+  at runtime by a bucket width typed into the Telegram key-levels thread. The
+  decision stands, its reason is now the weaker one, and the width a refused
+  row gives is the best answer available rather than a certain one.
+- The date gate is not the whole of the session check. A roll saves a partial
+  profile for the RETIRED contract stamped with the CURRENT date, so the row
+  is matched on `instrument` against `ProductFacts.contract` as well. An
+  unknown contract SKIPS the check rather than failing closed: it cannot tell
+  a match from a mismatch, and refusing on it would blank the band for the
+  whole session.
+- The request asks for two rows rather than one. The domain resolves by root
+  prefix, so a roll date carries a pair, and the server picks between them by
+  volume only AFTER the SQL limit has already truncated.
 
 **OPEN**
-- Nothing. The design is closed; what remains is writing it.
+- Nothing. The review's disputed minor, that the day truncation on the date
+  gate is unkillable, is REFUTED: dropping it kills three tests. The second
+  stale-band source is fixed rather than filed, since it is the same symptom
+  down the live path.
 
 ## Phase 1: the command, and its output
 
