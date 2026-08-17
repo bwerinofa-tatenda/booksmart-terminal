@@ -11,8 +11,9 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 to G7 are done, G11 went with G4, G9 and G10 step 3 went with
-G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G8 is next.
+**STATUS:** IN PROGRESS. G1 to G8 are done, G11 went with G4, G9 and G10 step 3 went with
+G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G10's
+remaining two steps are next.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -90,17 +91,30 @@ G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. 
   one. Mutation 2/2 killed against `draw.test.ts` alone, so the new case is what killed
   them.
 
+- `d5ac24b` G8. The label band is 110px, the chip is a 9px dash plus a two-line text
+  column, and the class colours the text rather than a border plate (GD7, GD8). Three
+  spec files 81/81, whole frontend suite 1478/1478 across 134 files, typecheck clean,
+  eslint clean except the four pre-existing non-null assertions, knip unchanged, golden
+  fixture regenerates with no content diff and `npm run headless:golden` green in
+  Chromium. New harness `npm run headless:g8`, green at both text steps, which is what
+  measures the two things jsdom cannot see (see DECIDED). No red commit: the CSS half is
+  the layout-and-colour exemption, and the one behaviour change, the chip's markup, is
+  pinned by a test written against GD8 rather than against the built string.
+
 **NEXT:**
 
-**G8, the label band restyle**, at plan `:710-712` and following. GD7 and GD8 in
-`frontend/src/features/chart/chart.css` and `ChartEngine.ts:1135`, plus `#lvl-gutter`'s
-width from 128 to 110 at `chart.css:70`, plus a new `.ldash` rule transcribed from
-`gutter-contention.html:336-341` and converted from the study's flex context into the row
-layout GD8 specifies. Read the G8 work item whole before starting: it is the first item
-that changes the chip's own markup rather than what is pushed into it, so check what
-`ChartEngine.ts:1135` builds against what the CSS expects, and note that the golden
-fixture records `cls`, `d` and `top` for each chip but nothing about the chip's internal
-layout, so the golden gate will not catch a markup change on its own.
+**G10's two remaining steps**, at plan `:729-737`. Steps 1, 2, 3 and 6 are already done
+(with G4, in the generator's `tickSize: GC.tick`, with G5b, and by the generic `yLabels`
+comparison). What is left is step 4, "add `rowStep` and `bands` to the comparison", and
+then step 5's re-run. Both fields are already on `debugState()`
+(`ChartEngine.ts:471-497`) and already declared on `GoldenProbe`
+(`GoldenChartPage.tsx:19-28`), so the work is in two other places: emit them into
+`expected` in `scripts/gen-golden-fixture.mjs`, computed independently of `axes.ts` and
+`bands.ts` for the reason its header at `:9-11` gives, and assert them in the golden
+comparison at `ChartEngine.test.ts:236-258`. The fixture carries no `vpBand`, so the
+frame takes the NARROW arm even at its 1384: chrome 274, plotW 1110, profileX0 and
+profileX1 both 1110, axis 1110 to 1184, resting 1184 to 1274, labels from 1274,
+`profileInline` true. Then `npm run golden:gen`, `npm run test`, `npm run headless:golden`.
 
 **DECIDED:**
 
@@ -296,15 +310,49 @@ layout, so the golden gate will not catch a markup change on its own.
   spec: the spec asserts the 4 px inset as a literal, and importing the constant instead
   would make a change to its value move the assertion with it.
 
+- **G8's two central claims are unobservable in jsdom, so a Playwright harness was
+  written rather than skipping them.** GD7 moves the class colour from a border onto the
+  text and has the dash inherit it through `currentColor`, and section 5.3 argues the
+  110px width by admission "arithmetic from the stylesheet, not a browser measurement".
+  jsdom applies no stylesheet, so both are invisible to the suite: all a unit assertion
+  can prove is that the class lands on the chip and the markup has the right shape.
+  `scripts/headless-g8.mjs` boots the same `/dev/golden` route the golden gate uses and
+  measures the computed colours, the dash width, the band width and each chip's bounds,
+  at the default text step and at `xl`.
+- **The price line STAYS on the chip, against the layout study's own chips, and the plan
+  is corrected at §5.3.** The study drops the price because its labels sit on row centres
+  by construction, so the row itself names the price. A production level almost never
+  lands on a row. With the band 274px from the plot and a 9px dash that reaches nothing,
+  a chip carrying only a descriptor would give the reader nothing to tie it to a price at
+  all. This is a coding decision on a chip whose content the plan already rules, so it is
+  taken here and recorded in the plan rather than asked.
+- **Section 5.3's width premise is FALSE, measured, and the design call it opens is the
+  operator's.** The plan sizes the 110px band against "SESSION LOW at 11 characters".
+  Production concatenates merge annotations onto the descriptor at `keyLevels.ts:184` and
+  `:192`, so `POC · CONFLUENCE +RESTING · BLK` is 31 characters and shows about 57% at
+  the default text step and 42% at `xl`; `VAH · VALUE EDGE` shows 82% at `xl`. G8 ships
+  as ruled, because the ellipsis is the plan's own instruction and how much of a
+  descriptor a trader should see is text a human reads rather than a coding decision. The
+  harness REPORTS the shortfall rather than asserting on it, so the number stays visible
+  without failing a gate on ruled behaviour. Three ways out are named in the plan; see
+  OPEN.
+
 **OPEN:**
 
+- **Operator item, NEW with G8: the label descriptors truncate, and which way out to take
+  is a design decision.** Measured by `npm run headless:g8` and recorded in the plan at
+  §5.3. Three ways out, none of them free: shorten the annotations at the source in
+  `keyLevels.ts`, which changes what every reader of a level sees; drop the price line and
+  give the descriptor both rows, which the entry above argues against; or widen the band,
+  which moves GD1 and every boundary downstream of it. Nothing is broken until this is
+  answered, so it blocks no G item.
 - **Operator item, and it is the review's own: was the wide arm meant to be reachable
   before VP/DP V7 at all?** The reviewer declined it as "a decision whose product is the
   plan's text". F1 makes the arm correct wherever it is reached, so nothing is broken either
   way; the question is whether the plan intended the profile to keep its in-plot placement
   until the VP/DP sprint moves it, in which case G1's breakpoint should have been inert
   until then. Answering it changes the plan, not the code.
-- Nothing blocking G8.
+- Nothing blocking G10.
 
 ---
 
@@ -321,7 +369,7 @@ layout, so the golden gate will not catch a markup change on its own.
 | G1-G4 phase review | DONE | `5113673` report, `6449214` red, `11208b0` green | NEEDS-FIXES; all 7 fixed, 13/13 |
 | G6 Resting-size band | DONE | `a2e6d53` red, `321b615` green | 17/17; corrects plan `:676` |
 | G7 Remove the RESTING chips | DONE | `67033f5` red, `a854912` green | 2/2; four sites, not three |
-| G8 Label band restyle | not started | - | the golden gate is green and stays green |
+| G8 Label band restyle | DONE | `d5ac24b` | new `headless:g8`; opens one operator item |
 | G9 Retire the DOM last-price chip | folded | into G5b | `#lastpx` exists nowhere |
 | G10 Regenerate the golden fixture | part done | with G4, step 3 with G5b | 2 steps left |
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
