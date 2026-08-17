@@ -864,3 +864,53 @@ describe('drawLevelLines + drawRestingBand — resting sizes are out of the gutt
     expect(s.texts).toEqual(['640', '480']);
   });
 });
+
+describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
+  /** Records one entry per stroked line: the dash it was set to and the price it ran at.
+   *  `hline` sets the dash, moves to the price's y, then strokes, so pairing them at the
+   *  stroke is what ties a dash to the level that asked for it. */
+  const dashSpy = () => {
+    const lines: { dash: number[]; y: number }[] = [];
+    let dash: number[] = [];
+    let y = 0;
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, lineTo() {}, closePath() {}, fill() {},
+      fillRect() {}, fillText() {},
+      setLineDash(d: number[]) { dash = d; },
+      moveTo(_x: number, yy: number) { y = yy; },
+      stroke() { lines.push({ dash, y }); },
+      fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '',
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, lines };
+  };
+
+  it('dashes POC, VAH and VAL at [4, 4] with NO profile band composed', () => {
+    const s = dashSpy();
+    const d = dc(s.ctx, { kl: true, gex: true });
+    // `vpBand` is absent on purpose: section 7.3 rules the dash unconditional, so this
+    // is the case a later deduplication into `vpBand` would break.
+    d.levels = {
+      kl: [
+        { px: 2700, cls: 'res', d: 'VAH · VALUE EDGE', va: 'vah' },
+        { px: 2600, cls: 'sup', d: 'POC', va: 'poc' },
+        { px: 2500, cls: 'sup', d: 'VAL', va: 'val' },
+        { px: 2400, cls: 'sup', d: 'PDL' },
+      ],
+      gex: [{ px: 2800, cls: 'gex', d: 'CALL WALL' }],
+      zg: null,
+      cob: [],
+      lqm: [],
+      lts: [],
+    };
+    expect(d.levels.vpBand).toBeUndefined();
+    drawLevelLines(d);
+    // px2y is the identity in `dc()`, so the y IS the price.
+    const at = (px: number) => s.lines.find((l) => l.y === px)?.dash;
+    expect(at(2700)).toEqual([4, 4]);
+    expect(at(2600)).toEqual([4, 4]);
+    expect(at(2500)).toEqual([4, 4]);
+    // Everything else keeps what it had: key levels solid, GEX at its own [6, 4].
+    expect(at(2400)).toEqual([]);
+    expect(at(2800)).toEqual([6, 4]);
+  });
+});

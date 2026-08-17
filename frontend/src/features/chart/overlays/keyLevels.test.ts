@@ -72,6 +72,39 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
   });
 });
 
+describe('composeKeyLevels — the value-area trio keeps its identity (G13)', () => {
+  it('marks POC, VAH and VAL, and leaves every other structural line alone', () => {
+    const { lines } = composeKeyLevels(input());
+    expect(descOf(lines, 'POC')?.va).toBe('poc');
+    expect(descOf(lines, 'VAH · VALUE EDGE')?.va).toBe('vah');
+    expect(descOf(lines, 'VAL')?.va).toBe('val');
+    // The prior-day trio measures a different session and section 7.3 dashes this one's.
+    expect(descOf(lines, 'PD POC')?.va).toBeUndefined();
+    expect(descOf(lines, 'PD VAH')?.va).toBeUndefined();
+    expect(descOf(lines, 'SESSION HIGH')?.va).toBeUndefined();
+  });
+
+  it('a value that never reached the payload does not mark the line before it', () => {
+    // `pushValid` drops a non-finite price, so a post-assignment onto the last draft
+    // would land on POC's line and dash a level that is not VAH.
+    const { lines } = composeKeyLevels(input({ vp: { ...VP, vah: Number.NaN } }));
+    expect(descOf(lines, 'VAH · VALUE EDGE')).toBeUndefined();
+    expect(descOf(lines, 'POC')?.va).toBe('poc');
+    expect(descOf(lines, 'VAL')?.va).toBe('val');
+  });
+
+  it('the marker survives the label suffixes, which is what it replaces', () => {
+    // The identity used to live in the label string alone, and the COB merge and the
+    // naked pass both append to it. The field is what a renderer reads instead.
+    const { lines } = composeKeyLevels(
+      input({ vpMarker: 'APPROX', cobBlocks: [{ price: 2650, size: 400 }] }),
+    );
+    const poc = descOf(lines, 'POC');
+    expect(poc?.d).toBe('POC · APPROX +RESTING · BLK');
+    expect(poc?.va).toBe('poc');
+  });
+});
+
 describe('composeKeyLevels — liquidity zones', () => {
   const zones: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8 }];
   it('desc "{pct}%" only (color encodes side) + role class', () => {
