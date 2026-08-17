@@ -72,14 +72,17 @@ NEXT (in order):
      64 of 64 delta-carried on the LLM path, 67 of 74 svi-carried on the mech path.
      The pooled number describes no system that runs. On the live path 44 of 74
      reach the regime gate, not half.
-  8. NEXT, and it is the operator's, not mine: the skill prose. MAJOR-1 from Fable.
-     docs/standaside-f1-skill-prose-draft.md is redrafted for the rule as SHIPPED
-     (the old Option A / Option B fork is dead - Option A's wording is now FALSE,
-     because a two-leg agreement carrying an ABSORBING leg still counts). One
-     bracketed sentence, marked [EXHAUSTION], is all that awaits a wording ruling.
-     It must land WITH the deploy: skills/ is a live bind mount, prose-only, no
-     {{token}}, so it is safe against the running image but reaches every new
-     process the instant the edit returns.
+  8. RULED, NOT APPLIED, and the gap between those two words is the whole of this
+     item. MAJOR-1 from Fable. docs/standaside-f1-skill-prose-draft.md is now
+     final: the exhaustion bullet was ruled 2026-08-17 (fourth batch) to ship as
+     the SPLIT statement, verbatim, over a shorter instruction-first rewrite and
+     over cutting it. The brackets are off and no wording question remains.
+     IT IS STILL NOT IN skills/. Do not write it there to tick this off. skills/
+     is a live bind mount, so the file reaches every new process the instant the
+     Edit returns, and it describes F1 behaviour the DEPLOYED image does not have.
+     It lands in the same operation as scripts/deploy.ps1, after the council
+     verdict, never before. The three files are byte-identical at lines 53-69
+     across gc/es/nq (hash-verified), so it is one edit applied three times.
   9. DONE. M2 closed, and the minors (m1-m6, MINOR-1, MINOR-3) landed with it at
      0caa79c + eaf7cb8; full suite 5799 passed / 27 skipped against eaf7cb8.
      Report: docs/standaside-f1-m2-replay-2026-08-17.md, and it is tracked (the

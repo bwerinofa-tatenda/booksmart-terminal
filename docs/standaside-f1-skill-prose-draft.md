@@ -1,8 +1,10 @@
 # F1: draft replacement prose for the trader_expert flow contract
 
-Written 2026-08-17 to close the Fable council leg's MAJOR-1. **Nothing here is applied.**
-The wording of model-facing doctrine is the operator's call, so this exists to make that
-call one word instead of a sprint.
+Written 2026-08-17 to close the Fable council leg's MAJOR-1. **Ruled and final, and still
+not applied.** Every wording question is answered; what holds it back is the landing rule at
+the bottom, not a decision. `skills/` is a live bind mount, so this text reaches every new
+process the instant it is written to the tree, and it describes behaviour the deployed image
+does not yet have. It lands WITH the deploy.
 
 `skills/gc/trader_expert.md`, `skills/es/…` and `skills/nq/…` lines 53-69 are
 **byte-identical** across all three products (verified by hash), so one decision lands in
@@ -59,9 +61,15 @@ before F1 as well as after.
 So the accurate sentence is neither "exhaustion is filtered out for you" (false: a two-leg
 agreement carrying an ABSORBING leg still counts) nor "check exhaustion yourself on every
 COHERENT panel" (overshoots: on the mech path the model cannot see an ABSORBING leg carry a
-direction at all, since `_SVI_BIAS` forces it to NEUTRAL). It is the split one, and it is the
-`[EXHAUSTION]` block in the draft below. **That wording is the only thing here still awaiting
-a ruling.**
+direction at all, since `_SVI_BIAS` forces it to NEUTRAL). It is the split one.
+
+**RULED 2026-08-17: the split statement ships, worded as the exhaustion bullet below.** The
+two alternatives put to the operator were a shorter instruction-first rewrite, and cutting the
+bullet on the grounds that the collapse section already carries the rule at lines 78-82. Both
+were declined. The reason the split form wins is that it names the two shapes separately, so
+the trader acts on either without inferring the other from silence, and the second half is the
+half that would otherwise be inferred wrongly: a two-leg agreement carrying an ABSORBING leg
+still counts, and nothing else in the prompt says so.
 
 ## Draft replacement, lines 53-69
 
@@ -114,12 +122,11 @@ never confirmation**:
   a `<hunt_directive>` armed the same way. **Alone it is a WAIT.**
 - **Direction-check it against the macro bias** like any lean. An EMERGING read *against* a
   still-holding bias is not a reversal, it is a WAIT (GATE 1).
-- [**EXHAUSTION, awaiting a ruling on the wording only:** **Exhaustion is filtered out of any
-  vote that rests on ONE leg.** If the only leg carrying direction is ABSORBING, the code
-  gives you no lean and no vote, so a single-leg read that reaches you is not exhausted. It
-  is **not** filtered when two legs agree: there the vote stands and `quality` carries
-  `EXHAUSTION(svi_absorbing)`, which says the move is late, not that it is wrong. Weigh a
-  late move as a reason to want a tighter trigger, not as a veto.]
+- **Exhaustion is filtered out of any vote that rests on ONE leg.** If the only leg carrying
+  direction is ABSORBING, the code gives you no lean and no vote, so a single-leg read that
+  reaches you is not exhausted. It is **not** filtered when two legs agree: there the vote
+  stands and `quality` carries `EXHAUSTION(svi_absorbing)`, which says the move is late, not
+  that it is wrong. Weigh a late move as a reason to want a tighter trigger, not as a veto.
 - **Temper an aged cue.** The panel is generated hourly and reused across the 10-minute
   slots. Read its age from the `<specialist_panel generated_at="...">` attribute and the
   `<panel_age minutes="N"/>` line when present. An EMERGING "start hunting" cue older than

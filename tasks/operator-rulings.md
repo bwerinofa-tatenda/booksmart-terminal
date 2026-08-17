@@ -588,6 +588,36 @@ sentence and is the last thing in this batch still awaiting a wording ruling.
 
 ---
 
+## 2026-08-17, fourth batch. The exhaustion wording, and the re-gate is dispatched
+
+**Ruling 1: the split statement ships as the exhaustion bullet, verbatim as drafted.** Two
+alternatives were declined - a shorter instruction-first rewrite, and cutting the bullet entirely
+on the grounds that the collapse section already carries the counter-state rule at lines 78-82 of
+the draft. The reason the split form wins is worth keeping, because it is the reason the shorter
+form loses: the bullet names two shapes separately so the trader acts on either without inferring
+the other from silence, and the second half is precisely the half that gets inferred wrongly. A
+two-leg agreement carrying an ABSORBING leg still counts, and nothing else in the prompt says so.
+Cutting the bullet would have left that fact deducible only from the absence of a rule against it.
+
+**Ruling 2: dispatch the two-model council for the re-gate rather than shipping on the evidence in
+hand.** The evidence in hand was not weak - suite green at 5799, six mutants each killed by a
+distinct guard, the seam tests built, M2 measured against 1,475 stored panels. The ruling went the
+other way because F1 touches the live emission path, and because the first gate found a real
+blocker inside an arm I had written and reviewed myself. That is the case the council exists for.
+
+**What this does NOT unblock, and it is the thing most likely to be misread as done.** MAJOR-1 is
+now decided, and it is still not applied. `skills/{gc,es,nq}/trader_expert.md` is a live bind
+mount, so writing the ruled prose into the tree publishes it to every new process immediately,
+describing behaviour the deployed image does not have. The prose lands WITH `scripts/deploy.ps1`,
+not before it. A ruled decision and a landed change are different states and this file records the
+first, not the second.
+
+**Destinations:** `docs/standaside-f1-skill-prose-draft.md` (header and the resolved bullet, which
+is where the substance lives); `tasks/standaside-fix-plan-2026-08-17.md` STATUS block and items 8
+and 10, which carry the dispatch and the landing order.
+
+---
+
 ## 2026-08-17. V9 of the VP/DP sprint: the trio's annotations are dropped, not relocated
 
 **The ruling.** The naked and resting annotations are not ones the operator reads on a VP/DP level.
