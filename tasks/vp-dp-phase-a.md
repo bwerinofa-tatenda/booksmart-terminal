@@ -12,12 +12,56 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1 and V2 are DONE, green, mutated and committed. The A6/A7 phase review came back
-        FIX-FIRST while V2 was in flight, and working it comes before V3.
+STATUS: V1 and V2 are DONE, green, mutated and committed. Both phase reviews that landed while V2
+        was in flight are now APPLIED IN FULL, so the block that held V3 is clear and V3 is next.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
+      ea25e0d  A5 F8 and F9, the two record findings. `docs/heatmap-feasibility.md` gains §71.6,
+               the CPU column §71 never measured: 86 ms of blocking loop CPU per maximal reply
+               (build 32, `json.dumps` 28, msgpack transcode 26) and the binary transcode buying
+               0.3 percent for its 26 ms, plus the read-then-discard note (4,096 x 4,136 = 16.94 MB
+               read, 8.55 MB discarded). A-D14's row carries the same two numbers. A-D24's row is
+               amended to the request the server actually accepts: `next_before` and `tier` as
+               their own fields, not `to_ms = next_before`, which answers `tier_without_cursor`.
+      f7b2027  A5 F7 green. `_as_int` refuses a malformed `from_ms`, `to_ms`, `max_columns`,
+               `next_before` or `tier` as `BadRequestError` rather than letting `int()` reach the
+               generic handler, which answered `internal_error` and wrote a traceback per bad
+               request. `tier` is a fourth case the review did not name and is the same shape.
+               Four mutations applied, four killed.
+      dfe38ae  A5 F7 red, committed alone. Six parametrized cases, all reaching `internal_error`.
+      41f28b3  A5 F6. `server.py`'s `heatmap_repo` docstring said absent meant the store was off;
+               `main.py` constructs it unconditionally, so absent never happens in production.
+      255b18f  A5 F1 to F5 and F10. `tests/heatmap/test_column_repository.py` resolves the real
+               query through aiosqlite, which is what pins `ts > from_ms AND ts <= to_ms`, the
+               descending `LIMIT`, and the whole-frame return that a header-only assertion left
+               loose. Ten mutants run, nine killed; F1b (a uniform local-time offset on every `ts`)
+               survives and is unkillable on SQLite by construction, which the module docstring now
+               states rather than glosses. Stamp DELTAS are what the tests assert instead.
+      734bd3b  A6/A7 minor 6 green. `fetchHeatmapHistory` accepts `nextBefore` + `tier`, required
+               together, so A-D24's documented resume is expressible from the client. The review's
+               option 2 (drop `truncated`/`next_before`) was declined: it removes the truncation
+               signal a live UI needs. Three mutants, three killed.
+      9c5bcd8  Minor 6 red, committed alone.
+      2bc1511  A6/A7 minor 7 green. `decodeBkh2` refuses a level whose row is outside the header's
+               band and a frame declaring `row_count <= 0`. NOT the review's literal fix (reject any
+               `row_count` other than 1024), which leaves row 2000 in a 1024-row band open by its
+               own probe and bakes in the constant the neighbouring minor says must come from the
+               header. `ROW_MASK` expresses 32,767 rows and a typed-array write past the end is a
+               silent no-op, so the level vanished with nothing raising. Three mutants, three killed.
+      523f481  Minor 7 red, committed alone.
+      0863d34  A6/A7 minor 5. The `Page` alias deleted; `parsePage` returns `HeatmapHistory`.
+      f00fcdc  A6/A7 minors 1 to 4. `MAX_PAGES` asserted literally, the envelope refusal
+               parametrized over all six required fields, and the F10/F4 tier boundaries added.
+               Nine mutants, nine killed.
+      fdc1981  A6/A7 MAJOR closed. `tests/fixtures/heatmap/bkh2_golden_flagged.bin`, a SECOND shared
+               artifact written by the Python producer with `flags = UNSEEDED|SATURATED` and
+               `tier = 3`. The original golden has zero in every one of `flags`, `tier`, `symbol_id`
+               and both reserved bytes, so paired mutants moving `flags` or `tier` to another zero
+               byte in BOTH codecs survived 16/0. One artifact, two codecs: a second hand-written
+               byte copy would have proved nothing. Both named mutants now KILLED.
+      d7727c8  The A5 phase review report, saved before any finding in it was worked.
       186689f  V2 green. The bin map becomes `{buy, sell}` per price and `computeClientVp` emits
                `bins: VpBin[]` ascending, `volume = buy + sell`, `delta = buy - sell`.
                `computePocValueArea` reads that list and reads `volume` only. Three mutations
@@ -50,20 +94,22 @@ DONE (committed, newest first, each line with its sha):
       6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: NOT V3. Work `docs/book-persistence-a6-a7-phase-review.md`, committed at `fa372c1`, which
-      returned FIX-FIRST: one major and seven minors, so it fails D252's pass definition. Its
-      citations are against `1bc37ce`, so resolve them with `git show 1bc37ce:<path>` rather than
-      against the working copy. The major is that
-      `frontend/src/features/heatmap/bkh2.test.ts:129`'s golden-fixture check cannot discriminate
-      any header field whose golden value is zero, measured by two mutants surviving 16/0. Phase A
-      resumes at V3 once the review is applied or each finding is annotated with why not.
+NEXT: V3. Both reviews are applied and neither has an unworked finding left.
+      `docs/book-persistence-a6-a7-phase-review.md` (`fa372c1`) returned FIX-FIRST with 1 major and
+      7 minors; all 8 are closed above. `docs/book-persistence-a5-phase-review.md` (`d7727c8`)
+      returned FIX-FIRST with 2 majors and 8 minors; all 10 are closed above. Both cite against
+      `1bc37ce`, so resolve any citation with `git show 1bc37ce:<path>` and not against the working
+      copy, which has moved. Two findings were deliberately not taken in the reviewer's literal
+      form and each carries its reason in its own commit message and in the DONE lines above
+      (minor 6 option 2, minor 7's `row_count == 1024` rule); nothing is left annotated-but-unfixed.
 
-      ⏳ STILL RUNNING: the second `opus-phase-reviewer`, on A5, report path
-      `docs/book-persistence-a5-phase-review.md`, un-ignored at `.gitignore:171`, also reading
-      `1bc37ce`, scope A5's backend Python on the shared reply path. It owns that file until it
-      reports. Whether it left anything behind: `ls docs/book-persistence-a5-phase-review.md`.
+      🔴 ONE OPERATOR ITEM CAME OUT OF A5 AND IS NOT MINE TO TAKE. F9's fix edits a RULED decision
+      row, A-D24, to match shipped code. It is applied, because the row described a request the
+      server rejects and A-D24's own authorisation rule already presumed the field the code uses,
+      so the row was internally inconsistent rather than superseded. Flagged rather than silent
+      because the product is a decision a human reads.
 
-      Then V3. Read its work item in `docs/vp-dp-sprint-plan.md` before anything else. V3 populates
+      V3. Read its work item in `docs/vp-dp-sprint-plan.md` before anything else. V3 populates
       the two `bins: []` placeholders V2 left in `hydrate.ts` and `useOverlayData.ts`, which are
       the whole of its red test.
       Verify for every step from here: `PYTHONPATH=src python -m pytest tests -q` and
