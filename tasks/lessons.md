@@ -2845,3 +2845,54 @@ then `[System.IO.File]::ReadAllBytes(path)[0..2]` for `239,187,191`. The recover
 `git checkout -- <path>` and a re-apply with `Edit`, which is cheap only while the damage is
 uncommitted. Related: [[feedback-read-not-shell-for-files]],
 [[feedback-no-claim-without-a-command]].
+
+## 2026-08-17. A test recorder is a guard, and an under-recording one caps the whole file
+
+The V6 draw tests observed the canvas through a fake whose `fillRect` recorded `x`, `w` and
+`fillStyle` and dropped `y` and `h`. Every test in that block was green and a mutation round said
+12 of 12 killed. The phase review then listed **eleven** live mutants against the same function:
+bars at zero height, every bar at the band's top, the zero rule at zero height, the band spanning
+the canvas instead of the plot, the bin size hardcoded, the POC read off `vah`, the value area
+collapsed, the two greyscale flags crossed, every bar in one tone, and the rule in the wrong tone
+and at the wrong alpha. None of them was a missing assertion in the ordinary sense. Every one was
+**unobservable**, because the two arguments carrying vertical geometry never reached the array the
+assertions read, and the colour channel was believed to be dead.
+
+The colour half is the worse mistake, because it was a claim made without running anything. A
+comment in the test file, repeated in a commit message, said jsdom resolves no CSS variables, so
+every token reached `mix` empty and only the alpha could carry information. The reviewer ran the
+three-line probe: `document.documentElement.style.setProperty('--accent', '#ff0000')` and
+`readTokens().acc` is `'#ff0000'`. The premise was false, the channel had been available the whole
+time, and asserting it costs six `setProperty` calls in a `beforeEach`.
+
+**The rule.** When a test observes production code through a fake, the fake is part of the guard,
+so mutate the FAKE as well as the code: drop an argument it records and confirm something fails. A
+recorder that silently narrows what reaches the assertions weakens every test in that file by
+exactly the width of what it dropped, and a mutation round run through it reports a clean sheet,
+because the mutants and the assertions are blind in the same direction.
+
+**How to apply.** Before trusting a mutation score on a draw, render or serialise seam, list the
+arguments the real call takes and check each is either asserted or deliberately excluded with a
+stated reason. Then re-read any comment in the harness explaining why a channel is unusable and
+treat it as a claim needing a command, not as background. Related:
+[[feedback-tests-that-pin-the-defect]], [[feedback-no-claim-without-a-command]],
+[[positive-control-can-be-the-defect]].
+
+## 2026-08-17. Save the review report in the turn it lands, not when it is convenient
+
+`AGENTS.md` has said since 2026-08-14 that a gate or review report is written to a tracked file
+before the next action. The VP/DP phase review landed, I read it, and then applied all ten findings
+across two commits while the report itself sat **untracked** in the working tree. The `!docs/`
+negation was already in `.gitignore`, so the whole of the missing step was one `git add -f` and a
+commit; it was missed because reading the report felt like the same act as receiving it.
+
+That is the shape the rule was written against, one step earlier in the chain than the case that
+produced it: not "the report existed only in a context window" but "the report existed only in a
+directory git ignores". Both die to the same interruption, and the second is harder to notice,
+because `ls` shows the file and nothing says it is invisible.
+
+**How to apply.** The moment a subagent returns a report, commit it, before reading it properly and
+before planning what to do about it. On this repo that is two steps, because `docs/` is ignored:
+add the `!docs/<name>.md` negation, then `git add -f`. Check with `git log --oneline -1 -- <path>`,
+which prints nothing at all when the file is untracked. Related:
+[[feedback-log-progress-for-resume]].
