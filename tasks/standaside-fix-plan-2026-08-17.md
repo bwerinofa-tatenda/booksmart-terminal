@@ -1,14 +1,15 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL RUNNING ON ITS SECOND ATTEMPT. Both
-  legs died on a monthly spend limit having confirmed nothing; a one-word probe
-  then showed the limit was TRANSIENT, so both were resumed against the same base
-  34e409c with instructions to write incrementally and front-load the axis most
-  likely to hold a blocker. Until a leg writes a verdict, the two files at
-  docs/standaside-f1-gate2-{opus,fable}.md are SCAFFOLDS, not reports: they carry
-  a scope list, a base commit and a STATUS block, and both say CONFIRMED: none
-  yet. Anyone greping for a gate-2 report finds one. Check for a verdict line.
+STATUS: GATE 2 HALF IN. FABLE PASSED (no blocker, no major, 5 minors, report at
+  2b71baa); the OPUS leg is still running and the gate is not decided until it
+  lands. Both legs had died on a monthly spend limit having confirmed nothing; a
+  one-word probe showed the limit was TRANSIENT and both were resumed against
+  base 34e409c. The five minors are all mine and all HELD, not deferred: every
+  file they touch is inside the running opus leg's scope, and editing under a
+  live reviewer invalidates its citations. Apply them the turn opus lands.
+  F1 STILL DOES NOT DEPLOY: one leg is not a council, and a PASS is no blocker
+  and no major (D252) measured over BOTH legs.
   (item 10, dispatched against 34e409c). B1, M1,
   M2 and M3 are closed and committed; MAJOR-1's wording is ruled and the draft is
   frozen. F1 STILL MUST NOT DEPLOY, for two separate reasons and both hold: the
@@ -210,6 +211,45 @@ NEXT (in order):
                mutation check.
            If a leg dies again, resume it the same way rather than restarting;
            the transcript survives and the file is append-only.
+         - FABLE LEG LANDED: PASS. No blocker, no major, five minors. Report
+           committed at 2b71baa BEFORE any finding was acted on. 11 raw
+           candidates, 5 verified, 6 refuted. Its evidence is measurement and
+           not argument: an exhaustive 3-revision enumeration over 1,288 rows
+           showing HEAD differs from F1 on exactly the two ruled clauses and
+           nowhere else; a 9-mutant pass on a package COPY, 8 killed; and an
+           independent M2 reproduction from a fresh dump hitting the funnel
+           74/46/44/18 and dims 36/63/60 exact.
+           THE FIVE MINORS, all mine, none applied yet:
+             DOC-1       the prose draft's absent-or-flat symmetry sentence is
+                         false when the ABSENT leg is svi, because that is
+                         WARMING and vote 0, not "the same answer".
+             TEST-GAP-1  MUT-J survives 56 green tests: nothing pins
+                         cumulative_delta UNREWARDED staying OUT of the counter
+                         set, and svi NEUTRAL + cd UNREWARDED/LONG is
+                         mech-reachable. One parametrized test closes it.
+             COMMENT-1   fusion.py's narrative of its own blast radius is wrong
+                         in three places, incl. ":115-117 nothing downstream
+                         reads those as evidence", which is FALSE for CHOPPY
+                         via r6 at mech_directive.py:568. Code correct, prose not.
+             COMMENT-2   mech_dimensions.py:393-396, the gate-1 B1 residue, was
+                         never touched. B1 cured its substance; its fusion.py
+                         citation is now stale and its phrasing still teaches
+                         the repealed rule to a code reader.
+             M2-DOC-1    my M2 report section 6: 65/85 is really 59/91; the
+                         "4 of 1,474 mech ABSORBING" pools eras and the mech
+                         truth is 1 of 639; "exactly the counter-state set"
+                         overstates r3_raw, which has a third term
+                         (svi_pressure_price_divergence). No conclusion flips
+                         and the ABSORBING one is STRENGTHENED by its fix.
+           HELD, NOT DEFERRED, and the reason is a rule not a preference: every
+           one of those five files is inside the OPUS leg's scope and that leg
+           is still running. Editing under a live reviewer invalidates its line
+           citations and its enumeration both. Apply them the turn opus lands,
+           in one commit, then re-run the suite.
+           ALSO CORRECTED TO THE OPERATOR IN-MESSAGE, because I had already said
+           it out loud: the "4 of 1,474" ABSORBING figure was quoted in my M2
+           summary. A wrong number that reached the operator gets corrected in a
+           reply, not only in a file they have no reason to re-read.
          - NOTHING IN THEIR SCOPE MAY BE EDITED while they run, which is
            fusion.py, the four test files, config.py, repository.py,
            mech_directive.py, mech_dimensions.py, the M2 report, the prose draft
