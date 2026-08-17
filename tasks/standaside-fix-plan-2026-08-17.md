@@ -1,10 +1,13 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: F1 BUILT, GREEN AND MUTATION-PINNED. Council dispatched, both legs running.
-  Nothing deployed. Steps 1 to 5 of the pinned build seam are done and committed;
-  step 6 is IN FLIGHT and is the only thing between here and the deploy.
-LAST UPDATED: 2026-08-17, in the turn the council was dispatched
+STATUS: F1 BUILT, GREEN AND MUTATION-PINNED. COUNCIL DIED PARTWAY, SO F1 IS NOT
+  GATE-PASSED AND MUST NOT DEPLOY. All three agents were killed mid-run by the
+  monthly spend limit, the same failure that killed gate 9 on the implementation
+  order. A partial is not a pass (D252). Both partial council reports and the
+  evidence the Opus leg had already captured ARE committed; the calibration agent
+  left nothing on disk at all.
+LAST UPDATED: 2026-08-17, after the spend limit killed all three agents
 DONE:
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
@@ -35,8 +38,38 @@ DECIDED: (D257) BALANCED-vs-DEFER closed, BALANCED stays; A2 stays closed, F1
   Council report path SPLIT into one file per leg, because two agents cannot write
   one file without racing; the two are read together as a single gate.
 NEXT (in order):
-  6. IN FLIGHT. Council on the live emission path, TWO parallel opus-reviewer legs
-     dispatched this turn, both at max:
+  6. DIED PARTWAY, RESUME REQUIRED. Council on the live emission path, TWO parallel
+     opus-reviewer legs, both at max, both killed by the monthly spend limit before
+     writing findings. Neither is a verdict. What each left behind, committed:
+       leg 1 (Opus)  docs/standaside-f1-gate-opus.md   47 lines, REAL EVIDENCE
+       leg 2 (Fable) docs/standaside-f1-gate-fable.md  18 lines, skeleton only
+     The Opus leg's captured evidence is worth resuming FROM rather than repeating.
+     It had already run a 192-combination old-vs-new matrix and read the live flags
+     from inside the containers. Three of its lines change what the resume must do:
+       (a) at the LIVE flag setting 12 of 48 two-leg shapes change, ALL of them
+           INCONCLUSIVE/0 -> COHERENT/+-1, with WARMING, INTERNAL_DISAGREE,
+           degraded-CVD and all-flat byte-identical. That is F1 doing exactly and
+           only what it was ruled to do, independently derived.
+       (b) with BOTH flags ON the change is a complete NO-OP.
+       (c) CANDIDATE MAJOR, unwritten when it died: an EXHAUSTED lean (svi
+           ABSORBING) beside a flat healthy sibling is now COHERENT/+-1 where it
+           was INCONCLUSIVE at EVERY flag setting before. The EXHAUSTION guard was
+           listed as untouched, but it sits INSIDE the EMERGING branch, so with the
+           flags off it never runs, and F1 reaches that shape ahead of it. Chase
+           this first on resume; it is the only shape so far that looks like a
+           doctrine change nobody ruled.
+       (d) UNVERIFIED CLAIM, the agent's not mine: it read specialist_enabled=False
+           live in booksmart-booksmart-1. If that is right, the specialists that
+           feed the flow legs are off in production and F1 changes nothing live
+           until that is understood. Re-measure it before the deploy; it is one
+           command and it decides whether step 7 is worth running at all.
+     UNREVIEWED, so the gate is genuinely open on: dimensions_aligned consumers,
+     mech_directive R3 to R8, the repository flow_vote blob and EMERGING A/B, the
+     render and frontend paths, the strength of the six updated tests, unmutated
+     branches.
+     RESUME: re-dispatch both legs when budget allows, telling each to READ its own
+     partial file first and continue from its OUTSTANDING list rather than restart.
+  6-history. The original dispatch record, kept because a resume needs the scope:
        leg 1  default Opus 5  -> docs/standaside-f1-gate-opus.md
        leg 2  model=fable     -> docs/standaside-f1-gate-fable.md
      COMMIT UNDER REVIEW: 694dda7 (implementation) and 1b9e293 (red tests). Their
@@ -52,9 +85,14 @@ NEXT (in order):
      DID IT LEAVE ANYTHING BEHIND: ls docs/standaside-f1-gate-*.md
      Both reports are committed (with the two !docs/ negations, docs/* is ignored)
      BEFORE anything is acted on. A PASS is no blocker and no major (D252).
-  6b. ALSO IN FLIGHT, dispatched earlier and independent of the council: the ES/NQ
-     calibration measurement agent, general-purpose, running the Q1 to Q12 probes
-     off stored history (the close-out that replaced the 10-day soak, F5 item 3).
+  6b. ALSO DIED on the same spend limit, and this one left NOTHING on disk, so its
+     whole run is lost: the ES/NQ calibration measurement agent, general-purpose,
+     running the Q1 to Q12 probes off stored history (the close-out that replaced
+     the 10-day soak, F5 item 3). Its last words were that Q8, book stats over the
+     170M-row bbo_quotes table, had been running server-side past 27 minutes. So on
+     resume, run Q8 LAST or bound it, and have the agent append each answer to the
+     report file as it lands rather than writing the report at the end. That single
+     change is the difference between losing 27 minutes and losing everything.
      REPORT PATH: docs/es-nq-calibration-measurements-2026-08-17.md
      SCOPE: raw measured output only, NO interpretation. It touches no source and
      no config, so it cannot collide with the council or with the deploy.
