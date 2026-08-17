@@ -644,5 +644,14 @@ that block at the same y in its own column, so nothing about it disappears from 
 
 **And it removes an edge rather than accepting one.** C had a failure mode that A does not: the
 exclusion condition the plan specifies is `vpBand !== null`, while `drawProfileBand` returns early
-when no bin is visible (`profileBand.ts:232`), so a composed-but-empty band would have left a chip
+when no bin is visible (`profileBand.ts:243`), so a composed-but-empty band would have left a chip
 reading `NAKED` with no tag beside it to name. Under A there is no chip to be orphaned.
+
+**Amended 2026-08-17 by the V9 review, and the amendment is to the ruling's PREMISE, not to the
+call.** The three ways out were offered against a list of two annotations. There is a third, and it
+is a different kind of thing: `composeKeyLevels` appends ` · APPROX`, ` · PARTIAL` or ` · SESSION`
+to these three descriptors and to nothing else on the pane, and `SESSION` means the requested
+lookback held no bars and the session profile was substituted. That is a warning about the data, not
+an attribute of the level, and the chip was its only surface. Held for the operator: a marked
+profile keeps the old gutter behaviour and draws no tags, so nothing is lost while the question of
+what surface the marker should get is open. Detail in `docs/vp-dp-sprint-plan.md` under V9.

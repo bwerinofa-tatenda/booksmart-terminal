@@ -16,14 +16,28 @@ specified is partly banked and its specified red test is already satisfied.
 
 ---
 
-STATUS: V7, V8 and V9 all DONE. V7/V8 REVIEWED (PASS, six minors, all applied); V9's review
-        is dispatched and running. Phase B's implementation is complete; the phase closes on
-        that report plus the one open item below, which is the operator's.
+STATUS: V7, V8 and V9 all DONE and REVIEWED. V7/V8 PASS with six minors, all applied; V9
+        NEEDS-FIXES with three majors, all three fixed. Phase B's implementation is complete
+        and nothing is running outside the tree. It closes on the two OPEN items below, and
+        both are the operator's rather than the code's.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
 
+- `1f105e2` V9 reworked against its review, `docs/vp-dp-phase-b-v9-review.md`, verdict
+  NEEDS-FIXES, three majors and three minors, 21 raw findings culled to 6. All three majors
+  were things the four committed cases could not see. Z-order: the tags sat inside the band
+  pass, which VD12 puts BEFORE the level lines, so each name was struck through by the line
+  it names; they become their own exported pass, called after. The provenance marker: see
+  the DECIDED row below, and it revises the operator ruling's premise. Collision: opaque
+  backings at one x erased a name outright, so the chips' forward separation is applied to
+  the three tags. Also the colour justification, wrong in three places. Full suite
+  1498/1498, `tsc -b --noEmit` clean, `npm run headless:golden` passes, eslint 4
+  pre-existing errors only. Six mutations, six kills.
+- `b99ca0a` red for the three majors, alone. All seven cases failed on `drawProfileTags` not
+  existing, which is the shape V7's red took.
+- `b2488a4` the V9 review report, written to disk before it was acted on.
 - `b5b5497` V9 green, which is the last item of Phase B. `drawProfileBand` draws the three
   tags `profileBandLayout` was already returning, and `levelsOverlay.ts` stops pushing the
   trio's gutter chips when, and only when, the band is composed. Four mutations, four kills,
@@ -56,22 +70,26 @@ DONE (committed, newest first, each line with its sha):
 - `1e22c38` V7 red, alone, plus this log. Both failures for the stated reasons: `PROFILE_W`
   undefined, and the wide arm drawing at 0.6.
 
-NEXT: RUNNING OUTSIDE THE TREE. The V9 review is dispatched to `opus-phase-reviewer` and has
-      not returned. A cold reader needs the four facts it cannot re-derive:
+NEXT: NOTHING IS RUNNING. The V9 review returned, its report is on disk and tracked at
+      `docs/vp-dp-phase-b-v9-review.md`, and its three majors and three minors are all
+      applied at `1f105e2`. Its findings cite lines against `b5b5497`, so resolve one with
+      `git show b5b5497:<path>` and not against the working copy, which has moved past it.
 
-      - Report path: `docs/vp-dp-phase-b-v9-review.md`, with its `!docs/` negation added to
-        `.gitignore` in the same commit, since `docs/*` is ignored.
-      - Commit under review: `b5b5497`, with the two red commits `a25e1d5` and `d6f10e7`
-        before it. Its findings cite lines against that revision, so resolve a citation with
-        `git show b5b5497:<path>` rather than by opening the working copy, which moves.
-      - Scope given: V9 only, which is `drawProfileBand`'s tag loop and the `ov.kl`
-        exclusion in `levelsOverlay.ts`, plus the four cases in `draw.test.ts` that pin
-        them. V7 and V8 are already reviewed and are out of scope.
-      - Whether it left anything behind: `ls docs/vp-dp-phase-b-v9-review.md`.
+      The next action is the operator's, not the code's. Both OPEN items below need a human
+      to look at a pane, and the second one has an interim in place that is deliberately
+      inconsistent: a marked profile keeps its gutter chips and gets no tags, so a 24H
+      lookback that fell back to the session profile looks different from a clean one. That
+      is correct as a hold and wrong as a resting state.
 
-      When it returns: write the report to that path BEFORE acting on it, apply what it
-      finds, then raise the OPEN legibility item below with the operator, which is what
-      Phase B closes on.
+      After they are settled, Phase B closes and the next item comes from
+      `docs/implementation-order-2026-08-15.md` tier 3.
+
+      One thing the review could NOT verify and it is worth repeating rather than trusting:
+      its `Bash` tool returned exit 0 with no output for the whole session, so it ran no
+      test, no typecheck, no lint and no mutation, and every mutation result in its report is
+      reasoned from source rather than measured. The six mutations recorded above were run
+      here against the reworked tree, and the report's own survival table is the part most
+      worth re-measuring if anyone builds on it.
 
       Command: `npx vitest run src/features/chart/`
 
@@ -141,7 +159,23 @@ DECIDED:
   has no other visual and is genuinely lost on the trio; `+RESTING` is not, because G6's resting
   band already draws that block at the same y in its own column. The rejected middle option, a
   chip carrying the annotation without the name, would also have left a nameless `NAKED` chip
-  whenever the band composed but drew no bins (`profileBand.ts:232`).
+  whenever the band composed but drew no bins (`profileBand.ts:243`).
+
+- **The ruling above was taken against an INCOMPLETE list of annotations, found by the V9
+  review.** A third exists and it is not a level attribute: `composeKeyLevels:103` appends
+  ` · APPROX`, ` · PARTIAL` or ` · SESSION` to these three descriptors and to nothing else on
+  the pane, and `SESSION` means the requested lookback held no bars and the session profile was
+  substituted (`useOverlayData.ts:138-141` marks it precisely so that fallback is not passed off
+  as the window the trader asked for). The chip was its only surface. Interim, and it is a
+  coding decision taken so that nothing is lost while the design question is open: a profile
+  carrying a marker keeps the old gutter behaviour and draws no tags. The marker rides on
+  `VpBandSpec.mark`, since it describes the profile rather than the three prices.
+
+- **The tag colour mapping is VD13's, not the study's, and it is NOT the pair the lines stroke
+  in.** Corrected 2026-08-17 by the V9 review, which found the same wrong justification in three
+  places. The study gives the names `--plot-ink`; §6.1 of the plan departs from it. The trio's
+  lines take `C.bull`/`C.bear` by `cls` (`levelsOverlay.ts:83`); 0.95 against 0.55 is their
+  ALPHA pair and a different axis entirely. The colour choice itself stands.
 
 - **V9 removes nothing from the stored data, and the operator asked, so it is measured rather than
   asserted.** The ` · NAKED` and ` +RESTING` suffixes are string concatenation done in the browser
@@ -172,5 +206,24 @@ OPEN:
   operator's by the standing rule.** V7 raised the wide-arm bars from `0.6`/`0.204` to `1.0`/`0.34`
   and V8 then runs the trio across them. VAH and VAL stroke at `0.55` (`levelsOverlay.ts:121`) over
   accent bars that are now fully opaque inside the value area, which is exactly where those two
-  lines sit. POC gets `0.95` and is fine. This cannot be settled headlessly. Raise it with V9, when
-  the tags land in the same column.
+  lines sit. POC gets `0.95` and is fine. This cannot be settled headlessly. RAISED with the
+  operator 2026-08-17, unanswered.
+
+- **What surface the provenance marker should get. Opened by the V9 review, and it is the
+  operator's because its product is what a trader reads.** The interim in the tree is a hold, not
+  an answer: a profile marked `APPROX`, `PARTIAL` or `SESSION` keeps its gutter chips and draws no
+  tags, so a 24H lookback that silently fell back to the session profile now LOOKS different from a
+  clean one, which is inconsistent as a resting state even though it loses nothing. The three ways
+  out, and the cost of each measured rather than guessed:
+
+  1. **A marker on the tag itself.** `POC · APPROX` is 12 characters, about 73 px with the padding,
+     against roughly 60 px from `tagX` to the band's right edge, so it overflows into the price
+     axis. It also repeats the same word three times for one profile-level fact.
+  2. **One marker badge for the whole band**, since the marker describes the profile and not the
+     three prices. Needs a position ruled and has no precedent in the study.
+  3. **Accept the loss and drop the marker on the band-on path.** Cheapest, and the one the ruling
+     of 2026-08-17 would probably have taken had the marker been on the list; but `SESSION` is a
+     stale-data warning rather than a level attribute, so this is the one worth reading twice.
+
+  Whichever way it goes, `VpBandSpec.mark` is already carrying the value to the draw pass, so the
+  change is small in every direction.
