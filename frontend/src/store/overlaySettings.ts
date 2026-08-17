@@ -38,6 +38,16 @@ export interface KeyLevelsGear {
   /** per-session history layer; optional — pre-existing persisted gears lack it
    *  (→ the `structural_liq` default). */
   history?: HistoryMode;
+  /** VD10: draw the volume + delta profile band. Defaults ON, because it is the
+   *  requested feature and defaulting it off ships it invisible. A gear sub-toggle like
+   *  `showLiquidity`, not a new master toggle. Optional, same reason as `history`. */
+  vpProfileBand?: boolean;
+  /** C3: greyscale palette for the VOLUME profile. */
+  vpGrey?: boolean;
+  /** C3: greyscale palette for the DELTA profile, set independently of `vpGrey`. There
+   *  is no separate on/off for the delta half (VD11): the operator asked for the pair
+   *  read together, and a third switch is a setting nobody requested. */
+  vpDeltaGrey?: boolean;
 }
 export interface CobGear {
   minBlockSize: number;
@@ -120,7 +130,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq' },
+  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpGrey: false, vpDeltaGrey: false },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
@@ -191,6 +201,14 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
       vpLookback: enumOf(kl.vpLookback, VP_LOOKBACKS, d.keyLevelsGear.vpLookback),
       history: enumOf(kl.history, HISTORY_MODES, 'structural_liq'),
+      // The three VP/DP fields are optional on the gear (same reason as `history` and
+      // `stackPullGear.minSize`), so each takes a LITERAL fallback to satisfy `bool`'s
+      // `fallback: boolean` param. Deliberately NOT in the `defaultsRev` re-base above,
+      // which exists to strip the retired everything-on cob/lqm state: a new default-on
+      // field swept into it would ship the band OFF to every persisted gear.
+      vpProfileBand: bool(kl.vpProfileBand, true),
+      vpGrey: bool(kl.vpGrey, false),
+      vpDeltaGrey: bool(kl.vpDeltaGrey, false),
     },
     cobGear: {
       minBlockSize: nonNeg(cob.minBlockSize, d.cobGear.minBlockSize),

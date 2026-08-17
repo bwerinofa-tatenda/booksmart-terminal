@@ -108,6 +108,21 @@ describe('OverlayPopover', () => {
     expect(useOverlaySettingsStore.getState().get('nq').keyLevelsGear.vpGrey).toBe(false); // per-product
   });
 
+  it('toggling the delta greyscale leaves the volume greyscale alone', () => {
+    // The other direction, and it is not symmetry for its own sake. Measured: with only
+    // the volume-side click asserted, wiring the DELTA control to `vpGrey` survives the
+    // whole suite, because nothing ever clicks that control. Each of the two has to be
+    // exercised for either to be pinned.
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    fireEvent.click(screen.getByLabelText('Greyscale delta profile'));
+
+    const gear = useOverlaySettingsStore.getState().get('gc').keyLevelsGear;
+    expect(gear.vpDeltaGrey).toBe(true);
+    expect(gear.vpGrey).toBe(false);
+    expect(gear.vpProfileBand).toBe(true);
+  });
+
   it('the band toggle writes its own field and nothing else', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));

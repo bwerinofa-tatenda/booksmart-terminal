@@ -206,6 +206,24 @@ function renderGear(
               </option>
             ))}
           </select>
+          <Check
+            id="klg-vp-band"
+            label="Show volume + delta profile"
+            checked={s.keyLevelsGear.vpProfileBand ?? true}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { vpProfileBand: v })}
+          />
+          <Check
+            id="klg-vp-grey"
+            label="Greyscale volume profile"
+            checked={s.keyLevelsGear.vpGrey ?? false}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { vpGrey: v })}
+          />
+          <Check
+            id="klg-vp-delta-grey"
+            label="Greyscale delta profile"
+            checked={s.keyLevelsGear.vpDeltaGrey ?? false}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { vpDeltaGrey: v })}
+          />
           <GearLabel>SESSION HISTORY</GearLabel>
           <Seg
             ariaLabel="Session history layer"
