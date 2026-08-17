@@ -27,7 +27,38 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   2734), which is the AGENTS.md ordering check passing: a restart cannot
   crash-loop on these files. So the remaining action is a restart of the three
   product services to close the split, and nothing else.
-  NEXT, EXACTLY, AND IT IS A PRODUCTION ACTION MID-RTH:
+  DONE 18:11Z, OPERATOR PERMISSION GIVEN. The three products restarted at
+  18:10:59 / 18:11:08 / 18:11:14, all after the 17:31 template mtimes, and
+  the split is closed. Verified three ways: the production-path probe now
+  resolves GC 200 (unchanged), ES 684 and NQ 324; apply_template provably ran
+  at boot, since main.py:1997 is unconditional and both products logged
+  "Market brief sent: source=hourly:STARTUP" at 18:11:43 and 18:11:51, far
+  downstream of it; and no product logged a prompt error, an unresolved skill
+  token or a FileNotFoundError.
+  ⚠️ TRAP, AND IT COST A WRONG READING BEFORE IT WAS CAUGHT: the SHORT probe
+  `python -c "from booksmart.ai import prompt_builder;
+  print(prompt_builder.REWARD_DELTA_FLOOR)"` prints
+  200/400/500/600/800/1600/1600 on ALL THREE products, which reads exactly
+  like "the re-seed did not take". It is the dataclass literal at
+  prompt_builder.py:225. A bare import never runs apply_template, so that
+  probe reports the module's own default and NEVER the product's config, on
+  any product, at any time, including GC where the number is right by
+  coincidence. Only the long probe below, which calls load_profile_from_env,
+  load_template and apply_template, answers the question.
+  BASELINE FOR D262'S ACCEPTANCE TEST, captured 18:05Z while the old floors
+  were still resident, over the preceding 8 hours of
+  booksmart_data.staging_mech_directives: ES, GC and NQ each n=10, bias
+  NEUTRAL 10/10, regime BALANCE 9/10, avg dimensions_aligned 0.00, and
+  digest_text still rendering the operator's original
+  "stand aside until VALUE_ACCEPT:ABOVE@VAH fires". Re-run the same query
+  after a full session and compare; if that distribution does not move, the
+  re-seed did not buy what it was granted for.
+  ONE SIDE EFFECT, PRE-EXISTING AND KNOWN: all three logged
+  backfill.chunk_failed for the 17:26-18:11 window with "Unable to connect to
+  the remote server". That is the HISTORY_PLANT one-session limit, whose fix
+  is recorded as half-built and PAUSED; the restart pays it, it is not new,
+  and no backfill success line follows it in the current capture.
+  THE COMMAND THAT WAS RUN, AND IT IS A PRODUCTION ACTION MID-RTH:
     docker compose -p booksmart restart booksmart booksmart-es booksmart-nq
   Restart, NOT recreate and NOT deploy: the image is already correct as of
   17:26:39Z and only the mounted template moved. Cost is the known one, 2-6

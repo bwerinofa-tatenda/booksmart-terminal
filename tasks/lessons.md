@@ -4,6 +4,40 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-17: Reading module state without running the configurator reports the DEFAULT, not the config
+
+Verifying that the D262 delta-floor re-seed was live in the running products, I ran
+the short probe `docker compose exec booksmart-es python -c "from booksmart.ai
+import prompt_builder; print(prompt_builder.REWARD_DELTA_FLOOR)"`. It printed
+`{'5m': 200, ...}` on **all three products**, which reads exactly like the re-seed
+having failed to take, on the very surface I had just changed.
+
+It had taken. That output is the dataclass literal at `prompt_builder.py:225`. The
+per-product values are written in by `products.templates.configure_reward_floors`,
+which mutates the module-level dict **in place** and is called from `apply_template`
+at `main.py:1997` during boot. A bare `import` runs none of that, so the probe
+reports the module's own default on every product, at every moment, forever.
+
+**The generalisation, and it is the part to carry:** wherever config is applied by
+mutating module state at startup rather than by being read on demand, a probe that
+imports the module and prints the value is measuring the *literal in the source
+file*, not the configuration. It cannot fail, it cannot vary, and it is never the
+answer. The probe has to drive the same path production drives -
+`load_profile_from_env` → `resolve_path` → `load_template` → `apply_template` -
+before it reads anything.
+
+**The tell that nearly did not fire:** GC printed 200 and GC's correct value *is*
+200, so one of the three answers was right by coincidence. Three identical readings
+across three products that are supposed to differ is the thing to notice; if I had
+probed GC alone the probe would have looked verified.
+
+And note which half of the check was sound: the containers' start times, the file
+content read from inside the container, and the downstream startup log were all
+correct evidence. It was the one instrument aimed straight at the value that lied.
+Related: `feedback-use-the-existing-instrument`, `feedback-no-claim-without-a-command`.
+
+---
+
 ## 2026-08-17: A pin has to sit on the shape the rule DECIDES, or the mutant walks past it
 
 Closing gate-2's A1-6 I wrote a test asserting `cumulative_delta` UNREWARDED stays
