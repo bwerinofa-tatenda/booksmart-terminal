@@ -83,6 +83,7 @@ Thumbs.db
 
 docs/*
 !docs/work-inventory.md
+!docs/es-nq-calibration-measurements-2026-08-17.md
 !docs/standaside-f1-gate-opus.md
 !docs/standaside-f1-gate-fable.md
 !docs/signal-lab-research-sprint.md
