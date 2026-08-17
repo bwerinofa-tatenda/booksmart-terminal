@@ -673,7 +673,15 @@ Geometry, **derived rather than transcribed**, because the artifact's band is a 
 
 **The scale becomes relative, not absolute.** The artifact scales each bar against the largest resting size currently in view (`sz / m.MAXREST`), where today's code uses `Math.min(90, l.size / 8)`, an absolute scale with a cap (`levelsOverlay.ts:146`). Take the artifact's rule: recompute the maximum over the visible price range every frame. The cost is real and is accepted by the design: a bar's length has no meaning across two different frames. The printed size carries the absolute value, which is why the ruling puts it there.
 
-A 24 px text field holds four characters at the default 9.5 px monospace, so the size needs compact formatting: print the integer below 1000 and one decimal with a `k` suffix at or above it, giving at most four characters up to 999.9k.
+A 24 px text field holds four characters at the default 9.5 px monospace, so the size needs compact formatting. **Corrected during G6: the rule as first written here was two tiers, and it contradicts the four-character constraint from 10,000 up.** It said "print the integer below 1000 and one decimal with a `k` suffix at or above it, giving at most four characters up to 999.9k", but `10.0k` is five characters, `99.5k` is five, and `999.9k` is six; 99,500 is one of this item's own listed test inputs. The constraint is the one derived from the ruled geometry, so it stands and the rule gives. Three tiers:
+
+| Size | Prints | Characters |
+|---|---|---|
+| 0 to 999 | the integer, `999` | up to 4 |
+| 1,000 to 9,949 | one decimal, `9.9k` | 4 |
+| 9,950 up | the rounded integer, `100k` | 4 to 999,499 |
+
+The middle tier ends at 9,950 rather than 10,000 because 9.999 rounds up to 10.0, so a cut at 10,000 would emit the five-character form for the last fifty lots below it. The text is right-aligned and grows left, so anything past 999,499 bleeds into the price axis rather than being clipped; no product here has a million lots resting at one price.
 
 **Red before green: MIXED.** The size formatter and the visible-maximum computation are pure functions with return values, so **red first for those two**. The drawing itself is layout and is exempt.
 

@@ -11,8 +11,8 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 to G5 are done, G11 went with G4, G9 and G10 step 3 went with
-G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G6 is next.
+**STATUS:** IN PROGRESS. G1 to G6 are done, G11 went with G4, G9 and G10 step 3 went with
+G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G7 is next.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -69,9 +69,25 @@ G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. 
   fixture regenerates with no content diff. Mutation 13/13 killed, which is all six survivors
   the review named plus four separate mutants on the F2 predicate.
 
+- `a2e6d53` G6 red. `restingBand.test.ts` does not resolve at all, and four cases in
+  `ChartEngine.test.ts` fail on the blocks still being drawn at the plot edge with no
+  printed size.
+- `321b615` G6 green. `restingBand.ts`: the blocks move into the ruled 90px column on a
+  relative scale, with the absolute number printed beside each bar. `lastPx` joins
+  `DrawContext`. Whole frontend suite 1476/1476 across 134 files, typecheck clean, eslint
+  clean except the four pre-existing non-null assertions, golden fixture regenerates with
+  no content diff. Mutation 17/17 killed, including both the plan named; one further
+  mutant was equivalent and the code it proved dead is deleted rather than carried (see
+  DECIDED).
+
 **NEXT:**
 
-**G6, the resting-size band**, at plan `:664-686`. It moves the drawing out of
+**G7, remove the RESTING chips**, at plan `:688-698`. Delete the `pushGutter` call at
+`levelsOverlay.ts:245`, the `d:` field at `overlays/cob.ts:33`, and `.lvl.cob` at
+`chart.css:133-135`. Red first: the gutter contents are behaviour. The test asserts BOTH
+halves in `overlays/draw.test.ts`, that no gutter item carries `cls: 'cob'` AND that the
+resting band still draws a bar for every one of them, because asserting only the absence
+would pass if COB data stopped arriving at all. It moves the drawing out of
 `levelsOverlay.ts:142-150` into a new `engine/restingBand.ts`, and the substantive change is
 that the bar scale becomes RELATIVE: the artifact scales each bar against the largest resting
 size currently in view, where the code today uses an absolute `Math.min(90, size / 8)`. The
@@ -236,6 +252,27 @@ visible-maximum, which are pure functions; the drawing itself is exempt.
   reserved column for something the user has turned off is a 105px hole. The arm now needs
   both, which is the same pair `drawProfileBand` itself tests.
 
+- **The plan's size formatter is three tiers, not the two it specified, and the plan is
+  corrected at `:676`.** Its rule was "the integer below 1000 and one decimal with a `k`
+  suffix at or above it", and its constraint was "at most four characters", which is the
+  24 px field derived from the ruled 90. Those two disagree from 10,000 up: `10.0k` is
+  five characters and `99.5k`, which the same paragraph lists as a test input, is five as
+  well. The constraint is what the geometry gives, so the rule is what gives way: the
+  decimal drops once the thousands reach double figures. The cut is at 9,950 and not
+  10,000 because 9.999 rounds up to 10.0, which would emit the five-character form for
+  the last fifty lots below the boundary.
+- **There is no ceiling clamp on the bar length, and the `Math.min` that was there is
+  deleted.** The maximum is drawn from the same list the bar is measured against, so the
+  quotient cannot exceed one and the clamp is unreachable. The mutation round proved it:
+  removing it changed no test, which is the definition of an equivalent mutant, and §2
+  forbids error handling for impossible scenarios. `MAX_BAR` still bounds every bar; it
+  does so as arithmetic rather than as a guard, and the spec still asserts the bound.
+- **`lastPx` is a new `DrawContext` field rather than `vb[vb.length - 1].close`.** The
+  colour split is against the newest close in the buffer, and once the view is scrolled
+  back the last VISIBLE bar is a different price. No test could tell the two apart until
+  one was written to, because every other case sits at the live edge where they are the
+  same number; the mutation round is what surfaced it.
+
 **OPEN:**
 
 - **Operator item, and it is the review's own: was the wide arm meant to be reachable
@@ -259,7 +296,8 @@ visible-maximum, which are pure functions; the drawing itself is exempt.
 | G5a Price-axis band | DONE | `50bc2da` red, `0678a93` green | 12/12 mutants killed |
 | G5b Last-price chip | DONE | `2a441bd` red, `f2b2df1` green | 9/9; carries G9 and G10 step 3 |
 | G1-G4 phase review | DONE | `5113673` report, `6449214` red, `11208b0` green | NEEDS-FIXES; all 7 fixed, 13/13 |
-| G6-G8 | not started | - | the golden gate is green and stays green |
+| G6 Resting-size band | DONE | `a2e6d53` red, `321b615` green | 17/17; corrects plan `:676` |
+| G7-G8 | not started | - | the golden gate is green and stays green |
 | G9 Retire the DOM last-price chip | folded | into G5b | `#lastpx` exists nowhere |
 | G10 Regenerate the golden fixture | part done | with G4, step 3 with G5b | 2 steps left |
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
