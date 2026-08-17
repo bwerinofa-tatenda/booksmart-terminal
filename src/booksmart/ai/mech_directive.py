@@ -453,8 +453,41 @@ def synthesize_directive(
     pt_opposes = (dominant == "LONG" and pt in _TREND_DOWN) or (
         dominant == "SHORT" and pt in _TREND_UP
     )
+
+    # F1 lets a SINGLE directional flow leg carry a COHERENT vote beside a silent
+    # sibling. That vote puts a direction on the board, and ``dominant_side`` is the
+    # precondition of the reversal gate below - which SUSPENDS R3 and R8, the
+    # stand-aside rules, at :616 and :637. Gate 2 blocker A1-5: a lone leg was enough
+    # to turn an R3 WAIT into an emitting REVERSAL.
+    #
+    # The fix is here rather than in fusion's counter-state set because that set is
+    # flow-leg-only, and ``rev_count`` above draws on two sources that are not flow
+    # legs at all. No membership change could reach them.
+    #
+    # It is narrow on purpose, and both halves are load-bearing. A vote two legs
+    # agree on was COHERENT before F1 as well, so it is untouched. A lone-leg vote
+    # whose side survives without it - other dimensions already point that way - was
+    # dominant before F1 as well, so it is untouched too. What is refused is a
+    # reversal candidacy that exists ONLY because F1 admitted one leg's vote.
+    flow_carriers = sum(
+        1
+        for f in (svi, delta)
+        if f is not None and not f.degraded and f.bias in {"LONG", "SHORT"}
+    )
+    dom_dims = inputs.long_dims if dominant == "LONG" else inputs.short_dims
+    opp_dims = inputs.short_dims if dominant == "LONG" else inputs.long_dims
+    lone_leg_carries_dominant = (
+        inputs.flow_agreement == "COHERENT"
+        and inputs.flow_direction == dominant
+        and flow_carriers < 2
+        and dom_dims - 1 <= opp_dims
+    )
+
     reversal_candidate = (
-        dominant in {"LONG", "SHORT"} and rev_count >= 1 and pt_opposes
+        dominant in {"LONG", "SHORT"}
+        and rev_count >= 1
+        and pt_opposes
+        and not lone_leg_carries_dominant
     )
 
     def _dims_for_side(side: str) -> int:
