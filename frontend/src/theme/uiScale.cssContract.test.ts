@@ -49,13 +49,6 @@ const EXEMPT: string[] = [
   "features/chart/chart.css :: :root[data-chtext='l'] .lvl .d",
   "features/chart/chart.css :: :root[data-chtext='xl'] .lvl .p",
   "features/chart/chart.css :: :root[data-chtext='xl'] .lvl .d",
-
-  // The last-price chip, exempt for the ladder's geometry rather than for the ladder itself.
-  // `renderGutter` (`ChartEngine.ts:1129`) creates it into the same gutter as the `.lvl` chips
-  // and holds a 22px exclusion band between them (`ChartEngine.ts:1088`, pinned by
-  // `ChartEngine.test.ts:243`). That band is computed in px, so a chip whose rendered height
-  // moved with the UI scale would collide with its neighbours at 110%.
-  'features/chart/chart.css :: #lastpx',
 ];
 
 /**

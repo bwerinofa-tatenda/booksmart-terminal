@@ -1110,6 +1110,18 @@ export class ChartEngine {
         x.lineTo(W - gut, y);
         x.stroke();
         x.restore();
+        // The chip the line leads to. It was a DOM node in the label band, which put the
+        // last price 164px right of the axis it belongs to and made the gutter hold a
+        // 22px exclusion band around it; both are gone with the move. Clamped to stay on
+        // the pane exactly as the DOM node was, so a last price at the very edge of the
+        // candles-fit range still reads.
+        const cy = Math.min(H - padB - 8, Math.max(12, y));
+        x.fillStyle = C.acc;
+        x.fillRect(b.axisX0, cy - 8, b.axisX1 - b.axisX0, 16);
+        x.fillStyle = C.bg;
+        x.font = `700 ${FS + 1}px Consolas,monospace`;
+        x.textAlign = 'left';
+        x.fillText(fmt(lastClose), b.axisX0 + 6, cy + 4);
       }
     }
 
@@ -1191,8 +1203,8 @@ export class ChartEngine {
       x.fillText(tt, X, H - padB + 13);
     }
 
-    // ---- DOM gutter labels (collision push) + last-price chip ----
-    this.renderGutter(gutterItems, px2y, H, padB, n > 0 ? bars[n - 1].close : null);
+    // ---- DOM gutter labels (collision push) ----
+    this.renderGutter(gutterItems, px2y, H, padB);
 
     // ---- OHLC readout (imperative — zero React re-render) ----
     const shown = this.hoverI >= 0 && this.hoverI < vn ? vb[this.hoverI] : bars[n - 1];
@@ -1205,37 +1217,28 @@ export class ChartEngine {
 
   /**
    * DOM gutter layout (single deterministic forward pass, operator order D2
-   * 2026-07-18): sorts chips ascending by price, keeps 24px separation, holds a
-   * 22px exclusion band around the price chip (chips inside it are moved out or
-   * culled), and CULLS any chip that overflows the pane top/bottom (no edge
-   * pile-ups). The `#lastpx` price chip is placed independently, exactly as before.
+   * 2026-07-18): sorts chips ascending by price, keeps 24px separation, and CULLS any
+   * chip that overflows the pane top/bottom (no edge pile-ups).
+   *
+   * It used to hold a 22px exclusion band around the last-price chip as well. That chip
+   * is on the canvas now, in the axis band, and the two are 164px apart at the ruled
+   * geometry, so the only thing the band could still do is move a level away from the
+   * price it marks. Chip-to-chip separation is a different fact and stays.
    */
   private renderGutter(
     items: GutterItem[],
     px2y: (v: number) => number,
     H: number,
     padB: number,
-    lastClose: number | null,
   ): void {
     this.gutter.innerHTML = '';
     const SEP = 24;
-    const BAND = 22;
     const botClamp = H - padB - 10;
-    const lastPxY = lastClose === null ? null : Math.min(H - padB - 8, Math.max(12, px2y(lastClose)));
     const sorted = [...items].sort((a, b) => a.px - b.px);
     let lastY = 1e9;
     for (const l of sorted) {
-      let y = Math.max(16, Math.min(botClamp, px2y(l.px)));
-      // price-chip exclusion band: move a colliding chip to the correct side.
-      if (lastPxY !== null && lastClose !== null && Math.abs(y - lastPxY) < BAND) {
-        y = l.px <= lastClose ? lastPxY + BAND : lastPxY - BAND;
-      }
       // keep 24px separation from the previous placed chip.
-      y = Math.min(y, lastY - SEP);
-      // the separation nudge may re-enter the band — clear it once more.
-      if (lastPxY !== null && Math.abs(y - lastPxY) < BAND) {
-        y = Math.min(lastPxY - BAND, lastY - SEP);
-      }
+      const y = Math.min(Math.max(16, Math.min(botClamp, px2y(l.px))), lastY - SEP);
       // top/bottom overflow → cull (do NOT stack at the edge, do NOT advance lastY).
       if (y < 16 || y > botClamp) continue;
       lastY = y;
@@ -1244,15 +1247,6 @@ export class ChartEngine {
       el.style.top = `${y}px`;
       el.innerHTML = `<span class="p num">${l.px.toFixed(this.decimals)}</span><span class="d">${escapeHtml(l.d)}</span>`;
       this.gutter.appendChild(el);
-    }
-    const n = this.bars.length;
-    if (n > 0) {
-      const lp = document.createElement('div');
-      lp.id = 'lastpx';
-      lp.className = 'num';
-      lp.style.top = `${Math.min(H - padB - 8, Math.max(12, px2y(this.bars[n - 1].close)))}px`;
-      lp.textContent = this.bars[n - 1].close.toFixed(this.decimals);
-      this.gutter.appendChild(lp);
     }
   }
 }

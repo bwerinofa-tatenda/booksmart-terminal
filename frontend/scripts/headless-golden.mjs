@@ -106,15 +106,16 @@ try {
     );
   }
 
-  // DOM gutter chips + last-price chip
+  // DOM gutter chips. The last price is NOT among them since G5b: it is drawn on the
+  // canvas inside the price-axis band, so the only thing the DOM can still say about it
+  // is that it left, which is what the `#lastpx` check below asserts.
   const dom = await page.evaluate(() => {
     const chips = [...document.querySelectorAll('#lvl-gutter .lvl')].map((el) => ({
       cls: el.className.replace('lvl', '').trim(),
       d: el.querySelector('.d')?.textContent ?? '',
       top: parseFloat(el.style.top),
     }));
-    const lp = document.querySelector('#lastpx');
-    return { chips, lastPxTop: lp ? parseFloat(lp.style.top) : null };
+    return { chips, hasLastPx: document.querySelector('#lastpx') !== null };
   });
 
   check(
@@ -137,9 +138,9 @@ try {
     check(`gutter chip y within ±${TOL}px`, maxDelta <= TOL, `max Δ ${maxDelta.toFixed(2)}px`);
   }
   check(
-    `last-price chip y within ±${TOL}px`,
-    dom.lastPxTop !== null && Math.abs(dom.lastPxTop - expected.lastPxTop) <= TOL,
-    `got ${dom.lastPxTop} vs ${expected.lastPxTop}`,
+    'no DOM last-price chip (G5b moved it onto the canvas)',
+    dom.hasLastPx === false,
+    'found #lastpx in the gutter',
   );
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
@@ -160,4 +161,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  ${f}`);
 }
 if (failed) process.exit(1);
-console.log('\nP4a GOLDEN-FRAME OK — candle count, y-labels, gutter stack + positions, last-price, session bands match; zero console errors.');
+console.log('\nP4a GOLDEN-FRAME OK — candle count, y-labels, gutter stack + positions, session bands match; zero console errors.');

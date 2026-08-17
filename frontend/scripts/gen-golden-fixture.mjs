@@ -2,8 +2,8 @@
 //
 // Runs the MOCKUP's own `genSeries("GC","5m")` + `levelsFor` (transcribed
 // VERBATIM from docs/frontend-v2-mockup.html) in node, plus the mockup `draw()`
-// geometry math (viewLive, y-range, px2y, the gutter collision-push, last-price
-// chip, y-axis labels) at a FIXED chartwrap size, and writes both the injected
+// geometry math (viewLive, y-range, px2y, the gutter collision-push, y-axis
+// labels) at a FIXED chartwrap size, and writes both the injected
 // series AND the expected geometry to src/test/fixtures/mockup-golden.json.
 //
 // The engine is an INDEPENDENT TS port of the same mockup; the headless gate
@@ -14,6 +14,8 @@
 // band — deliberate divergence from the mockup draw(); operator order A/D
 // supersedes the P4a verbatim-port pin. The geometry section below reimplements
 // the NEW engine rules (not the mockup's) so the fixture pins the new behavior.
+// The price-chip band of that set is retired by G5b: the last price is a canvas
+// chip in the price-axis band now and is out of the DOM entirely.
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -172,7 +174,12 @@ for (let k = Math.ceil(lo / step - 1e-9); k <= Math.floor(hi / step + 1e-9); k++
 
 // gutter chips (kl + gex + zg + cob): cull off-range [lo,hi] (mirrors the
 // levelsOverlay inRange gate), then the ChartEngine.renderGutter §6 walk — 24px
-// separation, 22px price-chip exclusion band, top/bottom overflow culls.
+// separation and the top/bottom overflow culls.
+//
+// The 22px price-chip exclusion band that used to sit in this walk is gone with G5b of
+// docs/chart-gutter-redesign-plan.md: the last price is drawn as a canvas chip inside the
+// price-axis band now, so it no longer shares the label column and has nothing to push
+// a level chip away from.
 const inRange = (v) => v >= lo && v <= hi;
 const items = [
   ...lvls.kl.map((l) => ({ px: l.px, cls: l.cls, d: l.d })),
@@ -183,26 +190,15 @@ const items = [
   .filter((l) => inRange(l.px))
   .sort((a, b) => a.px - b.px);
 const SEP = 24;
-const BAND = 22;
 const botClamp = H - PAD_B - 10;
-const lastClose = bars[n - 1].close;
-const lastPxY = lastClose === null ? null : Math.min(H - PAD_B - 8, Math.max(12, px2y(lastClose)));
 let lastY = 1e9;
 const gutter = [];
 for (const l of items) {
-  let y = Math.max(16, Math.min(botClamp, px2y(l.px)));
-  if (lastPxY !== null && lastClose !== null && Math.abs(y - lastPxY) < BAND) {
-    y = l.px <= lastClose ? lastPxY + BAND : lastPxY - BAND;
-  }
-  y = Math.min(y, lastY - SEP);
-  if (lastPxY !== null && Math.abs(y - lastPxY) < BAND) {
-    y = Math.min(lastPxY - BAND, lastY - SEP);
-  }
+  const y = Math.min(Math.max(16, Math.min(botClamp, px2y(l.px))), lastY - SEP);
   if (y < 16 || y > botClamp) continue;
   lastY = y;
   gutter.push({ cls: l.cls, d: l.d, top: Math.round(y * 100) / 100 });
 }
-const lastPxTop = Math.min(H - PAD_B - 8, Math.max(12, px2y(bars[n - 1].close)));
 
 // session bands over the visible slice (4 HELLO sessions)
 const SESSIONS = [
@@ -257,7 +253,6 @@ const fixture = {
     candleCount: cnt,
     yLabels,
     gutter,
-    lastPxTop: Math.round(lastPxTop * 100) / 100,
     sessionBandCount: bandCount,
     hi,
     lo,

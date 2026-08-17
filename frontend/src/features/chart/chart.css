@@ -5,9 +5,9 @@
 
    Chrome font-sizes are the one deliberate departure from the transcription: they
    are in `rem` so the 90/100/110 UI scale reaches them, at values identical to the
-   mockup's px at 100%. The `.lvl` ladder and `#lastpx` stay in px on purpose, since
-   both are pinned to canvas geometry; `theme/uiScale.cssContract.test.ts` holds the
-   full split and the reason for each. */
+   mockup's px at 100%. The `.lvl` ladder stays in px on purpose, since it is pinned to
+   canvas geometry; `theme/uiScale.cssContract.test.ts` holds the full split and the
+   reason for each. */
 
 #chartbar {
   display: flex;
@@ -135,17 +135,6 @@
 }
 .lvl.con {
   border-right-color: var(--warn);
-}
-#lastpx {
-  position: absolute;
-  right: 0;
-  transform: translateY(-50%);
-  background: var(--accent);
-  color: var(--bg0);
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 2px 0 0 2px;
 }
 #histpill {
   position: absolute;

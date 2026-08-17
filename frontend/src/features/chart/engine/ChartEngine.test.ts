@@ -88,19 +88,29 @@ function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Ar
   return { engine, fills };
 }
 
+/** The fills that land in the PLOT, which for these callers means the candle bodies.
+ *  Since G5b the draw pass also fills a last-price chip in the price-axis band; it starts
+ *  at `axisX0`, which on the narrow arm IS the plot's right edge, so an unfiltered
+ *  `max(x + wid)` reads it as the newest candle and reports a right edge past the pane.
+ *  The partition is exact rather than approximate: no candle body starts at `plotW`. */
+function plotFills<T extends { x: number }>(fills: readonly T[], w: number): T[] {
+  return fills.filter((f) => f.x < bands(w, false).plotW);
+}
+
 /** An engine whose canvas 2D context records `fillText` strings, so a test can assert
  *  the MARKET CLOSED watermark (FIX 6) is / is not painted.
  *
- *  `calls` is the same stream with the x, the y and the fill in force at the moment of
- *  the call, which is what lets a test pick the price-axis labels out of every other
- *  string on the canvas (by their x) and read their major/minor emphasis (by their
- *  fill). `texts` stays a bare string list because most callers only ask whether one
+ *  `calls` is the same stream with the x, the y, the fill and the font in force at the
+ *  moment of the call, which is what lets a test pick the price-axis labels out of every
+ *  other string on the canvas (by their x), read their major/minor emphasis (by their
+ *  fill), and separate them from the bold last-price chip that shares the band (by their
+ *  font). `texts` stays a bare string list because most callers only ask whether one
  *  word was painted. */
 function textRecordingEngine(w = 800, h = 400): {
   engine: ChartEngine;
   canvas: HTMLCanvasElement;
   texts: string[];
-  calls: Array<{ t: string; x: number; y: number; fill: string }>;
+  calls: Array<{ t: string; x: number; y: number; fill: string; font: string }>;
 } {
   const canvas = document.createElement('canvas');
   const wrap = document.createElement('div');
@@ -109,7 +119,7 @@ function textRecordingEngine(w = 800, h = 400): {
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
   const texts: string[] = [];
-  const calls: Array<{ t: string; x: number; y: number; fill: string }> = [];
+  const calls: Array<{ t: string; x: number; y: number; fill: string; font: string }> = [];
   const grad = { addColorStop: () => undefined };
   const ctx = {
     setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
@@ -118,12 +128,13 @@ function textRecordingEngine(w = 800, h = 400): {
     fillRect: () => undefined, strokeRect: () => undefined,
     fillText: (t: string, x: number, y: number) => {
       texts.push(t);
-      calls.push({ t, x, y, fill: String(ctx.fillStyle) });
+      calls.push({ t, x, y, fill: String(ctx.fillStyle), font: ctx.font });
     },
     setLineDash: () => undefined,
     save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
     measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
     fillStyle: '' as string | CanvasGradient,
+    font: '',
   };
   canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
@@ -211,7 +222,7 @@ describe('ChartEngine — lifecycle', () => {
 });
 
 describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => {
-  it('reproduces the mockup y-labels, candle count, session bands, gutter stack + last-price chip', () => {
+  it('reproduces the mockup y-labels, candle count, session bands and gutter stack', () => {
     const { engine, gutter } = makeEngine(golden.W, golden.H);
     engine.setDecimals(golden.decimals);
     engine.setTickSize(golden.tickSize);
@@ -240,9 +251,11 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
     for (let i = 0; i < chips.length; i++) {
       expect(Math.abs(chips[i].top - golden.expected.gutter[i].top)).toBeLessThanOrEqual(2);
     }
-    const lastPx = gutter.querySelector<HTMLElement>('#lastpx');
-    if (!lastPx) throw new Error('missing #lastpx chip');
-    expect(Math.abs(parseFloat(lastPx.style.top) - golden.expected.lastPxTop)).toBeLessThanOrEqual(2);
+    // The last price is not in this list and has no DOM node at all since G5b: it is a
+    // canvas chip inside the price-axis band. Asserted here as well as in the G5b describe
+    // because the golden route is the one that draws a full frame off real data, so a
+    // regression that re-created the node would otherwise pass this gate silently.
+    expect(gutter.querySelector('#lastpx')).toBeNull();
   });
 });
 
@@ -314,13 +327,18 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
       askVolume: 0,
     }));
 
-  /** The canvas text drawn inside the ruled axis band, in draw order. Selecting by the
+  /** The ROW labels drawn inside the ruled axis band, in draw order. Selecting by the
    *  band rather than by an exact x is deliberate: it is the property GD1 states, and it
-   *  keeps the test from re-encoding whatever inset the label happens to use. */
+   *  keeps the test from re-encoding whatever inset the label happens to use.
+   *
+   *  The band holds one other string since G5b, the last-price chip, and it sits at the
+   *  same inset as the rows so no x can separate the two. Its weight can: the chip is the
+   *  only bold text on the canvas, which is also the thing that makes it read as the
+   *  current price rather than as one more row. */
   const axisText = (
-    calls: Array<{ t: string; x: number; y: number; fill: string }>,
+    calls: Array<{ t: string; x: number; y: number; fill: string; font: string }>,
     b: { axisX0: number; axisX1: number },
-  ) => calls.filter((c) => c.x >= b.axisX0 && c.x < b.axisX1);
+  ) => calls.filter((c) => c.x >= b.axisX0 && c.x < b.axisX1 && !c.font.startsWith('700 '));
 
   const drawAxis = () => {
     const { engine, calls } = textRecordingEngine(1384, 820);
@@ -370,6 +388,21 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
     const chip = fills.filter((f) => f.x === b.axisX0);
     expect(chip).toHaveLength(1);
     expect(chip[0].wid).toBe(b.axisX1 - b.axisX0);
+  });
+
+  it('prints the last close on that chip, in the only bold text on the canvas', () => {
+    // The rect above is the half a reader sees first and the half that says nothing. A
+    // chip carrying no number, or carrying a stale one, is the failure worth pinning.
+    const { engine, calls } = textRecordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setBars(axisBars());
+    engine.draw();
+    const b = engine.debugState().bands;
+    const bold = calls.filter((c) => c.font.startsWith('700 '));
+    expect(bold.map((c) => c.t)).toEqual(['3279.9']);
+    expect(bold[0].x).toBeGreaterThanOrEqual(b.axisX0);
+    expect(bold[0].x).toBeLessThan(b.axisX1);
   });
 
   it('puts the crosshair price chip in the axis band on the wide arm too', () => {
@@ -792,7 +825,7 @@ describe('ChartEngine — right-edge gap (FIX 3)', () => {
     liveH.engine.setBars(bars);
     liveH.engine.setView({ off: 60, cnt: 40 });
     liveH.engine.draw();
-    const newestLive = Math.max(...liveH.fills.map((f) => f.x + f.wid / 2));
+    const newestLive = Math.max(...plotFills(liveH.fills, W).map((f) => f.x + f.wid / 2));
     liveH.engine.destroy();
     expect(Math.abs(newestLive - (39.5 / 44) * plotW)).toBeLessThan(0.5); // 4-slot gap
     expect(plotW - newestLive).toBeGreaterThan(50); // a real gap before the axis
@@ -802,7 +835,7 @@ describe('ChartEngine — right-edge gap (FIX 3)', () => {
     backH.engine.setBars(bars);
     backH.engine.setView({ off: 20, cnt: 40 });
     backH.engine.draw();
-    const newestBack = Math.max(...backH.fills.map((f) => f.x + f.wid / 2));
+    const newestBack = Math.max(...plotFills(backH.fills, W).map((f) => f.x + f.wid / 2));
     backH.engine.destroy();
     expect(Math.abs(newestBack - (39.5 / 40) * plotW)).toBeLessThan(0.5); // flush (no gap)
     expect(plotW - newestBack).toBeLessThan(plotW - newestLive); // strictly less gap
@@ -990,7 +1023,7 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
     fills.length = 0;
     engine.draw();
     const paneW = bands(800, false).plotW;
-    const rightmost = Math.max(...fills.map((f) => f.x + f.wid));
+    const rightmost = Math.max(...plotFills(fills, 800).map((f) => f.x + f.wid));
     // ≥ ~28px reserved (allow 2px slack for centering math)
     expect(paneW - rightmost).toBeGreaterThanOrEqual(26);
   });
@@ -1089,7 +1122,10 @@ describe('ChartEngine — seeded draw gate (P3 giant-candle suppression)', () =>
       setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
       closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
       rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
-      fillRect: () => { fills += 1; }, strokeRect: () => undefined, fillText: () => undefined,
+      // Plot-only, for the reason `plotFills` documents: the last-price chip is a fill
+      // too, and counting it would make the seeded arm report one candle too many.
+      fillRect: (x: number) => { if (x < bands(800, false).plotW) fills += 1; },
+      strokeRect: () => undefined, fillText: () => undefined,
       setLineDash: () => undefined, save: () => undefined, restore: () => undefined,
       translate: () => undefined, scale: () => undefined, measureText: () => ({ width: 10 }),
       createLinearGradient: () => grad,
