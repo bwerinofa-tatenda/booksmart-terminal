@@ -538,3 +538,50 @@ left standing: `WKH · NAKED` is asserted at both text steps, and `WK HIGH · NA
 rejected candidate and wants 106 px at `xl` against the 90 px field. So the recommendation held, but
 it held on a check made afterwards. A recommendation is allowed to be an estimate; it has to be
 labelled as one, and the measurement has to arrive before the code is called done.
+
+---
+
+## 2026-08-17, third batch. The council blocker, and the ruling it corrected
+
+The two-leg council on F1 returned NEEDS-FIXES with one blocker and four majors. Two of its
+findings needed the operator, and the first of them **corrected a ruling given earlier the same
+day**, which is why this section exists rather than a row appended to the second batch.
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **B1: a counter-state leg neither abstains nor carries a lone vote.** Testing `bias == "NEUTRAL"` is the wrong test for abstention. A `cumulative_delta` leg reading `DIVERGENT` and an `svi` leg reading `ABSORBING` both publish `bias="NEUTRAL"` while contradicting the sibling that voted, so the panel collapses to `INCONCLUSIVE` as it did before F1. `CHOPPY` / `NEUTRAL` / `BALANCED` stay abstentions | `src/booksmart/ai/specialists/fusion.py` (`_COUNTER_STATES`, `_is_counter_state`, `_counter_state_blocks`, the COHERENT arm, both docstrings); `tests/ai/test_fusion_flow_collapse.py`; `tests/ai/test_mech_directive_flow_seam.py` | applied, `a068e99` + `df2bc86` + `411f1c9`, six mutants killed |
+| **M1: accept that the render-only configuration is retired and close Decision 8's A/B.** F1 made the arm emit nothing, it was never enabled in production, and F1 is itself the answer the A/B was going to buy evidence for. The flag pair survives only as the both-on rollback hatch | the same commit; the `EMERGING` branch is gated on `lone_leading_leg` instead of `emerging_enabled`, pinned by `test_render_only_flag_reaches_no_emerging_branch_at_all` | applied |
+
+**The correction is the part worth keeping, and it is a lesson about promotion rather than about
+fusion.** Earlier the same day the operator ruled "fix it in code" on an exhaustion finding that
+this session had promoted to both council legs as the strongest item on the board. The Opus leg
+then refuted it (R1) with a control that had never been run: read the sibling-ABSENT rows. Under
+the **old** code at the **live** flag setting, an exhausted lone lean was already a counted
+`COHERENT +1`, because the exhaustion guard at `fusion.py:288` sits inside `if emerging_enabled:`
+and that flag is `False` in all three containers. The guard has never executed in production, so
+F1 changed no exhaustion doctrine and there was no regression to fix.
+
+Three things follow, and the second is the one that generalises:
+
+1. **The ruling was not wasted.** B1's rule delivers the same conservatism through its second
+   clause, so the operator's answer holds; it was simply answering a smaller question than the one
+   it was asked.
+2. **A finding promoted to a reviewer arrives pre-weighted, and both legs inherited the weighting.**
+   Fable rated the same shape MINOR-2 and Opus opened it as its candidate MAJOR, which read as
+   independent corroboration and was not: this session had told both of them it was the strongest
+   item. Independent confirmation requires that the legs were not told what to look for. Promote a
+   shape to a reviewer only with the control already run, or promote it without a rating.
+3. **The control that killed it was one line of the reviewer's own matrix.** It cost nothing and
+   was skipped because the finding already felt complete, which is exactly what `diagnose` Phase 3
+   says to distrust.
+
+**A second correction, self-inflicted, caught by the test suite rather than by review.** The first
+implementation of B1 collapsed the vote whenever ANY present leg was in a counter state, which also
+collapsed `svi LONG + ABSORBING` beside `delta LONG` - two legs agreeing, one of them exhausted.
+That is neither clause of the ruling, and three existing tests failed on it. The rule as shipped is
+narrow by construction and `n4` in the mutation pass is the mutant that re-widens it.
+
+**Destinations:** `tasks/standaside-fix-plan-2026-08-17.md` STATUS block and item 7;
+`docs/standaside-f1-gate-opus.md` (the council report, committed before any finding was acted on);
+`docs/standaside-f1-skill-prose-draft.md`, whose exhaustion fork is now resolved to a single
+sentence and is the last thing in this batch still awaiting a wording ruling.

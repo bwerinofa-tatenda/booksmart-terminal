@@ -34,28 +34,34 @@ EMERGING is now unreachable**. A lone directional leg is COHERENT before the EME
 branch can see it. So the section cannot simply be corrected in place; it has to become
 conditional on a label the model may never be shown.
 
-## The one decision this needs
+## The fork is closed, and the surviving wording is neither of the two options
 
-The exhaustion sentence forks, and the fork is MINOR-2 from the Fable leg, which the Opus
-leg independently raised as its candidate MAJOR. Flags off, `svi LONG state=ABSORBING` +
-healthy flat CVD is now COHERENT +1, where before F1 it was INCONCLUSIVE at every flag
-setting. The suppression that used to catch it lives inside the EMERGING branch, which the
-live flags never execute.
+**Superseded 2026-08-17.** This section used to offer Option A (fix exhaustion in code) and
+Option B (teach the model to check it), and the operator ruled the code fix. Two things then
+changed what the prose has to say, so both option wordings below the fold are dead and the
+bracketed fork is resolved to a third sentence.
 
-**Option A, fix it in code (my recommendation).** Suppress the COHERENT arm when the lone
-directional leg is exhausted, so the guarantee `:68` already makes stays true. Reasons: the
-promise was made to the model precisely so it would not have to re-derive the check; the
-reversal gate (`mech_directive.py:437`) and R3 (`:533`) already read ABSORBING as reversal
-risk, so the system elsewhere agrees this shape is not a continuation; and it moves in the
-conservative direction, producing fewer COHERENT panels rather than more. Cost: one arm,
-one test, and it is a behaviour change beyond what was ruled on 2026-08-17, which is why it
-is yours and not mine.
+**First, the premise of the fork was wrong.** The Opus council leg refuted it as R1 with a
+control nobody had run: read the sibling-ABSENT rows. Under the OLD code at the live flag
+setting an exhausted lone lean was ALREADY a counted `COHERENT +1`, because the exhaustion
+guard at `fusion.py:288` sits inside `if emerging_enabled:` and that flag is False in all
+three containers. The guard has never executed in production. So F1 did not change exhaustion
+doctrine, and `:68`'s promise was already false before F1 rather than falsified by it.
 
-**Option B, fix it in prose.** Delete the promise and teach the model to check `state`
-itself on every COHERENT panel. Cheaper to land, but it adds a step to the model's job on
-the fallback path and leaves the mech path relying on R3 alone.
+**Second, the rule that was actually implemented is narrower than "suppress exhaustion".**
+The ruled fix is B1's counter-state rule, and it has exactly two clauses: a counter-state leg
+(`cumulative_delta` DIVERGENT, `svi` ABSORBING) does not ABSTAIN, and it does not CARRY a
+lone vote. It deliberately does NOT touch an ABSORBING leg that is itself directional and
+AGREES with a directional sibling, because two legs pointing the same way is a genuine
+coherent read that the exhaustion label describes rather than contradicts, and it counted
+before F1 as well as after.
 
-Both options use the same draft below; only the bracketed sentence changes.
+So the accurate sentence is neither "exhaustion is filtered out for you" (false: a two-leg
+agreement carrying an ABSORBING leg still counts) nor "check exhaustion yourself on every
+COHERENT panel" (overshoots: on the mech path the model cannot see an ABSORBING leg carry a
+direction at all, since `_SVI_BIAS` forces it to NEUTRAL). It is the split one, and it is the
+`[EXHAUSTION]` block in the draft below. **That wording is the only thing here still awaiting
+a ruling.**
 
 ## Draft replacement, lines 53-69
 
@@ -65,10 +71,15 @@ Take the aligned direction of {SVI `flow_regime` TRENDING_/DRIFT_ sign, Delta si
 session-relevant timeframes}.
 
 - If they all point the same way, Flow vote = that direction (**still ONE vote**).
-- If **one leg is directional and the other is NEUTRAL or absent**, Flow vote = the
+- If **one leg is directional and the other is QUIET or absent**, Flow vote = the
   directional leg's direction (**still ONE vote**). A leg with a healthy read and nothing
   to say **abstains**; it does not veto. This is the same answer whether the quiet leg is
   absent or present-and-flat, because those are two spellings of the same silence.
+- **But quiet is a STATE, not a NEUTRAL bias.** Two readings publish `CURRENT_BIAS=NEUTRAL`
+  while contradicting the other leg outright, and they are **not** abstentions: Delta
+  `DIVERGENT` (the trend is not being paid) and SVI `ABSORBING` (the push is being sat on).
+  Either of those beside a directional sibling ⇒ Flow vote = **0 / NEUTRAL**. SVI `CHOPPY`
+  and `NEUTRAL`, and Delta `BALANCED`, **are** genuine silence and do abstain.
 - If they **disagree among themselves**, Flow vote = **0 / NEUTRAL**. Internal flow
   disagreement is itself early-divergence information (see WAIT_FLOW_DISAGREE).
 - A **degraded** leg is not an abstention. If any present leg is degraded the Flow vote is
@@ -103,14 +114,12 @@ never confirmation**:
   a `<hunt_directive>` armed the same way. **Alone it is a WAIT.**
 - **Direction-check it against the macro bias** like any lean. An EMERGING read *against* a
   still-holding bias is not a reversal, it is a WAIT (GATE 1).
-- [**OPTION A wording:** **Exhaustion is already filtered out for you**, on this label and
-  on a COHERENT vote alike. If SVI is ABSORBING the code suppresses both, so a lean that
-  reaches you is *not* exhausted, which is a reason to start hunting the direction rather
-  than to fire.]
-  [**OPTION B wording:** **Check exhaustion yourself.** The code suppresses this label when
-  SVI is ABSORBING, but it does **not** suppress a COHERENT vote on the same shape. On any
-  flow vote carried by a single directional leg, read that leg's `state`: ABSORBING is a
-  late lean, not an early one, and it is a WAIT rather than a continuation.]
+- [**EXHAUSTION, awaiting a ruling on the wording only:** **Exhaustion is filtered out of any
+  vote that rests on ONE leg.** If the only leg carrying direction is ABSORBING, the code
+  gives you no lean and no vote, so a single-leg read that reaches you is not exhausted. It
+  is **not** filtered when two legs agree: there the vote stands and `quality` carries
+  `EXHAUSTION(svi_absorbing)`, which says the move is late, not that it is wrong. Weigh a
+  late move as a reason to want a tighter trigger, not as a veto.]
 - **Temper an aged cue.** The panel is generated hourly and reused across the 10-minute
   slots. Read its age from the `<specialist_panel generated_at="...">` attribute and the
   `<panel_age minutes="N"/>` line when present. An EMERGING "start hunting" cue older than

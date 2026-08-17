@@ -1,21 +1,25 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: COUNCIL COMPLETE, BOTH LEGS IN, VERDICT IS NEEDS-FIXES WITH A BLOCKER.
-  F1 MUST NOT DEPLOY AS COMMITTED. Consolidated: 1 blocker, 3 majors + 1 major,
-  6 minors + 3 minors. The blocker is B1 and it is not a bug in the arm I wrote,
-  it is that "bias is NEUTRAL" is the WRONG TEST for abstention: a cumulative_delta
-  leg reading DIVERGENT and an svi leg reading ABSORBING both publish bias=NEUTRAL
-  while the directive reads their STATE as evidence, so F1 treats a leg saying "no"
-  as a leg saying nothing. Product, measured end to end through the real
-  synthesize_directive: R3 (a WAIT-class safety rule) flips from FIRING to
-  SUSPENDED, and REVERSAL_BOTTOM/LONG/WEAK/LOW opens on a divergent tape with the
-  1h trend opposing, which is the exact market state R3 exists to stand aside from.
-  CAUTION ON THE 2026-08-17 EXHAUSTION RULING: the operator ruled "fix it in code"
-  on MY framing of the exhaustion finding, and the Opus leg REFUTED that framing as
-  R1 with a control I had not run. See DECIDED below. The ruling is not wasted, but
-  it was answering a smaller and partly non-existent question.
-LAST UPDATED: 2026-08-17, both council legs complete and committed
+STATUS: BLOCKER CLOSED, GATE STILL OPEN. The council's B1 and M1 are ruled,
+  applied, mutation-pinned and committed; M3's missing seam is built. F1 STILL
+  MUST NOT DEPLOY: a PASS is no blocker and no major (D252), and two majors are
+  open - MAJOR-1 (the skill prose, awaiting one wording ruling, item 8) and M2
+  (the replay measurement, item 9). What B1 was: "bias is NEUTRAL" is the WRONG
+  TEST for abstention, because a cumulative_delta leg reading DIVERGENT and an svi
+  leg reading ABSORBING both publish bias=NEUTRAL while the directive reads their
+  STATE as evidence, so F1 treated a leg saying "no" as a leg saying nothing and
+  R3 flipped from FIRING to SUSPENDED on the exact market state it exists to stand
+  aside from. Fixed by a state-aware rule with two clauses and no more: a
+  counter-state leg does not abstain, and does not carry a lone vote. It does NOT
+  touch two agreeing legs one of which is exhausted, and n4 in the mutation pass
+  is the mutant that re-widens it.
+  THE 2026-08-17 EXHAUSTION RULING WAS TAKEN ON A REFUTED PREMISE and this is
+  recorded rather than quietly dropped: the operator ruled "fix it in code" on a
+  framing the Opus leg then killed as R1. The ruling holds anyway, because B1's
+  second clause delivers the same conservatism, but the promotion error behind it
+  is written up in the rulings register third batch and is the reusable half.
+LAST UPDATED: 2026-08-17, B1 + M1 + M3 applied and pinned
 DONE:
   - re-measurement of the whole surface committed at 4f765cf (recheck doc)
   - this plan, the D257 row, the operator-ruling register row, and the A2-row
@@ -46,19 +50,36 @@ DECIDED: (D257) BALANCED-vs-DEFER closed, BALANCED stays; A2 stays closed, F1
   Council report path SPLIT into one file per leg, because two agents cannot write
   one file without racing; the two are read together as a single gate.
 NEXT (in order):
-  7. THE ONE THING TO DO NEXT, and it is a question, not an edit. B1's fix has a
-     doctrine half and a code half. The code half is mine. The doctrine half is
-     "when a cumulative_delta leg reads DIVERGENT, is that leg SILENT or is it
-     SAYING NO?", and it is the operator's because the answer is what the model
-     and the directive both read. Put it WITH the R1 refutation, because the
-     operator's 2026-08-17 exhaustion ruling was taken on my framing and R1 killed
-     that framing. The recommended answer, which is also the Opus leg's: a present
-     healthy leg abstains only when its STATE is not one of the counter-states the
-     rest of the system already reads as a statement, so cumulative_delta DIVERGENT
-     and svi ABSORBING keep collapsing the vote exactly as they did before F1, and
-     the ruled cases (C and D, a genuinely quiet BALANCED leg) still count. That
-     single rule delivers the ruled exhaustion fix as a side effect, so ONE ruling
-     closes both.
+  7. DONE. B1 and M1 were put to the operator WITH the R1 refutation and both were
+     ruled on the recommendation; register third batch. Applied:
+       a068e99  fix: the counter-state rule + M1's gate deletion
+       df2bc86  test: the fusion-to-directive seam (M3)
+       411f1c9  test: the M1 pin + the mutation record
+     Full suite 5792 passed / 27 skipped at a068e99's parent state; ruff clean.
+     Six mutants, ALL KILLED, each by a different and correct guard - n1 drop the
+     guard (7 tests), n2 drop the abstain clause (6), n3 drop the lone-carrier
+     clause (exactly 1), n4 re-widen to any counter-state leg (exactly the 4
+     boundary tests), n5 add CHOPPY to the set (exactly the 2 controls), n6 undo
+     M1 (exactly the M1 pin). Tree clean after the pass.
+     ONE THING THE SEAM TESTS FOUND that nothing else pins, and it bounds F1: the
+     regime selector requires the SVI STATE itself to be TRENDING_*/DRIFT_* before
+     any CONTINUATION_* (mech_directive.py:822-835), whatever the flow vote says.
+     So a COHERENT vote carried by the DELTA leg alone can never reach a
+     directional regime; it reports BALANCE with dimensions_aligned 0 even though
+     fusion counted 1. Half of F1's newly-COHERENT class is therefore inert at the
+     directive layer, which is a partial answer to M2 obtained without a replay.
+  8. NEXT, and it is the operator's, not mine: the skill prose. MAJOR-1 from Fable.
+     docs/standaside-f1-skill-prose-draft.md is redrafted for the rule as SHIPPED
+     (the old Option A / Option B fork is dead - Option A's wording is now FALSE,
+     because a two-leg agreement carrying an ABSORBING leg still counts). One
+     bracketed sentence, marked [EXHAUSTION], is all that awaits a wording ruling.
+     It must land WITH the deploy: skills/ is a live bind mount, prose-only, no
+     {{token}}, so it is safe against the running image but reaches every new
+     process the instant the edit returns.
+  9. THEN, and only then: M2's replay measurement, then the remaining minors
+     (m1-m6, MINOR-1, MINOR-3 - all mine, all mechanical), then a re-gate, then
+     deploy. A PASS is no blocker and no major (D252); the blocker and two of the
+     four majors are now closed, so the gate is not yet passed.
   6. COMPLETE. Both legs in and committed. CONSOLIDATED VERDICT: NEEDS-FIXES,
      1 blocker, 4 majors, 9 minors. A PASS is no blocker and no major (D252), so
      F1 DOES NOT DEPLOY until B1 is closed.
