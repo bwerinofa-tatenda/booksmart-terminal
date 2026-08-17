@@ -78,6 +78,47 @@ describe('OverlayPopover', () => {
     fireEvent.change(screen.getByLabelText('Volume profile lookback'), { target: { value: '24H' } });
     expect(useOverlaySettingsStore.getState().get('gc').keyLevelsGear.vpLookback).toBe('24H');
   });
+
+  // V4. Three controls under the lookback select. The band toggle is a gear sub-toggle
+  // (VD10), and the two greyscales are set independently (C3, VD11: no separate on/off
+  // for the delta half, which nobody asked for).
+  it('the three VP/DP controls render under the lookback select', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    const band = screen.getByLabelText('Show volume + delta profile') as HTMLInputElement;
+    const grey = screen.getByLabelText('Greyscale volume profile') as HTMLInputElement;
+    const deltaGrey = screen.getByLabelText('Greyscale delta profile') as HTMLInputElement;
+    expect(band.checked).toBe(true);
+    expect(grey.checked).toBe(false);
+    expect(deltaGrey.checked).toBe(false);
+  });
+
+  it('toggling the volume greyscale leaves the delta greyscale alone', () => {
+    // The C3 independence requirement, asserted through the UI rather than only through
+    // the coercer: one shared store field passes every store test at the defaults and
+    // fails only here, where a click on one control has to move exactly one field.
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    fireEvent.click(screen.getByLabelText('Greyscale volume profile'));
+
+    const gear = useOverlaySettingsStore.getState().get('gc').keyLevelsGear;
+    expect(gear.vpGrey).toBe(true);
+    expect(gear.vpDeltaGrey).toBe(false);
+    expect(gear.vpProfileBand).toBe(true);
+    expect(useOverlaySettingsStore.getState().get('nq').keyLevelsGear.vpGrey).toBe(false); // per-product
+  });
+
+  it('the band toggle writes its own field and nothing else', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    fireEvent.click(screen.getByLabelText('Show volume + delta profile'));
+
+    const gear = useOverlaySettingsStore.getState().get('gc').keyLevelsGear;
+    expect(gear.vpProfileBand).toBe(false);
+    expect(gear.vpGrey).toBe(false);
+    expect(gear.vpDeltaGrey).toBe(false);
+    expect(gear.vpLookback).toBe('SESSION');
+  });
 });
 
 /**
