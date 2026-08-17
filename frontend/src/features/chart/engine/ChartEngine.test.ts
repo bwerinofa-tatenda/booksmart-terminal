@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartEngine } from './ChartEngine';
+import { bands } from './bands';
 import { defaultOverlayFlags } from './types';
 import type { LevelsData, MinuteBar, OverlayFlags } from './types';
 import type { SessionSpec } from '../../../types/hello';
@@ -159,6 +160,53 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
     const lastPx = gutter.querySelector<HTMLElement>('#lastpx');
     if (!lastPx) throw new Error('missing #lastpx chip');
     expect(Math.abs(parseFloat(lastPx.style.top) - golden.expected.lastPxTop)).toBeLessThanOrEqual(2);
+  });
+});
+
+// G4 of `docs/chart-gutter-redesign-plan.md`. The engine stops holding its own copy of the
+// chrome and reads `bands()` instead, so what has to be pinned is that the two agree: the
+// golden gate and every overlay read the boundaries off `debugState().bands`, and a band
+// module that drifts from the engine would leave both looking right and drawing wrong.
+describe('ChartEngine — the pane geometry comes from bands()', () => {
+  const withBand = (): LevelsData => ({
+    kl: [],
+    gex: [],
+    zg: null,
+    cob: [],
+    lqm: [],
+    lts: [],
+    vpBand: {
+      bins: [{ price: 1, volume: 1, delta: 0 }],
+      binSize: 1,
+      poc: 1,
+      vah: 1,
+      val: 1,
+      grey: false,
+      deltaGrey: false,
+    },
+  });
+
+  it('reports the wide arm when a profile is composed and the pane is wide enough', () => {
+    const { engine } = makeEngine(1384, 820);
+    engine.setLevels(withBand());
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
+    expect(engine.debugState().bands).toEqual(bands(1384, true));
+    expect(engine.debugState().bands.chrome).toBe(379);
+  });
+
+  it('collapses to the narrow arm when no profile is composed, at the same width', () => {
+    const { engine } = makeEngine(1384, 820);
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
+    expect(engine.debugState().bands).toEqual(bands(1384, false));
+    expect(engine.debugState().bands.chrome).toBe(274);
+  });
+
+  it('collapses below the breakpoint even with a profile composed', () => {
+    const { engine } = makeEngine(1000, 820);
+    engine.setLevels(withBand());
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
+    expect(engine.debugState().bands.profileInline).toBe(true);
+    expect(engine.debugState().bands.chrome).toBe(274);
   });
 });
 

@@ -23,10 +23,14 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = join(process.cwd(), 'src');
 
-function readNumber(file: string, re: RegExp, what: string): number {
+function readText(file: string, re: RegExp, what: string): string {
   const m = re.exec(readFileSync(file, 'utf8'));
   if (m === null) throw new Error(`could not read ${what} from ${file}`);
-  return Number(m[1]);
+  return m[1];
+}
+
+function readNumber(file: string, re: RegExp, what: string): number {
+  return Number(readText(file, re, what));
 }
 
 describe('chart layout: the control bar clears the time axis', () => {
@@ -63,28 +67,44 @@ describe('chart layout: the control bar clears the time axis', () => {
  * treatment as `PAD_B` above: read BOTH from source and assert the relationship, so that
  * changing `GUT` re-tests the centring instead of silently un-centring the bar.
  *
- * Note 136 and not 128. The DOM gutter div is 128px and the engine computes with 136;
- * `chart.css:3-4` rules that the two are deliberately not reconciled. The bar is centred
- * on what the engine DRAWS, so the engine's number is the one that binds here.
+ * The chrome used to be one constant, `GUT = 136`, and this test used to assert that the
+ * CSS offset was exactly half of it. The gutter redesign (GD1) makes it a computed value
+ * that differs between the wide and narrow arms, so half of it cannot be written into a
+ * stylesheet at all. The coupling survives in a different form: the engine publishes the
+ * chrome as a CSS custom property on `#chartwrap` every draw, and the stylesheet centres
+ * on that property. What this test pins is that the two use the SAME property name, which
+ * is the part no compiler checks and the part that fails silently, because an unknown
+ * `var()` falls back and leaves the bar plausibly but wrongly placed.
  */
 describe('chart layout: the control bar is centred on the plot, not on the wrap', () => {
-  it('#chartctl offsets left by exactly half the price-axis gutter the engine reserves', () => {
-    const gut = readNumber(
-      join(SRC, 'features', 'chart', 'engine', 'ChartEngine.ts'),
-      /^const GUT = (\d+(?:\.\d+)?);/m,
-      'GUT',
-    );
-    const offset = readNumber(
+  it('#chartctl centres on the chrome custom property the engine publishes', () => {
+    const inCss = readText(
       join(SRC, 'features', 'chart', 'chart.css'),
-      /#chartctl \{[^}]*?\bleft:\s*calc\(\s*50%\s*-\s*(\d+(?:\.\d+)?)px\s*\)/,
-      '#chartctl left offset',
+      /#chartctl \{[^}]*?\bleft:\s*calc\(\s*50%\s*-\s*var\(\s*(--[a-z0-9-]+)/,
+      '#chartctl left custom property',
+    );
+    const inEngine = readText(
+      join(SRC, 'features', 'chart', 'engine', 'ChartEngine.ts'),
+      /setProperty\(\s*'(--[a-z0-9-]+)'/,
+      'the chrome property the engine sets',
     );
 
-    // Premise: both numbers were actually found and are meaningful, so the
-    // comparison below is not two zeroes agreeing with each other.
-    expect(gut).toBeGreaterThan(0);
-    expect(offset).toBeGreaterThan(0);
+    // Premise: both were actually found, so the comparison below is not two empty
+    // strings agreeing with each other.
+    expect(inCss).toMatch(/^--/);
+    expect(inEngine).toMatch(/^--/);
 
-    expect(offset * 2).toBe(gut);
+    expect(inCss).toBe(inEngine);
+  });
+
+  it('divides that property by two rather than by any other number', () => {
+    // Half the chrome is what moves the bar from the wrap's centre to the plot's, and
+    // it is the one piece of the old assertion that still has a fixed value.
+    const divisor = readNumber(
+      join(SRC, 'features', 'chart', 'chart.css'),
+      /#chartctl \{[^}]*?\bleft:\s*calc\(\s*50%\s*-\s*var\([^)]*\)\s*\/\s*(\d+(?:\.\d+)?)\s*\)/,
+      '#chartctl chrome divisor',
+    );
+    expect(divisor).toBe(2);
   });
 });
