@@ -27,6 +27,32 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   2734), which is the AGENTS.md ordering check passing: a restart cannot
   crash-loop on these files. So the remaining action is a restart of the three
   product services to close the split, and nothing else.
+  NEXT, EXACTLY, AND IT IS A PRODUCTION ACTION MID-RTH:
+    docker compose -p booksmart restart booksmart booksmart-es booksmart-nq
+  Restart, NOT recreate and NOT deploy: the image is already correct as of
+  17:26:39Z and only the mounted template moved. Cost is the known one, 2-6
+  RTH minutes of tape per product, because HISTORY_PLANT admits one session
+  and the replay login evicts the live-bar login on each boot. The three
+  products carry NO healthcheck (only nats, timescaledb and rithmic-bridge
+  report one), so the five-minute autoheal task cannot race this and does not
+  need disabling. VERIFY STRUCTURALLY, because nothing logs the floors at
+  boot: no startup log line names them anywhere in src, so the check is
+  (1) StartedAt is now LATER than the template mtimes 17:31:09Z / 17:31:11Z,
+  (2) the fresh-process probe below still resolves the new values, and
+  (3) neither product logged an error on the way up. Probe, from PowerShell
+  and not Bash, which rewrites container paths:
+    docker compose -p booksmart exec -T booksmart-es python -c "from
+    booksmart.products import load_profile_from_env; from
+    booksmart.products.profiles import resolve_path; from
+    booksmart.products.templates import apply_template, load_template; from
+    booksmart.ai import prompt_builder; p=load_profile_from_env();
+    t=load_template(resolve_path(p.instance.template)); apply_template(t);
+    print(prompt_builder.REWARD_DELTA_FLOOR)"
+  Then the granted ruling's own acceptance test, which is NOT the restart:
+  count cumulative-delta leg states per product over the first session after
+  it, against the same count before. D262's whole claim is that the leg read
+  flat because its floor was unreachable, so a BALANCED-vs-directional split
+  that does not move is the ruling failing to do what it was granted for.
   Fable PASS (2b71baa, 5 minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker +
   6 majors + 7 minors) = the gate fails, because a PASS is no blocker and no
   major (D252) over BOTH legs. F1 DOES NOT DEPLOY until the list is empty.
