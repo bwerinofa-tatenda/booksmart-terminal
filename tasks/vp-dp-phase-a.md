@@ -12,12 +12,33 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1 to V6 are DONE, green, mutated and committed, so PHASE A IS CODE-COMPLETE. The whole
-        frontend block is now with the per-phase reviewer; see NEXT for the dispatch.
+STATUS: V1 to V6 are DONE and the phase review is applied in full, so PHASE A IS CLOSED except
+        for the three operator items in NEXT, none of which blocks anything downstream.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
+      95e131d  The review's four behaviour defects fixed, turning aa15f2b green. M1: the live
+               VOLUME_PROFILE handler derives the bin width from its own `price_buckets`, guarded
+               on null exactly as `hydrate.ts:285` is, so the band no longer needs a stored
+               snapshot that does not exist on a contract's first session. M4: the shared scale is
+               taken over the whole profile rather than over the bins that survive the price cull,
+               so it stops moving when the pane is panned. M5: `drawProfileBand` returns on
+               `!ov.kl`. m2: the row height is bounded by the band BEFORE the position is clamped,
+               which is what stops the clamp inverting. Three comment corrections went with them:
+               VD3's "a clipped bar touches the sub-band boundary" does not survive the 18-against-20
+               arithmetic and now says so at the constant, and both V7 forward-references described
+               parameters the code does not have.
+               21 mutants for the review round, 21 killed, including all eleven the reviewer found
+               alive behind the y/h-blind recorder. V5 and V6 re-run whole afterwards: 15 and 12,
+               all killed, so the new guards unpinned none of the old ones.
+      aa15f2b  The review's four behaviour defects pinned RED, committed alone. The rest of that
+               diff strengthens tests that were passing for the wrong reason: the draw recorder
+               carries `y` and `h`, six distinct CSS variables make the tone channel observable,
+               the value-area rows are picked by POSITION rather than by length (picking by length
+               picks the POC bar, which stays inside the value area under any collapse of
+               `[val, vah]`, so that arm passed for a reason unrelated to the value area), and the
+               popover's `??` fallbacks are pinned as the runtime defaults they actually are.
       e17a66c  V6 mutation round: twelve mutants, nine killed on the first pass and three
                survivors, each a real gap in the tests written that same hour. The band flag
                defaulting OFF when the gear field is absent lived because every other case
@@ -145,27 +166,44 @@ DONE (committed, newest first, each line with its sha):
       6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: ⏳ THE FRONTEND BLOCK IS WITH THE REVIEWER. `opus-phase-reviewer` was dispatched on
-      2026-08-17 over V3 to V6. Four facts a resume cannot re-derive, and the reason each is
-      here rather than in a chat window:
-      - **Report path:** `docs/vp-dp-phase-a-frontend-review.md`. The `!docs/` negation is
-        already in `.gitignore`, so the file is tracked the moment it appears.
-      - **Commit under review:** `e17a66c`. Its findings cite line numbers against THAT
-        revision, so resolve a citation with `git show e17a66c:<path>`, never against the
-        working copy once this moves.
-      - **Scope given:** the nine commits of V3 to V6 — `bdc1c78`, `97af104`, `f29e4dd`,
-        `c49bad7`, `a0952a3`, `fdcd293`, `6708cdb`, `882700a`, `e17a66c`. Five files of
-        production code (`vpProfile.ts`, `hydrate.ts`, `useOverlayData.ts`,
-        `overlaySettings.ts`, `OverlayPopover.tsx`, `profileBand.ts`, `compose.ts`,
-        `engine/types.ts`, `ChartEngine.ts`) plus their tests.
-      - **The one command that shows whether it left anything behind:**
-        `ls docs/vp-dp-phase-a-frontend-review.md`. Empty means the dispatch died before
-        writing, which is a loss to raise, not a schedule item to carry.
-      **Then:** apply every finding, red-first for anything with behaviour, and only after that
-      is Phase A closable. V7 to V9 are Phase B and are BLOCKED on the gutter redesign widening
-      `GUT`; do not start them here.
-      Verify after the review lands: `cd frontend; npx vitest run` plus
-      `npx tsc --noEmit -p tsconfig.json`.
+NEXT: Nothing in Phase A is startable-and-unstarted. The next scheduled work is the GUTTER
+      REDESIGN, which tier 3 puts between Phase A and Phase B; `docs/chart-gutter-redesign-plan.md`
+      owns it. V7 to V9 are Phase B and are BLOCKED until that redesign widens `GUT`, which is
+      136 today against the 179 the ruled band plus the 74 px axis needs. Do not start them here.
+      Verify for anything under `frontend/`: `cd frontend; npx vitest run` plus
+      `npx tsc --noEmit -p tsconfig.json`. Both were green at `95e131d`: 1,409 tests, 132 files,
+      and tsc silent.
+
+      THE FRONTEND REVIEW IS APPLIED IN FULL. `docs/vp-dp-phase-a-frontend-review.md` (saved at
+      `296fbf4`, cites against `e17a66c`, so resolve a citation with `git show e17a66c:<path>`)
+      returned FIX-FIRST with 0 blockers, 5 majors and 5 minors. All ten are closed at `aa15f2b`
+      and `95e131d`. Four were behaviour defects and went red-first; M2 and M3 were one change
+      (the recorder was blind to `y`, `h` and colour, which is why eleven draw-half mutants were
+      alive), and m1, m3, m4 and m5 were unpinned guards and false comments.
+
+      🔴 THREE OPERATOR ITEMS CAME OUT OF THIS BLOCK AND NONE IS MINE TO TAKE.
+      - **M4's design half.** The fix implements VD3 as written: the scale is set by the
+        profile's maximum in the window, where §4.2 defines the window as the `vpLookback`
+        scope. That makes bar length mean the same thing at every scroll position, which is
+        why it was taken. The alternative reading, scaling to what is visible, fills the band
+        at any zoom but makes the POC bar full length only while the POC is on screen. If you
+        want the viewport reading instead it is a one-word change at `profileBand.ts:136`
+        (`bins` back to `visible`) plus the test that now pins it.
+      - **A blocked probe.** The review could not check that `poc_price` on the stored
+        snapshots agrees with the prices in `price_buckets`, which would confirm the derived
+        bin width is the real grid step rather than an artifact of which bins happened to be
+        occupied. The command is
+        `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart
+        -d booksmart -c "..."` against `booksmart_data`.
+      - **Sparse profiles, left open by the review and still open.** `deriveBinWidth` takes the
+        MINIMUM positive gap between occupied bins, so on a profile where no two occupied bins
+        are adjacent the derived step is a multiple of the true one and every row is drawn
+        taller than its true price extent, overlapping its neighbours. Nothing cheap fixes it
+        from the frontend, because the true step is `cluster_ticks x tick_size` and the wire
+        does not carry it; the durable fix is to publish the step on the frame, which is a
+        backend change and belongs to a work item, not to this one. It is recorded here rather
+        than fixed because choosing between "publish the step" and "accept the approximation"
+        is a design call, and the measurement that would settle it is the blocked probe above.
 
       Review posture for Phase A: the per-phase reviewer runs at the END of the frontend block
       (V3 to V6), not per work item, since V4 to V6 are store, popover and draw code with no
@@ -189,13 +227,6 @@ NEXT: ⏳ THE FRONTEND BLOCK IS WITH THE REVIEWER. `opus-phase-reviewer` was dis
       server rejects and A-D24's own authorisation rule already presumed the field the code uses,
       so the row was internally inconsistent rather than superseded. Flagged rather than silent
       because the product is a decision a human reads.
-
-      V3. Read its work item in `docs/vp-dp-sprint-plan.md` before anything else. V3 populates
-      the two `bins: []` placeholders V2 left in `hydrate.ts` and `useOverlayData.ts`, which are
-      the whole of its red test.
-      Verify for every step from here: `PYTHONPATH=src python -m pytest tests -q` and
-      `python -m ruff check src scripts tests` for anything touching Python, and for anything under
-      `frontend/`, `npx vitest run src/features/chart` plus `npx tsc -b`.
 
 DECIDED:
 - **V1 is implemented at `xhigh`**, per the sprint plan §9. It touches the live emission path:
