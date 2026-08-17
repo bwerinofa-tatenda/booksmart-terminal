@@ -47,7 +47,8 @@ Three rules replayed over the same panels. `old` is the pre-F1 rule transcribed 
 | INTERNAL_DISAGREE | 3 | 3 | 3 |
 | WARMING | 323 | 323 | 323 |
 
-`dimensions_aligned >= 2`, which is the emit threshold for the class F1 creates:
+`dimensions_aligned >= 2`, which is the emit threshold for the class F1 creates
+*when no aligned regime onset is in force*:
 
 | rule | panels at >= 2 | of 639 |
 | --- | --- | --- |
@@ -57,6 +58,14 @@ Three rules replayed over the same panels. `old` is the pre-F1 rule transcribed 
 
 So the shipped change is **+24 panels at the emit threshold**, and B1 costs F1 three
 of them.
+
+**Gate 2, A2-4: that qualifier is not decoration.** `TRANSITION_ALIGN` adds +1.0 when
+the aligned regime onset matches the signal direction (`emission.py:511-521`, fed live
+at `orchestrator.py:2331`), so a `dimensions_aligned = 1` panel emits at 3.25 with an
+onset where it scores 2.25 without one. Every count in this section and in the funnel
+below is therefore a floor, understated by whatever share of the `dims == 1` panels
+coincide with an aligned onset. The onset history is not in the staging tables, so it
+is not sized here.
 
 ---
 
@@ -76,6 +85,24 @@ between them, and each was applied against real stored output rather than assume
 CONTINUATION at or above the emit threshold. They actually produced BALANCE on 12 and
 COILING on 6, every one of them with `dimensions_aligned = 0`.
 
+**Gate 2, A2-1: this funnel measures the CONTINUATION route only, and that is a
+scope, not a narrowing.** `_select_regime` checks reversal FIRST
+(`mech_directive.py:814-818`) and those two arms carry no SVI-state gate, so step 3
+removes an entire second route rather than filtering a population. It removes the one
+the gate-1 blocker lived on. Measured on the same window: of the 74 newly-COHERENT
+mech panels, **2** carry any `rev_count` source at all and both are `large_trades
+ABSORBED`; **none** of the 7 whose SVI state cannot reach continuation carries one. So
+the omitted route is worth at most 2 panels of 639 here, before the `pt_opposes` test
+the staging tables cannot supply cuts it further. That is a small number today and it
+is the number this document should have printed rather than assumed.
+
+**Gate 2, A2-2: step 2 filters on the PRE-F1 stored `rules_fired`.** F1 changes which
+rules fire in both directions, so the 46 is the count of panels that fired no
+WAIT-class rule *before* the change, not after it. The next paragraph handles the
+direction that shrinks the answer; the direction that grows it - a panel that fired a
+WAIT-class rule pre-F1 and stops firing it once the flow vote exists - is not
+represented at all.
+
 Against a live baseline of one directional directive in 638, that is the difference
 between a system that never speaks and one that speaks roughly twice a day.
 
@@ -90,13 +117,20 @@ time, NQ rarely reaches `dimensions_aligned >= 2` whatever the flow vote says. T
 is `rth_only=True` on NQ's CBOE feed (AGENTS.md, T20) surfacing in the fusion
 arithmetic, and it is a separate problem from this one.
 
-**18 is an upper bound, and the reason is worth keeping.** Making a panel COHERENT
-can newly *fire* a WAIT-class rule as well as newly satisfy a regime: R1
-(flow-vs-absorption), R5 (options fade) and R7 all read `flow_direction` together with
-`flow_agreement == "COHERENT"`, so a panel that fired nothing before can fire one of
-them after. Those need context the staging tables do not carry (absorption events,
-`vol_30m`, the walls, `svi_pressure_price_divergence`), so they could not be replayed.
-The bound stands; the exact count needs a live shadow window.
+**18 is an upper bound, and the reason is worth keeping.** Making a panel COHERENT can
+newly *fire* a WAIT-class rule as well as newly satisfy a regime, so a panel that fired
+nothing before can fire one after. Those rules need context the staging tables do not
+carry (absorption events, `vol_30m`, the walls, `svi_pressure_price_divergence`), so
+they could not be replayed. The bound stands; the exact count needs a live shadow
+window.
+
+**Gate 2, A2-3: the rules named here were wrong, two of the three.** Only **R1**
+(flow-vs-absorption, `mech_directive.py:469-477`) reads `flow_direction` together with
+`flow_agreement == "COHERENT"`. **R5** (options fade, `:595-598`) reads
+`flow_direction` alone with no COHERENT gate, so F1 reaches it by a different route.
+**R7** (`:614-621`) reads neither - it is sweep age, `large_trades` state and
+`liquidity` BREAKOUT - and it is not WAIT-class either, so it does not belong in this
+paragraph at all.
 
 ---
 
@@ -113,10 +147,15 @@ comes from the abstention rule, and B1 takes none of it away.
 
 ## 5. Correction: "half of F1's class is inert" was read off the pooled data
 
-The seam test's structural finding stands: `_select_regime` requires the SVI state
-itself to be `TRENDING_*` / `DRIFT_*` before any `CONTINUATION_*`
-(`mech_directive.py:822-835`), so a COHERENT vote carried by the delta leg alone can
-never reach a directional regime. What was wrong is the size I attached to it.
+The seam test's structural finding stands with one word corrected, and the word is
+load-bearing: `_select_regime` requires the SVI state itself to be `TRENDING_*` /
+`DRIFT_*` before any `CONTINUATION_*` (`mech_directive.py:825`, `:832`), so a COHERENT
+vote carried by the delta leg alone can never reach a **continuation** regime. It was
+written here as "a directional regime", which is false: the reversal arms at `:814-818`
+carry no SVI-state gate, and gate 2 (A1-4, A2-1) produced a delta-carried panel that
+reached `REVERSAL_TOP` with an empty `rules_fired`. That route is now closed by the
+lone-leg guard on `reversal_candidate`, but the sentence was wrong when written and the
+funnel above rests on it. What was also wrong is the size I attached to it.
 
 The carrier distribution **inverts between the two eras**:
 
@@ -136,10 +175,23 @@ what produced "half", and the pooled figure describes no system that runs.
 
 Worth recording precisely, because two of the three routes are not obvious.
 
-**Redundant at the CONTINUATION seam.** `_select_regime` already requires `not
-r3_raw` for both continuation arms (`mech_directive.py:822-835`), and `r3_raw` is true
-on exactly the counter-state set: svi ABSORBING or delta DIVERGENT (`:531-535`). A
-counter-state panel could not have reached a continuation regime with or without B1.
+**Redundant at the CONTINUATION seam, but NOT for the reason given here.** This
+paragraph said `_select_regime` already requires `not r3_raw` for both continuation
+arms and that `r3_raw` is true "on exactly the counter-state set". Both halves are
+wrong, and gate 2 turned on the second one.
+
+`r3_raw` has a THIRD source, `inputs.svi_pressure_price_divergence` (`:564-568`),
+which is a ctx input and not a leg state at all, so it can be true with no
+counter-state leg present. `_COUNTER_STATES` is a set of leg states and cannot see it
+by construction. That is the gate-2 blocker A1-5, and it is why B1's sufficiency
+argument, which rested on this sentence, did not hold.
+
+The `not r3_raw` guard on the continuation arms is also unreachable rather than
+redundant: reaching `_select_regime` with `r3_raw` true requires `wait_class` false,
+which requires `reversal_candidate` true, and a true `reversal_candidate` always
+returns from the reversal block above it. So no panel is ever refused a continuation
+by that clause. What actually keeps a counter-state panel out of a continuation regime
+is the SVI-state gate beside it, plus B1 collapsing the vote in the first place.
 
 **Load-bearing at `dominant_side`.** That is the route the blocker described. A
 COHERENT flow vote sets `dominant_side`, which feeds `reversal_candidate`
@@ -155,14 +207,23 @@ neither does R4's `_dims_for_side(dominant) < 2`.
 
 | era | panels where the lone directional leg IS the counter-state leg | of those, panels B1 actually changes |
 | --- | --- | --- |
-| LLM | 150 | 65 |
+| LLM | 150 | 59 |
 | mech | **0** | 0 |
 
-The other 85 in the LLM era are already WARMING-blocked by a degraded SVI.
+The other 91 in the LLM era are already WARMING-blocked by a degraded SVI.
+
+**Gate 2, M2-DOC-1: that row read 65 and 85 when written.** Re-measured against the
+same dump, it is 59 changed and 91 WARMING-blocked. The 150 is unchanged and no
+conclusion moves.
 
 So **on the live mechanical path today, B1 is insurance rather than a corrective.**
 The reason is the state distribution: the mechanical SVI classifier emitted ABSORBING
-on 4 of 1,474 rows. B1 becomes load-bearing the moment `AI_SPECIALIST_ENABLED` returns
+on **1 of 639** mech rows. This document first said "4 of 1,474", which pools the two
+eras it exists to separate; the other three are `deepseek` rows. The corrected figure
+STRENGTHENS the point rather than weakening it, which is why it is worth stating
+plainly: on today's path the bootstrap shape is rarer still.
+
+B1 becomes load-bearing the moment `AI_SPECIALIST_ENABLED` returns
 to true, which is the configuration the blocker was measured against and a
 configuration this system has run in for most of its life. That is the argument for
 shipping it now rather than filing it.
