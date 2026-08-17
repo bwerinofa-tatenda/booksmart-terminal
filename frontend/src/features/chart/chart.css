@@ -179,16 +179,18 @@
    the bar goes. `headless-uiscale.mjs` measures the clearance in a real browser.
 
    `left` is offset for the same class of reason. This element is positioned inside
-   `#chartwrap`, which is the whole canvas box, but the engine plots into `W - GUT` of
-   it and spends the remaining `GUT = 136` px on the price axis (`ChartEngine.ts:46`,
-   `plotW: W - GUT`). Centring on the wrap therefore puts the bar `GUT / 2 = 68` px
-   right of the candles at every width. 136 and not the 128 of `#lvl-gutter` above:
-   those two are deliberately unreconciled (see the file header), and the bar is
-   centred on what the engine DRAWS. `chartLayout.contract.test.ts` reads both numbers
-   from source so that moving `GUT` re-tests this instead of silently un-centring it. */
+   `#chartwrap`, which is the whole canvas box, but the engine plots into `W - chrome`
+   of it and spends the rest on the profile, price axis, resting sizes and labels
+   (`ChartEngine.ts`, `bands()`). Centring on the wrap therefore puts the bar half the
+   chrome right of the candles at every width. The chrome is NOT a constant: GD1 makes
+   it 379px with a volume profile composed and 274px without, so the engine publishes
+   it as `--chart-chrome` on `#chartwrap` and this rule centres on that. The fallback is
+   the pre-redesign 136 and applies only before the first draw.
+   `chartLayout.contract.test.ts` reads the property name from both files so that
+   renaming it on either side re-tests this instead of silently un-centring the bar. */
 #chartctl {
   position: absolute;
-  left: calc(50% - 68px);
+  left: calc(50% - var(--chart-chrome, 136px) / 2);
   transform: translateX(-50%);
   bottom: 36px;
   z-index: 20;

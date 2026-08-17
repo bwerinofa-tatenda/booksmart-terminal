@@ -39,6 +39,12 @@ afterEach(() => {
 
 const bar = (time: number): MinuteBar => ({ time, open: 1, high: 1, low: 1, close: 1, volume: 0, bidVolume: 0, askVolume: 0 });
 
+/** Bar-slots a horizontal drag of `dx` px covers, at `slots` visible slots in an 800 px
+ *  pane. The plot width comes from `bands()` (G4) rather than from a written-down
+ *  constant, so widening the chrome moves these expectations instead of breaking them. */
+const dragSlots = (dx: number, slots: number): number =>
+  Math.round(dx / (bands(800, false).plotW / slots));
+
 /** Give the (jsdom) canvas a real bounding box so pointer math has a plot width. */
 function stubRect(canvas: HTMLCanvasElement, w: number, h: number): void {
   canvas.getBoundingClientRect = () =>
@@ -537,12 +543,34 @@ describe('ChartEngine — visible range + OHLC sink', () => {
     // last visible bar fed to OHLC when nothing is hovered
     expect(sink).toHaveBeenCalledWith(bars[bars.length - 1]);
   });
+
+  it('picks the hovered bar off the PLOT width, not off the whole pane (G4)', () => {
+    // The crosshair divides the pointer's x by the plot, and the plot is the pane minus
+    // the chrome. Dividing by the pane instead lands 34% short at 800 px, which reads as
+    // a crosshair that drifts further from the candle the further right it goes -- and no
+    // round-trip assertion catches it, because the wrong width is self-consistent.
+    const { engine, canvas } = makeEngine(800, 400);
+    const bars: MinuteBar[] = Array.from({ length: 100 }, (_, i) => bar(1_704_067_200 + i * 300));
+    const sink = vi.fn();
+    engine.setOhlcSink(sink);
+    engine.setBars(bars);
+    engine.setView({ off: 0, cnt: 40 }); // scrolled back, so slots === 40 with no live gap
+    stubRect(canvas, 800, 400);
+
+    const CLIENT_X = 200;
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: CLIENT_X, clientY: 200 }));
+    engine.draw();
+
+    const i = Math.floor((CLIENT_X / bands(800, false).plotW) * 40);
+    expect(i).toBe(15); // 800/40 would say 10, and that is the mutation this kills
+    expect(sink).toHaveBeenLastCalledWith(bars[i]);
+  });
 });
 
 describe('ChartEngine — right-edge gap (FIX 3)', () => {
   it('pulls the newest bar ~RIGHT_EDGE_SLOTS in from the price gutter when live; no gap when scrolled back', () => {
     const W = 800;
-    const plotW = W - 136; // GUT
+    const plotW = bands(W, false).plotW;
     const bars = Array.from({ length: 100 }, (_, i) => bar(1_704_067_200 + i * 300));
 
     // At the live edge: off+cnt=100=n → slots = 40 + 4 = 44.
@@ -575,11 +603,10 @@ describe('ChartEngine — drag-to-pan (FIX 2)', () => {
     engine.setBars(bars100());
     engine.setView({ off: 20, cnt: 40 }); // scrolled back → slots = 40 (no right gap)
     stubRect(canvas, 800, 400);
-    const slotPx = (800 - 136) / 40; // 16.6
     canvas.dispatchEvent(ptr('pointerdown', 400, 200));
     canvas.dispatchEvent(ptr('pointermove', 483, 320)); // Δx=+83 (→−5 slots), Δy ignored
     const v = engine.getView();
-    expect(v.off).toBe(20 - Math.round(83 / slotPx)); // 20 − 5 = 15
+    expect(v.off).toBe(20 - dragSlots(83, 40));
     expect(v.cnt).toBe(40); // vertical drag never rescales / changes count
     canvas.dispatchEvent(ptr('pointerup', 483, 320));
   });
@@ -670,7 +697,7 @@ describe('ChartEngine — drag-to-pan (FIX 2)', () => {
     stubRect(canvas, 800, 400);
     canvas.dispatchEvent(ptr('pointerdown', 400, 200, 'touch'));
     canvas.dispatchEvent(ptr('pointermove', 483, 200, 'touch'));
-    expect(engine.getView().off).toBe(15); // 20 − round(83 / 16.6)
+    expect(engine.getView().off).toBe(20 - dragSlots(83, 40));
     canvas.dispatchEvent(ptr('pointerup', 483, 200, 'touch'));
   });
 
@@ -693,7 +720,7 @@ describe('ChartEngine — drag-to-pan (FIX 2)', () => {
     // The very next pointermove must NOT snap back to the oldest edge (off 0); the
     // anchor was re-based by +50 so the same held gesture stays put on the new page.
     canvas.dispatchEvent(ptr('pointermove', 601, 200));
-    expect(engine.getView().off).toBe(48); // 60 (re-based anchor) − round(201/16.6)=12
+    expect(engine.getView().off).toBe(60 - dragSlots(201, 40)); // 60 is the re-based anchor
     canvas.dispatchEvent(ptr('pointerup', 601, 200));
   });
 
@@ -705,7 +732,7 @@ describe('ChartEngine — drag-to-pan (FIX 2)', () => {
     canvas.dispatchEvent(ptr('pointerdown', 400, 200, 'mouse', 1)); // finger 1 owns the drag
     canvas.dispatchEvent(ptr('pointerdown', 100, 200, 'touch', 2)); // finger 2 must not re-anchor
     canvas.dispatchEvent(ptr('pointermove', 483, 200, 'mouse', 1)); // finger 1 still drives the pan
-    expect(engine.getView().off).toBe(15); // 20 − round(83/16.6); would stay 20 if finger 2 stole it
+    expect(engine.getView().off).toBe(20 - dragSlots(83, 40)); // would stay 20 if finger 2 stole it
     canvas.dispatchEvent(ptr('pointerup', 483, 200, 'mouse', 1));
   });
 });
@@ -748,7 +775,7 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
     engine.applyLiveView(); // pinned at the newest bar → pad active
     fills.length = 0;
     engine.draw();
-    const paneW = 800 - 136;
+    const paneW = bands(800, false).plotW;
     const rightmost = Math.max(...fills.map((f) => f.x + f.wid));
     // ≥ ~28px reserved (allow 2px slack for centering math)
     expect(paneW - rightmost).toBeGreaterThanOrEqual(26);
@@ -953,7 +980,7 @@ describe('ChartEngine — PointerClient first refusal', () => {
     const { engine, canvas, calls } = armed(false);
     canvas.dispatchEvent(ptr('pointerdown', 400, 200));
     canvas.dispatchEvent(ptr('pointermove', 483, 200));
-    expect(engine.getView().off).toBe(15); // identical to the no-client drag test
+    expect(engine.getView().off).toBe(20 - dragSlots(83, 40)); // identical to the no-client drag test
     canvas.dispatchEvent(ptr('pointerup', 483, 200));
     expect(calls).toEqual(['down']); // consulted once, then never routed to
   });
@@ -976,6 +1003,10 @@ describe('ChartEngine — PointerClient first refusal', () => {
     expect(hc.y).toBe(200);
     expect(hc.px2y(hc.y2px(200))).toBeCloseTo(200, 6); // y ⇄ price round-trips
     expect(hc.i2x(hc.x2i(400))).toBeCloseTo(400, 6); // x ⇄ index round-trips
+    // Absolute, not just self-consistent: the first slot's centre sits half a slot into
+    // the PLOT. The round-trips above hold under any plot width, which is exactly how a
+    // whole-pane mapping survived them (G4).
+    expect(hc.i2x(0)).toBeCloseTo((0.5 / 40) * bands(800, false).plotW, 6);
     expect(hc.vb).toHaveLength(40); // the visible slice, for ts ⇄ index
   });
 
@@ -986,7 +1017,7 @@ describe('ChartEngine — PointerClient first refusal', () => {
     expect(calls).toEqual(['hover']);
     canvas.dispatchEvent(ptr('pointerdown', 400, 200));
     canvas.dispatchEvent(ptr('pointermove', 483, 200));
-    expect(engine.getView().off).toBe(15); // hover changed nothing about the pan
+    expect(engine.getView().off).toBe(20 - dragSlots(83, 40)); // hover changed nothing about the pan
   });
 
   it('clearing the client mid-press drops its ownership instead of stranding the pan', () => {
@@ -1026,10 +1057,12 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     }));
 
   const W = 800;
-  const GUT = 136;
   const BAND_W = 105;
-  /** In-plot form (VD6): the last 105 px of the plot, so the volume bars anchor here. */
-  const BAND_RIGHT = W - GUT;
+  /** In-plot form (VD6): the last 105 px of the plot, so the volume bars anchor here.
+   *  800 px is below `PROFILE_MIN_W`, so this is the narrow arm and the plot ends at the
+   *  narrow chrome. Read from `bands()` rather than written down, so the arm moving moves
+   *  the expectation with it (G4). */
+  const BAND_RIGHT = bands(W, true).plotW;
 
   const PAD_T = 18;
   const PAD_B = 26;

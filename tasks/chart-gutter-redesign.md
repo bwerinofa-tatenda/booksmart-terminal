@@ -11,7 +11,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1, G2 and G3 are done; G4 is next.
+**STATUS:** IN PROGRESS. G1 to G4 are done, and G11 went with G4; G5 is next.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -21,29 +21,42 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
   Also corrects the plan's third wide-arm boundary from 1200 to 1184 (see DECIDED).
 - `e83286b` G1 green. `bands.ts` with `PROFILE_MIN_W`, the `Bands` interface and
   `bands(W, hasProfile)`. 6 tests green, whole frontend suite 1415/1415 across 133 files,
-  `npx tsc --noEmit` silent, eslint clean on both files. Mutation 12/12 killed, including the
-  plan's two named ones (`>=` to `>`, and 105 to 100).
+  `npx tsc --noEmit` silent (VOID, see DECIDED), eslint clean on both files. Mutation 12/12
+  killed, including the plan's two named ones (`>=` to `>`, and 105 to 100).
 - `ae986a3` G2 red. 10 of 18 cases in `axes.test.ts` fail on the three exports not existing.
   Also corrects the plan's delete instruction and its false caller list (see DECIDED).
 - `a2f998b` G2 green. `LADDER`, `rowStep` and `priceRows` in `axes.ts`. 19 tests green,
-  whole frontend suite 1426/1426 across 133 files, `npx tsc --noEmit` silent, eslint clean.
-  Mutation 14 of 15 killed; the survivor is equivalent and is recorded in DECIDED.
+  whole frontend suite 1426/1426 across 133 files, `npx tsc --noEmit` silent (VOID, see
+  DECIDED), eslint clean. Mutation 14 of 15 killed; the survivor is equivalent and is recorded
+  in DECIDED.
 - `c074bc5` G3 red. The three tick cases fail on `setTickSize` not existing, which is the
   stated reason.
 - `8c4797e` G3 green. The tick reaches the engine from the hello payload, and `debugState()`
   gains `rowStep` and `tickSize`. 85 tests green across the two spec files, whole frontend
-  suite 1435/1435 across 133 files, `npx tsc --noEmit` silent. Mutation 9 of 9 killed, which
-  took three tests the work item did not list (see DECIDED).
+  suite 1435/1435 across 133 files, `npx tsc --noEmit` silent (VOID, see DECIDED). Mutation 9 of
+  9 killed, which took three tests the work item did not list (see DECIDED).
+- `31e2924` G4 red. Twelve cases in `ChartEngine.test.ts` and both cases in
+  `chartLayout.contract.test.ts` fail on `debugState().bands` and `--chart-chrome` not
+  existing, which is the stated reason.
+- `PENDING` G4 green. The engine computes every horizontal position from `bands()`, publishes
+  the chrome as `--chart-chrome`, and `yLabels` is deleted from `axes.ts`. Whole frontend suite
+  1440/1440 across 133 files, `npm run typecheck` clean, eslint clean on every touched file
+  except four pre-existing non-null assertions confirmed present at HEAD. Mutation 12/12 killed.
+  Carries G11 and the golden gate; see DECIDED for both, and for the typecheck correction.
 
-**NEXT:** G4, replacing the `GUT = 136` constant with `bands()`. The work item is at plan
-`:629-642`. Three things happen in the one commit and the third is the one a resume will miss:
-`ChartEngine.ts` imports `bands` and drops `GUT`, `debugState()` returns the `Bands` object,
-and **`yLabels` is deleted** because `debugState()` was its last caller once it moves to
-`priceRows` (the DECIDED entry below moved that deletion here from G2). `GoldenChartPage.tsx`'s
-`GoldenProbe` interface has to grow the new keys in the same commit or the dev harness stops
-typechecking. This item leaves the golden gate RED by design and G10 closes it; do not chase
-that failure. Red first: assert `debugState().plotW` against `bands(W, hasProfile).plotW` for
-the golden width before the field exists.
+**NEXT:** G5, the axis draw loop. The work item is at plan `:648-654` and it is the first item
+that changes what a reader sees rather than where it sits. Replace the seven-iteration
+`GRID_STEPS` loop in `draw()` with a per-row loop over `priceRows(lo, hi, rowStep(...))`: grid
+lines on majors only (GD14), a label on every row with majors in the bright ink and minors in
+`C.low`, and the last-price chip and the crosshair price chip moved into the axis band
+(`b.axisX0` to `b.axisX1`) instead of hanging off the plot's right edge. **`GRID_STEPS` is
+deleted from `axes.ts` in that same commit**, because this loop is its last caller; the DECIDED
+entry below is what deferred that deletion from G2 to here. Red first, and note that
+`debugState().yLabels` will NOT do it, because G4 already moved that field to the ladder while
+the draw loop stayed on the six intervals; that divergence IS the defect G5 closes. Assert on
+what is drawn instead: `ChartEngine.test.ts:90` already has a helper whose 2D context records
+every `fillText` string, so the red test asserts the recorded axis strings equal
+`debugState().yLabels`. Today that is 7 drawn against 37 laddered at the golden width.
 
 **DECIDED:**
 
@@ -121,9 +134,42 @@ the golden width before the field exists.
   allow); and a 5.5-point range takes the half step where the same range measured against the
   undivided 400 px pane takes the quarter (pins the pads out of the plot height).
 
+- **`npx tsc --noEmit` CHECKS ZERO FILES IN THIS REPO, so the three DONE lines above that cite
+  it as a verification are void and are marked so.** The root `tsconfig.json` is
+  `{"files": [], "references": [...]}`, and a solution file with no files of its own compiles
+  nothing unless `-b` follows the references. Measured: `npx tsc --noEmit --listFiles | wc -l`
+  returns 0. It was hiding three real TS2741 errors that G4 introduced by adding a required
+  `bands` field to `DrawContext`, in `overlays/draw.test.ts`, `overlays/drawings.test.ts` and
+  `useDrawings.test.tsx`; the typecheck reported clean while the tree did not compile. The
+  working forms are `tsc -b --noEmit` and `tsc -p tsconfig.app.json --noEmit`, and
+  `package.json`'s `build` script was already on `tsc -b`, so only the hand-typed verify command
+  was ever wrong. Closed rather than merely noted: a `typecheck` script now exists
+  (`npm run typecheck` = `tsc -b --noEmit`), all 8 verify steps in the plan point at it, and the
+  finding is in `tasks/lessons.md`. **Do not conclude a check passed from silent output alone;
+  a check whose pass state is "no output" fails silently by construction.**
+- **G11 is folded into G4 rather than left to its own commit, and the ledger row says so.** G11
+  re-centres the control row on the real chrome and rewrites `chartLayout.contract.test.ts` to
+  read the custom-property name from both sides. G4 is the commit that makes the chrome
+  variable, so leaving G11 behind would ship a bar centred on a constant that no longer exists
+  for six commits, and would orphan the contract test the whole time. The two are one change to
+  one fact. `--chart-chrome` is published from `draw()` through a `publishedChrome` guard so the
+  write happens once per change rather than once per frame, and `chart.css` keeps `136px` as the
+  var's fallback because it is what applies before the first draw.
+- **The golden gate is closed HERE, at G4, not at G10.** The plan schedules the fixture
+  regeneration last and accepts a red gate across G4 to G9. That was written when `debugState()`
+  was expected to keep changing; it is not, because `yLabels` reached its final form the moment
+  G4 pointed it at `priceRows`, and `rowStep`/`tickSize`/`bands` are all already on the method.
+  A six-commit red window would mean six commits during which a NEW failure in the golden gate
+  is indistinguishable from the expected one, which is the thing a gate exists to prevent. So
+  G10's generator step moved forward: `gen-golden-fixture.mjs` now derives its own ladder and
+  the fixture is regenerated (7 labels to 37). **The generator's ladder is hand-written and
+  deliberately NOT imported from `axes.ts`**, with a comment saying why: an independent
+  implementation is what makes the fixture evidence rather than a restatement of the code it
+  checks. G10 keeps its other three steps.
+
 **OPEN:**
 
-- Nothing blocking G4.
+- Nothing blocking G5.
 
 ---
 
@@ -134,9 +180,10 @@ the golden width before the field exists.
 | G1 Band geometry module | DONE | `b63ec5c` red, green below | 12/12 mutants killed |
 | G2 Tick-legal price ladder | DONE | `ae986a3` red, green below | 14/15; the survivor is equivalent |
 | G3 Plumb the tick size | DONE | `c074bc5` red, green below | 9/9 mutants killed |
-| G4-G9 | not started | - | each leaves the golden gate red by design |
-| G10 Regenerate the golden fixture | not started | - | closes the gate G4-G9 leave red |
-| G11 Re-centre the control row | not started | - | |
+| G4 Band-driven pane geometry | DONE | `31e2924` red, green below | 12/12; carries G11 |
+| G5-G9 | not started | - | the golden gate is green and stays green |
+| G10 Regenerate the golden fixture | part done | with G4 | generator and fixture done; 3 steps left |
+| G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
 | G12 | DELETED | - | tombstone; `profileBand.ts` is the VP/DP sprint's |
 | G13 Dash VAH, POC and VAL | not started | - | inherits G12's three-level field |
 | G14 Full-gate close | not started | - | |

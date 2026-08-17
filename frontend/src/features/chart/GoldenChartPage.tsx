@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react';
 import { ChartControlBar } from './ChartControlBar';
 import { ChartToolbar } from './ChartToolbar';
 import { useChartController } from './useChartController';
+import type { Bands } from './engine/bands';
 import type { LevelsData, MinuteBar, OverlayFlags } from './engine/types';
 import type { SessionSpec } from '../../types/hello';
 import golden from '../../test/fixtures/mockup-golden.json';
@@ -21,6 +22,9 @@ interface GoldenProbe {
   sessionBandCount: number;
   hi: number;
   lo: number;
+  rowStep: number;
+  tickSize: number;
+  bands: Bands;
 }
 
 declare global {

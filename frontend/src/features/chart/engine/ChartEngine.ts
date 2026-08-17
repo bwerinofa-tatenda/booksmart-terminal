@@ -2,7 +2,7 @@
  * ChartEngine — the custom canvas chart engine (D22). A TYPED PORT of the mockup
  * `<script>` renderer: `view={off,cnt}` index-based viewport, ONE immediate-mode
  * `draw()` pass, DPR-aware, tokens re-read via `getComputedStyle` per draw,
- * session shading, recessive grid + right price gutter (`gut=136`), NY-time
+ * session shading, recessive grid + the banded right chrome (`bands()`), NY-time
  * x-axis via `Intl`, candles/line + gradient fill, crosshair with dashed lines +
  * axis time/price chips, level-label gutter with collision push (off-range culled;
  * price-chip exclusion band), last-price chip.
@@ -18,7 +18,8 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, paneMaps, rowStep, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, AXIS_LABEL_GAP, GRID_STEPS } from './axes';
+import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, paneMaps, priceRows, rowStep, sessionBandLabel, sessionBands, visibleTsBounds, AXIS_LABEL_GAP, GRID_STEPS } from './axes';
+import { bands as layoutBands, type Bands } from './bands';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { drawProfileBand } from './profileBand';
 import { RafScheduler, type RafLike } from './scheduler';
@@ -44,7 +45,6 @@ import {
 } from './types';
 
 /** Geometry constants (mockup — do NOT reconcile with the 128px DOM gutter div). */
-const GUT = 136;
 const PAD_T = 18;
 const PAD_B = 26;
 
@@ -125,6 +125,8 @@ export class ChartEngine {
    *  `rowStep` reads as "use the unfiltered ruled ladder" and which therefore behaves like
    *  NQ until the payload lands. */
   private tickSize = 0;
+  /** Last chrome written to `--chart-chrome`; -1 forces the first write. */
+  private publishedChrome = -1;
   private historyState: HistoryState = 'idle';
   private hoverI = -1;
   private hoverY = -1;
@@ -356,6 +358,32 @@ export class ChartEngine {
   }
 
   /**
+   * The x-band layout for the CURRENT frame (GD1/GD2). The chrome is no longer a
+   * constant: it is 379 px when a profile is composed and the pane is wide enough for
+   * it, and 274 px otherwise, so every consumer asks for it rather than holding a copy.
+   *
+   * `hasProfile` is `levels.vpBand !== null`, which V6 already resolved in `compose`;
+   * the width half of GD2 lives inside `bands()`. Computed per call rather than cached,
+   * because both inputs can change between frames with no event the engine listens for.
+   */
+  private layout(W = this.wrap.clientWidth): Bands {
+    return layoutBands(W, (this.levels?.vpBand ?? null) !== null);
+  }
+
+  /**
+   * Publish the chrome to CSS. `#chartctl` is a DOM element positioned inside
+   * `#chartwrap` but centred on the CANVAS PLOT, and half of a value that now moves
+   * between arms cannot be written into a stylesheet. Written only when it changes,
+   * because a `setProperty` on every frame is a style invalidation on every frame.
+   * `chartLayout.contract.test.ts` pins this name against the one `chart.css` reads.
+   */
+  private publishChrome(chrome: number): void {
+    if (chrome === this.publishedChrome) return;
+    this.publishedChrome = chrome;
+    this.wrap.style.setProperty('--chart-chrome', `${chrome}px`);
+  }
+
+  /**
    * The pane geometry at POINTER time. A press does not happen inside a draw, so
    * this recomputes hi/lo/slots the way `debugState` does and composes the SAME
    * `paneMaps` the draw pass uses. `null` when there is nothing to hit-test
@@ -366,14 +394,17 @@ export class ChartEngine {
     if (n === 0) return null;
     const W = this.wrap.clientWidth;
     const H = this.wrap.clientHeight;
-    if (!W || !H || W <= GUT) return null;
+    const b = this.layout(W);
+    // §4.4 puts the degenerate-width bail here rather than in `bands()`, which returns a
+    // negative `plotW` unclamped so this guard can see it.
+    if (!W || !H || b.plotW <= 0) return null;
     const { off, cnt } = clampView(this.view, n);
     const vb = this.bars.slice(off, off + cnt);
     if (vb.length === 0) return null;
     const { hi, lo } = computeYRange(vb);
     const { slots } = this.viewSlots();
     const r = rect ?? this.canvas.getBoundingClientRect();
-    const maps = paneMaps({ hi, lo, padT: PAD_T, padB: PAD_B, H, plotW: W - GUT, slots });
+    const maps = paneMaps({ hi, lo, padT: PAD_T, padB: PAD_B, H, plotW: b.plotW, slots });
     return { x: e.clientX - r.left, y: e.clientY - r.top, ...maps, vb };
   }
 
@@ -426,23 +457,24 @@ export class ChartEngine {
     lo: number;
     rowStep: number;
     tickSize: number;
+    bands: Bands;
   } {
     const n = this.bars.length;
     const { off, cnt } = clampView(this.view, n);
     const vb = this.bars.slice(off, off + cnt);
     const range = computeYRange(vb);
-    const labels = yLabels(range, (v) => v.toFixed(this.decimals));
-    const bands = this.ov.sess ? sessionBands(vb, this.sessions) : [];
+    const sess = this.ov.sess ? sessionBands(vb, this.sessions) : [];
     const plotH = this.wrap.clientHeight - PAD_T - PAD_B;
     const step = rowStep(range.hi - range.lo, plotH, this.tickSize, rowMinPx());
     return {
       candleCount: cnt,
-      yLabels: labels,
-      sessionBandCount: bands.length,
+      yLabels: priceRows(range.lo, range.hi, step).map((v) => v.toFixed(this.decimals)),
+      sessionBandCount: sess.length,
       hi: range.hi,
       lo: range.lo,
       rowStep: step,
       tickSize: this.tickSize,
+      bands: this.layout(),
     };
   }
 
@@ -535,7 +567,7 @@ export class ChartEngine {
     // Map through the full slot space (incl. the right-edge gap) so the crosshair
     // stays aligned with the candles; a hover in the empty gap (i ≥ vn) shows none.
     const { vn, slots } = this.viewSlots();
-    const i = Math.floor(((e.clientX - r.left) / (r.width - GUT)) * slots);
+    const i = Math.floor(((e.clientX - r.left) / (r.width - this.layout().chrome)) * slots);
     this.hoverI = i >= 0 && i < vn ? i : -1;
     this.hoverY = e.clientY - r.top;
     this.invalidate();
@@ -547,10 +579,10 @@ export class ChartEngine {
    *  Slot-denominated with a PIXEL floor (operator 2026-07-19): at dense views
    *  (1M ≈ 860 visible slots) 4 slot-widths collapse below visibility, so the pad
    *  grows to whatever slot count keeps ≥ RIGHT_EDGE_MIN_PX on screen — solved in
-   *  closed form from pad·(W−GUT)/(vc+pad) ≥ MIN. */
+   *  closed form from pad·plotW/(vc+pad) ≥ MIN. */
   private rightEdgePad(vo: number, vc: number, n: number): number {
     if (n <= 0 || vo + vc < n) return 0;
-    const paneW = Math.max(1, this.wrap.clientWidth - GUT);
+    const paneW = Math.max(1, this.layout().plotW);
     if (paneW <= RIGHT_EDGE_MIN_PX) return RIGHT_EDGE_SLOTS;
     const minSlots = Math.ceil((RIGHT_EDGE_MIN_PX * vc) / (paneW - RIGHT_EDGE_MIN_PX));
     return Math.max(RIGHT_EDGE_SLOTS, minSlots);
@@ -579,7 +611,7 @@ export class ChartEngine {
     const n = this.bars.length;
     if (n === 0) return;
     const r = this.canvas.getBoundingClientRect();
-    const plotW = r.width - GUT;
+    const plotW = r.width - this.layout().chrome;
     if (plotW <= 0) return;
     // First refusal (spec §5): the drawing layer gets to claim the press before it
     // becomes a pan. It cannot listen for itself — both handlers would claim the
@@ -685,7 +717,7 @@ export class ChartEngine {
         : e.deltaY > 0 && cur.off === 0 && cur.cnt >= n;
     if (this.wheelMode === 'zoom') {
       const r = this.canvas.getBoundingClientRect();
-      const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width - GUT)));
+      const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width - this.layout().chrome)));
       // Anchor on the buffer index actually under the cursor. The visual mapping
       // (i2x / crosshair) divides the plot by `slots` = vc + the right-edge gap
       // when live-following, so the anchor must use that same slot count — using
@@ -836,6 +868,9 @@ export class ChartEngine {
     const FS = FS_MAP[chtext] ?? 9.5;
     this.canvas.style.cursor = this.dragging ? 'grabbing' : this.cursorMode === 'cross' ? 'crosshair' : 'grab';
 
+    const b = this.layout(W);
+    this.publishChrome(b.chrome);
+
     // ---- MARKET CLOSED watermark (round-4 FIX 6) ----
     // Faint centered tertiary-ink text, drawn in the BACKGROUND pass BEFORE the grid
     // and candles so data stays legible. One boolean check per draw; clears
@@ -846,17 +881,17 @@ export class ChartEngine {
       x.fillStyle = mix(C.low, 0.1); // house tertiary ink at low alpha
       x.textAlign = 'center';
       x.textBaseline = 'middle';
-      const fontPx = Math.max(22, Math.min(W - GUT, H) * 0.11);
+      const fontPx = Math.max(22, Math.min(b.plotW, H) * 0.11);
       x.font = `600 ${fontPx}px Consolas,monospace`;
       // tracking-wide (letterSpacing is not in every TS lib.dom — guarded, harmless
       // where unsupported; restored by save/restore).
       (x as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing =
         `${Math.round(fontPx * 0.18)}px`;
-      x.fillText('MARKET CLOSED', (W - GUT) / 2, H / 2);
+      x.fillText('MARKET CLOSED', b.plotW / 2, H / 2);
       x.restore();
     }
 
-    const gut = GUT;
+    const gut = b.chrome;
     const padT = PAD_T;
     const padB = PAD_B;
     const bars = this.bars;
@@ -966,6 +1001,7 @@ export class ChartEngine {
       W,
       H,
       gut,
+      bands: b,
       padT,
       padB,
       FS,

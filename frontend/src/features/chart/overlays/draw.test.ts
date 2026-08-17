@@ -7,6 +7,7 @@ import {
   type OverlayFlags,
 } from '../engine/types';
 import { makeLargeTradesOverlay, type LargeTradesState } from './largeTrades';
+import { bands } from '../engine/bands';
 import { drawLevelLines } from '../engine/levelsOverlay';
 import type { LevelLine, LevelsData } from '../engine/types';
 import { makePinsOverlay } from './pins';
@@ -89,7 +90,8 @@ function dc(
     ctx,
     W: 800,
     H: 400,
-    gut: 136,
+    gut: bands(800, false).chrome,
+    bands: bands(800, false),
     padT: 18,
     padB: 26,
     FS: 9.5,
@@ -623,7 +625,7 @@ describe('drawLevelLines \u2014 heatline + history segments (2026-07-19)', () =>
     drawLevelLines(d);
     // vb = bars at 100/200/300, i2x = i*10 -> segment starts at x 0/10/20.
     expect(s.moves.map((m) => m.x)).toEqual([0, 10, 20]);
-    expect(s.linesTo.map((m) => m.x)).toEqual([10, 20, 800 - 136]); // last runs to the axis
+    expect(s.linesTo.map((m) => m.x)).toEqual([10, 20, bands(800, false).plotW]); // last runs to the axis
     expect(s.strokes).toEqual(['rgba(#ff0000,0.4)', 'rgba(#ff0000,0.6)', 'rgba(#ff0000,0.8)']);
   });
 

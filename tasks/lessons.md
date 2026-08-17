@@ -2896,3 +2896,31 @@ before planning what to do about it. On this repo that is two steps, because `do
 add the `!docs/<name>.md` negation, then `git add -f`. Check with `git log --oneline -1 -- <path>`,
 which prints nothing at all when the file is untracked. Related:
 [[feedback-log-progress-for-resume]].
+
+## 2026-08-17. A check whose pass state is empty output can be checking nothing
+
+`npx tsc --noEmit` compiles **zero files** in this repo, and I recorded it as a passing
+verification three times before noticing. The root `tsconfig.json` is
+`{"files": [], "references": [...]}`, which is a solution file: it owns no sources of its own and
+delegates to `tsconfig.app.json` and `tsconfig.node.json`, and those references are only followed
+when `-b` is passed. Without `-b` the compiler is handed an empty file list, finds no errors in it,
+and prints nothing, which is byte-identical to a clean typecheck. Measured:
+`npx tsc --noEmit --listFiles | wc -l` returns 0.
+
+What it cost: G4 of the gutter redesign added a required `bands` field to `DrawContext` and left
+three fixtures without it. That is three TS2741 errors, and the tree did not compile. The
+typecheck reported clean, and the test suite stayed green because Vitest transpiles per file and
+never typechecks. Two independent verifications, both honestly run, both blind to the same defect,
+and it surfaced only because I asked why adding a required property had produced no error at all.
+
+The general form is worse than the particular one. **Every check here whose pass state is "no
+output" can fail this way**: a grep whose pattern no longer matches, a test filter that selects no
+tests, a linter pointed at a path that moved. Silence is evidence of a pass only once you have seen
+that same command be loud.
+
+**How to apply.** Make a silent check say how much it looked at, once, when you first write it
+down: `--listFiles | wc -l` for tsc, a count for a grep, `collected N items` for a suite. Then put
+the working form in `package.json` rather than in prose, so it cannot be retyped wrong: this repo
+now has `npm run typecheck` (`tsc -b --noEmit`), and `build` was always on `tsc -b`, so only the
+hand-typed command was ever broken. Related: [[feedback-no-claim-without-a-command]],
+[[feedback-use-the-existing-instrument]].

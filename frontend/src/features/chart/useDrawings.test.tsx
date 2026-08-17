@@ -6,6 +6,7 @@ import { useChartToolsStore } from '../../store/chartTools';
 import { DRAWINGS_MAX_PER_PRODUCT, useDrawingsStore, type Drawing } from '../../store/drawings';
 import type { ChartController } from './ChartController';
 import { paneMaps } from './engine/axes';
+import { bands } from './engine/bands';
 import {
   defaultOverlayFlags,
   type DrawContext,
@@ -20,7 +21,7 @@ import { useDrawings } from './useDrawings';
 /* -- pane fixture: round numbers so an expected pixel is readable ------------ */
 const PLOT_W = 400;
 const H = 300;
-const GUT = 100;
+const GUT = bands(0, false).chrome; // narrow-arm chrome; width-independent
 const HI = 100;
 const LO = 0;
 /** price → y is `(100 − v) · 3`, so price 50 sits at y 150. */
@@ -70,6 +71,7 @@ function makeDc(vb: MinuteBar[]): DrawContext {
     W: PLOT_W + GUT,
     H,
     gut: GUT,
+    bands: bands(PLOT_W + GUT, false),
     padT: 0,
     padB: 0,
     FS: 9.5,

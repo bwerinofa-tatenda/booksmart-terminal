@@ -533,7 +533,7 @@ Ordering is dependency order: the pure functions first, then the wiring, then th
 **Verification commands used below**, all from `frontend/package.json:7-31`:
 
 ```
-cd frontend && npx tsc --noEmit
+cd frontend && npm run typecheck
 cd frontend && npm run test -- --run <path>
 cd frontend && npm run build
 cd frontend && npm run lint
@@ -562,7 +562,7 @@ No Python file changes, so `python -m pytest tests -q` and `python -m ruff check
 
 **Mutation to prove the guards are load-bearing.** Change `>=` to `>` in the `PROFILE_MIN_W` comparison and confirm the 1100 case fails; change 105 to 100 and confirm the boundary case fails; revert both and re-run the whole file. Per `AGENTS.md`, a new guard in front of an old one can unpin the old one, so re-run the file rather than the single case.
 
-**Verify.** `npm run test -- --run src/features/chart/engine/bands.test.ts` and `npx tsc --noEmit`.
+**Verify.** `npm run test -- --run src/features/chart/engine/bands.test.ts` and `npm run typecheck`.
 
 ---
 
@@ -578,7 +578,7 @@ export function priceRows(lo: number, hi: number, step: number): number[];
 
 implementing GD11, GD12, the epsilon quotient test from section 6.3, the absolute anchoring from section 6.5 and the doubling fallback from section 6.6.
 
-⚠️ **CORRECTED 2026-08-17 during implementation. This paragraph said to delete `yLabels` (`axes.ts:83-89`) and `GRID_STEPS` (`axes.ts:13`) in this same item; it now says the opposite, and the reason is that the instruction contradicted this item's own verify step.** `ChartEngine.ts:21` imports both, `:400` calls `yLabels` inside `debugState()` and `:874` reads `GRID_STEPS` in the axis draw loop. Deleting them here leaves the tree unable to compile until G5, so `npx tsc --noEmit` below could not pass, and that half-migrated state is what the "grow in layers" rule forbids. **Each deletion moves to the item that removes its last caller: `yLabels` to G4, which rewires `debugState` to `priceRows`, and `GRID_STEPS` to G5, which replaces the seven-iteration loop.** In the same commit as the rewire, not later. "Replace, do not accumulate" is satisfied by that, because nothing supersedes either symbol until those items run.
+⚠️ **CORRECTED 2026-08-17 during implementation. This paragraph said to delete `yLabels` (`axes.ts:83-89`) and `GRID_STEPS` (`axes.ts:13`) in this same item; it now says the opposite, and the reason is that the instruction contradicted this item's own verify step.** `ChartEngine.ts:21` imports both, `:400` calls `yLabels` inside `debugState()` and `:874` reads `GRID_STEPS` in the axis draw loop. Deleting them here leaves the tree unable to compile until G5, so `npm run typecheck` below could not pass, and that half-migrated state is what the "grow in layers" rule forbids. **Each deletion moves to the item that removes its last caller: `yLabels` to G4, which rewires `debugState` to `priceRows`, and `GRID_STEPS` to G5, which replaces the seven-iteration loop.** In the same commit as the rewire, not later. "Replace, do not accumulate" is satisfied by that, because nothing supersedes either symbol until those items run.
 
 ⚠️ **And the caller list this paragraph asked you to confirm is FALSE, measured 2026-08-17.** `yLabels` and `GRID_STEPS` are not read only at `ChartEngine.ts:399` and `:871`. `debugState().yLabels` is consumed by `ChartEngine.test.ts:142`, `GoldenChartPage.tsx:20`, `scripts/headless-golden.mjs:99-100` and `src/test/fixtures/mockup-golden.json:1679`. Most importantly `scripts/gen-golden-fixture.mjs:152-153` carries its own hand-written copy of the seven-label formula, independent of `axes.ts`. G10 regenerates the fixture with that script, so unless the script moves to `priceRows` as well, G10 regenerates a fixture that still describes the six-interval axis and the golden gate goes green on the wrong answer. Section 10's "unverified" entry for this is struck.
 
@@ -596,7 +596,7 @@ implementing GD11, GD12, the epsilon quotient test from section 6.3, the absolut
 
 **Mutation.** Replace the epsilon test with `v % tick === 0` and confirm the GC 0.5 case fails. Change `Math.ceil` to `Math.floor` in `priceRows` and confirm the anchoring case fails. Change `>=` to `>` in the floor comparison and confirm the sweep fails. Revert each, re-run the whole file.
 
-**Verify.** `npm run test -- --run src/features/chart/engine/axes.test.ts` and `npx tsc --noEmit`.
+**Verify.** `npm run test -- --run src/features/chart/engine/axes.test.ts` and `npm run typecheck`.
 
 ---
 
@@ -622,7 +622,7 @@ implementing GD11, GD12, the epsilon quotient test from section 6.3, the absolut
 
 **Mutation.** Drop the `setTickSize` call from `ChartController.ts:115` and confirm a controller-level test fails. Revert.
 
-**Verify.** `npm run test -- --run src/features/chart/engine/ChartEngine.test.ts` and `npx tsc --noEmit`.
+**Verify.** `npm run test -- --run src/features/chart/engine/ChartEngine.test.ts` and `npm run typecheck`.
 
 ---
 
@@ -641,7 +641,7 @@ implementing GD11, GD12, the epsilon quotient test from section 6.3, the absolut
 
 **Test that pins it.** Update the four hardcoded 136 sites in `ChartEngine.test.ts:418,451,624,792` to read the chrome from `debugState().bands.chrome`, so the number stops being duplicated in tests at all. Same for `overlays/draw.test.ts:92,626` and `overlays/drawings.test.ts:9,16,87`.
 
-**Verify.** `npm run test -- --run src/features/chart` and `npx tsc --noEmit`. Expect the golden test to fail here; G10 fixes it, and it must not be silenced before then.
+**Verify.** `npm run test -- --run src/features/chart` and `npm run typecheck`. Expect the golden test to fail here; G10 fixes it, and it must not be silenced before then.
 
 ---
 
@@ -681,7 +681,7 @@ A 24 px text field holds four characters at the default 9.5 px monospace, so the
 
 **Mutation.** Change the maximum to include out-of-range levels and confirm the culling case fails. Change the `>` to `>=` at the last-price colour split and confirm the on-the-price case fails. Revert, re-run the file.
 
-**Verify.** `npm run test -- --run src/features/chart/engine/restingBand.test.ts` and `npx tsc --noEmit`.
+**Verify.** `npm run test -- --run src/features/chart/engine/restingBand.test.ts` and `npm run typecheck`.
 
 ---
 
@@ -818,7 +818,7 @@ Rewrite `frontend/src/features/chart/chartLayout.contract.test.ts`: the `offset 
 **Verify, all of them, and paste the output:**
 
 ```
-cd frontend && npx tsc --noEmit
+cd frontend && npm run typecheck
 cd frontend && npm run test -- --run
 cd frontend && npm run lint
 cd frontend && npm run build

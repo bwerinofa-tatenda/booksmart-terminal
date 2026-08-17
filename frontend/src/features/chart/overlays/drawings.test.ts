@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { paneMaps } from '../engine/axes';
+import { bands } from '../engine/bands';
 import { defaultOverlayFlags, type DrawContext, type MinuteBar } from '../engine/types';
 import type { Drawing } from '../../../store/drawings';
 import { makeDrawingsOverlay, type DrawingsPaintState } from './drawings';
 
 const W = 1000;
 const H = 500;
-const GUT = 136;
+const GUT = bands(0, false).chrome; // narrow-arm chrome; width-independent
 const PAD_T = 10;
 const PAD_B = 22;
 /** Right-edge slot pad (the engine's live-following gap) — any constant works here,
@@ -85,6 +86,7 @@ function makeDc(vb: MinuteBar[], ctx: CanvasRenderingContext2D): DrawContext {
     W,
     H,
     gut: GUT,
+    bands: bands(W, false),
     padT: PAD_T,
     padB: PAD_B,
     FS: 9.5,

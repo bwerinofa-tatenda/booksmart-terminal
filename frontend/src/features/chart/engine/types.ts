@@ -10,6 +10,7 @@ import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/c
 import type { ChText } from '../../../store/theme';
 // Type-only, so it is erased at build and adds no runtime edge from engine/ to overlays/.
 import type { VpBin } from '../overlays/data';
+import type { Bands } from './bands';
 
 export type { ChartTf, ChartType, CursorMode, WheelMode };
 
@@ -199,7 +200,12 @@ export interface DrawContext {
   ctx: CanvasRenderingContext2D;
   W: number;
   H: number;
+  /** the whole right chrome in px, i.e. `bands.chrome`. Kept as its own field because
+   *  most overlays only need the plot's right edge (`W - gut`) and not the bands. */
   gut: number;
+  /** every x boundary of the right chrome (GD1). Overlays that draw INTO a band read
+   *  it from here rather than deriving a position from `gut`. */
+  bands: Bands;
   padT: number;
   padB: number;
   FS: number;

@@ -79,15 +79,6 @@ export function paneMaps(g: PaneGeometry): {
   };
 }
 
-/** The 7 y-axis price labels (mockup grid loop) — `lo + (hi−lo)·g/6`, formatted. */
-export function yLabels(range: YRange, fmt: (v: number) => string): string[] {
-  const out: string[] = [];
-  for (let g = 0; g <= GRID_STEPS; g++) {
-    out.push(fmt(range.lo + (range.hi - range.lo) * (g / GRID_STEPS)));
-  }
-  return out;
-}
-
 /**
  * The ruled candidate row steps (`gutter-contention.html:619-626`, transcribed in
  * `docs/chart-gutter-redesign-plan.md` section 6.1): hold the row height at a legibility

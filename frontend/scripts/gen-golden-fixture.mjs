@@ -148,9 +148,27 @@ const hi = rawHi + Y_PAD;
 const lo = rawLo - Y_PAD;
 const px2y = (v) => PAD_T + ((hi - v) / (hi - lo)) * (H - PAD_T - PAD_B);
 
-// y-axis labels (6 intervals)
+// y-axis rows (the gutter redesign's GD3/GD11/GD12): the coarsest tick-legal step off
+// the ruled ladder that still keeps a row 16 px tall, then every absolute multiple of it
+// inside the range. Supersedes the six equal intervals, which named prices that cannot
+// trade.
+//
+// Written out here rather than imported from `engine/axes.ts` ON PURPOSE. The gate's
+// whole value is that two independent implementations of the same rule agree; importing
+// the engine's would turn the comparison into a tautology that passes whatever the engine
+// happens to do. Keep it independent.
+const ROW_MIN_PX = 16; // the default CHART TEXT step's floor
+const PLOT_H = H - PAD_T - PAD_B;
+const LADDER = [0.25, 0.5, 1, 2, 5, 10, 25];
+const legal = LADDER.filter((v) => Math.abs(v / GC.tick - Math.round(v / GC.tick)) < 1e-6);
+const rungs = [...new Set([GC.tick, ...legal])].sort((a, b) => a - b);
+const need = (ROW_MIN_PX * (hi - lo)) / PLOT_H;
+let step = rungs.find((v) => v >= need) ?? rungs[rungs.length - 1];
+while (step < need) step *= 2;
 const yLabels = [];
-for (let g = 0; g <= 6; g++) yLabels.push(fmt(lo + (hi - lo) * (g / 6)));
+for (let k = Math.ceil(lo / step - 1e-9); k <= Math.floor(hi / step + 1e-9); k++) {
+  yLabels.push(fmt(k * step));
+}
 
 // gutter chips (kl + gex + zg + cob): cull off-range [lo,hi] (mirrors the
 // levelsOverlay inRange gate), then the ChartEngine.renderGutter §6 walk — 24px
