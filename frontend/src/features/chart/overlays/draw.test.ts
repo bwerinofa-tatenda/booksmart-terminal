@@ -9,6 +9,7 @@ import {
 import { makeLargeTradesOverlay, type LargeTradesState } from './largeTrades';
 import { bands } from '../engine/bands';
 import { drawLevelLines } from '../engine/levelsOverlay';
+import { drawProfileBand } from '../engine/profileBand';
 import type { GutterItem, LevelLine, LevelsData } from '../engine/types';
 import { drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
@@ -935,5 +936,76 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
     expect(alphaAt(2700)).toBe('0.55)');
     expect(alphaAt(2500)).toBe('0.55)');
     expect(alphaAt(2450)).toBe('0.4)');
+  });
+});
+
+/**
+ * V9 of `docs/vp-dp-sprint-plan.md` (`:583-614`): VAH, POC and VAL are named inside the
+ * profile band and give up their label-gutter chips, which leaves that column to GEX HI,
+ * PDH, PDL and the session extremes.
+ *
+ * The exclusion is CONDITIONAL and that is the whole risk in the item. Written
+ * unconditionally it passes the first case here and silently loses all three names
+ * whenever the band gear is off, since nothing else on the pane says which dashed line is
+ * which. That is what the second case is for.
+ *
+ * Both halves of the first case are asserted together, for the same reason G7's are: the
+ * absence alone would pass just as well for a draw pass that had stopped chipping
+ * anything, and the tag list alone would pass for one that named them in both places.
+ */
+describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)', () => {
+  const tagSpy = () => {
+    const texts: string[] = [];
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
+      stroke() {}, fill() {}, setLineDash() {}, arc() {}, fillRect() {},
+      fillText(t: string) { texts.push(t); },
+      measureText: (t: string) => ({ width: t.length * 5 }),
+      fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '',
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
+  };
+
+  const trio = (): LevelLine[] => [
+    { px: 2700, cls: 'res', d: 'VAH', va: 'vah' },
+    { px: 2650, cls: 'sup', d: 'POC', va: 'poc' },
+    { px: 2600, cls: 'sup', d: 'VAL', va: 'val' },
+    { px: 2400, cls: 'sup', d: 'PDL' },
+  ];
+
+  /** One bin at the POC carrying volume. `profileBandLayout` returns before it builds any
+   *  tag when nothing is visible, so the band has to genuinely draw for the first case to
+   *  mean anything. `dc()` puts hi and lo at 3000 and 2000, so every price here is in
+   *  range on both sides. */
+  const band = (): LevelsData['vpBand'] => ({
+    bins: [{ price: 2650, volume: 10, delta: 0 }],
+    binSize: 10,
+    poc: 2650,
+    vah: 2700,
+    val: 2600,
+    grey: false,
+    deltaGrey: false,
+  });
+
+  const run = (vpBand: LevelsData['vpBand']) => {
+    const s = tagSpy();
+    const chips: GutterItem[] = [];
+    const d = { ...dc(s.ctx, { kl: true }), pushGutter: (g: GutterItem) => chips.push(g) };
+    d.levels = { kl: trio(), gex: [], zg: null, cob: [], lqm: [], lts: [], vpBand };
+    drawLevelLines(d);
+    drawProfileBand(d);
+    return { chips, texts: s.texts };
+  };
+
+  it('names them in the band and drops their chips, keeping every other chip', () => {
+    const { chips, texts } = run(band());
+    expect(chips.map((c) => c.d)).toEqual(['PDL']);
+    expect(texts).toEqual(['VAH', 'POC', 'VAL']);
+  });
+
+  it('keeps all three chips with the band off, where nothing else would name them', () => {
+    const { chips, texts } = run(null);
+    expect(chips.map((c) => c.d)).toEqual(['VAH', 'POC', 'VAL', 'PDL']);
+    expect(texts).toEqual([]);
   });
 });
