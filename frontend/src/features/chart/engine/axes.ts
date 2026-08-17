@@ -116,9 +116,19 @@ export function rowStep(range: number, plotH: number, tick: number, rowMinPx: nu
       ? [...new Set([tick, ...LADDER.filter((v) => isWholeMultiple(v, tick))])].sort((a, b) => a - b)
       : [...LADDER];
   const threshold = (rowMinPx * range) / plotH;
-  // A pane with no height at all: return the coarsest step rather than the finest, so a
+  // A pane with no usable height: return the coarsest step rather than the finest, so a
   // degenerate frame asks for a handful of rows instead of hundreds of thousands.
-  if (!Number.isFinite(threshold)) return candidates[candidates.length - 1];
+  //
+  // BOTH halves of the predicate are load-bearing, and the guard said only the first.
+  // `!Number.isFinite` alone catches the zero height, where the threshold is Infinity,
+  // and misses the case that actually reaches a user: `plotH` is `H - padT - padB`, so
+  // any pane under 44 px gives a NEGATIVE plot height and a FINITE negative threshold,
+  // which the first candidate already clears, so the finest step came back — the exact
+  // outcome this guard exists to prevent. `> 0` alone has the mirror hole, since
+  // Infinity is greater than zero and falls through to the doubling loop below, which
+  // then runs to Infinity. Together they catch Infinity, NaN, zero and every negative.
+  // F2 of `docs/chart-gutter-redesign-g1-g4-review.md`.
+  if (!Number.isFinite(threshold) || threshold <= 0) return candidates[candidates.length - 1];
   for (const v of candidates) if (v >= threshold) return v;
   let step = candidates[candidates.length - 1];
   while (step < threshold) step *= 2;

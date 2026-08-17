@@ -155,10 +155,15 @@ const px2y = (v) => PAD_T + ((hi - v) / (hi - lo)) * (H - PAD_T - PAD_B);
 // inside the range. Supersedes the six equal intervals, which named prices that cannot
 // trade.
 //
-// Written out here rather than imported from `engine/axes.ts` ON PURPOSE. The gate's
-// whole value is that two independent implementations of the same rule agree; importing
-// the engine's would turn the comparison into a tautology that passes whatever the engine
-// happens to do. Keep it independent.
+// Written out here rather than imported from `engine/axes.ts`, and F5 of
+// docs/chart-gutter-redesign-g1-g4-review.md corrects what that buys. It is a verbatim
+// re-typing of `rowStep`, down to the 1e-9 epsilon on the loop bounds, so it is NOT an
+// independent implementation and this gate does NOT cross-check the formula: a wrong
+// ladder or a wrong floor is wrong identically on both sides and the comparison passes.
+// What it does check is the WIRING around the formula — that the engine reaches this
+// step with the same range, the same plot height and the same tick size, and renders a
+// label per rung. That is worth having and is what the diff will actually catch. Copy
+// any change to `rowStep` across by hand; nothing enforces the two staying in step.
 const ROW_MIN_PX = 16; // the default CHART TEXT step's floor
 const PLOT_H = H - PAD_T - PAD_B;
 const LADDER = [0.25, 0.5, 1, 2, 5, 10, 25];

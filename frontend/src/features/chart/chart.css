@@ -173,13 +173,17 @@
    (`ChartEngine.ts`, `bands()`). Centring on the wrap therefore puts the bar half the
    chrome right of the candles at every width. The chrome is NOT a constant: GD1 makes
    it 379px with a volume profile composed and 274px without, so the engine publishes
-   it as `--chart-chrome` on `#chartwrap` and this rule centres on that. The fallback is
-   the pre-redesign 136 and applies only before the first draw.
+   it as `--chart-chrome` on `#chartwrap` and this rule centres on that. The fallback
+   applies only in the window between layout and the first draw, so it has to be a
+   chrome some arm actually produces: it is the narrow 274, which is what every width
+   below the profile breakpoint resolves to. It was the pre-redesign 136 until F7 of
+   `docs/chart-gutter-redesign-g1-g4-review.md`, a value no code path computes any
+   more, which started the bar 69px off centre and made it jump on the first draw.
    `chartLayout.contract.test.ts` reads the property name from both files so that
    renaming it on either side re-tests this instead of silently un-centring the bar. */
 #chartctl {
   position: absolute;
-  left: calc(50% - var(--chart-chrome, 136px) / 2);
+  left: calc(50% - var(--chart-chrome, 274px) / 2);
   transform: translateX(-50%);
   bottom: 36px;
   z-index: 20;

@@ -362,9 +362,14 @@ export class ChartEngine {
    * constant: it is 379 px when a profile is composed and the pane is wide enough for
    * it, and 274 px otherwise, so every consumer asks for it rather than holding a copy.
    *
-   * `hasProfile` is `levels.vpBand !== null`, which V6 already resolved in `compose`;
-   * the width half of GD2 lives inside `bands()`. Computed per call rather than cached,
-   * because both inputs can change between frames with no event the engine listens for.
+   * `hasProfile` is the condition `drawProfileBand` itself draws on, and it takes two: a
+   * composed `vpBand`, which V6 resolves in `compose`, AND the KEY LEVELS master, since
+   * the band is a sub-toggle of that gear. They are independent booleans, so opening the
+   * arm on the first alone reserved 105 px that the second could keep empty; a trader who
+   * hid key levels lost that much chart to a column nothing paints. F1 of
+   * `docs/chart-gutter-redesign-g1-g4-review.md`. The width half of GD2 lives inside
+   * `bands()`. Computed per call rather than cached, because every input can change
+   * between frames with no event the engine listens for.
    */
   /**
    * The price-row step for the current pane (GD11, GD12). One method because `draw()`
@@ -380,7 +385,7 @@ export class ChartEngine {
   }
 
   private layout(W = this.wrap.clientWidth): Bands {
-    return layoutBands(W, (this.levels?.vpBand ?? null) !== null);
+    return layoutBands(W, this.ov.kl && (this.levels?.vpBand ?? null) !== null);
   }
 
   /**
@@ -853,7 +858,14 @@ export class ChartEngine {
     const dpr = window.devicePixelRatio || 1;
     const W = this.wrap.clientWidth;
     const H = this.wrap.clientHeight;
-    if (!W || !H) return;
+    // F6 of `docs/chart-gutter-redesign-g1-g4-review.md`. The chrome is a fixed
+    // number of px, so below about 274 there is no plot left at all and `plotW`
+    // goes negative. Every downstream consumer then reads a negative width as a
+    // valid one: candles are laid out right-to-left across the axis band, the
+    // profile draws off the left edge, and `px2y` divides by a negative span.
+    // A pane that small has nothing to say, so draw nothing rather than drawing
+    // it inside out.
+    if (!W || !H || this.layout(W).plotW <= 0) return;
     // Only reassign the backing store when the pixel size actually changes —
     // assigning canvas.width/height reallocates the buffer even to the same value,
     // and this runs on the hot per-frame path. `clearRect` below still clears every

@@ -192,13 +192,21 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
  * sit behind the candles, which reads better than over them. A registered overlay would
  * do neither: those draw after the candles.
  *
- * Phase A has only the in-plot form, because `GUT = 136` and the ruled band plus the
- * 74 px axis needs 179 px. The band rect is computed here from the draw context, so V7
- * changes THIS function to pick the gutter rect on the width breakpoint; `profileBandLayout`
- * is what stays untouched, since it reads the rect as an argument.
+ * Both forms now. Phase A had only the in-plot one, because `GUT = 136` and the ruled band
+ * plus the 74 px axis needs 179; the gutter redesign's G4 made the chrome 274 and 379, so
+ * the room the wide arm reserves exists and `bands()` publishes its edges. The rect is the
+ * only thing that moves between the two, which is why `profileBandLayout` reads it as an
+ * argument and is untouched by this.
+ *
+ * `profileInline` is the arm, and it decides which right edge the bars anchor to: the
+ * plot's when the profile is an overlay across the candles, the reserved column's when it
+ * has one of its own. Deriving the in-plot form from `gut` rather than from `plotW` was
+ * the same pixel until G4 and is not any more, since `gut` grows by the 105 the wide arm
+ * reserves; that is F1 of `docs/chart-gutter-redesign-g1-g4-review.md`, where the column
+ * was reserved, left empty, and the profile went on painting over the candles.
  */
 export function drawProfileBand(dc: DrawContext): void {
-  const { ctx: x, W, H, gut, padT, padB, hi, lo, px2y, colors: C, mix, levels, ov } = dc;
+  const { ctx: x, H, bands: b, padT, padB, hi, lo, px2y, colors: C, mix, levels, ov } = dc;
   // The band is a KEY LEVELS sub-toggle, so it answers to that master the same way every
   // other consumer of the gear does (`levelsOverlay.ts:76`). Without this it survives the
   // toggle a trader uses to clear the chart.
@@ -206,7 +214,8 @@ export function drawProfileBand(dc: DrawContext): void {
   const spec = levels?.vpBand;
   if (!spec) return;
 
-  const band = { x: W - gut - BAND_W, y: padT, w: BAND_W, h: H - padB - padT };
+  const right = b.profileInline ? b.plotW : b.profileX1;
+  const band = { x: right - BAND_W, y: padT, w: BAND_W, h: H - padB - padT };
   const { bars, zeroRuleX } = profileBandLayout({
     band,
     bins: spec.bins,

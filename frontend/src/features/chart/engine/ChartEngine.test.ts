@@ -924,6 +924,44 @@ describe('ChartEngine — a pane the chrome consumes entirely', () => {
     canvas.dispatchEvent(ptr('pointermove', 20, 200));
     expect(engine.getView()).toEqual({ off: 20, cnt: 40 });
   });
+
+  /**
+   * M7 of the G1-G4 mutation campaign, which survived: weakening `hitContext`'s bail
+   * from `plotW <= 0` to `W <= 0` changed nothing any test could see. The drag test
+   * above does not reach it, because `handlePointerDown` refuses on its own `plotW`
+   * check first. The hover path has no guard of its own, so `hitContext` is the whole
+   * of it, and what a drawing layer would be handed here is a HitContext whose `i2x`
+   * and `x2i` map through a negative width: every pixel resolves to a bar index off
+   * the left of the pane, so a hit test reports the wrong drawing rather than none.
+   */
+  it('offers a drawing layer no hit context to hover against', () => {
+    const hovers: number[] = [];
+    const client = {
+      onPointerDown: () => false,
+      onPointerMove: () => {},
+      onPointerUp: () => {},
+      onHoverMove: (_e: PointerEvent, hc: import('./types').HitContext) => { hovers.push(hc.x); },
+    };
+    const tiny = makeEngine(200, 400);
+    tiny.engine.setBars(hundred());
+    tiny.engine.setView({ off: 20, cnt: 40 });
+    tiny.engine.setCursorMode('pointer');
+    tiny.engine.setPointerClient(client);
+    stubRect(tiny.canvas, 200, 400);
+    tiny.canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 100, clientY: 200 }));
+    expect(hovers).toEqual([]);
+
+    // Control: the same hover on a pane that HAS a plot does reach the client, so the
+    // empty array above is the guard firing and not the wiring being broken.
+    const wide = makeEngine(800, 400);
+    wide.engine.setBars(hundred());
+    wide.engine.setView({ off: 20, cnt: 40 });
+    wide.engine.setCursorMode('pointer');
+    wide.engine.setPointerClient(client);
+    stubRect(wide.canvas, 800, 400);
+    wide.canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 100, clientY: 200 }));
+    expect(hovers).toEqual([100]);
+  });
 });
 
 describe('ChartEngine — right-edge gap (FIX 3)', () => {
