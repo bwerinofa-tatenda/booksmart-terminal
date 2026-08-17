@@ -509,3 +509,25 @@ def test_counter_state_collapse_matches_pre_f1_under_both_flags():
     )
     assert fv.agreement == "EMERGING"
     assert fv.vote == 0
+
+
+def test_render_only_flag_reaches_no_emerging_branch_at_all():
+    # M1 (council major, ruled 2026-08-17): the render flag ALONE is no longer a
+    # third configuration. It used to gate the EMERGING branch by itself, which
+    # meant "label the lean but do not count it" - Decision 8's A/B arm. F1 made
+    # that arm emit nothing for a lone leg (COHERENT claims it first), it was never
+    # enabled in production, and the question it existed to answer was ruled
+    # directly, so it is deleted rather than left reading live.
+    #
+    # This is the pin, and without it the deletion is invisible: a counter-state
+    # panel is the ONE shape that now falls past COHERENT carrying exactly one
+    # directional leg, so re-gating the branch on emerging_enabled would quietly
+    # resurrect the arm HERE and nowhere else in the file.
+    findings = {
+        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
+        "cumulative_delta": _finding("cumulative_delta", "NEUTRAL", "DIVERGENT"),
+    }
+    fv = fuse_flow_vote(findings, emerging_enabled=True)
+    assert fv.agreement == "INCONCLUSIVE"
+    assert fv.vote == 0
+    assert fv.direction == "NEUTRAL"
