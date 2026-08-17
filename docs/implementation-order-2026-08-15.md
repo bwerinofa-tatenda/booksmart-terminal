@@ -563,11 +563,17 @@ council runs.
    item: the live `VOLUME_PROFILE` frame carries `price_buckets`, touching
    `indicators/volume_profile/tracker.py` and `websocket/serializers.py`. It changes what the WebSocket
    emits and not what the signal path decides.
-2. **The gutter redesign, 13 items.** G1 to G14 minus G12, which is a tombstone; do not size it off the
-   G14 label. G1 is the load-bearing one, the `bands()` function that owns every x boundary. The pixel
-   budget is locked at Option F, 379 px wide arm and 274 px narrow, and the earlier collision with the
-   VP/DP plan over the same 105 px was reconciled on 2026-08-13, so there is no live conflict.
-3. **VP/DP Phase B, V7 to V9.** Moves the band into the gutter. Blocked on 2 by construction.
+2. **The gutter redesign, 13 items.** ✅ **CLOSED 2026-08-17**, G14 full gate at `8f372d9` plus the
+   operator's ruling batch on the trace findings (`7e257ce`, `de3488b`, `b448eb1`). Its progress log is
+   `tasks/chart-gutter-redesign.md` and its OPEN block is empty. G1 to G14 minus G12, which is a
+   tombstone; do not size it off the G14 label. G1 is the load-bearing one, the `bands()` function that
+   owns every x boundary. The pixel budget is locked at Option F, 379 px wide arm and 274 px narrow, and
+   the earlier collision with the VP/DP plan over the same 105 px was reconciled on 2026-08-13, so there
+   is no live conflict.
+3. **VP/DP Phase B, V7 to V9. START HERE for this chain.** Moves the band into the gutter, and 2 no
+   longer blocks it. Read `docs/vp-dp-sprint-plan.md`'s Phase B opening note first: it enumerates what
+   the gutter redesign handed over, and part of V7 arrived early with that plan's F1 review fix, so V7
+   as written is partly banked already.
 
 **The heatmap is not in this chain**, which is worth stating because the chain sits in the middle of a
 heatmap investigation. `vp-dp-sprint-plan.md:605-613` says it plainly: the real dependency is the gutter
