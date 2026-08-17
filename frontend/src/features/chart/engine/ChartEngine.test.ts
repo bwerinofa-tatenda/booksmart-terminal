@@ -904,9 +904,9 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
   /** In-plot form (VD6): the last 105 px of the plot, so the volume bars anchor here. */
   const BAND_RIGHT = W - GUT;
 
-  type Op = { op: 'fillRect'; x: number; w: number } | { op: 'dash' };
+  type Op = { op: 'fillRect'; x: number; w: number; fill: string } | { op: 'dash' };
 
-  /** An engine whose context records fillRect and setLineDash IN ORDER. */
+  /** An engine whose context records fillRect (with its fill) and setLineDash IN ORDER. */
   function orderedEngine(): { engine: ChartEngine; ops: Op[] } {
     const canvas = document.createElement('canvas');
     const wrap = document.createElement('div');
@@ -917,11 +917,12 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     const ops: Op[] = [];
     const grad = { addColorStop: () => undefined };
     const ctx = {
+      fillStyle: '',
       setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
       closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
       rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
       fillRect: (x: number, _y: number, w: number) => {
-        ops.push({ op: 'fillRect', x, w });
+        ops.push({ op: 'fillRect', x, w, fill: String(ctx.fillStyle) });
       },
       strokeRect: () => undefined,
       fillText: () => undefined,
@@ -994,6 +995,32 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     engine.setLevels({ kl: [], gex: [], zg: null, cob: [], lqm: [], lts: [] });
     engine.draw();
     expect(volBars(ops)).toHaveLength(0);
+  });
+
+  /** `rgba(r,g,b,a)` → a. jsdom resolves no CSS variables, so every token reaches
+   *  `mix` empty and comes back as its `rgba(136,136,136,α)` fallback — which leaves
+   *  the ALPHA as the only channel carrying information here, and the alpha is exactly
+   *  what the value-area distinction is drawn in. */
+  const alphaOf = (fill: string) => Number(fill.slice(fill.lastIndexOf(',') + 1, -1));
+
+  it('draws the value area at full alpha and everything outside it receding', () => {
+    // val 100, vah 102, so the 98 row is outside on both its bars. Volume bars are
+    // identified by length at the shared scale: 10, 30 and 20 contracts.
+    const bars = volBars(drawWith(BAND));
+    const byWidth = [...bars].sort((a, b) => a.w - b.w);
+    const outside = alphaOf(byWidth[0].fill); // the 10-contract bin at price 98
+    const inside = alphaOf(byWidth[2].fill); // the 30-contract POC bin at price 100
+    expect(inside).toBeGreaterThan(outside);
+    expect(inside).toBeCloseTo(0.6, 9); // 1.0 × the in-plot 0.6 (VD6/VD13)
+    expect(outside).toBeCloseTo(0.34 * 0.6, 9);
+  });
+
+  it('draws the 1 px zero rule at the delta sub-band centre', () => {
+    const ops = drawWith(BAND);
+    // 105 px band: volume takes the right 65, so the delta half spans [559, 599] and
+    // its centre is 579. Without the rule a delta bar has nothing to grow away from.
+    const rule = ops.filter((o) => o.op === 'fillRect' && o.w === 1 && o.x === BAND_RIGHT - 65 - 20);
+    expect(rule).toHaveLength(1);
   });
 
   // VD12. This is the assertion the plan's named mutation flips.

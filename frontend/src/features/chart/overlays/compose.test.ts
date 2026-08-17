@@ -73,6 +73,16 @@ describe('composeLevels — the vpBand gate (V6)', () => {
     expect(compose(data({ vpBinWidth: null }), settings()).vpBand).toBeNull();
   });
 
+  it('treats an ABSENT band flag as on, matching the store default', () => {
+    // The gear field is optional (`overlaySettings.ts`), so compose has to carry the
+    // same default the coercer does. Reading absent as OFF passes every other test
+    // here, because they all go through `withOverlayDefaults`, which fills the field.
+    const gear = { ...withOverlayDefaults({}).keyLevelsGear };
+    delete (gear as { vpProfileBand?: boolean }).vpProfileBand;
+    const s = { ...withOverlayDefaults({}), keyLevelsGear: gear };
+    expect(compose(data(), s).vpBand).not.toBeNull();
+  });
+
   it('returns null when there is no profile at all', () => {
     expect(compose(data({ vp: null }), settings()).vpBand).toBeNull();
   });
