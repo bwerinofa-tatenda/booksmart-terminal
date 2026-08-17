@@ -1808,6 +1808,104 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
 });
 
 /**
+ * V8 of `docs/vp-dp-sprint-plan.md` — the three value-area lines run across the band, and
+ * every other line still stops at the plot's right edge (F12b revision 4). A trader reads
+ * the profile against the prices it was built from, and a line that stops short of the
+ * bars makes them two panels side by side instead of one reading.
+ *
+ * Identity comes from `LevelLine.va`, which is the same field G13 dashes the trio off, and
+ * NOT from `levels.vpBand`'s copy of the same three prices. `types.ts:105-108` records why:
+ * the spec is null whenever the band is off or collapsed, so sourcing from it would make
+ * the extension depend on a second thing.
+ *
+ * Both arms are asserted because only one of them can be got wrong. On the narrow arm
+ * `profileX1` IS the plot's right edge, so extending to it is the same pixel and nothing
+ * moves; that is the correct behaviour, not a miss, since there is no column to extend
+ * into. Writing the extension against a constant 105 instead of against `bands()` is what
+ * the narrow-arm case catches.
+ */
+describe('ChartEngine — the value-area lines cross the band (V8)', () => {
+  const bars = (): MinuteBar[] =>
+    Array.from({ length: 10 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 100,
+      high: 110,
+      low: 90,
+      close: 100,
+      volume: 1,
+      bidVolume: 0,
+      askVolume: 0,
+    }));
+
+  /** Four key levels and a GEX line, of which three carry `va`. `withVa` false is the
+   *  control: the SAME five lines at the same prices, so anything that changes between the
+   *  two runs changed because of `va` and not because of a price, a class or a count. */
+  const vaLevels = (withVa: boolean): LevelsData => ({
+    kl: [
+      { px: 102, cls: 'res', d: 'VAH', ...(withVa ? { va: 'vah' as const } : {}) },
+      { px: 100, cls: 'sup', d: 'POC', ...(withVa ? { va: 'poc' as const } : {}) },
+      { px: 98, cls: 'sup', d: 'VAL', ...(withVa ? { va: 'val' as const } : {}) },
+      { px: 105, cls: 'res', d: 'A LEVEL' },
+    ],
+    gex: [{ px: 106, cls: 'gex', d: 'GEX HI' }],
+    zg: null,
+    cob: [],
+    lqm: [],
+    lts: [],
+    vpBand: {
+      bins: [{ price: 100, volume: 10, delta: 0 }],
+      binSize: 2,
+      poc: 100,
+      vah: 102,
+      val: 98,
+      grey: false,
+      deltaGrey: false,
+    },
+  });
+
+  function drawn(w: number, withVa: boolean) {
+    const { engine, lines } = lineRecordingEngine(w, 400);
+    engine.setBars(bars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setLevels(vaLevels(withVa));
+    engine.draw();
+    return { lines, b: engine.debugState().bands };
+  }
+
+  /** Horizontal strokes that begin at the pane's left edge, which is where a level line
+   *  with no measured start begins. The grid rules and the last-price line share that
+   *  shape, which is exactly why the control run below is what makes the count mean
+   *  something: they are in both runs and never move. */
+  const spans = (lines: Array<{ x0: number; y0: number; x1: number; y1: number }>) =>
+    lines.filter((l) => l.y0 === l.y1 && l.x0 === 0);
+
+  it('runs the three across the reserved column, and nothing else with them', () => {
+    const { lines, b } = drawn(1384, true);
+    expect(b.profileInline).toBe(false); // premise: this is the arm under test
+    expect(b.profileX1).toBeGreaterThan(b.plotW); // premise: there is a column to cross
+    expect(spans(lines).filter((l) => l.x1 === b.profileX1)).toHaveLength(3);
+  });
+
+  it('leaves every other line at the plot edge, including the GEX line', () => {
+    // The control. Same five levels at the same prices with `va` dropped, so the three
+    // that crossed no longer do and the count goes to zero rather than to two. Without
+    // it the assertion above passes for a draw pass that extends everything, since the
+    // grid rules and the last-price line would then supply the three.
+    const { lines, b } = drawn(1384, false);
+    expect(b.profileInline).toBe(false); // premise unchanged: the band is still composed
+    expect(spans(lines).filter((l) => l.x1 === b.profileX1)).toHaveLength(0);
+    expect(spans(lines).filter((l) => l.x1 === b.plotW).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('extends nothing on the narrow arm, where there is no column to extend into', () => {
+    const { lines, b } = drawn(800, true);
+    expect(b.profileInline).toBe(true); // premise: the profile collapsed into the plot
+    expect(b.profileX1).toBe(b.plotW); // and so the two edges are one pixel
+    expect(spans(lines).filter((l) => l.x1 > b.plotW)).toEqual([]);
+  });
+});
+
+/**
  * G6 of `docs/chart-gutter-redesign-plan.md` (`:658-684`) — the resting-size band leaves
  * the plot for its own ruled column.
  *
