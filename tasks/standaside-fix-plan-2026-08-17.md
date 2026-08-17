@@ -1,10 +1,16 @@
 # Fix plan: the stand-aside directive, the frozen-looking briefs, and the silent signal thread
 
 ```
-STATUS: BLOCKER CLOSED, ONE MAJOR LEFT AND IT IS THE OPERATOR'S. B1, M1, M2 and
-  M3 are all closed, applied, measured and committed. F1 STILL MUST NOT DEPLOY:
-  a PASS is no blocker and no major (D252), and MAJOR-1 is open - the skill prose
-  at item 8, which needs one wording ruling and nothing else. What B1 was: "bias is NEUTRAL" is the WRONG
+STATUS: ALL FINDINGS CLOSED, RE-GATE COUNCIL IN FLIGHT (item 10, dispatched
+  against 7c4a2b3, reports at docs/standaside-f1-gate2-{opus,fable}.md). B1, M1,
+  M2 and M3 are closed and committed; MAJOR-1's wording is ruled and the draft is
+  frozen. F1 STILL MUST NOT DEPLOY, for two separate reasons and both hold: the
+  council has not returned, and a PASS is no blocker and no major (D252).
+  THE ONE THING A COLD READER WILL GET WRONG: the ruled skill prose is NOT in
+  skills/ and must not be put there on its own. That directory is a live bind
+  mount, so the edit publishes F1's doctrine to every new process while the
+  deployed image still behaves pre-F1. Prose and deploy.ps1 are ONE operation.
+  What B1 was: "bias is NEUTRAL" is the WRONG
   TEST for abstention, because a cumulative_delta leg reading DIVERGENT and an svi
   leg reading ABSORBING both publish bias=NEUTRAL while the directive reads their
   STATE as evidence, so F1 treated a leg saying "no" as a leg saying nothing and
@@ -115,9 +121,31 @@ NEXT (in order):
      ZERO times in the mech era, because the mechanical SVI emitted ABSORBING on 4
      of 1,474 rows. So B1 is insurance on today's path and becomes load-bearing
      the moment AI_SPECIALIST_ENABLED returns to true. Ship it now.
-  10. NEXT: the re-gate, then deploy. A PASS is no blocker and no major (D252).
-     The blocker and THREE of the four majors are closed; MAJOR-1 (item 8, the
-     skill prose) is the only one left and it is the operator's wording ruling.
+  10. IN FLIGHT: the re-gate council, DISPATCHED 2026-08-17. Ruled (fourth batch)
+     to run rather than to ship on the evidence in hand, because F1 touches the
+     live emission path and gate 1 found a real blocker inside an arm I wrote and
+     had reviewed myself. Two parallel legs, composed by this loop because
+     opus-reviewer has no Agent tool and cannot dispatch its own second leg.
+       REPORT PATHS  docs/standaside-f1-gate2-opus.md
+                     docs/standaside-f1-gate2-fable.md
+                     (separate files: two agents cannot write one without racing;
+                     the two are read together as a single gate)
+       BASE COMMIT   7c4a2b3. Findings cite lines against THAT revision, so
+                     resolve a citation with `git show 7c4a2b3:<path>` and not by
+                     opening the working copy, which may have moved.
+       SCOPE         src/booksmart/ai/specialists/fusion.py (the counter-state
+                     rule and M1's gate deletion), the four test files, config.py
+                     349-372, repository.py's _FLOW_DOCTRINE stamp, the M2 report
+                     and the ruled skill prose draft.
+       DID IT LAND?  ls docs/standaside-f1-gate2-*.md
+                     An empty result after a crash means the gate produced
+                     nothing and must be re-dispatched, NOT that it passed.
+     AFTER the verdict, in this order and not another: fix whatever it raises,
+     then land the ruled prose into skills/{gc,es,nq}/trader_expert.md AND run
+     scripts/deploy.ps1 as one operation (bind mount, item 8), then apply the two
+     granted rulings that were gated on the deploy - delta floors to a measured
+     p95, and the threshold_contracts band re-ruled with values unchanged.
+     A PASS is no blocker and no major (D252).
   6. COMPLETE. Both legs in and committed. CONSOLIDATED VERDICT: NEEDS-FIXES,
      1 blocker, 4 majors, 9 minors. A PASS is no blocker and no major (D252), so
      F1 DOES NOT DEPLOY until B1 is closed.
