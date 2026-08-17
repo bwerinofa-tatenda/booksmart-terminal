@@ -224,6 +224,10 @@ export interface DrawContext {
   x2i: (px: number) => number;
   /** visible bars slice. */
   vb: readonly MinuteBar[];
+  /** The newest close in the WHOLE buffer, which is not `vb`'s last bar once the view is
+   *  scrolled back. The resting band splits its colours on it, and the last-price line
+   *  draws at it. */
+  lastPx: number;
   /** first visible bar index in the full buffer (mockup `vo`). */
   vo: number;
   colors: ChartTokens;

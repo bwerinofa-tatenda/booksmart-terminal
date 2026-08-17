@@ -103,6 +103,7 @@ function dc(
     x2i: (px) => px / 10,
     vb: [bar(100), bar(200), bar(300)],
     vo: 0,
+    lastPx: 2500,
     colors: {
       bg: '#000000',
       line: '#111111',

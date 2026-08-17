@@ -40,21 +40,33 @@ function input(over: Partial<RestingBandInput> = {}): RestingBandInput {
   };
 }
 
-describe('formatRestingSize (GD-G6: a 24px field holds four characters)', () => {
-  it('prints the integer below 1000 and one decimal with a k at or above it', () => {
+describe('formatRestingSize (G6: a 24px field holds four characters)', () => {
+  it('prints the integer below 1000 and one decimal with a k above it', () => {
     expect(formatRestingSize(0)).toBe('0');
     expect(formatRestingSize(7)).toBe('7');
     expect(formatRestingSize(999)).toBe('999');
     expect(formatRestingSize(1000)).toBe('1.0k');
     expect(formatRestingSize(1250)).toBe('1.3k');
-    expect(formatRestingSize(99500)).toBe('99.5k');
+  });
+
+  /**
+   * The third tier, which the plan's two-tier rule does not have and its own
+   * four-character constraint requires; see the module docstring. `99500` is the plan's
+   * own last test case, and under its rule it would print `99.5k`, at five.
+   */
+  it('drops the decimal once the thousands reach double figures', () => {
+    expect(formatRestingSize(9949)).toBe('9.9k');
+    expect(formatRestingSize(9950)).toBe('10k'); // and NOT 10.0k, which is five
+    expect(formatRestingSize(9999)).toBe('10k');
+    expect(formatRestingSize(10_000)).toBe('10k');
+    expect(formatRestingSize(99_500)).toBe('100k');
   });
 
   it('never exceeds the four characters the field was sized for', () => {
     // The field is 24px at the default 9.5px monospace, which is four glyphs. The
-    // formatter is what keeps the number inside it, so the width is asserted against
-    // the whole documented input range rather than against the six cases above.
-    for (const n of [0, 1, 9, 10, 99, 100, 999, 1000, 9999, 10_000, 99_999, 999_900]) {
+    // formatter is the only thing keeping the number inside it, so the width is
+    // asserted across the range rather than only at the cases named above.
+    for (const n of [0, 1, 9, 10, 99, 100, 999, 1000, 9949, 9950, 9999, 10_000, 99_999, 999_499]) {
       expect(formatRestingSize(n).length).toBeLessThanOrEqual(4);
     }
   });
@@ -159,9 +171,10 @@ describe('restingBandLayout', () => {
 
   it('right-aligns the printed size against the left edge of a full-length bar', () => {
     const { bars, textRight } = restingBandLayout(input());
+    // The layout derives this from the RIGHT edge; `TEXT_W` states what the ruled 90 is
+    // supposed to leave on the left. The two agreeing is the check: 24 text + 4 gap +
+    // 58 bar + 4 inset fills the column exactly, so nothing overlaps and nothing spills.
     expect(textRight).toBe(BAND.x0 + TEXT_W);
-    // 24 text + 4 gap + 58 bar + 4 inset fills the ruled 90 exactly, so the longest
-    // bar starts one gap right of the text and nothing overlaps.
     expect(textRight + 4).toBe(BAND.x1 - 4 - MAX_BAR);
     expect(bars.map((b) => b.label)).toEqual(['400', '100', '200']);
   });

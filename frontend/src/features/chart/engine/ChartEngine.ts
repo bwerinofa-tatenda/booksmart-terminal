@@ -22,6 +22,7 @@ import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, 
 import { bands as layoutBands, type Bands } from './bands';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { drawProfileBand } from './profileBand';
+import { drawRestingBand } from './restingBand';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
 import { clampView, isAtLive, viewLive } from './view';
@@ -1047,6 +1048,7 @@ export class ChartEngine {
       x2i,
       vb,
       vo,
+      lastPx: bars[n - 1].close,
       colors: C,
       decimals: this.decimals,
       levels: this.levels,
@@ -1059,6 +1061,10 @@ export class ChartEngine {
     // visible across it (F12b rev 4) and the bars sit behind the candles.
     drawProfileBand(dc);
     drawLevelLines(dc);
+    // The resting band is chrome, not plot, so nothing it draws can be covered by the
+    // candles and its order relative to them says nothing. It sits here to keep the
+    // level-derived drawing together.
+    drawRestingBand(dc);
 
     // ---- price (candles / line + gradient fill) ----
     if (this.chartType === 'candles') {

@@ -1,0 +1,166 @@
+/**
+ * The resting-size band (G6, `docs/chart-gutter-redesign-plan.md` `:658-684`).
+ *
+ * Resting order size at a price, drawn as a horizontal bar in the ruled 90 px column
+ * between the price axis and the label gutter. It used to be drawn inside the plot,
+ * right-anchored at the candles' edge, by `levelsOverlay.ts`; GD1 gives it a column of
+ * its own and this module owns what goes in it, because a new concern gets its own
+ * module rather than another branch in an existing one.
+ *
+ * Geometry is DERIVED, not transcribed. The layout study's band is a CSS flex row with
+ * percentage widths (`gutter-contention.html:996-1004`) and those do not transfer to a
+ * canvas. The four pieces fill the ruled 90 exactly:
+ *
+ *   | size 24 | gap 4 | bar 58 | inset 4 |
+ *   restX0                          restX1
+ *
+ * The scale is RELATIVE and the cost is accepted by the design: each bar is measured
+ * against the largest resting size CURRENTLY IN VIEW, so a bar's length means nothing
+ * across two frames. The absolute number is what the printed size carries, which is why
+ * the ruling puts it there.
+ */
+
+import type { CobLevel, DrawContext } from './types';
+
+/** Clear of the label gutter, so a full-length bar does not touch it. */
+export const RIGHT_INSET = 4;
+/** The longest bar, which the visible maximum always gets. */
+export const MAX_BAR = 58;
+/** Between the printed size and the left edge of a full-length bar. */
+export const TEXT_GAP = 4;
+/** What the ruled 90 leaves for the size field once the other three are taken, and four
+ *  glyphs at the default 9.5 px monospace. Not used to POSITION anything: `textRight` is
+ *  derived from the right edge, which is what "right-aligned against the bar" means. The
+ *  spec asserts the two agree, so a change to any of the four that stops them summing to
+ *  the ruled width fails there rather than silently overlapping the bars. */
+export const TEXT_W = 24;
+/** `gutter-contention.html:996-1004`. Below this a bar reads as nothing at all, and a
+ *  level with resting size on it is never nothing. */
+export const MIN_BAR = 3;
+/** Bar thickness, unchanged from the in-plot form it replaces. */
+const BAR_H = 5;
+
+/**
+ * Compact size for the 24 px field, in THREE tiers, where the plan (`:676`) writes two.
+ * Its rule is "the integer below 1000 and one decimal with a `k` suffix at or above it",
+ * and its constraint is "at most four characters". Those two disagree from 10,000 up:
+ * `10.0k` is five characters and `99.5k`, which the plan lists as a test case, is five as
+ * well. The constraint is the one derived from the ruled geometry, so the rule is what
+ * gives: the decimal is dropped once the thousands are into double figures, which is
+ * exactly where it stops fitting.
+ *
+ *   0 to 999        999     the integer
+ *   1,000 to 9,949  9.9k    one decimal
+ *   9,950 up        100k    the rounded integer
+ *
+ * The middle tier ends at 9,950 rather than 10,000 because `9.999` rounds UP to `10.0`,
+ * so a cut at 10,000 would emit the five-character form for the last fifty lots below it.
+ * Four characters hold to 999,499; the text is right-aligned and grows left, so anything
+ * past that bleeds into the price axis rather than being clipped, and no product here has
+ * a million lots resting at one price.
+ */
+export function formatRestingSize(size: number): string {
+  if (size < 1000) return String(Math.round(size));
+  const k = size / 1000;
+  return k < 9.95 ? `${k.toFixed(1)}k` : `${Math.round(k)}k`;
+}
+
+/**
+ * The largest resting size inside the candles-fit range. Off-range levels are excluded
+ * for the same reason they draw nothing (operator order A/D1): the y-range is fit to the
+ * candles, so a level outside it is not on screen, and letting one set the scale would
+ * flatten every visible bar against something the trader cannot see.
+ *
+ * 0 when nothing is in range, which the caller reads as "no bars" rather than dividing
+ * by it.
+ */
+export function visibleMax(cob: readonly CobLevel[], lo: number, hi: number): number {
+  let max = 0;
+  for (const l of cob) {
+    if (l.px < lo || l.px > hi) continue;
+    if (l.size > max) max = l.size;
+  }
+  return max;
+}
+
+export interface RestingBandInput {
+  /** The ruled column, `bands().restX0` and `restX1`. */
+  band: { x0: number; x1: number };
+  cob: readonly CobLevel[];
+  lo: number;
+  hi: number;
+  /** The newest close. Above it is offered size, below it is bid. */
+  lastPx: number;
+  px2y: (v: number) => number;
+}
+
+export interface RestingBar {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** `docs/heatmap-architecture-decisions.md:1644-1660`, red above the last trade and
+   *  green below. Resolved to a token by the draw pass. */
+  tone: 'bull' | 'bear';
+  label: string;
+}
+
+export interface RestingBandLayout {
+  bars: RestingBar[];
+  /** Right edge of the size field, which is the left edge of a full-length bar less the
+   *  gap. The printed sizes right-align here, so they read as a column. */
+  textRight: number;
+}
+
+export function restingBandLayout(input: RestingBandInput): RestingBandLayout {
+  const { band, cob, lo, hi, lastPx, px2y } = input;
+  const max = visibleMax(cob, lo, hi);
+  const right = band.x1 - RIGHT_INSET;
+  const bars: RestingBar[] = [];
+  for (const l of cob) {
+    if (l.px < lo || l.px > hi) continue;
+    // `max > 0` is not a formality: every visible level can carry size 0, and 0/0 would
+    // put NaN through both clamps and out the far side as a NaN width.
+    // No ceiling clamp: `max` is the largest size in this same list, so the quotient is
+    // at most 1 and the product at most `MAX_BAR` by construction. A `Math.min` here
+    // would be unreachable, and the mutation round proves it, since removing it changes
+    // no test. `MAX_BAR` still bounds the drawing; it is arithmetic rather than a clamp.
+    const len = max > 0 ? (l.size / max) * MAX_BAR : MIN_BAR;
+    const w = Math.max(MIN_BAR, len);
+    bars.push({
+      x: right - w,
+      y: px2y(l.px) - BAR_H / 2,
+      w,
+      h: BAR_H,
+      tone: l.px > lastPx ? 'bear' : 'bull',
+      label: formatRestingSize(l.size),
+    });
+  }
+  return { bars, textRight: right - MAX_BAR - TEXT_GAP };
+}
+
+/** Paint the layout above. Nothing is decided here; see `restingBandLayout`. */
+export function drawRestingBand(dc: DrawContext): void {
+  const { ctx: x, bands: b, FS, hi, lo, px2y, colors: C, mix, levels, ov, lastPx } = dc;
+  if (!ov.cob || !levels) return;
+  const { bars, textRight } = restingBandLayout({
+    band: { x0: b.restX0, x1: b.restX1 },
+    cob: levels.cob,
+    lo,
+    hi,
+    lastPx,
+    px2y,
+  });
+  if (bars.length === 0) return;
+  x.save();
+  x.font = `${FS - 1}px Consolas,monospace`;
+  x.textAlign = 'right';
+  for (const bar of bars) {
+    const col = bar.tone === 'bear' ? C.bear : C.bull;
+    x.fillStyle = mix(col, 0.55);
+    x.fillRect(bar.x, bar.y, bar.w, bar.h);
+    x.fillStyle = C.low;
+    x.fillText(bar.label, textRight, bar.y + bar.h / 2 + 3);
+  }
+  x.restore();
+}

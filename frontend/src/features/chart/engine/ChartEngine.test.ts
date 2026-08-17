@@ -1810,4 +1810,70 @@ describe('ChartEngine — the resting-size band draws in its own column (G6)', (
     engine.draw();
     for (const size of ['400', '100', '200']) expect(texts).toContain(size);
   });
+
+  /**
+   * The colour split is against the NEWEST close in the buffer, not the last VISIBLE
+   * bar's. Scrolled back, those are different prices, and the trader's question is where
+   * the resting size sits relative to where the market is now, not relative to where it
+   * was at the right-hand edge of a pane they have panned away from.
+   *
+   * Every other case here happens to sit at the live edge, where the two are the same
+   * price and nothing can tell them apart; this one has to construct the difference.
+   * Bars 0 to 4 close at 100 and are the visible window; bars 5 to 9 close at 106 and are
+   * off to the right. A level at 103 is BELOW the newest close and ABOVE the last visible
+   * one, so its colour is the whole of the answer.
+   */
+  it('splits the colours on the newest close, not the last visible one', () => {
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    document.documentElement.style.setProperty('--bull', '#0a0b0c');
+    document.documentElement.style.setProperty('--bear', '#0d0e0f');
+    const rects: Array<{ x: number; fill: string }> = [];
+    const grad = { addColorStop: () => undefined };
+    const ctx = {
+      fillStyle: '',
+      setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
+      closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
+      rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
+      fillRect: (x: number) => { rects.push({ x, fill: String(ctx.fillStyle) }); },
+      strokeRect: () => undefined, fillText: () => undefined, setLineDash: () => undefined,
+      save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
+      measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
+    };
+    canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+    engine.setSeeded(true);
+    live = engine;
+
+    engine.setBars(
+      Array.from({ length: 10 }, (_, i) => ({
+        time: 1_704_067_200 + i * 300,
+        open: 100,
+        high: 110,
+        low: 90,
+        close: i < 5 ? 100 : 106,
+        volume: 1,
+        bidVolume: 0,
+        askVolume: 0,
+      })),
+    );
+    engine.setView({ off: 0, cnt: 5 }); // scrolled back: the visible window ends at 100
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), cob: true, sess: false, lt: false });
+    engine.setLevels({
+      kl: [], gex: [], zg: null, lqm: [], lts: [],
+      cob: [{ px: 103, size: 100, d: '' }],
+    });
+    engine.draw();
+
+    const b = engine.debugState().bands;
+    const inBand = rects.filter((r) => r.x >= b.restX0);
+    expect(inBand).toHaveLength(1); // premise: the band drew, and drew once
+    expect(inBand[0].fill).toBe('rgba(10,11,12,0.55)'); // --bull, i.e. below 106
+    document.documentElement.style.removeProperty('--bull');
+    document.documentElement.style.removeProperty('--bear');
+  });
 });

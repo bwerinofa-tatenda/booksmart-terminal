@@ -139,15 +139,9 @@ export function drawLevelLines(dc: DrawContext): void {
       }
     });
   }
-  if (ov.cob) {
-    levels.cob.forEach((l) => {
-      if (!inRange(l.px)) return;
-      const y = px2y(l.px);
-      const w = Math.min(90, l.size / 8);
-      x.fillStyle = mix(C.mid, 0.5);
-      x.fillRect(W - gut - w, y - 2.5, w, 5);
-    });
-  }
+  // The resting-order blocks used to be drawn here, right-anchored at the plot's edge on
+  // an absolute `min(90, size / 8)` scale. GD1 gives them a ruled column of their own and
+  // `restingBand.ts` owns them now (G6); the gutter chip below is G7's to remove.
   if (ov.lqm && vn > 0) {
     // Screen-space clustering (operator design 2026-07-20): events within ~a bar
     // width (x) and ~a label height (y) of a cluster merge into ONE marker whose

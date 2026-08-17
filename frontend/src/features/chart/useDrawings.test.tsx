@@ -80,6 +80,7 @@ function makeDc(vb: MinuteBar[]): DrawContext {
     ...mapsFor(vb),
     vb,
     vo: 0,
+    lastPx: vb.length > 0 ? vb[vb.length - 1].close : 0,
     colors: {
       bg: '#000',
       line: '#111',
