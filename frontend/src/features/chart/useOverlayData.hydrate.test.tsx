@@ -742,6 +742,39 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
     expect(last?.vpBand?.binSize).toBe(1);
   });
 
+  it('a frame below the participation floor clears the band rather than keeping it', async () => {
+    // Not a malformed frame. `tracker.py:267` publishes poc, vah and val as null until the
+    // session has `min_occupied_bins` occupied bins, which on GC is eight $2 bins, so a
+    // reopen sits below the floor until $16 of range has traded. Returning on that frame
+    // left the PREVIOUS session's band drawn for all of it: the same wrong-session symptom
+    // the hydrate gate closes, arriving down the live path instead. `session_high` and
+    // `session_low` come through because a max and a min are honest at any bin count.
+    const { ds, setSeries, emit } = makeDataSource();
+    setSeries('volume_profile', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', ...VP_LEVELS, price_buckets: VP_BUCKETS },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.vp).toBe(true));
+
+    await act(async () => {
+      emit('gc', 'VOLUME_PROFILE', {
+        eventType: 'VOLUME_PROFILE',
+        poc: null,
+        vah: null,
+        val: null,
+        session_high: 2660,
+        session_low: 2640,
+        price_buckets: VP_BUCKETS,
+      });
+    });
+
+    expect(probe()?.vp).toBe(false);
+  });
+
   it('a live frame with no price_buckets leaves an empty band, never undefined', async () => {
     // A backend older than VP/DP V1 sends the frame without the field. `bins` is typed as
     // an array precisely so no consumer has to test for absence, so the producer owes it
