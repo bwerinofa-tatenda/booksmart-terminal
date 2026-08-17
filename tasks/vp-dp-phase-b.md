@@ -30,11 +30,16 @@ STATUS: V7, V8 and V9 all DONE and REVIEWED. V7/V8 PASS with six minors, all app
         Phase B is complete against its own spec; the recommendation in NEXT is to close it
         and open the redraw as its own item, with the bin granularity ahead of it.
 
-        ONE thing is genuinely open, and it is the only thing: the ruled colourway puts the
-        delta's sign in the colour, and the ruled greyscale option then erases it. OPEN item
-        A, with a recommendation.
+        OPEN item A is CLOSED, 2026-08-18, by ruling 8: the greyscale option is removed, so
+        C3 is withdrawn, VD4 is replaced and the band has one appearance. Rulings 8 and 9 are
+        registered under 2026-08-18. The band's arrangement was confirmed from a picture the
+        same day and did not change.
 
-LAST UPDATED: 2026-08-17.
+        ONE thing is now open and the redraw waits on it: OPEN item D, whether the band
+        prints a per-row delta number at all. Placement is already ruled if it does. The
+        recommendation is against, with the reasons and three constraints if it is taken.
+
+LAST UPDATED: 2026-08-18.
 
 DONE (committed, newest first, each line with its sha):
 
@@ -88,9 +93,9 @@ NEXT: NOTHING IS RUNNING. The V9 review returned, its report is on disk and trac
       applied at `1f105e2`. Its findings cite lines against `b5b5497`, so resolve one with
       `git show b5b5497:<path>` and not against the working copy, which has moved past it.
 
-      The next action is the operator's, not the code's, and it is now ONE decision rather
-      than four: OPEN item A below, the delta's sign under the ruled greyscale option. The
-      other three items are answered and recorded in DECIDED.
+      The next action is the operator's, not the code's, and it is still ONE decision, but a
+      different one since 2026-08-18: OPEN item D, whether the band prints a per-row delta
+      number. Item A closed with ruling 8 and item B is scheduled ahead of the redraw.
 
       RECOMMENDED SPLIT OF THE WORK, which is the answer to the operator's question 5,
       "what do you recommend". Three items, in this order, and the order is the whole of
@@ -122,6 +127,12 @@ NEXT: NOTHING IS RUNNING. The V9 review returned, its report is on disk and trac
       `https://claude.ai/code/artifact/8d82c25f-ef1a-4a78-8ede-2151d7154471`. The scratchpad is
       session-local and dies with the session; the page does not, and the page is the
       deliverable. It has no dependency on the tree, so it does not go stale when the code moves.
+
+      WARNING ON THAT PAGE, 2026-08-18. Its section 02 letters its three panels A, B and C,
+      and this file numbers OPEN item A's three ways out 1, 2 and 3. They are different
+      lists, and panel A is the buy-against-sell split that F12c forbids. An answer given as
+      a bare letter is ambiguous between them; the operator's "section 2: option A" needed
+      three other facts to disambiguate. Carry the option's words, not its letter.
 
       One thing the review could NOT verify and it is worth repeating rather than trusting:
       its `Bash` tool returned exit 0 with no output for the whole session, so it ran no
@@ -344,11 +355,25 @@ VD13's "no new tokens" survives the move.
 
 OPEN:
 
-**Three items. A is the only one that needs a decision before the redraw can be specified; B is
-measured and needs a number confirmed; C is a small consequence flagged back.**
+**Four items, and A is CLOSED. B is measured and needs a number confirmed; C is a small consequence
+flagged back; D is new on 2026-08-18 and is the only one the redraw waits on.**
 
-**A. Where the delta's sign lives, now that the overlay has no zero rule.** This is the one thing
-rulings 1 and 2 leave unresolved, and they create it together rather than either doing it alone.
+**A. CLOSED 2026-08-18 by operator ruling 8. The greyscale option is removed.** *"section 2: option
+A, but I also just realized that greyscale on delta profile does not make sense, we'll remove it."*
+Option A below is taken, so the sign lives in the colour and VD4 is rewritten to say so; the second
+clause then removes the thing that would have erased it. `vpDeltaGrey` goes because the operator
+removed it, and `vpGrey` goes because ruling 2's colourway already makes grey the only volume
+appearance, so its other state is the arrangement that ruling replaced. That second half is a
+reading and is flagged as one in the plan's ruled box. **C3 is withdrawn entirely and the band has
+one appearance.** Options 2 and 3 are dead rather than held: option 2's anchor-end encoding was
+insurance against a state that no longer exists, and option 3 is what the ruling does anyway, by a
+shorter route.
+
+The reasoning below is kept as written, because it is what the ruling was taken against.
+
+**A (as it stood). Where the delta's sign lives, now that the overlay has no zero rule.** This is the
+one thing rulings 1 and 2 leave unresolved, and they create it together rather than either doing it
+alone.
 
 VD4 rules the sign is carried by growth direction about a zero rule, which is what makes C3's
 greyscale toggle a pure palette swap. The overlay has no zero rule and `|delta|` is unsigned, so the
@@ -430,3 +455,50 @@ ladder is the part that makes the first one safe at any zoom rather than at one 
 **C. Where the `SESSION` fallback warning goes, if anywhere.** Falls out of ruling 4 above and is
 stated there. One line to decide: put it on the lookback control, or accept that a silent fallback
 looks like a successful selection. Nothing blocks on it.
+
+**D. Whether the band prints a per-row delta number at all.** Raised by the operator on 2026-08-18:
+*"im considering if we need the numbers?"*, clarified as *"the numbers with the +/- signs on the left
+of the volume profile"*. Placement is already ruled if they are taken (ruling 9): innermost part of
+the bars, at the right, in black.
+
+**They are not on this product today.** Measured, not assumed: `profileBand.ts` draws exactly one
+piece of text in the whole module, the POC/VAH/VAL name tag at `:317`, and nothing anywhere in
+`frontend/src` prints a per-row delta. So this is an addition, not a relocation.
+
+**RECOMMENDATION: no numbers per row. Put volume and delta on the crosshair readout instead.** Four
+reasons, and the first is the one that would bite soonest.
+
+1. **They collide with the granularity ruling that is queued ahead of the redraw.** The band draws
+   one row per backend bin at that bin's own height (`profileBand.ts:157`, `:328-334`), and the drawn
+   bar is `ROW_FILL` 0.74 of the row (`:52`, `:341`). The gutter plan's row ladder holds the row at a
+   16 px floor, which leaves a bar about 10.8 px tall; the house text here is 9 px. So the number
+   fits at the floor and nowhere below it. Ruling 5 makes NQ's bins at least three times finer, which
+   is a third of today's row height. The numbers would be legible exactly while the bars are still
+   wrong, and stop being legible the moment they are right.
+2. **The tip already says it, twice.** Under the ruled overlay the tip's length is `|delta|` and its
+   colour is the sign. A number restates both, at 9 px, in a 105 px band that also carries the
+   value-area opacity, the POC row's emphasis and three name tags.
+3. **What a number WOULD add is the one thing it cannot deliver per row.** The bars are normalised to
+   the widest bin in view (`perContract = 0.9 * VOL_W / maxVolume`, `:152`), so no length on the band
+   is an absolute quantity and the same bar means different volumes on different days. A number is
+   the only way to recover that. But it is a value a trader reads once, for one row, not thirty times
+   at once.
+4. **The surface for it exists and is idle.** The chart has a crosshair with dashed lines and axis
+   chips (`ChartEngine.ts:1186`), and a hover index. Volume and delta for the row under the cursor
+   belong there: room for both numbers and their labels, no legibility floor to fight, and no cost to
+   the band's silhouette, which is what the profile is read for.
+
+**If they are taken anyway**, the placement is right and the reason is worth keeping: the bars are
+right-anchored and grow left, so the innermost end of every bar is painted whatever its length, and
+black always has a ground there. At the far end a short bar would leave the text on the plot. Three
+constraints on top of that:
+
+- **A row-height floor, or the finer bins overlap the text with itself.** Skip the label below about
+  12 px of bar.
+- **A tip-width floor.** Black on the coloured tip is legible; black on the grey volume remainder is
+  weak. When the tip is narrower than the text the number spills onto the grey, so either right-align
+  and clip it inside the tip or drop it for that row.
+- **It can only be the delta**, since the `+`/`-` sign says so. Volume then has no number, which is
+  the right way round: volume is what the silhouette already answers.
+
+This is a picture a trader reads, so the call is the operator's.

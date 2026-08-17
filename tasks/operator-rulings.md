@@ -697,3 +697,42 @@ rediscovered as a defect.
 specialist co-location grid pinned by `tests/test_wp10_fix_c_esnq.py:87`, and the Telegram key-level
 bucket. Three times finer therefore means giving the volume profile its own bin width, not moving
 the shared constant. `config/` is a live bind mount, so whatever lands there is a deploy.
+
+---
+
+## 2026-08-18. The greyscale option is removed, which closes the sprint's last open call
+
+One ruling and one conditional instruction, in two messages. **Nothing is implemented**; the
+pause-before-implementation instruction of 2026-08-17 still stands and the tree still draws the old
+band.
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **8. The greyscale option goes.** *"greyscale on delta profile does not make sense, we'll remove it"*, given with *"section 2: option A"*, which is the first of the three ways out `tasks/vp-dp-phase-b.md` held open: the sign lives in the colour | `docs/vp-dp-sprint-plan.md`, the C3 row of the section 3 table and the closing paragraphs of the ruled box after VD4; `tasks/vp-dp-phase-b.md` OPEN item A, closed into DECIDED | ruled, unbuilt. Withdraws **C3** entirely and replaces **VD4** |
+| **9. Conditional, and not yet a decision: if the profile carries per-row numbers, they go on the innermost part of the bars, at the right, in black.** *"im considering if we need the numbers? if we do i want them on the innermost part of the bars(right side) and in black"*, clarified as *"the numbers with the +/- signs on the left of the volume profile"*, so the number in question is the per-row delta | `tasks/vp-dp-phase-b.md` OPEN item D, which carries the recommendation against them and the two constraints if they are taken | held. The placement is ruled; whether they exist at all is not |
+
+**Ruling 8 closes a question by deleting it rather than answering it, and that is the part worth
+carrying.** The question was: with the overlay's `|delta|` unsigned and no zero rule, the sign lives
+only in the colour, so what happens when greyscale erases it. Three answers were offered, two of
+which added something to the band. The operator removed the thing that did the erasing. The band now
+has one appearance, so the state the question described is unreachable.
+
+**The letter "A" pointed at two different lists, and only the register settles which.** The decision
+aid at `<artifact>/8d82c25f` renders its section 02 as three panels lettered A, B and C, where panel
+A is the study's buy-against-sell split. That is not what was chosen: **F12c** forbids exactly that
+construction (`heatmap-architecture-decisions.md:1758-1761`, ruled 2026-08-13), the operator's own
+ruling 1 of 2026-08-17 already chose the overlay, and the clarifying sentence names a *delta profile*,
+which only the overlay draws. The operator then settled it themselves in the next message with a
+picture of the band: grey volume bar, right-anchored, small coloured tip at the axis end, green
+positive and red negative. So "option A" is the first way out of `tasks/vp-dp-phase-b.md` OPEN item A,
+not panel A of the aid. **The lesson is about the aid, not the answer:** a lettered list rendered on a
+page and a numbered list written in a log are two namespaces for one conversation, and pointing at
+"section 02" put the operator in the wrong one. Number the options in the artifact with the same
+labels the log uses, or carry the option's words rather than its letter.
+
+**Ruling 9's clarification is the useful half.** The numbers asked about were never on this
+product; nothing in `frontend/src` prints a per-row delta, and `profileBand.ts` draws exactly one
+piece of text, the POC/VAH/VAL name tag. The operator is asking whether to add them, and the
+placement instruction is a good one for a reason worth writing down: the bars are right-anchored and
+grow left, so the innermost end of every bar is painted whatever the bar's length, and black there
+always has a ground. At the far end a short bar would leave the text on the plot.

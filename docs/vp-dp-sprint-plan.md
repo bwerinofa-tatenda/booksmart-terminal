@@ -188,7 +188,7 @@ Bucket counts measured 2026-07-23 (`docs/work-inventory.md:1434-1459`): GCQ6 **4
 | Ref | Source | What it binds | Status |
 |---|---|---|---|
 | **C2** | `heatmap-architecture-decisions.md:679-684` | the profile inherits the existing VP overlay settings surface; no new panel | binding, read as §3.1 below |
-| **C3** | `:686-704` | volume colour and delta colour are two independent settings, each with its own greyscale option | binding |
+| **C3** | `:686-704` | volume colour and delta colour are two independent settings, each with its own greyscale option | **WITHDRAWN 2026-08-18** by the operator. Both settings are the two greyscale toggles themselves (`vpGrey`, `vpDeltaGrey`), so nothing of C3 survives. See the ruled box after VD4 |
 | **F12c** | `:1732-1757` | the volume profile is one unsigned total per bin; never split, in any form | binding |
 | **F12b rev 2** | `:1599-1607` | price step from a pixel floor (16 px), ladder 0.25/0.5/1/2/5/10/25; every row prints its price | binding, but owned by the gutter redesign (§7.3) |
 | **F12b rev 3** | `:1644-1660` | band order `plot + time axis \| profile 105 \| axis 74 \| resting 90 \| labels 110`; value area carried by the bars; POC bar taller; VAH/POC/VAL named inside the profile band, all three with dashed lines, POC keeps its colour | binding |
@@ -304,6 +304,14 @@ Why the others fail:
 > **VD4 does not survive the move, and the replacement is the one thing still open.** With no zero rule there is no growth direction, and `|delta|` is unsigned, so the sign has nowhere structural to sit and lands in the colour. The operator ruled the colourway in the same message: the delta segment takes the chart's own up and down colours, `--bull` for positive and `--bear` for negative, over a greyscale volume remainder, **with an option to make it greyscale**. Under that option a `+310` row and a `-310` row draw identically. Section 4.4's table cannot resolve it, because B, C and D were rejected against a bar that had a zero rule; a fifth encoding that only the overlay makes available is the delta segment's **anchor end**, positive growing from the axis end and negative from the far end, which keeps the sign structural at no cost in width. Held for the operator with a recommendation rather than taken, because its product is a picture a trader reads. Detail and the recommendation in `tasks/vp-dp-phase-b.md`.
 >
 > **`data-updown="cb"` is unaffected either way** and is the colour-vision path. The delta segment reads `C.bull` and `C.bear`, which the palette re-tints at the token level, so the accessibility case never depends on the greyscale toggle.
+>
+> **The arrangement above was confirmed from a picture on 2026-08-18** and did not change: the operator drew the band as a grey volume bar per row, right-anchored, with a small coloured tip at the axis end, green on positive rows and red on negative ones. That is the overlay this box rules, and it is the picture the redraw is built to.
+>
+> **CLOSED 2026-08-18, and the close removes the toggle rather than picking a sign carrier.** The operator ruled *"greyscale on delta profile does not make sense, we'll remove it"*, given together with *"section 2: option A"*, which is the first of the three ways out held open above: the sign lives in the colour and VD4 is rewritten to say so. Removing the delta from the toggle then leaves the toggle with nothing to change, because the ruling of the day before already made the volume remainder grey by default, so **C3 goes with it and the band has one appearance rather than two**. With no greyscale state to enter, nothing can erase the sign, and the collision this box was opened to record cannot arise.
+>
+> **VD4 is replaced. The delta profile's sign is carried by the segment's colour, `--bull` for positive and `--bear` for negative, in every palette.** The anchor-end encoding of the paragraph above stays rejected and unbuilt; it is not held in reserve, because the thing it was insurance against no longer exists.
+>
+> **Both C3 settings die, and only one of them dies by this ruling.** `vpDeltaGrey` is removed because the operator removed it. `vpGrey` is removed as a consequence of the colourway ruled on 2026-08-17: its two states are grey and accent, that ruling makes grey the only volume appearance, and its other state is the arrangement the ruling replaced. That second half is a reading rather than a second ruling, and it is flagged here as one; if the operator wants an accent-coloured volume profile kept as an option, `vpGrey` survives and nothing else in this box changes.
 
 ### 4.5 F12b's two recorded placements for the resting bars
 
