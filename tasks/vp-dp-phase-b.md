@@ -18,8 +18,11 @@ specified is partly banked and its specified red test is already satisfied.
 
 STATUS: V7, V8 and V9 all DONE and REVIEWED. V7/V8 PASS with six minors, all applied; V9
         NEEDS-FIXES with three majors, all three fixed. Phase B's implementation is complete
-        and nothing is running outside the tree. It closes on the two OPEN items below, and
-        both are the operator's rather than the code's.
+        and nothing is running outside the tree. It now closes on FOUR operator items rather
+        than two, because on 2026-08-17 the operator produced the layout study's own profile
+        band as the spec and the shipped band diverges from it in six ways. Nothing has been
+        implemented against that: the instruction was to pause before implementation, and the
+        tree is untouched.
 
 LAST UPDATED: 2026-08-17.
 
@@ -83,6 +86,14 @@ NEXT: NOTHING IS RUNNING. The V9 review returned, its report is on disk and trac
 
       After they are settled, Phase B closes and the next item comes from
       `docs/implementation-order-2026-08-15.md` tier 3.
+
+      DECISION AID ON DISK, 2026-08-17. The operator asked to see the options rather than read
+      them, so the four calls are rendered on canvas at 1:1 in the app's own tokens, from the
+      study's source rather than from the screenshot. Source
+      `<scratchpad>/vp-band-open-calls.html`, published at
+      `https://claude.ai/code/artifact/8d82c25f-ef1a-4a78-8ede-2151d7154471`. The scratchpad is
+      session-local and dies with the session; the page does not, and the page is the
+      deliverable. It has no dependency on the tree, so it does not go stale when the code moves.
 
       One thing the review could NOT verify and it is worth repeating rather than trusting:
       its `Bash` tool returned exit 0 with no output for the whole session, so it ran no
@@ -202,28 +213,75 @@ DECIDED:
 
 OPEN:
 
-- **Legibility of the trio over full-alpha bars. The reviewer's one open question, and it is the
-  operator's by the standing rule.** V7 raised the wide-arm bars from `0.6`/`0.204` to `1.0`/`0.34`
-  and V8 then runs the trio across them. VAH and VAL stroke at `0.55` (`levelsOverlay.ts:121`) over
-  accent bars that are now fully opaque inside the value area, which is exactly where those two
-  lines sit. POC gets `0.95` and is fine. This cannot be settled headlessly. RAISED with the
-  operator 2026-08-17, unanswered.
+**Four items, and the first two are new. Read them in order: item 1 changes items 2 and 4, so
+answering them out of order re-opens work.** All four are the operator's because each one's product
+is a picture a trader reads.
 
-- **What surface the provenance marker should get. Opened by the V9 review, and it is the
-  operator's because its product is what a trader reads.** The interim in the tree is a hold, not
-  an answer: a profile marked `APPROX`, `PARTIAL` or `SESSION` keeps its gutter chips and draws no
-  tags, so a 24H lookback that silently fell back to the session profile now LOOKS different from a
-  clean one, which is inconsistent as a resting state even though it loses nothing. The three ways
-  out, and the cost of each measured rather than guessed:
+**Where the spec is.** The operator's screenshot of 2026-08-17 is `docs/gutter-contention.html`,
+option E/F, drawn by `profileBand()` at `:1105-1173` with its CSS at `:353-382`. That is the layout
+study `docs/vp-dp-sprint-plan.md` says the band's proportions were carried from, so this is not a new
+design; it is the design of record, and the implementation diverged from it. **Six divergences,
+measured against the study's source:**
 
-  1. **A marker on the tag itself.** `POC · APPROX` is 12 characters, about 73 px with the padding,
-     against roughly 60 px from `tagX` to the band's right edge, so it overflows into the price
-     axis. It also repeats the same word three times for one profile-level fact.
-  2. **One marker badge for the whole band**, since the marker describes the profile and not the
-     three prices. Needs a position ruled and has no precedent in the study.
-  3. **Accept the loss and drop the marker on the band-on path.** Cheapest, and the one the ruling
-     of 2026-08-17 would probably have taken had the marker been on the list; but `SESSION` is a
-     stale-data warning rather than a level attribute, so this is the one worth reading twice.
+| what | shipped | study, `:` cited |
+| --- | --- | --- |
+| bar composition | two sub-bands, delta 40 around a zero rule plus volume 65 | one bar, right-anchored, split internally (`:1129-1139`) |
+| longest bar | `0.9 * 65 = 58.5 px` | `0.9 * 105 = 94.5 px` (`:1129`) |
+| tag x | `right - VOL_W + 5`, so 45 px in from the band's left edge | `left + 5` (`.ptag { left: 5px }`, `:368`) |
+| tag colour | POC `C.acc`, VAH and VAL `C.mid` | each name in its own line's colour, at FULL strength (`:1160`, `:1167`) |
+| trio line colour | `C.bull` or `C.bear` by `cls` (`levelsOverlay.ts:83`) | `--plot-ink` for VAH and VAL, `--heat-mid` for POC (`:1151-1153`) |
+| band ground | none, the band sits on the plot | `--plot-2`, one step up (`.profile.gutter`, `:359`) |
 
-  Whichever way it goes, `VpBandSpec.mark` is already carrying the value to the draw pass, so the
-  change is small in every direction.
+The `0.34` outside the value area, the `0.74` and `0.88` row fills and the `1.0` inside are the study
+already and do not move. The palette does not either: the study's tokens map onto this app's at close
+to an identity (`--bid` `#35B37B` to `--bull` `#35A26C`, `--ask` `#E4675E` to `--bear` `#E5484D`,
+`--heat-mid` `#F0A63F` to `--accent` `#B9892F`, `--plot-ink` `#C9D2E0` to `--ink` `#E8EAED`), so
+VD13's "no new tokens" survives the move.
+
+1. **What the split MEANS, and the operator's description is not what the study draws.** The
+   operator read the picture as *green is the delta profile (abs), red is the volume profile*. The
+   study sets the bar's width from volume and splits it into a **buy** child and a **sell** child
+   with `flex-direction: row-reverse` (`:1129-1139`), so buy lands right and sell continues left; its
+   own prose at `:537` says volume is "one unsigned total" and "the buy against sell question is the
+   delta profile's, not this one's". One bar answers both: length is volume, split point is delta.
+   Both readings draw red-left, green-right, total volume, and they differ only in where the boundary
+   sits. **The consequence that decides it is VD4, not appearance.** VD4 rules that the sign is
+   structural, which is what makes C3 safe. Under the study's split the sign survives any palette,
+   because whichever segment is longer wins. Under the operator's reading the green length is
+   `|delta|`, which is unsigned, so the sign lives only in the colour and `vpDeltaGrey` erases it: a
+   `+310` row and a `-310` row draw identically. So the overlay reading is available but it forces a
+   ruling on C3's delta greyscale, and the split reading needs nothing but two distinguishable greys.
+2. **The colourway, which follows from item 1 and is not a free choice.** The operator is considering
+   greyscale volume with the delta coloured by sign. That belongs to the overlay reading, where there
+   is a volume-only segment to make grey. Under the split reading there is no volume-only segment;
+   the two children are buy and sell, so bid green and ask red is what they are. Mixing them, an
+   unsigned green tip on a grey bar, carries no direction at all.
+3. **The trio's colour and strength, which ABSORBS the legibility question the reviewer opened.**
+   That question was whether VAH and VAL at `0.55` (`levelsOverlay.ts:121`) survive over bars V7
+   raised to full alpha, and the study answers it directly: `0.55` and `0.95` are where the shipped
+   pair came from, and `:1160` applies the opacity to the LINE only, never to the tag, so the study
+   names them at full strength. The shipped code puts the tags in `C.mid`, which is dimmer than spec
+   on the half that carries the identification. Adopting the study is therefore the whole fix and no
+   new number has to be picked; `0.75` stays in reserve. What makes this a ruling rather than a
+   correction is the second half: taking the study's colours means the trio stops encoding support
+   against resistance, which VD13 recorded as a deliberate departure in the other direction.
+4. **What surface the provenance marker should get. Opened by the V9 review; RE-MEASURED under item
+   1's geometry, and the measurement inverted.** The interim in the tree is a hold, not an answer: a
+   profile marked `APPROX`, `PARTIAL` or `SESSION` keeps its gutter chips and draws no tags, so a 24H
+   lookback that silently fell back to the session profile LOOKS different from a clean one, which is
+   inconsistent as a resting state even though it loses nothing. The three ways out:
+
+   1. **A marker on the tag itself.** This row used to read *about 73 px against roughly 60 px, so it
+      overflows into the price axis*. **That was true only while the tag sat 45 px in.** Moved to
+      `left + 5` it has the band's full width, about 100 px, so it FITS. What survives is the meaning:
+      it repeats one profile-level fact on each of three prices, and it swallows the left end of
+      every bar it crosses.
+   2. **One marker badge for the whole band**, since the marker describes the profile and not the
+      three prices. Still the recommendation, and it is no longer the one that wins on geometry; it
+      wins on what the marker is about.
+   3. **Accept the loss and drop the marker on the band-on path.** Cheapest. Defensible for `APPROX`
+      and `PARTIAL`, which say the client computed the profile; not for `SESSION`, which says the
+      window on screen is not the window that was asked for.
+
+   Whichever way it goes, `VpBandSpec.mark` is already carrying the value to the draw pass, so the
+   change is small in every direction.
