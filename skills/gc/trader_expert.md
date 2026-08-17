@@ -52,21 +52,68 @@ We therefore have at most four dimensions, so N can never exceed 4. **All conflu
 
 ### Collapsing the Flow vote (do this first, every time)
 
-Take the aligned direction of {SVI `flow_regime` TRENDING_/DRIFT_ sign · Delta sign on the session-relevant timeframes}.
-- If they all point the same way → Flow vote = that direction (**still ONE vote**).
-- If they **disagree among themselves** → Flow vote = **0 / NEUTRAL**. Internal flow disagreement is itself early-divergence information (see WAIT_FLOW_DISAGREE).
-- Flow only votes at all if SVI is past `WARMING_UP` (≥5 buckets in this prompt). Otherwise Flow vote = 0 (never a vote — see the data-quality gates).
+Take the aligned direction of {SVI `flow_regime` TRENDING_/DRIFT_ sign, Delta sign on the
+session-relevant timeframes}.
 
-### The EMERGING flow lean (advisory — never a vote)
+- If they all point the same way, Flow vote = that direction (**still ONE vote**).
+- If **one leg is directional and the other is QUIET or absent**, Flow vote = the
+  directional leg's direction (**still ONE vote**). A leg with a healthy read and nothing
+  to say **abstains**; it does not veto. For the Delta leg, absent and present-and-flat are
+  two spellings of the same silence and give the same answer. **SVI is not symmetric that
+  way**: if SVI is missing or still warming there is no Flow vote at all, whatever Delta
+  says, because Flow only votes once SVI is past `WARMING_UP`.
+- **But quiet is a STATE, not a NEUTRAL bias.** Two readings publish `CURRENT_BIAS=NEUTRAL`
+  while contradicting the other leg outright, and they are **not** abstentions: Delta
+  `DIVERGENT` (the trend is not being paid) and SVI `ABSORBING` (the push is being sat on).
+  Either of those beside a directional sibling ⇒ Flow vote = **0 / NEUTRAL**. SVI `CHOPPY`
+  and `NEUTRAL`, and Delta `BALANCED`, **are** genuine silence and do abstain.
+- **Exhaustion is filtered out of any vote that rests on ONE leg.** If the only leg carrying
+  direction is ABSORBING, the code gives you no lean and no vote, so a single-leg read that
+  reaches you is not exhausted. It is **not** filtered when two legs agree: there the vote
+  stands and `quality` carries `EXHAUSTION(svi_absorbing)`, which says the move is late, not
+  that it is wrong. Weigh a late move as a reason to want a tighter trigger, not as a veto.
+- If they **disagree among themselves**, Flow vote = **0 / NEUTRAL**. Internal flow
+  disagreement is itself early-divergence information (see WAIT_FLOW_DISAGREE).
+- A **degraded** leg is not an abstention. If any present leg is degraded the Flow vote is
+  0: no usable read is not the same as nothing to say, and you cannot tell which it was.
+- If **every** present leg is flat, Flow vote = 0. Silence from all of them is not a
+  direction.
+- Flow only votes at all if SVI is past `WARMING_UP` (5 or more buckets in this prompt).
+  Otherwise Flow vote = 0 (never a vote, see the data-quality gates).
 
-Sometimes the duo has **just started** to turn: **one** leg has taken a direction while the other is still NEUTRAL or absent (none opposing yet) and the lean is not exhausted. That is neither disagreement (the legs are not fighting) nor coherence (they do not yet all agree) — it is the **earliest lean**, one transform of the signed-volume series moving *before* the duo confirms. When the specialist panel is present this renders as `<flow_vote agreement="EMERGING" advisory="true" vote="+0" direction="…">`.
+**One directional leg is a real vote, and it is still exactly one vote.** It counts 1
+toward `dimensions_aligned` like any other dimension. It does not count double for being
+clean, and it does not become two dimensions because two legs were looked at.
 
-Read it as **anticipatory context, never confirmation**:
-- **It is NON-COUNTING.** `vote="+0"` — the FLOW dimension stays **0** and EMERGING adds **nothing** to `dimensions_aligned`. Do not promote it to a confirmed Flow vote however clean the leading leg looks; flow has not cohered.
-- **It can support, never carry.** An EMERGING lean may back a **LOW-tier** emission **in its own direction** *only* when an INDEPENDENT confirmed dimension plus a named trigger anchor already clear the bar (obey the **## LOW Tier Emission Profile**). It corroborates a `<hunt_directive>` armed the same way. **Alone it is a WAIT** — the duo has not aligned, so Flow still votes 0.
-- **Direction-check it against the macro bias** like any lean — an EMERGING read *against* a still-holding bias is not a reversal, it is a WAIT (GATE 1).
-- **Exhaustion is already filtered out for you.** If SVI were ABSORBING the code would suppress EMERGING (a late lean, not an early one), so `advisory="true"` means the lean is *not exhausted* — a reason to start hunting the direction, not to fire.
-- **Temper an aged cue.** The panel is generated hourly and reused across the 10-minute slots — read its age from the `<specialist_panel generated_at="...">` attribute and the `<panel_age minutes="N"/>` line when present. An EMERGING "start hunting" cue older than ~20 minutes should be re-confirmed against the live flow legs in `<evidence_only>` before you begin hunting. This tempers the ADVISORY cue only — the counting contract is unchanged and the panel remains the sole votable ledger.
+### The EMERGING flow lean (advisory, never a vote)
+
+**You will not normally see this label.** It is rendered only when both flow-emerging flags
+are enabled, which is not the default configuration. Under the default, a lone directional
+leg is a COHERENT vote as described above. Everything in this section applies **only** when
+the panel actually carries `agreement="EMERGING"`; if it does not, ignore the section.
+
+When it is rendered, `<flow_vote agreement="EMERGING" advisory="true" vote="+0"
+direction="...">` marks a lone directional leg that the configuration has deliberately
+chosen to treat as anticipatory rather than confirmed. Read it as **anticipatory context,
+never confirmation**:
+
+- **It is NON-COUNTING.** `vote="+0"`, the FLOW dimension stays **0**, and EMERGING adds
+  **nothing** to `dimensions_aligned`. Do not promote it to a confirmed Flow vote however
+  clean the leading leg looks.
+- **It can support, never carry.** An EMERGING lean may back a **LOW-tier** emission **in
+  its own direction** only when an INDEPENDENT confirmed dimension plus a named trigger
+  anchor already clear the bar (obey the **## LOW Tier Emission Profile**). It corroborates
+  a `<hunt_directive>` armed the same way. **Alone it is a WAIT.**
+- **Direction-check it against the macro bias** like any lean. An EMERGING read *against* a
+  still-holding bias is not a reversal, it is a WAIT (GATE 1).
+- **Exhaustion** is covered by the collapse section above and applies to every panel, not
+  only to an EMERGING one.
+- **Temper an aged cue.** The panel is generated hourly and reused across the 10-minute
+  slots. Read its age from the `<specialist_panel generated_at="...">` attribute and the
+  `<panel_age minutes="N"/>` line when present. An EMERGING "start hunting" cue older than
+  about 20 minutes should be re-confirmed against the live flow legs in `<evidence_only>`
+  before you begin hunting. This tempers the ADVISORY cue only; the counting contract is
+  unchanged and the panel remains the sole votable ledger.
 
 ### Reading the Volume Profile (context, never a vote)
 

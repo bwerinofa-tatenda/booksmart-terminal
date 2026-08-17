@@ -335,9 +335,26 @@ def _golden_ctx() -> dict:
 #     wherever a marker carries a `marker_state`; it simply never does on the
 #     deployed emitter. A USR move here would mean the revert reached a
 #     user-prompt surface.
+# Re-pinned 2026-08-17 (F1: the flow-abstention doctrine reaches the model):
+#   * SIGNAL_SYS only. The trader_expert collapse section taught the pre-F1 rule,
+#     that a present NEUTRAL leg vetoes, against the exact panels 694dda7 flips,
+#     and its "exhaustion is already filtered out for you" bullet told the model
+#     not to perform a check nothing else performs. Replaced by the ruled prose in
+#     docs/standaside-f1-skill-prose-draft.md, byte-identical across gc/es/nq.
+#     The EMERGING section survives but now opens by saying the label is not
+#     normally rendered, because under production flags a lone directional leg is
+#     COHERENT before that branch can see it.
+#   * BOTH USR hashes UNCHANGED and deliberately NOT re-pinned, and BRIEF_SYS too.
+#     Only trader_expert.md moved, and it loads into the signal SYSTEM prompt. A
+#     USR move here would mean a skill edit reached a user-prompt surface; a
+#     BRIEF_SYS move would mean it reached market_macro.md.
+#   * This edit ships WITH the image rebuild, not ahead of it. skills/ is a bind
+#     mount and _load_skill runs per prompt build, so the text is live the instant
+#     it is written; the 08-13 note above this one is the record of what happens
+#     when those two get out of order.
 _GOLDEN_BRIEF_SYS = "9052b45492f271f525ba474d95874f8c875e368cbdc037fe501b86933f5f4101"
 _GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
-_GOLDEN_SIGNAL_SYS = "6987393141ef333cab5d66dd9da4ad48c42cb6c0f55916ce9481ffe61873d96b"
+_GOLDEN_SIGNAL_SYS = "c736e5b4eaa26624c2250fe5b7382abad32e14802f76fe1641f5fe57eb7f5108"
 _GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
 
 
