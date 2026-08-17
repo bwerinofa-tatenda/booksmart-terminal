@@ -9,7 +9,7 @@ import {
 import { makeLargeTradesOverlay, type LargeTradesState } from './largeTrades';
 import { bands } from '../engine/bands';
 import { drawLevelLines } from '../engine/levelsOverlay';
-import { drawProfileBand } from '../engine/profileBand';
+import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
 import type { GutterItem, LevelLine, LevelsData } from '../engine/types';
 import { drawRestingBand } from '../engine/restingBand';
 import { makePinsOverlay } from './pins';
@@ -954,22 +954,30 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
  * anything, and the tag list alone would pass for one that named them in both places.
  */
 describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)', () => {
-  /** Records the fill each name was painted in, and every rect fill, because the tag is
-   *  three ruled things and not one: the name, its colour, and the solid backing that
-   *  punches the hole the dashed line reads through. */
+  /** Records the fill each name was painted in, the full geometry of every rect, and an
+   *  ORDERED op log. The tag is four ruled things and not one: the name, its colour, the
+   *  solid backing that punches the hole the dashed line reads through, and the fact that
+   *  the name lands on top of that line rather than under it. Only an ordered log can see
+   *  the fourth, and only the rect's coordinates can see that the backing is the right
+   *  size and in the right place rather than merely present. */
   const tagSpy = () => {
     const texts: string[] = [];
     const inks: string[] = [];
-    const rectFills: string[] = [];
+    const rects: { x: number; y: number; w: number; h: number; fill: string }[] = [];
+    const ops: string[] = [];
     const ctx = {
       save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
-      stroke() {}, fill() {}, setLineDash() {}, arc() {},
-      fillRect() { rectFills.push(ctx.fillStyle); },
-      fillText(t: string) { texts.push(t); inks.push(ctx.fillStyle); },
+      fill() {}, setLineDash() {}, arc() {},
+      stroke() { ops.push('stroke'); },
+      fillRect(x: number, y: number, w: number, h: number) {
+        rects.push({ x, y, w, h, fill: ctx.fillStyle });
+        ops.push('rect');
+      },
+      fillText(t: string) { texts.push(t); inks.push(ctx.fillStyle); ops.push(`text:${t}`); },
       measureText: (t: string) => ({ width: t.length * 5 }),
       fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '',
     };
-    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts, inks, rectFills };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts, inks, rects, ops };
   };
 
   const trio = (): LevelLine[] => [
@@ -993,14 +1001,18 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     deltaGrey: false,
   });
 
+  /** Production's own order, which is what `ChartEngine.draw` runs: the band's bars go
+   *  under the candles (VD12), the level lines go over them, and the names go last. Calling
+   *  these in any other order here would test a pane that does not exist. */
   const run = (vpBand: LevelsData['vpBand']) => {
     const s = tagSpy();
     const chips: GutterItem[] = [];
     const d = { ...dc(s.ctx, { kl: true }), pushGutter: (g: GutterItem) => chips.push(g) };
     d.levels = { kl: trio(), gex: [], zg: null, cob: [], lqm: [], lts: [], vpBand };
+    const tags = drawProfileBand(d);
     drawLevelLines(d);
-    drawProfileBand(d);
-    return { chips, texts: s.texts, inks: s.inks, rectFills: s.rectFills };
+    drawProfileTags(d, tags);
+    return { chips, tags, texts: s.texts, inks: s.inks, rects: s.rects, ops: s.ops };
   };
 
   it('names them in the band and drops their chips, keeping every other chip', () => {
@@ -1010,23 +1022,70 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
   });
 
   it('gives POC the accent and the other two the muted ink', () => {
-    // The study separates them (`docs/gutter-contention.html:1150-1153`): POC is the level
-    // the trio exists for, so it takes the same accent the heat scale peaks at, and VAH and
-    // VAL take the ink the plain level lines already stroke in.
+    // VD13 rules the mapping, not the study: the study gives the names `--plot-ink` and
+    // VD13 departs from it. POC keeps its own colour because it is the level the trio
+    // exists for. The lines underneath stroke bull/bear by `cls`, which is a different
+    // axis entirely, so the tag colour is not derivable from them.
     const { inks } = run(band());
     expect(inks).toEqual(['#999999', '#ffaa00', '#999999']);
   });
 
-  it('paints a solid backing under each name', () => {
+  it('paints the backing centred on the name, wider than the text', () => {
     // Not decoration: the backing is what punches the hole the dashed line reads through,
-    // which is why the study gives the tag no border. Counted by the pane background
-    // colour, which the bars never take because they are mixed against the accent.
-    const { rectFills } = run(band());
-    expect(rectFills.filter((f) => f === '#000000')).toHaveLength(3);
+    // which is why the study gives the tag no border. Identified by the pane background
+    // colour, which no bar can take because every bar fill goes through `mix` and comes
+    // back `rgba(...)`. Geometry, not presence: a zero-size rect, an uncentred one, or a
+    // backing narrower than the name it backs would all satisfy a bare count.
+    const { rects, tags } = run(band());
+    const backs = rects.filter((r) => r.fill === '#000000');
+    expect(backs).toHaveLength(3);
+    backs.forEach((r, i) => {
+      expect(r.w).toBeGreaterThan(tags[i].text.length * 5); // text width plus the padding
+      expect(r.h).toBeGreaterThan(9); // the 9 px face plus a pixel of padding each side
+      expect(r.y + r.h / 2).toBeCloseTo(tags[i].y, 5); // centred on the line, per the study
+      expect(r.x).toBe(tags[i].x);
+    });
+  });
+
+  it('paints the names AFTER the dashed lines, not under them', () => {
+    // The study's z-order (`.ptag` z-index 2 over `.pline` z-index 1), and the reason the
+    // backing exists at all. The trio's line runs to `profileX1`, which is past the tag on
+    // both arms, and it is dashed at the tag's own centre y, so a tag drawn inside the
+    // band pass is struck through by the very line it names.
+    const { ops } = run(band());
+    expect(ops.indexOf('text:POC')).toBeGreaterThan(ops.lastIndexOf('stroke'));
+  });
+
+  it('separates two names that would overprint, rather than losing one', () => {
+    // The backings are opaque and share one x, so two prices within a tag height destroy
+    // one name completely, last drawn wins. VAH and VAL converge on a tight value area at
+    // wide vertical ranges, which is exactly what the 24H and 72H lookbacks produce.
+    const s = tagSpy();
+    const d = { ...dc(s.ctx, { kl: true }), pushGutter: () => {} };
+    d.levels = {
+      kl: trio(), gex: [], zg: null, cob: [], lqm: [], lts: [],
+      vpBand: { ...band(), poc: 2652, vah: 2654, val: 2650, bins: [{ price: 2652, volume: 10, delta: 0 }] },
+    };
+    const tags = drawProfileTags(d, drawProfileBand(d));
+    expect(tags.map((t) => t.text).sort()).toEqual(['POC', 'VAH', 'VAL']); // none dropped
+    const ys = tags.map((t) => t.y).sort((a, b) => a - b);
+    expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(11);
+    expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(11);
   });
 
   it('keeps all three chips with the band off, where nothing else would name them', () => {
     const { chips, texts } = run(null);
+    expect(chips.map((c) => c.d)).toEqual(['VAH', 'POC', 'VAL', 'PDL']);
+    expect(texts).toEqual([]);
+  });
+
+  it('keeps the chips and draws no tag when the profile carries a provenance marker', () => {
+    // `composeKeyLevels` appends ` · APPROX`, ` · PARTIAL` or ` · SESSION` to these three
+    // descriptors and to nothing else on the pane, and the chip was that marker's only
+    // surface. The tag is the bare name, so moving the trio in on a marked profile passes
+    // a stale-window fallback off as the lookback the trader asked for. Until the marker
+    // has a surface of its own, a marked profile keeps the gutter behaviour it had.
+    const { chips, texts } = run({ ...band(), mark: 'APPROX' });
     expect(chips.map((c) => c.d)).toEqual(['VAH', 'POC', 'VAL', 'PDL']);
     expect(texts).toEqual([]);
   });
