@@ -9,16 +9,25 @@ kill them.
 
 **What this backend cannot check, stated rather than glossed.** SQLite has no
 native timezone, so a ``DateTime(timezone=True)`` column round-trips to a naive
-datetime and ``_to_epoch_ms`` then reads it as local time. Nothing here asserts
-the ``ts`` the repository returns. The assertions are on the FRAMES, which are
-exact bytes and carry their own ``epoch_ms`` in the BKH2 header, and on their
-order. The two converters are pinned separately below, where no database is
-involved and the shift cannot arise.
+datetime and ``_to_epoch_ms`` then reads it as local time. So no ABSOLUTE ``ts``
+is asserted here. What is asserted is the whole stored frame, byte for byte, and
+the DELTAS between consecutive stamps, which a uniform local-time shift leaves
+alone. The residue that leaves is exact and worth naming: a constant offset
+applied to every ``ts`` is unkillable on this backend, and only that. A constant
+zero, a dropped stamp or a reordering all fail. The two converters are pinned
+separately below, where no database is involved and the shift cannot arise.
+
+This paragraph used to say the assertions were "on the FRAMES, which are exact
+bytes". They were on ``decode_header(frame)``, which reads the first 40 of a
+frame's up-to-4,136 bytes, so truncating every frame to its header left the
+suite green. The sentence was the compensation this module offers for what
+SQLite cannot check, which makes it load-bearing, so it is now true.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from itertools import pairwise
 
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -105,13 +114,30 @@ async def test_the_limit_takes_the_newest_rows(repo) -> None:
     Ordering ascending under the same ``LIMIT`` also returns ``n`` rows and also
     passes any assertion about the count; what changes is which end of the
     window survives, and the surviving end has to be the live edge.
+
+    This is also the only place the RETURN EXPRESSION at ``repository.py:113``
+    is pinned, and it is pinned on both halves. A-D9 is that the whole frame is
+    stored and the read path returns it byte for byte, and every other
+    byte-identity assertion in the phase runs against the encoder or against a
+    fake repository, so none of them resolves a real query. Truncating each
+    frame to its 40-byte header discards the entire sparse payload of every
+    column the archive will ever serve, and a header-only assertion stays green.
     """
     last = BASE_MS + (COUNT - 1) * STEP_MS
 
     rows = await repo.load_columns("GCZ6", 0, 0, last, 3)
 
-    stamps = _stamps(rows)
-    assert stamps == [last, last - STEP_MS, last - 2 * STEP_MS]
+    # Whole frames, in order. This subsumes the epoch and tier assertions the
+    # header carries, so `_stamps` is not read here.
+    assert [frame for _ts, frame in rows] == [
+        _frame(last, tier=0),
+        _frame(last - STEP_MS, tier=0),
+        _frame(last - 2 * STEP_MS, tier=0),
+    ]
+
+    # The stamp half of the same expression. A constant zero passed before this.
+    ts_values = [ts for ts, _frame in rows]
+    assert [b - a for a, b in pairwise(ts_values)] == [-STEP_MS, -STEP_MS]
 
 
 async def test_one_instrument_and_one_tier_per_call(repo) -> None:

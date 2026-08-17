@@ -25,6 +25,7 @@ from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
 from booksmart.heatmap.column import ROW_COUNT, encode_column
 from booksmart.heatmap.repository import (
+    DEFAULT_MAX_COLUMNS,
     DEFAULT_MAX_READ_BYTES,
     MAX_MAX_COLUMNS,
     MIN_MAX_COLUMNS,
@@ -154,17 +155,61 @@ async def test_server_selects_the_tier() -> None:
     with pytest.raises(BadRequestError):
         await _ask(server, instrument="GCZ6", from_ms=0, to_ms=600_000, tier=3)
 
+    # The boundary of the selection inequality, which is `<=` and is a ruled
+    # value rather than an implementation detail: A-D24 states the rule as
+    # arithmetic. Every other span in this file and in the plan sits far from
+    # equality, so weakening it to `<` changed nothing anywhere. A window whose
+    # finest tier fits the budget EXACTLY would then be served one tier coarser,
+    # which from tier 1 up is a quarter of the resolution, with nothing in the
+    # reply saying the client got less than it could have had.
+    reply = await _ask(
+        server, instrument="GCZ6", from_ms=0, to_ms=2_600_000, max_columns=2600
+    )
+    assert reply["tier"] == 0
+
+    # An out-of-range tier reaches its guard only WITH a cursor, because the
+    # cursor check runs first, and no case sent that pair. Unguarded, `tier=7`
+    # raises IndexError on TIER_SECONDS[7], which the dispatcher turns into a
+    # generic `internal_error` plus a logged traceback rather than the
+    # BadRequestError the contract specifies; `tier=-1` does not raise at all,
+    # because TIER_SECONDS[-1] is 256, so the reply would claim tier -1 at 256
+    # seconds while the query for tier -1 returns an empty page.
+    for bad_tier in (7, -1):
+        with pytest.raises(BadRequestError):
+            await _ask(
+                server,
+                instrument="GCZ6",
+                from_ms=0,
+                to_ms=600_000,
+                next_before=500_000,
+                tier=bad_tier,
+            )
+
 
 async def test_max_columns_is_clamped() -> None:
-    """A-D24: the budget is clamped to [200, 4096] before anything reads it."""
+    """A-D24: the budget is clamped to [200, 4096] before anything reads it.
+
+    The bounds are asserted as LITERALS. Against the module's own constants the
+    assertion moves with the value it is checking, so it cannot fail: measured,
+    `MIN_MAX_COLUMNS = 7` and `MAX_MAX_COLUMNS = 99999` both left the suite
+    green. That ceiling is the one that bounds the DB read and the peak memory,
+    because the byte cap is applied in Python after the full LIMIT fetch, so at
+    99,999 a saturated request pulls about 413 MB out of Postgres into one list
+    before trimming the reply to 8 MiB.
+    """
     repo = _FakeHeatmapRepo()
     server = _make_server(repo)
 
     await _ask(server, instrument="GCZ6", from_ms=0, to_ms=600_000, max_columns=0)
-    assert repo.calls[-1][4] == MIN_MAX_COLUMNS
+    assert repo.calls[-1][4] == 200 == MIN_MAX_COLUMNS
 
     await _ask(server, instrument="GCZ6", from_ms=0, to_ms=600_000, max_columns=999_999)
-    assert repo.calls[-1][4] == MAX_MAX_COLUMNS
+    assert repo.calls[-1][4] == 4096 == MAX_MAX_COLUMNS
+
+    # The default is only caught incidentally, and only at a value far from
+    # 2,600, so it is stated here too.
+    await _ask(server, instrument="GCZ6", from_ms=0, to_ms=600_000)
+    assert repo.calls[-1][4] == 2600 == DEFAULT_MAX_COLUMNS
 
 
 async def test_range_is_closed_at_the_top() -> None:
@@ -340,6 +385,14 @@ def test_main_hands_the_server_the_heatmap_repository() -> None:
     source = inspect.getsource(main.main)
     assert "HeatmapColumnRepository(" in source
     assert "heatmap_repo=heatmap_repo," in source
+    # Constructed AT ALL and constructed FROM THE CONFIGURATION are different
+    # claims, and only the first was pinned. That kwarg is the sole reader of
+    # `Settings.heatmap_store_max_read_bytes`, so deleting it makes
+    # HEATMAP_STORE_MAX_READ_BYTES a setting nothing reads and silently reverts
+    # the budget to the module default. The two values are equal today, so
+    # nothing observable distinguishes them unless an operator overrides the
+    # env var, which is the only case the setting exists for.
+    assert "max_read_bytes=settings.heatmap_store_max_read_bytes" in source
 
 
 async def test_byte_cap_binds_before_column_cap_at_large_n() -> None:
@@ -367,3 +420,34 @@ async def test_byte_cap_binds_before_column_cap_at_large_n() -> None:
     assert reply["truncated"] is True
     stamps = [column["ts"] for column in reply["columns"]]
     assert stamps[-1] == 300_000
+
+
+async def test_the_first_column_is_kept_whatever_it_costs() -> None:
+    """A page of zero columns would leave the client asking forever.
+
+    ``repository.py:174``'s ``kept and`` is what makes ``truncated`` imply a
+    cursor, and no other test sets ``max_read_bytes`` below one frame, so the
+    branch its comment justifies was never entered. Without it, a budget under
+    about 4 KiB returns zero columns with ``truncated: true`` and
+    ``next_before: null`` - a combination nothing else in this code can produce,
+    and one the client half walks straight past:
+    ``fetchHeatmapHistory.ts`` loops ``while (page.truncated &&
+    page.next_before !== null)``, so it would draw nothing and raise nothing.
+
+    One frame over budget is bounded at ``40 + 4 * 1024`` bytes, which is what
+    makes keeping it safe as well as necessary.
+    """
+    repo = _FakeHeatmapRepo(
+        rows=_ladder(1_000, 5, step_ms=1_000, levels=1_000),
+        max_read_bytes=1,
+    )
+    reply = await _ask(
+        _make_server(repo), instrument="GCZ6", from_ms=0, to_ms=10_000
+    )
+
+    assert len(reply["columns"]) == 1
+    assert reply["truncated"] is True
+    assert reply["next_before"] is not None
+    # The newest column is the one kept, not the oldest.
+    assert reply["columns"][0]["ts"] == 5_000
+    assert reply["next_before"] == 4_999
