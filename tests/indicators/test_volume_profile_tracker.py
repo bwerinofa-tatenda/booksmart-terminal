@@ -369,6 +369,58 @@ def test_snapshot_accepts_iso_string_date() -> None:
     assert snap["date"] == "2026-06-03"
 
 
+# ── price_buckets on the live state (VP/DP sprint V1) ─────────────────────────
+
+
+def test_get_state_price_buckets_match_the_snapshot_exactly() -> None:
+    """The live frame and the persisted row must carry the SAME distribution.
+
+    The two are built twenty lines apart in one file and are read by two
+    different consumers, so this asserts identity rather than shape: if the
+    live path ever grows its own comprehension, the two drift silently and
+    the chart draws a profile that disagrees with the stored one.
+    """
+    tracker = VolumeProfileTracker(bin_size=2.5)
+    tracker.on_trade(_trade(2500.0, 5, Side.BUY))
+    tracker.on_trade(_trade(2502.5, 30, Side.SELL))
+    tracker.on_trade(_trade(2505.0, 12, Side.BUY))
+
+    state = tracker.get_state("GCM5")
+    snap = tracker.snapshot(date(2026, 6, 3), "GCM5")
+
+    assert state["price_buckets"] == [
+        {"price": 2500.0, "volume": 5, "buy_volume": 5, "sell_volume": 0},
+        {"price": 2502.5, "volume": 30, "buy_volume": 0, "sell_volume": 30},
+        {"price": 2505.0, "volume": 12, "buy_volume": 12, "sell_volume": 0},
+    ]
+    assert state["price_buckets"] == snap["price_buckets"]
+
+
+def test_get_state_publishes_price_buckets_below_the_occupied_bin_floor() -> None:
+    """The participation floor gates the ESTIMATES, never the raw distribution.
+
+    Three occupied bins is under the default floor of eight, so POC and the
+    value area come back None by design. The buckets are a sum per bin, which
+    is honest at any bin count, exactly as session_high and total_volume are.
+    """
+    tracker = VolumeProfileTracker(bin_size=2.5)
+    tracker.on_trade(_trade(2500.0, 5, Side.BUY))
+    tracker.on_trade(_trade(2502.5, 30, Side.SELL))
+    tracker.on_trade(_trade(2505.0, 12, Side.BUY))
+
+    state = tracker.get_state("GCM5")
+
+    assert state["poc"] is None
+    assert state["value_area_high"] is None
+    assert state["value_area_low"] is None
+    assert len(state["price_buckets"]) == 3
+    assert sum(bucket["volume"] for bucket in state["price_buckets"]) == state["total_volume"]
+
+
+def test_get_state_price_buckets_empty_when_nothing_traded() -> None:
+    assert VolumeProfileTracker(bin_size=2.5).get_state("GCM5")["price_buckets"] == []
+
+
 # ── set_prior_day ─────────────────────────────────────────────────────────────
 
 

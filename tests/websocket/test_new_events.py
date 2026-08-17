@@ -13,7 +13,7 @@ from _events import (
     make_level_reaction,
 )
 
-from booksmart.core.types import BBO
+from booksmart.core.types import BBO, Side, TradeEvent
 from booksmart.feeds.rithmic.order_book import OrderBook
 from booksmart.indicators.liquidity.cob import (
     CobBlock,
@@ -22,6 +22,7 @@ from booksmart.indicators.liquidity.cob import (
     CobSnapshot,
     build_cob_snapshot,
 )
+from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
 from booksmart.websocket import serializers as S
 
 SIZE_CAP = 256 * 1024
@@ -129,6 +130,46 @@ def test_volume_profile_prior_day_null_when_absent() -> None:
 def test_volume_profile_size_cap() -> None:
     out = S.serialize_volume_profile_state(_vp_state(n_hvns=64), timestamp=TS)
     assert _encoded_size(out) < SIZE_CAP
+
+
+def test_volume_profile_carries_price_buckets_from_a_real_tracker() -> None:
+    """VP/DP sprint V1: the live frame ships the per-bin distribution.
+
+    Driven through a real VolumeProfileTracker rather than a hand-built state
+    dict, because the guard this test exists for spans both files: a tracker
+    that emitted {price, volume} only would leave the serializer passing a
+    dict through unchanged and nothing here would notice.
+    """
+    tracker = VolumeProfileTracker(bin_size=2.5)
+    for price, volume, side in (
+        (2500.0, 5, Side.BUY),
+        (2502.5, 30, Side.SELL),
+        (2505.0, 12, Side.BUY),
+    ):
+        tracker.on_trade(
+            TradeEvent(
+                instrument="GCQ6",
+                exchange_timestamp=TS,
+                price=price,
+                volume=volume,
+                side=side,
+            )
+        )
+
+    out = S.serialize_volume_profile_state(tracker.get_state("GCQ6"), timestamp=TS)
+
+    assert out["price_buckets"] == [
+        {"price": 2500.0, "volume": 5, "buy_volume": 5, "sell_volume": 0},
+        {"price": 2502.5, "volume": 30, "buy_volume": 0, "sell_volume": 30},
+        {"price": 2505.0, "volume": 12, "buy_volume": 12, "sell_volume": 0},
+    ]
+
+
+def test_volume_profile_price_buckets_default_to_empty() -> None:
+    """A state dict without the key must not raise. Older callers and the
+    tests that build a state by hand both hand one in."""
+    out = S.serialize_volume_profile_state(_vp_state(), timestamp=TS)
+    assert out["price_buckets"] == []
 
 
 # ── COB_SNAPSHOT ─────────────────────────────────────────────────────────────
