@@ -12,12 +12,12 @@
  * cannot be changed without changing the decision:
  *
  * - **VD3, one shared scale.** Both profiles use `0.9 * VOL_W / maxVolume`, taken over
- *   the bins actually in view. The two bars sit on the same row and a trader compares
- *   their lengths, so normalising the delta by its own maximum would make that
- *   comparison a lie and would draw a balanced session as a large lean. The cost is
- *   accepted: a genuinely balanced session draws a nearly flat delta profile, which is
- *   the true reading. A delta bar past `DELTA_HALF_MAX` clips at the sub-band edge,
- *   which is visible without a glyph.
+ *   the whole profile rather than over the bins that survive the price cull, so the
+ *   scale does not move when the pane is panned or zoomed. The two bars sit on the same
+ *   row and a trader compares their lengths, so normalising the delta by its own maximum
+ *   would make that comparison a lie and would draw a balanced session as a large lean.
+ *   The cost is accepted: a genuinely balanced session draws a nearly flat delta profile,
+ *   which is the true reading. A delta bar past `DELTA_HALF_MAX` clips.
  * - **VD4, the sign is structural.** Positive delta grows right from the zero rule and
  *   negative grows left, so the greyscale toggle has nothing to carry: the sign was
  *   never in the colour. That is what makes C3 safe, and it is why the toggles below
@@ -41,8 +41,11 @@ export const BAND_W = 105;
 export const VOL_W = 65;
 /** Delta sub-band width (px) — the left half, with the zero rule at its centre. */
 export const DELTA_W = 40;
-/** Longest delta bar (px), ruled in §4.3. It sits 2 px inside the sub-band's 20 px half
- *  rather than on it, so a clipped bar reads as clipped and not as merely long. */
+/** Longest delta bar (px). Ruled at 18 in §4.3 and again in VD3, so it is a literal and
+ *  not `DELTA_W / 2` less a margin. Note that it leaves 2 px inside the sub-band's 20 px
+ *  half, so a clipped bar does NOT touch the sub-band boundary the way VD3's rationale
+ *  describes; nothing here strokes an edge either, so the clip is legible only as a run
+ *  of bars at one length. Closing that gap means changing VD3, not this constant. */
 export const DELTA_HALF_MAX = 18;
 /** Longest volume bar, as a share of its sub-band (study `:1129`). */
 const VOL_FILL = 0.9;
@@ -55,8 +58,10 @@ const TAG_INSET = 5;
 const STRONG_ALPHA = 1;
 const WEAK_ALPHA = 0.34;
 /** VD6's "at reduced alpha" for the in-plot form, as the study's own ratio between its
- *  overlay and band variants (`:1134`, `.5` against `.85`). V7 passes 1 for the gutter
- *  form, where the band has its own ground and nothing behind it to compete with. */
+ *  overlay and band variants (`:1134`, `.5` against `.85`). It is a constant because the
+ *  in-plot form is the only one Phase A has; the gutter form, which sits on its own
+ *  ground and has nothing behind it to compete with, wants full alpha and so needs this
+ *  to become a parameter of the draw when V7 adds it. */
 const INLINE_ALPHA = 0.6;
 
 /** A `ChartTokens` key. The draw half reads `dc.colors[tone]` and applies the alpha
@@ -124,8 +129,14 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
   const tags: ProfileTag[] = [];
   if (visible.length === 0) return { bars, zeroRuleX, tags };
 
+  // The scale is set over the WHOLE profile, not over what survived the cull. VD3's
+  // "maximum in the window" is the lookback window (§4.2), which is what the bins are;
+  // the cull is a separate rule about what may be painted. Reading it off `visible`
+  // instead reflows every bar on a vertical pan, so a bar's length would mean something
+  // different at each scroll position and the POC bar would reach full length only while
+  // the POC happened to be on screen.
   let maxVolume = 0;
-  for (const b of visible) if (b.volume > maxVolume) maxVolume = b.volume;
+  for (const b of bins) if (b.volume > maxVolume) maxVolume = b.volume;
   // Guarded rather than assumed: `visible` is non-empty and every member has volume > 0,
   // so this cannot be zero today, and a silent Infinity if that ever changes would put
   // every bar off-canvas with nothing raising.
@@ -182,11 +193,16 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
  * do neither: those draw after the candles.
  *
  * Phase A has only the in-plot form, because `GUT = 136` and the ruled band plus the
- * 74 px axis needs 179 px. V7 swaps the rect for the gutter one on the width
- * breakpoint; by VD7 that is a call-site change and nothing here moves.
+ * 74 px axis needs 179 px. The band rect is computed here from the draw context, so V7
+ * changes THIS function to pick the gutter rect on the width breakpoint; `profileBandLayout`
+ * is what stays untouched, since it reads the rect as an argument.
  */
 export function drawProfileBand(dc: DrawContext): void {
-  const { ctx: x, W, H, gut, padT, padB, hi, lo, px2y, colors: C, mix, levels } = dc;
+  const { ctx: x, W, H, gut, padT, padB, hi, lo, px2y, colors: C, mix, levels, ov } = dc;
+  // The band is a KEY LEVELS sub-toggle, so it answers to that master the same way every
+  // other consumer of the gear does (`levelsOverlay.ts:76`). Without this it survives the
+  // toggle a trader uses to clear the chart.
+  if (!ov.kl) return;
   const spec = levels?.vpBand;
   if (!spec) return;
 
@@ -230,7 +246,11 @@ function row(
   const b = px2y(price - binSize / 2);
   const top = Math.min(a, b);
   const extent = Math.abs(b - a);
-  const h = Math.max(1, extent * (isPoc ? POC_ROW_FILL : ROW_FILL) - 1);
+  // Bounded by the band BEFORE the position is clamped. A row taller than the band makes
+  // the clamp's lower bound sit above its upper one, and `Math.min` then wins with a y
+  // above the plot -- so a bin whose price extent exceeds the pane, which is reachable at
+  // close zoom on a wide-tick product, would paint over the chart rather than inside it.
+  const h = Math.min(Math.max(1, extent * (isPoc ? POC_ROW_FILL : ROW_FILL) - 1), band.h);
   const y = top + (extent - h) / 2;
   return { y: Math.min(Math.max(y, band.y), band.y + band.h - h), h };
 }

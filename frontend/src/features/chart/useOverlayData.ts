@@ -35,7 +35,7 @@ import type {
 import type { LevelLine, MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
 import { composeLevels } from './overlays/compose';
-import { computeClientVp, parseVpBins } from './overlays/vpProfile';
+import { computeClientVp, deriveBinWidth, parseVpBins } from './overlays/vpProfile';
 import {
   addFtId,
   createOverlayData,
@@ -347,6 +347,13 @@ export function useOverlayData(
           priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
           bins: parseVpBins(ev.price_buckets),
         };
+        // The grid step, from the SAME payload the bins came from. `hydrate.ts:285` is
+        // the other writer and ran first, if there was a stored snapshot to run on; on
+        // the first session of a contract there is none, and without this the band has
+        // its bins and no row height, which composes to null and draws nothing all day.
+        // Null keeps whatever is already established, exactly as the hydrate path does.
+        const binWidth = deriveBinWidth(ev.price_buckets);
+        if (binWidth !== null) data.vpBinWidth = binWidth;
         recompose();
       }),
       ds.subscribe<CobSnapshotEvent>(product, 'COB_SNAPSHOT', (ev) => {
