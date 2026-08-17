@@ -12,28 +12,41 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1's pre-change measurement is TAKEN. No code has changed yet.
+STATUS: V1 is DONE, green, mutated and committed. V2 is next.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
-      (this commit)
-               The V1 bucket-count measurement below, and the two "not measured and it matters"
+      dfd9985  V1 green. `get_state()` gains `price_buckets` from a private `_price_buckets()`
+               helper that `snapshot()` also calls, and `serialize_volume_profile_state` passes it
+               through with a `[]` default. Four mutations applied, four killed: dropping the
+               buy/sell split (4 kills), gating the buckets behind `min_occupied_bins` (3 kills),
+               reversing the sort (4 kills), hardcoding `[]` in the serializer (1 kill, the real
+               tracker test alone, which is a clean partition between the two files). Blast radius
+               measured both ways: no prompt inflation, because `prompt_builder` reads named fields
+               and never `price_buckets`; storage does move, `signal_attempts` gzips the whole
+               context and the widest profile ever recorded adds 6,216 raw for +1,111 gzipped,
+               under 300 KB a day at the observed rate, accepted.
+      5853550  Not V1. `TestCalendarPersistsHeadlines` pinned to a frozen clock. It surfaced in
+               V1's full-suite verify, fails only in the 45 minutes after each UTC midnight, and
+               belongs to neither V1 nor the news product. D256.
+      7bcfd16  V1 red, committed alone. Five tests, all failing on `KeyError: 'price_buckets'`.
+      6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: V1's red test. Two of them, per the work item:
-      (1) a case in the existing tracker test module asserting
-          `get_state()["price_buckets"] == snapshot(...)["price_buckets"]` for a tracker fed three
-          known trades, failing on `KeyError`;
-      (2) a serializer test asserting the emitted payload carries the buckets with all four fields
-          for a non-empty profile, failing on the missing key.
-      Both committed ALONE, before any implementation, so the red state is in git history.
-      Then the change: `get_state()` gains `price_buckets` built by a private helper that
-      `snapshot()` also calls, so the two cannot drift, and `serialize_volume_profile_state`
-      passes it through.
-      Mutation that proves the guard: have the helper emit `{price, volume}` only; the serializer
-      test must fail on the missing `buy_volume`.
-      Verify: `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check src scripts tests`.
+NEXT: V2. Read its work item in `docs/vp-dp-sprint-plan.md` before anything else; V1's shape is
+      settled and V2 is the first frontend step, so it runs at `high` rather than `xhigh`.
+      Verify for every step from here: `PYTHONPATH=src python -m pytest tests -q` and
+      `python -m ruff check src scripts tests` for anything touching Python, and the frontend's own
+      gates for anything under `frontend/`.
+
+      ⏳ ALSO OUTSTANDING AND NOT PART OF PHASE A: two `opus-phase-reviewer` agents dispatched
+      2026-08-17 on the book-persistence plan have both written their reports to disk
+      (`docs/book-persistence-a5-phase-review.md`, `docs/book-persistence-a6-a7-phase-review.md`,
+      un-ignored at `.gitignore:171-172`), both reading commit `1bc37ce`, so their citations resolve
+      with `git show 1bc37ce:<path>` and not against the working copy. Neither has been committed or
+      worked yet, and the agents still own those files until they report. Commit both before acting
+      on any finding in either.
 
 DECIDED:
 - **V1 is implemented at `xhigh`**, per the sprint plan §9. It touches the live emission path:
