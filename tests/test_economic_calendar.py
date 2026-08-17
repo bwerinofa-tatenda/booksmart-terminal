@@ -1460,6 +1460,15 @@ class TestCalendarPersistsRevisions:
 # ── Headline writer (S05 gap 1) ───────────────────────────────────────────
 
 
+# Frozen for the same reason TestBreakingNewsFiltering is, and the comment above
+# that class is the full account. This class dates its story "45 min ago" and
+# `fetch_breaking_news` keeps same-UTC-day stories only, so against the wall clock
+# all four tests fail for the 45 minutes after every UTC midnight, every day, on the
+# precondition assertion rather than on anything they are about. Measured
+# 2026-08-17 00:23 UTC: "45 min ago" resolved to 23:38 the previous day and was
+# dropped. `4248bd0` put the guard on the sibling class on 2026-07-29, four days
+# after `19562e5` added this one, and swept only the class it was looking at.
+@pytest.mark.freeze_time("2026-07-29 12:00:00")
 class TestCalendarPersistsHeadlines:
     """S05 gap 1: ``KIND_HEADLINE`` had no writer ANYWHERE, so
     ``NewsStoreReader.fetch_breaking_news`` was guaranteed to return nothing."""
