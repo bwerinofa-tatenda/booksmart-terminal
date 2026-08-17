@@ -83,17 +83,21 @@ def test_any_disagreement_zeroes_the_vote_internal_disagree():
     assert fv.direction == "NEUTRAL"
 
 
-def test_neutral_present_leg_is_inconclusive_not_active_disagreement():
-    # LOAD-BEARING DOCTRINE: a NEUTRAL finding from a non-degraded (present) leg is
-    # NOT an abstention — it declines the directional stance the other legs took, so
-    # "all present legs must agree" fails ⇒ vote collapses to 0, INCONCLUSIVE.
+def test_all_present_legs_flat_is_inconclusive_with_no_flags():
+    # LOAD-BEARING DOCTRINE, as it survives F1: abstention is not agreement. When
+    # EVERY present healthy leg abstains there is no directional leg to carry the
+    # vote, so the panel is INCONCLUSIVE rather than a coherent reading of "flat".
+    # (This case used to be reached with one directional leg too; since F1 that shape
+    # is COHERENT, and the all-flat panel is what still lands here flag-off. The
+    # flag-on spelling is test_emerging_flag_on_all_neutral_present_stays_inconclusive.)
     findings = {
-        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
+        "svi": _finding("svi", "NEUTRAL", "BALANCED"),
         "cumulative_delta": _finding("cumulative_delta", "NEUTRAL", "BALANCED"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 0
     assert fv.agreement == "INCONCLUSIVE"
+    assert fv.direction == "NEUTRAL"
 
 
 def test_warming_svi_yields_zero_vote_warming():
@@ -158,17 +162,17 @@ def _emerging_findings(**overrides):
     return findings
 
 
-def test_emerging_flag_off_leading_leg_stays_inconclusive():
-    # The default (flag off) reproduces today's behaviour EXACTLY: one leading leg +
-    # one NEUTRAL leg ⇒ INCONCLUSIVE, vote 0, NEUTRAL direction (no EMERGING leakage).
-    fv = fuse_flow_vote(_emerging_findings())
-    assert fv.agreement == "INCONCLUSIVE"
-    assert fv.vote == 0
-    assert fv.direction == "NEUTRAL"
+# NOTE: the flag-OFF baseline for this shape moved to
+# test_healthy_flat_sibling_abstains_so_the_lone_directional_leg_counts (F1 section
+# below), which asserts COHERENT where this section's old baseline asserted
+# INCONCLUSIVE. Since F1 the demotion to the advisory lean needs BOTH flags, exactly
+# as it always has for an ABSENT sibling.
 
 
-def test_emerging_flag_on_leading_leg_becomes_emerging_advisory():
-    fv = fuse_flow_vote(_emerging_findings(), emerging_enabled=True)
+def test_emerging_leading_leg_becomes_emerging_advisory_under_both_flags():
+    fv = fuse_flow_vote(
+        _emerging_findings(), emerging_enabled=True, emerging_counts_lone_leg=True
+    )
     assert fv.agreement == "EMERGING"
     assert fv.direction == "LONG"
     assert fv.vote == 0  # advisory — NEVER counts
@@ -179,7 +183,9 @@ def test_emerging_short_direction_tracks_the_leading_leg_sign():
         "svi": _finding("svi", "SHORT", "TRENDING_SHORT"),
         "cumulative_delta": _finding("cumulative_delta", "NEUTRAL", "BALANCED"),
     }
-    fv = fuse_flow_vote(findings, emerging_enabled=True)
+    fv = fuse_flow_vote(
+        findings, emerging_enabled=True, emerging_counts_lone_leg=True
+    )
     assert fv.agreement == "EMERGING"
     assert fv.direction == "SHORT"
     assert fv.vote == 0
@@ -213,9 +219,16 @@ def test_lone_directional_leg_sibling_absent_emerges_when_flag_on():
 
 def test_emerging_suppressed_when_svi_absorbing_exhaustion():
     # decision-7 exhaustion filter: an ABSORBING SVI flags exhaustion ⇒ the lean is
-    # late, not early ⇒ EMERGING is suppressed back to INCONCLUSIVE even flag-on.
+    # late, not early ⇒ EMERGING is suppressed back to INCONCLUSIVE. Asserted with
+    # BOTH flags on, which since F1 is the only setting that reaches the EMERGING
+    # branch for this shape; with the render flag alone the lone directional leg is
+    # COHERENT and EXHAUSTION is a quality label that never changes a vote, which is
+    # what it has always been for an ABSENT sibling
+    # (test_lone_leg_counts_when_count_flag_off).
     findings = _emerging_findings(svi=_finding("svi", "LONG", "ABSORBING"))
-    fv = fuse_flow_vote(findings, emerging_enabled=True)
+    fv = fuse_flow_vote(
+        findings, emerging_enabled=True, emerging_counts_lone_leg=True
+    )
     assert "EXHAUSTION(svi_absorbing)" in fv.quality
     assert fv.agreement == "INCONCLUSIVE"
     assert fv.vote == 0
@@ -321,17 +334,10 @@ def test_count_flag_alone_is_inert():
     assert fv.direction == "LONG"
 
 
-def test_present_neutral_sibling_renders_emerging_under_render_flag():
-    # Directional svi + PRESENT-NEUTRAL cvd. Render flag alone ⇒ EMERGING vote 0 (this
-    # case never counted: flag-off is INCONCLUSIVE vote 0 — no counting difference).
-    findings = _emerging_findings()
-    off = fuse_flow_vote(findings)
-    on = fuse_flow_vote(findings, emerging_enabled=True)
-    assert off.agreement == "INCONCLUSIVE"
-    assert off.vote == 0
-    assert on.agreement == "EMERGING"
-    assert on.vote == 0
-    assert on.direction == "LONG"
+# NOTE: the present-NEUTRAL-sibling flag matrix moved to
+# test_present_flat_sibling_matches_absent_sibling_under_both_flags (F1 section
+# below), which asserts the same two flag settings plus the symmetry with the ABSENT
+# sibling that F1 exists to establish.
 
 
 # ── F1 (2026-08-17): a HEALTHY leg with nothing to say ABSTAINS ────────────────

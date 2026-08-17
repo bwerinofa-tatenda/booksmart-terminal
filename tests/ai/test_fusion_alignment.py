@@ -351,8 +351,9 @@ def _emerging_flow_findings(**overrides):
     """A panel whose flow duo is a single leading-leg lean — svi LONG with the other
     flow leg (cumulative_delta) NEUTRAL — while every non-flow dim
     stays LONG. present_signs = [+1, 0] ⇒ EXACTLY ONE non-zero leg, the earliest lean
-    per the model-facing contract. Flow ⇒ INCONCLUSIVE (flag off) or EMERGING LONG (flag
-    on); either way the flow vote is 0 so the alignment ledger is identical."""
+    per the model-facing contract. Since F1 the abstaining sibling lets that leg
+    COUNT, so flow ⇒ COHERENT LONG (no flags) or the vote-0 EMERGING lean (BOTH
+    flags), which is the same matrix an ABSENT sibling has always had."""
     base = _all_long(
         cumulative_delta=_f("cumulative_delta", "NEUTRAL", "BALANCED"),
     )
@@ -362,34 +363,41 @@ def _emerging_flow_findings(**overrides):
 
 def test_emerging_does_not_move_dimensions_aligned():
     panel = _panel(_emerging_flow_findings())
-    off = fuse_panel(panel)
-    on = fuse_panel(panel, emerging_enabled=True)
-    # Flag off is the pre-P3 INCONCLUSIVE flow; flag on is the EMERGING advisory lean.
-    assert off.flow_vote.agreement == "INCONCLUSIVE"
-    assert on.flow_vote.agreement == "EMERGING"
-    assert on.flow_vote.direction == "LONG"
-    # The advisory lean NEVER counts: vote 0 both ways ⇒ an IDENTICAL alignment ledger.
-    assert off.flow_vote.vote == on.flow_vote.vote == 0
-    assert on.dimensions_aligned == off.dimensions_aligned
-    assert on.alignment_score == off.alignment_score
-    assert on.long_alignment_score == off.long_alignment_score
-    assert on.short_alignment_score == off.short_alignment_score
-    # Concretely: liquidity(1) + options(1) + large_trades(1) = 3.0 ⇒ 3 (flow
-    # contributes 0 in BOTH the INCONCLUSIVE and the EMERGING case).
-    assert off.dimensions_aligned == 3
+    counted = fuse_panel(panel)
+    advisory = fuse_panel(
+        panel, emerging_enabled=True, emerging_counts_lone_leg=True
+    )
+    # Since F1 the lone directional leg COUNTS when its healthy sibling abstains;
+    # both flags demote that same panel to the advisory lean, which NEVER counts.
+    assert counted.flow_vote.agreement == "COHERENT"
+    assert counted.flow_vote.vote == 1
+    assert advisory.flow_vote.agreement == "EMERGING"
+    assert advisory.flow_vote.direction == "LONG"
+    assert advisory.flow_vote.vote == 0
+    # Concretely: liquidity(1) + options(1) + large_trades(1) = 3.0. The counted flow
+    # vote adds exactly one more; the advisory lean adds none. That gap IS the
+    # counting change the demotion flag exists to gate.
+    assert advisory.dimensions_aligned == 3
+    assert counted.dimensions_aligned == 4
+    assert advisory.long_alignment_score == 3.0
+    assert counted.long_alignment_score == 4.0
+    assert advisory.short_alignment_score == counted.short_alignment_score == 0.0
 
 
 def test_render_marks_emerging_advisory_only_when_emerging():
     findings = _emerging_flow_findings()
-    # Flag off ⇒ INCONCLUSIVE ⇒ NO advisory attribute.
+    # No flags ⇒ COHERENT ⇒ NO advisory attribute.
     off_block = render_panel_block(fuse_panel(_panel(findings)), _panel(findings))
     assert off_block.count("<flow_vote ") == 1
     assert "advisory=" not in off_block
-    assert 'agreement="INCONCLUSIVE"' in off_block
+    assert 'agreement="COHERENT"' in off_block
 
-    # Flag on ⇒ EMERGING ⇒ advisory="true", direction carried, vote still "+0".
+    # Both flags ⇒ EMERGING ⇒ advisory="true", direction carried, vote still "+0".
     on_block = render_panel_block(
-        fuse_panel(_panel(findings), emerging_enabled=True), _panel(findings)
+        fuse_panel(
+            _panel(findings), emerging_enabled=True, emerging_counts_lone_leg=True
+        ),
+        _panel(findings),
     )
     assert on_block.count("<flow_vote ") == 1
     assert 'advisory="true"' in on_block
@@ -410,11 +418,15 @@ def test_coherent_panel_render_unchanged_by_emerging_flag():
 
 
 def test_both_fuse_panel_calls_produce_emerging_identically():
-    # The two shadow fuse_panel sites call ONE function with the same flag ⇒ EMERGING
+    # The two shadow fuse_panel sites call ONE function with the same flags ⇒ EMERGING
     # is deterministic: independent panels with identical findings fuse identically.
     findings = _emerging_flow_findings()
-    a = fuse_panel(_panel(findings), emerging_enabled=True).flow_vote
-    b = fuse_panel(_panel(findings), emerging_enabled=True).flow_vote
+    a = fuse_panel(
+        _panel(findings), emerging_enabled=True, emerging_counts_lone_leg=True
+    ).flow_vote
+    b = fuse_panel(
+        _panel(findings), emerging_enabled=True, emerging_counts_lone_leg=True
+    ).flow_vote
     assert a == b
     assert a.agreement == "EMERGING" and a.direction == "LONG" and a.vote == 0
 

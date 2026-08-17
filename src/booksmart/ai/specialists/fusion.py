@@ -186,12 +186,22 @@ def fuse_flow_vote(
 ) -> FlowVote:
     """Collapse the flow duo to ONE vote (ANY disagreement ⇒ 0).
 
-    The vote is non-zero ONLY when EVERY present (non-degraded) flow leg carries
-    EXACTLY the same LONG or SHORT bias. The load-bearing invariant is "all present
-    legs must agree": a NEUTRAL (or DEFER) finding from a non-degraded leg is NOT an
-    abstention — it declines the directional stance the other legs took, so the vote
-    is 0 with ``INCONCLUSIVE``. Opposing non-zero signs use ``INTERNAL_DISAGREE``.
+    The vote is non-zero when at least one present (non-degraded) flow leg carries a
+    LONG or SHORT bias and NO present leg carries the opposite one. The load-bearing
+    invariant is "no present leg opposes": a NEUTRAL finding from a HEALTHY leg IS an
+    abstention (F1, operator ruling 2026-08-17), treated exactly as if that leg were
+    absent, because a healthy leg with nothing to say is reporting a quiet market and
+    not declining its sibling's stance. Opposing non-zero signs use
+    ``INTERNAL_DISAGREE``; a panel where every present leg abstains stays
+    ``INCONCLUSIVE``. A present-but-DEGRADED leg is NOT an abstention: it has no
+    usable read at all, so it still collapses the vote (``INCONCLUSIVE`` for CVD).
     A degraded/warming SVI ⇒ WARMING, vote 0 (flow only past WARMING_UP).
+
+    F1 exists because the two shapes it unified describe the same market: a lone
+    directional leg counted COHERENT when its sibling was ABSENT and INCONCLUSIVE
+    when the sibling was present and flat. Measured on 411 stored panels, the old
+    reading produced 1 COHERENT panel (0.24 %); the abstention reading produces 40
+    (9.7 %), with the WARMING share untouched.
 
     ``emerging_enabled`` (Phase 5 / P3) surfaces the EARLIEST flow lean as an ADVISORY
     ``EMERGING`` state (``direction`` = the leading leg's sign, ``vote=0``): EXACTLY ONE
@@ -200,17 +210,18 @@ def fuse_flow_vote(
     (``_flow_quality`` flags SVI ABSORBING), which falls through to INCONCLUSIVE.
     Pure-NEUTRAL present legs stay INCONCLUSIVE. EMERGING always carries ``vote=0``.
 
-    ``emerging_counts_lone_leg`` gates the ONE counting change: a LONE present
-    directional leg whose siblings are ABSENT is counted COHERENT (``vote=+/-1``) unless
-    BOTH flags are on, in which case it is demoted to the ``vote=0`` EMERGING lean (the
-    leading leg is early evidence, not a confirmed vote). With the count flag OFF the
-    counted ledger is byte-identical to pre-P3 in every case — the render flag alone
-    only reclassifies the (never-counting) present-NEUTRAL-sibling case from
-    INCONCLUSIVE to the advisory EMERGING. NOTE: under the promoted specialist
-    architecture ``fuse_panel`` feeds the SOLE production bias path — these flags are
-    LIVE production behavior, not a shadow experiment. Both off ⇒ byte-identical
-    pre-P3. The flags never touch INTERNAL_DISAGREE / WARMING nor genuine >=2-leg
-    COHERENT agreement.
+    ``emerging_counts_lone_leg`` gates the ONE counting change: a LONE directional leg
+    is counted COHERENT (``vote=+/-1``) unless BOTH flags are on, in which case it is
+    demoted to the ``vote=0`` EMERGING lean (the leading leg is early evidence, not a
+    confirmed vote). Since F1 the demotion covers both spellings of "lone" — sibling
+    ABSENT and sibling present-but-abstaining — because those are now the same panel.
+    Exhaustion therefore only suppresses a lean that the EMERGING branch can still
+    reach, which means BOTH flags on; with the render flag alone a lone leg is
+    COHERENT and ABSORBING stays what it has always been on that arm, a quality label
+    that never changes a vote. NOTE: under the promoted specialist architecture
+    ``fuse_panel`` feeds the SOLE production bias path — these flags are LIVE
+    production behavior, not a shadow experiment. The flags never touch
+    INTERNAL_DISAGREE / WARMING nor genuine >=2-leg COHERENT agreement.
     """
     svi = findings.get("svi")
     quality = _flow_quality(findings)
@@ -235,10 +246,11 @@ def fuse_flow_vote(
     if any(leg.degraded for leg in present_legs):
         return FlowVote(direction="NEUTRAL", vote=0, agreement="INCONCLUSIVE", quality=quality)
 
-    # ALL present (healthy) legs must carry the SAME directional (non-zero) sign for a
-    # counted COHERENT vote. A NEUTRAL present leg is a 0 here — it does not match a
-    # +1/-1 sibling, so it collapses the vote (the "all present legs must agree"
-    # doctrine, not a majority).
+    # Every present (healthy) leg that CARRIES a direction must carry the SAME one for
+    # a counted COHERENT vote. A NEUTRAL present leg abstains: it is a healthy leg with
+    # nothing to say, which is not the same as a leg declining the sibling's stance, so
+    # it neither votes nor vetoes (F1, operator ruling 2026-08-17). ``non_zero`` is
+    # therefore the electorate and ``present_signs`` only decides who abstained.
     #
     # DECISION-7 (P3) + go-live DP3: a LONE present directional leg
     # (len(non_zero) == 1, siblings NEUTRAL or ABSENT) is the EARLIEST lean. It is
@@ -248,13 +260,13 @@ def fuse_flow_vote(
     # sole bias path). Count flag OFF ⇒ counted ledger byte-identical to pre-P3.
     present_signs = [_bias_sign(leg) for leg in present_legs]
     non_zero = [s for s in present_signs if s != 0]
-    first = present_signs[0]
+    lead = non_zero[0] if non_zero else 0
     lone_leading_leg = (
         emerging_enabled and emerging_counts_lone_leg and len(non_zero) == 1
     )
-    if first != 0 and all(s == first for s in present_signs) and not lone_leading_leg:
-        direction = "LONG" if first > 0 else "SHORT"
-        return FlowVote(direction=direction, vote=first, agreement="COHERENT", quality=quality)
+    if lead != 0 and all(s == lead for s in non_zero) and not lone_leading_leg:
+        direction = "LONG" if lead > 0 else "SHORT"
+        return FlowVote(direction=direction, vote=lead, agreement="COHERENT", quality=quality)
 
     if any(s > 0 for s in present_signs) and any(s < 0 for s in present_signs):
         return FlowVote(direction="NEUTRAL", vote=0, agreement="INTERNAL_DISAGREE", quality=quality)

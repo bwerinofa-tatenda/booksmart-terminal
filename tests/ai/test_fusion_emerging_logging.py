@@ -69,11 +69,15 @@ async def test_emerging_event_persists_advisory_marker(_init_bd):
 
     # A single leading directional leg (svi LONG) with the other flow legs NEUTRAL —
     # EXACTLY ONE non-zero sign — is the EMERGING lean per the model-facing contract.
+    # Since F1 the abstaining sibling would otherwise let that leg COUNT, so building
+    # the advisory lean takes BOTH flags, exactly as an ABSENT sibling always has.
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
     }
-    fusion = fuse_panel(_panel(findings), emerging_enabled=True)
+    fusion = fuse_panel(
+        _panel(findings), emerging_enabled=True, emerging_counts_lone_leg=True
+    )
     assert fusion.flow_vote.agreement == "EMERGING"
 
     row_id = await save_staging_fusion_panel(
@@ -127,6 +131,7 @@ async def test_reconstruct_ab_resolves_follow_through_and_signal_link(_init_bd):
             "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
         }),
         emerging_enabled=True,
+        emerging_counts_lone_leg=True,
     )
     assert emerging.flow_vote.agreement == "EMERGING"
     await save_staging_fusion_panel(emerging, cycle_id="emg-1", cycle_mode="shadow_compare")
@@ -175,7 +180,7 @@ async def test_reconstruct_ab_marks_reversed_and_pending(_init_bd):
         fuse_panel(_panel({
             "svi": _f("svi", "LONG", "TRENDING_LONG"),
             "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
-        }), emerging_enabled=True),
+        }), emerging_enabled=True, emerging_counts_lone_leg=True),
         cycle_id="emg-L", cycle_mode="shadow_compare",
     )
     coh_short = fuse_panel(_panel({
@@ -189,7 +194,7 @@ async def test_reconstruct_ab_marks_reversed_and_pending(_init_bd):
         fuse_panel(_panel({
             "svi": _f("svi", "SHORT", "TRENDING_SHORT"),
             "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
-        }), emerging_enabled=True),
+        }), emerging_enabled=True, emerging_counts_lone_leg=True),
         cycle_id="emg-S", cycle_mode="shadow_compare",
     )
 
@@ -215,6 +220,7 @@ async def test_reconstruct_joins_resulting_signal_on_coherent_cycle(_init_bd):
             "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
         }),
         emerging_enabled=True,
+        emerging_counts_lone_leg=True,
     )
     assert emerging.flow_vote.agreement == "EMERGING"
     await save_staging_fusion_panel(emerging, cycle_id="emg-A", cycle_mode="shadow_compare")
@@ -264,6 +270,7 @@ async def test_reconstruct_scopes_by_product_root(_init_bd):
                 "cumulative_delta": _f("cumulative_delta", delta_bias, delta_state),
             }),
             emerging_enabled=True,
+            emerging_counts_lone_leg=True,
         )
 
     emerging_long = _fuse("LONG", "TRENDING_LONG", "NEUTRAL", "BALANCED")
