@@ -370,6 +370,36 @@ async def test_rejects_unresolvable_instrument_root() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    "bad",
+    [
+        pytest.param({}, id="missing_to_ms"),
+        pytest.param({"to_ms": 600_000, "from_ms": "abc"}, id="from_ms_not_a_number"),
+        pytest.param({"to_ms": "abc"}, id="to_ms_not_a_number"),
+        pytest.param({"to_ms": 600_000, "max_columns": None}, id="max_columns_null"),
+        pytest.param({"next_before": "abc", "tier": 0}, id="cursor_not_a_number"),
+        pytest.param({"to_ms": 600_000, "next_before": 1, "tier": "abc"}, id="tier_str"),
+    ],
+)
+async def test_a_malformed_request_is_a_bad_request_not_an_internal_error(bad) -> None:
+    """Client-controllable fields refused as bad requests, like the instrument.
+
+    Measured through the real dispatcher before this: every one of these
+    answered ``internal_error``, because a KeyError from ``msg["to_ms"]`` or a
+    ValueError or TypeError from an ``int()`` propagates past this function into
+    ``_handle_client_message``'s generic handler. That handler also calls
+    ``logger.exception``, so a client sending ``"max_columns": null`` writes a
+    stack trace into production logs for what is a bad request.
+
+    The inconsistency was inside one function: the unresolvable-instrument path
+    a few lines above already raises ``BadRequestError``. A-D24 names
+    ``get_bars`` as the precedent it follows, and ``get_bars`` defaults every
+    field with ``.get``.
+    """
+    with pytest.raises(BadRequestError):
+        await _ask(_make_server(_FakeHeatmapRepo()), instrument="GCZ6", **bad)
+
+
 async def test_tick_size_and_row_count_are_in_the_reply() -> None:
     """A-D16 and gate 2 M3: resolved from the REQUEST, carried in the envelope.
 
