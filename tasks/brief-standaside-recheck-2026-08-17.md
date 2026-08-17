@@ -81,9 +81,16 @@ Friday 04:10/04:40 SAST, that is a delivery defect to chase separately.
 
 ## What is pending on this surface, and who owns it
 
-- **A2** (continuation bar to not-INTERNAL_DISAGREE): ruled 08-06, Phase 10 item (D186), unapplied.
-- **A3** (degraded svi passes through in a usable state): ruled, sequenced behind T7/T11; it is
-  what ES needs, since ES exits WARMING before any doctrine change can matter.
+⚠️ **The first two bullets below were stale when written and are corrected by
+`tasks/standaside-fix-plan-2026-08-17.md`, which supersedes this section.** A2 was CLOSED
+INEFFECTIVE on 2026-08-12 (D191, addressable population at most 7 in 1,095) and stays closed even
+though its revisit trigger has now fired; A3 was KILLED by operator ruling on 2026-08-13 (no
+degraded-but-usable state exists; warmup is T5's, stale_clock is T23). ES's exit from WARMING runs
+through T24 then T5, not through A3.
+
+- ~~**A2** (continuation bar to not-INTERNAL_DISAGREE): ruled 08-06, Phase 10 item (D186), unapplied.~~
+- ~~**A3** (degraded svi passes through in a usable state): ruled, sequenced behind T7/T11; it is
+  what ES needs, since ES exits WARMING before any doctrine change can matter.~~
 - **Delta floor options 1 to 4** (`mech-input-path-diagnosis-2026-08-11.md`): unruled. Options 1
   and 2 are refuted by the sign-noise measurement; the BALANCED-vs-DEFER variant leans supported
   and is untested; recalibration is T1-gated.
