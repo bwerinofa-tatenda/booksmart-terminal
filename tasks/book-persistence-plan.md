@@ -573,7 +573,11 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       parameter went with the majors commit, and the per-frame emit closure stays, because at
       1.332 frames a second the rebuild cost is nil and the comment already explains why the
       symbol is resolved per frame.
-      ✅ A4 STEP 4, THE DEPLOY, IS MET, 2026-08-17, AND STEP 5 IS UNBLOCKED. It was met as a side
+      ✅ A4 STEP 4, THE DEPLOY, IS MET, 2026-08-17. 🛑 STEP 5 IS STILL GATED AND THE DEPLOY DOES NOT
+      RELEASE IT: A-D30 gates the turn-on on C2 PASSING, and C2 is the operator item D-G because it
+      costs a live product's feed. Step 4 was the only gate the deploy could lift, and "step 5 must
+      not be attempted before it" names a precondition, not the whole set. Do not read a met step 4
+      as a released step 5; the store stays off on all three products. It was met as a side
       effect of the stand-aside F1 deploy rather than by a run aimed at A4: scripts/deploy.ps1 ran
       at 17:26Z building b0958d3, and 8a2620c is an ancestor of it (git merge-base --is-ancestor,
       run). Verified from INSIDE the container and not from git alone, because ancestry proves what
