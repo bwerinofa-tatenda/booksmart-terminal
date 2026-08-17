@@ -341,6 +341,7 @@ export function useOverlayData(
           sessionHigh: sh,
           sessionLow: sl,
           priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
+          bins: [], // V3 maps the frame's `price_buckets` here.
         };
         recompose();
       }),

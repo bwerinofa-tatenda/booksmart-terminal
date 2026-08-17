@@ -4,7 +4,7 @@ import { createOverlayData } from './overlays/data';
 import type { ChartController } from './ChartController';
 import type { MinuteBar, VisibleRange } from './engine/types';
 
-const SESSION_VP = { poc: 100, vah: 101, val: 99, sessionHigh: 102, sessionLow: 98, priorDay: null };
+const SESSION_VP = { poc: 100, vah: 101, val: 99, sessionHigh: 102, sessionLow: 98, priorDay: null, bins: [] };
 
 function bar(time: number, price = 100): MinuteBar {
   return { time, open: price, high: price + 1, low: price - 1, close: price, volume: 10, bidVolume: 6, askVolume: 4 };

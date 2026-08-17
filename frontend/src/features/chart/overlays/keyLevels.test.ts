@@ -13,6 +13,7 @@ const VP: VpLive = {
   sessionHigh: 2660,
   sessionLow: 2640,
   priorDay: { poc: 2648, vah: 2652, val: 2644 },
+  bins: [],
 };
 
 function input(

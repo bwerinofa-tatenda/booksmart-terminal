@@ -27,6 +27,15 @@ export interface KeyLevelLive {
   avgVolume?: number | null;
 }
 
+/** One bin of a volume profile, ascending by price when it appears in a list.
+ *  `volume` is buy + sell and `delta` is buy - sell, converted at whichever boundary
+ *  produced the bin, so nothing downstream has to know the wire's two-field shape. */
+export interface VpBin {
+  price: number;
+  volume: number;
+  delta: number;
+}
+
 /** Latest VOLUME_PROFILE structural levels. */
 export interface VpLive {
   poc: number;
@@ -35,6 +44,9 @@ export interface VpLive {
   sessionHigh: number;
   sessionLow: number;
   priorDay: { poc: number; vah: number; val: number } | null;
+  /** The per-bin distribution behind the levels above. Always an array, empty when the
+   *  producer has none, so a consumer never has to distinguish absent from empty. */
+  bins: VpBin[];
 }
 
 /** A prior-session daily bar high/low (PDH/PDL/weekly composition). `time` (epoch

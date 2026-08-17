@@ -61,6 +61,46 @@ describe('computeClientVp — mirrors the house POC/value-area math', () => {
     expect(vp.vah).toBe(11);
   });
 
+  // ── per-bin volume and delta on the client profile (VP/DP sprint V2) ─────────────
+  //
+  // The POC and value area keep operating on the TOTAL and do not change, so the five
+  // cases above stay exactly as written; these three only add what the band needs.
+
+  it('emits one bin per populated grid price with volume = buy + sell and delta = buy - sell', () => {
+    // Single bin at 10: buy 6 and sell 2 both floor-share their whole volume to the one
+    // bin with no remainder, so the bin holds 8 with a +4 lean.
+    const b: MinuteBar = { time: 0, open: 10, high: 10, low: 10, close: 10, volume: 8, bidVolume: 6, askVolume: 2 };
+    const vp = computeClientVp([b], 1);
+    if (vp === null) throw new Error('expected a profile');
+    expect(vp.bins).toEqual([{ price: 10, volume: 8, delta: 4 }]);
+  });
+
+  it('keeps the per-side spread: a bin the spread never reaches is ABSENT, not zero (F12c)', () => {
+    // The same fixture as the review #6b case above, which is the point: buy=2 and sell=2
+    // each floor-share to 0 across bins [10,11,12] and drop their whole remainder on the
+    // close bin, so 11 holds 4 and 10/12 were never touched. An implementation that summed
+    // the two sides BEFORE spreading would produce three bins of 1, 2, 1 instead, and the
+    // POC assertions above cannot tell those apart because both peak at 11.
+    const b: MinuteBar = { time: 0, open: 11, high: 12, low: 10, close: 11, volume: 4, bidVolume: 2, askVolume: 2 };
+    const vp = computeClientVp([b], 1);
+    if (vp === null) throw new Error('expected a profile');
+    expect(vp.bins).toEqual([{ price: 11, volume: 4, delta: 0 }]);
+  });
+
+  it('carries delta PER BIN through the spread, not derived from the bar total', () => {
+    // bins [10,11,12], close 11. buy=3 floor-shares 1 to each with remainder 0; sell=1
+    // floor-shares 0 and drops its whole remainder of 1 on the close bin. So the lean is
+    // +1 / 0 / +1, which no bar-level delta of (3-1)=2 spread uniformly can produce.
+    const b: MinuteBar = { time: 0, open: 11, high: 12, low: 10, close: 11, volume: 4, bidVolume: 3, askVolume: 1 };
+    const vp = computeClientVp([b], 1);
+    if (vp === null) throw new Error('expected a profile');
+    expect(vp.bins).toEqual([
+      { price: 10, volume: 1, delta: 1 },
+      { price: 11, volume: 2, delta: 0 },
+      { price: 12, volume: 1, delta: 1 },
+    ]);
+  });
+
   it('rounds half-bin prices to even (Python banker’s, not JS half-up) (review #6a)', () => {
     // 5 / bin(2) = 2.5 → banker’s rounds to 2 → bin 4 (JS Math.round would give 3 → bin 6).
     const b: MinuteBar = { time: 0, open: 5, high: 5, low: 5, close: 5, volume: 10, bidVolume: 10, askVolume: 0 };

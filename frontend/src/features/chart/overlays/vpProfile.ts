@@ -134,6 +134,7 @@ export function computeClientVp(bars: readonly MinuteBar[], binSize: number | nu
     sessionLow,
     // Client window has no prior-day reference (it's a rolling lookback, not a session).
     priorDay: null,
+    bins: [],
   };
 }
 
