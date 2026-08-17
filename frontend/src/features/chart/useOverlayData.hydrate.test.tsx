@@ -93,6 +93,18 @@ function makeDataSource() {
         return c < before && (since === null || c >= since);
       });
       if (rows.length > limit) rows = rows.slice(rows.length - limit);
+      if (domain === 'volume_profile') {
+        // `_dedup_date_rows`: a root-prefix match on a date-keyed table yields two
+        // contracts on one date across a roll, and the higher-volume row wins. Server-side
+        // this runs AFTER the SQL limit, so a limit of 1 truncates before it can choose.
+        const best = new Map<number, Row>();
+        for (const r of rows) {
+          const d = dayOf(toEpoch(r[cursor]));
+          const prev = best.get(d);
+          if (!prev || Number(r.total_volume ?? 0) > Number(prev.total_volume ?? 0)) best.set(d, r);
+        }
+        rows = [...best.entries()].sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+      }
       const reply = { instrument: 'GCQ6', rows };
       if (mode === 'reject') return Promise.reject(new Error('history_unavailable'));
       if (mode === 'defer') return new Promise((resolve) => pending.push(() => resolve(reply)));
@@ -156,7 +168,9 @@ function minuteBars(startTs: number, count: number, price = 2650): MinuteBar[] {
   }));
 }
 
-const FACTS = { tick_size: 0.1 } as unknown as ProductFacts;
+// `contract` is the bare active symbol (`hello.py:61` → `ActiveInstrumentProvider
+// .get_symbol()`), which is exactly what `volume_profile_snapshots.instrument` holds.
+const FACTS = { tick_size: 0.1, contract: 'GCQ6' } as unknown as ProductFacts;
 
 function wrapper(ds: DataSource) {
   return ({ children }: { children: ReactNode }) => (
@@ -177,6 +191,10 @@ afterEach(() => {
 
 // Bar window: 60 one-minute bars from T0 → [T0, T0+3540]. History rows sit inside it
 // (and < real now, so the forward `before = now` includes them).
+// The VP hydrate gates on the trade date of the NEWEST bar, and `T0 + 3540` is 19:59 EST,
+// so that date is exactly T0 and a snapshot staged anywhere inside T0's UTC day is
+// accepted. Moving the bar count past 23:00 UTC rolls the trade date and drops VP from
+// every test that seeds it through `stageOneEach`.
 const T0 = 1_704_067_200; // 2024-01-01 00:00:00 UTC
 
 /** Stage one row per overlay domain at `cursorEpoch`, with ISO cursors (real-wire shape). */
@@ -389,19 +407,22 @@ function liveBarWindow() {
 }
 /** A date-keyed snapshot row: `ts` is the DATE alone, as `normalize_volume_profile_history`
  *  emits it (`row.date.isoformat()`), never a mid-day timestamp. */
-function vpRow(tradeDateEpoch: number, poc: number) {
+function vpRow(tradeDateEpoch: number, poc: number, instrument = 'GCQ6', total_volume = 100000) {
   return {
     ts: new Date(tradeDateEpoch * 1000).toISOString().slice(0, 10),
-    instrument: 'GCQ6',
+    instrument,
     poc,
     vah: poc + 5,
     val: poc - 5,
     session_high: poc + 10,
     session_low: poc - 10,
-    total_volume: 100000,
+    total_volume,
+    // `tracker._price_buckets` writes all four fields to the snapshot, and `parseVpBins`
+    // skips any bucket missing one of them, so a two-field fixture yields NO bins at all
+    // while still deriving a bin width. That difference is what a bins assertion turns on.
     price_buckets: [
-      { price: poc - 2, volume: 1000 },
-      { price: poc, volume: 5000 },
+      { price: poc - 2, volume: 1000, buy_volume: 600, sell_volume: 400 },
+      { price: poc, volume: 5000, buy_volume: 3000, sell_volume: 2000 },
     ],
   };
 }
@@ -436,6 +457,48 @@ describe('overlay hydrate — a snapshot from another session is not the profile
     const { ds, setSeries } = makeDataSource();
     const { start, tradeDate } = liveBarWindow();
     setSeries('volume_profile', [vpRow(tradeDate - 86400, 2600)]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(start, LIVE_BARS));
+    });
+    await waitFor(() => expect(probe()?.vpBinWidth).toBe(2));
+    expect(probe()?.vp).toBe(false);
+  });
+});
+
+// A roll writes a partial snapshot for the RETIRED contract stamped with the CURRENT date
+// (`main.py` `_on_instrument_change`), and the domain resolves by root prefix, so both
+// contracts match one request. A date match is therefore not a session match.
+describe('overlay hydrate — a snapshot from another contract is not the profile', () => {
+  it('takes the active contract when the roll date carries both', async () => {
+    const { ds, setSeries } = makeDataSource();
+    const { start, tradeDate } = liveBarWindow();
+    // Two rows on ONE date, so the SQL `order_by(date desc)` cannot separate them and which
+    // one survives a `limit` is arbitrary. Staged so the RETIRED contract is the one that
+    // survives, because a guard has to hold in the arrangement that goes wrong, not in the
+    // one that happens to work. `_dedup_date_rows` would pick the higher-volume row, but it
+    // runs AFTER the limit, so at a limit of 1 it never sees the pair.
+    setSeries('volume_profile', [
+      vpRow(tradeDate, 2650, 'GCQ6', 100000),
+      vpRow(tradeDate, 2400, 'GCM6', 37), // the roll's partial
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(start, LIVE_BARS));
+    });
+    await waitFor(() => expect(probe()?.vp).toBe(true));
+    expect(probe()?.vpBins.some((b) => b.price === 2650)).toBe(true);
+    expect(probe()?.vpBins.some((b) => b.price === 2400)).toBe(false);
+  });
+
+  it('does NOT seed VP from the retired contract when it is the only row for the date', async () => {
+    const { ds, setSeries } = makeDataSource();
+    const { start, tradeDate } = liveBarWindow();
+    setSeries('volume_profile', [vpRow(tradeDate, 2400, 'GCM6', 37)]);
     const controller = makeController();
     renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
 
