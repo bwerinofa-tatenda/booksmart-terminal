@@ -137,6 +137,16 @@ describe('rowStep (GD11: the ladder is filtered for tick legality)', () => {
     }
   });
 
+  it('takes a candidate that exactly meets the floor, rather than the next one up', () => {
+    // The comparison is inclusive. Exclusive, these two step up one rung and every row is
+    // then wider than it needs to be, which costs rows off an axis whose whole point is
+    // that it is dense. Both thresholds are exact in floating point: 16*12.5/800 is 0.25,
+    // 16*97/776 is 2. The work item expected the floor sweep to catch this and it does
+    // not, because a coarser step still clears the floor.
+    expect(rowStep(12.5, PLOT_H, 0.25, FLOOR)).toBe(0.25);
+    expect(rowStep(97, 776, 0.25, FLOOR)).toBe(2);
+  });
+
   it('keeps 0.5 and drops 0.25 on a tenth tick (the float trap)', () => {
     // 0.5 % 0.1 is 0.09999999999999998, not zero, so a modulo test rejects 0.5 on GC and
     // the ladder collapses to the tick alone. The quotient-with-epsilon test accepts it:

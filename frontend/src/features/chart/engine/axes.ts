@@ -88,6 +88,89 @@ export function yLabels(range: YRange, fmt: (v: number) => string): string[] {
   return out;
 }
 
+/**
+ * The ruled candidate row steps (`gutter-contention.html:619-626`, transcribed in
+ * `docs/chart-gutter-redesign-plan.md` section 6.1): hold the row height at a legibility
+ * floor, then take the finest step from this ladder that still fills the height. The step
+ * moves with the zoom; the look never changes.
+ *
+ * The ladder was drawn against NQ, where every value is a whole number of ticks, so the
+ * artifact never had to face a product where one is not. GD11 filters it per product and
+ * adds the tick itself, which is legal by definition. GC drops 0.25, because 0.25 / 0.10
+ * is 2.5, and gains 0.10; ES and NQ reproduce these seven exactly.
+ */
+export const LADDER = [0.25, 0.5, 1, 2, 5, 10, 25] as const;
+
+/**
+ * Whole-multiple test on the quotient, NOT with `%`. `0.5 % 0.1` is
+ * 0.09999999999999998 in IEEE 754, so a modulo test rejects 0.5 on GC and collapses that
+ * product's ladder to the tick alone. The quotient form accepts it (0.5 / 0.1 is
+ * 4.999999999999999, about 1e-15 from an integer) and still rejects 0.25 correctly
+ * (2.4999999999999996, half a row away). Section 6.3.
+ */
+const isWholeMultiple = (v: number, tick: number): boolean =>
+  Math.abs(v / tick - Math.round(v / tick)) < 1e-6;
+
+/**
+ * The finest legal step whose rows are still at least `rowMinPx` apart (GD11, section
+ * 6.5). `rowMinPx` is the caller's, because GD12 grows the floor with the text step;
+ * `tick <= 0` means the hello payload has not arrived yet and the unfiltered ruled ladder
+ * is used, which behaves like NQ, the artifact's own reference product.
+ *
+ * Above about 1,212.5 points at the golden height the ladder is exhausted. The fallback
+ * doubles the largest candidate (25, 50, 100, 200) rather than introducing a second
+ * ladder: it needs no new numbers and it cannot turn a tick-legal value into an illegal
+ * one. Not specified in the design, and it matters; section 6.6 carries it.
+ */
+export function rowStep(range: number, plotH: number, tick: number, rowMinPx: number): number {
+  const candidates =
+    tick > 0
+      ? [...new Set([tick, ...LADDER.filter((v) => isWholeMultiple(v, tick))])].sort((a, b) => a - b)
+      : [...LADDER];
+  const threshold = (rowMinPx * range) / plotH;
+  // A pane with no height at all: return the coarsest step rather than the finest, so a
+  // degenerate frame asks for a handful of rows instead of hundreds of thousands.
+  if (!Number.isFinite(threshold)) return candidates[candidates.length - 1];
+  for (const v of candidates) if (v >= threshold) return v;
+  let step = candidates[candidates.length - 1];
+  while (step < threshold) step *= 2;
+  return step;
+}
+
+/**
+ * Slack on the row index, in rows. Dividing a price by its own step does not always land
+ * on the integer it mathematically is: measured over 1.2M on-ladder prices, 21,965
+ * quotients float just above their integer and 25,393 just below, all of them on GC's 0.1
+ * tick. Without this the row sitting exactly on `lo` or on `hi` is rounded away and the
+ * edge row flickers as the pane is panned. 1e-9 rows is 1e-10 price units at that tick,
+ * far below anything that can be drawn or traded.
+ */
+const ROW_EPS = 1e-9;
+
+/**
+ * Every row of `step` inside `[lo, hi]`, anchored in ABSOLUTE price (section 6.5).
+ *
+ * The anchoring is load-bearing. If the first row were `lo` itself, every row would slide
+ * continuously while panning and the numbers would churn on every frame; anchored
+ * absolutely they sit still and only enter and leave at the edges.
+ *
+ * `k * step` rather than an accumulated `p += step` because it is the direct expression of
+ * that anchoring, NOT because accumulation drifts measurably here: the two forms differ by
+ * at most 8.7e-11 over 60 rows, measured across the whole ladder, which is well under a
+ * displayed decimal. The accumulating form is an equivalent mutant and no test can
+ * honestly kill it at the row counts `rowStep` produces.
+ */
+export function priceRows(lo: number, hi: number, step: number): number[] {
+  const out: number[] = [];
+  if (!(step > 0) || !Number.isFinite(step) || !Number.isFinite(lo) || !Number.isFinite(hi)) {
+    return out;
+  }
+  const first = Math.ceil(lo / step - ROW_EPS);
+  const last = Math.floor(hi / step + ROW_EPS);
+  for (let k = first; k <= last; k++) out.push(k * step);
+  return out;
+}
+
 /** Display timezone for the time axis + crosshair (operator 2026-07-20: their
  *  local CAT, matching the shell clocks; no DST). Session MATH stays ET/UTC —
  *  this is presentation only. */

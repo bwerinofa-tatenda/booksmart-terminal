@@ -11,7 +11,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 is done; G2 is red.
+**STATUS:** IN PROGRESS. G1 and G2 are done; G3 is next.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -23,12 +23,18 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
   `bands(W, hasProfile)`. 6 tests green, whole frontend suite 1415/1415 across 133 files,
   `npx tsc --noEmit` silent, eslint clean on both files. Mutation 12/12 killed, including the
   plan's two named ones (`>=` to `>`, and 105 to 100).
+- `ae986a3` G2 red. 10 of 18 cases in `axes.test.ts` fail on the three exports not existing.
+  Also corrects the plan's delete instruction and its false caller list (see DECIDED).
+- `<G2 green sha>` G2 green. `LADDER`, `rowStep` and `priceRows` in `axes.ts`. 19 tests green,
+  whole frontend suite 1426/1426 across 133 files, `npx tsc --noEmit` silent, eslint clean.
+  Mutation 14 of 15 killed; the survivor is equivalent and is recorded in DECIDED.
 
-**NEXT:** G2 green. Add `LADDER`, `rowStep(range, plotH, tick, rowMinPx)` and
-`priceRows(lo, hi, step)` to `frontend/src/features/chart/engine/axes.ts` per plan sections 6.2,
-6.3, 6.5 and 6.6. The red test is committed and names every expected value. Run
-`cd frontend && npm run test -- --run src/features/chart/engine/axes.test.ts`, then the three
-mutations at plan `:595`. Do NOT delete `yLabels` or `GRID_STEPS` here; see DECIDED.
+**NEXT:** G3, plumbing the tick size from the hello payload to the engine. Seven edits, listed
+as a table at plan `:605-613`. Red first, and the plan is specific about why: a setter that never
+reaches the ladder fails silently, so write the `ChartEngine.test.ts` case that sets the tick to
+0.10 and asserts the ladder never returns 0.25 BEFORE any of the plumbing. `0` means the tick is
+not known yet and `rowStep` already handles it by using the unfiltered ladder. Mutation: drop the
+`setTickSize` call from `ChartController.ts:115` and confirm a controller-level test fails.
 
 **DECIDED:**
 
@@ -72,9 +78,21 @@ mutations at plan `:595`. Do NOT delete `yLabels` or `GRID_STEPS` here; see DECI
   that script, so unless the script moves to `priceRows` too, G10 regenerates a fixture that
   still describes the six-interval axis and the gate passes on the wrong answer.
 
+- **G2's floor comparison needed a test the work item did not list.** The item expects the
+  `>=` to `>` mutation to be caught by the row-floor sweep, and it is not: a coarser step still
+  clears the floor, so the sweep passes either way. It takes a case whose threshold lands
+  exactly on a candidate, which the sweep's integer ranges never produce. Two were added,
+  `rowStep(12.5, 800, 0.25, 16)` and `rowStep(97, 776, 0.25, 16)`, both exact in floating point.
+- **One G2 mutant survives and it is equivalent, not a hole.** Accumulating `p += step` instead
+  of indexing `k * step` cannot be told apart at the row counts `rowStep` produces: measured
+  across the whole ladder over 60 rows, the two forms differ by at most 8.7e-11, which is under
+  a displayed decimal. The docstring claimed accumulation "drifts" and has been corrected to say
+  why the indexed form is used, which is that it is the direct expression of absolute anchoring.
+  No test is invented for a difference nothing can observe.
+
 **OPEN:**
 
-- Nothing blocking G2.
+- Nothing blocking G3.
 
 ---
 
@@ -83,7 +101,7 @@ mutations at plan `:595`. Do NOT delete `yLabels` or `GRID_STEPS` here; see DECI
 | Item | State | Commit | Note |
 |---|---|---|---|
 | G1 Band geometry module | DONE | `b63ec5c` red, green below | 12/12 mutants killed |
-| G2 Tick-legal price ladder | not started | - | deletes `yLabels` + `GRID_STEPS` |
+| G2 Tick-legal price ladder | DONE | `ae986a3` red, green below | 14/15; the survivor is equivalent |
 | G3 Plumb the tick size | not started | - | |
 | G4-G9 | not started | - | each leaves the golden gate red by design |
 | G10 Regenerate the golden fixture | not started | - | closes the gate G4-G9 leave red |
