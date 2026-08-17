@@ -5,6 +5,7 @@ import {
   axisStampSample,
   axisTimeFormatter,
   computeYRange,
+  isMajorRow,
   LADDER,
   priceRows,
   rowStep,
@@ -232,5 +233,46 @@ describe('priceRows (rows anchored in absolute price)', () => {
     expect(priceRows(100, 200, 0)).toEqual([]);
     expect(priceRows(100, 200, -1)).toEqual([]);
     expect(priceRows(200, 100, 1)).toEqual([]);
+  });
+});
+
+describe('isMajorRow (GD13: the cadence is in absolute price, not in row index)', () => {
+  it('marks every fourth row and lands on the prices the plan names', () => {
+    // Plan section 6.7 states the majors at step 1 near 29,911 explicitly.
+    expect([29908, 29909, 29910, 29911, 29912].map((p) => isMajorRow(p, 1))).toEqual([
+      true, false, false, false, true,
+    ]);
+  });
+
+  it('does not move when the pane pans, which is the whole point of the decision', () => {
+    // The rejected form is the artifact's `i % LABEL_EVERY === 1`, a ROW INDEX. Two
+    // ranges that overlap produce row lists offset from each other, so an index-based
+    // rule re-labels the shared rows on every pan. Classify the shared rows through
+    // both windows and require the same answer.
+    const step = 1;
+    const lower = priceRows(29906, 29915, step);
+    const upper = priceRows(29909, 29918, step);
+    expect(lower.filter((v) => isMajorRow(v, step))).toEqual([29908, 29912]);
+    expect(upper.filter((v) => isMajorRow(v, step))).toEqual([29912, 29916]);
+    // 29912 is a major in both, and it sits at row 6 of one window and row 3 of the
+    // other. Those are different residues mod 4, so no rule reading the row index can
+    // agree with both lines above at once.
+    expect(lower.indexOf(29912) % 4).not.toBe(upper.indexOf(29912) % 4);
+  });
+
+  it('holds the cadence on a fractional step', () => {
+    // GC's 0.1 tick at step 0.1: 32600 and 32604 are the majors, so 3260.0 and 3260.4.
+    expect(isMajorRow(3260, 0.1)).toBe(true);
+    expect(isMajorRow(3260.1, 0.1)).toBe(false);
+    expect(isMajorRow(3260.4, 0.1)).toBe(true);
+  });
+
+  it('rounds the quotient rather than truncating it', () => {
+    // 2048.1 / 0.1 is 20480.999999999996 in binary floating point. `Math.floor` reads
+    // that as 20480, which is a multiple of 4, and paints a minor row bright; the row
+    // is really 20481. This is the same class of error `priceRows` guards with ROW_EPS,
+    // and it is reachable on the 0.1 tick in 25,393 of 1.2M sampled prices.
+    expect(isMajorRow(2048.1, 0.1)).toBe(false);
+    expect(isMajorRow(2048, 0.1)).toBe(true);
   });
 });

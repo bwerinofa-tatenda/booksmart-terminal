@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartEngine } from './ChartEngine';
+import { isMajorRow } from './axes';
 import { bands } from './bands';
 import { defaultOverlayFlags } from './types';
 import type { LevelsData, MinuteBar, OverlayFlags } from './types';
@@ -88,8 +89,18 @@ function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Ar
 }
 
 /** An engine whose canvas 2D context records `fillText` strings, so a test can assert
- *  the MARKET CLOSED watermark (FIX 6) is / is not painted. */
-function textRecordingEngine(w = 800, h = 400): { engine: ChartEngine; texts: string[] } {
+ *  the MARKET CLOSED watermark (FIX 6) is / is not painted.
+ *
+ *  `calls` is the same stream with the x, the y and the fill in force at the moment of
+ *  the call, which is what lets a test pick the price-axis labels out of every other
+ *  string on the canvas (by their x) and read their major/minor emphasis (by their
+ *  fill). `texts` stays a bare string list because most callers only ask whether one
+ *  word was painted. */
+function textRecordingEngine(w = 800, h = 400): {
+  engine: ChartEngine;
+  texts: string[];
+  calls: Array<{ t: string; x: number; y: number; fill: string }>;
+} {
   const canvas = document.createElement('canvas');
   const wrap = document.createElement('div');
   const gutter = document.createElement('div');
@@ -97,13 +108,57 @@ function textRecordingEngine(w = 800, h = 400): { engine: ChartEngine; texts: st
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
   const texts: string[] = [];
+  const calls: Array<{ t: string; x: number; y: number; fill: string }> = [];
   const grad = { addColorStop: () => undefined };
   const ctx = {
     setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
     closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
     rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
     fillRect: () => undefined, strokeRect: () => undefined,
-    fillText: (t: string) => { texts.push(t); }, setLineDash: () => undefined,
+    fillText: (t: string, x: number, y: number) => {
+      texts.push(t);
+      calls.push({ t, x, y, fill: String(ctx.fillStyle) });
+    },
+    setLineDash: () => undefined,
+    save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
+    measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
+    fillStyle: '' as string | CanvasGradient,
+  };
+  canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
+  const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
+  live = engine;
+  return { engine, texts, calls };
+}
+
+/** An engine whose canvas 2D context records every stroked segment as the `moveTo` that
+ *  opened it and the `lineTo` that closed it. Only segments that reach `stroke()` are
+ *  kept, so a path that is built and abandoned never scores. */
+function lineRecordingEngine(w = 800, h = 400): {
+  engine: ChartEngine;
+  lines: Array<{ x0: number; y0: number; x1: number; y1: number }>;
+} {
+  const canvas = document.createElement('canvas');
+  const wrap = document.createElement('div');
+  const gutter = document.createElement('div');
+  Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
+  Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
+  document.body.append(wrap, canvas, gutter);
+  const lines: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  let pending: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  let at = { x: 0, y: 0 };
+  const grad = { addColorStop: () => undefined };
+  const ctx = {
+    setTransform: () => undefined, clearRect: () => undefined,
+    beginPath: () => { pending = []; },
+    closePath: () => undefined,
+    moveTo: (x: number, y: number) => { at = { x, y }; },
+    lineTo: (x: number, y: number) => { pending.push({ x0: at.x, y0: at.y, x1: x, y1: y }); at = { x, y }; },
+    arc: () => undefined,
+    rect: () => undefined, roundRect: () => undefined, fill: () => undefined,
+    stroke: () => { lines.push(...pending); pending = []; },
+    fillRect: () => undefined, strokeRect: () => undefined, fillText: () => undefined,
+    setLineDash: () => undefined,
     save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
     measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
   };
@@ -111,7 +166,7 @@ function textRecordingEngine(w = 800, h = 400): { engine: ChartEngine; texts: st
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
   engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
-  return { engine, texts };
+  return { engine, lines };
 }
 
 describe('ChartEngine — lifecycle', () => {
@@ -213,6 +268,85 @@ describe('ChartEngine — the pane geometry comes from bands()', () => {
     engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
     expect(engine.debugState().bands.profileInline).toBe(true);
     expect(engine.debugState().bands.chrome).toBe(274);
+  });
+});
+
+// G5 of `docs/chart-gutter-redesign-plan.md`. The axis stops being seven labels at fixed
+// sixths of the visible range and becomes one label per tick-legal row, inside the ruled
+// 74px band, with every fourth row emphasised (GD13) and the grid drawn on those rows only
+// (GD14). `debugState().yLabels` has been on the ladder since G4 while the draw loop stayed
+// on the sixths, so the two currently disagree; that disagreement is what this closes.
+describe('ChartEngine — the price axis draws one row per ladder step', () => {
+  /** 20 points of candle range on a GC-like 0.1 tick, at the golden pane height. Padded
+   *  4% per side that is 21.6 over a 776px plot, so the 16px floor needs 0.445 and the
+   *  ladder answers 0.5: 43 rows, 11 of them majors. Both classes present, and the row
+   *  count is nowhere near the seven the old loop drew. */
+  const axisBars = (): MinuteBar[] =>
+    Array.from({ length: 4 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 3260,
+      high: 3280,
+      low: 3260,
+      close: 3280,
+      volume: 0,
+      bidVolume: 0,
+      askVolume: 0,
+    }));
+
+  /** The canvas text drawn inside the ruled axis band, in draw order. Selecting by the
+   *  band rather than by an exact x is deliberate: it is the property GD1 states, and it
+   *  keeps the test from re-encoding whatever inset the label happens to use. */
+  const axisText = (
+    calls: Array<{ t: string; x: number; y: number; fill: string }>,
+    b: { axisX0: number; axisX1: number },
+  ) => calls.filter((c) => c.x >= b.axisX0 && c.x < b.axisX1);
+
+  const drawAxis = () => {
+    const { engine, calls } = textRecordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setBars(axisBars());
+    engine.draw();
+    const dbg = engine.debugState();
+    return { dbg, labels: axisText(calls, dbg.bands) };
+  };
+
+  it('draws every ladder row and nothing else', () => {
+    const { dbg, labels } = drawAxis();
+    expect(dbg.rowStep).toBe(0.5);
+    expect(dbg.yLabels).toHaveLength(43);
+    // The engine's debug channel and the pixels it actually painted are the same set.
+    // Before G5 this is 7 against 43, which is the defect.
+    expect(labels.map((c) => c.t)).toEqual(dbg.yLabels);
+  });
+
+  it('emphasises every fourth row and recedes the rest (GD13)', () => {
+    const { dbg, labels } = drawAxis();
+    const major = labels.filter((c) => isMajorRow(Number(c.t), dbg.rowStep));
+    const minor = labels.filter((c) => !isMajorRow(Number(c.t), dbg.rowStep));
+    expect(major).toHaveLength(11);
+    expect(minor).toHaveLength(32);
+    // Two colours, and which is which is a look the plan leaves open; that they SPLIT on
+    // the major test is the decision. Asserting the token names here would pin the look
+    // and break on any re-theme without catching a single wiring error.
+    expect(new Set(major.map((c) => c.fill)).size).toBe(1);
+    expect(new Set(minor.map((c) => c.fill)).size).toBe(1);
+    expect(major[0].fill).not.toBe(minor[0].fill);
+  });
+
+  it('rules a grid line on the majors only (GD14)', () => {
+    const { engine, lines } = lineRecordingEngine(1384, 820);
+    engine.setDecimals(1);
+    engine.setTickSize(0.1);
+    engine.setBars(axisBars());
+    engine.draw();
+    const dbg = engine.debugState();
+    // Horizontal, full-plot-width, inside the plot: that is a price grid line and
+    // nothing else in the draw pass matches it.
+    const grid = lines.filter((l) => l.y0 === l.y1 && l.x0 === 0 && l.x1 === dbg.bands.plotW);
+    const majors = dbg.yLabels.filter((t) => isMajorRow(Number(t), dbg.rowStep));
+    expect(majors).toHaveLength(11);
+    expect(grid).toHaveLength(majors.length);
   });
 });
 
