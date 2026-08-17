@@ -12,12 +12,24 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1 and V2 are DONE, green, mutated and committed. Both phase reviews that landed while V2
-        was in flight are now APPLIED IN FULL, so the block that held V3 is clear and V3 is next.
+STATUS: V1, V2 and V3 are DONE, green, mutated and committed. Both phase reviews that landed while
+        V2 was in flight are APPLIED IN FULL. V4 is next.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
+      97af104  V3 green. `parseVpBins` in `vpProfile.ts` beside `deriveBinWidth`, called by
+               BOTH producers: `applyVolumeProfile` on the stored snapshot and the
+               VOLUME_PROFILE subscriber on the live frame. `VolumeProfileEvent` gains an
+               optional `price_buckets`. Two calls the plan left open, both recorded in the
+               commit: `volume` comes from the producer's own total and not from buy + sell,
+               and a bucket missing any of the four fields is dropped. Nine mutants, nine
+               killed. One needed a TEST added rather than a re-run: swapping `Array.isArray`
+               for a null check survives every input the group had, because a string iterates
+               to characters that are not objects; it throws only on a plain-object payload,
+               so `parseVpBins({})` is now asserted.
+      bdc1c78  V3 red, committed alone. Six failing tests. The DEV overlay probe gains
+               `vpBins`, which is the scaffolding half, the same shape V2 used.
       ea25e0d  A5 F8 and F9, the two record findings. `docs/heatmap-feasibility.md` gains §71.6,
                the CPU column §71 never measured: 86 ms of blocking loop CPU per maximal reply
                (build 32, `json.dumps` 28, msgpack transcode 26) and the binary transcode buying
@@ -94,7 +106,21 @@ DONE (committed, newest first, each line with its sha):
       6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: V3. Both reviews are applied and neither has an unworked finding left.
+NEXT: V4, the three gear settings. Read its work item in `docs/vp-dp-sprint-plan.md:450-479` first.
+      It is store and popover work: `KeyLevelsGear` gains `vpProfileBand`, `vpGrey` and
+      `vpDeltaGrey` following the `history?`/`minSize?` precedent, so NO store version bump and no
+      `defaultsRev` change. VD10 defaults the band ON and VD11 rules out a separate delta toggle;
+      both are ruled and are not reopened.
+      Verify: `cd frontend; npx vitest run src/store/overlaySettings.test.ts
+      src/features/chart/OverlayPopover.test.tsx` plus `npx tsc -b`.
+
+      Review posture for Phase A: the per-phase reviewer runs at the END of the frontend block
+      (V3 to V6), not per work item, since V4 to V6 are store, popover and draw code with no
+      irreversible operation and no live emission path in them. V1 was the only item that touched
+      emission and it is behind us.
+
+      HISTORY, kept because a cold reader needs to know the block is clear: both reviews are
+      applied and neither has an unworked finding left.
       `docs/book-persistence-a6-a7-phase-review.md` (`fa372c1`) returned FIX-FIRST with 1 major and
       7 minors; all 8 are closed above. `docs/book-persistence-a5-phase-review.md` (`d7727c8`)
       returned FIX-FIRST with 2 majors and 8 minors; all 10 are closed above. Both cite against
