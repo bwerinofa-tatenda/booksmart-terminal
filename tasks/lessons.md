@@ -2924,3 +2924,29 @@ the working form in `package.json` rather than in prose, so it cannot be retyped
 now has `npm run typecheck` (`tsc -b --noEmit`), and `build` was always on `tsc -b`, so only the
 hand-typed command was ever broken. Related: [[feedback-no-claim-without-a-command]],
 [[feedback-use-the-existing-instrument]].
+
+## 2026-08-17. A multi-line SQL probe through docker exec returned corrupt results that looked complete
+
+A depth probe over nine tables, written as one multi-line UNION ALL string through `docker compose
+exec -T timescaledb psql -c "..."`, returned a well-formed 28-row result set that was internally
+impossible: `minute_bars` split into an 'ES' group (07-30 to 08-17, 16,632 rows) and an 'ESU6'
+group (02-12 to 07-29, 69,738 rows) when the grouping expression was `left(instrument,2)`, which
+cannot emit a four-character label, and the table in truth holds ONE instrument, `ESU6`,
+continuous 02-12 to now, 86,373 bars. The fabricated split was plausible enough to read as a
+symbol-agnostic rename landing mid-window, and the row counts even summed to the true total. It
+was caught only because a later single-line probe contradicted it (6.6M of ESU6 volume in a week
+the first probe said ESU6 did not exist), and every single-line re-probe agreed with each other
+and disagreed with the multi-line one.
+
+The mechanism was not diagnosed and does not need to be for the defence to work; the candidate is
+the Bash-tool-to-MSYS-to-docker quoting path mangling embedded newlines. What matters is the
+shape: **the failure is silent and the output is syntactically perfect**, so nothing about the
+result says it is wrong, and a depth number from it would have gone straight into an answer to the
+operator.
+
+**How to apply.** Keep SQL probes through `docker compose exec` on this host to a single line, no
+embedded newlines, even when that reads worse. When a probe's result carries a surprise (a split,
+a gap, an absence), re-measure the surprising cell with the smallest possible single-line query
+before repeating it as fact; agreement between two probe shapes is the pass, one well-formed
+result is not. Related: [[feedback-no-claim-without-a-command]],
+[[feedback-use-the-existing-instrument]].

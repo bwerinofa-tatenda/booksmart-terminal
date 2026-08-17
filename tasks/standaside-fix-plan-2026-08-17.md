@@ -58,8 +58,9 @@ NEXT (for the post-model-change session, in order; the build seam is pinned):
      F1; both were held back with the build by the same pause instruction.
 OPEN: F2 ruling after its design pass; F4 wording sign-off at draft; F5 env
   application (operator applies, .env writes are operator-only; snippet in F5);
-  D-B item 3 (the soak window) awaiting the operator's yes/no now the definition
-  is answered.
+  D-B item 3 REFRAMED after the 2026-08-17 data measurement (see F5 item 3): the
+  ask is no longer a 10-day window but authorization to run the close-out harness
+  off stored history now, with only the in-band validation days left on the clock.
 ```
 
 ## The operator ruling this plan is built under
@@ -212,14 +213,30 @@ application to one line in the shared `.env.prod` (all three services read it):
 - **Item 2, RULED**: `AI_VALUE_REJECT_ENABLED=true` on GC, ES and NQ. Unlocks
   `RECIPE_VP_EDGE`, dead code while the flag is unset (`config.py:322`,
   `value_reject_enabled`).
-- **Item 3, OPEN**: the ES/NQ soak window as D-B defines it. The operator asked what
-  it is; answered in-session from `docs/es-calibration-plan.md:308-322` and
-  `docs/nq-calibration-plan.md:292-306`: about 10 trading days of validation
-  wall-clock (hard floor: max(5 consecutive in-band days, 2 Fridays)) while the six
-  §8 measurements replace every L-flagged seed, ending with the two draft templates
-  moving to `status: calibrated`. Day-1 backfill locks measurements 1 and 3
-  immediately; the SQL harness runs are mine, the window and the close-out template
-  edits are the operator's.
+- **Item 3, OPEN, and REFRAMED by measurement 2026-08-17.** The operator asked
+  whether stored data already suffices, and it mostly does; the 10-day window in the
+  plans was written for a cold start and we are not cold. Measured against production
+  (single-line psql probes; a first multi-line probe returned corrupt results, see
+  `tasks/lessons.md` 2026-08-17): `minute_bars` ESU6/NQU6 continuous 02-12 to now,
+  liquid from the week of 06-15 (~9 usable weeks); `trades` 07-16 to now (4.6
+  weeks); `delta_metrics` 07-19 to now (3.5M/4.3M rows); `bbo_quotes` 07-19 to now;
+  `options_snapshots` ES 895 / NQ 238 rows 07-20 to now spanning four Fridays. So
+  measurements 1 to 4, the spread/L1 half of 5, and the options audits are
+  computable TODAY from history. What is NOT in the data: (a) `mbp_snapshots` holds
+  2,045 rows, all GCQ6, all from 2026-07-08, so measurement 5's resting-level trio
+  (min_cluster_volume / marker_threshold / block_min_size) has no source for any
+  product and none accumulating until the book-persistence row lands; (b) the
+  in-band close cannot be granted retrospectively, because the last full week is
+  out of band: large_trade_alerts ran 75/87/116/304/232 per day on ES and
+  30/53/145/163/145 on NQ against a 12-50 band, which is the draft
+  `threshold_contracts` seed sitting far below the p99.75 the print CDF will lock.
+  The reframed decision: authorize the close-out harness runs off history now (the
+  runs are mine), rule on the measured template values when they come back, and the
+  only wall-clock left is 5 consecutive in-band days AFTER the new values land,
+  plus 2-3 day re-observes per further trigger nudge. Deadline pressure is real:
+  ESU6/NQU6 expire mid-September, expired contracts are deleted from the history
+  plant, and one-day ESZ6/NQZ6 subscriptions already appeared on 08-12/13, so the
+  pools should be measured against U6 before the roll splits them.
 
 Application is an `.env.prod` edit plus a recreate of the three product containers,
 and `.env` writes are operator-only by standing STOP condition. Snippet:
