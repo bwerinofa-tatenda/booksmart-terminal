@@ -169,13 +169,24 @@ describe('restingBandLayout', () => {
     expect(bars.map((b) => b.tone)).toEqual(['bear', 'bull', 'bull']);
   });
 
-  it('right-aligns the printed size against the left edge of a full-length bar', () => {
-    const { bars, textRight } = restingBandLayout(input());
-    // The layout derives this from the RIGHT edge; `TEXT_W` states what the ruled 90 is
-    // supposed to leave on the left. The two agreeing is the check: 24 text + 4 gap +
-    // 58 bar + 4 inset fills the column exactly, so nothing overlaps and nothing spills.
-    expect(textRight).toBe(BAND.x0 + TEXT_W);
-    expect(textRight + 4).toBe(BAND.x1 - 4 - MAX_BAR);
+  /**
+   * Section 1 of the plan: "with the size printed immediately to the left of the bar".
+   * The anchor is PER BAR — each number right-aligns 4px left of its own bar's left
+   * edge — operator-ruled 2026-08-17 over the fixed 24px column this first shipped
+   * with, which was the other honest reading of that sentence and is the layout the
+   * G14 trace pass reported as the misread.
+   */
+  it('right-aligns each printed size against its own bar, not against a fixed column', () => {
+    const { bars } = restingBandLayout(input());
+    for (const b of bars) expect(b.textX).toBe(b.x - 4);
+    // The full-length bar's anchor lands exactly where the old column sat, which is
+    // the check that the ruled 90 still sums: 24 text + 4 gap + 58 bar + 4 inset.
+    // `TEXT_W` is the worst case the geometry reserves, reached only at MAX_BAR.
+    expect(bars[0].textX).toBe(BAND.x0 + TEXT_W);
+    // A short bar's number tracks ITS OWN edge: 100 of 400 is a 14.5px bar, so its
+    // anchor sits 43.5px right of the full-length bar's, where the column would have
+    // pinned it at BAND.x0 + TEXT_W regardless.
+    expect(bars[1].textX).toBe(BAND.x1 - 4 - (100 / 400) * MAX_BAR - 4);
     expect(bars.map((b) => b.label)).toEqual(['400', '100', '200']);
   });
 });
