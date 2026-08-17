@@ -70,10 +70,6 @@ export interface HeatmapHistory {
   next_before: number | null;
 }
 
-interface Page extends Omit<HeatmapHistory, 'columns'> {
-  columns: HeatmapHistoryColumn[];
-}
-
 function fromBase64(b64: string): Uint8Array {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
@@ -103,8 +99,12 @@ function parseColumn(raw: unknown): HeatmapHistoryColumn {
  * field is a real shape rather than an impossible one, and a `tick_size` that
  * became NaN on the way through would put the price axis out with nothing
  * raising anywhere.
+ *
+ * One page and the assembled result are the same type. They differ only in
+ * which page's envelope fields survive and in the concatenated columns, and
+ * saying so with a separate name suggested the column type differed too.
  */
-function parsePage(raw: unknown): Page {
+function parsePage(raw: unknown): HeatmapHistory {
   if (!isObject(raw) || !isArray(raw.columns)) {
     throw new Error(`${ACTION} reply is not a column page`);
   }
