@@ -11,8 +11,8 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 to G6 are done, G11 went with G4, G9 and G10 step 3 went with
-G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G7 is next.
+**STATUS:** IN PROGRESS. G1 to G7 are done, G11 went with G4, G9 and G10 step 3 went with
+G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. G8 is next.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -80,20 +80,27 @@ G5b, and the G1-G4 phase review is closed with all seven of its findings fixed. 
   mutant was equivalent and the code it proved dead is deleted rather than carried (see
   DECIDED).
 
+- `67033f5` G7 red. One failure in `overlays/draw.test.ts`, on the stated reason: the
+  gutter receives `[sup, cob, cob]` where the case expects `[sup]`.
+- `a854912` G7 green. The resting-size chip leaves the label gutter, and with it
+  `CobLevel.d`, the `cob` member of `LevelClass` and `.lvl.cob`. The golden generator
+  drops COB from its gutter walk, so the regenerated fixture goes from five expected
+  chips to three. Whole frontend suite 1477/1477 across 134 files, typecheck clean,
+  eslint clean on every touched file, knip down from 19 unused exports to 17 with no new
+  one. Mutation 2/2 killed against `draw.test.ts` alone, so the new case is what killed
+  them.
+
 **NEXT:**
 
-**G7, remove the RESTING chips**, at plan `:688-698`. Delete the `pushGutter` call at
-`levelsOverlay.ts:245`, the `d:` field at `overlays/cob.ts:33`, and `.lvl.cob` at
-`chart.css:133-135`. Red first: the gutter contents are behaviour. The test asserts BOTH
-halves in `overlays/draw.test.ts`, that no gutter item carries `cls: 'cob'` AND that the
-resting band still draws a bar for every one of them, because asserting only the absence
-would pass if COB data stopped arriving at all. It moves the drawing out of
-`levelsOverlay.ts:142-150` into a new `engine/restingBand.ts`, and the substantive change is
-that the bar scale becomes RELATIVE: the artifact scales each bar against the largest resting
-size currently in view, where the code today uses an absolute `Math.min(90, size / 8)`. The
-plan accepts the cost, which is that a bar's length means nothing across two frames, and puts
-the absolute number in the printed size. Red first for the size formatter and the
-visible-maximum, which are pure functions; the drawing itself is exempt.
+**G8, the label band restyle**, at plan `:710-712` and following. GD7 and GD8 in
+`frontend/src/features/chart/chart.css` and `ChartEngine.ts:1135`, plus `#lvl-gutter`'s
+width from 128 to 110 at `chart.css:70`, plus a new `.ldash` rule transcribed from
+`gutter-contention.html:336-341` and converted from the study's flex context into the row
+layout GD8 specifies. Read the G8 work item whole before starting: it is the first item
+that changes the chip's own markup rather than what is pushed into it, so check what
+`ChartEngine.ts:1135` builds against what the CSS expects, and note that the golden
+fixture records `cls`, `d` and `top` for each chip but nothing about the chip's internal
+layout, so the golden gate will not catch a markup change on its own.
 
 **DECIDED:**
 
@@ -273,6 +280,22 @@ visible-maximum, which are pure functions; the drawing itself is exempt.
   one was written to, because every other case sits at the live edge where they are the
   same number; the mutation round is what surfaced it.
 
+- **G7 touches four sites, not the three the plan lists, and the extra three follow from
+  the first by necessity.** Deleting the `pushGutter` call leaves `CobLevel.d` with no
+  reader; the field is required, so the producer in `cob.ts` cannot drop it on its own and
+  the interface field goes too. That in turn leaves `cob` as a `LevelClass` with no
+  producer anywhere, and since `.lvl.cob` is deleted in the same change, a member left
+  behind would be a chip class that renders with no border colour. The fourth is
+  `scripts/gen-golden-fixture.mjs`, which carries its own copy of the gutter walk: without
+  it the regenerated fixture would still expect two `cob` chips and the golden gate would
+  fail on the correct code.
+- **The three `restingBand.ts` orphans G6 left are unexported here rather than carried.**
+  `RIGHT_INSET`, `TEXT_GAP` and `RestingBar` are exported with no importer, which is what
+  `npm run knip` reports and what the G7 work item asks to check. They are orphans of my
+  own change, so §3 makes them mine to remove. Unexported rather than consumed by the
+  spec: the spec asserts the 4 px inset as a literal, and importing the constant instead
+  would make a change to its value move the assertion with it.
+
 **OPEN:**
 
 - **Operator item, and it is the review's own: was the wide arm meant to be reachable
@@ -281,7 +304,7 @@ visible-maximum, which are pure functions; the drawing itself is exempt.
   way; the question is whether the plan intended the profile to keep its in-plot placement
   until the VP/DP sprint moves it, in which case G1's breakpoint should have been inert
   until then. Answering it changes the plan, not the code.
-- Nothing blocking G6.
+- Nothing blocking G8.
 
 ---
 
@@ -297,7 +320,8 @@ visible-maximum, which are pure functions; the drawing itself is exempt.
 | G5b Last-price chip | DONE | `2a441bd` red, `f2b2df1` green | 9/9; carries G9 and G10 step 3 |
 | G1-G4 phase review | DONE | `5113673` report, `6449214` red, `11208b0` green | NEEDS-FIXES; all 7 fixed, 13/13 |
 | G6 Resting-size band | DONE | `a2e6d53` red, `321b615` green | 17/17; corrects plan `:676` |
-| G7-G8 | not started | - | the golden gate is green and stays green |
+| G7 Remove the RESTING chips | DONE | `67033f5` red, `a854912` green | 2/2; four sites, not three |
+| G8 Label band restyle | not started | - | the golden gate is green and stays green |
 | G9 Retire the DOM last-price chip | folded | into G5b | `#lastpx` exists nowhere |
 | G10 Regenerate the golden fixture | part done | with G4, step 3 with G5b | 2 steps left |
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
