@@ -26,7 +26,22 @@
   assignment below the gate kills only the bin-width assertion.
 
 **NEXT**
-1. Review the fix. See the dispatch record below once it is launched.
+1. `opus-phase-reviewer` is RUNNING against this fix. Dispatched 2026-08-17,
+   the same turn the fix was committed.
+   - report path: `docs/vp-hydrate-stale-session-review.md`, with the agent
+     told to add its own `!docs/...` line to `.gitignore` because `docs/` is
+     ignored here
+   - reading commit: `c5bbc4f`, scope `963065b...c5bbc4f` (three commits:
+     `f49a8a9` red, `e2386d3` D264, `c5bbc4f` fix). Its line citations resolve
+     against that revision, so read them with `git show c5bbc4f:<path>`, not
+     by opening the working copy
+   - scope given: the date-truncation gate, the newest-bar anchor against
+     clock and calendar edges, the `+ 86400` bound against the strict `<`,
+     the bin width kept from a refused row across a roll or a `cluster_ticks`
+     change, the mock's `before` default, a wall-clock flake window in the
+     two new tests, every caller of the widened `applyOverlayHistory`, and
+     whether the diff is minimal
+   - did it leave anything behind: `ls docs/vp-hydrate-stale-session-review.md`
 2. Push.
 
 **DECIDED**
