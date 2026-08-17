@@ -11,9 +11,9 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 to G8 and G10 are done, G11 went with G4, G9 and G10 step 3
-went with G5b, and the G1-G4 phase review is closed with all seven of its findings fixed.
-G13 is next, and then G14 closes the plan.
+**STATUS:** IN PROGRESS. Every work item is done except G14, which is the full-gate close
+and changes nothing. G11 went with G4, G9 and G10 step 3 went with G5b, G12 is a
+tombstone, and the G1-G4 phase review is closed with all seven of its findings fixed.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -109,21 +109,29 @@ G13 is next, and then G14 closes the plan.
   all ten checks. Mutation 5/5 killed with the run scoped by `-t` to the golden case
   alone, so the kills are the new assertions and not `bands.test.ts`.
 
+- `333022e` G13 red. Four failures across `keyLevels.test.ts` and `draw.test.ts`, on the
+  stated reason: `va` is undefined on every line because the POC/VAH/VAL identity lives
+  only in the label string, and key levels stroke with an empty dash.
+- `d128db5` G13 green. `LevelLine.va` carries the identity, `composeKeyLevels` sets it by
+  the same post-assignment `heat` uses, and `levelsOverlay` reads it for the `[4, 4]` dash
+  and for POC's 0.95 stroke. Whole frontend suite 1483/1483 across 134 files, typecheck
+  clean, eslint clean on all five touched files, knip unchanged at 1 file / 17 exports /
+  6 types, golden fixture regenerates with no content diff, `npm run headless:golden`
+  green. Mutation 9/9 killed, including the one the work item names.
+
 **NEXT:**
 
-**G13, dash VAH, POC and VAL**, at plan `:803-820`. Two changes and the field comes
-first, because the dash reads it. Give the three prices a dedicated field on the levels
-payload following the `heat` post-assignment pattern at `overlays/keyLevels.ts:165`, then
-in `levelsOverlay.ts` pass `[4, 4]` rather than `[]` for those three off that field
-rather than by matching the label string; `levelsOverlay.ts:105` keeps `[]` for
-everything else. Read plan section 7.4 before touching the field: it is deliberately
-separate from `vpBand`'s copy of the same three prices, because the dash is
-unconditional and `vpBand` is not, so the test that matters is the dashed lines drawing
-**with the profile band absent**. Red first for the field half only; the dash array is
-appearance and `AGENTS.md` exempts it. The plan's own unverified point is whether
-`overlays/draw.test.ts` already asserts on `setLineDash`; check that first, since it
-decides whether an existing assertion has to move. Then G14 is the full-gate close, which
-changes nothing and runs typecheck, the suite, lint and build with the output pasted.
+**G14, the full-gate close**, at plan `:824` and following. It changes nothing. Run every
+command in its list from `frontend/` and paste the output: `npm run typecheck`,
+`npm run test -- --run`, `npm run lint`, `npm run build`, `npm run knip`,
+`npm run check:no-legacy-client`, `npm run golden:gen` (which must produce no diff), and
+`npm run headless:golden`. Read the item whole first for what else it asks for beyond the
+commands. Two failures are expected and are not this plan's: `npm run lint` reports four
+`no-non-null-assertion` errors in `ChartEngine.test.ts` that predate G1 and are confirmed
+present at the baseline, and `npm run knip` exits 1 on 1 unused file
+(`scripts/headless-uiscale.mjs`), 17 unused exports and 6 unused types, which is the same
+count this work started from. Compare the suite against the recorded baseline in the
+Baseline section below, not against zero.
 
 **DECIDED:**
 
@@ -360,6 +368,27 @@ changes nothing and runs typecheck, the suite, lint and build with the output pa
   frame. The plan's risk 3 is the same point from the other side, that a green unit test
   with a red probe means the engine and the browser have diverged.
 
+- **G13's field is a PER-LINE marker, `LevelLine.va`, not the triple of prices the work
+  item also reads as.** Both readings were open and they do not behave the same. A triple
+  makes the renderer compare `l.px` against three numbers, which is float equality
+  standing in for identity; the prior-day trio is pushed from the same `vp` source, so a
+  session whose POC equals its prior day's would dash a level section 7.3 does not cover.
+  The marker is also the pattern the item's own sentence names, since `heat` is a
+  per-draft post-assignment. Coding decision, taken here and recorded in the plan at G13
+  step 1. The guard on the post-assignment is not decoration: `pushValid` drops a
+  non-finite price, so an unguarded write to the last draft marks the line before it, and
+  that case is one of the three tests.
+- **POC's 0.95 stroke ships with G13 even though the work item lists only two changes.**
+  It is ruled in section 7.3, the same section the dash comes from, and it is one token on
+  a line the item already changes. Leaving it would have shipped a plan whose text says
+  0.95 against code that says 0.55. The per-line `alpha` still wins, so a liquidity zone
+  keeps its resting-size brightness; the mutant that drops the `??` dies.
+- **The plan's unverified point about `setLineDash` is measured and the answer is no.**
+  All four occurrences in `overlays/draw.test.ts` are `setLineDash() {}` stubs, so no
+  existing assertion had to move. Two real recorders do exist in `ChartEngine.test.ts`, at
+  `:1254` and `:1566`, and neither draws a level carrying `va`. Struck through in the
+  plan's unverified list rather than deleted.
+
 **OPEN:**
 
 - **Operator item, NEW with G8: the label descriptors truncate, and which way out to take
@@ -375,7 +404,7 @@ changes nothing and runs typecheck, the suite, lint and build with the output pa
   way; the question is whether the plan intended the profile to keep its in-plot placement
   until the VP/DP sprint moves it, in which case G1's breakpoint should have been inert
   until then. Answering it changes the plan, not the code.
-- Nothing blocking G13.
+- Nothing blocking G14.
 
 ---
 
@@ -397,7 +426,7 @@ changes nothing and runs typecheck, the suite, lint and build with the output pa
 | G10 Regenerate the golden fixture | DONE | with G4 and G5b, step 4 `2b7e7cd` | 5/5 mutants killed |
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
 | G12 | DELETED | - | tombstone; `profileBand.ts` is the VP/DP sprint's |
-| G13 Dash VAH, POC and VAL | not started | - | inherits G12's three-level field |
+| G13 Dash VAH, POC and VAL | DONE | `333022e` red, `d128db5` green | 9/9; a per-line marker, not a price triple |
 | G14 Full-gate close | not started | - | |
 
 ## Baseline
