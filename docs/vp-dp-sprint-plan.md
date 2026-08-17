@@ -613,6 +613,14 @@ Geometry, per §4.3 and VD3:
 
 *Second red test, pinning the conditional:* with `vpProfileBand` off, all three are still pushed to the gutter. Without it the exclusion can be written unconditionally and nothing fails.
 
+> **DELIVERED 2026-08-17 at `b5b5497`, red at `a25e1d5` and `d6f10e7`. Written as four cases rather than two, and the two extra ones are not padding.** The specified pair pins which names appear and which chips survive, which is two of the three things the layout study rules; a name drawn in one flat ink over no backing passes both. So the colour split is asserted (`C.acc` for POC, `C.mid` for VAH and VAL, per the study at `docs/gutter-contention.html:1150-1153`) and so is the presence of the backing, which is the part that has a stated reason: it punches the hole the dashed line reads through, which is why the study gives the tag no border.
+>
+> **Two of the study's `.ptag` values are deliberately not carried, and the reason is recorded at the constants in `profileBand.ts` rather than only here.** The `.06em` tracking, because `letterSpacing` is not in the 2D context this engine draws through; and the 3 px `border-radius`, because a rounded corner costs a path per tag per frame and is invisible on an 11 px box.
+>
+> **The `vpBand !== null` condition is stronger than it looks, which is worth knowing before anyone simplifies it.** `composeVpBand` returns `null` rather than an empty spec when the profile carries no bins (`overlays/compose.ts:99-101`), so the condition already covers the composed-but-empty case the ruling above worries about, and the nameless-chip edge cannot occur.
+
+**With V9 delivered, Phase B's implementation is complete.** V7 at `9e5fc7e`, V8 at `6db91d2`, V9 at `b5b5497`. V7 and V8 were reviewed together (`docs/vp-dp-phase-b-v7-v8-review.md`, PASS, six minors, all applied); V9's review is separate. One item is open and it is the operator's, not the code's: whether VAH and VAL, stroked at `0.55`, stay legible over the value-area bars V7 raised to full alpha. It cannot be settled headlessly.
+
 ### 6.1 Palette, using only tokens that exist
 
 `readTokens()` (`engine/tokens.ts:27-40`) provides `bull`, `bear`, `acc`, `mid`, `ink`, `low`. The study's `--heat-*`, `--bid` and `--ask` are not in `ChartTokens`.

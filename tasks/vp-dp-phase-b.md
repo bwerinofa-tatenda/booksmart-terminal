@@ -16,12 +16,26 @@ specified is partly banked and its specified red test is already satisfied.
 
 ---
 
-STATUS: V7 and V8 DONE and REVIEWED (PASS, six minors, all applied). V9 next and startable.
+STATUS: V7, V8 and V9 all DONE. V7/V8 REVIEWED (PASS, six minors, all applied); V9's review
+        is dispatched and running. Phase B's implementation is complete; the phase closes on
+        that report plus the one open item below, which is the operator's.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
 
+- `b5b5497` V9 green, which is the last item of Phase B. `drawProfileBand` draws the three
+  tags `profileBandLayout` was already returning, and `levelsOverlay.ts` stops pushing the
+  trio's gutter chips when, and only when, the band is composed. Four mutations, four kills,
+  each by the case written for it: the exclusion made unconditional kills the band-off case,
+  the condition inverted kills both chip cases, POC drawn in `C.mid` kills the colour case,
+  and the backing removed kills its own. Full suite 1494/1494, `tsc -b --noEmit` clean,
+  `npm run headless:golden` passes, eslint 4 pre-existing errors only.
+- `d6f10e7` V9 red, second half, alone. The first pair pinned which names appear and which
+  chips survive, which is two of the three things the study rules; a name drawn in one flat
+  ink over no backing would have passed all of it. Both new cases failed with nothing drawn.
+- `a25e1d5` V9 red, first half, alone. Case 1 failed for the stated reason, all four levels
+  chipping where only PDL should.
 - V7/V8 review landed and all six minors applied. `docs/vp-dp-phase-b-v7-v8-review.md`,
   verdict PASS, no blocker and no major, 22 raw findings culled to 6 minors. What changed:
   the V8 control is now DIFFERENTIAL and the narrow-arm case has a premise run, because
@@ -42,34 +56,24 @@ DONE (committed, newest first, each line with its sha):
 - `1e22c38` V7 red, alone, plus this log. Both failures for the stated reasons: `PROFILE_W`
   undefined, and the wide arm drawing at 0.6.
 
-NEXT: V9, RULED and startable. The V7/V8 review has returned and its report is on disk and
-      tracked, so nothing is running outside the tree any more.
+NEXT: RUNNING OUTSIDE THE TREE. The V9 review is dispatched to `opus-phase-reviewer` and has
+      not returned. A cold reader needs the four facts it cannot re-derive:
 
-      What V9 is: draw the three tags `profileBandLayout` already returns and
-      `drawProfileBand` currently drops on the floor, and stop pushing the trio's gutter chips.
-      Spec `docs/vp-dp-sprint-plan.md:578-588`; the exclusion site is the `ov.kl` branch's
-      `pushGutter` call in `levelsOverlay.ts`.
+      - Report path: `docs/vp-dp-phase-b-v9-review.md`, with its `!docs/` negation added to
+        `.gitignore` in the same commit, since `docs/*` is ignored.
+      - Commit under review: `b5b5497`, with the two red commits `a25e1d5` and `d6f10e7`
+        before it. Its findings cite lines against that revision, so resolve a citation with
+        `git show b5b5497:<path>` rather than by opening the working copy, which moves.
+      - Scope given: V9 only, which is `drawProfileBand`'s tag loop and the `ov.kl`
+        exclusion in `levelsOverlay.ts`, plus the four cases in `draw.test.ts` that pin
+        them. V7 and V8 are already reviewed and are out of scope.
+      - Whether it left anything behind: `ls docs/vp-dp-phase-b-v9-review.md`.
 
-      The spec's warning still binds: the exclusion is conditional on `vpBand !== null`. Written
-      unconditionally it loses all three names whenever the gear is off, and nothing fails.
+      When it returns: write the report to that path BEFORE acting on it, apply what it
+      finds, then raise the OPEN legibility item below with the operator, which is what
+      Phase B closes on.
 
-      Two red tests, per the spec: the trio is absent from the pushed gutter items and present
-      in the band's tag list; and with the band off, all three are still pushed.
-
-      The tag's own values are the study's, already located so a resume does not re-derive
-      them. `docs/gutter-contention.html:367-376` is `.ptag`: `font-size: 9px`,
-      `font-weight: 650`, `letter-spacing: .06em`, `padding: 1px 4px`, `border-radius: 3px`,
-      `transform: translateY(-50%)` so the y IS the line's y, `background: var(--plot-2)`
-      and NO border, whose stated reason is that the backing punches the hole the dashed
-      line needs to stay readable underneath it. Colours at `:1150-1153`: VAH and VAL take
-      the ink token at 0.55 and POC the accent at 0.95, which is the same pair
-      `levelsOverlay.ts:121` already strokes the lines at. In engine terms that is `C.mid`
-      for VAH and VAL, `C.acc` for POC, `C.bg` for the backing, and neither greyscale
-      toggle reaches any of them, because C3 governs the profiles' colour and not the level
-      names (VD13's closing line). `restingBand.ts:175-185` is the precedent for the draw:
-      `save`, set font and `textAlign` once, loop, `restore`.
-
-      Command: `npx vitest run src/features/chart/engine/`
+      Command: `npx vitest run src/features/chart/`
 
 DECIDED:
 
@@ -152,6 +156,15 @@ DECIDED:
   resting side is columns rather than JSON, `block_size` and `block_age_s`. Worth carrying: the
   backend's "naked" is `naked_prior_pocs`, a volume-profile concept, while the chart's `· NAKED` is
   a naked `LEVEL_REACTION` within one tick. Two mechanisms sharing a word.
+
+- **Two of the study's `.ptag` values are deliberately NOT carried into V9, and both are
+  recorded at the constants in `profileBand.ts` rather than only here.** The `.06em` tracking,
+  because `letterSpacing` is not in the 2D context this engine draws through and there is no
+  cheap canvas equivalent; and the 3 px `border-radius`, because a rounded corner costs a path
+  per tag per frame and is not visible on an 11 px box. Everything else is the study's:
+  9 px at the default `FS` (the house chip text is `FS - 0.5`, which is 9), weight 650,
+  `padding: 1px 4px`, the y being the line's own y, the pane background as the backing, and
+  no border.
 
 OPEN:
 
