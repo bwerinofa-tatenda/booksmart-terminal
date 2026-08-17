@@ -7449,3 +7449,40 @@ which follows from the caps rather than from the ratio. *Not measured and it mat
 
 The other §68.4 open this does **not** close: the compression ratio on a packed `bytea` at rest in
 Postgres, which is §68.1's question about storage rather than about the wire.
+
+### 71.6 The third column, CPU, and what the binary transcode actually buys (2026-08-16)
+
+§71.1 to §71.5 measured the wire and stopped there, which left A-D14's cost argued on bytes alone.
+The A5 phase review measured the CPU side of the same maximal request. The numbers below are its
+finding F8 and the report is `docs/book-persistence-a5-phase-review.md`, committed at `d7727c8`. At
+the byte cap with a saturated book (4,136-byte frames):
+
+```
+cols=2028  message=11.26 MB  msgpack=11.23 MB
+build=32 ms  json.dumps=28 ms  transcode(json.loads+packb)=26 ms  TOTAL blocking=86 ms
+```
+
+*Measured.*
+
+**The binary transcode buys 0.3 percent for 26 ms of it.** The frontend negotiates
+`booksmart-binary-v1` (`frontend/src/services/ws/protocol.ts:8`), so `_send_to_client` runs
+`msgpack.packb(json.loads(json_message))` over the 11.26 MB string. MessagePack cannot compress a
+base64 payload, so 11.26 MB becomes 11.23 MB. This is the third column A-D14 argued without: the
+choice costs nothing on the wire (§71.3), and on this path it costs about 86 ms of CPU per maximal
+reply. *Measured.*
+
+**All 86 ms is synchronous on the loop that also serves the live tape**, which carries a 20 Hz depth
+tick. Nothing in the reply path is wrapped in `asyncio.to_thread`. *Mechanism.*
+
+**And the reply lands in the control deque, which is unbounded and never dropped.** Requests are
+handled one at a time per connection, but the drain task is independent, so an authenticated client
+that pipelines faster than its socket drains accumulates 11.26 MB per in-flight reply in server
+memory with no cap. *Mechanism.*
+
+**Related, bounded, and worth stating because A-D15's rationale reads as though it were not true.**
+The byte cap is applied in Python **after** the full `LIMIT` fetch, so a saturated 4,096-column
+request reads 4,096 x 4,136 = 16.94 MB out of Postgres and discards 8.55 MB of it. A-D15 chose a
+pre-base64 budget to avoid reading rows, encoding them and then discarding the work; the
+encode-then-discard half is genuinely avoided and the read-then-discard half is not. It is bounded
+at roughly 2x, so it is a note rather than a defect, and it is what makes the column ceiling the
+figure that actually bounds the DB read. *Measured.*
