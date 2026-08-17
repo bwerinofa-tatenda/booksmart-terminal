@@ -7,7 +7,7 @@
  * engine's `OverlayFlags`, so the full set is always composed here.
  */
 
-import type { LevelLine, LevelsData } from '../engine/types';
+import type { LevelLine, LevelsData, VpBandSpec } from '../engine/types';
 import type { ProductOverlaySettings } from '../../../store/overlaySettings';
 import { currentSessionAnchor, tradingDayStartEpoch } from '../../../products/tradingDay';
 import { composeCob } from './cob';
@@ -89,5 +89,36 @@ export function composeLevels(input: ComposeInput): LevelsData {
     lqmMinSize: settings.stackPullGear.minSize ?? 0,
     lqmMaxMarks: settings.stackPullGear.maxMarks,
     lts: [],
+    vpBand: composeVpBand(vp, data.vpBinWidth, settings.keyLevelsGear),
+  };
+}
+
+/**
+ * The VP/DP band spec, or null when the band must not be drawn (V6).
+ *
+ * **Null, never an empty spec.** The gutter redesign's GD2 reads `vpBand !== null` to
+ * decide its 379 px layout, so an empty-but-present spec would hand it a wide gutter
+ * with nothing drawn inside it.
+ *
+ * It follows the RESOLVED `vp` rather than `data.vp`, so a non-SESSION lookback draws
+ * the bars for the same window its POC/VAH/VAL lines describe.
+ */
+function composeVpBand(
+  vp: VpLive | null,
+  binSize: number | null,
+  gear: ProductOverlaySettings['keyLevelsGear'],
+): VpBandSpec | null {
+  if (!(gear.vpProfileBand ?? true)) return null;
+  if (vp === null || vp.bins.length === 0) return null;
+  // Without a bin width a row has no price extent, so there is no height to draw.
+  if (binSize === null || !(binSize > 0)) return null;
+  return {
+    bins: vp.bins,
+    binSize,
+    poc: vp.poc,
+    vah: vp.vah,
+    val: vp.val,
+    grey: gear.vpGrey ?? false,
+    deltaGrey: gear.vpDeltaGrey ?? false,
   };
 }

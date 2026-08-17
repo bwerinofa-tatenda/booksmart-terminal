@@ -8,6 +8,8 @@
 
 import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/chartSettings';
 import type { ChText } from '../../../store/theme';
+// Type-only, so it is erased at build and adds no runtime edge from engine/ to overlays/.
+import type { VpBin } from '../overlays/data';
 
 export type { ChartTf, ChartType, CursorMode, WheelMode };
 
@@ -141,6 +143,29 @@ export interface LevelsData {
    *  after netting so tiny events can't evict large marks; absent = uncapped. */
   lqmMaxMarks?: number;
   lts: LargeTradeMark[];
+  /** The volume + delta profile band, or null when it must not be drawn (gear off, no
+   *  bins, or no known bin width). **Null rather than an empty spec, deliberately**:
+   *  the gutter redesign's GD2 decides its 379 px layout on `vpBand !== null`, so an
+   *  empty-but-present spec would give it a wide gutter with nothing in it. Absent on
+   *  the P4a static fixtures, which predate the band. */
+  vpBand?: VpBandSpec | null;
+}
+
+/** What `drawProfileBand` needs, resolved in compose where every other gear is (V6).
+ *  The three levels are this band's own copy for the value-area classification and the
+ *  tags; the gutter plan's G13 puts POC/VAH/VAL on the levels payload separately,
+ *  because its dashing is unconditional and this field is not. Do not merge them. */
+export interface VpBandSpec {
+  bins: readonly VpBin[];
+  /** House bin width (cluster_ticks × tick_size) — one bin's price extent. */
+  binSize: number;
+  poc: number;
+  vah: number;
+  val: number;
+  /** C3 greyscale, volume half. */
+  grey: boolean;
+  /** C3 greyscale, delta half — set independently of `grey` (VD11). */
+  deltaGrey: boolean;
 }
 
 /** Master overlay enable flags (mockup `state.ov`). */

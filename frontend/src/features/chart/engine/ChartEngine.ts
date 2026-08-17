@@ -20,6 +20,7 @@
 import type { SessionSpec } from '../../../types/hello';
 import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, paneMaps, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, AXIS_LABEL_GAP, GRID_STEPS } from './axes';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
+import { drawProfileBand } from './profileBand';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
 import { clampView, isAtLive, viewLive } from './view';
@@ -940,6 +941,9 @@ export class ChartEngine {
       fmt,
       pushGutter: (item) => gutterItems.push(item),
     };
+    // VD12: the band goes BEFORE the level lines, so the dashed VAH/POC/VAL stay
+    // visible across it (F12b rev 4) and the bars sit behind the candles.
+    drawProfileBand(dc);
     drawLevelLines(dc);
 
     // ---- price (candles / line + gradient fill) ----

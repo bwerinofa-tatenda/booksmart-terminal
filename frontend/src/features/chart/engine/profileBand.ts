@@ -32,8 +32,11 @@
  * not as rulings of their own.
  */
 
+import type { DrawContext } from './types';
 import type { VpBin } from '../overlays/data';
 
+/** The ruled band width (px), volume + delta (F12b revision 3). */
+export const BAND_W = 105;
 /** Volume sub-band width (px) — the right half of the ruled 105 px band. */
 export const VOL_W = 65;
 /** Delta sub-band width (px) — the left half, with the zero rule at its centre. */
@@ -48,6 +51,13 @@ const ROW_FILL = 0.74;
 const POC_ROW_FILL = 0.88;
 /** Tag inset from the volume sub-band's left edge (study `.ptag { left: 5px }`). */
 const TAG_INSET = 5;
+/** Fill alpha inside the value area and outside it (VD13, study `:363-364`). */
+const STRONG_ALPHA = 1;
+const WEAK_ALPHA = 0.34;
+/** VD6's "at reduced alpha" for the in-plot form, as the study's own ratio between its
+ *  overlay and band variants (`:1134`, `.5` against `.85`). V7 passes 1 for the gutter
+ *  form, where the band has its own ground and nothing behind it to compete with. */
+const INLINE_ALPHA = 0.6;
 
 /** A `ChartTokens` key. The draw half reads `dc.colors[tone]` and applies the alpha
  *  that `strong` implies (VD13: 1.0 inside the value area, 0.34 outside). */
@@ -163,6 +173,47 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
   }
 
   return { bars, zeroRuleX, tags };
+}
+
+/**
+ * Draw the band, in the pre-price layer (VD12). Called immediately before
+ * `drawLevelLines` so the dashed VAH/POC/VAL lines stay visible across it and the bars
+ * sit behind the candles, which reads better than over them. A registered overlay would
+ * do neither: those draw after the candles.
+ *
+ * Phase A has only the in-plot form, because `GUT = 136` and the ruled band plus the
+ * 74 px axis needs 179 px. V7 swaps the rect for the gutter one on the width
+ * breakpoint; by VD7 that is a call-site change and nothing here moves.
+ */
+export function drawProfileBand(dc: DrawContext): void {
+  const { ctx: x, W, H, gut, padT, padB, hi, lo, px2y, colors: C, mix, levels } = dc;
+  const spec = levels?.vpBand;
+  if (!spec) return;
+
+  const band = { x: W - gut - BAND_W, y: padT, w: BAND_W, h: H - padB - padT };
+  const { bars, zeroRuleX } = profileBandLayout({
+    band,
+    bins: spec.bins,
+    binSize: spec.binSize,
+    poc: spec.poc,
+    vah: spec.vah,
+    val: spec.val,
+    lo,
+    hi,
+    px2y,
+    vpGrey: spec.grey,
+    vpDeltaGrey: spec.deltaGrey,
+  });
+  if (bars.length === 0) return;
+
+  for (const b of bars) {
+    x.fillStyle = mix(C[b.tone], (b.strong ? STRONG_ALPHA : WEAK_ALPHA) * INLINE_ALPHA);
+    x.fillRect(b.x, b.y, b.w, b.h);
+  }
+  // The zero rule last, so it reads as one continuous line rather than as the gaps
+  // between the delta bars that cross it.
+  x.fillStyle = mix(C.line, INLINE_ALPHA);
+  x.fillRect(zeroRuleX, band.y, 1, band.h);
 }
 
 /** One bin's row: the full price extent, with the bar centred inside it. Clamped to the
