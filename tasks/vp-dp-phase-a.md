@@ -12,13 +12,28 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1 to V5 are DONE, green, mutated and committed. Both phase reviews that landed while V2
-        was in flight are APPLIED IN FULL. V6 is next, and it is the first item that puts pixels
-        on the canvas.
+STATUS: V1 to V6 are DONE, green, mutated and committed, so PHASE A IS CODE-COMPLETE. The whole
+        frontend block is now with the per-phase reviewer; see NEXT for the dispatch.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
+      e17a66c  V6 mutation round: twelve mutants, nine killed on the first pass and three
+               survivors, each a real gap in the tests written that same hour. The band flag
+               defaulting OFF when the gear field is absent lived because every other case
+               builds settings through `withOverlayDefaults`, which fills the field, so the
+               `?? true` fallback was never exercised. The value-area alpha lived because
+               `strong` was pinned in the LAYOUT and never checked at DRAW time. The zero rule
+               lived because nothing asserted it exists. All three killed after the additions.
+      882700a  V6 green. `LevelsData` gains `vpBand`, compose builds it, `drawProfileBand`
+               renders it from the pre-price layer at `ChartEngine.ts:946`, before
+               `drawLevelLines`. The gate returns null on all four of its arms, never an empty
+               spec, because that null is also the gutter redesign's layout gate. The in-plot
+               alpha multiplier is 0.6, VD6's "at reduced alpha" made concrete as the study's
+               own ratio between its overlay and band variants. Full frontend suite green:
+               1,397 tests, 132 files.
+      6708cdb  V6 red, committed alone. Eleven tests, nine failing. `compose.test.ts` is NEW:
+               `composeLevels` had no test at all before this.
       fdcd293  V5 green. `engine/profileBand.ts`, the pure band layout: volume 65 px right
                against the axis with bars right-anchored, delta 40 px left about a centre zero
                rule, one shared scale of `0.9 * 65 / maxVolume` and an 18 px delta clip.
@@ -130,33 +145,34 @@ DONE (committed, newest first, each line with its sha):
       6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: V6, compose the band spec and draw it. Work item at `docs/vp-dp-sprint-plan.md:519-538`,
-      palette table at `:582-591`. Four files: `overlays/compose.ts` builds `VpBandSpec` from the
-      `vp` it already receives plus `settings.keyLevelsGear`; `engine/types.ts` `LevelsData`
-      (`:127-144`) gains `vpBand?: VpBandSpec | null`; `engine/profileBand.ts` gains the draw half;
-      `engine/ChartEngine.ts:943` calls it.
-      Three things a cold reader would otherwise get wrong, all ruled:
-      - **`composeLevels` returns `null`, never an empty spec**, when the gear is off or `bins` is
-        empty. That null is ALSO the gutter redesign's gate (its revised GD2 reads
-        `levels.vpBand !== null && W >= PROFILE_MIN_W`), so an empty spec would hand that plan a
-        379 px layout with nothing in it.
-      - **`VpBandSpec`'s three levels are NOT the gutter plan's G13 three-level payload field**
-        and the two must not be merged; G13's dashing is unconditional and `vpBand` is not.
-      - **`drawProfileBand(dc)` goes immediately BEFORE `drawLevelLines(dc)` at `:943`**, in the
-        pre-price layer, not at the `registerOverlay` seam (VD12). The mutation the plan names is
-        moving it after, so the draw test needs an ORDERING assertion (the band's `fillRect`
-        before the levels' `stroke`) or the rev-4 requirement is unpinned.
-      The draw half resolves colour from `rect.tone` as a `dc.colors` key with alpha 1.0 when
-      `strong` and 0.34 when not, and the zero rule in `C.line` (VD13). V5 deliberately returns no
-      hex, because tokens are re-read per draw (D25) and must never be cached.
-      Verify: `cd frontend; npx vitest run src/features/chart/overlays/draw.test.ts
-      src/features/chart/overlays/compose.test.ts src/features/chart/engine/profileBand.test.ts`
-      plus `npx tsc --noEmit -p tsconfig.json`.
+NEXT: ⏳ THE FRONTEND BLOCK IS WITH THE REVIEWER. `opus-phase-reviewer` was dispatched on
+      2026-08-17 over V3 to V6. Four facts a resume cannot re-derive, and the reason each is
+      here rather than in a chat window:
+      - **Report path:** `docs/vp-dp-phase-a-frontend-review.md`. The `!docs/` negation is
+        already in `.gitignore`, so the file is tracked the moment it appears.
+      - **Commit under review:** `e17a66c`. Its findings cite line numbers against THAT
+        revision, so resolve a citation with `git show e17a66c:<path>`, never against the
+        working copy once this moves.
+      - **Scope given:** the nine commits of V3 to V6 — `bdc1c78`, `97af104`, `f29e4dd`,
+        `c49bad7`, `a0952a3`, `fdcd293`, `6708cdb`, `882700a`, `e17a66c`. Five files of
+        production code (`vpProfile.ts`, `hydrate.ts`, `useOverlayData.ts`,
+        `overlaySettings.ts`, `OverlayPopover.tsx`, `profileBand.ts`, `compose.ts`,
+        `engine/types.ts`, `ChartEngine.ts`) plus their tests.
+      - **The one command that shows whether it left anything behind:**
+        `ls docs/vp-dp-phase-a-frontend-review.md`. Empty means the dispatch died before
+        writing, which is a loss to raise, not a schedule item to carry.
+      **Then:** apply every finding, red-first for anything with behaviour, and only after that
+      is Phase A closable. V7 to V9 are Phase B and are BLOCKED on the gutter redesign widening
+      `GUT`; do not start them here.
+      Verify after the review lands: `cd frontend; npx vitest run` plus
+      `npx tsc --noEmit -p tsconfig.json`.
 
       Review posture for Phase A: the per-phase reviewer runs at the END of the frontend block
       (V3 to V6), not per work item, since V4 to V6 are store, popover and draw code with no
       irreversible operation and no live emission path in them. V1 was the only item that touched
-      emission and it is behind us.
+      emission and it is behind us. `opus-phase-reviewer` at xhigh is the right tier and not
+      `opus-reviewer`: nothing in this block is irreversible, on the live trading path, or a
+      whole-plan close.
 
       HISTORY, kept because a cold reader needs to know the block is clear: both reviews are
       applied and neither has an unworked finding left.
