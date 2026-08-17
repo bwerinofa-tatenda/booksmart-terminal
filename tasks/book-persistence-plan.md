@@ -1366,7 +1366,26 @@ GATE:   EVERY GATE THAT HAS RETURNED HAS ONE ENTRY HERE, and this is the field a
           1bc37ce is an ancestor of it, so the reseed action and its five minor fixes are in the
           running bridge. C1's two test-adequacy majors were repaired earlier the same day, so the
           precondition NEXT names is met too.
-          🛑 WHAT IS NOT DONE IS STEP 4's VERIFY, and it is the half that matters here, because m4
+          ✅ STEP 4's VERIFY IS RUN AND MET, 2026-08-17 18:30Z, ON OPERATOR SIGN-OFF. The stated
+          condition was "tick flow resuming on all three", parked because "the closed week cannot
+          show" it; the week is open, so the blocker was the calendar and it has passed. Measured by
+          sampling bridge_trade_count twice 45s apart: GC 119091 -> 121410 (+2319), ES 118460 ->
+          120792 (+2332), NQ 119840 -> 121927 (+2087). All three advancing, so the rebuilt bridge
+          carries live flow.
+          🔑 AND THE m4 EXPOSURE IS DISCHARGED, which is the part this verify existed for. The two
+          strings were unpinnable because CommandListener is never constructed in the test project
+          and nothing reaches DispatchCommand. Both are now observed live off the rebuilt image:
+          `nats.command_listener_started` at 17:26:40.167Z (the class IS constructed), and
+          `nats.command_received` at 17:26:44.815Z carrying action=subscribe for ESU6 (the
+          dispatcher IS reached), followed by rithmic.subscribe_market_data and
+          subscribe_depth_by_order succeeding. rithmic.connected at 17:26:41.700Z to
+          rprotocol-za.rithmic.com, with front-month subscribes for all of GC, ES and NQ.
+          ⚠️ THE BOUNDARY, STATED SO IT IS NOT OVERREAD: the RESEED action itself has not been
+          commanded, so its own log line at CommandListener.cs:125 with DelayMs is still unobserved.
+          Firing a reseed at a live product is C2, which is operator item D-G precisely because it
+          costs a feed. What step 4 verifies is that the deploy did not break flow and that the
+          dispatcher path is live, and both are shown.
+          🛑 WHAT WAS NOT DONE UNTIL NOW WAS STEP 4's VERIFY, and it is the half that matters here, because m4
           parked an untestable log exposure ON that verify: CommandListener is never constructed in
           the test project and _log is a static Log.ForContext, so two log strings are pinnable
           nowhere else. Deploying without running it moves that exposure from "caught at step 4" to
