@@ -1544,6 +1544,56 @@ the final sub-second of tape.
 *Mechanics for 2.2*, "Gold dies after the COMEX pit close, and session totals are hostage to where you
 cut". 2.2 is the doctrine; this is where the cut actually falls, and by how much it misses.
 
+## 2.31 Signed-volume imbalance says something 33% of the time; cumulative delta says something 5% of the time
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-17.
+
+**Source:** `booksmart_data.staging_specialist_findings`, restricted to the mechanical classifiers
+(`provider='mech'`, so no LLM output) and to non-degraded rows, over 2026-08-05 to 2026-08-17 across
+GC, ES and NQ. 316 SVI rows and 463 cumulative-delta rows. Full working in
+`docs/standaside-f1-m2-replay-2026-08-17.md`.
+
+Two readings of the same signed-volume series, classified every panel by the same code, over the
+same 13 days:
+
+| flow-toxicity (SVI) | share | cumulative delta | share |
+| --- | --- | --- | --- |
+| NEUTRAL | 66.8% | BALANCED | **95.0%** |
+| DRIFT_SHORT | 13.6% | UNREWARDED | 2.4% |
+| DRIFT_LONG | 10.8% | DIVERGENT | 1.5% |
+| CHOPPY | 7.9% | TRENDING | 1.1% |
+| TRENDING_LONG | 0.6% | | |
+| ABSORBING | 0.3% | | |
+
+**The delta leg is almost never anything.** It read BALANCED on 19 panels in 20, and it read
+DIVERGENT seven times in thirteen days across three products. The imbalance leg reads directional
+about a quarter of the time and non-directional two thirds.
+
+Three things follow, and the third is the one that costs money.
+
+**One.** These are two transforms of one series, and they are conventionally treated as a pair that
+agree or disagree. On this evidence they are not symmetric readers at all: one of them speaks and
+the other one is silent. A panel where the imbalance leg is directional and the delta leg is
+BALANCED is not a disagreement between two witnesses. It is one witness and one absence.
+
+**Two.** Divergence between price and cumulative delta is a staple of tape reading, and it is
+supposed to be the tell that a move has no volume behind it. At 1.5% it is either genuinely that
+rare on gold and the indices, or the threshold that declares it is set far too wide. Both are
+possible from this measurement alone and it does not separate them.
+
+**Three, and it is a warning about any rule built on the pair.** A classifier that returns the same
+answer 95% of the time carries almost no information, whatever its threshold is nominally measuring.
+Any doctrine that waits for the delta leg to confirm the imbalance leg will wait, on this evidence,
+roughly forever. Confirmation has to come from a different dimension or the rule does not fire.
+
+*Not measured and it matters:* whether the 95% is the market or the threshold. The direct test is to
+recompute the classifier's own input distribution over the same window and read where the current
+floor sits on it. That test is already scheduled as a separate ruling (re-seed the delta floors to a
+measured p95), and this entry is evidence for taking it, not a substitute for it.
+
+*Caveat on the comparison itself*: the SVI leg was degraded on more panels than the delta leg (316
+non-degraded rows against 463), so the two columns are not drawn from an identical panel set.
+
 ---
 
 # 3. Data and history, for anyone designing a study
