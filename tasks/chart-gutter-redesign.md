@@ -25,7 +25,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
   plan's two named ones (`>=` to `>`, and 105 to 100).
 - `ae986a3` G2 red. 10 of 18 cases in `axes.test.ts` fail on the three exports not existing.
   Also corrects the plan's delete instruction and its false caller list (see DECIDED).
-- `<G2 green sha>` G2 green. `LADDER`, `rowStep` and `priceRows` in `axes.ts`. 19 tests green,
+- `a2f998b` G2 green. `LADDER`, `rowStep` and `priceRows` in `axes.ts`. 19 tests green,
   whole frontend suite 1426/1426 across 133 files, `npx tsc --noEmit` silent, eslint clean.
   Mutation 14 of 15 killed; the survivor is equivalent and is recorded in DECIDED.
 
