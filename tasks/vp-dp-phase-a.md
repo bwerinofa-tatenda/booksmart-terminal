@@ -12,12 +12,24 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 
 ---
 
-STATUS: V1, V2 and V3 are DONE, green, mutated and committed. Both phase reviews that landed while
-        V2 was in flight are APPLIED IN FULL. V4 is next.
+STATUS: V1 to V4 are DONE, green, mutated and committed. Both phase reviews that landed while V2
+        was in flight are APPLIED IN FULL. V5 is next, and it is the first item that draws.
 
 LAST UPDATED: 2026-08-17.
 
 DONE (committed, newest first, each line with its sha):
+      c49bad7  V4 green. `KeyLevelsGear` gains `vpProfileBand`, `vpGrey` and `vpDeltaGrey`,
+               optional with literal fallbacks, so no store version bump and no `defaultsRev`
+               change; three `Check` controls under the lookback select. The three are kept
+               OUT of the re-base, which exists to strip the retired everything-on cob/lqm
+               state and would otherwise ship the band off to every persisted gear. Eleven
+               mutants, eleven killed, but the FIRST pass killed ten and the survivor was the
+               plan's own named mutant: both greyscale controls writing one field. Every
+               store-side alias died on the coercer tests; the UI-side one lived because the
+               suite clicked the volume control and never the delta control. Fixed with the
+               symmetric test. The lesson generalises: one of two identical-looking controls
+               can be unpinned while the other is pinned twice.
+      f29e4dd  V4 red, committed alone. Seven tests.
       97af104  V3 green. `parseVpBins` in `vpProfile.ts` beside `deriveBinWidth`, called by
                BOTH producers: `applyVolumeProfile` on the stored snapshot and the
                VOLUME_PROFILE subscriber on the live frame. `VolumeProfileEvent` gains an
@@ -106,13 +118,18 @@ DONE (committed, newest first, each line with its sha):
       6bec02f  The V1 bucket-count measurement below, and the two "not measured and it matters"
                claims in the sprint plan repaired at the claim rather than restated.
 
-NEXT: V4, the three gear settings. Read its work item in `docs/vp-dp-sprint-plan.md:450-479` first.
-      It is store and popover work: `KeyLevelsGear` gains `vpProfileBand`, `vpGrey` and
-      `vpDeltaGrey` following the `history?`/`minSize?` precedent, so NO store version bump and no
-      `defaultsRev` change. VD10 defaults the band ON and VD11 rules out a separate delta toggle;
-      both are ruled and are not reopened.
-      Verify: `cd frontend; npx vitest run src/store/overlaySettings.test.ts
-      src/features/chart/OverlayPopover.test.tsx` plus `npx tsc -b`.
+NEXT: V5, the band layout function. Read its work item in `docs/vp-dp-sprint-plan.md:483-515` first,
+      and §4.3 with VD3 for the geometry. NEW file `frontend/src/features/chart/engine/
+      profileBand.ts`, pure: band rect + bins + POC/VAH/VAL + y map + palette flags in, rects and
+      tags out. No canvas and no DOM, which is what makes all five of its red tests writable.
+      **This sprint creates the file and owns all of it**: the gutter redesign's G12 also created
+      it and was deleted in the 2026-08-13 reconciliation, so there is nothing to merge with.
+      The two geometry facts most easily got wrong, both ruled: the volume and delta halves share
+      ONE scale set by `0.9 * 65 / maxVolume` with the delta half-length clipped at 18 px (VD3, and
+      red test 5 exists to catch the independent-normalisation version), and greyscale never moves
+      a rect (VD4, red test 2 asserts byte-identical geometry).
+      Verify: `cd frontend; npx vitest run src/features/chart/engine/profileBand.test.ts` plus
+      `npx tsc -b`.
 
       Review posture for Phase A: the per-phase reviewer runs at the END of the frontend block
       (V3 to V6), not per work item, since V4 to V6 are store, popover and draw code with no
