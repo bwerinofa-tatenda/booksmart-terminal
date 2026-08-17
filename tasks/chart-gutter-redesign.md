@@ -19,7 +19,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 - `b63ec5c` G1 red. `bands.test.ts` fails to resolve `./bands`, which is the stated reason.
   Also corrects the plan's third wide-arm boundary from 1200 to 1184 (see DECIDED).
-- `<G1 green sha>` G1 green. `bands.ts` with `PROFILE_MIN_W`, the `Bands` interface and
+- `e83286b` G1 green. `bands.ts` with `PROFILE_MIN_W`, the `Bands` interface and
   `bands(W, hasProfile)`. 6 tests green, whole frontend suite 1415/1415 across 133 files,
   `npx tsc --noEmit` silent, eslint clean on both files. Mutation 12/12 killed, including the
   plan's two named ones (`>=` to `>`, and 105 to 100).
