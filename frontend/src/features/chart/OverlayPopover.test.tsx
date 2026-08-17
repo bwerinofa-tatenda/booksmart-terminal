@@ -123,6 +123,29 @@ describe('OverlayPopover', () => {
     expect(gear.vpProfileBand).toBe(true);
   });
 
+  it('shows the three VP/DP controls at their defaults when the gear predates them', () => {
+    // This is the state EVERY existing user is in, not an edge case: the persist version
+    // was not bumped when the three fields were added, so `migrate` never runs and the
+    // rehydrated gear reaches the popover with all three absent. That makes the `??`
+    // fallbacks here the real runtime defaults, so they are what has to be pinned.
+    const gear = { ...withOverlayDefaults({}).keyLevelsGear } as Record<string, unknown>;
+    delete gear.vpProfileBand;
+    delete gear.vpGrey;
+    delete gear.vpDeltaGrey;
+    useOverlaySettingsStore.setState({
+      byProduct: {
+        ...useOverlaySettingsStore.getState().byProduct,
+        gc: { ...withOverlayDefaults({}), keyLevelsGear: gear as never },
+      },
+    });
+
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    expect(screen.getByLabelText('Show volume + delta profile')).toBeChecked();
+    expect(screen.getByLabelText('Greyscale volume profile')).not.toBeChecked();
+    expect(screen.getByLabelText('Greyscale delta profile')).not.toBeChecked();
+  });
+
   it('the band toggle writes its own field and nothing else', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));

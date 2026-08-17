@@ -144,15 +144,60 @@ describe('profileBandLayout', () => {
     const [smallDelta, bigDelta] = deltaBars(bars);
 
     expect(smallDelta.w).toBeCloseTo(smallVol.w, 9); // one scale, so one length
-    expect(bigDelta.w).toBe(DELTA_HALF_MAX); // 18, clipped at the sub-band edge
+    // The literal, not the module's own constant: asserting `DELTA_HALF_MAX` against
+    // itself passes for any value the module happens to hold, and 18 is ruled twice
+    // (§4.3 and VD3). Nothing here strokes an edge, so an over-long bar is legible only
+    // by its length, which is exactly what this pins.
+    expect(bigDelta.w).toBe(18);
+    expect(DELTA_HALF_MAX).toBe(18);
     expect(bigVol.w).toBeGreaterThan(bigDelta.w);
     expect(bigVol.w).toBeCloseTo(0.9 * VOL_W, 9);
   });
 
-  it('culls bins outside the visible price range', () => {
-    const { bars } = profileBandLayout(input({ lo: 2650, hi: 2700 }));
-    expect(volBars(bars)).toHaveLength(2); // 2649 is below the window
-    expect(volBars(bars).map((b) => b.w)).not.toContain(0);
+  // VD3 again, and this is the half the viewport reading gets wrong: the scale is set by
+  // "the volume profile's maximum in the window", where the window is the LOOKBACK (§4.2).
+  // Reading it off the bins that survive the price cull instead reflows every bar on a
+  // vertical pan, so a bar's length would mean something different at each scroll position
+  // and the POC bar would be full length only while the POC is on screen.
+  it('scales off the whole profile, not off what survived the price cull', () => {
+    const uncut = volBars(profileBandLayout(input()).bars);
+    const top = uncut[2]; // price 2651, 20 contracts
+    // Cull the 30-contract maximum out of the visible range. The survivor's length must
+    // not change; under the viewport reading it would grow to the full 0.9 × 65.
+    const { bars } = profileBandLayout(input({ lo: 2651, hi: 2700 }));
+    const cut = volBars(bars);
+    expect(cut).toHaveLength(1);
+    expect(cut[0].w).toBeCloseTo(top.w, 9);
+    expect(cut[0].w).toBeCloseTo((20 * (0.9 * VOL_W)) / 30, 9);
+    expect(cut[0].w).toBeLessThan(0.9 * VOL_W);
+  });
+
+  it('culls bins outside the visible price range, inclusively at both edges', () => {
+    const below = profileBandLayout(input({ lo: 2650, hi: 2700 }));
+    expect(volBars(below.bars)).toHaveLength(2); // 2649 is below the window
+    expect(volBars(below.bars).map((b) => b.w)).not.toContain(0);
+
+    // Both edges are inclusive, matching `levelsOverlay.ts:26`. A bin sitting exactly ON
+    // the top of the visible range is drawn, not dropped.
+    const above = profileBandLayout(input({ lo: 2600, hi: 2651 }));
+    expect(volBars(above.bars)).toHaveLength(3);
+    const under = profileBandLayout(input({ lo: 2600, hi: 2650.5 }));
+    expect(volBars(under.bars)).toHaveLength(2); // 2651 is now above it
+  });
+
+  it('keeps every bar inside the band when a row is taller than the band itself', () => {
+    // Reachable at close zoom on a wide-tick product: one bin's price extent can exceed
+    // the pane. The clamp is written as min(max(y, top), bottom - h), which INVERTS when
+    // h > band.h -- the lower bound is then above the upper one and the bar is placed
+    // above the plot, painting over the chart it sits in front of.
+    const short = { x: 800, y: 100, w: 105, h: 4 };
+    const { bars } = profileBandLayout(input({ band: short }));
+    expect(bars.length).toBeGreaterThan(0);
+    for (const b of bars) {
+      expect(b.h).toBeGreaterThan(0);
+      expect(b.y).toBeGreaterThanOrEqual(short.y);
+      expect(b.y + b.h).toBeLessThanOrEqual(short.y + short.h);
+    }
   });
 
   it('names VAH, POC and VAL at the volume sub-band left edge', () => {

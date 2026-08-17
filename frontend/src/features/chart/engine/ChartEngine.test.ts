@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartEngine } from './ChartEngine';
+import { defaultOverlayFlags } from './types';
 import type { LevelsData, MinuteBar, OverlayFlags } from './types';
 import type { SessionSpec } from '../../../types/hello';
 import type { RafLike } from './scheduler';
@@ -904,7 +905,47 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
   /** In-plot form (VD6): the last 105 px of the plot, so the volume bars anchor here. */
   const BAND_RIGHT = W - GUT;
 
-  type Op = { op: 'fillRect'; x: number; w: number; fill: string } | { op: 'dash' };
+  const PAD_T = 18;
+  const PAD_B = 26;
+  const H = 400;
+  /** The delta sub-band's centre: 105 px band, volume takes the right 65, so the delta
+   *  half spans [559, 599] and the rule sits at 579. */
+  const RULE_X = BAND_RIGHT - 65 - 20;
+
+  /**
+   * Six DISTINCT hex values for the six tokens the band can reach, so `mix` returns a
+   * different `rgb` triple per tone and the colour channel carries information. The
+   * earlier V6 block asserted only alpha, on the premise that jsdom resolves no CSS
+   * variables; that premise is false (`getComputedStyle` returns an inline custom
+   * property set on `documentElement`), and believing it left every tone mutation alive.
+   */
+  const TOKEN: Record<string, string> = {
+    '--accent': '#010203',
+    '--ink': '#040506',
+    '--ink-mid': '#070809',
+    '--bull': '#0a0b0c',
+    '--bear': '#0d0e0f',
+    '--line-soft': '#101112',
+  };
+  const RGB = {
+    acc: '1,2,3',
+    ink: '4,5,6',
+    mid: '7,8,9',
+    bull: '10,11,12',
+    bear: '13,14,15',
+    line: '16,17,18',
+  };
+
+  beforeEach(() => {
+    for (const [k, v] of Object.entries(TOKEN)) document.documentElement.style.setProperty(k, v);
+  });
+  afterEach(() => {
+    for (const k of Object.keys(TOKEN)) document.documentElement.style.removeProperty(k);
+  });
+
+  type Op =
+    | { op: 'fillRect'; x: number; y: number; w: number; h: number; fill: string }
+    | { op: 'dash' };
 
   /** An engine whose context records fillRect (with its fill) and setLineDash IN ORDER. */
   function orderedEngine(): { engine: ChartEngine; ops: Op[] } {
@@ -921,8 +962,8 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
       setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
       closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
       rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
-      fillRect: (x: number, _y: number, w: number) => {
-        ops.push({ op: 'fillRect', x, w, fill: String(ctx.fillStyle) });
+      fillRect: (x: number, y: number, w: number, h: number) => {
+        ops.push({ op: 'fillRect', x, y, w, h, fill: String(ctx.fillStyle) });
       },
       strokeRect: () => undefined,
       fillText: () => undefined,
@@ -963,10 +1004,11 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     deltaGrey: false,
   };
 
-  function drawWith(vpBand: LevelsData['vpBand']): Op[] {
+  function drawWith(vpBand: LevelsData['vpBand'], flags?: Partial<OverlayFlags>): Op[] {
     const { engine, ops } = orderedEngine();
     engine.setBars(flatBars());
     engine.setView({ off: 0, cnt: 10 });
+    if (flags) engine.setOverlayFlags({ ...defaultOverlayFlags(), ...flags });
     engine.setLevels(levels(vpBand));
     engine.draw();
     return ops;
@@ -975,6 +1017,22 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
   const isVolBar = (o: Op) => o.op === 'fillRect' && Math.abs(o.x + o.w - BAND_RIGHT) < 1e-9;
   /** A volume bar is the only rect that ENDS exactly at the band right edge. */
   const volBars = (ops: Op[]) => ops.filter((o): o is Extract<Op, { op: 'fillRect' }> => isVolBar(o));
+
+  type Rect = Extract<Op, { op: 'fillRect' }>;
+  /** The rgb triple out of `rgba(r,g,b,a)` — which tone the bar was drawn in. */
+  const rgbOf = (fill: string) => fill.slice(fill.indexOf('(') + 1, fill.lastIndexOf(','));
+  /** Volume bars ordered by row, top of the pane first (so descending price). */
+  const rows = (ops: Op[]) => [...volBars(ops)].sort((a, b) => a.y - b.y);
+  /** Delta bars: drawn on a volume bar's row and not anchored to the band's right edge.
+   *  The zero rule shares those x endpoints, so it is excluded by its 1 px width. */
+  function deltaBars(ops: Op[]): Rect[] {
+    const ys = new Set(volBars(ops).map((o) => o.y));
+    return ops.filter(
+      (o): o is Rect => o.op === 'fillRect' && ys.has(o.y) && !isVolBar(o) && o.w !== 1,
+    );
+  }
+  const zeroRule = (ops: Op[]) =>
+    ops.filter((o): o is Rect => o.op === 'fillRect' && o.w === 1 && o.x === RULE_X);
 
   it('draws the band when the spec is present', () => {
     const bars = volBars(drawWith(BAND));
@@ -997,30 +1055,74 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     expect(volBars(ops)).toHaveLength(0);
   });
 
-  /** `rgba(r,g,b,a)` → a. jsdom resolves no CSS variables, so every token reaches
-   *  `mix` empty and comes back as its `rgba(136,136,136,α)` fallback — which leaves
-   *  the ALPHA as the only channel carrying information here, and the alpha is exactly
-   *  what the value-area distinction is drawn in. */
+  /** `rgba(r,g,b,a)` → a. The value-area distinction is drawn in the alpha alone. */
   const alphaOf = (fill: string) => Number(fill.slice(fill.lastIndexOf(',') + 1, -1));
 
   it('draws the value area at full alpha and everything outside it receding', () => {
-    // val 100, vah 102, so the 98 row is outside on both its bars. Volume bars are
-    // identified by length at the shared scale: 10, 30 and 20 contracts.
-    const bars = volBars(drawWith(BAND));
-    const byWidth = [...bars].sort((a, b) => a.w - b.w);
-    const outside = alphaOf(byWidth[0].fill); // the 10-contract bin at price 98
-    const inside = alphaOf(byWidth[2].fill); // the 30-contract POC bin at price 100
-    expect(inside).toBeGreaterThan(outside);
-    expect(inside).toBeCloseTo(0.6, 9); // 1.0 × the in-plot 0.6 (VD6/VD13)
-    expect(outside).toBeCloseTo(0.34 * 0.6, 9);
+    // val 100, vah 102, so the 98 row is outside on both its bars. Rows are identified by
+    // POSITION, not by length: picking the "inside" bar by width picks the POC bar, which
+    // stays inside the value area under any collapse of [val, vah], so the arm asserting
+    // full alpha would pass for a reason unrelated to the value area.
+    const [top, mid, bottom] = rows(drawWith(BAND)); // price 102, 100, 98
+    expect(alphaOf(top.fill)).toBeCloseTo(0.6, 9); // 102 = vah, inside
+    expect(alphaOf(mid.fill)).toBeCloseTo(0.6, 9); // 100 = val = poc, inside
+    expect(alphaOf(bottom.fill)).toBeCloseTo(0.34 * 0.6, 9); // 98, below val
   });
 
-  it('draws the 1 px zero rule at the delta sub-band centre', () => {
-    const ops = drawWith(BAND);
-    // 105 px band: volume takes the right 65, so the delta half spans [559, 599] and
-    // its centre is 579. Without the rule a delta bar has nothing to grow away from.
-    const rule = ops.filter((o) => o.op === 'fillRect' && o.w === 1 && o.x === BAND_RIGHT - 65 - 20);
+  it('draws each bin on its own row, POC taller, at the ruled proportions', () => {
+    const [top, mid, bottom] = rows(drawWith(BAND));
+    // Every row is drawn centred on px2y(price), so the pixels-per-price is readable off
+    // the drawn centres and the expected heights follow WITHOUT hardcoding the pane's
+    // price padding. The 2-point bin extent is what `binSize` buys.
+    const centre = (r: Rect) => r.y + r.h / 2;
+    const perPrice = (centre(bottom) - centre(top)) / 4; // prices 98 and 102
+    const extent = 2 * perPrice; // binSize
+    expect(perPrice).toBeGreaterThan(0);
+    expect(top.h).toBeCloseTo(extent * 0.74 - 1, 9);
+    expect(bottom.h).toBeCloseTo(extent * 0.74 - 1, 9);
+    expect(mid.h).toBeCloseTo(extent * 0.88 - 1, 9); // the POC row, price 100
+    expect(mid.h).toBeGreaterThan(top.h);
+  });
+
+  it('draws the 1 px zero rule down the whole band, in the line tone', () => {
+    const rule = zeroRule(drawWith(BAND));
     expect(rule).toHaveLength(1);
+    expect(rule[0].y).toBe(PAD_T);
+    expect(rule[0].h).toBe(H - PAD_T - PAD_B); // the plot's height, not the canvas's
+    expect(rgbOf(rule[0].fill)).toBe(RGB.line);
+    expect(alphaOf(rule[0].fill)).toBeCloseTo(0.6, 9);
+  });
+
+  it('draws volume in the accent and delta in the bull/bear tones', () => {
+    const ops = drawWith(BAND);
+    for (const b of volBars(ops)) expect(rgbOf(b.fill)).toBe(RGB.acc);
+    const deltas = deltaBars(ops);
+    expect(deltas).toHaveLength(2); // the 0-delta bin at 102 draws nothing
+    const positive = deltas.find((d) => d.x === RULE_X);
+    const negative = deltas.find((d) => d.x !== RULE_X);
+    expect(rgbOf(positive!.fill)).toBe(RGB.bull);
+    expect(rgbOf(negative!.fill)).toBe(RGB.bear);
+    expect(negative!.x + negative!.w).toBeCloseTo(RULE_X, 9); // grows left off the rule
+  });
+
+  it('greys the volume half without touching the delta half (C3/VD11)', () => {
+    // The two flags are independent, so a spec that sets ONE of them is the only fixture
+    // that can tell them apart at the draw seam.
+    const ops = drawWith({ ...BAND, grey: true, deltaGrey: false });
+    const [top, mid] = rows(ops);
+    expect(rgbOf(mid.fill)).toBe(RGB.ink); // POC row in the strongest grey
+    expect(rgbOf(top.fill)).toBe(RGB.mid); // every other row a step down
+    const deltas = deltaBars(ops);
+    expect(deltas.map((d) => rgbOf(d.fill)).sort()).toEqual([RGB.bear, RGB.bull].sort());
+  });
+
+  it('draws nothing when the KEY LEVELS master is off', () => {
+    // The band is a `keyLevelsGear` sub-toggle, so it belongs to the same master every
+    // other key-levels consumer honours (`levelsOverlay.ts:76`). Without this the profile
+    // survives a gear the trader used to clear the chart.
+    expect(volBars(drawWith(BAND, { kl: false }))).toHaveLength(0);
+    expect(zeroRule(drawWith(BAND, { kl: false }))).toHaveLength(0);
+    expect(volBars(drawWith(BAND, { kl: true }))).toHaveLength(3); // control
   });
 
   // VD12. This is the assertion the plan's named mutation flips.

@@ -8,7 +8,7 @@
  * as today (byte-identity). Inspection is via the DEV `window.__overlayProbe`.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ChartController, type ChartControllerOptions } from './ChartController';
@@ -579,6 +579,63 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
 
     expect(probe()?.vp).toBe(true);
     expect(probe()?.vpBins).toEqual(VP_BINS);
+  });
+
+  it('a live frame ALONE carries the band its bin width, with no stored snapshot (M1)', async () => {
+    // The band needs two things from the profile: the bins and the grid step. V1 put the
+    // bins on the live frame but left the step derived only in `applyVolumeProfile`, so a
+    // session with no stored snapshot -- the first session after a contract roll, since
+    // `history_api.py:831` keys the domain by instrument -- had a full `bins` array and a
+    // null `vpBinWidth`, which composes to `vpBand: null` and a band that is dark all day.
+    // The frame carries `price_buckets`, so the step is derivable from the live payload and
+    // the stored artifact is not load-bearing (VD8).
+    const { ds, emit } = makeDataSource(); // no volume_profile series staged -> no snapshot
+    const controller = makeController();
+    const levels = vi.spyOn(controller, 'setLevels');
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+
+    await act(async () => {
+      emit('gc', 'VOLUME_PROFILE', {
+        eventType: 'VOLUME_PROFILE',
+        ...VP_LEVELS,
+        price_buckets: VP_BUCKETS,
+      });
+    });
+
+    const last = levels.mock.calls[levels.mock.calls.length - 1]?.[0];
+    expect(last?.vpBand).not.toBeNull();
+    expect(last?.vpBand?.binSize).toBe(1);
+    expect(last?.vpBand?.bins).toEqual(VP_BINS);
+  });
+
+  it('a live frame whose buckets give no step leaves the prior width alone (M1)', async () => {
+    // Mirror of the hydrate guard at `hydrate.ts:285`: one bucket has no consecutive delta,
+    // so `deriveBinWidth` returns null, and null must not erase a width already established.
+    const { ds, setSeries, emit } = makeDataSource();
+    setSeries('volume_profile', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', ...VP_LEVELS, price_buckets: VP_BUCKETS },
+    ]);
+    const controller = makeController();
+    const levels = vi.spyOn(controller, 'setLevels');
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.vp).toBe(true));
+
+    await act(async () => {
+      emit('gc', 'VOLUME_PROFILE', {
+        eventType: 'VOLUME_PROFILE',
+        ...VP_LEVELS,
+        price_buckets: [{ price: 2650, volume: 30, buy_volume: 25, sell_volume: 5 }],
+      });
+    });
+
+    const last = levels.mock.calls[levels.mock.calls.length - 1]?.[0];
+    expect(last?.vpBand?.binSize).toBe(1);
   });
 
   it('a live frame with no price_buckets leaves an empty band, never undefined', async () => {
