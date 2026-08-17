@@ -96,6 +96,17 @@ export interface LevelLine {
   /** Stroke width (px) — high-liquidity zones draw thicker (≥half the max resting
    *  size → 2). Absent → 1. */
   w?: number;
+  /** Which of the CURRENT session's value-area levels this is, if it is one (G13, plan
+   *  section 7.4). The identity used to survive only inside `d`, so the draw pass could
+   *  not tell the three apart from any other level without matching on the label, and
+   *  `d` is appended to by the COB merge and the naked pass. The prior-day trio is not
+   *  marked: it is a different measurement and section 7.3 dashes this session's three.
+   *
+   *  Deliberately NOT read from `VpBandSpec`'s copy of the same prices, and see the
+   *  warning there: that spec is null whenever the band is off or collapsed, while the
+   *  dashing is unconditional, so sourcing this from it would make the dash conditional
+   *  on a band that need not be drawn. */
+  va?: 'poc' | 'vah' | 'val';
 }
 
 /** A resting-order block (mockup `lvls.cob`). No description field: the band prints the

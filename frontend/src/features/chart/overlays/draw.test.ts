@@ -870,7 +870,7 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
    *  `hline` sets the dash, moves to the price's y, then strokes, so pairing them at the
    *  stroke is what ties a dash to the level that asked for it. */
   const dashSpy = () => {
-    const lines: { dash: number[]; y: number }[] = [];
+    const lines: { dash: number[]; y: number; stroke: string }[] = [];
     let dash: number[] = [];
     let y = 0;
     const ctx = {
@@ -878,7 +878,7 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
       fillRect() {}, fillText() {},
       setLineDash(d: number[]) { dash = d; },
       moveTo(_x: number, yy: number) { y = yy; },
-      stroke() { lines.push({ dash, y }); },
+      stroke() { lines.push({ dash, y, stroke: (this as { strokeStyle: string }).strokeStyle }); },
       fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '',
     };
     return { ctx: ctx as unknown as CanvasRenderingContext2D, lines };
@@ -912,5 +912,28 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
     // Everything else keeps what it had: key levels solid, GEX at its own [6, 4].
     expect(at(2400)).toEqual([]);
     expect(at(2800)).toEqual([6, 4]);
+  });
+
+  it('POC strokes at 0.95 and the two value-area edges stay at 0.55', () => {
+    const s = dashSpy();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = {
+      kl: [
+        { px: 2700, cls: 'res', d: 'VAH · VALUE EDGE', va: 'vah' },
+        { px: 2600, cls: 'sup', d: 'POC', va: 'poc' },
+        { px: 2500, cls: 'sup', d: 'VAL', va: 'val' },
+        // A liquidity zone that carries its own resting-size alpha keeps it.
+        { px: 2450, cls: 'sup', d: '86% · 234', alpha: 0.4 },
+      ],
+      gex: [], zg: null, cob: [], lqm: [], lts: [],
+    };
+    drawLevelLines(d);
+    // `mix` in `dc()` renders as `rgba(<hex>,<alpha>)`, so the alpha is readable off the
+    // stroke style the line was painted with.
+    const alphaAt = (px: number) => s.lines.find((l) => l.y === px)?.stroke.split(',').pop();
+    expect(alphaAt(2600)).toBe('0.95)');
+    expect(alphaAt(2700)).toBe('0.55)');
+    expect(alphaAt(2500)).toBe('0.55)');
+    expect(alphaAt(2450)).toBe('0.4)');
   });
 });

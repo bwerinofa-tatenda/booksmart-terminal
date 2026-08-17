@@ -80,6 +80,11 @@ export function drawLevelLines(dc: DrawContext): void {
       if (x0 === null) return;
       const color = l.cls === 'res' ? C.bear : C.bull;
       const lw = l.w ?? 1;
+      // GD: this session's POC, VAH and VAL draw dashed (plan section 7.3), distinct from
+      // GEX at [6, 4] below and zero-gamma at [2, 3]. Read off the level's own `va` field
+      // rather than off `vpBand`, and unconditionally: 7.3 rules the dash independent of
+      // whether the profile band is drawn, and `vpBand` is null whenever it is not.
+      const dash = l.va ? [4, 4] : [];
       if (l.heat && l.heat.length >= 2 && vn > 0) {
         // heatline: step segments -- each sample's alpha holds until the next
         // sample; the last holds to the axis. Samples sharing a bar are averaged.
@@ -99,10 +104,13 @@ export function drawLevelLines(dc: DrawContext): void {
         for (let i = 0; i < pts.length; i++) {
           const xa = pts[i].x;
           const xb = i + 1 < pts.length ? pts[i + 1].x : W - gut;
-          if (xb > xa) hline(l.px, color, [], pts[i].sum / pts[i].n, xa, xb, lw);
+          if (xb > xa) hline(l.px, color, dash, pts[i].sum / pts[i].n, xa, xb, lw);
         }
       } else {
-        hline(l.px, color, [], l.alpha ?? 0.55, x0, W - gut, lw);
+        // Section 7.3 again: POC strokes at 0.95 against 0.55 for the two value-area
+        // edges, which is what the artifact's own heat pass uses. Only the default moves;
+        // a liquidity line carrying its own resting-size alpha still wins.
+        hline(l.px, color, dash, l.alpha ?? (l.va === 'poc' ? 0.95 : 0.55), x0, W - gut, lw);
       }
     });
   if (ov.gex) {

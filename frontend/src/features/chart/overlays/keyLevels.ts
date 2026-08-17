@@ -65,6 +65,8 @@ interface Draft {
   heat?: readonly { t: number; a: number }[];
   /** stroke width — see LevelLine.w (high-liquidity zones draw 2px). */
   w?: number;
+  /** value-area identity — see LevelLine.va (this session's POC/VAH/VAL only). */
+  va?: 'poc' | 'vah' | 'val';
 }
 
 /** Resting-size → stroke alpha (0.25..1), sqrt-compressed vs the max reference.
@@ -87,9 +89,18 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       // Non-SESSION lookback appends the honest APPROX/PARTIAL marker to the value-area
       // labels; SESSION passes null → labels are byte-identical to today.
       const m = input.vpMarker ? ` · ${input.vpMarker}` : '';
-      pushValid(drafts, vp.poc, null, `POC${m}`, vpFrom);
-      pushValid(drafts, vp.vah, null, `VAH · VALUE EDGE${m}`, vpFrom);
-      pushValid(drafts, vp.val, null, `VAL${m}`, vpFrom);
+      // The value-area identity goes onto the draft itself (G13, section 7.4), by the
+      // same post-assignment `heat` uses below. Guarded on the push having happened:
+      // `pushValid` drops a non-finite price, and an unguarded assignment onto the last
+      // draft would then mark the level BEFORE it, which is a level that must stay solid.
+      const pushVa = (px: number, d: string, va: 'poc' | 'vah' | 'val') => {
+        const before = drafts.length;
+        pushValid(drafts, px, null, d, vpFrom);
+        if (drafts.length > before) drafts[drafts.length - 1].va = va;
+      };
+      pushVa(vp.poc, `POC${m}`, 'poc');
+      pushVa(vp.vah, `VAH · VALUE EDGE${m}`, 'vah');
+      pushVa(vp.val, `VAL${m}`, 'val');
       pushValid(drafts, vp.sessionHigh, null, 'SESSION HIGH', vpFrom);
       pushValid(drafts, vp.sessionLow, null, 'SESSION LOW', vpFrom);
       if (vp.priorDay) {
@@ -202,6 +213,7 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     ...(d.alpha !== undefined ? { alpha: d.alpha } : {}),
     ...(d.heat !== undefined ? { heat: d.heat } : {}),
     ...(d.w !== undefined ? { w: d.w } : {}),
+    ...(d.va !== undefined ? { va: d.va } : {}),
   }));
 
   return { lines, mergedCobPrices };

@@ -805,6 +805,8 @@ Rewrite `frontend/src/features/chart/chartLayout.contract.test.ts`: the `offset 
 **Changes.** Two, and the field comes first because the dash depends on it.
 
 1. Give POC, VAH and VAL a dedicated field on the levels payload per section 7.4, following the `heat` post-assignment pattern at `overlays/keyLevels.ts:165`. **Inherited from the deleted G12**, and read 7.4's warning before touching it: this field is deliberately separate from `vpBand`'s copy of the same three prices, because the dash is unconditional and `vpBand` is not.
+
+   **BUILT 2026-08-17 as a PER-LINE marker, `LevelLine.va?: 'poc' | 'vah' | 'val'`, and not as a triple of prices.** Both readings of "a dedicated field on the levels payload" were open, and the two do not behave the same. A triple would have the renderer compare `l.px` against three numbers, which is float equality standing in for identity: the prior-day trio is pushed from the same `vp` source, so a session whose POC equals its prior-day POC would dash a level section 7.3 does not cover. The per-line marker is also the pattern the item's own sentence names, since `heat` is a per-draft post-assignment. It is guarded on the push having happened, because `pushValid` drops a non-finite price and an unguarded assignment would mark the line before it.
 2. In `levelsOverlay.ts`, pass `[4, 4]` rather than `[]` for those three, off the new field rather than by matching on the label string. `levelsOverlay.ts:105` keeps `[]` for every other level.
 
 **Red before green: MIXED, which is a change from this item's original reading.** A dash array is appearance and `AGENTS.md` exempts it. The dedicated field is not appearance: it is a payload change with a wrong answer available, namely attaching the wrong price or attaching nothing and falling back to string matching. Write that half red first.
@@ -911,7 +913,7 @@ axis at all**, so the constraint binds F12's eventual mount rather than any POC 
 
 - That the canvas background fill spans the full width past the old gutter edge (section 3.6).
 - That the chip width arithmetic in section 5.3 and the last-price width arithmetic in section 6.9 hold in a real browser. Both are calculations from the stylesheet and `FS_MAP`, not measurements.
-- Whether `overlays/draw.test.ts` already asserts on `setLineDash` (G13).
+- ~~Whether `overlays/draw.test.ts` already asserts on `setLineDash` (G13).~~ **MEASURED 2026-08-17: it does not.** All four of its occurrences are `setLineDash() {}` stubs on the context spies, so no existing assertion changed and G13 added its own recording spy. Two recorders do exist elsewhere, `ChartEngine.test.ts:1254` and `:1566`, and neither draws a level carrying `va`, so both stayed green.
 - Option B's own profile width in the artifact (section 4.3); 105 is a reuse.
 - ~~That `yLabels` and `GRID_STEPS` have no callers beyond `ChartEngine.ts:399` and `:871`.~~ **MEASURED 2026-08-17 and FALSE.** Five more consumers, including a second hand-written copy of the label formula in `scripts/gen-golden-fixture.mjs:152-153` that G10 must be made to update. Full list in G2.
 
