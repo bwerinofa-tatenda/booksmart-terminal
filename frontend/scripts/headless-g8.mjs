@@ -25,6 +25,31 @@ const VIEWPORT = { width: 1440, height: 900 };
 /** The ruled labels band, GD1 and `bands.ts`'s `LABEL_W`. */
 const BAND_W = 110;
 
+// What `composeKeyLevels` can actually emit, after the 2026-08-17 shortening (plan §5.3).
+// The golden route's own chips are the MOCKUP's verbatim strings, injected pre-composed and
+// never routed through `composeKeyLevels`, so measuring them measures the mockup rather than
+// production. These are measured by writing each one into a real chip's descriptor element,
+// which keeps the same box, the same face and the same text step.
+//
+// `fit: true` is asserted, because making these fit is what the shortening was for. The
+// maximal stacks are reported instead: a level that is simultaneously off-session, merged
+// with a resting block and naked is the case the ellipsis was ruled for.
+const PRODUCTION_DESCRIPTORS = [
+  { d: 'POC', fit: true },
+  { d: 'VAH', fit: true },
+  { d: 'VAL', fit: true },
+  { d: 'POC · APPROX', fit: true },
+  { d: 'VAH · PARTIAL', fit: true },
+  { d: 'SESSION HIGH', fit: true },
+  { d: 'WEEKLY HIGH', fit: true },
+  { d: 'PD POC', fit: true },
+  { d: 'PDH · NAKED', fit: true },
+  { d: '86% · 234', fit: true },
+  { d: 'POC +RESTING', fit: true },
+  { d: 'POC · APPROX +RESTING', fit: false },
+  { d: 'POC · APPROX +RESTING · NAKED', fit: false },
+];
+
 const viteBin = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
 const server = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort'], {
   cwd: root,
@@ -141,6 +166,33 @@ try {
         console.log(
           `  NOTE [${step}] "${c.d}" (${c.d.length} chars) wanted ${c.wanted}px, got ${c.got}px — about ${pct}% shown`,
         );
+      }
+    }
+
+    // The same measurement against what production composes, which is not what the golden
+    // route renders. This is what turns the shortening's "it fits now" from arithmetic off
+    // the stylesheet into a browser measurement, which is the exact failure §5.3 records.
+    const prod = await page.evaluate((cands) => {
+      const d = document.querySelector('#lvl-gutter .lvl .d');
+      const was = d.textContent;
+      const out = cands.map((c) => {
+        d.textContent = c.d;
+        return { ...c, wanted: d.scrollWidth, got: d.clientWidth };
+      });
+      d.textContent = was;
+      return out;
+    }, PRODUCTION_DESCRIPTORS);
+    for (const c of prod) {
+      const fits = c.wanted <= c.got + 0.5;
+      if (c.fit) {
+        check(`[${step}] production "${c.d}" fits uncut`, fits, `wanted ${c.wanted}px, got ${c.got}px`);
+      } else if (!fits) {
+        const pct = Math.round((c.got / c.wanted) * 100);
+        console.log(
+          `  NOTE [${step}] production "${c.d}" (${c.d.length} chars) wanted ${c.wanted}px, got ${c.got}px — about ${pct}% shown`,
+        );
+      } else {
+        console.log(`  NOTE [${step}] production "${c.d}" now fits; the ellipsis case has moved`);
       }
     }
   }

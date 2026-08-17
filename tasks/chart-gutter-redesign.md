@@ -473,6 +473,18 @@ Both OPEN operator items are now closed; see DECIDED.
   The golden fixture and its generator keep the old strings deliberately: those chips are
   the mockup's verbatim and are injected pre-composed, so the golden gate pins the renderer
   against the mockup rather than against this copy, and regenerating confirms no diff.
+- **The shortening's effect is MEASURED, and the measurement corrected the first thing
+  written about it.** `headless-g8.mjs` gained a pass that writes each production-composable
+  string into a real chip's descriptor and reads `scrollWidth` against `clientWidth` at both
+  text steps, because the route's own chips are the mockup's and measuring them measures the
+  mockup. Eleven strings now fit uncut at both steps and are asserted, including
+  `POC +RESTING`, `PDH · NAKED` and `86% · 234`. Two still truncate and are reported:
+  `POC · APPROX +RESTING` at 109px against the 90px field at `m` and 148px at `xl`, and
+  `POC · APPROX +RESTING · NAKED` at 148px and 200px. The plan note first claimed only the
+  three-annotation stack still ran over, which is one annotation optimistic; both the note
+  and this entry are written from the probe's output. That is the §5.3 failure repeating in
+  miniature, arithmetic from the stylesheet standing in for a browser, and it is why the
+  probe now carries the case rather than the prose.
 - **The wide arm is deliberately live before VP/DP V7** (operator-delegated). Opening it is
   G1's whole point, plan §3.1 rules the wide-arm layout, and F1 made `drawProfileBand`
   correct wherever it is reached. What is left is a look rather than a breakpoint: the band
