@@ -11,7 +11,7 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. G1 and G2 are done; G3 is next.
+**STATUS:** IN PROGRESS. G1 and G2 are done; G3 is red.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -102,7 +102,7 @@ not known yet and `rowStep` already handles it by using the unfiltered ladder. M
 |---|---|---|---|
 | G1 Band geometry module | DONE | `b63ec5c` red, green below | 12/12 mutants killed |
 | G2 Tick-legal price ladder | DONE | `ae986a3` red, green below | 14/15; the survivor is equivalent |
-| G3 Plumb the tick size | not started | - | |
+| G3 Plumb the tick size | IN PROGRESS | red below | |
 | G4-G9 | not started | - | each leaves the golden gate red by design |
 | G10 Regenerate the golden fixture | not started | - | closes the gate G4-G9 leave red |
 | G11 Re-centre the control row | not started | - | |

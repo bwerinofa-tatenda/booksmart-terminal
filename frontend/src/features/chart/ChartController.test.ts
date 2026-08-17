@@ -14,7 +14,7 @@ interface Harness {
 
 let live: ChartController | null = null;
 
-function makeController(): Harness {
+function makeController(over: Partial<ChartControllerOptions> = {}): Harness {
   const canvas = document.createElement('canvas');
   const wrap = document.createElement('div');
   const gutter = document.createElement('div');
@@ -36,6 +36,7 @@ function makeController(): Harness {
     clearTimeoutFn: () => {
       watchdogCb = null;
     },
+    ...over,
   };
   const controller = new ChartController(opts);
   live = controller;
@@ -554,5 +555,45 @@ describe('ChartController: control-bar pan (U1)', () => {
     controller.panBy(-1);
     expect(intents).toBe(0);
     expect(controller.getVisibleRange().total).toBe(0);
+  });
+});
+
+// G3 of `docs/chart-gutter-redesign-plan.md`. Asserted through the engine's own ladder
+// rather than through a spy on the call, because a dropped forward is invisible from
+// outside: the axis keeps drawing, just on the wrong product's ladder.
+describe('ChartController — the tick size reaches the engine', () => {
+  // A 4-point range in a 400 px pane: the threshold lands at 0.194, between 0.1 and 0.25,
+  // which is the one window where the two ladders disagree. See the matching engine test.
+  const spanBars = (): MinuteBar[] =>
+    Array.from({ length: 4 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 4185,
+      high: 4189,
+      low: 4185,
+      close: 4189,
+      volume: 1,
+      bidVolume: 0,
+      askVolume: 0,
+    }));
+
+  it('forwards the constructor option', () => {
+    const { controller } = makeController({ tickSize: 0.1 });
+    controller.replaceMinuteHistory(spanBars());
+    expect(controller.getEngine().debugState().rowStep).toBe(0.5);
+  });
+
+  it('forwards a later tick change', () => {
+    const { controller } = makeController({ tickSize: 0.1 });
+    controller.replaceMinuteHistory(spanBars());
+    controller.setTickSize(0.25);
+    expect(controller.getEngine().debugState().rowStep).toBe(0.25);
+  });
+
+  it('leaves the engine on the unfiltered ladder when no tick is given', () => {
+    // `undefined` must not reach a setter typed `number`; the engine's own 0 default is
+    // what means "not known yet", and 0 means the ruled ladder.
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(spanBars());
+    expect(controller.getEngine().debugState().rowStep).toBe(0.25);
   });
 });

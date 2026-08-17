@@ -161,6 +161,52 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
   });
 });
 
+// G3 of `docs/chart-gutter-redesign-plan.md`. The tick reaches the ladder or it does not,
+// and a setter that never arrives is a silent failure: the axis would simply keep drawing
+// NQ's ladder on GC and name prices that cannot trade.
+describe('ChartEngine — the tick size reaches the row ladder', () => {
+  // A 4-point candle range, padded 4% per side to 4.32. The pane is 400 high less the two
+  // pads, so the threshold is 16 * 4.32 / 356 = 0.194 -- which lands between 0.1 and 0.25,
+  // the one window where the two products' ladders disagree. Anywhere else and this test
+  // would pass with the tick thrown away.
+  const spanBars = (): MinuteBar[] =>
+    Array.from({ length: 4 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 4185,
+      high: 4189,
+      low: 4185,
+      close: 4189,
+      volume: 1,
+      bidVolume: 0,
+      askVolume: 0,
+    }));
+
+  const stepFor = (tick: number | null): number => {
+    const { engine } = makeEngine(800, 400);
+    if (tick !== null) engine.setTickSize(tick);
+    engine.setDecimals(1);
+    engine.setBars(spanBars());
+    return engine.debugState().rowStep;
+  };
+
+  it('never names a price that cannot trade on a tenth-tick product', () => {
+    // GC. 0.25 is 2.5 ticks, so the ladder must skip it and take 0.5.
+    expect(stepFor(0.1)).toBe(0.5);
+  });
+
+  it('takes the quarter step on a quarter-tick product at the same range', () => {
+    // ES and NQ. Same bars, same pane, same threshold: only the tick differs, so this is
+    // what proves the setter arrives rather than the range doing the work.
+    expect(stepFor(0.25)).toBe(0.25);
+  });
+
+  it('falls back to the ruled ladder before the hello payload arrives', () => {
+    // Tick unknown is 0, which means the unfiltered ladder, which behaves like NQ -- the
+    // artifact's own reference product.
+    expect(stepFor(null)).toBe(0.25);
+  });
+});
+
 describe('ChartEngine — gutter culling + candles-fit', () => {
   const FLAT_HI = 110;
   const FLAT_LO = 90;
