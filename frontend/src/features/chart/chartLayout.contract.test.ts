@@ -20,6 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { bands } from './engine/bands';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -95,6 +96,28 @@ describe('chart layout: the control bar is centred on the plot, not on the wrap'
     expect(inEngine).toMatch(/^--/);
 
     expect(inCss).toBe(inEngine);
+  });
+
+  /**
+   * F7 of `docs/chart-gutter-redesign-g1-g4-review.md`. The `var()` fallback covers the
+   * window between the element being laid out and the first draw publishing a value, so
+   * it has to be a chrome the engine can actually produce. It was 136, the pre-redesign
+   * constant, which no code path computes any more: the bar starts 69 px off centre and
+   * jumps when the first draw lands. The narrow arm is the right default because it is
+   * what every width below the profile breakpoint resolves to.
+   *
+   * The CSS side is read from source, as everywhere else in this file. The TypeScript side
+   * is CALLED rather than read, because the narrow chrome is a sum of four ruled widths
+   * rather than a literal, so a regex would pin the spelling and not the value; calling
+   * `bands()` re-tests the relationship whenever any of the four moves.
+   */
+  it('falls back to a chrome the engine can actually produce', () => {
+    const fallback = readNumber(
+      join(SRC, 'features', 'chart', 'chart.css'),
+      /#chartctl \{[^}]*?\bleft:\s*calc\(\s*50%\s*-\s*var\(\s*--[a-z0-9-]+\s*,\s*(\d+(?:\.\d+)?)px/,
+      '#chartctl chrome fallback',
+    );
+    expect(fallback).toBe(bands(800, false).chrome);
   });
 
   it('divides that property by two rather than by any other number', () => {

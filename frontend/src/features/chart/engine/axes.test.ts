@@ -195,6 +195,22 @@ describe('rowStep (GD11: the ladder is filtered for tick legality)', () => {
     expect(rowStep(240, PLOT_H, 0.25, 18.5)).toBe(10);
     expect(rowStep(600, PLOT_H, 0.25, 16)).toBe(25);
   });
+
+  // F2 of `docs/chart-gutter-redesign-g1-g4-review.md`. The degenerate-height guard tested
+  // `!Number.isFinite(threshold)`, which is true for a zero height and FALSE for every
+  // negative one: there the threshold is a finite negative number, the first candidate
+  // already clears it, and the FINEST step comes back. That is the exact outcome the guard
+  // was written to prevent, on half its own domain.
+  //
+  // `plotH` is `H - padT - padB`, so any pane height under 44 is negative, including the
+  // zero a hidden or freshly mounted pane reports. It reached only `debugState()` until
+  // G5 put `priceRows` in the draw loop; now a 20 px pane iterates about 1,600 rows a
+  // frame, each one measured and painted.
+  it('returns the coarsest step for a pane with no height, and for a NEGATIVE one', () => {
+    expect(rowStep(400, 0, 0.25, 16)).toBe(25);
+    expect(rowStep(400, -44, 0.25, 16)).toBe(25);
+    expect(rowStep(400, 776, 0.25, 16)).toBe(10); // control: a real pane still answers
+  });
 });
 
 describe('priceRows (rows anchored in absolute price)', () => {

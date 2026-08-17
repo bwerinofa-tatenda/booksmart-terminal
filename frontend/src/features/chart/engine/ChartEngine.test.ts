@@ -286,6 +286,44 @@ describe('ChartEngine — the pane geometry comes from bands()', () => {
     expect(engine.debugState().bands.profileInline).toBe(true);
     expect(engine.debugState().bands.chrome).toBe(274);
   });
+
+  // The second half of F1. `vpBand` is composed off `keyLevelsGear.vpProfileBand`, which is
+  // an independent boolean from the KEY LEVELS master; `drawProfileBand` answers to the
+  // master and returns before drawing when it is off. So the arm was opening on one
+  // condition and the drawing happening on another, and a trader who hides key levels lost
+  // 105 px of chart to a column nothing could paint.
+  it('collapses when the key-levels master is off, which is when nothing draws the profile', () => {
+    const { engine } = makeEngine(1384, 820);
+    engine.setLevels(profileLevels());
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
+    expect(engine.debugState().bands.chrome).toBe(379); // control: the arm does open
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), kl: false });
+    expect(engine.debugState().bands.chrome).toBe(274);
+    expect(engine.debugState().bands.profileInline).toBe(true);
+  });
+});
+
+// F3 of `docs/chart-gutter-redesign-g1-g4-review.md`. G11 publishes the chrome as a CSS
+// custom property so `#chartctl` can centre on the plot rather than on the wrap, and the
+// only thing standing behind it was a regex over the engine's own source text in
+// `chartLayout.contract.test.ts`. Three mutants lived under that: doubling the published
+// value, publishing once and never updating, and writing to the document root instead of
+// the wrap. The middle one is the real bug shape, since crossing the breakpoint on a
+// resize or a profile arriving on a live `setLevels` both change the chrome and must
+// republish, and under it the control row stays centred on the first chrome ever seen.
+describe('ChartEngine — the chrome reaches CSS (G11)', () => {
+  it('publishes the arm it drew, on the wrap, and republishes when the arm changes', () => {
+    const { engine, wrap } = makeEngine(800, 400);
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
+    engine.draw();
+    expect(wrap.style.getPropertyValue('--chart-chrome')).toBe('274px');
+    expect(document.documentElement.style.getPropertyValue('--chart-chrome')).toBe('');
+
+    Object.defineProperty(wrap, 'clientWidth', { value: 1384, configurable: true });
+    engine.setLevels(profileLevels());
+    engine.draw();
+    expect(wrap.style.getPropertyValue('--chart-chrome')).toBe('379px');
+  });
 });
 
 // G5 of `docs/chart-gutter-redesign-plan.md`. The axis stops being seven labels at fixed
@@ -819,6 +857,72 @@ describe('ChartEngine — visible range + OHLC sink', () => {
     const i = Math.floor((CLIENT_X / bands(800, false).plotW) * 40);
     expect(i).toBe(15); // 800/40 would say 10, and that is the mutation this kills
     expect(sink).toHaveBeenLastCalledWith(bars[i]);
+  });
+});
+
+// F4 of `docs/chart-gutter-redesign-g1-g4-review.md`. The wheel's zoom anchor divides by
+// `r.width - chrome` so the cursor fraction is a fraction of the PLOT, and the whole-pane
+// mutant survived the entire chart suite: the existing wheel tests assert direction and
+// older-history intent and never the anchor point. G4 widened the chrome from 136 to 274,
+// so the drift the mutant produces doubled with nothing failing.
+//
+// What the divisor exists to hold is one invariant, and it is the one asserted here: the
+// bar under the cursor is still under the cursor after the zoom. Read through the hover
+// path, which maps with the CORRECT plot width, so a wrong divisor in the wheel shows up
+// as the two disagreeing rather than as both being wrong together.
+describe('ChartEngine — the wheel zoom is anchored on the cursor', () => {
+  it('leaves the bar under the cursor under the cursor', () => {
+    const { engine, canvas } = makeEngine(800, 400);
+    const bars = Array.from({ length: 200 }, (_, i) => bar(1_704_067_200 + i * 300));
+    const sink = vi.fn();
+    engine.setOhlcSink(sink);
+    engine.setBars(bars);
+    engine.setView({ off: 0, cnt: 100 }); // scrolled back, so slots === cnt with no live gap
+    engine.setWheelMode('zoom');
+    stubRect(canvas, 800, 400);
+
+    const X = 300; // well off centre, where a wrong divisor shows most
+    // The draw is what reports the hovered bar to the sink; the pointer handler only
+    // records the position and schedules a frame, and `noopRaf` never runs one.
+    const hovered = (): number => {
+      canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: X, clientY: 200 }));
+      engine.draw();
+      return (sink.mock.calls.at(-1)?.[0] as MinuteBar).time;
+    };
+    const before = hovered();
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, clientX: X, cancelable: true }));
+    const after = hovered();
+    // 300s bars, so this is a distance in bars. One bar of slack for the rounding the
+    // zoom does; the whole-pane mutant moves it by three.
+    expect(Math.abs(after - before) / 300).toBeLessThanOrEqual(1);
+  });
+});
+
+// F6 of `docs/chart-gutter-redesign-g1-g4-review.md`. `bands()` declines to clamp a
+// negative `plotW` on the stated grounds that the engine's own guard bails rather than
+// drawing. That was true of `hitContext` and not of `draw()`, and G4 grew the window in
+// which it matters from `W <= 136` to `W <= 274`. `#chartwrap` carries no `min-width`, so
+// a narrow viewport or a collapsed split reaches it.
+describe('ChartEngine — a pane the chrome consumes entirely', () => {
+  const hundred = () => Array.from({ length: 100 }, (_, i) => bar(1_704_067_200 + i * 300));
+
+  it('draws nothing rather than drawing into a negative plot', () => {
+    const { engine, fills } = recordingEngine(200, 400);
+    engine.setBars(hundred());
+    engine.setView({ off: 20, cnt: 40 });
+    fills.length = 0;
+    engine.draw();
+    expect(fills).toHaveLength(0);
+  });
+
+  it('starts no drag, because there is no plot to map the drag through', () => {
+    const { engine, canvas } = makeEngine(200, 400);
+    engine.setBars(hundred());
+    engine.setView({ off: 20, cnt: 40 });
+    stubRect(canvas, 200, 400);
+    canvas.dispatchEvent(ptr('pointerdown', 100, 200));
+    canvas.dispatchEvent(ptr('pointermove', 20, 200));
+    expect(engine.getView()).toEqual({ off: 20, cnt: 40 });
   });
 });
 
@@ -1364,12 +1468,15 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     | { op: 'fillRect'; x: number; y: number; w: number; h: number; fill: string }
     | { op: 'dash' };
 
-  /** An engine whose context records fillRect (with its fill) and setLineDash IN ORDER. */
-  function orderedEngine(): { engine: ChartEngine; ops: Op[] } {
+  /** An engine whose context records fillRect (with its fill) and setLineDash IN ORDER.
+   *  The width is a parameter because the band has two forms and 800 only reaches one:
+   *  below `PROFILE_MIN_W` the profile is the in-plot overlay these tests describe, and
+   *  the reserved-column form needs a pane wide enough to open the wide arm. */
+  function orderedEngine(w = W): { engine: ChartEngine; ops: Op[] } {
     const canvas = document.createElement('canvas');
     const wrap = document.createElement('div');
     const gutter = document.createElement('div');
-    Object.defineProperty(wrap, 'clientWidth', { value: W, configurable: true });
+    Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
     Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
     document.body.append(wrap, canvas, gutter);
     const ops: Op[] = [];
@@ -1550,5 +1657,36 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     expect(firstBar).toBeGreaterThanOrEqual(0);
     expect(firstDash).toBeGreaterThanOrEqual(0); // premise: the level lines did draw
     expect(firstBar).toBeLessThan(firstDash);
+  });
+
+  /**
+   * F1 of `docs/chart-gutter-redesign-g1-g4-review.md`, the blocker. G4 reserved a 105 px
+   * column for the profile on the wide arm while `drawProfileBand` went on computing its
+   * rect from `gut`, which is the PLOT's right edge. So the reserved column stayed empty
+   * and the profile went on painting over the candles: 105 px of chrome that no code can
+   * fill, and the overlap it was reserved to end still there. GD2's own rationale is the
+   * invariant that breaks, in as many words, "nothing worse than today ever ships".
+   *
+   * The narrow arm is unaffected and is the block above: with the profile collapsed
+   * `profileX0` IS the plot's right edge, so the in-plot overlay is what GD1 rules and
+   * what the existing tests already pin. Only the wide arm can tell the two apart.
+   *
+   * Session shading is off because it spans the plot and would end at `plotW` on its own,
+   * which is the edge the second assertion needs to find empty.
+   */
+  it('draws into the reserved column on the wide arm, not over the candles', () => {
+    const { engine, ops } = orderedEngine(1384);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), sess: false });
+    engine.setLevels(levels(BAND));
+    engine.draw();
+    const b = engine.debugState().bands;
+    expect(b.profileInline).toBe(false); // premise: this is the arm under test
+    const endingAt = (edge: number) =>
+      ops.filter((o): o is Rect => o.op === 'fillRect' && Math.abs(o.x + o.w - edge) < 1e-9);
+    expect(endingAt(b.profileX1)).toHaveLength(3); // one volume bar per bin, in the band
+    expect(endingAt(b.plotW)).toHaveLength(0); // and nothing left anchored to the plot
+    for (const r of endingAt(b.profileX1)) expect(r.x).toBeGreaterThanOrEqual(b.profileX0);
   });
 });
