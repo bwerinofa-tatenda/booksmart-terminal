@@ -44,7 +44,24 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
   except four pre-existing non-null assertions confirmed present at HEAD. Mutation 12/12 killed.
   Carries G11 and the golden gate; see DECIDED for both, and for the typecheck correction.
 
-**NEXT:** G5, the axis draw loop. The work item is at plan `:648-654` and it is the first item
+**NEXT, and there are two, one of them running outside this tree:**
+
+**(a) A phase review of G1 to G4 is DISPATCHED and its report does not exist yet.**
+`opus-phase-reviewer`, launched 2026-08-17 in the same turn as this line. Report path:
+`docs/chart-gutter-redesign-g1-g4-review.md`, which also needs a `!docs/` negation because
+`docs/` is ignored. **The commit it is reading is `1bb670a`**, and it was told to open every
+file with `git show 1bb670a:<path>` rather than the working copy, because G5 edits the same
+files underneath it; so resolve any citation in its report against that sha, not against the
+file as it stands. Scope it was given: GD1's band geometry at boundary and degenerate widths,
+GD12's ladder at tick 0 and off-ladder ticks, every horizontal position in `ChartEngine.ts`
+including the four pointer paths, the `publishChrome` guard against resize and re-init, whether
+deriving test expectations from `bands()` has made any assertion tautological, and whether the
+generator's hand-written ladder agrees with `axes.ts` for the right reason. The one command
+that says whether it got far enough to leave anything behind:
+`ls docs/chart-gutter-redesign-g1-g4-review.md`. If that file is absent the review is LOST, not
+merely pending, and it is a re-dispatch rather than a wait.
+
+**(b) G5, the axis draw loop. The work item is at plan `:648-654` and it is the first item
 that changes what a reader sees rather than where it sits. Replace the seven-iteration
 `GRID_STEPS` loop in `draw()` with a per-row loop over `priceRows(lo, hi, rowStep(...))`: grid
 lines on majors only (GD14), a label on every row with majors in the bright ink and minors in
