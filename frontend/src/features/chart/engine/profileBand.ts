@@ -64,6 +64,13 @@ const WEAK_ALPHA = 0.34;
  *  area is drawn in the alpha and in nothing else (VD13), so the factor compresses 1.0
  *  against 0.34 into 0.6 against 0.204 and flattens the distinction the band exists for. */
 const INLINE_ALPHA = 0.6;
+/** Tag backing, from the study's `.ptag` (`padding: 1px 4px`, `:372`). Two of that rule's
+ *  values are deliberately NOT carried: the `.06em` tracking, because canvas has no cheap
+ *  equivalent and `letterSpacing` is not in the 2D context this engine draws through, and
+ *  the 3 px radius, because a rounded corner on an 11 px box costs a path per tag per
+ *  frame and is not visible at that size. */
+const TAG_PAD_X = 4;
+const TAG_PAD_Y = 1;
 
 /** A `ChartTokens` key. The draw half reads `dc.colors[tone]` and applies the alpha
  *  that `strong` implies (VD13: 1.0 inside the value area, 0.34 outside). */
@@ -208,7 +215,7 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
  * was reserved, left empty, and the profile went on painting over the candles.
  */
 export function drawProfileBand(dc: DrawContext): void {
-  const { ctx: x, H, bands: b, padT, padB, hi, lo, px2y, colors: C, mix, levels, ov } = dc;
+  const { ctx: x, H, bands: b, padT, padB, FS, hi, lo, px2y, colors: C, mix, levels, ov } = dc;
   // The band is a KEY LEVELS sub-toggle, so it answers to that master the same way every
   // other consumer of the gear does (`levelsOverlay.ts:76`). Without this it survives the
   // toggle a trader uses to clear the chart.
@@ -220,7 +227,7 @@ export function drawProfileBand(dc: DrawContext): void {
   // Read before the bar loop, which shadows `b` with a rect of its own.
   const alpha = b.profileInline ? INLINE_ALPHA : 1;
   const band = { x: right - PROFILE_W, y: padT, w: PROFILE_W, h: H - padB - padT };
-  const { bars, zeroRuleX } = profileBandLayout({
+  const { bars, zeroRuleX, tags } = profileBandLayout({
     band,
     bins: spec.bins,
     binSize: spec.binSize,
@@ -243,6 +250,29 @@ export function drawProfileBand(dc: DrawContext): void {
   // between the delta bars that cross it.
   x.fillStyle = mix(C.line, alpha);
   x.fillRect(zeroRuleX, band.y, 1, band.h);
+
+  // V9: the three names, drawn after everything else so each backing covers the bars it
+  // labels. Solid backing and no outline (F12b revision 4), and the study gives the reason
+  // the outline is absent rather than merely omitted (`docs/gutter-contention.html:373`):
+  // the backing alone lifts the name off the bar AND punches the hole the dashed level
+  // line needs to stay readable underneath it, which an outline would close again.
+  //
+  // POC takes the accent and the other two the mid ink, which is the same pair their lines
+  // already stroke in. Neither greyscale toggle reaches them, because C3 governs the
+  // profiles' colour and not the level names (VD13), and `alpha` is not applied either:
+  // these are names rather than profile content, so the in-plot arm does not dim them.
+  x.save();
+  const fs = FS - 0.5;
+  x.font = `650 ${fs}px Consolas,monospace`;
+  x.textAlign = 'left';
+  const tagH = fs + TAG_PAD_Y * 2;
+  for (const t of tags) {
+    x.fillStyle = C.bg;
+    x.fillRect(t.x, t.y - tagH / 2, x.measureText(t.text).width + TAG_PAD_X * 2, tagH);
+    x.fillStyle = t.kind === 'poc' ? C.acc : C.mid;
+    x.fillText(t.text, t.x + TAG_PAD_X, t.y + 3);
+  }
+  x.restore();
 }
 
 /** One bin's row: the full price extent, with the bar centred inside it. Clamped to the

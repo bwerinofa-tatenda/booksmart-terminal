@@ -256,7 +256,16 @@ export function drawLevelLines(dc: DrawContext): void {
   // NOTHING (no clamped/edge-pinned chips). COB used to chip here too and no longer does
   // (G7): its size is printed in the ruled band, and the label column is the scarcest
   // space on the pane, so the same number twice is the one thing it cannot afford.
-  if (ov.kl) levels.kl.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
+  // V9 takes the value-area trio out of this column for the same reason G7 took the
+  // resting sizes: `drawProfileBand` now names them at the same y, inside the band. The
+  // condition is the band being composed at all, and it is not optional: with the gear off
+  // there is nothing else on the pane that says which dashed line is which, so an
+  // unconditional exclusion loses all three names and nothing raises.
+  if (ov.kl)
+    levels.kl.forEach((l) => {
+      if (l.va && levels.vpBand) return;
+      if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d });
+    });
   if (ov.gex) {
     levels.gex.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
     if (levels.zg && inRange(levels.zg.px)) pushGutter({ px: levels.zg.px, cls: levels.zg.cls, d: levels.zg.d });
