@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bands, PROFILE_MIN_W } from './bands';
-import { BAND_W } from './profileBand';
+import { bands, PROFILE_MIN_W, PROFILE_W } from './bands';
+import { DELTA_W, VOL_W } from './profileBand';
 
 // The ruled band table, `docs/chart-gutter-redesign-plan.md` section 3.1, transcribed from the
 // layout study's own grid template `cols: "1fr 105px 74px 90px 110px"`. Left to right on the
@@ -60,12 +60,18 @@ describe('bands (GD1: one function owns every x boundary)', () => {
     expect(bands(1600, true).profileInline).toBe(false);
   });
 
-  it('gives the profile the same 105 px the VP/DP band draws itself into', () => {
-    // Two modules hold the ruled 105 because two plans own the two halves: this one owns
-    // where the slot sits, `docs/vp-dp-sprint-plan.md` owns what is drawn in it. They stop
-    // being two copies at V7. Until then a change to either without the other is a defect,
-    // and this is the only place that would notice.
-    expect(bands(W_GOLDEN, true).profileX1 - bands(W_GOLDEN, true).profileX0).toBe(BAND_W);
+  it('publishes the ruled 105 as the one constant the VP/DP band draws into (V7)', () => {
+    // Until V7 the 105 was written down twice, here and as `profileBand.ts`'s own `BAND_W`,
+    // because two plans own the two halves: this one owns where the slot sits and
+    // `docs/vp-dp-sprint-plan.md` owns what is drawn in it. V7 makes this module the
+    // authority and the draw module a consumer, so the number can no longer drift; the
+    // direction is forced as well as chosen, since `types.ts` already imports `Bands` from
+    // here and the other direction would close a cycle.
+    expect(PROFILE_W).toBe(105);
+    expect(bands(W_GOLDEN, true).profileX1 - bands(W_GOLDEN, true).profileX0).toBe(PROFILE_W);
+    // And the band's two sub-bands tile it exactly, which is what makes the 105 one number
+    // rather than two that agree by hand: volume 65 plus delta 40.
+    expect(VOL_W + DELTA_W).toBe(PROFILE_W);
   });
 
   it('leaves the plot exactly the width the chrome does not take', () => {

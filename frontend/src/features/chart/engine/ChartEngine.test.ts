@@ -1766,6 +1766,45 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     expect(endingAt(b.plotW)).toHaveLength(0); // and nothing left anchored to the plot
     for (const r of endingAt(b.profileX1)) expect(r.x).toBeGreaterThanOrEqual(b.profileX0);
   });
+
+  /**
+   * V7 of `docs/vp-dp-sprint-plan.md`. The 0.6 the three cases above assert is VD6's "at
+   * reduced alpha", and it is a property of the IN-PLOT form alone: there the bars are
+   * painted across the candles and have to recede behind them. In the reserved column
+   * there is nothing behind them to recede from, so the same factor only makes the band
+   * faint. It costs more than brightness. The value-area distinction is drawn in the alpha
+   * and in nothing else (VD13), so multiplying both arms of it by 0.6 compresses 1.0
+   * against 0.34 into 0.6 against 0.204, which is the reading the band exists to give.
+   *
+   * The narrow arm keeps the 0.6, so those three cases are this one's control and must
+   * stay green: a fix that lifted the alpha on both arms would pass here and fail there.
+   */
+  it('draws the reserved-column form at full alpha, not the in-plot 0.6', () => {
+    const { engine, ops } = orderedEngine(1384);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), sess: false });
+    engine.setLevels(levels(BAND));
+    engine.draw();
+    const b = engine.debugState().bands;
+    expect(b.profileInline).toBe(false); // premise: this is the arm under test
+    const wide = ops
+      .filter((o): o is Rect => o.op === 'fillRect' && Math.abs(o.x + o.w - b.profileX1) < 1e-9)
+      .sort((p, q) => p.y - q.y);
+    expect(wide).toHaveLength(3); // premise: the band drew, one volume bar per bin
+    // Rows by POSITION, as above: prices 102, 100, 98 against val 100 and vah 102.
+    expect(alphaOf(wide[0].fill)).toBeCloseTo(1, 9); // 102 = vah, inside
+    expect(alphaOf(wide[1].fill)).toBeCloseTo(1, 9); // 100 = val = poc, inside
+    expect(alphaOf(wide[2].fill)).toBeCloseTo(0.34, 9); // 98, below val, still receding
+    // The zero rule too. 105 px band, volume takes the right 65, so the delta half's
+    // centre is 85 px in from the band's right edge.
+    const rule = ops.filter(
+      (o): o is Rect => o.op === 'fillRect' && o.w === 1 && o.x === b.profileX1 - 65 - 20,
+    );
+    expect(rule).toHaveLength(1);
+    expect(rgbOf(rule[0].fill)).toBe(RGB.line);
+    expect(alphaOf(rule[0].fill)).toBeCloseTo(1, 9);
+  });
 });
 
 /**
