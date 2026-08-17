@@ -159,10 +159,20 @@ with all seven of its findings fixed, and OPEN is now empty.
   attacks refuted, 4 open questions, from 15 mutants against the implementer's 3. Its line
   citations are against `6ec1194`, `7e257ce` and `de3488b`, so resolve them with
   `git show <sha>:<path>`.
-- Both majors and the actionable minors fixed in the commit below. Mutation 5/5 killed,
+- `cd08b7b` the review fixes. Both majors and the actionable minors closed: the `+RESTING`
+  dedup guard and `textAlign` are each pinned by a case that dies without them, the
+  `visibleMax === 0` fallback gains the all-zero book the older spec could not reach, and
+  `restingBand.ts`'s docstring records the one cost the per-bar anchor carries that the
+  fixed column could not. The G8 probe's production list gains the true worst cases and
+  found one the shorter list missed; see the operator item below. Also removes the seven em
+  dashes in the three files this chain created, which the standing ruling forbids; the
+  older specs keep theirs, because the separator is a file-wide convention older than the
+  ruling and a partial correction inside one file is worse than none. Mutation 5/5 killed,
   including K1 and K2 (the dedup guard, which the review demonstrated surviving) and R1
-  (the `textAlign` flip). Frontend suite 1485/1485 across 134 files, typecheck silent,
-  eslint back to the four pre-existing.
+  (the `textAlign` flip). Frontend suite 1485/1485 across 134 files, three touched specs
+  116/116 after the em-dash pass, typecheck silent, eslint clean on the three files this
+  chain created and back to the four pre-existing overall, `npm run headless:g8` green at
+  both text steps.
 
 **NEXT:**
 
@@ -177,7 +187,17 @@ changes the `x1` argument on the same three `hline` calls G13 just touched in
 and do not collide. V9 draws the three name tags, which `profileBandLayout` already
 computes and `drawProfileBand` currently discards.
 
-Both OPEN operator items are now closed; see DECIDED.
+Both OPEN operator items are now closed; see DECIDED. One NEW one is open, and it is the
+only thing this plan hands back. Widening the G8 probe's production list past the strings
+the shortening was aimed at measured `WEEKLY HIGH · NAKED` at 100 px at the `m` text step
+and 135 px at `xl`, against the 90 px descriptor field, so about 90 % and 67 % of it is
+shown. `SESSION HIGH +RESTING · NAKED` is worse at 60 % and 45 %. That is a plain
+structural name carrying one honest annotation, not a pathological stack, so the
+shortening does not reach the longest names and the ellipsis is doing real work on ordinary
+levels. Every remaining remedy changes text a trader reads: shorten the structural names
+(`WEEKLY HIGH` to `WK HIGH`), shorten or drop the ` · NAKED` marker, or widen the band past
+the ruled 110 px, which moves GD1. So it is the operator's call and not a coding one, and
+nothing is changed pending it.
 
 **DECIDED:**
 
