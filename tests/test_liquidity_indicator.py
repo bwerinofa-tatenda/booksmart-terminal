@@ -22,11 +22,13 @@ import pytest
 
 from booksmart.config import load_heatmap_config
 from booksmart.core.event_bus import EventBus
-from booksmart.core.types import BBO, AggregatedLevel, LiquidityMarkerEvent
+from booksmart.core.types import BBO, AggregatedLevel, LiquidityMarkerEvent, Side, TradeEvent
 from booksmart.indicators.liquidity.clustering import LiquidityClusterer
 from booksmart.indicators.liquidity.config import HeatmapConfig
 from booksmart.indicators.liquidity.dynamics import LiquidityMarker, _PriceAccumulator
 from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
+from booksmart.indicators.volume_profile.config import VolumeProfileConfig
+from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -1395,3 +1397,66 @@ class TestWindowFlushCensus:
         # census is read by comparing windows, and a hole would be indistinguishable
         # from a window this instrumentation never covered.
         assert record.max_abs_impact == 0
+
+
+# ── set_cluster_ticks vs a profile that owns its own grid ────────────────────
+
+
+class TestClusterTicksDoesNotRebinAnOwnedProfile:
+    """A bucket width typed into the Telegram key-levels thread reaches
+    ``set_cluster_ticks`` at runtime, and today that re-bins the volume profile
+    as a side effect: ``set_bin_size`` clears every bin, the session high and
+    low, and the coverage window. The trader gets a blank profile mid-session
+    with nothing on the chart saying why. Once the profile names its own tick
+    count, the heatmap's clustering grid is no longer the profile's grid and
+    must stop dragging it along.
+    """
+
+    @staticmethod
+    def _trade(price: float, volume: int) -> TradeEvent:
+        return TradeEvent(
+            instrument="GCM5",
+            exchange_timestamp=datetime(2026, 6, 3, tzinfo=timezone.utc),
+            price=price,
+            volume=volume,
+            side=Side.BUY,
+        )
+
+    def _heatmap_with_profile(self, vp_config: VolumeProfileConfig):
+        cfg = _small_heatmap_config(cluster_ticks=20, tick_size=0.10)
+        profile = VolumeProfileTracker.from_heatmap_config(cfg, vp_config)
+        profile.on_trade(self._trade(3300.0, 40))
+        heatmap = LiquidityHeatmap(
+            EventBus(), cfg, instrument="GCM6", volume_profile=profile,
+        )
+        return heatmap, profile
+
+    def test_owned_grid_survives_a_runtime_bucket_change(self):
+        heatmap, profile = self._heatmap_with_profile(
+            VolumeProfileConfig(cluster_ticks=10)
+        )
+
+        assert heatmap.set_cluster_ticks(50) is True
+
+        # The heatmap's own clustering DID move, which is what the trader asked
+        # for; only the profile is spared.
+        assert heatmap.config.cluster_ticks == 50
+        # 10 * 0.10 = 1.0 still, not 50 * 0.10 = 5.0. Rounding is nearest, so a
+        # 5.0 grid would put 3302.4 on 3300.0 and the 1.0 grid puts it on 3302.0.
+        assert profile._round_to_bin(3302.4) == 3302.0
+        # And the session's accumulated volume is still there. This is the half
+        # the trader actually sees: a rebin clears every bin, so the grid check
+        # alone would pass on a profile that had been wiped and re-derived.
+        assert profile.get_state()["total_volume"] == 40
+
+    def test_a_borrowed_grid_still_follows_the_heatmap(self):
+        """Absent is the shipped state for every product until its template
+        moves, so the old behaviour has to survive unchanged underneath."""
+        heatmap, profile = self._heatmap_with_profile(VolumeProfileConfig())
+
+        assert heatmap.set_cluster_ticks(50) is True
+
+        assert profile._round_to_bin(3302.4) == 3300.0
+        # set_bin_size clears the session on purpose: the old bins are keyed to
+        # a grid that no longer exists.
+        assert profile.get_state()["total_volume"] == 0

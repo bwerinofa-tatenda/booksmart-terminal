@@ -82,6 +82,38 @@ def test_from_heatmap_config_without_vp_config_uses_gold() -> None:
     assert tracker.get_state()["value_area_pct"] == 0.70
 
 
+def test_vp_cluster_ticks_wins_over_the_heatmap_grid() -> None:
+    """The profile owns its bin width when its own config names one.
+
+    The tick size still comes from the heatmap, because that is an instrument
+    fact rather than a grid choice; only the tick COUNT is the profile's.
+    """
+
+    class _HM:
+        cluster_ticks = 20
+        tick_size = 0.10
+
+    cfg = VolumeProfileConfig(cluster_ticks=10)
+    tracker = VolumeProfileTracker.from_heatmap_config(_HM(), cfg)
+    # The probe is a price the two grids DISAGREE about, which most prices are
+    # not: 10 * 0.10 = 1.0 puts 3.4 on 3.0, while the heatmap's 20 * 0.10 = 2.0
+    # puts it on 4.0. Rounding is nearest, not floor, so 3.4 / 2.0 is 1.7 and
+    # rounds up.
+    assert tracker._round_to_bin(3.4) == 3.0
+
+
+def test_vp_falls_back_to_the_heatmap_grid_when_it_names_no_count() -> None:
+    """Absent is the shipped state for every product until its template moves,
+    so the fallback is what keeps this change byte-identical on deploy."""
+
+    class _HM:
+        cluster_ticks = 20
+        tick_size = 0.10
+
+    tracker = VolumeProfileTracker.from_heatmap_config(_HM(), VolumeProfileConfig())
+    assert tracker._round_to_bin(3.4) == 4.0
+
+
 # ── on_trade accumulation + buy/sell split ────────────────────────────────────
 
 
