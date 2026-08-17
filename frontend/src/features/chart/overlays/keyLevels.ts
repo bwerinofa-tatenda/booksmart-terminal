@@ -99,7 +99,7 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
         if (drafts.length > before) drafts[drafts.length - 1].va = va;
       };
       pushVa(vp.poc, `POC${m}`, 'poc');
-      pushVa(vp.vah, `VAH · VALUE EDGE${m}`, 'vah');
+      pushVa(vp.vah, `VAH${m}`, 'vah');
       pushVa(vp.val, `VAL${m}`, 'val');
       pushValid(drafts, vp.sessionHigh, null, 'SESSION HIGH', vpFrom);
       pushValid(drafts, vp.sessionLow, null, 'SESSION LOW', vpFrom);
@@ -192,7 +192,7 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       }
     }
     if (best) {
-      if (!best.d.includes('+RESTING · BLK')) best.d += ' +RESTING · BLK';
+      if (!best.d.includes('+RESTING')) best.d += ' +RESTING';
       mergedCobPrices.add(round(block.price, tickSize));
     }
   }

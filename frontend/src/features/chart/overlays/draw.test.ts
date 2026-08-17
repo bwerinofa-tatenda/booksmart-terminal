@@ -891,7 +891,7 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
     // is the case a later deduplication into `vpBand` would break.
     d.levels = {
       kl: [
-        { px: 2700, cls: 'res', d: 'VAH · VALUE EDGE', va: 'vah' },
+        { px: 2700, cls: 'res', d: 'VAH', va: 'vah' },
         { px: 2600, cls: 'sup', d: 'POC', va: 'poc' },
         { px: 2500, cls: 'sup', d: 'VAL', va: 'val' },
         { px: 2400, cls: 'sup', d: 'PDL' },
@@ -919,7 +919,7 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
     const d = dc(s.ctx, { kl: true });
     d.levels = {
       kl: [
-        { px: 2700, cls: 'res', d: 'VAH · VALUE EDGE', va: 'vah' },
+        { px: 2700, cls: 'res', d: 'VAH', va: 'vah' },
         { px: 2600, cls: 'sup', d: 'POC', va: 'poc' },
         { px: 2500, cls: 'sup', d: 'VAL', va: 'val' },
         // A liquidity zone that carries its own resting-size alpha keeps it.

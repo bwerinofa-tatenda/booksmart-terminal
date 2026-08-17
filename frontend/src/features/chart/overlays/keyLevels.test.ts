@@ -46,8 +46,8 @@ const descOf = (lines: LevelLine[], startsWith: string) => lines.find((l) => l.d
 describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
   it('emits POC/VAH/VAL/session/prior-day with pinned descs + sup/res by anchor', () => {
     const { lines } = composeKeyLevels(input());
-    expect(descOf(lines, 'VAH · VALUE EDGE')?.px).toBe(2655);
-    expect(descOf(lines, 'VAH · VALUE EDGE')?.cls).toBe('res'); // 2655 > 2650
+    expect(descOf(lines, 'VAH')?.px).toBe(2655);
+    expect(descOf(lines, 'VAH')?.cls).toBe('res'); // 2655 > 2650
     expect(descOf(lines, 'VAL')?.cls).toBe('sup'); // 2645 < 2650
     expect(descOf(lines, 'PD POC')?.px).toBe(2648);
     expect(descOf(lines, 'SESSION HIGH')?.px).toBe(2660);
@@ -62,11 +62,11 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
     // SESSION: vpMarker null → labels unchanged.
     const session = composeKeyLevels(input());
     expect(descOf(session.lines, 'POC')?.d).toBe('POC');
-    expect(descOf(session.lines, 'VAH · VALUE EDGE')?.d).toBe('VAH · VALUE EDGE');
+    expect(descOf(session.lines, 'VAH')?.d).toBe('VAH');
     // Non-SESSION: an APPROX marker suffixes the value-area labels (not SESSION HIGH/LOW).
     const approx = composeKeyLevels(input({ vpMarker: 'APPROX' }));
     expect(descOf(approx.lines, 'POC')?.d).toBe('POC · APPROX');
-    expect(descOf(approx.lines, 'VAH · VALUE EDGE')?.d).toBe('VAH · VALUE EDGE · APPROX');
+    expect(descOf(approx.lines, 'VAH')?.d).toBe('VAH · APPROX');
     expect(descOf(approx.lines, 'VAL')?.d).toBe('VAL · APPROX');
     expect(descOf(approx.lines, 'SESSION HIGH')?.d).toBe('SESSION HIGH');
   });
@@ -76,7 +76,7 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
   it('marks POC, VAH and VAL, and leaves every other structural line alone', () => {
     const { lines } = composeKeyLevels(input());
     expect(descOf(lines, 'POC')?.va).toBe('poc');
-    expect(descOf(lines, 'VAH · VALUE EDGE')?.va).toBe('vah');
+    expect(descOf(lines, 'VAH')?.va).toBe('vah');
     expect(descOf(lines, 'VAL')?.va).toBe('val');
     // The prior-day trio measures a different session and section 7.3 dashes this one's.
     expect(descOf(lines, 'PD POC')?.va).toBeUndefined();
@@ -88,7 +88,7 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
     // `pushValid` drops a non-finite price, so a post-assignment onto the last draft
     // would land on POC's line and dash a level that is not VAH.
     const { lines } = composeKeyLevels(input({ vp: { ...VP, vah: Number.NaN } }));
-    expect(descOf(lines, 'VAH · VALUE EDGE')).toBeUndefined();
+    expect(descOf(lines, 'VAH')).toBeUndefined();
     expect(descOf(lines, 'POC')?.va).toBe('poc');
     expect(descOf(lines, 'VAL')?.va).toBe('val');
   });
@@ -100,7 +100,7 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
       input({ vpMarker: 'APPROX', cobBlocks: [{ price: 2650, size: 400 }] }),
     );
     const poc = descOf(lines, 'POC');
-    expect(poc?.d).toBe('POC · APPROX +RESTING · BLK');
+    expect(poc?.d).toBe('POC · APPROX +RESTING');
     expect(poc?.va).toBe('poc');
   });
 });
@@ -158,9 +158,9 @@ describe('composeKeyLevels — liquidity zones', () => {
 });
 
 describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
-  it('a block within ε ticks merges into the nearest level (+RESTING · BLK) and is not standalone', () => {
+  it('a block within ε ticks merges into the nearest level (+RESTING) and is not standalone', () => {
     const { lines, mergedCobPrices } = composeKeyLevels(input({ cobBlocks: [{ price: 2650.05, size: 640 }] }));
-    expect(descOf(lines, 'POC')?.d).toContain('+RESTING · BLK');
+    expect(descOf(lines, 'POC')?.d).toContain('+RESTING');
     // the merged block's rounded price is recorded (cob.ts skips it standalone).
     expect(mergedCobPrices.size).toBe(1);
     expect(mergedCobPrices.has(roundToTick(2650.05, 0.1))).toBe(true);
@@ -186,7 +186,7 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
       }),
     );
     expect(lines.map((l) => l.px)).toEqual([2650]); // 2651 thinned out
-    expect(lines[0].d).toBe('90%'); // no +RESTING · BLK, no · NAKED
+    expect(lines[0].d).toBe('90%'); // no +RESTING, no · NAKED
     expect(mergedCobPrices.size).toBe(0);
   });
 });

@@ -710,14 +710,14 @@ describe('ChartEngine — gutter culling + candles-fit', () => {
     engine.setBars(flatBars());
     engine.setView({ off: 0, cnt: 10 });
     engine.setOverlayFlags(flags());
-    engine.setLevels(emptyLevels([{ px: 105, cls: 'sup', d: 'VAH · VALUE EDGE' }]));
+    engine.setLevels(emptyLevels([{ px: 105, cls: 'sup', d: 'VAH · APPROX' }]));
     engine.draw();
     const chip = gutter.querySelector<HTMLElement>('.lvl');
     if (!chip) throw new Error('missing chip');
     expect(chip.className).toBe('lvl sup');
     expect(chip.querySelector('.ldash')).not.toBeNull();
     expect(chip.querySelector('.t .p')?.textContent).toBe('105.00'); // the default 2 decimals
-    expect(chip.querySelector('.t .d')?.textContent).toBe('VAH · VALUE EDGE');
+    expect(chip.querySelector('.t .d')?.textContent).toBe('VAH · APPROX');
     // The dash comes first, so the chip reads left to right from the band's own edge.
     expect(chip.firstElementChild?.className).toBe('ldash');
   });
@@ -1849,7 +1849,7 @@ describe('ChartEngine — the resting-size band draws in its own column (G6)', (
     // the paint reading the layout's anchor rather than deciding its own, which a
     // string-only assertion cannot see.
     const b = engine.debugState().bands;
-    const at = (t: string) => calls.find((c) => c.t === t)!.x;
+    const at = (t: string) => calls.find((c) => c.t === t)?.x ?? Number.NaN;
     expect(at('400')).toBeCloseTo(b.restX1 - 4 - 58 - 4, 9); // the full-length bar
     expect(at('200')).toBeCloseTo(b.restX1 - 4 - 29 - 4, 9); // 200 of 400 is half of 58
     expect(at('100')).toBeGreaterThan(at('200'));
