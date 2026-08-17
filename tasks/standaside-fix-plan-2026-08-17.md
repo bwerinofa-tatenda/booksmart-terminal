@@ -5,13 +5,15 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   928c83c, fix 53eee1c, mutation pass three-for-three) AND SO ARE FIVE OF THE
   SIX MAJORS: A1-1, A1-3 (D260, accepted with a trigger), A1-4, A1-6 (D259),
   A2-1 and A3-1. Every minor from both legs is closed too.
-  ⚠️ THE PROSE IS NOW IN skills/ (b0958d3) AND THE TREE IS THEREFORE IN THE
-  SPLIT STATE THE WHOLE OF ITEM 8 EXISTS TO AVOID: that directory is a live
-  bind mount, so every process started from this moment reads F1 doctrine,
-  while the RUNNING processes hold both the old text and the pre-F1 code. The
-  deploy is what closes it and it is the immediate next action, not a step
-  that can wait for another session. If you are a cold reader and the deploy
-  has not run, run it: `.\scripts\deploy.ps1 -Force`.
+  F1 IS LIVE. Item 8 is complete: the ruled prose landed in
+  skills/{gc,es,nq}/trader_expert.md (b0958d3) and `.\scripts\deploy.ps1
+  -Force` ran in the same operation, exit 0, every gate PASSED. Verified from
+  inside the containers rather than from the script's own report: the image
+  carries the reversal guard, all three read the new skill text at the same
+  hashes as the host, and no product logged a prompt error.
+  WHAT REMAINS are the two rulings that were deliberately gated on this
+  deploy: delta floors re-seeded to a measured p95, and the
+  threshold_contracts band re-ruled with its values unchanged.
   Fable PASS (2b71baa, 5 minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker +
   6 majors + 7 minors) = the gate fails, because a PASS is no blocker and no
   major (D252) over BOTH legs. F1 DOES NOT DEPLOY until the list is empty.
@@ -443,6 +445,29 @@ NEXT (in order):
            600s foreground timeout, which is expected: the script builds five
            images, migrates from the freshly built image and recreates. DO NOT
            start a second deploy while this is open. Read that file first.
+         - DEPLOY LANDED, exit 0, every gate PASSED: AI route preflight, SPA
+           build, infrastructure, migration (DB AT HEAD, revision 0034, so
+           nothing new was applied and 0035 remains the operator's), health
+           gate on all five containers for ~85s, caddy edge check. The dirty
+           -Force warning fired as deploy-notes says it always does here.
+           THE SPLIT STATE IS CLOSED, and it is closed on a measurement rather
+           than on the deploy's own say-so:
+             * the DEPLOYED image carries the guard - `lone_leg_carries_
+               dominant` present in /app's mech_directive.py, and
+               _COUNTER_STATES reads {svi: ABSORBING, cumulative_delta:
+               DIVERGENT} with UNREWARDED absent, read out of the running
+               interpreter in booksmart-booksmart-1
+             * all three containers read the NEW skill text, hashes taken
+               inside each container and matching the host byte for byte:
+               gc c736e5b4eaa26624, es 86043fe314218120, nq 401a0d86348d6211
+             * zero prompt or startup errors across the last 300 log lines on
+               each product (no unresolved skill token, no FileNotFoundError,
+               no traceback), logs fresh at 17:29Z
+         - AFTER-CHECK RUN, the one deploy-notes says to do first: every
+           directional signal carries a stop. Two rows in seven days, both GC
+           SHORT, both with a non-NULL stop_loss (4380.2 and 4376.2). That
+           doubles as a re-measurement of the emission baseline this whole
+           sprint is about: two directional signals in a week.
      AFTER the verdict, in this order and not another: fix whatever it raises,
      then land the ruled prose into skills/{gc,es,nq}/trader_expert.md AND run
      scripts/deploy.ps1 as one operation (bind mount, item 8), then apply the two
