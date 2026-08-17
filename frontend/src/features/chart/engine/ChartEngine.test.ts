@@ -1808,7 +1808,7 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
 });
 
 /**
- * V8 of `docs/vp-dp-sprint-plan.md` — the three value-area lines run across the band, and
+ * V8 of `docs/vp-dp-sprint-plan.md`: the three value-area lines run across the band, and
  * every other line still stops at the plot's right edge (F12b revision 4). A trader reads
  * the profile against the prices it was built from, and a line that stops short of the
  * bars makes them two panels side by side instead of one reading.
@@ -1824,7 +1824,7 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
  * into. Writing the extension against a constant 105 instead of against `bands()` is what
  * the narrow-arm case catches.
  */
-describe('ChartEngine — the value-area lines cross the band (V8)', () => {
+describe('ChartEngine: the value-area lines cross the band (V8)', () => {
   const bars = (): MinuteBar[] =>
     Array.from({ length: 10 }, (_, i) => ({
       time: 1_704_067_200 + i * 300,
@@ -1863,13 +1863,18 @@ describe('ChartEngine — the value-area lines cross the band (V8)', () => {
     },
   });
 
-  function drawn(w: number, withVa: boolean) {
+  /** The same payload with the band kept and every level dropped. It is the premise run
+   *  for the narrow arm, whose own assertion is a negative and would be satisfied by a
+   *  draw pass that emitted no level line at all. */
+  const noLevels = (): LevelsData => ({ ...vaLevels(true), kl: [], gex: [] });
+
+  function drawn(w: number, levels: LevelsData) {
     const { engine, lines } = lineRecordingEngine(w, 400);
     engine.setBars(bars());
     engine.setView({ off: 0, cnt: 10 });
-    engine.setLevels(vaLevels(withVa));
+    engine.setLevels(levels);
     engine.draw();
-    return { lines, b: engine.debugState().bands };
+    return { engine, lines, b: engine.debugState().bands };
   }
 
   /** Horizontal strokes that begin at the pane's left edge, which is where a level line
@@ -1880,27 +1885,42 @@ describe('ChartEngine — the value-area lines cross the band (V8)', () => {
     lines.filter((l) => l.y0 === l.y1 && l.x0 === 0);
 
   it('runs the three across the reserved column, and nothing else with them', () => {
-    const { lines, b } = drawn(1384, true);
+    const { lines, b } = drawn(1384, vaLevels(true));
     expect(b.profileInline).toBe(false); // premise: this is the arm under test
     expect(b.profileX1).toBeGreaterThan(b.plotW); // premise: there is a column to cross
     expect(spans(lines).filter((l) => l.x1 === b.profileX1)).toHaveLength(3);
   });
 
   it('leaves every other line at the plot edge, including the GEX line', () => {
-    // The control. Same five levels at the same prices with `va` dropped, so the three
-    // that crossed no longer do and the count goes to zero rather than to two. Without
-    // it the assertion above passes for a draw pass that extends everything, since the
-    // grid rules and the last-price line would then supply the three.
-    const { lines, b } = drawn(1384, false);
-    expect(b.profileInline).toBe(false); // premise unchanged: the band is still composed
-    expect(spans(lines).filter((l) => l.x1 === b.profileX1)).toHaveLength(0);
-    expect(spans(lines).filter((l) => l.x1 === b.plotW).length).toBeGreaterThanOrEqual(5);
+    // The control, and it is DIFFERENTIAL on purpose. Same five levels at the same prices
+    // with `va` dropped, so the three that crossed no longer do. The plot-edge count is
+    // asserted against the other run's rather than against a floor, because a floor is
+    // met by the grid rules, the time axis and the last-price line on their own: forcing
+    // `inRange` false culls every level line and an absolute `>= 5` still passes, which
+    // makes the arm that is supposed to prove good input renders the one arm no mutation
+    // touches. The relation holds by construction: the two runs differ in nothing but
+    // `va`, so exactly three spans move off `plotW` and onto `profileX1`.
+    const va = drawn(1384, vaLevels(true));
+    va.engine.destroy(); // two engines in one case; the afterEach only holds the second
+    const ctrl = drawn(1384, vaLevels(false));
+    expect(ctrl.b.profileInline).toBe(false); // premise unchanged: the band is composed
+    expect(spans(ctrl.lines).filter((l) => l.x1 === ctrl.b.profileX1)).toHaveLength(0);
+    expect(spans(ctrl.lines).filter((l) => l.x1 === ctrl.b.plotW)).toHaveLength(
+      spans(va.lines).filter((l) => l.x1 === va.b.plotW).length + 3,
+    );
   });
 
   it('extends nothing on the narrow arm, where there is no column to extend into', () => {
-    const { lines, b } = drawn(800, true);
+    const bare = drawn(800, noLevels());
+    bare.engine.destroy(); // as above: only the second engine reaches the afterEach
+    const { lines, b } = drawn(800, vaLevels(true));
     expect(b.profileInline).toBe(true); // premise: the profile collapsed into the plot
     expect(b.profileX1).toBe(b.plotW); // and so the two edges are one pixel
+    // Premise, against the no-levels run: the five level lines drew. The assertion below
+    // is a negative, and a draw pass that culled every level would satisfy it as well.
+    expect(spans(lines).filter((l) => l.x1 === b.plotW)).toHaveLength(
+      spans(bare.lines).filter((l) => l.x1 === b.plotW).length + 5,
+    );
     expect(spans(lines).filter((l) => l.x1 > b.plotW)).toEqual([]);
   });
 });
