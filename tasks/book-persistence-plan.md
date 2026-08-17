@@ -573,7 +573,16 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       parameter went with the majors commit, and the per-frame emit closure stays, because at
       1.332 frames a second the rebuild cost is nil and the comment already explains why the
       symbol is resolved per frame.
-      A4 STEP 4, THE DEPLOY, IS STILL UNMET and step 5 must not be attempted before it.
+      ✅ A4 STEP 4, THE DEPLOY, IS MET, 2026-08-17, AND STEP 5 IS UNBLOCKED. It was met as a side
+      effect of the stand-aside F1 deploy rather than by a run aimed at A4: scripts/deploy.ps1 ran
+      at 17:26Z building b0958d3, and 8a2620c is an ancestor of it (git merge-base --is-ancestor,
+      run). Verified from INSIDE the container and not from git alone, because ancestry proves what
+      was asked for and not what shipped: the deployed /app/src/booksmart/main.py carries the m9
+      warning string `store_inert` (count 1). ⚠️ THE PROBE THAT FIRST SAID OTHERWISE WAS WRONG AND
+      THE ZERO WAS MINE, NOT THE IMAGE'S: grepping /app/src/booksmart/heatmap for `store_inert`
+      returns 0, because the warning lives in main.py:1777 and not in the heatmap package. A zero
+      from a probe is a fact about where the probe looked. Locate the string in the repo before
+      reading an absence as a missing deploy.
 
       ⏹ THE THREE-RUN DISPATCH RECORD THAT STOOD HERE IS DELETED (rev 13). All three reported,
       each verdict they returned is one entry in the GATE field, and their landing probe is below.

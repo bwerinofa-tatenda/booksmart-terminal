@@ -5,8 +5,18 @@
 > **one added that was never on it**, D-G, which the persistence plan had recorded as an operator STOP
 > since rev 3 and which no list the operator reads had ever carried.
 >
-> **START HERE:** the persistence plan's **schedule row 1** (C0 and A0 baselines, one pytest run
-> serving both, `high`). Nothing gates it, and it needs no container.
+> ⛔ **THE `START HERE` THAT STOOD HERE IS DELETED, 2026-08-17, BECAUSE IT WAS STALE AND IT COST A
+> SESSION A WRONG STARTING POINT.** It said to begin at the persistence plan's **schedule row 1**
+> (C0 and A0 baselines). Row 1's baseline was recorded at `922885b` on 2026-08-16, the day after this
+> banner was written, and Part A is now built **through A7**. A reader who followed it would have
+> re-run finished work and reported it as progress.
+>
+> **START HERE IS NOT A FIELD THIS DOCUMENT CAN HOLD.** That is the correction, and it is structural
+> rather than a re-point: a starting instruction is live state, and live state on this plan is written
+> once, in `tasks/book-persistence-plan.md`'s own `STATUS`/`NEXT` block, under that plan's
+> one-authoritative-site-per-fact rule. A second copy here cannot be kept true, which is exactly what
+> happened. **Read the plan's `NEXT` field for what to do next.** The tables below this line are the
+> dispatch record only, and the plan's own block says so too.
 >
 > 🚦 **IMPLEMENTATION STARTED 2026-08-16.** Six runs have been dispatched in total, in three waves, one
 > table each below. **The first wave was three runs; two reported and both said FIX-FIRST.** This first
