@@ -24,21 +24,64 @@ purpose. Everything below Q1 is measurement; everything here is a reading of it.
 three conclusions are recommendations for an operator ruling, because a template edit
 is both a live bind mount and operator-facing, so nothing here has been applied.
 
-**1. `threshold_contracts`: change nothing, and the close-out plan's own premise was
-wrong.** That plan said to lock `threshold_contracts` to the measured p99.75, ES 36 and
-NQ 13. That is superseded by **D162**, which deliberately chose NOTIONAL PARITY over
-p99.75 and says so in both templates: `nq-draft.yaml:44` carries the note "NOT p99.75
-(measured p99.75 is NQ 6, GC 10)". So the ask was to re-open a decision already taken,
-and I would have applied it without noticing had the raw numbers not been laid beside
-the templates.
+**1. `threshold_contracts`: the p99.75 instruction is superseded, but the thresholds are
+NOT settled, and three objectives are in conflict.** This conclusion was first written
+as "change nothing" and that was too strong; the correction is below and the extra
+measurement that forced it is Q13.
 
-D162 is also working, which Q10 measures directly: large-trade alerts run **ES 88.4/day
-and NQ 96.9/day**, near parity, against the pre-D162 state its own note records (ES 0.81
-alerts/h vs NQ 8.42). Moving ES from 25 to 36 would cut ES alerts and break that parity.
-Q9 confirms both settings sit where a p99.75 anchor would put them anyway: ES at 36 takes
-0.2529% of prints, NQ at 13 takes 0.2596%, both the ~0.25% a p99.75 cut means by
-definition. NQ's live 15 is already at its measured p99.75 of 13; only ES's 25 sits
-below its 36, which is what notional parity requires.
+The half that stands: the close-out plan said to lock `threshold_contracts` to the
+measured p99.75, ES 36 and NQ 13. That is superseded by **D162**, which deliberately
+chose NOTIONAL PARITY over p99.75 and says so in the template itself, `nq-draft.yaml:44`
+carrying the note "NOT p99.75 (measured p99.75 is NQ 6, GC 10)". So the instruction asked
+to re-open a decision already taken, and I would have applied it without noticing had the
+raw numbers not been laid beside the templates.
+
+The half that does not stand: **the alert rates are about twice the acceptance band the
+close-out itself set.** Q10 measures ES 88.4 and NQ 96.9 large-trade alerts per day
+against a 12 to 50 per day band. Near parity, and out of band on both products. So there
+IS a live question here, it just is not the one the plan asked.
+
+Q13 is why no single re-anchor answers it:
+
+| threshold | ES prints/day | NQ prints/day |
+|---:|---:|---:|
+| 15 | 736.6 | 138.4 |
+| 20 | 515.2 | 84.0 |
+| 25 | 394.8 | 55.6 |
+| 30 | 319.5 | 40.2 |
+| 36 | 267.3 | 29.7 |
+| 50 | 211.3 | 15.2 |
+| 75 | 149.8 | 7.1 |
+| 100 | 113.9 | 3.6 |
+| 150 | 75.2 | 2.5 |
+
+Read that against the alert counts and **a qualifying print is not an alert**. ES runs
+394.8 qualifying prints a day at its live threshold of 25 and emits 88.4 alerts, about
+4.5 prints per alert. NQ runs 138.4 at its live 15 and emits 96.9, about 1.4 prints per
+alert. The alerting path applies its own gating and that gating bites the two products
+very differently, so a print percentile, p99.75 or any other, does not translate into an
+alert rate at all. That is the mechanical reason the plan's instruction could not have
+worked even without D162.
+
+**The conflict, stated plainly for a ruling.** Three objectives are on the table and the
+current setting satisfies exactly two. Notional parity holds (ES 25 = $9.21M, NQ 15 =
+$8.24M). Alert-rate parity holds (88.4 against 96.9). The 12 to 50 band does not. D162's
+own note records the trade it made: ES was at 100, which produced 0.81 alerts/hour, about
+19 a day, comfortably IN the band, and it was cut to 25 to reach parity with NQ. So the
+band was not missed by accident, it was spent to buy parity. Getting back into band means
+raising both, roughly ES toward 100 and NQ toward 30, and because the two size
+distributions have different shapes, that level preserves rate parity only by breaking
+notional parity. You can have any two.
+
+My recommendation, and it is a ruling rather than a fix: keep the current values and
+re-rule the band, because parity is the recorded decision and the band is an inherited
+target that no measurement here defends. If the band binds instead, say so and the
+re-cut is mechanical from Q13.
+
+Caveat on Q13 that does not change the reading: `public.trades` has permanent RTH holes
+and the lost minutes are busier than average, so every per-day figure in that table
+understates. The ratios between thresholds, which is what the argument rests on, are far
+more robust to that than the absolute counts.
 
 Worth recording rather than acting on: the two products' large prints carry very
 different shares of total volume, ES 19.04% at its threshold against NQ 4.81%. Parity in
@@ -342,5 +385,41 @@ docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U boo
  ES         |       1472.7 |  1 | 5870 |   25
  NQ         |        382.5 |  2 | 1989 |   20
 (2 rows)
+
+```
+
+## Q13
+
+Not part of the agent's Q1 to Q12 set. Run by me afterwards, because interpreting Q9 and
+Q10 together showed that neither answers what a threshold change would do to the alert
+rate. Note `public.trades` has permanent RTH holes, so per-day counts understate; the
+ratios between thresholds are what this is for.
+
+```
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "SELECT instrument, thr, count(*) n, count(distinct ts::date) days, round(count(*)::numeric/count(distinct ts::date),1) per_day FROM (SELECT t.instrument, thr, t.ts FROM public.trades t, unnest(ARRAY[15,20,25,30,36,50,75,100,150]) thr WHERE t.instrument IN ('ESU6','NQU6') AND t.ts >= now() - interval '30 days' AND t.volume >= thr) q GROUP BY 1,2 ORDER BY 1,2;"
+```
+
+```
+ instrument | thr |   n   | days | per_day 
+------------+-----+-------+------+---------
+ ESU6       |  15 | 18415 |   25 |   736.6
+ ESU6       |  20 | 12880 |   25 |   515.2
+ ESU6       |  25 |  9871 |   25 |   394.8
+ ESU6       |  30 |  7988 |   25 |   319.5
+ ESU6       |  36 |  6682 |   25 |   267.3
+ ESU6       |  50 |  5070 |   24 |   211.3
+ ESU6       |  75 |  3596 |   24 |   149.8
+ ESU6       | 100 |  2734 |   24 |   113.9
+ ESU6       | 150 |  1654 |   22 |    75.2
+ NQU6       |  15 |  3460 |   25 |   138.4
+ NQU6       |  20 |  2015 |   24 |    84.0
+ NQU6       |  25 |  1278 |   23 |    55.6
+ NQU6       |  30 |   925 |   23 |    40.2
+ NQU6       |  36 |   654 |   22 |    29.7
+ NQU6       |  50 |   334 |   22 |    15.2
+ NQU6       |  75 |   142 |   20 |     7.1
+ NQU6       | 100 |    47 |   13 |     3.6
+ NQU6       | 150 |    27 |   11 |     2.5
+(18 rows)
 
 ```

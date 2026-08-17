@@ -120,11 +120,19 @@ NEXT (in order):
   6b. DONE 2026-08-17 on the resumed run, 12 of 12 queries, committed at 3ceefa4
      with my interpretation appended above the raw output. THREE THINGS CAME BACK
      AND TWO OF THEM ARE NOT WHAT THIS PLAN EXPECTED:
-       - threshold_contracts: CHANGE NOTHING. F5 item 3's instruction to lock it to
-         p99.75 (ES 36, NQ 13) is SUPERSEDED BY D162, which chose notional parity
-         over p99.75 deliberately and records that in nq-draft.yaml:44 ("NOT p99.75").
-         Q10 shows D162 working: 88.4 ES vs 96.9 NQ large-trade alerts per day. Do
-         not re-open it; correct F5 item 3 rather than acting on it.
+       - threshold_contracts: NEEDS A RULING, and not the one F5 item 3 asked for.
+         Its instruction to lock to p99.75 (ES 36, NQ 13) is SUPERSEDED BY D162,
+         which chose notional parity over p99.75 deliberately and records that in
+         nq-draft.yaml:44 ("NOT p99.75"). But the rates are OUT OF F5's own 12-50
+         band: Q10 gives ES 88.4 and NQ 96.9 alerts/day. I first wrote this up as
+         "change nothing", which was wrong, and Q13 (my own sweep, not the agent's)
+         is what corrected it: a qualifying PRINT is not an ALERT, ES runs about 4.5
+         prints per alert and NQ about 1.4, so no print percentile maps to an alert
+         rate on either product. Three objectives, only two hold at once: notional
+         parity (holds), rate parity (holds), the 12-50 band (does not). D162 spent
+         the band to buy parity, on its own record, moving ES off 100 where it made
+         about 19 alerts/day. RECOMMENDED: keep the values, re-rule the band, since
+         parity is a recorded decision and the band is inherited and undefended.
        - returns floors: change nothing, ES ~p82 and NQ ~p84, matched.
        - delta floors: MIS-SET 2x to 4x, and this is the UPSTREAM HALF OF THE
          STAND-ASIDE. Both templates label the block "p95 rule"; ES sits above its
