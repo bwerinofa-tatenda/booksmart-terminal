@@ -11,9 +11,9 @@ Phase A (closed) and VP/DP Phase B (blocked on this work widening `GUT`).
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Every work item is done except G14, which is the full-gate close
-and changes nothing. G11 went with G4, G9 and G10 step 3 went with G5b, G12 is a
-tombstone, and the G1-G4 phase review is closed with all seven of its findings fixed.
+**STATUS:** DONE. Every work item is closed, G14 included. G11 went with G4, G9 and G10
+step 3 went with G5b, G12 is a tombstone, and the G1-G4 phase review is closed with all
+seven of its findings fixed.
 
 **LAST UPDATED:** 2026-08-17.
 
@@ -119,19 +119,33 @@ tombstone, and the G1-G4 phase review is closed with all seven of its findings f
   6 types, golden fixture regenerates with no content diff, `npm run headless:golden`
   green. Mutation 9/9 killed, including the one the work item names.
 
+- `8f372d9` G14, which closes the plan. Every gate command run and its output pasted
+  below. `npm run typecheck` silent; `npm run build` 1.37s, `index-DiUNQR5y.js` 696.42 kB
+  with only the >500 kB chunk advisory; `npm run lint` 4 errors, all four the pre-existing
+  `no-non-null-assertion` at `ChartEngine.test.ts:1699-1701`, against `AGENTS.md`'s
+  recorded baseline of 16; `npm run check:no-legacy-client` CLEAN; `npm run knip` exit 1 on
+  1 unused file, 17 unused exports and 6 unused types, unchanged from where this work
+  started and none of it in a file this plan created; `npx vitest run` 1483/1483 across 134
+  files against the recorded 1409/132; `npm run golden:gen` no content diff;
+  `npm run headless:golden` all 10 checks ok including the two G10 additions;
+  `npm run headless:g8` green at both text steps with the two truncation NOTEs;
+  `python -m pytest tests -q` 5786 passed / 27 skipped in 437.89s against the recorded
+  5185/27, so no STOP condition; `python -m ruff check src scripts tests` all checks
+  passed. Then `trace-to-request` against plan section 1: every hunk traced, three
+  sentences corrected, no code finding. See DECIDED.
+
 **NEXT:**
 
-**G14, the full-gate close**, at plan `:824` and following. It changes nothing. Run every
-command in its list from `frontend/` and paste the output: `npm run typecheck`,
-`npm run test -- --run`, `npm run lint`, `npm run build`, `npm run knip`,
-`npm run check:no-legacy-client`, `npm run golden:gen` (which must produce no diff), and
-`npm run headless:golden`. Read the item whole first for what else it asks for beyond the
-commands. Two failures are expected and are not this plan's: `npm run lint` reports four
-`no-non-null-assertion` errors in `ChartEngine.test.ts` that predate G1 and are confirmed
-present at the baseline, and `npm run knip` exits 1 on 1 unused file
-(`scripts/headless-uiscale.mjs`), 17 unused exports and 6 unused types, which is the same
-count this work started from. Compare the suite against the recorded baseline in the
-Baseline section below, not against zero.
+**VP/DP Phase B (V7 to V9)**, which this plan unblocks and which the ruled order puts
+directly after it. `docs/vp-dp-sprint-plan.md` is the spec. V7 is where `PROFILE_W` in
+`engine/bands.ts` and `BAND_W` in `engine/profileBand.ts` stop being two copies pinned
+equal by `bands.test.ts` and become one. V8 changes the `x1` argument on the same three
+`hline` calls G13 just touched in `engine/levelsOverlay.ts`, and the ruled order puts G13
+before V8, so they are sequential and do not collide. V9 adds the three name tags inside
+the profile band, which is the half of plan section 1 item 1 this plan does not own.
+
+Read the OPEN block below first: it carries one operator item this plan raised and did not
+close, the label descriptors truncating at `xl`.
 
 **DECIDED:**
 
@@ -388,6 +402,25 @@ Baseline section below, not against zero.
   existing assertion had to move. Two real recorders do exist in `ChartEngine.test.ts`, at
   `:1254` and `:1566`, and neither draws a level carrying `va`. Struck through in the
   plan's unverified list rather than deleted.
+- **G14's `trace-to-request` pass found nothing to build and three sentences to correct,
+  all three falsified by this work rather than wrong when written** (`8f372d9`). Every hunk
+  from `2d588eb` to HEAD traces to a line of plan section 1 or to a finding of the G1-G4
+  review; every distinct thing section 1 asks for is in the diff or is ruled out of it by
+  the G12 deletion. The corrections: `chart.css`'s header still said the 128px gutter div
+  and `gut=136` must not be reconciled, and they are reconciled now at 110 on both sides;
+  `ChartEngine.ts:1115` still pointed the current-price line at the `#lastpx` gutter chip
+  G5b deleted; and section 1 closed with "no change to any overlay's data", which its own
+  substance changes contradict, since removing the RESTING chip requires deleting
+  `CobLevel.d` and dashing the value area requires `LevelLine.va`.
+- **Two findings are reported and deliberately not acted on, both judgement calls.** The
+  resting band right-aligns its printed size in a FIXED 24px field rather than tracking
+  each bar's own left edge, which is one honest reading of section 1's "printed
+  immediately to the left of the bar" and not the other; G6's derived table
+  (`| size 24 | gap 4 | bar 58 | inset 4 |`) rules the fixed column, it is the more
+  specific text, and a tracking number would jitter every frame because the scale is
+  relative to what is in view. And `priceRows` guards `!(step > 0)`, which no caller can
+  reach, since `rowStep` returns a finite positive candidate on every path; it is three
+  lines standing between an exported pure function and an infinite loop, so it stays.
 
 **OPEN:**
 
@@ -404,7 +437,8 @@ Baseline section below, not against zero.
   way; the question is whether the plan intended the profile to keep its in-plot placement
   until the VP/DP sprint moves it, in which case G1's breakpoint should have been inert
   until then. Answering it changes the plan, not the code.
-- Nothing blocking G14.
+- Neither of the two blocks anything. Both are inherited by VP/DP Phase B, which owns the
+  profile band and the label column's contents.
 
 ---
 
@@ -427,7 +461,7 @@ Baseline section below, not against zero.
 | G11 Re-centre the control row | DONE | with G4 | folded in; see DECIDED |
 | G12 | DELETED | - | tombstone; `profileBand.ts` is the VP/DP sprint's |
 | G13 Dash VAH, POC and VAL | DONE | `333022e` red, `d128db5` green | 9/9; a per-line marker, not a price triple |
-| G14 Full-gate close | not started | - | |
+| G14 Full-gate close | DONE | `8f372d9` | every gate run; `trace-to-request` clean, 3 sentences corrected |
 
 ## Baseline
 
