@@ -67,20 +67,30 @@ describe('computeClientVp — mirrors the house POC/value-area math', () => {
   // cases above stay exactly as written; these three only add what the band needs.
 
   it('emits one bin per populated grid price with volume = buy + sell and delta = buy - sell', () => {
-    // Single bin at 10: buy 6 and sell 2 both floor-share their whole volume to the one
-    // bin with no remainder, so the bin holds 8 with a +4 lean.
-    const b: MinuteBar = { time: 0, open: 10, high: 10, low: 10, close: 10, volume: 8, bidVolume: 6, askVolume: 2 };
+    // Single bin at 10: buy 6 and sell 3 both floor-share their whole volume to the one
+    // bin with no remainder, so the bin holds 9 with a +3 lean.
+    //
+    // The sides are 6/3 rather than the 6/2 the sprint plan named, and the reason is
+    // measured: at 6/2 the true delta of 4 is exactly half the total of 8, so a mutant
+    // deriving delta from the bin TOTAL survives this case. At 6/3 the total is 9 and
+    // half of it is not 3, so the coincidence is gone and the mutant dies here too.
+    const b: MinuteBar = { time: 0, open: 10, high: 10, low: 10, close: 10, volume: 9, bidVolume: 6, askVolume: 3 };
     const vp = computeClientVp([b], 1);
     if (vp === null) throw new Error('expected a profile');
-    expect(vp.bins).toEqual([{ price: 10, volume: 8, delta: 4 }]);
+    expect(vp.bins).toEqual([{ price: 10, volume: 9, delta: 3 }]);
   });
 
   it('keeps the per-side spread: a bin the spread never reaches is ABSENT, not zero (F12c)', () => {
     // The same fixture as the review #6b case above, which is the point: buy=2 and sell=2
     // each floor-share to 0 across bins [10,11,12] and drop their whole remainder on the
     // close bin, so 11 holds 4 and 10/12 were never touched. An implementation that summed
-    // the two sides BEFORE spreading would produce three bins of 1, 2, 1 instead, and the
-    // POC assertions above cannot tell those apart because both peak at 11.
+    // the two sides BEFORE spreading would produce three bins of 1, 2, 1 instead.
+    //
+    // The #6b case above does also catch that mutant, through VAH rather than the POC, so
+    // this is not the only guard on it. What this case adds is that it fails on the
+    // DISTRIBUTION itself, which is what the band draws, rather than on a derived statistic
+    // that can coincide; a producer computing the bins on a different path from the POC and
+    // value area would leave #6b green.
     const b: MinuteBar = { time: 0, open: 11, high: 12, low: 10, close: 11, volume: 4, bidVolume: 2, askVolume: 2 };
     const vp = computeClientVp([b], 1);
     if (vp === null) throw new Error('expected a profile');

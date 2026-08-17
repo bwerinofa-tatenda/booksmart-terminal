@@ -19,7 +19,17 @@
 
 import { finiteNumber, isObject } from '../../../lib/guard';
 import type { MinuteBar } from '../engine/types';
-import type { VpLive } from './data';
+import type { VpBin, VpLive } from './data';
+
+/** Per-bin accumulator. The two sides are kept apart all the way through the spread
+ *  because `delta` is not recoverable from a running total, and because summing them
+ *  before the divmod would change the DISTRIBUTION as well as the lean (a bar whose
+ *  sides each floor-share to zero puts everything on the close bin; the same volume
+ *  summed first spreads across the whole range). */
+interface BinAcc {
+  buy: number;
+  sell: number;
+}
 
 // analytics.compute_value_area default `value_area_pct` (config.VolumeProfileConfig).
 const VALUE_AREA_PCT = 0.7;
@@ -97,7 +107,7 @@ export function deriveBinWidth(priceBuckets: unknown): number | null {
 export function computeClientVp(bars: readonly MinuteBar[], binSize: number | null): VpLive | null {
   if (binSize === null || !(binSize > 0) || bars.length === 0) return null;
 
-  const bins = new Map<number, number>(); // bin price → total volume
+  const bins = new Map<number, BinAcc>(); // bin price → per-side volume
   let sessionHigh = -Infinity;
   let sessionLow = Infinity;
 
@@ -113,18 +123,24 @@ export function computeClientVp(bars: readonly MinuteBar[], binSize: number | nu
 
     const list = requiresCloseLump(bar.low, bar.high) ? [] : binsOverlapping(bar.low, bar.high, binSize);
     if (list.length === 0) {
-      addVolume(bins, roundToBin(bar.close, binSize), buy + sell);
+      // tracker._lump_bar_at_close deposits each side separately at the close bin, so the
+      // lump carries a lean like every other bin rather than an anonymous total.
+      addVolume(bins, roundToBin(bar.close, binSize), buy, sell);
       continue;
     }
     // _spread_side_volume × 2: each side floor-shares to every bin, its remainder to the
     // clamped close bin (buy and sell divmod independently — their remainders may differ).
     const closeBin = Math.min(Math.max(roundToBin(bar.close, binSize), list[0]), list[list.length - 1]);
-    spreadSide(bins, list, closeBin, buy);
-    spreadSide(bins, list, closeBin, sell);
+    spreadSide(bins, list, closeBin, buy, 'buy');
+    spreadSide(bins, list, closeBin, sell, 'sell');
   }
 
   if (bins.size === 0) return null;
-  const profile = computePocValueArea(bins);
+  // Ascending by price, which both the POC tie-break below and the band layout depend on.
+  const ordered: VpBin[] = [...bins.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([price, acc]) => ({ price, volume: acc.buy + acc.sell, delta: acc.buy - acc.sell }));
+  const profile = computePocValueArea(ordered);
   if (profile === null) return null;
   return {
     poc: profile.poc,
@@ -134,44 +150,55 @@ export function computeClientVp(bars: readonly MinuteBar[], binSize: number | nu
     sessionLow,
     // Client window has no prior-day reference (it's a rolling lookback, not a session).
     priorDay: null,
-    bins: [],
+    bins: ordered,
   };
 }
 
-function addVolume(bins: Map<number, number>, price: number, volume: number): void {
-  bins.set(price, (bins.get(price) ?? 0) + volume);
+function addVolume(bins: Map<number, BinAcc>, price: number, buy: number, sell: number): void {
+  const acc = bins.get(price);
+  if (acc === undefined) bins.set(price, { buy, sell });
+  else {
+    acc.buy += buy;
+    acc.sell += sell;
+  }
 }
 
-/** tracker._spread_side_volume: floor share to every bin, the remainder to the close bin. */
-function spreadSide(bins: Map<number, number>, list: number[], closeBin: number, volume: number): void {
+/** tracker._spread_side_volume: floor share to every bin, the remainder to the close bin.
+ *  Called once per side so the two divmods stay independent, exactly as seed_bar does. */
+function spreadSide(
+  bins: Map<number, BinAcc>,
+  list: number[],
+  closeBin: number,
+  volume: number,
+  side: 'buy' | 'sell',
+): void {
   if (volume <= 0) return;
   const share = Math.floor(volume / list.length);
   const remainder = volume % list.length;
-  if (share > 0) for (const bp of list) addVolume(bins, bp, share);
-  if (remainder > 0) addVolume(bins, closeBin, remainder);
+  const isBuy = side === 'buy';
+  if (share > 0) for (const bp of list) addVolume(bins, bp, isBuy ? share : 0, isBuy ? 0 : share);
+  if (remainder > 0) addVolume(bins, closeBin, isBuy ? remainder : 0, isBuy ? 0 : remainder);
 }
 
-/** analytics.compute_poc + compute_value_area over the {bin: total volume} map. */
-function computePocValueArea(bins: Map<number, number>): { poc: number; vah: number; val: number } | null {
-  const entries = [...bins.entries()].sort((a, b) => a[0] - b[0]); // ascending price
-  const prices = entries.map((e) => e[0]);
-  const volumes = entries.map((e) => e[1]);
-  const total = volumes.reduce((s, v) => s + v, 0);
+/** analytics.compute_poc + compute_value_area over the ascending bin list. Reads `volume`
+ *  only: the value area is a share of TOTAL traded volume and the lean plays no part. */
+function computePocValueArea(bins: readonly VpBin[]): { poc: number; vah: number; val: number } | null {
+  const total = bins.reduce((s, b) => s + b.volume, 0);
   if (total === 0) return null;
 
   // POC: highest volume; ties → lowest price. Ascending price + strict `>` keeps the
   // FIRST (lowest-price) maximum, matching compute_poc's (-volume, price) key.
   let pocIndex = 0;
-  for (let i = 1; i < volumes.length; i++) if (volumes[i] > volumes[pocIndex]) pocIndex = i;
+  for (let i = 1; i < bins.length; i++) if (bins[i].volume > bins[pocIndex].volume) pocIndex = i;
 
   const target = total * VALUE_AREA_PCT;
-  const last = volumes.length - 1;
+  const last = bins.length - 1;
   let lo = pocIndex;
   let hi = pocIndex;
-  let va = volumes[pocIndex];
+  let va = bins[pocIndex].volume;
   while (va < target && (lo > 0 || hi < last)) {
-    const below = lo > 0 ? volumes[lo - 1] : -1;
-    const above = hi < last ? volumes[hi + 1] : -1;
+    const below = lo > 0 ? bins[lo - 1].volume : -1;
+    const above = hi < last ? bins[hi + 1].volume : -1;
     if (above >= below) {
       hi += 1; // ties favour the upper side
       va += above;
@@ -180,5 +207,5 @@ function computePocValueArea(bins: Map<number, number>): { poc: number; vah: num
       va += below;
     }
   }
-  return { poc: prices[pocIndex], val: prices[lo], vah: prices[hi] };
+  return { poc: bins[pocIndex].price, val: bins[lo].price, vah: bins[hi].price };
 }
