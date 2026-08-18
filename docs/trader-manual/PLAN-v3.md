@@ -1,5 +1,69 @@
 # Trader manual v3: the plan
 
+## STATUS
+
+**STATUS:** phase 5 (voice sweep) complete across all thirteen chapters and the front page. Part C
+gate dispatched, not yet returned.
+**LAST UPDATED:** 2026-08-18.
+
+**DONE.**
+
+- `0ef4cd8`, `aa44b64` Part A sweep and its gate applied, chapters 0 to 6.
+- `d115fa8`, `944b7e9`, `7b94fe1`, `3f24806`, `c0bdb91` Part B sweep, chapters 7 to 10.
+- `eb417cd` Part B gate applied, and the contraction measurement corrected. `manual_check.py`
+  counts every possessive, so the risk manual's *true* band is 0.5 to 7.6 per thousand words with a
+  mean of 3.3, not the 4.4 to 10.1 the naive instrument reports. The spec's "roughly 20 per
+  chapter" was set on the naive instrument too.
+- `df1ad88`, `58e6719` Part C sweep, chapters 11 and 12.
+- `eefe216` front page swept. Bold-led 70.6% to 0%, spans 26.9 to 8.2 per thousand against the risk
+  manual front page's 8.4, contractions 0 to 4.3 per thousand against its 4.3.
+- `c8b54b2` Part A brought inside the contraction band. All thirteen chapters now run 1.3 to 7.2
+  true contractions per thousand, mean 5.0.
+
+**NEXT.** The Part C gate is dispatched to `opus-phase-reviewer` at xhigh.
+
+- Report path: `docs/trader-manual/reviews/partc-voice-sweep-gate-2026-08-18.md`. The agent writes
+  it itself; see the incident below for why.
+- Commit under review: `c8b54b2`. Findings cite line numbers against that revision, so resolve a
+  citation with `git show c8b54b2:<path>` rather than by opening the working copy.
+- Scope: chapters 11 and 12 and `README.md`, against `~/.claude/agents/manual-voice-sweep.md` and
+  the six frozen claim categories in §5 below.
+- Did it leave anything behind: `ls docs/trader-manual/reviews/`.
+
+After it returns and is applied, phase 6: openings and epigraphs for all thirteen chapters together.
+
+**DECIDED.**
+
+- The register target is the risk manual's v4, not the trader manual's own earlier voice.
+- Bold survives for a rule the reader follows and a caution that protects them from a loss.
+  Definitions and evidence labels go italic. Parallel structure is not a reason to promote or
+  demote a span; where a section's bold sits on an observation and its instruction sits plain, the
+  bold moves to the instruction.
+- The comparator for the front page is the risk manual's own front page, not its chapters.
+- The "Read this before anything else" blockquote is a prose box rather than a rule box, so it
+  follows the risk manual's prose box: bold on the cautions, plain on the explanation. The spec's
+  blockquote exclusion covers rule boxes, which this is not.
+- Epigraphs land in phase 6, all thirteen at once, after the sweep has set the register the opening
+  has to match. Chapter 0 stays bare and the front page stays bare.
+- The reflow is confined to blocks a run actually changed.
+
+**OPEN.**
+
+- Eight frozen-category body defects raised with the operator and not yet ruled. They are
+  contradictions between chapters over figures, hedges and evidence labels, so a sweep may not
+  touch them in either direction. Listed in the Part B gate application, `eb417cd`.
+- `trace-to-request` was not run at the Part A gate. It folds into the phase 9 final review.
+- The dead `chapter 0 §0.5` reference at `PLAN-v3.md` §4 and `claims-register.md` C-118 is phase 7.
+
+**INCIDENT, 2026-08-18.** The Part A and Part B gate reports were never written to a tracked file.
+Both were returned into a context window, read, applied, and lost. What survives of them is the
+commit message of the change that applied each one, which records what was fixed and not what was
+found. This is the failure the gate-report rule in `AGENTS.md` exists to prevent, and it ran twice
+here without being noticed. It is not recoverable and it is not a schedule item. Forward fix: the
+Part C reviewer writes its own report to the path named under NEXT before it returns anything.
+
+---
+
 **Opened 2026-08-11** on the operator's ruling that the risk manual as it now stands is the standard
 and the trader manual follows it. This document is the design authority for v3. It supersedes
 `PLAN-v2-restructure.md` as the statement of *what the manual is and how it is being changed*, and it
