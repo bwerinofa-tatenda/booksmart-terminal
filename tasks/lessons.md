@@ -3313,3 +3313,47 @@ licenses the claim that the absence is REAL. It says nothing about WHY, and I re
 
 Related: [[feedback-no-claim-without-a-command]], [[positive-control-can-be-the-defect]],
 [[deploy-verify-the-premise-not-just-the-code]].
+
+## 2026-08-18. A path-scoped commit scopes to FILES, and two sessions were editing one file
+
+`7e8bdde` is called "feat(reseed): wire the lever into the market connect" and its body describes
+the re-seed wiring and nothing else. It contains 183 changed lines in `src/booksmart/main.py`, and
+about 130 of them are the other session's volume-crossover roll gate: `_roll_gate_due`,
+`_register_roll_gate_jobs`, `run_roll_gate_once`, `run_roll_gate_scheduled`, the two cron
+registrations and the startup catch-up at `:6269`. None of it is mine, none of it is mentioned in
+the message, and I did not notice at the time.
+
+**I was following the rule I thought covered this and the rule does not cover this.** The standing
+instruction is that a path-scoped `add` is not enough because `git commit` takes the whole index, so
+use `git commit -- <paths>`. I did exactly that: `git commit -F <msg> -- src/booksmart/main.py`. But
+a pathspec selects **files**, not hunks. Both sessions had edits in `main.py` at the same moment, so
+naming the file took theirs with mine. The rule protects against picking up an unrelated *file*; it
+is silent on the case that actually bites on a shared tree with no branches, which is two writers in
+one file.
+
+**How I found out is the part worth keeping.** Not from `git`, not from a review of my own work, and
+not from the suite, which was green throughout because their code is correct code. It came from
+*their* reviewer agent, whose scope line reads "plus the `main.py` roll-gate wiring that landed early
+inside another session's `7e8bdde`". A third party reading their commits had to reconstruct where
+their own work went. Nothing on my side would ever have raised it.
+
+**The cost is not cosmetic and it is not repairable.** The commit is pushed and shared, so rewriting
+it is off the table. So `git bisect` and `git log -S` now attribute their roll gate to my commit;
+their build log's DONE shas do not hold what it says they hold; and my own plan's DONE line cites
+`7e8bdde` as the re-seed wiring, which a cold resume would believe. Worse, it moved a live-path
+feature into the deploy I was about to run, where I would have shipped it as a side effect of my own
+rollout without ever having decided to.
+
+**The rule: before committing a file the other session might also be in, read
+`git diff HEAD -- <file>` and confirm every hunk is yours.** Two seconds, and it is the only check
+that can see this; `git status` shows the file as modified either way, and `--stat` after the fact
+shows a number that looks plausible unless you already know your own change size. When a hunk is
+not yours, the honest move is to wait for them to land it rather than to commit around it, because
+there is no non-interactive way to take half a file here.
+
+**And the generalisation, which is the same shape as the `.env.prod` one:** the protection I relied
+on named a command (`git commit` takes the index) rather than a property (this file has two
+writers). A rule written about a command is blind to every other route to the same outcome.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[feedback-log-progress-for-resume]].

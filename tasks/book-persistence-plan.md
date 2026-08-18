@@ -444,10 +444,14 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         then row 8's harvest, then 9a, 9b, 9w. Row 9a reads as independent and is not; its
         Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
         harvest be read before the turn-on.
-        ⚠️ TWO THINGS GATE THAT CHAIN AND NEITHER IS AN OPERATOR ITEM. C3 step 11 edits
-        src/booksmart/main.py and C3 step 12 rebuilds the product image, while the OTHER SESSION
-        holds main.py, core/active_instrument.py and recorder/capture.py uncommitted in this
-        shared tree. Row 9w additionally needs a Saturday.
+        ⚠️ CORRECTED 2026-08-18 12:55. STEPS 10 AND 11 ARE DONE, SO THREE ROWS ARE LEFT AND THE
+        THING GATING THEM IS NOW AN OPERATOR ITEM. This paragraph said "two things gate that chain
+        and NEITHER IS AN OPERATOR ITEM", naming the other session's uncommitted main.py. They have
+        since committed and pushed roll-gate phases 1 to 3, which clears that gate literally and
+        makes it a worse one: the deploy at step 12 would now ship an UNFLAGGED roll gate, live on
+        all three products, whose own review is still in progress with two roll-safety candidates
+        outstanding. NEXT carries the measurement and the one-word decision. Row 9w additionally
+        needs a Saturday.
         ✅ THE DEPLOYED STATE IS AHEAD OF WHAT DONE IMPLIES, measured 2026-08-18 rather than read
         off this block: alembic_version is 0035, public.heatmap_columns exists, the running image
         (built 06:14:33Z) carries booksmart.heatmap.sampler, booksmart.heatmap.repository and the
@@ -643,14 +647,41 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       in `docker-compose.yml`, run `scripts/deploy.ps1`, then read that product's log for
       `book.reseed_requested` followed by `book.reseed_seeded` and a level count rising from near 0
       to steady state inside the 30 s timeout.
-      🛑 IT IS BLOCKED, AND ON THE SHARED WORKING TREE RATHER THAN ON A DECISION OR AN OPERATOR
-      ITEM. The deploy builds the product image from this tree, and the other session holds
-      uncommitted work in it. Measured 2026-08-18 after this plan's own commits landed:
-      `src/booksmart/main.py`, `src/booksmart/core/active_instrument.py`,
-      `src/booksmart/core/contract_calendar.py`, `src/booksmart/core/contract_state.py` and
-      `src/booksmart/core/roll_gate.py`, working `tasks/gc-roll-gate-2026-08-18.md`. Deploying now
-      would ship their in-progress roll gate to production. Re-check with
-      `git status --porcelain -- src/` and start when it returns nothing.
+      🛑 IT IS STILL BLOCKED AND THE BLOCK HAS CHANGED SHAPE, 2026-08-18 12:55. IT IS NOW AN
+      OPERATOR ITEM. Do not read the earlier form of this note and conclude the gate cleared.
+      ⚠️ THE GATE THIS PLAN WROTE NOW PASSES AND IT IS NO LONGER SUFFICIENT.
+      `git status --porcelain -- src/` returns nothing, because the other session committed and
+      pushed roll-gate phases 1 to 3 (`073e950`, `cf54bbb`, `b1021d7`, `9a5311e`, `9a06141`). The
+      gate was written to catch UNCOMMITTED work of theirs, and a commit clears it whether or not
+      the work is finished. So the real question was never "is the tree clean" but "does the image
+      this deploy builds contain anything nobody has decided to ship", and that is measured against
+      the RUNNING image, not against `git status`.
+      🔴 WHAT A DEPLOY WOULD SHIP, measured inside the container rather than read off the log:
+      `docker exec booksmart-booksmart-1` finds no `/app/src/booksmart/core/roll_gate.py` and no
+      `/app/src/booksmart/feeds/book_reseed.py`, and `alembic_version` is `0035`. So the running
+      image predates BOTH features and a deploy carries the roll gate live for the first time,
+      together with migration `0036`. That gate is NOT flagged: `main.py:6269` awaits
+      `run_roll_gate_once(trigger="startup")` on every NATS-mode start and
+      `_register_roll_gate_jobs` adds crons at 21:15 and 22:15 UTC, both able to `commit_roll` and
+      move the front month on all three products. Its own review, `docs/roll-gate-phase3-review.md`,
+      reads `STATUS: in progress` with zero findings written and five raw candidates outstanding,
+      two of which are roll-safety: an unchecked `bar_count` letting a dropped bar read as volume 0,
+      and a daily bar stamped at session start letting a FORMING session pass the `d < today` test
+      on the startup catch-up. That second one is the premature-roll shape that took GC dark for
+      four days. Phases 4 and 5 are not started.
+      ▶ THE DECISION, AND IT IS ONE WORD: does the operator ship the other session's roll gate now,
+      as a side effect of Part C's rollout? There is no third option that this session can build.
+      The two features cannot be separated: `deploy.ps1` builds from the tree, their code is
+      committed and pushed so history cannot be rewritten, and adding a flag to their feature or
+      neutering it through `ROLL_CONFIRM_SESSIONS` would be editing another owner's work mid-review.
+      Waiting for their phases 4 and 5 plus a passing review is the safe answer and it is not mine
+      to choose, because the cost of waiting is Part C staying undeployed.
+      ⚠️ AND I CAUSED HALF OF THIS. `7e8bdde`, whose message describes only the re-seed wiring,
+      carries about 130 lines of their roll-gate wiring in `main.py`: `git log -S
+      '_register_roll_gate_jobs' -- src/booksmart/main.py` returns that commit. `git commit --
+      <path>` scopes to FILES, not hunks, and both sessions were in `main.py`. Their reviewer found
+      it, not me. Recorded in `tasks/lessons.md` and in the shared-tree memory; it is not
+      repairable, since the commit is pushed.
       ✅ C1 STEP 4 DOES NOT BLOCK THIS, and it would be easy to think it does. The bridge image is
       one comment behind the tree, and the RUNNING bridge already answers `reseed`, which D279
       measured directly on 2026-08-18 rather than inferred. C3 is a Python-side change and needs no
