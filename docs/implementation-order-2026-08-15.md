@@ -126,7 +126,7 @@
 > | Tier 1, the recorder | 1.1 done. **1.2 and 1.3 wait on the stack coming up**, and 1.2 is partly shipped already. |
 > | Persistence plan | **rev 11**. Released half SHIPPED and startable **today**. 🛑 **Gate 9 DIED PARTWAY THROUGH on a monthly spend limit and is a PARTIAL, not a verdict.** Its three confirmed minors are verified and applied, its own stated next action was run instead of left pending (D253), and its applied-or-annotated axis found that rev 10 had cleared six of gate 8's seven findings while claiming all seven. **A partial is not a pass, so A3 to A7 stay contested**; a PASS is no blocker and no major (A-D33 as amended, D252). |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
-> | Open operator items | **Three, down from four: D-H closed on 2026-08-16 when the limits reset.** D-B (item 3 only since 2026-08-17, the soak window; item 1 withdrawn by the live-only ruling, item 2 ruled yes on all three products), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F and D-H are closed. **A fourth is now pending and is not yet lettered: authorising C1 step 4**, the bridge image rebuild plus `docker compose up -d rithmic-bridge`, deliberately excluded from `wf_3da8a903-3ef`. |
+> | Open operator items | **Three, down from four: D-H closed on 2026-08-16 when the limits reset.** D-B (item 3 only since 2026-08-17, the soak window; item 1 withdrawn by the live-only ruling, item 2 ruled yes on all three products), D-G (authorise C2; ⛔ this cell said "costs one live product's feed for up to 23.6 s" until 2026-08-18 and that is FALSE, **D276**, since C-D6 runs it on the proxy micro and the bridge reseed is symbol-keyed, so what is actually being authorised is publishing against the production Rithmic session at all), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F and D-H are closed. **A fourth is now pending and is not yet lettered: authorising C1 step 4**, the bridge image rebuild plus `docker compose up -d rithmic-bridge`, deliberately excluded from `wf_3da8a903-3ef`. |
 > | Blocks scheduled work | **D-B and D-G. D-H blocks nothing any more**, and gate 10 is running as `wf_5fe58301-8e2` (Opus `max` + Fable `max` council) to free the persistence plan's 12 CONTESTED rows. ~~Tier 5 cannot start until tier 2 has produced data (D-B);~~ 🔴 **corrected 2026-08-18: tier 5 has been partly running since 2026-08-12 and the data half of D-B has been satisfied since 2026-07-19; what blocks the rest is D-B item 3, the soak window, plus applying the `AI_VALUE_REJECT_ENABLED` flag that was ruled on 2026-08-17 and is still unset in all three containers.** Part C stops at its third step without D-G, and C1 step 4 needs its own authorisation before that. **Rows 1, 3, 3p, 4 and 6b are all in flight.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
@@ -137,7 +137,7 @@
 > | | Rows | Needs |
 > |---|---|---|
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
-> | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
+> | Released, but touches the live Rithmic session | 5 (C2), then 6a and 8 which descend from it | **D-G**. ⛔ This row read "costs a live feed" until 2026-08-18 and that was FALSE, **D276**: C-D6 puts the probe on the proxy micro `MESU6:CME` and the bridge keys its reseed on `symbol:exchange`, so no product subscription is reached. It is still the operator's because it publishes against the production Rithmic session at all. The probe is written, mutation-pinned and held at `dcc15d1`; the command is `python scripts/probe_book_reseed.py` |
 > | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🛑 **D-H.** What these rows wait on is a gate that PASSES, which gates 4 through 8 did not and gate 9 could not, having died mid-review. No instrument remains to run one, so this is an account limit rather than a plan defect, and it is the operator's to lift. A pass is no blocker and no major (D252) |
 > | Tier 5 calibration | ~~all of it~~ **soak measurements 1, 2, 3, 5 and 6 on ES and NQ** | 🔴 **CORRECTED 2026-08-18, and the old cell was wrong in both directions.** It over-claimed the blocker: "tier 2 data" has existed since 2026-07-19 (D243), and the mech half is blocked by a RULING rather than by data. It also over-claimed the scope: T7, T9 and T11 were already closed or shipped when it was written, measurement 4 landed on both products as D262, and D263/D268 landed since. What is left is the soak window, which is **D-B item 3 and the only D-B item still open**, plus one applied-but-not-deployed switch: `AI_VALUE_REJECT_ENABLED` was ruled yes on all three products on 2026-08-17 and measures `None` in all three containers today, so `RECIPE_VP_EDGE` still cannot fire |
 >
@@ -648,9 +648,13 @@ on a document.** Neither the released nor the contested verdict moved under the 
   deleted. Effort is `xhigh` for C1, C2 and C3 with `opus-reviewer`, `high` for C0's baseline and C3
   step 14, which is gate 4's blocker B2 and is now consistent across all four places that state it.
   ⚠️ **"Blocked by nothing" is true of row 1 and NOT of Part C as a whole, added 2026-08-15 as D-G.**
-  C2 is a STOP that costs a live product's trade and BBO feed for up to 23.6 s, and it is the operator's
-  by the plan's own words. It is the third step of Part C, so it does not delay starting; it does need an
-  answer before C2 is reached, and Part C's whole premise fails if the answer is no.
+  C2 is a STOP and it is the operator's by the plan's own words. It is the third step of Part C, so it
+  does not delay starting; it does need an answer before C2 is reached, and Part C's whole premise fails
+  if the answer is no. ⛔ **This bullet said C2 "costs a live product's trade and BBO feed for up to
+  23.6 s" and that is FALSE, corrected 2026-08-18 as D276.** C-D6 runs the probe on the proxy micro
+  `MESU6:CME`, and the bridge's reseed is keyed on `symbol:exchange`, so no product's subscription is
+  reached. The reason it is still the operator's is that the probe publishes against the production
+  Rithmic session at all. Full correction in the D-G section.
 - **Part A steps A3 onward, still CONTESTED but for one reason only.** Gate 4 rejected on three
   blockers, and a fourth arrived with the corrected leg B. Rev 5 closed two, both inside A-D28, whose
   prescribed rename covered one of the four `batch_writer_task` sites and would have raised before
@@ -859,7 +863,7 @@ _(collected here so they can be answered in one pass)_
 > |---|---|---|
 > | **D-H** | **No gate can be run.** Raise the monthly spend limit, wait for the reset, or release A3 to A7 on the evidence in hand? | raise / wait / release |
 > | **D-B** | ~~Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and~~ open an ES/NQ soak window? **Items 1 and 2 closed 2026-08-17**: item 1 withdrawn by the live-only ruling (no shadow legs), item 2 ruled yes and extended to GC (`tasks/operator-rulings.md`, both 08-17 sections). Only the soak window remains. | yes / no, item 3 only |
-> | **D-G** | Authorise C2, which drops one live product's trade and BBO feed for 0.6 s to 23.6 s to find out whether the re-seed lever works at all. | yes / no, and which product |
+> | **D-G** | Run C2 to find out whether the re-seed lever works at all. ⛔ **The cost this row carried, "drops one live product's trade and BBO feed for 0.6 s to 23.6 s", is FALSE and is corrected in the D-G section below as D276**: C-D6 moved the probe onto the proxy micro `MESU6:CME` and onto the bridge's symbol-keyed `reseed`, so **no product loses any feed**, and there is no product to choose. What it does cost is one short-lived micro-contract subscription on the production Rithmic session. The probe is written, tested and unrun; the command is `python scripts/probe_book_reseed.py`. | yes / no |
 > | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
 >
 > **D-H, D-B and D-G all gate scheduled work, and D-G is the one that was missing from this list.** D-B is
@@ -1168,7 +1172,8 @@ in the running bridge, image built 2026-08-14T05:55:00Z against a container crea
 not the config-ships-on-restart case. The measurement is therefore available for the first time. What it
 costs is that a *working* unsubscribe genuinely drops that product's trade and BBO feed for the 0.6 s to
 23.6 s seed latency the study measured, on a live product. That is a deliberate live-feed interruption,
-which no autonomy ruling here covers.
+which no autonomy ruling here covers. ⛔ **That last sentence is FALSE for C2 as the plan now specifies
+it; read the correction block below before acting on this paragraph.**
 
 **What turns on the answer.** If Rithmic still withholds the image after a genuine unsubscribe, **Part C
 as specified cannot work and the plan stops at C2**, and A-D30 then leaves A4 step 5 permanently ungated,
@@ -1176,9 +1181,47 @@ so the column store is built and never switched on. If the image arrives, C3 and
 proceed. Either way the answer is worth more than the interruption: this is the only open item on the
 whole order that carries a cost to *measure* rather than a cost to implement.
 
-**Not a recommendation, but the two facts that shrink the question.** It is one product, not all three,
-and the study's own upper bound is 23.6 s. Schedule row 1 and every step up to C1 run without it, so an
+**Not a recommendation, but the two facts that shrink the question.** ~~It is one product, not all
+three, and the study's own upper bound is 23.6 s.~~ ⛔ **Superseded by D276: it is NO product, and the
+23.6 s falls on a micro nothing consumes.** Schedule row 1 and every step up to C1 run without it, so an
 answer is not needed today; it is needed before C2, and C2 is the third step of Part C.
+
+⛔ **THE COST ABOVE IS FALSE FOR C2 AS THE PLAN NOW SPECIFIES IT, corrected 2026-08-18 as D276, and the
+correction shrinks the question much further than the paragraph above does. C2 COSTS NO PRODUCT ANY
+FEED AT ALL.** The "a *working* unsubscribe genuinely drops that product's trade and BBO feed" sentence
+describes an unsubscribe-then-subscribe on a **product** symbol. That is the shape C2 had when this item
+was written; **C-D6** had already moved the probe onto a proxy micro front month, `MESU6:CME`, and onto
+the bridge's `reseed` action for both legs.
+
+**Measured in the code rather than argued.** `SubscriptionManager.ReseedMarketData`
+(`services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:241-268`) keys the entire sequence on
+`$"{symbol}:{exchange}"`: it removes **that** key from `_activeSubscriptions`, unsubscribes **that**
+symbol, waits `delayMs`, resubscribes **that** symbol. `MESU6:CME` is not `ESU6:CME`, so no product's
+subscription is touched on either leg, and on the first leg there is no unsubscribe at all because the
+bridge does not hold the key (`:245-247`). The 0.6 s to 23.6 s dark window is real and it falls on
+MESU6, which nothing consumes.
+
+✅ **And C2's own pre-flight is run and passes**, read from the running config in all three containers:
+GC root `GC`, ES `ES`, NQ `NQ`, none blank, and neither micro starts with any of them, so the recorders
+refuse the probe symbol and it cannot reach `public.trades` or `public.bbo_quotes`.
+
+🛑 **THIS DOES NOT DISCHARGE D-G, and the distinction is the point.** The probe still publishes commands
+against the **production** Rithmic session, which makes the system more active on the live path, and the
+standing no-shadow-launch ruling says that is flagged before it ships rather than taken on a plan's
+authority. What the correction changes is what you are being asked to authorise: **one short-lived
+micro-contract market-data subscription, not a product outage.**
+
+▶ **Everything up to the button is done, so the answer is one word.** `scripts/probe_book_reseed.py`
+(`dcc15d1`) runs both legs, refuses any symbol that is not a micro proxy, aborts if the symbol is
+already publishing (which would destroy the positive control), and unsubscribes in a `finally`. Six
+tests pin the guard and the geometry, red first at `c5fc106`, six mutations applied and six killed.
+**The command, when you say go:**
+
+```
+python scripts/probe_book_reseed.py
+```
+
+and, only if that returns no image #2, the single C-D4 retry `--delay-ms 500`.
 
 ---
 
