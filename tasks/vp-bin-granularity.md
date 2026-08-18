@@ -41,7 +41,20 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
   floor drifting from GC's template (3). Full suite 5813 passed, ruff clean.
 
 **NEXT**
-1. Deploy: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`. `-Force` because the other
+0. **RUNNING, dispatched 2026-08-18: the two-leg review council on the whole of D267 plus D268.**
+   Reports at `docs/vp-bin-granularity-council-opus.md` and `docs/vp-bin-granularity-council-fable.md`.
+   Both legs read `git diff 0ef1234...d21e931`, which is the four commits `04e30dd`, `c4a6c11`,
+   `2fc8d25`, `d21e931`; their line citations resolve against `d21e931`, so use
+   `git show d21e931:<path>` rather than the working copy if it has moved on. Scope given: the live
+   signal path (POC to `_POC_SOURCES` to `required_stop`), any other consumer that assumed the
+   profile bin equals the heatmap cluster grid, whether ES's floor of 20 is reachable in a quiet
+   session, test quality including the bumped bin counts, and deploy safety. Council rather than a
+   single phase review because this touches the live emission path and closes a whole item.
+   `ls docs/vp-bin-granularity-council-*.md` shows whether either leg got far enough to leave
+   anything behind. **Do not deploy or restart until both have reported**: the templates are already
+   inside the containers through the bind mount, but every process is holding the cached old config,
+   so not restarting is the reversible state.
+1. Then deploy: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`. `-Force` because the other
    session holds dirty tracked files; check first that none of them reach either artifact, and run
    `cd frontend; npx tsc -b` before the build so their edits cannot abort it. `CADDY_DOMAIN` is
    deliberately not in `.env.prod`; read the live value with
