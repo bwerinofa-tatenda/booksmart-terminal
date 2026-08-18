@@ -4,9 +4,10 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: ALL FIVE PHASES COMPLETE, plus one addendum in flight. The build is done and the phase 3 review is discharged in full (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. The addendum is `ROLL_GATE_ENABLED`, a per-product rollout flag defaulting OFF, which is what lets the gate be DEPLOYED without being ARMED; NEXT carries why it is being added after the close. Arming, and the `RITHMIC_CONTRACT_OVERRIDE` removal, stay the operator's.**
-> **LAST UPDATED:** 2026-08-18, after `9dfc58f` (the settled-session bound) and D286. Phase 5
-> closed at `fd0016a` with D285; the bound is a defect found while closing it, not a phase.
+> **STATUS: ALL FIVE PHASES COMPLETE, AND THE ADDENDUM WITH THEM. The build is done and the phase 3 review is discharged in full (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. `ROLL_GATE_ENABLED` now ships the gate INERT on all three products, which is what makes deploying it routine; what remains is not build work at all. Arming a product, and the `RITHMIC_CONTRACT_OVERRIDE` removal, are the operator's two one-word steps.**
+> **LAST UPDATED:** 2026-08-18, after `bc58cb3` (the rollout flag) and D287. Phase 5 closed at
+> `fd0016a` with D285; the settled-session bound at `9dfc58f` and the flag are both things
+> found while closing, not phases.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -402,6 +403,13 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     fresh, so the fix cannot filter ahead of the count check.
 >
 > **NEXT**
+> - ✅ **THE ADDENDUM IS DONE. `ROLL_GATE_ENABLED` is built, red `4e4ecfa` and green
+>   `bc58cb3`, recorded as D287.** Nine mutants applied, nine killed, all three files restored
+>   byte-identical: eight die to the AST guard alone and the default flip dies only to the
+>   `Settings` field guard, which is the one thing the AST cannot see. `ruff check src scripts
+>   tests alembic` clean. All three services read `"false"`, so the gate now ships inert.
+>   **The spec that stood here is kept below, because it is the argument for the call and not
+>   a work list.**
 > - ▶ **ADDENDUM, opened 2026-08-18 after the sprint closed: `ROLL_GATE_ENABLED`, a
 >   per-product rollout flag, default OFF.** The sprint is built and reviewed; what this adds
 >   is the lever that decides WHEN it goes live, and the reason it is being added now is that
