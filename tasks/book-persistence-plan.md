@@ -437,10 +437,23 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         rather than by a gate. A-D33 is not met and is not claimed to be met; the override and what
         it rests on are one entry in the GATE field and are not restated here. Gate 11's FIX-FIRST
         and gate 12's single unconsolidated Opus leg are both history and both live in GATE.
-        📍 WHAT IS LEFT, counted against the schedule table, is SIX ROWS AND ONE DECISION:
-        row 5 (C2) is the operator's, and rows 6a, 8, 9a, 9b and 9w all descend from it. Every
-        other row is built and its shas are in DONE. So this plan has no startable work in it that
-        is mine; the next action on it is the operator answering D-G.
+        📍 WHAT IS LEFT, counted against the schedule table, is FIVE ROWS, 2026-08-18. D-G was
+        answered and C2 RAN AND PASSED, so row 5 is closed and rows 6a, 8, 9a, 9b and 9w are
+        released. Every other row is built and its shas are in DONE. The five are ONE LINEAR
+        CHAIN and not a fan: C3 step 10, then 11, then the deploy at 12, then the control at 13,
+        then row 8's harvest, then 9a, 9b, 9w. Row 9a reads as independent and is not; its
+        Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
+        harvest be read before the turn-on.
+        ⚠️ TWO THINGS GATE THAT CHAIN AND NEITHER IS AN OPERATOR ITEM. C3 step 11 edits
+        src/booksmart/main.py and C3 step 12 rebuilds the product image, while the OTHER SESSION
+        holds main.py, core/active_instrument.py and recorder/capture.py uncommitted in this
+        shared tree. Row 9w additionally needs a Saturday.
+        ✅ THE DEPLOYED STATE IS AHEAD OF WHAT DONE IMPLIES, measured 2026-08-18 rather than read
+        off this block: alembic_version is 0035, public.heatmap_columns exists, the running image
+        (built 06:14:33Z) carries booksmart.heatmap.sampler, booksmart.heatmap.repository and the
+        three-state seed model, and HEATMAP_STORE_ENABLED is false in the product container. So
+        A4 step 4's outcome is achieved even though its DONE line records the step as blocked at
+        the permission layer, and row 9a needs a RECREATE and not a rebuild.
         ⚠️ THE SCHEDULE TABLE'S `Release` COLUMN STILL READS CONTESTED ON NINE ROWS. That is the
         29-site release-state staleness this block's own rule names, which the 2026-08-16 ruling
         left NOT SCHEDULED on purpose. Resolve release state from here, not from that column.
@@ -556,45 +569,45 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
-      🔑 D-G's STATED COST IS FALSE FOR C2 AS THIS PLAN SPECIFIES IT, 2026-08-18, AND THE ITEM IS
-      STILL THE OPERATOR'S. D-G reads "drops one live product's trade and BBO feed for 0.6 s to
-      23.6 s" (docs/implementation-order-2026-08-15.md, its D-G row in the open-operator-items
-      table and the argument in its D-G section; cited by heading because b173d7d moves every line
-      number in that file). That
-      describes an unsubscribe-then-subscribe on a PRODUCT symbol, which is the shape C2 had before
-      C-D6 replaced it. C2 as written runs on MESU6:CME and uses `reseed` for both legs.
-      MEASURED, not argued. SubscriptionManager.cs:241-268 keys the whole action on
-      `$"{symbol}:{exchange}"`: it removes THAT key from `_activeSubscriptions`, unsubscribes THAT
-      symbol, waits `delayMs`, resubscribes THAT symbol. `MESU6:CME` is not `ESU6:CME`, so no
-      product's subscription is touched on either leg, and on the first leg there is no unsubscribe
-      at all because the bridge does not hold the key (`:245-247`, the plain-subscribe degeneration
-      C-D6 relies on). The 0.6 s to 23.6 s dark window is real and it falls on MESU6, which nothing
-      consumes.
-      ✅ AND C2 STEP 5's PRE-FLIGHT IS RUN AND PASSES, read from the running config in all three
-      containers rather than from source, which is what the step demands: GC root 'GC' COMEX, ES
-      root 'ES' CME, NQ root 'NQ' CME, none blank, and neither MESU6 nor MNQU6 starts with any of
-      them. So `_futures_symbol_in_scope` returns False for the probe symbol on every product and it
-      cannot reach `public.trades` or `public.bbo_quotes`.
-      ⚠️ THE PLAN'S OWN ANCHOR FOR THAT FILTER IS STALE IN TWO PLACES AND IS CORRECTED WITH THIS
-      ENTRY: step 5 says `capture.py:142-143` and C-D6 says `capture.py:135-144`; both now point at
-      `_options_trade_subject`, which is about `options_exchange` and not about the root. The filter
-      is `_futures_symbol_in_scope` at `capture.py:192-212`, and the blank-root escape is `:206-207`.
-      🛑 WHAT DOES NOT CHANGE: C2 STILL STOPS FOR THE OPERATOR. Correcting the cost is not
-      authorising the act. The probe still publishes commands against the PRODUCTION Rithmic
-      session, which makes the system more active on the live path, and the standing no-shadow-launch
-      ruling says that is flagged before it ships rather than taken on a plan's authority. What the
-      correction changes is the size of the question: the operator is being asked to authorise one
-      short-lived micro-contract subscription, not a product outage.
-      ▶ EVERYTHING UP TO THE BUTTON IS DONE, so the answer is one word and the run is one command.
-      scripts/probe_book_reseed.py at dcc15d1, red at c5fc106, six mutants applied and six killed,
-      suite 5852 passed / 27 skipped, ruff clean. The correction landed at D276 (bb16b86) and at
-      all five sites in the implementation order (b173d7d), because a reader reaching any one of
-      them alone would otherwise get the false cost and stop.
-        THE COMMAND, from the host:  python scripts/probe_book_reseed.py
-        IF NO IMAGE #2 comes back, re-run ONCE with --delay-ms 500 (C-D4) and no further.
-      🔴 SO THIS PLAN HAS NO STARTABLE WORK LEFT THAT IS MINE. Row 5 is the operator's, and rows
-      6a, 8, 9a, 9b and 9w descend from it. The next thing I do is not on this plan; per the
-      implementation order it is tier 5.
+      ✅ D-G IS ANSWERED AND C2 IS RUN, 2026-08-18. IT PASSES, AND THE PASS IS CONDITIONAL: the
+      lever works only with a NON-ZERO delay between the two frames. Five runs, positive control
+      5 of 5, `delay_ms` 0 failing 2 of 2, 100 ms and 500 ms passing 3 of 3. The threshold is
+      therefore inside (0, 100] ms, which is a processing race and not a Rithmic policy; a rule
+      that withheld the image per session would not be satisfied by a tenth of a second. At zero
+      the resubscribe TAKES EFFECT and no fresh image is delivered, which is the worse of the two
+      failures, because a live stream whose book was never re-imaged looks healthy from every
+      angle a caller can see. The bridge is cleared by its own timestamps: `nats.command_reseed`
+      to `rithmic.reseed_market_data` is 0.0016 s at 0 and 0.5009 s at 500. Full measurement,
+      including a mechanism claim I recorded wrong on one run and corrected on the re-run:
+      **D279** in `docs/work-inventory.md`.
+      🔑 THE CONSEQUENCE FOR THIS PLAN, and it changes a written step: C-D4's 500 ms is the
+      REQUIRED setting for C3, not an escape hatch, so step 10's `delay_ms == 0` assertion and
+      step 11's implied zero are superseded. C1's own source comment at
+      `services/rithmic-bridge/src/Nats/CommandListener.cs:121` still says "C3 publishes 0", and
+      that is now false; it is corrected with step 11 rather than left to read as current.
+
+      ▶ IN FLIGHT: C3 STEP 10 IS COMMITTED RED. `tests/feeds/test_book_reseed.py`, six tests,
+      failing on `ModuleNotFoundError: No module named 'booksmart.feeds.book_reseed'`, which is
+      the verify step 10 asks for.
+      🔧 TWO DEPARTURES FROM STEP 10's WRITTEN LIST, both deliberate, both argued in the file's
+      own docstring so a reader of the test does not have to come here. First, `delay_ms` is 500,
+      per D279 above. Second, THE PLAN'S ORDERING GUARD DOES NOT WORK. Step 10 pins B2 with "the
+      drain event is never set, so no command is published", and its mutation list says that test
+      fails when the await moves after the sleep. It does not: a version that sleeps first and
+      awaits afterwards ALSO publishes nothing while the event stays clear, so the mutant
+      survives. The file keeps that arm, which does kill a dropped await, and adds
+      `test_wait_starts_only_after_drain_goes_live`, which sets the drain LATE and asserts the
+      publish is at least `wait_s` after the moment it was set. That is the only shape that
+      separates the two orders.
+
+      ▶ NEXT COMMAND: C3 step 11, `src/booksmart/feeds/book_reseed.py` plus the `Settings` fields.
+      🛑 IT IS BLOCKED ON THE OTHER SESSION, NOT ON A DECISION. Step 11 edits
+      `src/booksmart/main.py` at `process_feed` and `connect_market_feeds`, and step 12 rebuilds
+      the product image from this working tree; the other session holds `src/booksmart/main.py`,
+      `src/booksmart/core/active_instrument.py` and `src/booksmart/recorder/capture.py`
+      uncommitted here, working `tasks/gc-roll-gate-2026-08-18.md`. Run
+      `git status --porcelain -- src/` before starting either, per the 2026-08-18 entry in
+      `tasks/lessons.md`.
 
       🔴 THE ONE ITEM THAT IS THE OPERATOR'S AND NOT MINE, 2026-08-17: DECIDE WHETHER `.env.prod`
       IS ROTATED. The A4 phase review found that step 3's prescribed verify, bare
