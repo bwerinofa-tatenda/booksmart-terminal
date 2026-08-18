@@ -580,10 +580,33 @@ council runs.
    owns every x boundary. The pixel budget is locked at Option F, 379 px wide arm and 274 px narrow, and
    the earlier collision with the VP/DP plan over the same 105 px was reconciled on 2026-08-13, so there
    is no live conflict.
-3. **VP/DP Phase B, V7 to V9. START HERE for this chain.** Moves the band into the gutter, and 2 no
-   longer blocks it. Read `docs/vp-dp-sprint-plan.md`'s Phase B opening note first: it enumerates what
-   the gutter redesign handed over, and part of V7 arrived early with that plan's F1 review fix, so V7
-   as written is partly banked already.
+3. **VP/DP Phase B, V7 to V9.** ✅ **CLOSED 2026-08-18.** Moves the band into the gutter. All three
+   items built and reviewed, V7/V8 passing with six minors and V9 needing three majors, all nine
+   applied; its progress log is `tasks/vp-dp-phase-b.md` and all four of its OPEN items are closed.
+   Read `docs/vp-dp-sprint-plan.md`'s Phase B opening note for what the gutter redesign handed over.
+
+**⚠️ THE CHAIN GREW TWO ITEMS AFTER THIS LIST WAS WRITTEN, AND THEY ARE THE TAIL OF TIER 3 RATHER THAN
+A NEW TIER.** Both came out of Phase B's OPEN block, both are operator rulings rather than plan items,
+and neither is findable from the three numbered entries above. State as of 2026-08-18:
+
+4. **The bin granularity, `tasks/vp-bin-granularity.md`.** ✅ **CLOSED AND DEPLOYED** at `95180b6`,
+   verified inside the running containers rather than in the repo. Ruling 5, and the only part of this
+   chain that is backend and reaches live signal geometry. **D267, D268 and D272.** Widths GC 20 to 10
+   ticks, ES 16 to 4, NQ 60 to 20, chosen off a measured bar COUNT and not off a width, and the council
+   that reviewed it returned four majors with no blocker, all closed. ⚠️ Carry D272's result rather
+   than D268's reasoning: a config change with no threshold in it DID make the system more active, by
+   `compute_hvns` calling a bin a peak against its immediate neighbours, and the published shelf count
+   went 23 to 51 before the detection step was split from the de-clustering radius.
+5. **The band redraw, `tasks/vp-band-redraw.md`.** 🔄 **BUILT AND GREEN, NOT YET GATED.** Rulings 1, 2,
+   3, 4, 6 and 8 as one picture, R1 to R9, with D269, D270, D271 and D273. Its review is a PARTIAL: it
+   died on the monthly spend limit, its one major and all eight minors are applied, and **axes 2 and 7
+   have never run**, so the item is not gated and a partial is not a pass. Ruling 7 is scheduled with
+   the heatmap sprint and is not built here. Its own next action is the crosshair volume and delta
+   readout, **D266**, which is the last piece of this chain.
+
+**So tier 3 is complete except for the band redraw's gate and D266**, and nothing in it is waiting on
+an operator ruling. Read `tasks/vp-band-redraw.md`'s STATUS for the live state; this list is the
+dispatch record, on the same rule as the persistence banner at the top of this document.
 
 **The heatmap is not in this chain**, which is worth stating because the chain sits in the middle of a
 heatmap investigation. `vp-dp-sprint-plan.md:605-613` says it plainly: the real dependency is the gutter
