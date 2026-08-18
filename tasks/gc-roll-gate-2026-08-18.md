@@ -4,7 +4,7 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: ALL FIVE PHASES COMPLETE. The build is done and the phase 3 review is discharged in full (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. What remains is not build work: the deploy, which is the operator's, and the `RITHMIC_CONTRACT_OVERRIDE` removal that arms it.**
+> **STATUS: ALL FIVE PHASES COMPLETE, plus one addendum in flight. The build is done and the phase 3 review is discharged in full (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. The addendum is `ROLL_GATE_ENABLED`, a per-product rollout flag defaulting OFF, which is what lets the gate be DEPLOYED without being ARMED; NEXT carries why it is being added after the close. Arming, and the `RITHMIC_CONTRACT_OVERRIDE` removal, stay the operator's.**
 > **LAST UPDATED:** 2026-08-18, after `9dfc58f` (the settled-session bound) and D286. Phase 5
 > closed at `fd0016a` with D285; the bound is a defect found while closing it, not a phase.
 >
@@ -402,15 +402,45 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     fresh, so the fix cannot filter ahead of the count check.
 >
 > **NEXT**
-> - **The build is done. The only remaining step is the deploy, and it is gated on two
->   things that are the operator's, not mine.** `deploy.ps1` is no longer a blocked probe
->   (operator ruling 2026-08-16), but this deploy is not routine: it ARMS the gate on ES and
->   NQ, which carry no `RITHMIC_CONTRACT_OVERRIDE` pin, so their first boot after it can
->   roll the traded contract. D278's correction already records that as the arm decision.
+> - ▶ **ADDENDUM, opened 2026-08-18 after the sprint closed: `ROLL_GATE_ENABLED`, a
+>   per-product rollout flag, default OFF.** The sprint is built and reviewed; what this adds
+>   is the lever that decides WHEN it goes live, and the reason it is being added now is that
+>   without it the roll gate cannot be deployed at all without also arming it.
+>   - **Why it is mine to decide.** `tasks/book-persistence-plan.md`'s C3 step 12 is a deploy
+>     of an unrelated feature off the same tree, and it is currently an operator item for one
+>     stated reason: the deploy would carry this gate live and unflagged on all three
+>     products. That block considered exactly this flag and rejected it, on the grounds that
+>     it would mean *"editing another owner's work mid-review"*. That reason has expired: the
+>     review is discharged, phases 4 and 5 are closed, and both roll-safety candidates it
+>     named are fixed (the `bar_count` check at D284, the forming session at D286). What is
+>     left is a coding decision on my own surface.
+>   - **Why a flag rather than waiting.** It is the pattern this repo already uses twice for
+>     this exact hazard, `HEATMAP_STORE_ENABLED` and `BOOK_RESEED_ENABLED`, both staged in
+>     `docker-compose.yml` per service because all three products share one `.env.prod` and
+>     it cannot express a one-product rollout. `tests/test_compose_rollout_flags.py` already
+>     pins the declaration and gains a third flag. It also strictly REDUCES how active the
+>     tree is on deploy, which is the direction the standing flag-before-shipping rule wants.
+>   - **The shape, and the four calls inside it.** The `Settings` default is `False`, not
+>     `True`, so a product with no compose line stays inert; that is the opposite of
+>     `book_reseed_enabled` and deliberate, because the failure here moves a live traded
+>     contract. The guard goes at the top of `run_roll_gate_once` in `main.py` rather than
+>     inside `RollGate.run`, so one check covers both the startup catch-up and the two crons
+>     and no existing `RollGate` construction changes. It is pinned on the AST, following
+>     `tests/feeds/test_book_reseed_wiring.py::test_process_feed_sets_the_drain_first`, since
+>     the function is a closure inside a `main()` no test constructs. And `RollGate` itself is
+>     left alone, so the 42 guards in `tests/test_roll_gate.py` neither move nor weaken.
+>   - Steps: red on the compose declaration and the AST guard, committed alone; green as the
+>     `Settings` field, the `main.py` guard and the three compose lines; then a mutation
+>     round on the guard; then `Dnnn` and the pointer into the persistence plan's `NEXT`.
+> - **After it: the deploy is routine and mine, and ARMING is the operator's.** `deploy.ps1`
+>   is no longer a blocked probe (operator ruling 2026-08-16), and with the flag off on all
+>   three services the deploy no longer changes roll behaviour anywhere. Turning
+>   `ROLL_GATE_ENABLED` to `"true"` on a product is the separate one-word step, and it is the
+>   operator's, because it lets the gate move the traded contract on ES and NQ, which carry
+>   no `RITHMIC_CONTRACT_OVERRIDE` pin. D278's correction records that as the arm decision.
 >   GC stays inert either way while D10 keeps its override ahead of the gate.
-> - **NOT mine, and it is the operator's one-word step:** removing
->   `RITHMIC_CONTRACT_OVERRIDE` after the first proven boot. ES and NQ carry no pin, so the
->   eventual deploy arms the gate for them on their first boot.
+> - **NOT mine, and it is the operator's other one-word step:** removing
+>   `RITHMIC_CONTRACT_OVERRIDE` after the first proven boot.
 > - Do not edit `src/` or `tests/` while a suite is running: two sessions share this tree
 >   and a torn read reads exactly like a flake.
 > - ⚠️ **The other session is active in `src/booksmart/recorder/capture.py` and
