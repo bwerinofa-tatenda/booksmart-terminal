@@ -614,14 +614,17 @@ async def test_the_fetch_window_covers_the_configured_lookback():
                 start_utc=start_utc, end_utc=end_utc, **kwargs
             )
 
+    # Thirty rather than the default ten, so the assertion below distinguishes an
+    # honoured argument from a derived one. At ten the two coincide and a gate that
+    # ignored the argument entirely would pass this.
     gate = RollGate(
-        provider, store=_FakeStore(), fetcher=_WindowFetcher({}), lookback_days=10
+        provider, store=_FakeStore(), fetcher=_WindowFetcher({}), lookback_days=30
     )
     await gate.run(_now())
 
     assert seen, "premise: the gate must have fetched something"
     start, end = seen[0]
-    assert end - start >= timedelta(days=10)
+    assert end - start >= timedelta(days=30)
 
 
 async def test_a_higher_session_count_widens_the_default_window():
