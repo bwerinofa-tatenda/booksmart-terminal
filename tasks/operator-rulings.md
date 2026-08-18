@@ -766,3 +766,41 @@ instruction was *"make this update and pause before implementation"*, and every 
 line in `tasks/vp-dp-phase-b.md` traces to it. Nothing in ruling 10 names it. It is released by
 being contradicted: an instruction to continue implementing until the work is done cannot coexist
 with an instruction to stop before implementing.
+
+---
+
+## 2026-08-18, third message. The crosshair readout is dropped
+
+| Ruling | Landed in | Status |
+| --- | --- | --- |
+| **12. The crosshair volume and delta readout is WITHDRAWN. Do not build it.** *"btw theres no need for the crosshair volume and delta readout, we can drop this"* | `tasks/vp-crosshair-readout.md`, now a tombstone; **D266**'s row in `docs/work-inventory.md`; `tasks/vp-band-redraw.md` NEXT; `docs/implementation-order-2026-08-15.md` tier 3 entry 5 | applied, nothing was built |
+
+**This supersedes D266's ANSWER, not only its destination, and that is the part to carry.** D266
+answered the operator's own question, *"im considering if we need the numbers?"*, with **"yes, and
+not there"**: the per-row numbers were ruled off the band because they would be legible only while
+the bars were still wrong, and the volume and delta were moved to the crosshair, which D266 called
+a surface that "already exists and is idle". Ruling 12 removes the destination, so the answer
+becomes **no**. Nothing on the chart prints a volume or a delta quantity for a row.
+
+**The consequence, stated once because it is a real loss rather than a tidy-up, and then not
+argued.** Bars are normalised to the widest bin in view (`perContract = BAR_FILL * PROFILE_W /
+maxVolume`), so no length in the band is an absolute quantity: the same bar means different volumes
+on different days, and D266's own reasoning is that a number was the only way to recover one. After
+this ruling the band is a pure shape, read for its silhouette and its lean and for nothing
+countable. That is a defensible thing to want from a profile and it is what the operator has asked
+for; it is written down here so a later reader does not re-discover it as a defect and re-open the
+item.
+
+⚠️ **It also removes the only backstop the axis 2 finding had, and that changes how A2-1 gets
+fixed.** The review's A2-1 says two documents assert "there is no state in which the sign is
+unreadable" and names four states where the colour is present and not legible. Both the reviewer's
+suggested wording and A2-2's fix pointed at the crosshair readout as the second carrier that would
+close them, since a printed signed number is legible in every one of the four. With the readout
+withdrawn, **colour is the sign's only carrier permanently**, not merely until the next item. So
+the narrowed sentences must say that plainly rather than leaving a hook, and `data-updown="cb"`
+stops being a nicety: it is the whole of the accessibility answer, and it is off by default.
+Applied that way in D274.
+
+📌 **What is NOT reversed.** Ruling 9's placement for the per-row numbers, and the three constraints
+that would come with it, stay on record in D266 and in `tasks/vp-dp-phase-b.md` OPEN item D. They
+are what a reversal of either ruling would need, and they cost nothing to keep.

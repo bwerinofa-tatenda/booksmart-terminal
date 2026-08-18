@@ -90,7 +90,18 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: work the axes 2 and 7 findings, then the crosshair volume and delta readout (D266).
+NEXT: work the axes 2 and 7 findings. **That is the whole of what is left, on this item and in
+tier 3.** The crosshair volume and delta readout that used to stand here was WITHDRAWN by
+operator ruling 12 of 2026-08-18 (*"btw theres no need for the crosshair volume and delta
+readout, we can drop this"*), never built, and its spec is a tombstone at
+`tasks/vp-crosshair-readout.md`. So when these findings are applied and the item is gated, tier 3
+of `docs/implementation-order-2026-08-15.md` is complete and tier 4 starts.
+
+⚠️ **The withdrawal reaches A2-1 and A2-2 and changes how they are fixed**, which is why it is
+here rather than only in the register. Both findings' suggested wording pointed at the readout as
+the second carrier for the delta sign, on the argument that a printed signed number is legible in
+all four states where the colour is not. With the readout gone, colour is the sign's only carrier
+permanently, so the narrowed sentences say that rather than leaving a hook for a coming item.
 
 **The axes 2 and 7 review LANDED and is a REAL verdict, not a partial: NEEDS-FIXES, one major
 and seven minors, no blocker.** Report at `docs/vp-band-redraw-review-axes-2-7.md`, un-ignored

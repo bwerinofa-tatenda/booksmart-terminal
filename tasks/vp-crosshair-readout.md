@@ -1,26 +1,49 @@
 # The crosshair volume and delta readout
 
-STATUS: SPEC WRITTEN, NOT STARTED. Held deliberately, and the hold has a release condition
-        rather than a date: `opus-phase-reviewer` is reading `frontend/` for axes 2 and 7 of
-        the band redraw, against `64727fe`, and every file this item touches is inside its
-        diff. Committing here while it reads gives it a torn read, which is
-        indistinguishable from a defect. **Start when `docs/vp-band-redraw-review-axes-2-7.md`
-        lands.**
-LAST UPDATED: 2026-08-18, at the spec commit.
+# TOMBSTONE. WITHDRAWN BY THE OPERATOR, 2026-08-18, AND NEVER BUILT.
+
+STATUS: **WITHDRAWN. Do not build any of this.** Operator ruling 12 of 2026-08-18: *"btw
+        theres no need for the crosshair volume and delta readout, we can drop this"*, recorded
+        at `tasks/operator-rulings.md` under "third message". Nothing here was ever implemented,
+        so the withdrawal costs no code and no revert; the file is kept as a tombstone rather
+        than deleted, on the same rule as the gutter redesign's G12, because the six decisions
+        below are the whole of what a reversal would need and they are not cheap to re-derive.
+LAST UPDATED: 2026-08-18, at the withdrawal.
 
 DONE (committed, newest first, each line with its sha):
 
-- This spec. Nothing is built.
+- `afc0300` this spec. Nothing was built off it, before or after.
 
-NEXT: wait on `ls docs/vp-band-redraw-review-axes-2-7.md`. When it lands, work the findings
-      first, then step 1 below. Nothing is running that belongs to THIS item; the reviewer
-      belongs to `tasks/vp-band-redraw.md` and its dispatch is logged there.
+NEXT: **NOTHING. THIS FILE IS CLOSED AND HOLDS NO NEXT ACTION.** The band redraw's own NEXT no
+      longer points here; with this item withdrawn, that item's gate is the last thing in tier 3
+      of `docs/implementation-order-2026-08-15.md`, and tier 4 follows it.
 
-DECIDED: the six calls in "## The decisions" below, all taken here rather than deferred, on
-      the standing instruction to use my own recommendation and record it. They get one
-      `Dnnn` row between them at implementation, not six.
+DECIDED: the six calls in "## The decisions" below were taken here rather than deferred, on the
+      standing instruction to use my own recommendation and record it. **They are all moot.**
+      They are kept because ruling 12 withdraws the surface and not the reasoning, and a
+      reversal would need every one of them back.
 
 OPEN: nothing.
+
+---
+
+## What the withdrawal changes, for a reader who finds this file first
+
+**The information is now dropped rather than moved, and that is the sentence to carry.** D266
+answered the operator's question *"im considering if we need the numbers?"* with **"yes, and not
+there"** and moved the volume and delta here. Ruling 12 removes the destination, so the answer is
+now **no**: nothing on the chart prints a countable volume or delta for a row. Bars are normalised
+to the widest bin in view, so no length in the band is an absolute quantity either. The band is a
+pure shape from here, read for its silhouette and its lean. **That is what the operator asked for
+and it is not a defect; do not re-open the item on discovering it.**
+
+⚠️ **The second consequence is on the sign, and it reaches live code.** The axes 2 and 7 review's
+A2-1 names four states in which the delta colour is present but not legible, the sharpest being
+that the default `classic` palette is the one this repo measures as worst under deuteranopia
+(`tokens.css:211-213`). Both its fix and A2-2's pointed here, because a printed signed number is
+legible in all four. With this item withdrawn, **colour is the sign's only carrier permanently**,
+and `data-updown="cb"` is the whole of the accessibility answer while being off by default. D274
+narrows the two absolute sentences to say exactly that.
 
 ---
 

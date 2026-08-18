@@ -601,11 +601,14 @@ and neither is findable from the three numbered entries above. State as of 2026-
    3, 4, 6 and 8 as one picture, R1 to R9, with D269, D270, D271 and D273. Its review is a PARTIAL: it
    died on the monthly spend limit, its one major and all eight minors are applied, and **axes 2 and 7
    have never run**, so the item is not gated and a partial is not a pass. Ruling 7 is scheduled with
-   the heatmap sprint and is not built here. Its own next action is the crosshair volume and delta
-   readout, **D266**, which is the last piece of this chain.
+   the heatmap sprint and is not built here. ⚠️ **Its stated next action USED to be the crosshair
+   volume and delta readout, D266, and that item is WITHDRAWN**, by operator ruling 12 of 2026-08-18
+   (*"btw theres no need for the crosshair volume and delta readout, we can drop this"*). It was never
+   built, so nothing reverts; the spec is a tombstone at `tasks/vp-crosshair-readout.md` and the
+   substance is in D266's row. **So the band redraw's gate is now the last piece of this chain.**
 
-**So tier 3 is complete except for the band redraw's gate and D266**, and nothing in it is waiting on
-an operator ruling. Read `tasks/vp-band-redraw.md`'s STATUS for the live state; this list is the
+**So tier 3 is complete except for the band redraw's gate**, which is the axes 2 and 7 findings being
+applied, and nothing in it is waiting on an operator ruling. Read `tasks/vp-band-redraw.md`'s STATUS for the live state; this list is the
 dispatch record, on the same rule as the persistence banner at the top of this document.
 
 **The heatmap is not in this chain**, which is worth stating because the chain sits in the middle of a
