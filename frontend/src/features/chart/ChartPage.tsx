@@ -46,7 +46,7 @@ export function ChartPage() {
   const tEpoch = tRaw !== null && tRaw !== '' && Number.isFinite(Number(tRaw)) ? Number(tRaw) : null;
 
   useChartData(controller, active, facts);
-  useChartHistory(controller, active, chart.timeframe);
+  useChartHistory(controller, active, chart.timeframe, facts?.contract ?? null);
   useChartLocate(controller, active, tEpoch);
   useOverlayData(controller, active, facts);
   // Registered LAST so hand-drawn marks paint above the live overlays.

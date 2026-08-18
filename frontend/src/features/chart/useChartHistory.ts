@@ -50,14 +50,23 @@ export function useChartHistory(
   controller: ChartController | null,
   product: ProductId,
   tf: ChartTf,
+  contract: string | null,
 ): void {
   const ds = useDataSource();
   const stateRef = useRef<DetectorState>({ gen: 0, inFlight: false, armed: false, ceiling: false, cooldownUntil: 0 });
   const tfRef = useRef<ChartTf>(tf);
 
-  // --- reset + initial load + scroll-back detector (per product) ---
+  // --- reset + initial load + scroll-back detector (per product, per contract) ---
   useEffect(() => {
     if (!controller) return;
+    // D12. Nothing is requested until HELLO has named the contract. A load
+    // issued before then is answered by the server's volume resolver, which for
+    // the whole first day after a roll still names the OUTGOING contract, so
+    // the chart would paint the wrong tape and correct itself a moment later.
+    if (contract === null) return;
+    // A contract change resets exactly as a product change does: every buffered
+    // bar belongs to the contract that just stopped being front month, and
+    // keeping any of it splices two instruments into one series.
     const gen = controller.resetForProduct();
     const st: DetectorState = { gen, inFlight: false, armed: false, ceiling: false, cooldownUntil: 0 };
     stateRef.current = st;
@@ -78,7 +87,7 @@ export function useChartHistory(
     // the user's scrolled viewport and lets the server bar win same-minute collisions.
     const cleanupInitial = onEachConnect(ds, product, (isReconnect) => {
       void ds
-        .request(product, 'get_bars', { limit: HISTORY_INITIAL_BARS })
+        .request(product, 'get_bars', { limit: HISTORY_INITIAL_BARS, instrument: contract })
         .then((reply) => {
           if (controller.currentGeneration() !== gen) return; // product changed
           const bars = barsFromReply(reply);
@@ -166,7 +175,11 @@ export function useChartHistory(
         return;
       }
       void ds
-        .request(product, 'get_bars', { before: cursor, limit: SCROLLBACK_LIMIT })
+        .request(product, 'get_bars', {
+          before: cursor,
+          limit: SCROLLBACK_LIMIT,
+          instrument: contract,
+        })
         .then((reply) => {
           if (controller.currentGeneration() !== gen) return; // stale reply — discard with zero side effects
           st.inFlight = false;
@@ -234,7 +247,7 @@ export function useChartHistory(
       unsubRange();
       unsubOlder();
     };
-  }, [ds, controller, product]);
+  }, [ds, controller, product, contract]);
 
   // --- timeframe: re-aggregate + ensure daily is loaded + re-arm ---
   useEffect(() => {
@@ -289,5 +302,11 @@ export function useChartHistory(
       return cleanup;
     }
     return;
-  }, [ds, controller, product, tf]);
+    // `contract` is a dependency even though no request below names one: the
+    // reset above clears the daily buffer along with the minute buffer, so
+    // without re-running this a 1D chart is blank from the roll onward rather
+    // than merely stale. The daily request itself stays contract-free, because
+    // `daily_bars` dedups per date by higher volume and so spans a roll on its
+    // own.
+  }, [ds, controller, product, tf, contract]);
 }
