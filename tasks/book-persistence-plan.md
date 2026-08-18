@@ -444,14 +444,14 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         then row 8's harvest, then 9a, 9b, 9w. Row 9a reads as independent and is not; its
         Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
         harvest be read before the turn-on.
-        ⚠️ CORRECTED 2026-08-18 12:55. STEPS 10 AND 11 ARE DONE, SO THREE ROWS ARE LEFT AND THE
-        THING GATING THEM IS NOW AN OPERATOR ITEM. This paragraph said "two things gate that chain
-        and NEITHER IS AN OPERATOR ITEM", naming the other session's uncommitted main.py. They have
-        since committed and pushed roll-gate phases 1 to 3, which clears that gate literally and
-        makes it a worse one: the deploy at step 12 would now ship an UNFLAGGED roll gate, live on
-        all three products, whose own review is still in progress with two roll-safety candidates
-        outstanding. NEXT carries the measurement and the one-word decision. Row 9w additionally
-        needs a Saturday.
+        ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
+        this read that three rows were left and the thing gating them was now an OPERATOR ITEM,
+        because a step 12 deploy would ship an unflagged roll gate live on all three products.
+        THAT IS NO LONGER TRUE: the roll gate is complete through phase 5, its review is discharged,
+        both roll-safety candidates are fixed, and it now carries `ROLL_GATE_ENABLED`, off on all
+        three services (D287). NOTHING IN THE REMAINING CHAIN IS AN OPERATOR ITEM. Three rows are
+        left and NEXT carries the measurement. Row 9w additionally needs a Saturday, and arming the
+        roll gate is the operator's but blocks none of this.
         ✅ THE DEPLOYED STATE IS AHEAD OF WHAT DONE IMPLIES, measured 2026-08-18 rather than read
         off this block: alembic_version is 0035, public.heatmap_columns exists, the running image
         (built 06:14:33Z) carries booksmart.heatmap.sampler, booksmart.heatmap.repository and the
@@ -647,35 +647,31 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       in `docker-compose.yml`, run `scripts/deploy.ps1`, then read that product's log for
       `book.reseed_requested` followed by `book.reseed_seeded` and a level count rising from near 0
       to steady state inside the 30 s timeout.
-      🛑 IT IS STILL BLOCKED AND THE BLOCK HAS CHANGED SHAPE, 2026-08-18 12:55. IT IS NOW AN
-      OPERATOR ITEM. Do not read the earlier form of this note and conclude the gate cleared.
-      ⚠️ THE GATE THIS PLAN WROTE NOW PASSES AND IT IS NO LONGER SUFFICIENT.
-      `git status --porcelain -- src/` returns nothing, because the other session committed and
-      pushed roll-gate phases 1 to 3 (`073e950`, `cf54bbb`, `b1021d7`, `9a5311e`, `9a06141`). The
-      gate was written to catch UNCOMMITTED work of theirs, and a commit clears it whether or not
-      the work is finished. So the real question was never "is the tree clean" but "does the image
-      this deploy builds contain anything nobody has decided to ship", and that is measured against
-      the RUNNING image, not against `git status`.
-      🔴 WHAT A DEPLOY WOULD SHIP, measured inside the container rather than read off the log:
-      `docker exec booksmart-booksmart-1` finds no `/app/src/booksmart/core/roll_gate.py` and no
-      `/app/src/booksmart/feeds/book_reseed.py`, and `alembic_version` is `0035`. So the running
-      image predates BOTH features and a deploy carries the roll gate live for the first time,
-      together with migration `0036`. That gate is NOT flagged: `main.py:6269` awaits
-      `run_roll_gate_once(trigger="startup")` on every NATS-mode start and
-      `_register_roll_gate_jobs` adds crons at 21:15 and 22:15 UTC, both able to `commit_roll` and
-      move the front month on all three products. Its own review, `docs/roll-gate-phase3-review.md`,
-      reads `STATUS: in progress` with zero findings written and five raw candidates outstanding,
-      two of which are roll-safety: an unchecked `bar_count` letting a dropped bar read as volume 0,
-      and a daily bar stamped at session start letting a FORMING session pass the `d < today` test
-      on the startup catch-up. That second one is the premature-roll shape that took GC dark for
-      four days. Phases 4 and 5 are not started.
-      ▶ THE DECISION, AND IT IS ONE WORD: does the operator ship the other session's roll gate now,
-      as a side effect of Part C's rollout? There is no third option that this session can build.
-      The two features cannot be separated: `deploy.ps1` builds from the tree, their code is
-      committed and pushed so history cannot be rewritten, and adding a flag to their feature or
-      neutering it through `ROLL_CONFIRM_SESSIONS` would be editing another owner's work mid-review.
-      Waiting for their phases 4 and 5 plus a passing review is the safe answer and it is not mine
-      to choose, because the cost of waiting is Part C staying undeployed.
+      ✅ THE BLOCK IS CLEARED, 2026-08-18, AND IT IS NO LONGER AN OPERATOR ITEM. Two paragraphs
+      stood here saying otherwise and both are deleted rather than corrected, per this block's own
+      rule. They said the deploy would carry an UNFLAGGED roll gate live on all three products,
+      whose review was still in progress with two roll-safety candidates outstanding, and that the
+      one-word decision was the operator's because no third option could be built.
+      🔑 EVERY LIMB OF THAT HAS SINCE MOVED, and the third option was built. The roll-gate sprint
+      is complete through phase 5, its phase 3 review is discharged in full (D284, three majors and
+      eight minors), and BOTH named roll-safety candidates are fixed: the unchecked `bar_count` at
+      D284, and the forming session passing `d < today` at D286, which is now bounded by the bar's
+      AGE rather than its date. The reason that block gave for rejecting a flag, that it meant
+      editing another owner's work mid-review, expired with the review.
+      🔑 SO THE GATE IS FLAGGED. `ROLL_GATE_ENABLED` is a per-product rollout flag defaulting OFF,
+      staged in `docker-compose.yml` on the same pattern as `HEATMAP_STORE_ENABLED` and
+      `BOOK_RESEED_ENABLED` and pinned by the same `tests/test_compose_rollout_flags.py`. All three
+      services read `"false"`, so a deploy now ships the gate INERT and changes roll behaviour
+      nowhere. **D287**, red `4e4ecfa`, green `bc58cb3`, nine mutants and nine killed.
+      📊 WHAT A DEPLOY STILL SHIPS, re-measured inside the container rather than read off this
+      block: no `/app/src/booksmart/core/roll_gate.py`, no `/app/src/booksmart/feeds/book_reseed.py`,
+      `alembic_version` `0035` against a single tracked alembic head of `0036`. So the deploy still
+      carries both features and migration `0036` for the first time; what has changed is that the
+      roll gate arrives switched off rather than running on every start.
+      ▶ STEP 12 IS THEREFORE A ROUTINE DEPLOY AGAIN and needs no decision. Arming a product by
+      flipping `ROLL_GATE_ENABLED` to `"true"` is a SEPARATE step and stays the operator's, because
+      ES and NQ carry no `RITHMIC_CONTRACT_OVERRIDE` and it lets the gate move the contract they
+      trade. Nothing in Part C waits on that.
       ⚠️ AND I CAUSED HALF OF THIS. `7e8bdde`, whose message describes only the re-seed wiring,
       carries about 130 lines of their roll-gate wiring in `main.py`: `git log -S
       '_register_roll_gate_jobs' -- src/booksmart/main.py` returns that commit. `git commit --
