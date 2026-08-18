@@ -44,6 +44,14 @@ services:
       # which all three share and so cannot express a one-product rollout.
       # Off everywhere until A4 step 5, which is gated on C2 passing.
       HEATMAP_STORE_ENABLED: "false"
+      # Book re-seed lever (Part C), staged here for the same reason and NOT in
+      # the plan's .env snippet, which cannot express one product either. Note
+      # that the Settings default is True, so this line is what keeps the lever
+      # off rather than what turns it off: omit it and the next deploy rolls an
+      # untested live-subscription change to all three at once. C3 step 12
+      # flips ONE product to "true"; step 13 keeps a second at "false" as the
+      # control. tests/test_compose_rollout_flags.py pins the declaration.
+      BOOK_RESEED_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -96,6 +104,10 @@ services:
       # which all three share and so cannot express a one-product rollout.
       # Off everywhere until A4 step 5, which is gated on C2 passing.
       HEATMAP_STORE_ENABLED: "false"
+      # Book re-seed lever (Part C). See the GC service above for why this is
+      # staged here rather than in .env.prod, and why omitting the line turns
+      # the lever ON rather than leaving it off.
+      BOOK_RESEED_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -139,6 +151,10 @@ services:
       # which all three share and so cannot express a one-product rollout.
       # Off everywhere until A4 step 5, which is gated on C2 passing.
       HEATMAP_STORE_ENABLED: "false"
+      # Book re-seed lever (Part C). See the GC service above for why this is
+      # staged here rather than in .env.prod, and why omitting the line turns
+      # the lever ON rather than leaving it off.
+      BOOK_RESEED_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy

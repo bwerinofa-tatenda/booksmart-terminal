@@ -628,20 +628,38 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       missing set brings B2 back silently. Reading the AST rather than the text is the m13 lesson
       applied one level up: a decoy comment or a reflowed line cannot satisfy it.
 
-      ▶ NEXT COMMAND: C3 STEP 12, THE DEPLOY. `scripts/deploy.ps1`, one product, then read the
-      product log for `book.reseed_requested` followed by `book.reseed_seeded` and a level count
-      rising from near 0 to steady state inside the timeout.
-      🛑 RE-CHECK THE TREE FIRST, because the deploy builds the image from this working tree and
-      would carry the other session's in-progress edits into production. Measured 2026-08-18: they
-      hold `core/roll_gate.py`, `core/active_instrument.py`, `core/contract_calendar.py`,
-      `core/contract_state.py`, `tests/test_roll_gate.py` and `tests/test_roll_gate_scheduling.py`,
-      working `tasks/gc-roll-gate-2026-08-18.md`. Run `git status --porcelain -- src/` and do not
-      deploy while `src/` carries anything that is not this task's.
-      ⚠️ AND EXPECT THE FULL SUITE TO FLAKE WHILE THEY WORK. The run before this one reported four
-      failures, three of them main.py-reading wiring tests and one their own `test_roll_gate.py`;
-      every one passed on re-run, and the pass count moved from 5,921 to 5,938 between the two
-      runs, which is their commits landing mid-suite. That is AGENTS.md's documented torn read, not
-      a flake. Green: 5,938 passed, 27 skipped.
+      ✅ THE FLAG IS STAGED IN COMPOSE, NOT IN `.env.prod`, AND THIS PLAN SAID THE WRONG THING.
+      All three product services declare `env_file: .env.prod`, so the `.env` snippet this plan
+      carried could not express step 12's "one product first" or step 13's control at all. A4 had
+      already hit this and solved it, and the compose file's own comment at the GC service says so
+      in a sentence. ⚠️ THE OMISSION IS NOT NEUTRAL: `book_reseed_enabled` defaults to True, so a
+      product with no compose line gets the lever ON, and a missing line ships an untested
+      live-subscription change to all three at once. `tests/test_compose_rollout_flags.py` pins the
+      declaration on both staged flags, red first at 1b6787e, four mutants and four killed. All
+      three read `"false"` today. The settings section is corrected and steps 12 and 13 are
+      rewritten against compose rather than against `.env`.
+
+      ▶ NEXT COMMAND: C3 STEP 12, THE DEPLOY. Flip ONE product's `BOOK_RESEED_ENABLED` to `"true"`
+      in `docker-compose.yml`, run `scripts/deploy.ps1`, then read that product's log for
+      `book.reseed_requested` followed by `book.reseed_seeded` and a level count rising from near 0
+      to steady state inside the 30 s timeout.
+      🛑 IT IS BLOCKED, AND ON THE SHARED WORKING TREE RATHER THAN ON A DECISION OR AN OPERATOR
+      ITEM. The deploy builds the product image from this tree, and the other session holds
+      uncommitted work in it. Measured 2026-08-18 after this plan's own commits landed:
+      `src/booksmart/main.py`, `src/booksmart/core/active_instrument.py`,
+      `src/booksmart/core/contract_calendar.py`, `src/booksmart/core/contract_state.py` and
+      `src/booksmart/core/roll_gate.py`, working `tasks/gc-roll-gate-2026-08-18.md`. Deploying now
+      would ship their in-progress roll gate to production. Re-check with
+      `git status --porcelain -- src/` and start when it returns nothing.
+      ✅ C1 STEP 4 DOES NOT BLOCK THIS, and it would be easy to think it does. The bridge image is
+      one comment behind the tree, and the RUNNING bridge already answers `reseed`, which D279
+      measured directly on 2026-08-18 rather than inferred. C3 is a Python-side change and needs no
+      bridge rebuild.
+      ⚠️ AND EXPECT THE FULL SUITE TO FLAKE WHILE THEY WORK. One run reported four failures, three
+      of them main.py-reading wiring tests and one their own `test_roll_gate.py`; every one passed
+      on re-run, and the pass count moved from 5,921 to 5,938 between the two runs, which is their
+      commits landing mid-suite. That is AGENTS.md's documented torn read, not a flake. Green:
+      5,938 passed, 27 skipped.
 
       🔴 THE ONE ITEM THAT IS THE OPERATOR'S AND NOT MINE, 2026-08-17: DECIDE WHETHER `.env.prod`
       IS ROTATED. The A4 phase review found that step 3's prescribed verify, bare
@@ -1939,6 +1957,10 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
 
+      1b6787e  THE STAGED-ROLLOUT FLAGS PINNED IN COMPOSE, red and alone: three of seven failing
+               on BOOK_RESEED_ENABLED being absent from every product service, with the three
+               HEATMAP_STORE_ENABLED cases passing as a positive control I did not write. Green in
+               the follow-up, four mutants and four killed.
       98aa2db  C3 STEP 11's WIRING, PINNED RED AND ALONE. tests/feeds/test_book_reseed_wiring.py,
                seven tests, six failing on `_start_book_reseed` not existing and one on the drain
                event never being set. Six drive their assertions through a double; the seventh
@@ -3861,12 +3883,19 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
     `book.reseed_seeded` (with C-D12's geometry) or `book.reseed_timeout`.
     → verify: full suite `PYTHONPATH=src python -m pytest tests -q` and
     `python -m ruff check src scripts tests` green, against C0's baseline numbers.
-12. **Deploy one product first.** Product image rebuild plus `docker compose up -d <one product>`.
+12. **Deploy one product first.** Set that product's `BOOK_RESEED_ENABLED` to `"true"` in
+    `docker-compose.yml` (see the corrected settings section below: it is a per-service compose
+    entry, NOT an `.env.prod` line, because all three share one `.env.prod`), then
+    `scripts/deploy.ps1`.
     → verify (success criterion 3): `book.reseed_requested` then `book.reseed_seeded` in the product
     log, and the level count rising from near 0 to steady state inside the timeout.
-13. **Run the control** (success criterion 4). Restart a second product with
-    `BOOK_RESEED_ENABLED=false` and confirm its book stays near-empty over the same window, then
-    restart it again with the flag on and confirm it seeds.
+    🛑 **CHECK THE TREE FIRST: `git status --porcelain -- src/`.** The deploy builds the image from
+    this working tree, which a second session shares with no branches, so anything of theirs that
+    is uncommitted ships to production. Do not deploy while `src/` carries anything that is not
+    this task's.
+13. **Run the control** (success criterion 4). A second product keeps `BOOK_RESEED_ENABLED: "false"`
+    in compose; restart it and confirm its book stays near-empty over the same window, then flip its
+    compose entry to `"true"`, `docker compose up -d <that service>`, and confirm it seeds.
     → verify: the two runs differ in the expected direction. If both seed, the reseed is not what
     seeded them and the finding is not established.
 14. **Harvest D7.** Copy the logged geometry for all three products into
@@ -3874,13 +3903,35 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
     unseeded measurement so the comparison is explicit.
     → verify: both files updated and tracked before A4 ships.
 
-### `.env` snippet for the operator (never written from code)
+### Where the settings live, corrected 2026-08-18
+
+🔴 **THE `.env` SNIPPET THAT STOOD HERE IS WRONG FOR THE FLAG, AND WRONG IN THE ONE DIRECTION THAT
+BREAKS STEPS 12 AND 13.** All three product services declare `env_file: .env.prod`, so an
+`.env.prod` line reaches all three at once and **cannot express a one-product rollout**, which is
+exactly what step 12 ("deploy one product first") and step 13 (a second product with the flag off)
+both require. A4 had already met this and solved it: `HEATMAP_STORE_ENABLED` is a per-service
+`environment:` entry in `docker-compose.yml`, and the compose file's own comment at the GC service
+states the reason in one sentence. Part C's flag is now staged the same way.
+
+⚠️ **AND THE OMISSION IS NOT NEUTRAL, WHICH IS WHY THIS IS PINNED RATHER THAN JUST FIXED.**
+`book_reseed_enabled` defaults to `True` in `Settings`, so a product with no compose line does not
+get the lever off; it gets the lever **on**. A missing line ships an untested live-subscription
+change to all three products in a single deploy. `tests/test_compose_rollout_flags.py` pins that
+every product service declares both staged flags explicitly, red first, four mutants applied and
+four killed. It deliberately does not pin the VALUES, because those move at every step of a staged
+rollout and a test edited on each step is a test edited without being read.
+
+**So the flag is a compose edit and needs no `.env.prod` line at all.** All three currently read
+`"false"`. Step 12 flips one to `"true"`; step 13 keeps a second at `"false"` as the control.
+
+The other three settings are NOT staged, so they take their code defaults and need nothing written
+anywhere. Only override one if a measurement says to, and then `.env.prod` is the right home
+because it is shared on purpose:
 
 ```
-# Book re-seed lever (C). Default is on; set false to disable without a rebuild.
-# Requires `docker compose up -d <service>` to recreate the container, since .env
-# is read at compose time and is not a bind mount.
-BOOK_RESEED_ENABLED=true
+# Book re-seed lever (C). None of these is required: the code defaults are
+# 5.0, 30.0 and 500. Requires `docker compose up -d <service>` to recreate the
+# container, since .env is read at compose time and is not a bind mount.
 BOOK_RESEED_WAIT_SECONDS=5.0
 BOOK_RESEED_TIMEOUT_SECONDS=30.0
 # The gap the bridge holds between its unsubscribe and resubscribe frames. Do
