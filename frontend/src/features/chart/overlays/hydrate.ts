@@ -288,10 +288,12 @@ function applyVolumeProfile(
   // hydrate runs before the first live frame arrives. Feeds the non-SESSION client profile
   // (round-3 FIX 4); a null keeps the prior value.
   // Taken BEFORE the two checks below, and from the newest row whatever session or contract
-  // it belongs to. The step is `cluster_ticks * tick_size` per PRODUCT, so every contract of
-  // one product shares it; it is not, however, immutable, since a bucket width typed into
-  // the Telegram key-levels thread re-tunes `cluster_ticks` at runtime. So a refused row
-  // gives the newest step available, which is the best answer here and not a certain one.
+  // it belongs to. The step is the VOLUME PROFILE's own `cluster_ticks * tick_size` per
+  // PRODUCT, so every contract of one product shares it. It no longer moves under a running
+  // session: a bucket width typed into the Telegram key-levels thread re-tunes the heatmap's
+  // clustering and SKIPS a profile that owns its width (D267), and all three products own
+  // theirs (D268). It still changes on a template edit plus a restart, so a refused row gives
+  // the step the backend last published rather than a constant.
   const binWidth = deriveBinWidth(newest.price_buckets);
   if (binWidth !== null) data.vpBinWidth = binWidth;
   // A snapshot is written once a day, so for most of a session the newest one available is
