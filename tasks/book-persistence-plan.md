@@ -678,8 +678,29 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       touches production not at all: free host RAM by closing Chrome/TradingView, which
       `.wslconfig` names as the co-factor. `wsl --shutdown` plus a Docker Desktop restart is the
       documented full recovery and is the fallback if the engine is still wedged.
-      ⏸️ NOT RETRIED, DELIBERATELY. The operator asked to pause after the redeploy, production has
-      already bounced once, and a retry into the same memory ceiling bounces it again.
+      ⏸️ NOT RETRIED ON THE FIRST FAILURE, DELIBERATELY, and the operator then authorised the
+      retry: "sure continue, lets get the deployment done and pause after".
+
+      ⏳ THE SECOND ATTEMPT IS RUNNING AS OF 2026-08-18 13:49Z, from `de6ee9a`, transcript in the
+      session scratchpad's `deploy3.txt`. It is the recommended move above rather than a repeat:
+      `docker compose stop booksmart booksmart-es booksmart-nq` FIRST, which frees the 6.5 GB the
+      builder lacked, then the same `deploy.ps1 -Force` line, which brings all three back itself at
+      `:556`.
+      🔒 AUTOHEAL IS DISABLED FOR THE WINDOW AND RE-ENABLED IN A `finally`. `BookSmartDockerAutoHeal`
+      was 41 seconds from firing when the run started. Its CONFIRMATION guard is written for exactly
+      this case, since its own comment says a deploy produces transient errors and firing into one
+      would be worse than the wedge; the reason to disable it anyway is that the FIRST attempt did
+      bounce the engine, so the probe failures would have been real rather than transient, and its
+      recovery is `wsl --shutdown`, which mid-build kills the build and the VM together. Not a
+      hazard, checked rather than assumed: it restarts CADDY only and never the product containers,
+      and `BookSmartPgBackup` does not fire until 2026-08-19 03:17 local.
+      ⚠️ `watchdog` IS LEFT RUNNING ON PURPOSE, so the three products going down will alert to
+      Telegram. That noise is expected and is the correct trade: suppressing monitoring across a
+      deploy is worse than a known false alarm.
+      ▶ IF A RESUME FINDS THIS LINE, the one command that says whether the finally ran is
+      `Get-ScheduledTask -TaskName BookSmartDockerAutoHeal`; State must read `Ready`, not
+      `Disabled`. Verify that FIRST, because a killed background task skips the finally and leaves
+      the host with no auto-recovery.
       ⚠️ `docker-compose.yml` WAS RETURNED TO ITS COMMITTED STATE FIRST, and that matters. A4 step
       5's NQ flip had been made in the working tree; `deploy.ps1` runs `up -d` on ALL services at
       `:556`, so leaving it in would have turned the heatmap store on inside the same recreate that
