@@ -294,6 +294,38 @@ async def _insert_minute_bars(
             )
 
 
+async def _insert_trades(
+    session_factory,
+    *timestamps: datetime,
+    instrument: str = "GCQ6",
+    source: str = "live",
+) -> None:
+    async with session_factory() as session:
+        for index, ts in enumerate(timestamps):
+            await session.execute(
+                text(
+                    "INSERT INTO trades (ts, instrument, price, volume, side, "
+                    "trade_id, source) VALUES "
+                    "(:ts, :instrument, 2300.0, 1, 1, :trade_id, :source)"
+                ),
+                {
+                    "ts": ts,
+                    "instrument": instrument,
+                    "trade_id": f"live-{index}-{ts.isoformat()}",
+                    "source": source,
+                },
+            )
+
+
+def _every(start: datetime, end: datetime, step: timedelta) -> list[datetime]:
+    marks: list[datetime] = []
+    cursor = start
+    while cursor <= end:
+        marks.append(cursor)
+        cursor += step
+    return marks
+
+
 async def _coverage_rows(session_factory) -> list[DataCoverageModel]:
     async with session_factory() as session:
         result = await session.execute(
@@ -703,6 +735,278 @@ async def test_fill_live_trades_arriving_during_the_fetch_still_skip_synthesis(
         assert [
             (row.data_type, row.source) for row in await _coverage_rows(session_factory)
         ] == []
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_repairs_a_hole_whose_leading_edge_carries_live_trades(monkeypatch):
+    """T24 Layer 1: a straggler at the gap's own edge must not discard the gap.
+
+    A gap's endpoints are trade rows by construction, so `ts BETWEEN :start AND
+    :end LIMIT 1` always matches its own boundary and every gap was discarded,
+    including the ones that are entirely empty. Measured on ESU6 2026-08-13:
+    trades run to 00:30:05, hours 01 to 04 are empty, the tape resumes 05:22:56,
+    and that 4 h 52 m hole was skipped on every boot forever.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 14, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 13, 0, tzinfo=timezone.utc)
+
+        # The stragglers, and nothing else in three hours.
+        await _insert_trades(
+            session_factory,
+            datetime(2026, 6, 15, 10, 0, 0, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 10, 0, 30, tzinfo=timezone.utc),
+        )
+
+        vp_bars = [
+            _bar(
+                datetime(2026, 6, 15, 10, 5, tzinfo=timezone.utc),
+                profile_prices=[2300.001],
+                profile_bid_volumes=[3],
+                profile_ask_volumes=[5],
+            ),
+            _bar(
+                datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+                profile_prices=[2301.002],
+                profile_bid_volumes=[7],
+                profile_ask_volumes=[11],
+            ),
+        ]
+        fetcher = _FakeFetcher()
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(vp_bars, {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        assert len(fetcher.calls) == 1  # the hole is fetched, not discarded
+        assert stats.chunks_skipped_live == 0
+        assert stats.chunks_fetched == 1
+        assert stats.chunks_failed == 0
+        assert stats.synthetic_trades_written == 4
+        assert sorted({row["ts"] for row in batch_writer.rows}) == [
+            datetime(2026, 6, 15, 10, 4, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 11, 59, tzinfo=timezone.utc),
+        ]
+        assert all(row["source"] == "backfill_vp" for row in batch_writer.rows)
+        assert [
+            (row.data_type, _as_utc(row.start_ts), _as_utc(row.end_ts))
+            for row in await _coverage_rows(session_factory)
+        ] == [("trade", chunk_start, chunk_end)]
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_writes_only_the_uncovered_window_and_leaves_live_tape_alone(
+    monkeypatch,
+):
+    """D231's second half: fill the missing sub-ranges, not the whole chunk.
+
+    The repair is synthetic, derived from bar OHLCV, so a minute the live feed
+    already recorded must keep its real prints. Filling more is not better.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 14, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 13, 0, tzinfo=timezone.utc)
+
+        # The first hour is genuinely covered; everything after it is a hole.
+        await _insert_trades(
+            session_factory,
+            *_every(
+                datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 11, 0, tzinfo=timezone.utc),
+                timedelta(minutes=4),
+            ),
+        )
+
+        vp_bars = [
+            _bar(
+                ts,
+                profile_prices=[2300.001],
+                profile_bid_volumes=[3],
+                profile_ask_volumes=[5],
+            )
+            for ts in (
+                datetime(2026, 6, 15, 10, 30, tzinfo=timezone.utc),  # covered
+                datetime(2026, 6, 15, 11, 5, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 11, 30, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+            )
+        ]
+        fetcher = _FakeFetcher()
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(vp_bars, {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        written_minutes = sorted({row["ts"] for row in batch_writer.rows})
+        assert written_minutes == [
+            datetime(2026, 6, 15, 11, 4, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 11, 29, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 11, 59, tzinfo=timezone.utc),
+        ]
+        # The bar sitting inside the live-covered hour is dropped, not written.
+        assert datetime(2026, 6, 15, 10, 29, tzinfo=timezone.utc) not in written_minutes
+        assert stats.synthetic_trades_written == 6
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_still_skips_a_contiguous_range_that_holds_a_quiet_spell(
+    monkeypatch,
+):
+    """The guard rail: a live-covered chunk is still skipped, fetch and all.
+
+    The tape here is what a covered front month looks like, prints a minute or
+    two apart with one 4-minute quiet spell in the middle. D231 measured the
+    largest product-specific quiet in 7 days at 1.90 minutes and the smallest
+    shared feed loss at 9.32, so a 4-minute spell is well inside the dead band
+    and must not read as a hole.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 14, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 11, 0, tzinfo=timezone.utc)
+
+        await _insert_trades(
+            session_factory,
+            datetime(2026, 6, 15, 10, 0, 5, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 10, 1, 10, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 10, 2, 0, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 10, 3, 30, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 10, 4, 20, tzinfo=timezone.utc),
+            # the quiet spell: 4 minutes, inside the tolerance
+            datetime(2026, 6, 15, 10, 8, 20, tzinfo=timezone.utc),
+            *_every(
+                datetime(2026, 6, 15, 10, 9, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 10, 57, tzinfo=timezone.utc),
+                timedelta(minutes=4),
+            ),
+            datetime(2026, 6, 15, 10, 59, 50, tzinfo=timezone.utc),
+        )
+
+        # No fetcher response is registered on purpose: nothing may be asked of
+        # the bridge for a chunk the live tape already covers.
+        fetcher = _FakeFetcher()
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        assert fetcher.calls == []
+        assert stats.chunks_skipped_live == 1
+        assert stats.chunks_fetched == 0
+        assert stats.chunks_failed == 0
+        assert batch_writer.rows == []
+        assert await _coverage_rows(session_factory) == []
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_does_not_read_the_daily_close_as_a_hole(monkeypatch):
+    """The closed hour is excluded structurally, never absorbed by the tolerance.
+
+    GC breaks 17:00 to 18:00 ET, which is 21:00 to 22:00 UTC on this date. D231:
+    the halt measures 60.0 to 71.8 minutes and the weekend 2,940, so a tolerance
+    big enough to swallow it would have to exceed 72 minutes and would then miss
+    every real feed loss in the 9 to 69 minute range.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 16, 2, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        chunk_start = datetime(2026, 6, 15, 20, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 23, 0, tzinfo=timezone.utc)
+
+        await _insert_trades(
+            session_factory,
+            *_every(
+                datetime(2026, 6, 15, 20, 0, 10, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 20, 59, tzinfo=timezone.utc),
+                timedelta(minutes=2),
+            ),
+            # nothing at all between 20:58:10 and 22:00:10: the market is shut
+            *_every(
+                datetime(2026, 6, 15, 22, 0, 10, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 22, 59, tzinfo=timezone.utc),
+                timedelta(minutes=2),
+            ),
+        )
+
+        fetcher = _FakeFetcher()
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        assert fetcher.calls == []  # the shut hour is not a repair job
+        assert stats.chunks_skipped_live == 1
+        assert stats.chunks_failed == 0
+        assert batch_writer.rows == []
     finally:
         await engine.dispose()
 

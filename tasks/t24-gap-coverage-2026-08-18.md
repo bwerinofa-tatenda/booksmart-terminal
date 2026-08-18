@@ -1,19 +1,27 @@
 # T24 Layer 1: the backfill's coverage test, and the tier 5 record correction
 
 > **STATUS: IN PROGRESS.**
-> **LAST UPDATED:** 2026-08-18, step 1 committed.
+> **LAST UPDATED:** 2026-08-18, step 2 committed.
 >
 > **DONE**
-> - Step 1, the tier 5 record correction. Three sites in
+> - Step 1, the tier 5 record correction (`a00ccff`). Three sites in
 >   `docs/implementation-order-2026-08-15.md`: the tier itself, the header table's tier 5
->   row, and the "blocks scheduled work" row. Committed with this block.
+>   row, and the "blocks scheduled work" row.
+> - Step 2, the four guards, committed alone so the red is in git history. Baseline first:
+>   the file was 19 passed before any edit. **Two of the four are red and two are not, and
+>   that is the honest count rather than a shortfall.** Guard a fails on
+>   `len(fetcher.calls) == 0`, the hole discarded unfetched; guard b fails on nothing
+>   written. Guards c and d assert that a covered chunk is still SKIPPED, which is what
+>   today's code does for every chunk, so they cannot be red against a defect that
+>   discards everything. Their evidence is the mutation pass in step 4, not the red.
 >
 > **NEXT**
-> - Step 2, red. Add the four guards of section 3 to
->   `tests/test_backfill_orchestrator.py` and commit them ALONE, before any source edit,
->   so the red state is in git history. Run
->   `PYTHONPATH=src python -m pytest tests/test_backfill_orchestrator.py -q` and confirm
->   each of the four fails for its own stated reason, not for a shared setup error.
+> - Step 3, green. In `src/booksmart/backfill/orchestrator.py` replace
+>   `_live_trades_present` with `_uncovered_trade_windows` per section 2, thread the
+>   windows through `_fill_chunk` into `_write_synthetic_trades`, and correct the two
+>   comments named in section 4. Verify with
+>   `PYTHONPATH=src python -m pytest tests/test_backfill_orchestrator.py -q`: 23 passed,
+>   with the two pre-existing skip tests untouched.
 >
 > **DECIDED**
 > - The spec lives here rather than in `tasks/todo.md`. That file is 3,718 lines and a
