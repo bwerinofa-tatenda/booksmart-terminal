@@ -329,6 +329,25 @@ async def test_dispatch_get_bars_explicit_instrument_on_the_legacy_end_form() ->
     assert out["instrument"] == "GCZ6"
 
 
+async def test_dispatch_get_bars_empty_instrument_reads_as_unspecified() -> None:
+    # A client that initialises its contract state to "" before the first HELLO
+    # arrives must get the resolver, not an empty chart. The two readings of a
+    # falsy instrument differ in exactly that way, and only one of them is a
+    # blank screen.
+    before = 1_700_500_000
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=[_bar(before - 60)])
+    server = _make_server(bar_repo=bar_repo)
+
+    out = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": before, "instrument": ""},
+    )
+
+    anchor = before - 60
+    assert bar_repo.resolve_calls == [("GC", anchor - 1500 * 60, anchor)]
+    assert out["instrument"] == "GCQ6"
+
+
 async def test_dispatch_get_bars_explicit_instrument_with_no_bars_is_still_empty() -> None:
     # A contract the client names but the store has never seen must return the
     # same empty payload as any other miss, not a payload naming a contract with

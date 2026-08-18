@@ -1318,13 +1318,23 @@ class WebSocketServer:
             limit = max(1, min(int(msg.get("limit", 1500)), 5000))
             before_raw = msg.get("before")
             end_raw = msg.get("end")
+            # D12. When the client names the contract, take it and do not
+            # resolve. Resolution picks whichever contract of `root` carries the
+            # most volume in the window, and the chart's heal window is 16 hours,
+            # which is under two sessions; so for the whole first day after a
+            # roll the resolver still answers the OUTGOING contract and the
+            # retired month's history gets stitched onto the new month's live
+            # tape. Naming the contract is the only thing that fixes that, since
+            # widening or narrowing the window cannot separate the two.
+            named = msg.get("instrument")
+            named = str(named) if named else None
             if before_raw is None and end_raw is not None:
                 # Legacy explicit fixed-range form {end, limit}: the `limit`
                 # 1-min bars in the window [end - limit*60, end], byte-identical
                 # to the original. `before` always wins over `end` (below).
                 end = int(end_raw)
                 start = end - limit * 60
-                instrument = await self._bar_repo.resolve_front_month_instrument(
+                instrument = named or await self._bar_repo.resolve_front_month_instrument(
                     root,
                     start,
                     end,
@@ -1352,19 +1362,26 @@ class WebSocketServer:
             # still returns the pre-gap bars. A None anchor is a genuine
             # start-of-history — resolver/loader are not called.
             cursor = int(before_raw) if before_raw is not None else int(time.time())
-            anchor = await self._bar_repo.latest_epoch_for_root(
-                root, cursor, sources=_CHART_TAPES
-            )
-            if anchor is None:
-                return {"instrument": "", "bars": []}
-            instrument = await self._bar_repo.resolve_front_month_instrument(
-                root,
-                anchor - limit * 60,
-                anchor,
-                sources=_CHART_TAPES,
-            )
-            if instrument is None:
-                return {"instrument": "", "bars": []}
+            if named is not None:
+                # The anchor exists only to hand the resolver a window that
+                # contains bars, so with the contract already named there is
+                # nothing left for either query to serve. An empty load below
+                # still returns the same empty payload a None anchor would.
+                instrument = named
+            else:
+                anchor = await self._bar_repo.latest_epoch_for_root(
+                    root, cursor, sources=_CHART_TAPES
+                )
+                if anchor is None:
+                    return {"instrument": "", "bars": []}
+                instrument = await self._bar_repo.resolve_front_month_instrument(
+                    root,
+                    anchor - limit * 60,
+                    anchor,
+                    sources=_CHART_TAPES,
+                )
+                if instrument is None:
+                    return {"instrument": "", "bars": []}
             bars = await self._bar_repo.load_before(
                 instrument, cursor, limit, sources=_CHART_TAPES
             )
