@@ -1739,6 +1739,25 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     }
   });
 
+  it('paints each row volume first, so the tip is not buried under its own bar', () => {
+    // The order is the whole mechanism of the overlay, and it was the one guard in the
+    // redraw that nothing could tell from its reverse. Both rects are opaque on this arm,
+    // so drawing the tip first does not blend, it hides: the delta profile disappears for
+    // every row in the value area, which is the arm the operator reserved the column for
+    // and the rows a trader actually reads. Asserted on the op log rather than on the
+    // returned bars, because that catches a reordering at either end, the push in
+    // `layoutProfileBand` or the draw loop that consumes it.
+    const ops = drawWith(BAND);
+    const vols = volBars(ops);
+    const deltas = deltaBars(ops);
+    expect(deltas.length).toBeGreaterThan(0); // premise: there is an order to check
+    for (const d of deltas) {
+      const vol = vols.find((v) => v.y === d.y);
+      if (!vol) throw new Error('a delta tip drew on a row with no volume bar'); // premise
+      expect(ops.indexOf(vol)).toBeLessThan(ops.indexOf(d));
+    }
+  });
+
   it('draws the whole band in grey, one step up on the POC row (ruling 2)', () => {
     // Ruling 2 made grey the ONLY appearance the volume bars have, so this is no longer a
     // toggle's other state: the C3 pair that used to select it is gone, and a spec cannot

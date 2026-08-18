@@ -101,6 +101,22 @@ describe('profileBandLayout', () => {
     expect({ y: delta[1].y, h: delta[1].h }).toEqual({ y: vol[1].y, h: vol[1].h });
   });
 
+  // The layout half of the same guard. `bars` is consumed in array order, so the order it
+  // is built in IS the paint order, and the module says so at its own draw loop. Read off
+  // the unfiltered array on purpose: `volBars` and `deltaBars` each preserve order within
+  // their kind and throw away the interleaving between them, which is the only thing a
+  // swapped push changes.
+  it('emits each row volume first, which is the order the draw loop relies on', () => {
+    const { bars } = profileBandLayout(input());
+    const deltas = bars.filter((b) => b.kind === 'delta');
+    expect(deltas.length).toBeGreaterThan(0); // premise: there is an order to check
+    for (const d of deltas) {
+      const vol = bars.find((b) => b.kind === 'vol' && b.y === d.y);
+      if (!vol) throw new Error('a delta tip laid out on a row with no volume bar'); // premise
+      expect(bars.indexOf(vol)).toBeLessThan(bars.indexOf(d));
+    }
+  });
+
   // There is no zero rule any more, so the sign has nowhere structural to sit and lands
   // in the colour. Ruling 8 then removed the greyscale option, which is what makes that
   // safe: with one appearance there is no state in which the colour can be erased.
