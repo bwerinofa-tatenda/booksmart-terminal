@@ -25,24 +25,26 @@ outstanding, and so is everything under *What is missing*.
 > declare.* So no number is attached to it here, and none may be. It is registered as *asserted*,
 > awaiting measurement (C-109).
 >
-> *What this manual holds is the part that can be written down and checked.* A random entry, with
-> the stop where this manual says it belongs, wins about *42%* of the time. Breakeven at a 1R
-> target is *50%*. Every setup in here has to beat 42% by a clear margin, and by enough to also
-> cover costs. **None of them has yet been shown to.** Saying so is what makes everything else in
-> here worth trusting.
+> What this manual holds is the part that can be written down and checked. A random entry on the
+> long side, with the stop where this manual says it belongs, wins about *42%* of the time, and a
+> short in the same race wins *54 to 56%*. Breakeven at a 1R target is *50%*. So the bar this
+> manual measures against is what a coin flip would have achieved on the same product, on the same
+> day, taking the same side, and every setup in here has to beat its own side's bar by a clear
+> margin and by enough to also cover costs. **None of them has yet been shown to.** Saying so is
+> what makes everything else in here worth trusting.
 >
 > The rest is worth having: *measured movement* (when each product actually moves, which reversed
 > the first draft's advice), *measured risk geometry* (how small a stop has to be before it is
-> only noise, which is smaller than most traders think), *markers explained in context* rather
-> than as definitions, and *a list of things that measurement killed*: which stops you taking
+> only noise, which is smaller than most traders think), markers explained in context rather
+> than as definitions, and a list of things that measurement killed: which stops you taking
 > trades you would otherwise have taken.
 >
-> *So the job of these two manuals is a narrow one, and it is the job that decides everything.*
+> So the job of these two manuals is a narrow one, and it is the job that decides everything.
 > Keep you in the market long enough for the advantage to show itself, and stop you spending the
 > account on trades that measurement has already ruled out. This manual owns the trade. The
 > [risk manual](../risk-manual/README.md) owns the account.
 >
-> Where this manual and the market disagree, the market is right.
+> **Where this manual and the market disagree, the market is right.**
 
 ---
 
@@ -80,6 +82,13 @@ whether any of it survives contact with a real account: the machine, and you.
 | 11 | [Working with machine information](chapters/11-working-with-machine-information.md) | Order of use, and when to distrust every screen |
 | 12 | [Trading psychology](chapters/12-trading-psychology.md) | One mechanism behind fear and greed, what to do after a loss and after a win, and when the problem is not psychology at all |
 
+### Alongside the chapters
+
+| | |
+|---|---|
+| [`glossary.md`](glossary.md) | Every word this manual holds to a fixed meaning, alphabetically, each one naming the chapter and section that own it |
+| [`practice.md`](practice.md) | The drill sheet. Five markers, the reading log, the drills, the weekly review and five progression ladders, each one naming the section it came from |
+
 ## If you read nothing else
 
 | | Why |
@@ -96,14 +105,16 @@ whether any of it survives contact with a real account: the machine, and you.
 *Measured and usable: none of these is a directional edge:*
 
 - *The shape of each product's day, in range rather than volume.* Gold's 21:00 ET hour is the
-  second-best of its day. ES moves nearly as far at 20:00 ET as at 14:00 ET on one-sixth the volume.
+  second-best of its day. ES moves about as far at 20:00 ET as at 14:00 ET on one-sixth the volume.
   This reversed the first draft's advice to stay away overnight (chapter 3, C-054).
 - *The noise floor, at the timeframe the trade lives on.* Median 30-minute range: ES 15.50, GC
   11.60, NQ 100.25, each good to about ±15%. A stop inside that is a coin flip on noise (chapter 9,
   C-053). Rebuilt 2026-08-05 on front-month data. The earlier figures were not refuted, only
   printed to a precision 31 trading days cannot support.
-- *What a random entry achieves.* 42% at 1R, resolved by which barrier price touched first. This
-  is the bar (chapter 9, C-055).
+- *What a random entry achieves.* 42% at 1R on the long side, resolved by which barrier price
+  touched first. A short in the same race wins 54 to 56%, so there is no single global figure: the
+  bar is what a coin flip achieved on the same product, on the same day, taking the same side
+  (chapter 9, C-090, C-093).
 - *Gold reacts to the 08:30 ET releases and the index products barely do.* On movement, which is
   what you're paid from, gold's 08:30 quarter hour runs 1.47× a normal bar against ES at 1.23×. On
   volume the gap looks far wider, 1.93× against 0.68×, and the earlier version of this line quoted
@@ -120,7 +131,7 @@ whether any of it survives contact with a real account: the machine, and you.
 - *Two exit rules are worth the same.* Half off at 1R with a runner differs from all out at 1R by
   0.006R: less than half the cost of crossing the ES spread (chapter 9, C-059).
 
-*Measured and not established*: tested, and the result doesn't support trading on it:
+*Measured and not established*: tested, and the result does not support trading on it:
 
 - The value-area edge fade. GC 57.5%, ES 53.9%, NQ 51.7%, *every interval covers 50%*, and the
   placement grid returned 1 survivor against 2.81 expected by chance. Chapter 2.4 says what a value
@@ -188,5 +199,6 @@ whether any of it survives contact with a real account: the machine, and you.
 
 *Evidence is labelled in plain words throughout the chapters:* *measured* (we ran it on our own
 data), *convention* (widely used, not tested here), *mechanism* (how something works, from a
-reliable source), and *not measured and it matters* (a gap, named rather than hidden). The register
-behind them uses the stricter classes.
+reliable source), *asserted* (stated from time at the screen and not measured here), and *not
+measured and it matters* (a gap, named rather than hidden). Chapter 0 carries the full list, sorted
+by how much weight each one will take. The register behind them uses the stricter classes.

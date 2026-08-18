@@ -80,7 +80,9 @@ finished, a long won 43.7% on ES, 45.5% on gold, 43.8% on NQ, and a short won 56
 Among trades that finished, either the target came first or the stop did, so the short figure is
 just a hundred minus the long figure. What the pair records is a downward tilt in this stretch of
 record at this holding time, on this side of a fixed distance. It is one fact about a sample, not an
-edge, and chapter 9.4's own conclusion is that a single number per side is not the bar either.
+edge, and chapter 9.4's own conclusion is that a single number per side is not the bar either. Gold
+is the one place where something survives that check, and 9.4 states what it changes there and why
+it is still not a trade.
 
 What it does mean here is narrow. *Your run lengths are set by a rate that is not fifty percent,
 and if you are long they are set by a rate below it.* Over a hundred long trades at gold's rate you
@@ -137,8 +139,8 @@ business:
 
 **Read across each row and never down a column.** The rows are sorted by how the coin flip itself
 did, so the top row is bound to hold the larger numbers in both columns; that part means nothing at
-all. The only comparison that carries information is the one inside a row, and inside both rows the
-fade lost to the coin flip.
+all. The only comparison that carries information is the one inside a row, and inside a row the fade
+is no better than the coin flip.
 
 *The setup was reproducing whatever happened that session and adding nothing.* Where things went
 well it won two thirds of the time and felt like a method. Where things went badly it won under a
@@ -185,9 +187,9 @@ while in the trade. Chapter 10.2 is unambiguous and it's unambiguous for this re
 
 *You stop trading after a loss when your plan said to continue.* This is the quiet one, because
 it looks like discipline. The tell is that you would have taken the next setup happily an hour
-earlier.
-*The counter:* decide in advance what ends your session. A number of losses, a loss limit, a time.
-Anything decided in advance. Standing down because the last one hurt is a reaction, not a rule.
+earlier. *The counter:* decide in advance what ends your session. A number of losses, a loss limit,
+a time. Anything decided in advance. Standing down because the last one hurt is a reaction, not a
+rule.
 
 *And note that 12.1's mechanism does not explain this fourth one.* After a loss you have taken,
 that mechanism predicts the opposite: it predicts reaching for the gamble, which is revenge trading
@@ -265,12 +267,12 @@ already lost. *The counter:* the daily loss limit in chapter 10.4, decided while
 will be tested when you are not.
 
 *Confirmation bias.* The general version is well known. The version that matters in this manual is
-specific and worse. **chapter 6 gives you a set of markers, and once you hold a position you will
-read those markers more generously.** Absorption looks clearer, the sweep looks more like a failure,
+specific and worse. *Chapter 6 gives you a set of markers, and once you hold a position you will
+read those markers more generously.* Absorption looks clearer, the sweep looks more like a failure,
 the level looks more respected. Every marker in chapter 6 is taught with the conditions under which
 it means nothing or means the reverse, and those conditions are exactly the ones you will stop
-checking while holding. *The counter:* decide what would confirm and what would refute before you
-look, which is the whole reason chapter 7 fixes the order. And when you find yourself building a new
+checking while holding. *The counter:* **decide what would confirm and what would refute before you
+look**, which is the whole reason chapter 7 fixes the order. And when you find yourself building a new
 reason to stay in a trade, notice that the reason is new.
 
 *One number from that source is not carried into this manual.* It says these drive about ninety
