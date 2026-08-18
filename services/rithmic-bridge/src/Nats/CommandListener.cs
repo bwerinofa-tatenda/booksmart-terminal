@@ -118,9 +118,16 @@ public sealed class CommandListener : IAsyncDisposable
                     // command on rithmic.command, roll and unsubscribe included.
                     // That is against the rule list_options states thirty lines
                     // below, and it is accepted here because the value is bounded
-                    // in practice: C3 publishes 0 and C2's escape hatch is 500 ms
-                    // (C-D4). It is an unbounded int off NATS and nothing clamps
-                    // it, so a large one would stall the loop. C1 gate 1, minor m2.
+                    // in practice: C3 publishes BOOK_RESEED_DELAY_MS, default 500.
+                    // It is an unbounded int off NATS and nothing clamps it, so a
+                    // large one would stall the loop. C1 gate 1, minor m2.
+                    //
+                    // Do not read the ?? 0 below as the expected value. D279
+                    // measured 0 failing 2 of 2, because the resubscribe takes
+                    // effect and no fresh image is delivered, while 100 ms and
+                    // 500 ms passed 3 of 3. The default stays 0 because a command
+                    // that omits the field is asking for no delay, and this is not
+                    // the place to decide the caller's policy.
                     var delayMs = cmd.DelayMs ?? 0;
                     _log.Information("{Event} {Symbol} {Exchange} {DelayMs}",
                         "nats.command_reseed", cmd.Symbol, cmd.Exchange, delayMs);

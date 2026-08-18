@@ -166,6 +166,34 @@ def _register_news_jobs(
     )
 
 
+def _roll_gate_due(now: datetime) -> bool:
+    """Whether this fire is the real one, of the two the roll gate is registered for.
+
+    The scheduler takes no timezone, so a job pinned to the CME settlement hour has
+    to be registered at both 21:00 and 22:00 UTC and then discard whichever one US
+    daylight saving is not currently on. Same shape as the UOA and OI end-of-day
+    jobs; factored out into its own function because the gate is the one job here
+    where a second fire would move the traded contract a second time.
+    """
+    from .killzones.scheduler import _is_dst_active
+
+    return now.hour == (21 if _is_dst_active(now) else 22)
+
+
+def _register_roll_gate_jobs(scheduler, *, run_roll_gate) -> None:
+    """Register the daily volume-crossover roll gate. D5.
+
+    Minute 15 is the plan's own figure. It sits clear of the other
+    session-boundary jobs, which hold :00 (the SVI and delta resets), :05 (UOA)
+    and :12 (open interest), and nothing about the gate depends on any of those
+    having run, because it fetches its own daily bars from the bridge rather than
+    reading the bar tables. So the separation is about queue latency rather than
+    correctness.
+    """
+    scheduler.add_cron_job(run_roll_gate, hour=21, minute=15, job_id="roll_gate_dst")
+    scheduler.add_cron_job(run_roll_gate, hour=22, minute=15, job_id="roll_gate_std")
+
+
 def _normalize_manual_brief_trigger_reason(raw_reason: str | None) -> str:
     if raw_reason is None:
         return _DEFAULT_MANUAL_BRIEF_TRIGGER_REASON
@@ -1940,6 +1968,61 @@ def _start_column_sampler(
         _heatmap_emit(heatmap_writer, provider.get_symbol())(frame, ts_ms, tier)
 
     task = asyncio.create_task(sampler.run(emit))
+    if done_callback is not None:
+        task.add_done_callback(done_callback)
+    return task
+
+
+def _start_book_reseed(
+    *,
+    feed,
+    order_book,
+    settings,
+    product_spec,
+    symbol,
+    drain_live,
+    drop_counts=None,
+    done_callback=None,
+):
+    """C3's re-seed lever, started once per market connect.
+
+    Module level rather than inside ``connect_market_feeds`` for the reason
+    ``_start_column_sampler`` above records: a helper that returns a bare task
+    and leaves the attach to its caller puts the whole binding out of a test's
+    reach, and three call-site mutations survived the entire suite that way.
+    So this owns ``create_task`` and the callback attach, and every argument is
+    reachable by driving it.
+
+    The transport guard is here and the operator's off switch is NOT. The
+    bridge is the only thing that can cycle a Rithmic subscription, so
+    synthetic and replay have nothing to ask; ``book_reseed_enabled`` is passed
+    through instead, because the coroutine owns that early return and a helper
+    that resolved the flag itself would leave it looking wired while inert.
+    """
+    from .config import FeedMode
+    from .feeds import book_reseed
+
+    if settings.feed_mode != FeedMode.NATS:
+        return None
+    nats_client = getattr(feed, "nats_client", None)
+    if not nats_client:
+        return None
+
+    task = asyncio.create_task(
+        book_reseed.ensure_book_seeded(
+            nats_client,
+            order_book,
+            symbol,
+            product_spec.exchange,
+            drain_live=drain_live,
+            wait_s=settings.book_reseed_wait_seconds,
+            timeout_s=settings.book_reseed_timeout_seconds,
+            delay_ms=settings.book_reseed_delay_ms,
+            enabled=settings.book_reseed_enabled,
+            tick_size=product_spec.tick_size,
+            drop_counts=drop_counts,
+        )
+    )
     if done_callback is not None:
         task.add_done_callback(done_callback)
     return task
@@ -4566,6 +4649,52 @@ async def main() -> None:
         except Exception:
             logger.exception("Data coverage audit failed")
 
+    async def run_roll_gate_once(*, trigger: str) -> None:
+        """One roll-gate evaluation, shared by the daily cron and the startup catch-up.
+
+        Deliberately does NOT ride along inside ``run_startup_recovery``. That
+        function returns early without a bar repository, a batch writer, a capture
+        recorder or a recorder capture-start, and the gate needs none of the four:
+        it asks the bridge for daily bars and writes a single row. Folding it in
+        there would hand it four extra ways to silently never run, and a gate that
+        never runs looks exactly like a gate that ran and found no crossover.
+        """
+        from .core.contract_state import ContractStateStore
+        from .core.roll_gate import RollGate
+        from .feeds.historical import HistoricalBarFetcher
+        from .feeds.nats_feed import NatsFeed
+
+        if not isinstance(feed, NatsFeed):
+            # Replay and synthetic roll by polling check_for_roll, and D8 keeps the
+            # confirmed tier shut for them precisely so that stays true.
+            return
+
+        nats_client = getattr(feed, "nats_client", None)
+        if nats_client is None or not nats_client.is_connected:
+            logger.warning("roll_gate.skipped reason=nats_down trigger=%s", trigger)
+            return
+        if not await feed.wait_for_bridge_ready(timeout=15.0):
+            logger.warning("roll_gate.skipped reason=bridge_not_ready trigger=%s", trigger)
+            return
+
+        try:
+            rolled = await RollGate(
+                instrument_provider,
+                store=ContractStateStore(session_factory=get_pg_session),
+                fetcher=HistoricalBarFetcher(nats_client),
+            ).run(datetime.now(timezone.utc))
+        except Exception:
+            logger.exception("roll_gate.failed trigger=%s", trigger)
+            return
+
+        if rolled:
+            logger.info("roll_gate.committed instrument=%s trigger=%s", rolled, trigger)
+
+    async def run_roll_gate_scheduled() -> None:
+        if not _roll_gate_due(datetime.now(timezone.utc)):
+            return
+        await run_roll_gate_once(trigger="cron")
+
     async def retention_reconcile_scheduled() -> None:
         try:
             changed = await reconcile_retention_policies(get_pg_session, settings)
@@ -4594,6 +4723,7 @@ async def main() -> None:
         minute=0,
         job_id=_DATA_COVERAGE_AUDIT_JOB_ID,
     )
+    _register_roll_gate_jobs(scheduler, run_roll_gate=run_roll_gate_scheduled)
     scheduler.add_cron_job(
         retention_reconcile_scheduled,
         day_of_week="sun",
@@ -5744,6 +5874,28 @@ async def main() -> None:
     market_closed_broadcast_sent = False
     _broadcast_sentinel = os.path.join(settings.data_root, ".market_closed_sent")
 
+    # C-D9. The lever waits on this rather than on its own create_task, because
+    # nothing drains the feed queue until process_feed starts and that can be up
+    # to seed_timeout_seconds later. A wait anchored on the task would check a
+    # book that never had a chance to fill, so it would always re-seed, which is
+    # B2. Anchoring on the drain is also what makes one call correct at both
+    # call sites of connect_market_feeds, startup and market reopen.
+    book_drain_live = asyncio.Event()
+    book_reseed_task: asyncio.Task | None = None
+
+    def _book_reseed_drop_counts() -> dict[str, int]:
+        """C-D12's two MBP counters, read at the moment the re-seed fires.
+
+        This answers the council's open question 2 by observation rather than by
+        a probe: if startup pressure ever does evict MBP events, the first live
+        run says so. Read defensively, since only NatsFeed exposes them.
+        """
+        status = feed.get_status() if hasattr(feed, "get_status") else {}
+        return {
+            "queue_mbp": status.get("dropped_from_queue_by_type", {}).get("mbp", 0),
+            "deserialize_mbp": status.get("deserialize_drops_by_type", {}).get("mbp", 0),
+        }
+
     def reset_market_runtime_state(
         reason: str | None = "reconnect",
         *,
@@ -5799,7 +5951,7 @@ async def main() -> None:
             monitoring.notify_indicator_reset(reason)
 
     async def connect_market_feeds() -> None:
-        nonlocal market_feeds_connected
+        nonlocal market_feeds_connected, book_reseed_task
         if market_feeds_connected:
             return
         await feed.connect()
@@ -5809,6 +5961,19 @@ async def main() -> None:
             logger.info("Subscribing to active instrument: %s", active_instrument)
         await feed.subscribe([active_instrument])
         market_feeds_connected = True
+
+        # Held rather than discarded, so the task is not garbage-collected
+        # mid-wait, and fire-and-forget so a 30 s timeout cannot stall a reopen.
+        book_reseed_task = _start_book_reseed(
+            feed=feed,
+            order_book=order_book,
+            settings=settings,
+            product_spec=product_spec,
+            symbol=active_instrument,
+            drain_live=book_drain_live,
+            drop_counts=_book_reseed_drop_counts,
+            done_callback=log_background_task_exception("book_reseed"),
+        )
 
         if options_feed:
             try:
@@ -6087,6 +6252,16 @@ async def main() -> None:
     scheduler.start()
     await run_startup_recovery()
 
+    # D5's other half. The cron only fires at the settlement hour, so a process
+    # that was down across it -- a deploy, a wedge, a weekend outage -- would
+    # otherwise carry a contract the tape has already left until the next one.
+    # This runs after connect_market_feeds() rather than before it, so a roll
+    # found here arrives on a subscription that is already up; that is the
+    # supported path rather than a compromise, because commit_roll fires the
+    # change listeners and _on_instrument_change unseeds, resubscribes and resets
+    # the indicators exactly as it does for a roll found mid-session.
+    await run_roll_gate_once(trigger="startup")
+
     from .backfill import ReplaySeeder
     from .core import runtime_flags as startup_runtime_flags
 
@@ -6177,6 +6352,12 @@ async def main() -> None:
 
     async def process_feed():
         """Main feed processing loop — routes events to indicators."""
+        # First statement, per C-D9: from here on the queue is drained, so a
+        # book that stays empty is a book Rithmic never re-imaged rather than
+        # one whose events are still sitting behind a consumer that has not
+        # started. The re-seed lever's wait is timed from this.
+        book_drain_live.set()
+
         from .core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent
 
         last_signal_level_second: int | None = None

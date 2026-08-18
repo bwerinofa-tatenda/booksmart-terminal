@@ -601,25 +601,47 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       separates the two orders, and the mutation round confirmed it: mutant 1 was killed by that
       test and by no other.
 
-      ▶ IN FLIGHT: C3 STEP 11, SPLIT IN TWO BECAUSE ITS TWO HALVES PIN DIFFERENTLY. The module and
-      the `Settings` fields are the first half and are green under step 10's six tests, seven
-      mutants applied and seven killed. The `main.py` wiring is the second half; it is a behaviour
-      change with no test in front of it yet, so it gets its own red commit against a module-level
-      `_start_book_reseed` helper. The helper OWNS `asyncio.create_task` and the done-callback
-      attach rather than returning a bare task, because `_start_column_sampler`'s own docstring
-      records that the returned-bare-task shape let three call-site mutations survive the entire
-      suite, discarding the handle among them.
+      ✅ C3 STEP 11 IS DONE, in three commits because its two halves pin differently. The module
+      and the `Settings` fields went at ce3a441, green under step 10's six tests, seven mutants
+      applied and seven killed. The `main.py` wiring is a behaviour change of its own, so it got
+      its own red commit at 98aa2db against a module-level `_start_book_reseed` helper, then the
+      green. Twelve mutants on the wiring, twelve killed, and the first eight each died to exactly
+      one test rather than to a shotgun.
+      🔧 THE HELPER OWNS `asyncio.create_task` AND THE DONE-CALLBACK ATTACH rather than returning
+      a bare task, because `_start_column_sampler`'s own docstring records that the
+      returned-bare-task shape let three call-site mutations survive the entire suite, discarding
+      the handle among them. It owns the TRANSPORT guard (NATS mode, live client) and deliberately
+      not the operator's off switch: `book_reseed_enabled` is passed through, because the
+      coroutine owns that early return and a helper resolving the flag itself would leave it
+      looking wired while inert. Mutant 7 is exactly that and it is killed.
       🔧 A FOURTH SETTING, beyond C-D11's three: `book_reseed_delay_ms`, default 500. D279 makes
       this the value the lever's success turns on, and it is the one most likely to need moving; a
       setting moves on a recreate where a constant needs a rebuild. The `.env` snippet below is
-      updated to four lines.
-      🛑 THE OTHER SESSION HAS RELEASED `src/booksmart/main.py`, re-checked 2026-08-18 with
-      `git status --porcelain -- src/`. It now holds `core/roll_gate.py`, `core/active_instrument.py`,
-      `core/contract_calendar.py`, `core/contract_state.py` and `tests/test_roll_gate.py`, working
-      `tasks/gc-roll-gate-2026-08-18.md`; none of those is on this path. Their
-      `tests/test_roll_gate.py` currently fails ruff I001, so lint this task's own paths rather
-      than the whole tree until they commit, and re-check before step 12, which rebuilds the
-      product image from this working tree and would carry their in-progress edits.
+      updated to four lines. `CommandListener.cs:121`'s "C3 publishes 0" is corrected in the same
+      commit, and its `?? 0` default is left alone with a comment saying why: a command that omits
+      the field is asking for no delay, and the bridge is not the place to decide the caller's
+      policy.
+      🔧 ONE MORE DEPARTURE, RECORDED SO A REVIEW DOES NOT READ IT AS AN OMISSION: the wiring's
+      seventh test is a SOURCE test, on the AST rather than the text. C-D9 requires the drain event
+      to be set as the first statement of `process_feed`, and `process_feed` is a closure inside a
+      4,500-line `main()` that no test constructs. Nothing functional can reach it, and a late or
+      missing set brings B2 back silently. Reading the AST rather than the text is the m13 lesson
+      applied one level up: a decoy comment or a reflowed line cannot satisfy it.
+
+      ▶ NEXT COMMAND: C3 STEP 12, THE DEPLOY. `scripts/deploy.ps1`, one product, then read the
+      product log for `book.reseed_requested` followed by `book.reseed_seeded` and a level count
+      rising from near 0 to steady state inside the timeout.
+      🛑 RE-CHECK THE TREE FIRST, because the deploy builds the image from this working tree and
+      would carry the other session's in-progress edits into production. Measured 2026-08-18: they
+      hold `core/roll_gate.py`, `core/active_instrument.py`, `core/contract_calendar.py`,
+      `core/contract_state.py`, `tests/test_roll_gate.py` and `tests/test_roll_gate_scheduling.py`,
+      working `tasks/gc-roll-gate-2026-08-18.md`. Run `git status --porcelain -- src/` and do not
+      deploy while `src/` carries anything that is not this task's.
+      ⚠️ AND EXPECT THE FULL SUITE TO FLAKE WHILE THEY WORK. The run before this one reported four
+      failures, three of them main.py-reading wiring tests and one their own `test_roll_gate.py`;
+      every one passed on re-run, and the pass count moved from 5,921 to 5,938 between the two
+      runs, which is their commits landing mid-suite. That is AGENTS.md's documented torn read, not
+      a flake. Green: 5,938 passed, 27 skipped.
 
       🔴 THE ONE ITEM THAT IS THE OPERATOR'S AND NOT MINE, 2026-08-17: DECIDE WHETHER `.env.prod`
       IS ROTATED. The A4 phase review found that step 3's prescribed verify, bare
@@ -1916,6 +1938,19 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+
+      98aa2db  C3 STEP 11's WIRING, PINNED RED AND ALONE. tests/feeds/test_book_reseed_wiring.py,
+               seven tests, six failing on `_start_book_reseed` not existing and one on the drain
+               event never being set. Six drive their assertions through a double; the seventh
+               reads main.py's AST, because `process_feed` is a closure inside a main() no test
+               constructs and nothing functional can reach C-D9's ordering.
+      ce3a441  C3 STEP 11, FIRST HALF: src/booksmart/feeds/book_reseed.py and four Settings
+               fields. Step 10's six tests green, seven mutants applied and seven killed. The
+               fourth setting is book_reseed_delay_ms, default 500, beyond C-D11's three.
+      398651e  C3 STEP 10, RED AND ALONE. tests/feeds/test_book_reseed.py, six tests, failing on
+               ModuleNotFoundError. Two deliberate departures from the plan's written list, both
+               argued in the file's own docstring: delay_ms is 500 per D279, and the plan's
+               ordering guard is replaced because the mutant it names survives it.
 
       ⚠️ BACKFILLED 2026-08-18: this field's head was 1bc37ce and had been stale for twenty-four
       commits, which is the exact failure it exists to prevent. The A5 and A6/A7 review closes, A4
