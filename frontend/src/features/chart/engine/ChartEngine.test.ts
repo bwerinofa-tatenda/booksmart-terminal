@@ -1717,6 +1717,14 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     expect(alphaOf(bottom.fill)).toBeCloseTo(0.34 * 0.6, 9); // 98, below val
   });
 
+  // D274 / A7-X1 moved the two ordinary rows here from 0.74 to 0.66, and the number moving
+  // IS the finding rather than a consequence of it. This pane is the IN-PLOT arm, which the
+  // case above proves independently by reading `INLINE_ALPHA` off the fill; the study gives
+  // that arm the base `.pbar { height: 66% }` and reserves 74 % for `.profile.gutter`, so
+  // the old expectation had encoded the gutter value on the arm the study exempts. The POC
+  // row does not move, because its rule outranks the gutter rule on specificity and applies
+  // to both arms; that asymmetry is the half a careless per-arm split would break, and it is
+  // asserted here at the engine seam as well as at the layout one.
   it('draws each bin on its own row, POC taller, at the ruled proportions', () => {
     const [top, mid, bottom] = rows(drawWith(BAND));
     // Every row is drawn centred on px2y(price), so the pixels-per-price is readable off
@@ -1726,8 +1734,8 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     const perPrice = (centre(bottom) - centre(top)) / 4; // prices 98 and 102
     const extent = 2 * perPrice; // binSize
     expect(perPrice).toBeGreaterThan(0);
-    expect(top.h).toBeCloseTo(extent * 0.74 - 1, 9);
-    expect(bottom.h).toBeCloseTo(extent * 0.74 - 1, 9);
+    expect(top.h).toBeCloseTo(extent * 0.66 - 1, 9);
+    expect(bottom.h).toBeCloseTo(extent * 0.66 - 1, 9);
     expect(mid.h).toBeCloseTo(extent * 0.88 - 1, 9); // the POC row, price 100
     expect(mid.h).toBeGreaterThan(top.h);
   });

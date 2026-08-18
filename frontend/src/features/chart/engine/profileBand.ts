@@ -36,10 +36,13 @@
  *   never cached). The study's `--heat-*`, `--bid` and `--ask` do not exist here; they map
  *   at close to an identity onto `acc`, `bull` and `bear`, and its `--plot-2` onto `bg3`.
  *
- * The proportions (0.74 of the row, 0.88 for the POC row, 0.9 of the band, the tag
- * 5 px in from the band's left edge) are carried from the layout study
- * (`docs/gutter-contention.html:360`, `:365`, `:367`, `:1129`) as the study's values,
- * not as rulings of their own.
+ * The proportions (0.74 of the row in the reserved column and 0.66 in the plot, 0.88 for
+ * the POC row on both, 0.9 of the band with a 2 % floor under it, the tag 5 px in from the
+ * band's left edge) are carried from the layout study (`docs/gutter-contention.html:357`,
+ * `:360`, `:365`, `:367`, `:1129`) as the study's values, not as rulings of their own.
+ * D274 carried the last two of those, which the first pass had half-carried: the 90 came
+ * across without the `Math.max(2, ...)` beside it, and the gutter-only row fill was applied
+ * on the arm the study exempts from it.
  */
 
 import { PROFILE_W } from './bands';
@@ -48,8 +51,22 @@ import type { VpBin } from '../overlays/data';
 
 /** Longest bar, as a share of the band (study `:1129`). */
 const BAR_FILL = 0.9;
-/** Bar height as a share of the row extent, and the taller POC row (study `:360`, `:365`). */
+/** Shortest bar, from the SAME expression: the study is
+ *  `Math.max(2, Math.round(90 * VOL / MAXVOL))`, and only the 90 was carried at first
+ *  (D274, the axes 2 and 7 review's A7-M1). Below it a bin draws a fractional-coverage
+ *  sliver rather than a row, and the profile reads as a few spikes instead of a
+ *  silhouette. The floor is on the VOLUME bar only; see `deltaW` below for why the tip
+ *  does not get one. */
+const BAR_MIN = 0.02 * PROFILE_W;
+/** Bar height as a share of the row extent. Per ARM, which is the study's own split:
+ *  `.pbar` is 66 % (`:357`) and `.profile.gutter .pbar` overrides to 74 % (`:360`), and
+ *  the study gives its overlay variant the classes `rows profile` and never `gutter`
+ *  (`:1107-1109`). The in-plot bars cross the candles, so the shorter bar is what leaves
+ *  the candles readable between rows; the reserved column has nothing behind it. D274.
+ *  The POC row is NOT arm-scoped: `.profile .row.pocrow .pbar` (`:365`) is four classes
+ *  against the gutter rule's three, so it wins on both arms and stays one number. */
 const ROW_FILL = 0.74;
+const INLINE_ROW_FILL = 0.66;
 const POC_ROW_FILL = 0.88;
 /** Tag inset from the band's left edge (study `.ptag { left: 5px }`). Ruling 3 returns it
  *  there: it used to be measured 5 px inside the 65 px volume sub-band, which put it 45 px
@@ -121,6 +138,10 @@ export interface ProfileBandInput {
   lo: number;
   hi: number;
   px2y: (price: number) => number;
+  /** The arm. It reaches the layout for one reason: the study's row fill is per arm
+   *  (`ROW_FILL` against `INLINE_ROW_FILL`). The right edge is already resolved into
+   *  `band` by the caller, so nothing else here depends on it. */
+  inline: boolean;
 }
 
 export interface ProfileBandLayout {
@@ -129,7 +150,7 @@ export interface ProfileBandLayout {
 }
 
 export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
-  const { band, bins, binSize, poc, vah, val, lo, hi, px2y } = input;
+  const { band, bins, binSize, poc, vah, val, lo, hi, px2y, inline } = input;
   const right = band.x + band.w;
   const inRange = (v: number) => v >= lo && v <= hi;
 
@@ -154,9 +175,9 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
   for (const bin of visible) {
     const isPoc = bin.price === poc;
     const strong = bin.price >= val && bin.price <= vah;
-    const { y, h } = row(bin.price, binSize, px2y, band, isPoc);
+    const { y, h } = row(bin.price, binSize, px2y, band, isPoc, inline);
 
-    const volW = bin.volume * perContract;
+    const volW = Math.max(BAR_MIN, bin.volume * perContract);
     bars.push({
       x: right - volW,
       y,
@@ -177,6 +198,11 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
     // `parseVpBins` takes `volume` from the wire rather than from `buy + sell` precisely so
     // an unclassified print is not drawn short (`vpProfile.ts:110-113`), which gives
     // `|buy - sell| <= buy + sell <= volume` in the right direction.
+    //
+    // And NO floor here, unlike `volW` above. Ruling 1 draws the tip at `|delta|`, so a
+    // minimum would read a near-balanced row as a lean, which is the one thing the tip
+    // exists to say. The floor above cannot invert the pair either: it only ever grows the
+    // bar, and `|delta| <= volume` already held.
     const deltaW = Math.min(volW, Math.abs(bin.delta) * perContract);
     const positive = bin.delta > 0;
     bars.push({
@@ -255,6 +281,7 @@ export function drawProfileBand(dc: DrawContext): ProfileTag[] {
     lo,
     hi,
     px2y,
+    inline: b.profileInline,
   });
   if (bars.length === 0) return [];
 
@@ -359,6 +386,7 @@ function row(
   px2y: (p: number) => number,
   band: { y: number; h: number },
   isPoc: boolean,
+  inline: boolean,
 ): { y: number; h: number } {
   const a = px2y(price + binSize / 2);
   const b = px2y(price - binSize / 2);
@@ -368,7 +396,8 @@ function row(
   // the clamp's lower bound sit above its upper one, and `Math.min` then wins with a y
   // above the plot -- so a bin whose price extent exceeds the pane, which is reachable at
   // close zoom on a wide-tick product, would paint over the chart rather than inside it.
-  const h = Math.min(Math.max(1, extent * (isPoc ? POC_ROW_FILL : ROW_FILL) - 1), band.h);
+  const fill = isPoc ? POC_ROW_FILL : inline ? INLINE_ROW_FILL : ROW_FILL;
+  const h = Math.min(Math.max(1, extent * fill - 1), band.h);
   const y = top + (extent - h) / 2;
   return { y: Math.min(Math.max(y, band.y), band.y + band.h - h), h };
 }
