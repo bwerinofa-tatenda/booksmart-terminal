@@ -116,6 +116,28 @@ anything.
   launches through `wscript.exe //B //Nologo scripts/run_hidden.vbs`, a GUI-subsystem binary for
   which Task Scheduler allocates no console at all. **Do not "fix" a popup here by adding
   `-WindowStyle`, and do not remove the launcher indirection thinking it is redundant.** D248.
+- ⚠️ **A FOURTH live-from-the-tree path, and it is the one with no grace period at all:
+  `frontend/dist` is bind-mounted into the running caddy container and served to the public TLS
+  edge.** Measured 2026-08-18. `docker inspect booksmart-caddy-1` shows
+  `frontend\dist -> /srv/booksmart-ui` (read-only to the container, writable from the host), and
+  `deploy/Caddyfile:46` is `root * /srv/booksmart-ui` with `file_server` at `:84`. **`npm run build`
+  in `frontend/` writes straight into it.** `package.json:8` is `"build": "tsc -b && vite build"`
+  with no `outDir`, and no `vite.config.*` sets one, so vite's default `dist` IS the live mount.
+  There is no image, no restart and no gate in front of it, and unlike `config/` and `skills/` there
+  is not even a cached-until-restart delay: caddy reads the file per request, so the next page load
+  gets whatever the build just wrote.
+  ✅ **`scripts/deploy.ps1` is NOT the hazard and must not be "simplified" into one.** It builds into
+  `frontend/dist.next` (`:307`, `npm run build -- --outDir dist.next --emptyOutDir`), aborts there on
+  failure without touching a container, then swaps atomically just before `up -d` (`:326-355`),
+  keeps the previous build as `frontend/dist.rollback`, and force-recreates caddy because the
+  bind-mount inode changed on the rename (`:372-378`). The `dist.next` indirection is the whole
+  safety property; it is the same shape as the `run_hidden.vbs` indirection above and gets removed
+  for the same wrong reason.
+  🔑 **So the rule is: never run a bare `npm run build` on this tree.** Use `npx tsc -b` and
+  `npx vitest run` to check that the frontend compiles and passes, which touch nothing, and let
+  `deploy.ps1` do the only build that is allowed to produce a `dist`. A bare build also silently
+  breaks the rollback pairing, since `dist.rollback` then holds a build two deploys old rather than
+  the one that was actually live.
 - **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile, and since 2026-08-15 so does every
   other reader, so a config edit now lands in one place. Read the rest of this bullet as the record of
   a defect that is closed, not as a live trap; what survives is the closing paragraph's warning about
