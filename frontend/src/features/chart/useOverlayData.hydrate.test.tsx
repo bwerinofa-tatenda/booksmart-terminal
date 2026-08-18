@@ -14,7 +14,7 @@ import type { ReactNode } from 'react';
 import { ChartController, type ChartControllerOptions } from './ChartController';
 import { useOverlayData } from './useOverlayData';
 import { DataSourceContext } from '../../app/dataSourceContext';
-import type { MinuteBar } from './engine/types';
+import type { DrawContext, MinuteBar } from './engine/types';
 import type { ProductId } from '../../products/registry';
 import { currentSessionAnchor } from '../../products/tradingDay';
 import type { ProductFacts } from '../../types/hello';
@@ -644,6 +644,83 @@ describe('overlay hydrate — contract roll', () => {
     await waitFor(() => expect(probe()?.largeTrades).toBe(0));
     expect(probe()?.keyLevels).toBe(0);
     expect(probe()?.vp).toBe(false);
+  });
+});
+
+describe('overlay hydrate — roll marker wiring (D13)', () => {
+  /** Only the fields the roll marker touches; every other overlay is left undrawn. */
+  function markerDc(ctx: CanvasRenderingContext2D): DrawContext {
+    return {
+      ctx,
+      W: 800,
+      H: 400,
+      gut: 100,
+      padT: 18,
+      padB: 26,
+      FS: 9.5,
+      i2x: (i: number) => i * 10,
+      vb: minuteBars(T0, 3),
+      colors: { mid: '#999999' },
+    } as unknown as DrawContext;
+  }
+
+  function textSpy() {
+    const texts: string[] = [];
+    const ctx = {
+      save() {}, restore() {}, beginPath() {},
+      moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {},
+      fillText(t: string) { texts.push(t); },
+      measureText: (t: string) => ({ width: t.length * 5 }),
+      fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '',
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
+  }
+
+  it('registers a marker that reads the epoch off the controller', async () => {
+    const { ds } = makeDataSource();
+    const controller = makeController();
+    const registered: { draw: (dc: DrawContext) => void }[] = [];
+    const realRegister = controller.registerOverlay.bind(controller);
+    controller.registerOverlay = (o) => {
+      registered.push(o);
+      return realRegister(o);
+    };
+
+    renderHook(
+      () =>
+        useOverlayData(controller, 'gc', {
+          ...FACTS,
+          roll_epoch: T0 + 60,
+        } as unknown as ProductFacts),
+      { wrapper: wrapper(ds) },
+    );
+
+    // FIRST, because registration order is z-order and the engine draws the array
+    // front to back: the marker is background context and must sit under the prints
+    // and pins rather than over them.
+    const spy = textSpy();
+    registered[0].draw(markerDc(spy.ctx));
+
+    expect(spy.texts).toContain('ROLL');
+  });
+
+  it('draws nothing when HELLO carries no roll epoch', async () => {
+    const { ds } = makeDataSource();
+    const controller = makeController();
+    const registered: { draw: (dc: DrawContext) => void }[] = [];
+    const realRegister = controller.registerOverlay.bind(controller);
+    controller.registerOverlay = (o) => {
+      registered.push(o);
+      return realRegister(o);
+    };
+
+    // `FACTS` has no `roll_epoch` at all, which is also what an older server sends.
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    const spy = textSpy();
+    registered[0].draw(markerDc(spy.ctx));
+
+    expect(spy.texts).toEqual([]);
   });
 });
 

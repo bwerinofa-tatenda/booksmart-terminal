@@ -321,6 +321,27 @@ describe('ChartController — product generation token', () => {
   });
 });
 
+describe('ChartController — roll marker epoch (D13)', () => {
+  it('holds the epoch and survives a product reset', () => {
+    const { controller } = makeController();
+    expect(controller.getRollEpoch()).toBeNull();
+
+    controller.setRollEpoch(T0 + 60);
+    expect(controller.getRollEpoch()).toBe(T0 + 60);
+
+    // Not cleared here, deliberately. The epoch is a HELLO fact like the tick size
+    // and the sessions, none of which `resetForProduct` touches: it clears the DATA
+    // the old product left behind, and the next HELLO is what replaces the facts.
+    // Clearing it would blank the marker on a roll, which is the one moment it is
+    // the whole point of, since `useChartHistory` resets the controller there.
+    controller.resetForProduct();
+    expect(controller.getRollEpoch()).toBe(T0 + 60);
+
+    controller.setRollEpoch(null);
+    expect(controller.getRollEpoch()).toBeNull();
+  });
+});
+
 describe('ChartController — onHistoryChange (overlay hydrate seam)', () => {
   it('fires on history loads (replace / rehydrate / prepend) but NOT on live ticks', () => {
     const { controller } = makeController();

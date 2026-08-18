@@ -62,6 +62,24 @@ describe('strict object guards → null on absent/wrong-type; valid on extra key
   }
 });
 
+describe('parseProductFacts — roll_epoch is nullable, not required (D13)', () => {
+  it('keeps a server epoch and answers null when there is none', () => {
+    expect(parseProductFacts({ ...validProduct, roll_epoch: 1_755_465_300 })?.roll_epoch).toBe(1_755_465_300);
+    // Nothing has rolled: null, not 0, which is a real epoch in 1970 and would
+    // put the marker at the far left of every chart.
+    expect(parseProductFacts({ ...validProduct, roll_epoch: null })?.roll_epoch).toBeNull();
+  });
+
+  it('still parses a HELLO that carries no roll_epoch at all', () => {
+    // The field cannot join the required set: a server older than this change
+    // omits it, and rejecting the whole product block would take the chart's
+    // tick size and sessions down with it over a marker.
+    const parsed = parseProductFacts(omitKey(validProduct, 'roll_epoch'));
+    expect(parsed).not.toBeNull();
+    expect(parsed?.roll_epoch).toBeNull();
+  });
+});
+
 describe('lenient balance/regime guards — nullable fields, never coerced to 0', () => {
   it('parseCobBalance keeps null fields as null', () => {
     expect(parseCobBalance(validBalance)).not.toBeNull();
