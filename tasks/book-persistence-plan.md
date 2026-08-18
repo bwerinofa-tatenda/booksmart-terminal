@@ -718,23 +718,35 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `roll_gate.disabled trigger=startup` at `14:00:08.147414Z` and NQ at `14:00:13.645342Z`. The
       gate shipped and did not run, which is the whole claim.
       📊 THE COST, MEASURED, AND IT IS THE ARGUMENT AGAINST RESTARTING MID-RTH. Restarting all
-      three products at 13:51Z (09:51 ET) overflowed the NATS event queue while startup ran:
-      `dropped` reached GC 116,000, ES 543,000+ and NQ 921,000 against `maxsize=50000`. THE CONTROL
-      IS CLEAN AND MAKES THIS ATTRIBUTABLE: `system_metrics` shows `queue_overflow_drops` at
-      **0 for every product in every hour from 07:00Z to 12:00Z**, and the 08:24Z deploy sits in
-      hour 08 at zero. That deploy ran 04:24 ET pre-market. So the cause is the hour, not the code.
+      three products at 13:51Z (09:51 ET) overflowed the NATS event queue while startup ran.
+      Final counts, `public.system_metrics` / `queue_overflow_drops`, against `maxsize=50000`:
+      **GC 116,318, ES 649,962, NQ 921,489**. (The table is in `public`, not `booksmart_data`;
+      AGENTS.md's schema note covers the signals and options tables and does not reach this one.)
+      ✅ TWO CONTROLS, AND BOTH ARE CLEAN. The first attributes the drops to the hour rather than
+      to the code: every product logged **0 drops in every hour from 07:00Z to 12:00Z**, and the
+      08:24Z deploy sits in hour 08 at zero, because it ran 04:24 ET pre-market.
+      🔑 THE SECOND CONTROL BOUNDS THE DAMAGE, and it is the more useful of the two. The counters
+      are FROZEN, and each one froze at the minute its own product finished starting: GC and NQ
+      flat since 14:00 against completions at `14:00:08` and `14:00:13`, ES flat since 14:07
+      against `seed.complete` at `14:06:52`. Three for three, so the loss is bounded by the startup
+      window per product and is not an ongoing condition. Nothing here needs chasing.
       🔑 STARTUP TOOK ABOUT NINE MINUTES PER PRODUCT AND THE HISTORY PLANT IS WHY. Each product
       logs `history.replay_timeout ... collected=0`, then `history.retry`, then a second 90 s
       timeout, then `backfill.daily_bars_failed status=timeout error=no status after 90s`, and only
       then `seed.start`. Three products restarting together means three replay logins against a
       plant that allows ONE session, so two are evicted and burn 180 s each before the seed even
-      begins. GC and NQ cleared at 14:00; ES was still on its retry at 14:02:40, which is the same
-      sequence one place further back in the queue.
-      ✅ THE TAPE FRONTIER LAG IS NOT A FAULT AND WAS CHECKED BEFORE BEING DISMISSED. `public.trades`
-      sat about 6.5 minutes behind and the lag was GROWING: `max(ts)` advanced 49 s in 75 s of wall
-      clock, about 0.65x realtime. That is the recorded property of this table inside RTH, where the
-      recorder persists roughly 52.5% of real time and the frontier falls behind monotonically. It
-      is not evidence about this deploy either way.
+      begins. GC and NQ cleared at 14:00; ES was one place further back in the same queue and
+      cleared at `14:06:53`, `seed.complete duration_seconds=21.544 suites_failed=0`. So all three
+      products logged `roll_gate.disabled trigger=startup`, not two.
+      ✅ THE TAPE FRONTIER LAG IS NOT A FAULT, AND IT WAS CONTROLLED RATHER THAN EXPLAINED AWAY.
+      `public.trades` sat 6.5 minutes behind and the lag kept GROWING, reaching 8:37 on all three;
+      `max(ts)` advanced at about 0.47x realtime. A growing lag right after a deploy invites being
+      read as a regression, so THE CONTROL IS THE POINT: over the same 13:35 to 14:05 window
+      YESTERDAY, with no deploy near it, all three products covered **21 of 30 minutes**, against
+      18 to 23 of 30 today. Coverage is unchanged. This is the recorded permanent-RTH-hole
+      behaviour of that table, where the recorder persists roughly half of real time in the cash
+      session and the frontier falls behind monotonically. It is not evidence about this deploy
+      either way.
       ⚠️ WHAT THIS MEANS FOR STAGE 2, and it is a real input rather than a caveat: flipping GC's
       `BOOK_RESEED_ENABLED` costs another recreate of that product, and inside RTH that buys another
       startup of this shape and another block of dropped events. The step still has to run inside
