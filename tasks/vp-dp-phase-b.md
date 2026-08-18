@@ -43,7 +43,13 @@ STATUS: V7, V8 and V9 all DONE and REVIEWED. V7/V8 PASS with six minors, all app
         delta numbers and moves the quantity onto the crosshair. Nothing is open and nothing
         blocks the redraw.
 
-LAST UPDATED: 2026-08-18.
+        THE WHOLE FILE IS CLOSED, later on 2026-08-18. OPEN item B, the last one this block
+        left standing, shipped as `tasks/vp-bin-granularity.md` and is deployed and verified
+        live; the band redraw it gated is built and reviewed at `tasks/vp-band-redraw.md`.
+        Nothing here is a work list any more. This file is the record of phase B and of the
+        four decisions taken out of it, and the live successor is `vp-band-redraw.md`.
+
+LAST UPDATED: 2026-08-18, at the close of OPEN item B.
 
 DONE (committed, newest first, each line with its sha):
 
@@ -97,9 +103,17 @@ NEXT: NOTHING IS RUNNING. The V9 review returned, its report is on disk and trac
       applied at `1f105e2`. Its findings cite lines against `b5b5497`, so resolve one with
       `git show b5b5497:<path>` and not against the working copy, which has moved past it.
 
-      The next action is OPEN item B, the bin granularity and the row ladder, which is item
-      2 of the recommended split below and is now the item at the front of it. Items A, C
-      and D are all closed; the redraw is item 3 and waits on nothing except B.
+      THIS FILE IS CLOSED AND HOLDS NO NEXT ACTION. All four OPEN items are closed and all
+      three parts of the recommended split below have run: phase B closed, the bin
+      granularity shipped and DEPLOYED as `tasks/vp-bin-granularity.md` (D267, D268, D272),
+      and the band redraw built and reviewed as `tasks/vp-band-redraw.md`. The live work is
+      in that last file; read its STATUS, not this one. Its own next action is the crosshair
+      volume and delta readout, which is D266, item D below.
+
+      One correction to item 2 of the split, kept because the split is the record of a
+      recommendation and not only of a plan: its "second, larger finding" is WITHDRAWN. The
+      row ladder it says was never built is implemented in full, and it is a different
+      ladder anyway. The strike is at the end of OPEN item B.
 
       RECOMMENDED SPLIT OF THE WORK, which is the answer to the operator's question 5,
       "what do you recommend". Three items, in this order, and the order is the whole of
@@ -359,11 +373,24 @@ VD13's "no new tokens" survives the move.
 
 OPEN:
 
-**Four items. A, C and D are all CLOSED; B is the only one left and it is the next work.** A closed
-by operator ruling 8; C and D closed on 2026-08-18 by taking the recommendations written below, under
-the operator's instruction to continue in their absence and use my own recommendation where a decision
-is needed. **C is D265 and D is D266** in `docs/work-inventory.md`. Their reasoning is left below
-exactly as it was written, because it is what each call was taken on and neither call changed it.
+**Four items. ALL FOUR are now CLOSED.** A closed by operator ruling 8; C and D closed on 2026-08-18
+by taking the recommendations written below, under the operator's instruction to continue in their
+absence and use my own recommendation where a decision is needed. **C is D265 and D is D266** in
+`docs/work-inventory.md`. Their reasoning is left below exactly as it was written, because it is what
+each call was taken on and neither call changed it.
+
+**B closed 2026-08-18 as its own item and is DEPLOYED**, at `95180b6-dirty`, verified in the running
+containers rather than in the repo. It is **D267, D268 and D272**, and the paragraph below stops at
+the shape of the fix because the widths, the deploy ordering and the council that reviewed them all
+live in `tasks/vp-bin-granularity.md`. Two things from it are worth carrying back here, because both
+refute something this section argued. The bin widths are GC 20 to 10 ticks, ES 16 to 4, NQ 60 to 20,
+chosen from a target BAR COUNT and not from a target width: measured over 30 days, **ES was the
+coarsest product and not NQ**, at 16.8 bars an average session against NQ's 26.9 and GC's 38.4, so
+"NQ is by far the coarsest" below is true of the width and false of what the trader sees. And D268's
+own claim that the change moves no thresholds and so cannot make the system more active is REFUTED
+by D272: `compute_hvns` calls a bin a peak by comparing it against its immediate neighbours, so a
+finer grid finds more peaks with no threshold touched, and the published shelf count went 23 to 51
+before the detection step was split from the de-clustering radius and brought back to 36.
 
 **A. CLOSED 2026-08-18 by operator ruling 8. The greyscale option is removed.** *"section 2: option
 A, but I also just realized that greyscale on delta profile does not make sense, we'll remove it."*
