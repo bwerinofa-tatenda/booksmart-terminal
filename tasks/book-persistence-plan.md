@@ -643,7 +643,19 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       three read `"false"` today. The settings section is corrected and steps 12 and 13 are
       rewritten against compose rather than against `.env`.
 
-      🛑 STAGE 1 IS BLOCKED BY THE PERMISSION LAYER, 2026-08-18 13:2xZ, EXACTLY AS A4 STEP 4 WAS.
+      ✅ THE PERMISSION WAS GRANTED BY THE OPERATOR AND STAGE 1 IS RUNNING, 2026-08-18 13:4xZ,
+      launched from `54fede7` in the background as `$env:CADDY_DOMAIN='localhost';
+      .\scripts\deploy.ps1 -Force`; its full transcript is the session scratchpad's `deploy2.txt`.
+      The block below is kept as the record of why it took three attempts, not as a live state.
+      ⚠️ `docker-compose.yml` WAS RETURNED TO ITS COMMITTED STATE FIRST, and that matters. A4 step
+      5's NQ flip had been made in the working tree; `deploy.ps1` runs `up -d` on ALL services at
+      `:556`, so leaving it in would have turned the heatmap store on inside the same recreate that
+      lands the re-seed lever, the roll gate and migration `0036`. That is a fourth first-time
+      change in a move whose whole purpose is to isolate the first three, so it is reverted and A4
+      step 5 becomes its own `up -d booksmart-nq` afterwards, at the cost of one NQ recreate.
+      ⏸️ THE OPERATOR ASKED TO PAUSE AFTER THE REDEPLOY, so stage 2 and A4 step 5 both wait.
+
+      🛑 STAGE 1 WAS BLOCKED BY THE PERMISSION LAYER, 2026-08-18 13:2xZ, EXACTLY AS A4 STEP 4 WAS.
       Three attempts from `4ab494a`. The FIRST was permitted, ran, and stopped at the deploy's own
       dirty-tree gate, which is the gate `-Force` answers; the SECOND and THIRD were refused by the
       classifier. That is the same unstable refusal recorded against A4 step 4 above, and the
