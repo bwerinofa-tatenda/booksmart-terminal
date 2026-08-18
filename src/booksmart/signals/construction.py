@@ -994,6 +994,48 @@ def _magnet_kind(source: str) -> str | None:
     return None
 
 
+# Every tag `clustering.compute_targets` can put on a structure-only row that block 2
+# below re-emits from the profile itself. Kept as a literal set rather than derived,
+# because the two lists are in different modules and a tag appearing on one side only is
+# exactly the case this has to notice: an unlisted tag falls through to the safe branch
+# and the row is kept, which is the pre-D268 behaviour.
+_VP_STRUCTURE_TAGS = frozenset(
+    {
+        "poc", "vah", "val", "hvn", "naked_poc",
+        "session_high", "session_low",
+        "prior_poc", "prior_vah", "prior_val", "prior_high", "prior_low",
+    }
+)
+
+
+def _is_vp_restatement(row: dict, tags: tuple[str, ...] | None) -> bool:
+    """Is this ranked row the volume profile said a second time, on a coarser grid?
+
+    `clustering._structure_dict` publishes a bare structure row for every VP tag that
+    has no resting level under it, at the price ROUNDED ONTO THE HEATMAP BIN. Block 2
+    of the catalogue then publishes the same structures at the profile's own prices.
+    Until D268 the two grids were one grid, so those were the same price and
+    `_usable_magnets` collapsed the pair at one tick. The profile is now 2x to 4x finer,
+    so the rounded row sits up to half a heatmap bin away (1.00 GC, 2.00 ES, 7.50 NQ)
+    and the pair survives as two magnets standing for one piece of evidence, which lets
+    `H9_TARGET_UNSOURCED` source a target twice over.
+
+    Two rows are deliberately not restatements and this returns False for both. A
+    `confluence` row is a real resting level that a VP tag landed on, so it carries book
+    evidence the VP magnet does not. And a row whose tags are not ALL VP tags stands for
+    something block 2 never emits (a historical high or low, through `extra_candidates`),
+    so dropping it would lose the level outright.
+
+    Tier is NOT checked here, because the only caller is already inside the tier-C
+    branch. A tier A or B row is exempt for a reason of its own, that it has a matched
+    block and a placement price, and that exemption lives in the caller's dispatch where
+    a mutation can find it.
+    """
+    if row.get("level_type") != "structure":
+        return False
+    return bool(tags) and all(t in _VP_STRUCTURE_TAGS for t in tags)
+
+
 def _build_catalogue(ctx: dict, params: ConstructionParams) -> tuple[CanonicalMagnet, ...]:
     magnets: list[CanonicalMagnet] = []
 
@@ -1013,6 +1055,11 @@ def _build_catalogue(ctx: dict, params: ConstructionParams) -> tuple[CanonicalMa
             price = placement
         elif tier == "C":
             if zone is None:
+                continue
+            # Skipped BEFORE the magnet is built, not deduped after: the two prices are
+            # further apart than any tolerance the dedupe can carry without collapsing
+            # genuinely distinct levels.
+            if _is_vp_restatement(row, tags):
                 continue
             price = zone
         else:
