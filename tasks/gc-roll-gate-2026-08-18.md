@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASE 4 IS COMPLETE (D11 and D12). The phase 3 review's THREE MAJORS ARE ALL FIXED, and its minors are next. Phase 5's rehydrate half is done and only D13's roll marker is left.**
-> **LAST UPDATED:** 2026-08-18, after `a3dadad` (D11 wiring green) and the three major fixes.
+> **STATUS: PHASES 1 TO 4 COMPLETE, and the phase 3 review is DISCHARGED IN FULL (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. Phase 5 is one item from done: D13's roll marker.**
+> **LAST UPDATED:** 2026-08-18, after `0d63ec9` (the per-contract overlay re-init that `trace-to-request` found missing) and a full suite.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -297,16 +297,50 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     `main.py` is CRLF, so a PowerShell anchor written with `\n` matched nothing and the
 >     file was rewritten unchanged. Same trap as the D12 anchors, one file over.
 >
+> - **All EIGHT of the review's minors are closed, `701fc53` red then `4e667be` green,
+>   plus `3e71e37`.** So the review's verdict is discharged in full: no blocker, no major
+>   and no minor outstanding, which is what D252 defines a PASS as.
+>   - Two of the eight were behaviour and got guards. The **short-read check** refuses a
+>     fetch whose bar count disagrees with the bridge's own, in either direction; the
+>     premise was verified rather than assumed, because `historical.py:260` also writes a
+>     `bar_count` and had it been the normal path the check would have been dead code. It
+>     is only the timeout-fabricated status, which `_USABLE_STATUSES` already rejects.
+>   - **`lookback_days` now derives from `sessions`** at three calendar days each, so
+>     `ROLL_CONFIRM_SESSIONS=8` no longer disables the gate silently against a fixed
+>     ten-day window. The floor stays, so nothing narrows.
+>   - The other six are text and shape: the `int()` moved inside its `try`, the
+>     `rolled is None` comment corrected to stop claiming it protects the change listeners
+>     (`commit_roll` short-circuits at `active_instrument.py:445-447` and returns before
+>     `_fire_change_listeners_sync`), the two test docstrings that repeated that claim,
+>     `_status_of` inlined with its `Any` import removed as an orphan, and the two DST
+>     switchover days given the cases the file's own docstring claims.
+>   - Mutation: **13 applied, 13 killed** on `roll_gate.py`, **1 applied, 1 killed** on the
+>     DST boundary, every file restored byte-identical. The pass exposed a guard that was
+>     already weak before this change: `test_the_fetch_window_covers_the_configured_lookback`
+>     asked for ten days, which is also the old constant default, so it could not tell a
+>     configured window from an ignored one. Strengthened to thirty in `3e71e37`.
+> - **`D284` in `docs/work-inventory.md`, `95e8a68`**, carrying the four calls taken alone
+>   and the two causes ruled out.
+> - **`trace-to-request` against the plan found a genuine Missing item and it is now
+>   built:** phase 5's per-contract overlay re-init, `ad538b2` red then `0d63ec9` green.
+>   The defect review could not have found it, which is the split that skill exists for:
+>   nothing in the hook is incorrect, it simply never implemented a request nobody traced.
+>   `useOverlayData` keyed its subscription effect on the product alone and
+>   `resetOverlayData` runs only in that effect's cleanup, so a roll left every ring
+>   holding the retired contract's events; the hydrate cannot repair that, because
+>   `runOverlayHydrate` EXTENDS coverage and `hydratedOldest` is a closure variable the
+>   roll never resets. Two mutants, two killed. Counts: **2 Missing (this one, now closed,
+>   and D13 below), 0 Unasked, 0 Misread**, with two judgement calls labelled as such (the
+>   short-read check reads the plan's history-plant risk line as asking for it, and the
+>   daily branch stays contract-free because the plan does not address daily).
+> - **Full suite green apart from the handed-over failure: `1 failed, 5965 passed, 27
+>   skipped in 445.80s`**, the one failure being
+>   `tests/feeds/test_book_reseed.py::test_wait_starts_only_after_drain_goes_live`, which
+>   is the other session's and is diagnosed with its patch under OPEN below. 5961 to 5965
+>   is exactly the four guards added here. `tsc -b` exit 0.
+>
 > **NEXT**
-> - **The review's eight minors, in one or two commits.** Decided below rather than left
->   open: the short-read check goes IN, the lookback couples to the session count, the
->   `ROLL_CONFIRM_SESSIONS` `int()` moves inside its `try`, the `rolled is None` comment
->   and the two test docstrings that repeat it are corrected, `_status_of` is inlined, and
->   the DST boundary days get the two cases the file's own docstring claims.
-> - Then a `Dnnn` row for the phase 4 and 5 calls and the review remediation (re-grep
->   `docs/work-inventory.md`; **D283 is currently the highest and it is mine, so D284 is
->   next**), a `trace-to-request` pass against the plan, and a full suite.
-> - Then **phase 5's remaining half, D13's roll marker**: `overlays/rollMarker.ts`, a
+> - **Phase 5's remaining half, D13's roll marker**: `overlays/rollMarker.ts`, a
 >   vertical line at the roll epoch, plus the `ChartController` field that carries it.
 >   Closes on `npx tsc -b` and `npx vitest run`. ⚠️ **Never a bare `npm run build`**:
 >   `frontend/dist` is bind-mounted live into caddy and a bare build both deploys and
