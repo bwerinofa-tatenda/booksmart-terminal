@@ -113,6 +113,13 @@ afterEach(() => {
 });
 
 const T0 = 1_704_067_200; // 2024-01-01 00:00:00 UTC (60- and 300-aligned)
+/**
+ * The confirmed contract HELLO carries. Every existing test passes it because
+ * the hook no longer loads without one: a load issued before the contract is
+ * known would be answered by the server-side resolver, which is exactly the
+ * wrong contract for the first day after a roll (D12).
+ */
+const CONTRACT = 'GCQ6';
 
 describe('useChartHistory — product-switch generation race', () => {
   it('discards a late old-generation get_bars reply with zero side effects', async () => {
@@ -122,7 +129,7 @@ describe('useChartHistory — product-switch generation race', () => {
     const historySpy = vi.spyOn(controller, 'setHistoryState');
 
     const { rerender } = renderHook(
-      ({ product }: { product: ProductId }) => useChartHistory(controller, product, '5M'),
+      ({ product }: { product: ProductId }) => useChartHistory(controller, product, '5M', CONTRACT),
       { initialProps: { product: 'gc' }, wrapper: makeWrapper(ds) },
     );
 
@@ -171,7 +178,7 @@ describe('useChartHistory — 1D daily-branch generation race', () => {
     const historySpy = vi.spyOn(controller, 'setHistoryState');
 
     const { rerender } = renderHook(
-      ({ product }: { product: ProductId }) => useChartHistory(controller, product, '1D'),
+      ({ product }: { product: ProductId }) => useChartHistory(controller, product, '1D', CONTRACT),
       { initialProps: { product: 'gc' }, wrapper: makeWrapper(ds) },
     );
 
@@ -224,7 +231,7 @@ describe('useChartHistory — scroll-back trigger gating', () => {
   it('does NOT auto-page at the live edge; pages only on a genuine leftward scroll', async () => {
     const { ds, initialCall, scrollBackCalls } = makeDataSource();
     const controller = makeController();
-    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
 
     await act(async () => {
       const init = initialCall('gc');
@@ -250,7 +257,7 @@ describe('useChartHistory — scroll-back trigger gating', () => {
   it('disarms after a non-empty page that added zero new older bars (no re-page loop)', async () => {
     const { ds, initialCall, nextScrollBack, scrollBackCalls } = makeDataSource();
     const controller = makeController();
-    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
 
     await act(async () => {
       const init = initialCall('gc');
@@ -283,7 +290,7 @@ describe('useChartHistory — 168h lookback ceiling', () => {
     const { ds, initialCall, nextScrollBack, scrollBackCalls } = makeDataSource();
     const controller = makeController();
 
-    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
 
     // Initial load: 600 1-min bars ending at T0 (newest RAW epoch = T0).
     await act(async () => {
@@ -325,7 +332,7 @@ describe('useChartHistory — saturated seed pages only on an explicit older-his
   it('a fully-visible 1H seed never auto-pages, but pages once on a wheel past the left edge', async () => {
     const { ds, initialCall, scrollBackCalls } = makeDataSource();
     const controller = makeController();
-    renderHook(() => useChartHistory(controller, 'gc', '1H'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '1H', CONTRACT), { wrapper: makeWrapper(ds) });
 
     // 1440 1-min bars → 24 1H bars; the whole buffer fits on screen (always atLive).
     await act(async () => {
@@ -355,7 +362,7 @@ describe('useChartHistory: the control-bar pan buttons page history (U1)', () =>
   it('a saturated seed pages once on a `<` press past the left edge, and never on `>`', async () => {
     const { ds, initialCall, scrollBackCalls } = makeDataSource();
     const controller = makeController();
-    renderHook(() => useChartHistory(controller, 'gc', '1H'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '1H', CONTRACT), { wrapper: makeWrapper(ds) });
 
     // 1440 1-min bars → 24 1H bars; the whole buffer fits on screen, so `atLive`
     // never goes false and the ordinary range path is gated off for good.
@@ -383,7 +390,7 @@ describe('useChartHistory: the control-bar pan buttons page history (U1)', () =>
   it('pages through the ordinary range-change path when a pan leaves the live edge', async () => {
     const { ds, initialCall, scrollBackCalls } = makeDataSource();
     const controller = makeController();
-    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
 
     await act(async () => {
       const init = initialCall('gc');
@@ -412,7 +419,7 @@ describe('useChartHistory — reconnect re-hydrate preserves the viewport', () =
     const controller = makeController();
     const replaceSpy = vi.spyOn(controller, 'replaceMinuteHistory');
     const rehydrateSpy = vi.spyOn(controller, 'rehydrateMinuteHistory');
-    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
 
     // First connect (mount is connected) → replaceMinuteHistory (live view).
     await act(async () => {
@@ -455,7 +462,7 @@ describe('useChartHistory — 1D arming is domain-specific (daily cursor, not th
     const { ds, initialCall, initialDaily, dailyScrollBack } = makeDataSource();
     const controller = makeController();
     const { rerender } = renderHook(
-      ({ tf }: { tf: ChartTf }) => useChartHistory(controller, 'gc', tf),
+      ({ tf }: { tf: ChartTf }) => useChartHistory(controller, 'gc', tf, CONTRACT),
       { initialProps: { tf: '5M' as ChartTf }, wrapper: makeWrapper(ds) },
     );
 
@@ -499,7 +506,7 @@ describe('useChartHistory — 1D arming is domain-specific (daily cursor, not th
     const { ds, initialCall, initialDaily, dailyScrollBack } = makeDataSource();
     const controller = makeController();
     const historySpy = vi.spyOn(controller, 'setHistoryState');
-    renderHook(() => useChartHistory(controller, 'gc', '1D'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '1D', CONTRACT), { wrapper: makeWrapper(ds) });
 
     // Minute (raw) load resolves — raw bars exist; DAILY stays unresolved (no daily cursor).
     await act(async () => {
@@ -535,7 +542,7 @@ describe('useChartHistory — 1D loading pill clears on flip-away (round-3 revie
     const controller = makeController();
     const historySpy = vi.spyOn(controller, 'setHistoryState');
     const { rerender } = renderHook(
-      ({ tf }: { tf: ChartTf }) => useChartHistory(controller, 'gc', tf),
+      ({ tf }: { tf: ChartTf }) => useChartHistory(controller, 'gc', tf, CONTRACT),
       { initialProps: { tf: '1D' as ChartTf }, wrapper: makeWrapper(ds) },
     );
 
@@ -577,7 +584,7 @@ describe('useChartHistory — 1D daily paging disarms on zero progress', () => {
     const h = makeDataSource();
     const controller = makeController();
     const historySpy = vi.spyOn(controller, 'setHistoryState');
-    renderHook(() => useChartHistory(controller, 'gc', '1D'), { wrapper: makeWrapper(h.ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '1D', CONTRACT), { wrapper: makeWrapper(h.ds) });
     await seed1D(h);
 
     act(() => controller.getEngine().setView({ off: 0, cnt: 12 }));
@@ -595,7 +602,7 @@ describe('useChartHistory — 1D daily paging disarms on zero progress', () => {
   it('a daily page that introduces an older row stays armed with the cursor advanced', async () => {
     const h = makeDataSource();
     const controller = makeController();
-    renderHook(() => useChartHistory(controller, 'gc', '1D'), { wrapper: makeWrapper(h.ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '1D', CONTRACT), { wrapper: makeWrapper(h.ds) });
     await seed1D(h);
 
     act(() => controller.getEngine().setView({ off: 0, cnt: 12 }));
@@ -620,7 +627,7 @@ describe('useChartHistory — initial minute load seeds the draw gate on complet
     // so it reads out whether the P3 seeded gate is open (mirrors ChartController's test).
     const sink = vi.fn();
     controller.setOhlcSink(sink);
-    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
 
     // A live trade accrues a developing bar BEFORE the reply lands; the gate is still
     // unseeded (product reset), so the buffer paints nothing yet.
@@ -649,7 +656,7 @@ describe('useChartHistory — initial minute load seeds the draw gate on complet
     const controller = makeController();
     const sink = vi.fn();
     controller.setOhlcSink(sink);
-    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
 
     act(() => {
       controller.applyTrade({ trade_id: 'a', price: 100, volume: 1, side: 'BUY', exchange_timestamp: T0 });
@@ -665,5 +672,182 @@ describe('useChartHistory — initial minute load seeds the draw gate on complet
     sink.mockClear();
     controller.getEngine().draw();
     expect(sink).toHaveBeenLastCalledWith(expect.objectContaining({ time: expect.any(Number) }));
+  });
+});
+
+describe('useChartHistory: the confirmed contract (D12)', () => {
+  it('names the contract on the initial load', async () => {
+    const { ds, initialCall } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
+
+    expect(initialCall('gc')?.params?.instrument).toBe(CONTRACT);
+  });
+
+  it('names the contract on a scroll-back page too', async () => {
+    const { ds, initialCall, nextScrollBack } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '5M', CONTRACT), { wrapper: makeWrapper(ds) });
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    act(() => {
+      controller.getEngine().setView({ off: 0, cnt: 12 });
+    });
+
+    // Pinned separately from the initial load because they are separate call
+    // sites: naming the contract on only one of them opens the chart on the
+    // right contract and then pages onto the wrong one, or the reverse.
+    expect(nextScrollBack()?.params?.instrument).toBe(CONTRACT);
+  });
+
+  it('requests nothing at all until the contract is known', () => {
+    const { ds, initialCall } = makeDataSource();
+    const controller = makeController();
+    // HELLO has not landed yet. Loading now would be answered by the server's
+    // volume resolver, which for the whole first day after a roll still names
+    // the OUTGOING contract; the chart would then paint the wrong tape and
+    // correct itself a moment later, which is worse than waiting.
+    renderHook(() => useChartHistory(controller, 'gc', '5M', null), { wrapper: makeWrapper(ds) });
+
+    expect(initialCall('gc')).toBeUndefined();
+  });
+
+  it('issues exactly one load when the contract arrives', () => {
+    const { ds, initialCall, scrollBackCalls } = makeDataSource();
+    const controller = makeController();
+    const { rerender } = renderHook(
+      ({ contract }: { contract: string | null }) =>
+        useChartHistory(controller, 'gc', '5M', contract),
+      { initialProps: { contract: null as string | null }, wrapper: makeWrapper(ds) },
+    );
+
+    act(() => {
+      rerender({ contract: CONTRACT });
+    });
+
+    const init = initialCall('gc');
+    expect(init?.params?.instrument).toBe(CONTRACT);
+    expect(scrollBackCalls()).toHaveLength(0);
+  });
+
+  it('a roll clears the buffer and reloads at the new contract', async () => {
+    const { ds, initialCall } = makeDataSource();
+    const controller = makeController();
+    const { rerender } = renderHook(
+      ({ contract }: { contract: string | null }) =>
+        useChartHistory(controller, 'gc', '5M', contract),
+      { initialProps: { contract: CONTRACT as string | null }, wrapper: makeWrapper(ds) },
+    );
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    expect(controller.oldestRawEpoch()).not.toBeNull();
+
+    act(() => {
+      rerender({ contract: 'GCZ6' });
+    });
+
+    // Every buffered bar belongs to the contract that just stopped being front
+    // month, so keeping any of it would splice two instruments into one series.
+    expect(controller.oldestRawEpoch()).toBeNull();
+    expect(initialCall('gc')?.params?.instrument).toBe('GCZ6');
+  });
+
+  it('discards a page that was in flight when the roll happened', async () => {
+    const { ds, initialCall, nextScrollBack } = makeDataSource();
+    const controller = makeController();
+    const prependSpy = vi.spyOn(controller, 'prependMinuteHistory');
+    const { rerender } = renderHook(
+      ({ contract }: { contract: string | null }) =>
+        useChartHistory(controller, 'gc', '5M', contract),
+      { initialProps: { contract: CONTRACT as string | null }, wrapper: makeWrapper(ds) },
+    );
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    act(() => {
+      controller.getEngine().setView({ off: 0, cnt: 12 });
+    });
+    const stale = nextScrollBack();
+    if (!stale) throw new Error('no scroll-back page issued');
+
+    act(() => {
+      rerender({ contract: 'GCZ6' });
+    });
+    prependSpy.mockClear();
+
+    // The reply is the old contract's tape and arrives after the roll. A
+    // generation bump is the only thing standing between it and the new
+    // contract's buffer.
+    await act(async () => {
+      stale.settled = true;
+      stale.resolve({ bars: minuteBars(T0 - 2000 * 60, 300) });
+    });
+
+    expect(prependSpy).not.toHaveBeenCalled();
+  });
+
+  it('reloads the dailies after a roll on a 1D chart', async () => {
+    const { ds, initialCall, initialDaily } = makeDataSource();
+    const controller = makeController();
+    const { rerender } = renderHook(
+      ({ contract }: { contract: string | null }) =>
+        useChartHistory(controller, 'gc', '1D', contract),
+      { initialProps: { contract: CONTRACT as string | null }, wrapper: makeWrapper(ds) },
+    );
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc minute load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    await act(async () => {
+      const daily = initialDaily('gc');
+      if (!daily) throw new Error('no initial gc daily load issued');
+      daily.settled = true;
+      daily.resolve({ rows: dailyRows(T0 - 30 * 86_400, 30) });
+    });
+
+    act(() => {
+      rerender({ contract: 'GCZ6' });
+    });
+
+    // The reset clears the daily buffer along with the minute buffer, so
+    // without a reload the 1D chart is blank from the roll onward rather than
+    // merely stale.
+    expect(initialDaily('gc')).toBeDefined();
+  });
+
+  it('does NOT name the contract on the daily request', async () => {
+    const { ds, initialCall, initialDaily } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '1D', CONTRACT), { wrapper: makeWrapper(ds) });
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc minute load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+
+    // The plan puts the 1D path out of scope: `daily_bars` already dedups per
+    // date by higher volume, so it spans the roll correctly on its own. This
+    // guard passes before the change as well as after it, and is kept because
+    // it constrains the branch being written rather than the code as it stands.
+    expect(initialDaily('gc')?.params?.instrument).toBeUndefined();
   });
 });
