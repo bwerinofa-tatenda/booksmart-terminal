@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASES 1 TO 4 COMPLETE, and the phase 3 review is DISCHARGED IN FULL (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. Phase 5 is one item from done: D13's roll marker.**
-> **LAST UPDATED:** 2026-08-18, after `0d63ec9` (the per-contract overlay re-init that `trace-to-request` found missing) and a full suite.
+> **STATUS: ALL FIVE PHASES COMPLETE. The build is done and the phase 3 review is discharged in full (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. What remains is not build work: the deploy, which is the operator's, and the `RITHMIC_CONTRACT_OVERRIDE` removal that arms it.**
+> **LAST UPDATED:** 2026-08-18, after `fd0016a` (D13's roll marker, closing phase 5) and D285.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -339,26 +339,49 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   is the other session's and is diagnosed with its patch under OPEN below. 5961 to 5965
 >   is exactly the four guards added here. `tsc -b` exit 0.
 >
+> - **D13's roll marker is built, which closes phase 5 and the sprint.** Backend `20ea21a`
+>   red (11 guards across three files) then `1b7bc19` green; frontend `eeffbbe` red then
+>   `fd0016a` green. Recorded as **D285**.
+>   - **The epoch is the server's, held on the provider, stamped BEFORE the change
+>     listeners run**, and the ordering is the whole of it: `roll_gate.py:167` calls
+>     `commit_roll`, which reaches `_fire_change_listeners_sync` at
+>     `active_instrument.py:460`, and the row is not written until `roll_gate.py:181`. D11
+>     broadcasts the fresh HELLO from one of those listeners, so an epoch read from the
+>     store at HELLO time would announce this roll carrying the PREVIOUS roll's stamp. The
+>     second constraint is that `build_hello` is synchronous and cannot reach the store at
+>     all. Both are written into the code, because the obvious simplification is exactly to
+>     read the store.
+>   - **The seed carries a stamp only for a persisted `CONTRACT_SOURCE_CROSSOVER` row.**
+>     The other three sources are boot deciding where to START and their `confirmed_at` is
+>     the moment the seed ran, so passing them on draws a line on every fresh deploy at a
+>     time nothing happened.
+>   - Frontend: `overlays/rollMarker.ts` registered FIRST (registration order is z-order at
+>     `ChartEngine.ts:1158`, and the marker is background context), culled against the plot
+>     bounds because `tsToFracIndex` extrapolates rather than returning a sentinel, and
+>     captioned `ROLL` because an unlabelled vertical line is the same primitive as the
+>     Locate flash. The epoch lives on `ChartController` and SURVIVES `resetForProduct`,
+>     since the roll is exactly when that reset fires.
+>   - `parseProductFacts` reads `roll_epoch` leniently and it is NOT in the required set: an
+>     older server omits the key, and failing the whole product block would take tick size
+>     and sessions down over a chart marker.
+>   - Mutation: **26 applied, 26 killed** (11 backend, 15 frontend), every file restored
+>     byte-identical. **Two guards were passing for the wrong reason and both were
+>     rewritten.** The re-confirmation guard's two `commit_roll` calls landed microseconds
+>     apart and this host's clock resolution is 15.625 ms, so a version that DOES re-stamp
+>     returned the identical value; it now freezes the clock and moves it a day, which is
+>     the interval the gate runs at. The null-epoch guard had bars at 100/200/300, where a
+>     `null` coerces to 0 in `tsToFracIndex`'s arithmetic and the plot-bound cull swallows
+>     it, so the null check was doing nothing; the window now starts at epoch 0, where a
+>     coerced 0 lands INSIDE the plot.
+>   - `npx tsc -b` exit 0, `npx eslint src` exit 0, frontend suite `1539 passed (136 files)`.
+>
 > **NEXT**
-> - **Phase 5's remaining half, D13's roll marker**: `overlays/rollMarker.ts`, a
->   vertical line at the roll epoch, plus the `ChartController` field that carries it.
->   Closes on `npx tsc -b` and `npx vitest run`. ⚠️ **Never a bare `npm run build`**:
->   `frontend/dist` is bind-mounted live into caddy and a bare build both deploys and
->   breaks the `dist.rollback` pairing.
->   - 🔑 **The epoch has to come from the server, and that is a call worth taking
->     deliberately rather than discovering.** A client-side marker, recording the moment
->     this browser saw the contract change, renders almost never: the gate fires on a
->     21:15 UTC cron with nobody watching, and the trader opens the chart the next morning
->     to no marker at all. `active_contract.confirmed_at` already stores the real roll time
->     and already survives a restart, so HELLO carries it and the marker is correct on a
->     cold load. That is a field on an existing event, not a new event type, so D11's
->     "reuse HELLO" still holds.
->   - The sync path is the constraint: `build_hello()` (`websocket/hello.py:50`) is
->     synchronous and reads only the provider, so hitting the store there would make it
->     async. Carry `confirmed_at` on the provider instead, set in the same two places the
->     confirmed contract is set (the boot seed and `commit_roll`), and read it beside
->     `provider.get_symbol()`. That touches `active_instrument.py`, `contract_state.py` and
->     `hello.py`, the first two of which are in the reviewer's scope.
+> - **The build is done. The only remaining step is the deploy, and it is gated on two
+>   things that are the operator's, not mine.** `deploy.ps1` is no longer a blocked probe
+>   (operator ruling 2026-08-16), but this deploy is not routine: it ARMS the gate on ES and
+>   NQ, which carry no `RITHMIC_CONTRACT_OVERRIDE` pin, so their first boot after it can
+>   roll the traded contract. D278's correction already records that as the arm decision.
+>   GC stays inert either way while D10 keeps its override ahead of the gate.
 > - **NOT mine, and it is the operator's one-word step:** removing
 >   `RITHMIC_CONTRACT_OVERRIDE` after the first proven boot. ES and NQ carry no pin, so the
 >   eventual deploy arms the gate for them on their first boot.
