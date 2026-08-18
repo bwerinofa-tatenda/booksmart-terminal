@@ -34,14 +34,18 @@ final max-effort review, is left.
 - `e73a03e` phase 6 closed. Openings for chapters 11 and 12, the section II placement table in
   `docs/epigraph-library.md`, and `epigraph-notes.md`.
 
-**NEXT.** Phase 9, the final gate: a max-effort review over the whole manual, with the
-`trace-to-request` axis folded in, because it was not run at the Part A gate.
+**NEXT.** Phase 9 is dispatched to `opus-reviewer` at max, running two axes separately: defects,
+and `trace-to-request`, which was never run on this manual.
 
-- Scope: thirteen chapters, the front page, the glossary, the practice sheet and the epigraph
-  notes.
-- The report is written to `docs/trader-manual/reviews/` before anything acts on it.
-- The eight frozen-category body defects under OPEN below are for the operator and are not the
-  reviewer's to fix; they are listed so the review does not re-raise them as new.
+- Report path: `docs/trader-manual/reviews/phase9-final-gate-2026-08-18.md`. The agent writes it
+  itself and keeps it current as it works, per the incident below.
+- Commit under review: `d9961ba`. Findings cite line numbers against that revision, so resolve a
+  citation with `git show d9961ba:<path>` rather than by opening the working copy.
+- Scope: thirteen chapters, `README.md`, `glossary.md`, `practice.md`, `epigraph-notes.md`, and the
+  trader section of `docs/epigraph-library.md`.
+- Did it leave anything behind: `ls docs/trader-manual/reviews/`.
+- The eight frozen-category body defects under OPEN below were named to it as already with the
+  operator, so it will mark any of them "already open" rather than re-raise them.
 
 **DECIDED.**
 
