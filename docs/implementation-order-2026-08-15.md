@@ -856,6 +856,14 @@ cleared gate is a confirmation rather than a work item.
 
 ## 4. Decisions the operator owns
 
+> 📄 **A decision sheet with the OPTIONS for each of these, written 2026-08-18, is at
+> `docs/decisions-open-2026-08-18.md`.** It covers the three open items below plus the unlettered C1
+> step 4, and adds three this table never carried: deploying T24 Layer 1 (**D277**), applying the
+> `AI_VALUE_REJECT_ENABLED` ruling that has been unapplied since 08-17, and the `.env.prod`
+> transcript disclosure. Every fact on that page was re-measured the day it was written. The substance
+> of each item still lives in its section below; that page is the options and their costs, not a
+> second home.
+
 _(collected here so they can be answered in one pass)_
 
 > ✅ **SWEPT 2026-08-15. Six items came in here and four closed; D-G was added by the sweep and D-H
