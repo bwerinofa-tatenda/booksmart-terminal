@@ -87,6 +87,8 @@ export class ChartController {
   private dailyNormalized: MinuteBar[] = [];
   private tf: ChartTf = '5M';
   private generation = 0;
+  /** D13's roll epoch (epoch s), or null while nothing has rolled. */
+  private rollEpoch: number | null = null;
 
   // live-tick apply state
   private bboActive = false;
@@ -362,6 +364,21 @@ export class ChartController {
   /** Market-closed watermark gate (round-4 FIX 6) — mirrors the flag setters. */
   setMarketClosed(closed: boolean): void {
     this.engine.setMarketClosed(closed);
+  }
+
+  /** D13's roll epoch (`HELLO.product.roll_epoch`); `null` draws no marker.
+   *
+   *  Held here rather than in the overlay hook's rings because it is a fact
+   *  about the CONTRACT, not an event on the tape: `resetForProduct` clears the
+   *  rings and must not clear this, since the roll is exactly when the reset
+   *  happens and the marker is exactly what explains it. */
+  setRollEpoch(epoch: number | null): void {
+    this.rollEpoch = epoch;
+    this.engine.invalidate();
+  }
+
+  getRollEpoch(): number | null {
+    return this.rollEpoch;
   }
 
   /** Register a P4b overlay draw fn into the engine's single pass (D22 seam). */

@@ -64,6 +64,11 @@ export function parseProductFacts(v: unknown): ProductFacts | null {
   const exchange = str(v.exchange);
   const name = str(v.name);
   const contract = str(v.contract);
+  // NOT in the required set below, deliberately: an older server omits it, and
+  // rejecting the whole product block would take the tick size and the sessions
+  // down with it over a chart marker. Absent or non-numeric reads as "nothing
+  // has rolled", which is the same answer and the safe one.
+  const roll_epoch = finiteNumber(v.roll_epoch);
   const sessions = parseSessions(v.sessions);
   if (
     tick_size === null ||
@@ -87,6 +92,7 @@ export function parseProductFacts(v: unknown): ProductFacts | null {
     tick_value,
     price_decimals,
     contract,
+    roll_epoch,
     sessions,
   };
 }

@@ -55,6 +55,7 @@ import {
 } from './overlays/data';
 import { makeLargeTradesOverlay } from './overlays/largeTrades';
 import { makePinsOverlay } from './overlays/pins';
+import { makeRollMarkerOverlay } from './overlays/rollMarker';
 import { toSessionEnabledMap } from './overlays/sessions';
 import { roundToTick } from './overlays/format';
 import { applyOverlayHistory, OVERLAY_DOMAINS, type HydrateSession } from './overlays/hydrate';
@@ -218,6 +219,17 @@ export function useOverlayData(
     };
   };
 
+  // --- D13's roll epoch onto the controller (per HELLO) ---
+  // Its own effect rather than a line in the registration block below, because
+  // that one keys on the controller alone and a roll arrives as a fresh HELLO
+  // (D11) with the controller unchanged, which is the one moment this has to
+  // move. Kept in this hook rather than `useChartData` with the other HELLO
+  // facts: those are chart geometry, this is overlay data, and the marker that
+  // reads it is registered here.
+  useEffect(() => {
+    controller?.setRollEpoch(facts?.roll_epoch ?? null);
+  }, [controller, facts]);
+
   // --- register the D10 draw overlays (per controller; StrictMode-safe) ---
   // Registration order IS z-order (ChartEngine draws the array front to back), and
   // large trades are split across the pins so a follow-through print always wins the
@@ -236,10 +248,17 @@ export function useOverlayData(
       signals: dataRef.current.signals,
       gear: settingsRef.current.pinsGear,
     }));
+    // D13's roll marker goes FIRST so it draws under the prints and the pins: it
+    // is background context explaining a discontinuity, not a mark competing
+    // with them for the same pixel.
+    const un0 = controller.registerOverlay(
+      makeRollMarkerOverlay(() => controller.getRollEpoch()),
+    );
     const un1 = controller.registerOverlay(makeLargeTradesOverlay(ltState, 'base'));
     const un2 = controller.registerOverlay(pinsOverlay);
     const un3 = controller.registerOverlay(makeLargeTradesOverlay(ltState, 'ft'));
     return () => {
+      un0();
       un1();
       un2();
       un3();

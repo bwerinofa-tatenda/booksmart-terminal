@@ -45,6 +45,7 @@ export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
     tick_value: 10.0,
     price_decimals: 1,
     contract: 'GCQ6',
+    roll_epoch: null,
     sessions: SESSIONS,
   },
   es: {
@@ -56,6 +57,7 @@ export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
     tick_value: 12.5,
     price_decimals: 2,
     contract: 'ESU6',
+    roll_epoch: null,
     sessions: SESSIONS,
   },
   nq: {
@@ -67,6 +69,7 @@ export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
     tick_value: 5.0,
     price_decimals: 2,
     contract: 'NQU6',
+    roll_epoch: null,
     sessions: SESSIONS,
   },
 };

@@ -82,8 +82,14 @@ const H = 400;
 const PAD_T = 18;
 const PAD_B = 26;
 
-/** `i2x` is `i * 10` so a fractional index reads straight off the pixel. */
-function dc(ctx: CanvasRenderingContext2D): DrawContext {
+/** `i2x` is `i * 10` so a fractional index reads straight off the pixel.
+ *
+ *  `vb` is a parameter because WHERE the bars sit decides whether the null guard
+ *  is testable at all; see the first guard below. */
+function dc(
+  ctx: CanvasRenderingContext2D,
+  vb: MinuteBar[] = [bar(100), bar(200), bar(300)],
+): DrawContext {
   return {
     ctx,
     W,
@@ -99,7 +105,7 @@ function dc(ctx: CanvasRenderingContext2D): DrawContext {
     i2x: (i) => i * 10,
     y2px: (y) => y,
     x2i: (px) => px / 10,
-    vb: [bar(100), bar(200), bar(300)],
+    vb,
     vo: 0,
     lastPx: 2500,
     colors: {
@@ -126,7 +132,16 @@ function dc(ctx: CanvasRenderingContext2D): DrawContext {
 describe('roll marker', () => {
   it('draws nothing before anything has rolled', () => {
     const spy = spyCtx();
-    makeRollMarkerOverlay(() => null).draw(dc(spy.ctx));
+    // The bars start AT epoch 0 on purpose, and that is the whole guard. Drop the
+    // null check and `tsToFracIndex` still gets a value, because null coerces to 0
+    // in its arithmetic; with the bars at 100/200/300 that extrapolates far left
+    // and the plot-bound cull swallows it, so the assertions below pass either
+    // way. Measured: the mutant survived until the window moved onto 0. Here a
+    // coerced 0 maps to index 0 and x to 0, which is INSIDE the plot, so nothing
+    // but the null check stops the line.
+    makeRollMarkerOverlay(() => null).draw(
+      dc(spy.ctx, [bar(0), bar(100), bar(200)]),
+    );
 
     expect(spy.strokes).toBe(0);
     expect(spy.texts).toEqual([]);

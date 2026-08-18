@@ -24,6 +24,11 @@ export interface ProductFacts {
   tick_value: number;
   price_decimals: number;
   contract: string;
+  /** Epoch SECONDS at which `contract` was rolled to, or `null` if it never was
+   *  (D13). The server's own stamp, not this client's: the gate fires on a
+   *  21:15 UTC cron, so a locally observed roll would be absent on every cold
+   *  load. Absent from an older server's HELLO, which parses as `null`. */
+  roll_epoch: number | null;
   sessions: readonly SessionSpec[];
 }
 
