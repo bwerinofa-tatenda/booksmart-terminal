@@ -45,6 +45,13 @@ DEFAULT_LOOKBACK_DAYS = 10
 # holiday can sit between two settled sessions.
 _DAYS_PER_SESSION = 3
 
+# How old a bar's stamp must be before its period is certainly over. One hour past
+# the longest trading day, which is measured rather than assumed: production minute
+# bars break for 61 minutes at 21:00 UTC every weekday, so the day runs 22:00 to
+# 21:00 and is 23 hours. See _daily_volume for why the gate bounds the instant
+# rather than trusting the date.
+_SETTLED_AFTER_HOURS = 24
+
 # The statuses a bar fetch may be trusted on, copied from
 # ``backfill/orchestrator.py::maintain_daily_bars`` rather than invented here.
 _USABLE_STATUSES = {"complete", "empty"}
@@ -235,4 +242,23 @@ class RollGate:
             )
             return None
 
-        return {bar.timestamp.date(): int(bar.volume) for bar in bars}
+        # Settled means the bar's PERIOD ended, which its date does not establish.
+        # Ssboe is the vendor's marker copied through unchanged
+        # (HistoryPlantClient.cs:358, historical.py:92) and has no documented meaning
+        # for a daily bar; the trade date and the session-open instant are both
+        # ordinary readings, and the second is the CME shape. Under it a bar carries
+        # the date BEFORE its trade date, so on the startup catch-up, which runs at
+        # any hour, a session hours old passes crossover_confirmed's d < today.
+        #
+        # This bound holds under either reading, and under any other where the stamp
+        # falls inside the session it names: production minute bars break 61 minutes
+        # at 21:00 UTC daily and Fri 21:00 to Sun 22:00, so the longest trading day
+        # is 23 hours and a stamp a full day old cannot belong to a live session.
+        # The cost is at most one session of lag; the cost of the other direction is
+        # rolling the product early, which is what this gate exists to prevent.
+        cutoff = end - timedelta(hours=_SETTLED_AFTER_HOURS)
+        return {
+            bar.timestamp.date(): int(bar.volume)
+            for bar in bars
+            if bar.timestamp <= cutoff
+        }
