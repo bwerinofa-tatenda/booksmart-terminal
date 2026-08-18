@@ -1,0 +1,366 @@
+"""The volume-crossover roll gate: D1 to D5 of the roll plan.
+
+Phase 3 of ``docs/gc-roll-volume-crossover-plan-2026-07-23.md``. The gate is what
+finally moves the confirmed contract that phase 2 made authoritative, and it moves
+it on measured volume rather than on the Rithmic front-month flag, which carries no
+liquidity gate and has already pointed GC at a contract nobody was trading.
+
+Split into two units on purpose, because it is what makes D3 and D4 testable with no
+bridge, no database and no clock: ``crossover_confirmed`` is a pure function over two
+``{trade_date: volume}`` maps, and ``RollGate`` is the wiring that fills those maps
+and acts on the answer.
+
+The daily-bar facts these tests assume are copied from the one place in the tree that
+already fetches daily bars, ``backfill/orchestrator.py::maintain_daily_bars``, rather
+than guessed: the call is ``fetch_minute_bars(..., bar_kind="daily")`` (``:520-537``),
+``bar.timestamp.date()`` is the trade date and ``bar.volume`` the volume (``:339-346``),
+and a fetch is unusable unless ``status.get("status")`` is ``complete`` or ``empty``
+(``:323``).
+"""
+
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+from booksmart.core.roll_gate import RollGate, crossover_confirmed
+
+from booksmart.core.active_instrument import ActiveInstrumentProvider
+
+TODAY = date(2026, 8, 18)
+D1 = date(2026, 8, 17)
+D2 = date(2026, 8, 14)
+D3 = date(2026, 8, 13)
+
+
+# ---------------------------------------------------------------------------
+# D3 and D4: the pure function
+# ---------------------------------------------------------------------------
+
+
+def test_two_higher_settled_sessions_confirm_the_crossover():
+    """The whole of D3 in its simplest form."""
+    assert crossover_confirmed({D1: 100, D2: 100}, {D1: 200, D2: 200}, today=TODAY) is True
+
+
+def test_an_equal_session_does_not_confirm():
+    """D3 says strictly greater. Equal volume is not a crossover."""
+    assert crossover_confirmed({D1: 100, D2: 200}, {D1: 200, D2: 200}, today=TODAY) is False
+
+
+def test_one_down_session_breaks_the_confirmation():
+    """The property that stops the gate flip-flopping across a roll.
+
+    D3 requires BOTH of the last two settled sessions, so a candidate that leads on
+    the newest session and trailed on the one before it has not crossed over. This
+    is also what makes the gate restart-safe: it is a pure function of history with
+    no persisted counter, so a process restart cannot lose a partial confirmation.
+    """
+    assert crossover_confirmed({D1: 100, D2: 300}, {D1: 200, D2: 200}, today=TODAY) is False
+
+
+def test_a_single_settled_session_is_not_enough():
+    """Two sessions means two, not "at least one and be generous"."""
+    assert crossover_confirmed({D1: 100}, {D1: 200}, today=TODAY) is False
+
+
+def test_todays_session_is_excluded_however_large_it_is():
+    """D4: a complete settled session is one whose trade date is strictly before today.
+
+    Today's bar is still forming, so a candidate can lead on it at 09:31 and trail by
+    the close. Admitting it would let the gate roll on a partial session, which is the
+    same class of error as trusting the front-month flag.
+    """
+    assert crossover_confirmed(
+        {D1: 100, TODAY: 1}, {D1: 50, TODAY: 999_999}, today=TODAY
+    ) is False
+
+
+def test_a_confirmed_contract_with_no_bars_counts_as_zero():
+    """The expired-contract case D4 exists for.
+
+    Once the confirmed contract stops trading it stops producing daily bars, so the
+    sessions have to come from the UNION of both contracts' dates. Reading them off
+    the confirmed contract alone would leave the gate with nothing to compare and
+    strand the product on a dead contract permanently.
+    """
+    assert crossover_confirmed({}, {D1: 200, D2: 200}, today=TODAY) is True
+
+
+def test_a_candidate_missing_one_session_counts_as_zero_there():
+    """The union cuts both ways: a missing candidate bar is zero, not a skipped session."""
+    assert crossover_confirmed({D1: 100, D2: 100}, {D1: 200}, today=TODAY) is False
+
+
+def test_the_session_count_is_configurable_and_binds():
+    """ROLL_CONFIRM_SESSIONS is a knob, so three must actually require three."""
+    maps = ({D1: 100, D2: 100}, {D1: 200, D2: 200})
+    assert crossover_confirmed(*maps, today=TODAY, sessions=3) is False
+
+
+def test_only_the_newest_sessions_are_read():
+    """Older history cannot veto a crossover that the last two sessions confirm."""
+    confirmed = {D1: 100, D2: 100, D3: 999_999}
+    candidate = {D1: 200, D2: 200, D3: 1}
+    assert crossover_confirmed(confirmed, candidate, today=TODAY) is True
+
+
+# ---------------------------------------------------------------------------
+# D2: naming the candidate
+# ---------------------------------------------------------------------------
+
+
+def _gc():
+    return ActiveInstrumentProvider(root_symbol="GC")
+
+
+def test_the_calendar_can_name_the_contract_a_symbol_refers_to():
+    """D2 needs the inverse of build_symbol, and the calendar had none.
+
+    ``get_next_contract`` takes a ``FuturesContract``, not a symbol, while everything
+    that crosses a process boundary here is a symbol. Without this the gate cannot ask
+    the plan's question at all.
+    """
+    calendar = _gc().calendar
+    front = calendar.get_front_month(TODAY)
+    assert calendar.contract_for_symbol(front.symbol, as_of=TODAY) == front
+
+
+def test_a_symbol_from_last_year_does_not_resolve_ten_years_forward():
+    """The year digit is one character, so resolving it needs a reference date.
+
+    A December contract held into January is the case that bites: naive forward-only
+    scanning from the current year maps it to the SAME month a decade later, and the
+    gate would then compare volumes against a contract that does not trade.
+    """
+    calendar = _gc().calendar
+    as_of = date(2027, 1, 5)
+    resolved = calendar.contract_for_symbol("GCZ6", as_of=as_of)
+    assert resolved.year == 2026
+
+
+def test_the_candidate_follows_the_confirmed_contract_not_the_calendar():
+    """D2, and it is the decision the whole gate turns on.
+
+    The confirmed contract is allowed to lag or lead the calendar, which is the point
+    of phase 2. Asking the calendar for "the contract after today's front month" would
+    silently skip a month whenever the two disagree.
+    """
+    calendar = _gc().calendar
+    front = calendar.get_front_month(TODAY)
+    behind = calendar.contract_for_symbol("GCQ6", as_of=TODAY)
+    assert behind.symbol != front.symbol, (
+        "premise: GCQ6 must be behind the calendar front month on 2026-08-18, "
+        "otherwise this test compares a contract with itself"
+    )
+    assert calendar.get_next_contract(behind).symbol != calendar.get_next_contract(front).symbol
+
+
+# ---------------------------------------------------------------------------
+# The gate
+# ---------------------------------------------------------------------------
+
+
+class _Bar:
+    """Only the two fields the gate reads off a HistoricalBar."""
+
+    def __init__(self, trade_date: date, volume: int) -> None:
+        self.timestamp = datetime(
+            trade_date.year, trade_date.month, trade_date.day, tzinfo=timezone.utc
+        )
+        self.volume = volume
+
+
+class _FakeFetcher:
+    """HistoricalBarFetcher's one method, recording what it was asked for."""
+
+    def __init__(self, by_symbol: dict, status: str = "complete", boom: bool = False) -> None:
+        self._by_symbol = by_symbol
+        self._status = status
+        self._boom = boom
+        self.calls: list[str] = []
+
+    async def fetch_minute_bars(self, *, symbol, exchange, start_utc, end_utc, **kwargs):
+        self.calls.append(symbol)
+        if self._boom:
+            raise RuntimeError("bridge said no")
+        assert kwargs.get("bar_kind") == "daily", (
+            "the gate compares SETTLED SESSIONS, so it must ask for daily bars"
+        )
+        bars = [_Bar(d, v) for d, v in self._by_symbol.get(symbol, {}).items()]
+        return bars, {"status": self._status}
+
+
+class _FakeStore:
+    def __init__(self) -> None:
+        self.saved: list[tuple[str, str, str]] = []
+
+    async def save(self, root_symbol: str, instrument: str, *, source: str) -> None:
+        self.saved.append((root_symbol, instrument, source))
+
+
+def _primed(instrument: str, override: str | None = None):
+    provider = ActiveInstrumentProvider(root_symbol="GC", contract_override=override)
+    provider.prime_initial_instrument(instrument)
+    return provider
+
+
+def _now() -> datetime:
+    return datetime(TODAY.year, TODAY.month, TODAY.day, 21, 15, tzinfo=timezone.utc)
+
+
+async def test_an_override_short_circuits_the_gate_entirely():
+    """D10: the operator pin outranks the gate, and outranks it BEFORE any work.
+
+    Not merely "does not commit". A pinned product must issue no bridge fetch at all,
+    because the fetch is the expensive half and the answer cannot matter.
+    """
+    provider = _primed("GCZ6:COMEX", override="GCZ6:COMEX")
+    fetcher = _FakeFetcher({})
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) is None
+    assert fetcher.calls == []
+    assert store.saved == []
+
+
+async def test_a_confirmed_crossover_commits_and_persists():
+    """The happy path, end to end, including the source string the row must carry."""
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _FakeFetcher(
+        {
+            "GCV6": {D1: 100, D2: 100},
+            candidate: {D1: 200, D2: 200},
+        }
+    )
+    store = _FakeStore()
+
+    rolled = await RollGate(provider, store=store, fetcher=fetcher).run(_now())
+
+    assert rolled == f"{candidate}:COMEX"
+    assert provider.last_instrument == f"{candidate}:COMEX"
+    assert store.saved == [("GC", f"{candidate}:COMEX", "volume_crossover")]
+
+
+async def test_no_crossover_commits_nothing_and_persists_nothing():
+    """The common case. It must leave no trace at all, not merely not roll."""
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _FakeFetcher(
+        {
+            "GCV6": {D1: 500, D2: 500},
+            candidate: {D1: 200, D2: 200},
+        }
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) is None
+    assert provider.last_instrument == "GCV6:COMEX"
+    assert store.saved == []
+
+
+async def test_a_failing_fetch_is_a_no_op_rather_than_a_crash():
+    """The gate runs on a cron. An exception must not take the scheduler down.
+
+    A bridge that is briefly unavailable is the expected case, not the exceptional
+    one, and the gate retries on its own next session with no state to repair.
+    """
+    provider = _primed("GCV6:COMEX")
+    store = _FakeStore()
+    fetcher = _FakeFetcher({}, boom=True)
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) is None
+    assert provider.last_instrument == "GCV6:COMEX"
+    assert store.saved == []
+
+
+async def test_an_incomplete_status_is_a_no_op():
+    """A partial replay under-reports volume, and under-reported volume rolls early.
+
+    This is the maintenance-window case. The bars that arrive look perfectly well
+    formed, so nothing downstream can detect the truncation; only the status can.
+    """
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _FakeFetcher(
+        {"GCV6": {D1: 100, D2: 100}, candidate: {D1: 200, D2: 200}},
+        status="maintenance",
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) is None
+    assert provider.last_instrument == "GCV6:COMEX"
+    assert store.saved == []
+
+
+async def test_running_twice_rolls_once():
+    """Idempotence, because D5 adds a startup catch-up on top of the daily cron.
+
+    A restart at 21:20 runs the gate again over the same two settled sessions, and a
+    second commit would fire the change listeners a second time: a fresh HELLO to every
+    websocket client and a recorder scope invalidation, for a roll that already happened.
+    """
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _FakeFetcher(
+        {"GCV6": {D1: 100, D2: 100}, candidate: {D1: 200, D2: 200}}
+    )
+    store = _FakeStore()
+    gate = RollGate(provider, store=store, fetcher=fetcher)
+
+    assert await gate.run(_now()) == f"{candidate}:COMEX"
+    assert await gate.run(_now()) is None
+    assert store.saved == [("GC", f"{candidate}:COMEX", "volume_crossover")]
+
+
+async def test_the_fetch_window_covers_the_configured_lookback():
+    """The window has to be wide enough to hold the sessions the gate needs.
+
+    Two settled sessions can span a long weekend plus a holiday, so a window sized to
+    the session COUNT rather than to calendar days returns one session and the gate
+    silently never confirms.
+    """
+    provider = _primed("GCV6:COMEX")
+    seen: list[tuple[datetime, datetime]] = []
+
+    class _WindowFetcher(_FakeFetcher):
+        async def fetch_minute_bars(self, *, symbol, exchange, start_utc, end_utc, **kwargs):
+            seen.append((start_utc, end_utc))
+            return await super().fetch_minute_bars(
+                symbol=symbol, exchange=exchange,
+                start_utc=start_utc, end_utc=end_utc, **kwargs
+            )
+
+    gate = RollGate(
+        provider, store=_FakeStore(), fetcher=_WindowFetcher({}), lookback_days=10
+    )
+    await gate.run(_now())
+
+    assert seen, "premise: the gate must have fetched something"
+    start, end = seen[0]
+    assert end - start >= timedelta(days=10)
+
+
+@pytest.mark.parametrize("root", ["GC", "ES", "NQ"])
+async def test_the_gate_reads_its_root_from_the_provider(root):
+    """Three products share one image, so nothing in the gate may name a product."""
+    provider = ActiveInstrumentProvider(root_symbol=root)
+    front = provider.calendar.get_front_month(TODAY)
+    provider.prime_initial_instrument(f"{front.symbol}:{provider.exchange}")
+    candidate = provider.calendar.get_next_contract(front).symbol
+    fetcher = _FakeFetcher(
+        {front.symbol: {D1: 100, D2: 100}, candidate: {D1: 200, D2: 200}}
+    )
+    store = _FakeStore()
+
+    rolled = await RollGate(provider, store=store, fetcher=fetcher).run(_now())
+
+    assert rolled == f"{candidate}:{provider.exchange}"
+    assert store.saved == [(root, f"{candidate}:{provider.exchange}", "volume_crossover")]
