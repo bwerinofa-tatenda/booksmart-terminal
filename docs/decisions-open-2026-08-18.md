@@ -56,10 +56,17 @@ nothing else on this page depended on the deploy.
 
 ✅ **Decision 4's answer is conditional, which the plan did not anticipate, so it is worth reading past
 the pass.** The re-seed lever returns a fresh image **only with a non-zero delay between the two
-frames**. At `delay_ms=0` the second leg returned no image and **no depth updates at all**, so the
-stream never re-established; at 500 ms the image arrived at +1.292 s with 1238 bid and 771 ask levels.
-The positive control fired on both runs, so the absent image is a real datum and not a broken probe.
-C-D4 calls 500 ms a retry; it is the required setting, and C3 has to carry it.
+frames**. Run five times: **zero delay failed both times, 100 ms and 500 ms passed all three**, and
+the positive control fired 5 of 5, so the absent image is a real datum and not a broken probe. C-D4
+calls 500 ms a retry; it is the required setting, and C3 has to carry it.
+
+**What zero delay actually does is the part worth knowing, and the first two runs had me state it
+wrong.** I recorded that the stream never re-established, on the strength of one run returning no
+messages at all. The re-run returned 5 depth updates and still no snapshot, so **the subscription is
+live and the book is simply never re-imaged.** That is the worse of the two failures: a dropped
+subscription is visible, a live stream carrying a stale book is not. The threshold sits inside
+(0, 100] ms, which reads as a race between the unsubscribe and the subscribe rather than a Rithmic
+policy, and the bridge's own timestamps clear it of any part in this.
 
 ---
 

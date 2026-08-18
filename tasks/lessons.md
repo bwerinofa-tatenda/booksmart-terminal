@@ -3195,3 +3195,38 @@ that helper exists, the substitute is the order: **commit green, then mutate**, 
 
 Related: [[feedback-tests-that-pin-the-defect]], [[feedback-use-the-existing-instrument]],
 [[feedback-no-claim-without-a-command]].
+
+## 2026-08-18. One observation of an ABSENCE was allowed to carry a claim about mechanism
+
+C2's zero-delay leg returned no snapshot image and **no depth updates at all**. I wrote that up as
+"the stream never re-established", recorded it in **D279**, and propagated it into three other
+documents and a memory. The operator then said "try the probe again". The second zero-delay run
+returned **5 depth updates and still no snapshot**, which refutes the sentence: the subscription is
+live afterwards, and the first run's silence was a thin micro tape.
+
+**The verdict never changed. The mechanism did, and the mechanism is what a plan builds on.** Both
+runs agree on the thing the decision rests on, that the image is absent at zero delay, so C2's PASS
+and the delay constraint stood. What was wrong was the explanation, and C3 would have been written
+against it: "the subscription drops" and "the subscription survives with a stale book" call for
+opposite handling, and the second is the more dangerous state precisely because nothing about it
+looks broken.
+
+**The rule, and it is narrower than "run it twice".** A PRESENCE is self-evidencing: an image arrived
+at +1.292 s, so images can arrive. An ABSENCE is not. Nothing came back is consistent with the stream
+being dead, the stream being alive and quiet, the subscription never being made, the subject being
+wrong, and the listener being broken; **the observation cannot discriminate between them and no
+amount of care in reading it will make it.** So: state what was absent, and stop. Do not name a cause
+for it until a second measurement separates the branches. The tell that I had crossed the line was
+that my sentence contained a mechanism ("never re-established") that no output on my screen mentioned.
+
+**What actually separated them cost 70 seconds**: one more run at a delay of 100 ms, which passed and
+put the threshold inside (0, 100] ms. That converts "Rithmic withholds the image" into a race, because
+no policy is satisfied by a tenth of a second. It was not on any plan's list and it was the single
+most informative run of the five.
+
+**And the control was fine the whole time, which is what made this easy to miss.** Leg 1 fired 5 of 5,
+so the probe, the connection and the mechanism were all provably healthy. A healthy positive control
+licenses the claim that the absence is REAL. It says nothing about WHY, and I read it as though it did.
+
+Related: [[feedback-no-claim-without-a-command]], [[positive-control-can-be-the-defect]],
+[[deploy-verify-the-premise-not-just-the-code]].

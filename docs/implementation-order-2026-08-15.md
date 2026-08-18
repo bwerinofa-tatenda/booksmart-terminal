@@ -880,7 +880,7 @@ _(collected here so they can be answered in one pass)_
 > |---|---|---|
 > | **D-H** | **No gate can be run.** Raise the monthly spend limit, wait for the reset, or release A3 to A7 on the evidence in hand? | raise / wait / release |
 > | **D-B** | ~~Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and~~ open an ES/NQ soak window? **Items 1 and 2 are now both closed AND applied**: item 1 withdrawn by the live-only ruling (no shadow legs), item 2 ruled yes on 2026-08-17 and extended to GC (`tasks/operator-rulings.md`, both 08-17 sections), then **written to `.env.prod` and live in all three containers on 2026-08-18**, which it had not been for a day. Only the soak window remains. | yes / no, item 3 only |
-> | ~~**D-G**~~ | ✅ **DISCHARGED 2026-08-18. Authorised, run, and it passes.** C2 returns a fresh image, so C3 steps 10 to 14 and A4 step 5 unblock subject to A-D30 — but only with a non-zero delay between the two frames: at `delay_ms=0` the second leg returned no MBP messages at all. **D279**, and the full measurement is in the D-G section below. | answered |
+> | ~~**D-G**~~ | ✅ **DISCHARGED 2026-08-18. Authorised, run five times, and it passes.** C2 returns a fresh image, so C3 steps 10 to 14 and A4 step 5 unblock subject to A-D30 — but only with a non-zero delay between the two frames. Zero delay is 0 for 2 and non-zero is 3 for 3, with the threshold bounded inside (0, 100] ms. **D279**, and the full measurement is in the D-G section below. | answered |
 > | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
 >
 > **D-H and D-B gate scheduled work; D-G did too and no longer does.** D-B is
@@ -1255,22 +1255,40 @@ and, only if that returns no image #2, the single C-D4 retry `--delay-ms 500`.
 only with a non-zero delay between the two frames.** Authorised by the operator on 2026-08-18 and run
 the same day against the production Rithmic session on `MESU6:CME`. Recorded as **D279**.
 
-| leg | `delay_ms` | result |
-|---|---|---|
-| 1, the positive control | 0 | image at +0.789 s, 1236 bid / 773 ask levels |
-| 2, the deciding datum | 0 | **no image, and zero other MBP messages in 30 s** |
-| 1, the positive control | 500 | image at +0.546 s, 1244 bid / 765 ask levels |
-| 2, the deciding datum | 500 | **image at +1.292 s, 1238 bid / 771 ask levels** |
+**Five runs, not two.** The first two are what the plan asked for; the other three tested whether they
+reproduce, and one of them refuted a claim first recorded here.
 
-**So C3 steps 10 to 14 and A4 step 5 are unblocked, subject to A-D30, and they carry one new
-constraint.** The `--delay-ms 500` line above calls the retry an escape hatch; it is the required
-setting. **Read past the probe's own verdict on the zero-delay leg, because its failure branch names
-the wrong cause.** That branch reads an absent image #2 as Rithmic withholding the image per session,
-and what actually happened is that nothing came back at all: no snapshot and no depth updates either,
-so the stream never re-established rather than re-establishing without an image. The bridge dispatched
-both commands identically, `rithmic.reseed_market_data` with `update_bits` 7 at 08:31:21Z and
-08:31:51Z, which puts the difference on Rithmic's side of the unsubscribe/subscribe race. At zero the
-lever does not degrade, it drops the subscription.
+| run | `delay_ms` | leg 1, the control | leg 2, the deciding datum |
+|---|---|---|---|
+| 1 | 0 | image at +0.789 s | **no image**, and no other MBP messages either |
+| 2 | 500 | image at +0.546 s | **image at +1.292 s**, 1238 bid / 771 ask |
+| 3 | 0 | image at +0.734 s | **no image**, but **5 other MBP messages arrived** |
+| 4 | 500 | image at +0.521 s | **image at +1.020 s**, 1248 bid / 759 ask |
+| 5 | 100 | image at +0.519 s | **image at +0.618 s**, 1242 bid / 766 ask |
+
+**The control fired 5 of 5. Zero delay is 0 for 2; non-zero is 3 for 3.** So C3 steps 10 to 14 and A4
+step 5 are unblocked, subject to A-D30, and they carry one new constraint: the `--delay-ms 500` line
+above calls the retry an escape hatch, and it is the required setting.
+
+⚠️ **One claim recorded here on the first pair is CORRECTED by run 3.** It said the zero-delay leg
+meant the stream never re-established, resting on run 1 returning no MBP messages at all. Run 3
+returned **5 MBP messages and still no snapshot**, so the subscription is live afterwards and run 1's
+silence was a thin micro tape rather than a dead stream. **The reproducible fact is narrower and it is
+the one that matters: at zero delay the resubscribe takes effect and no fresh image is delivered.**
+That is the worse of the two failures, because a live stream carrying a book that was never re-imaged
+looks healthy from every angle a caller can see.
+
+🔎 **Leading explanation, which is the confound the probe's own docstring describes for the 2026-08-12
+attempt, now on the other side of the fix:** the subscribe reaches Rithmic before the unsubscribe has
+been processed, so it lands as a duplicate on a stream Rithmic still holds live, which is owed no
+image. **Run 5 is what makes this more than a story**: at 100 ms the image comes back, which puts the
+threshold inside (0, 100] ms. That is a processing race, not a policy; a rule withholding the image
+per session would not be satisfied by a tenth of a second. It is not directly proven, since Rithmic's
+side is not observable from here.
+
+✅ **The bridge is not the cause either way, measured from its own timestamps rather than argued.**
+`nats.command_reseed` to `rithmic.reseed_market_data` is **0.0016 s** at `delay_ms=0` and **0.5009 s**
+at 500, so the delay is applied exactly where it is meant to be and both frames dispatch identically.
 
 **Nothing running has to change today.** `rg 'reseed|delay_ms' src/` returns only `reseed_svi`, which
 is the SVI backfill and unrelated, so no Python publishes a `reseed` command and the constraint binds

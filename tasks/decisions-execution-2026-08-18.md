@@ -138,20 +138,37 @@ full session after T24 Layer 1 is live.
 
 Run inside the compose network against the production Rithmic session on `MESU6:CME`.
 
-| leg | `delay_ms` | result |
-|---|---|---|
-| 1, the positive control | 0 | image at +0.789 s, 1236 bid / 773 ask levels |
-| 2, the deciding datum | 0 | **no image, and zero other MBP messages in 30 s** |
-| 1, the positive control | 500 | image at +0.546 s, 1244 bid / 765 ask levels |
-| 2, the deciding datum | 500 | **image at +1.292 s, 1238 bid / 771 ask levels** |
+| run | `delay_ms` | leg 1, the control | leg 2, the deciding datum |
+|---|---|---|---|
+| 1 | 0 | image at +0.789 s | **no image**, and no other MBP messages either |
+| 2 | 500 | image at +0.546 s | **image at +1.292 s**, 1238 bid / 771 ask |
+| 3 | 0 | image at +0.734 s | **no image**, but **5 other MBP messages arrived** |
+| 4 | 500 | image at +0.521 s | **image at +1.020 s**, 1248 bid / 759 ask |
+| 5 | 100 | image at +0.519 s | **image at +0.618 s**, 1242 bid / 766 ask |
 
-**Read past the probe's own verdict on the zero-delay leg, because its failure branch names the wrong
-cause.** That branch reads an absent image #2 as Rithmic withholding the image per session. What
-actually happened is that nothing came back at all, no snapshot and no depth updates either, so the
-stream never re-established rather than re-establishing without an image. The bridge dispatched both
-commands identically (`rithmic.reseed_market_data`, `update_bits` 7, at 08:31:21Z and 08:31:51Z), so
-the difference sits on Rithmic's side of the unsubscribe/subscribe race. **C-D4 calls 500 ms a retry;
-it is the required setting**, and at zero the lever does not degrade, it drops the subscription.
+**Control 5 of 5. Zero delay 0 for 2, non-zero 3 for 3.** Runs 3 to 5 were the operator asking for the
+probe again, and they changed the finding rather than confirming it.
+
+⚠️ **Run 3 refutes what runs 1 and 2 were written up as saying, and the shape of the mistake is worth
+keeping.** After run 1 I recorded that the stream never re-established, because that leg returned no
+snapshot **and no depth updates at all**. Run 3 returned **5 depth updates and still no snapshot**.
+So the subscription is live afterwards, run 1's silence was a thin micro tape, and **one observation
+of an absence was carrying an inference it could not support**. The absence was real; what it meant
+was not measured. The reproducible fact is narrower: **at zero delay the resubscribe takes effect and
+no fresh image is delivered**, which is the worse of the two failures, because a live stream with a
+book that was never re-imaged looks healthy from every angle a caller can see.
+
+🔎 **Leading explanation, and it is the confound the probe's own docstring already describes for the
+2026-08-12 attempt, now on the other side of the fix:** the subscribe reaches Rithmic before the
+unsubscribe has been processed, so it lands as a duplicate on a stream Rithmic still holds live, which
+is owed no image. **Run 5 is what lifts this above a story:** 100 ms is enough, so the threshold is
+inside (0, 100] ms, which is a race and not a policy. Not directly proven; Rithmic's side is not
+observable from here.
+
+✅ **The bridge is cleared by its own timestamps, not by argument.** `nats.command_reseed` to
+`rithmic.reseed_market_data` is **0.0016 s** at `delay_ms=0` and **0.5009 s** at 500, so the delay is
+applied where it is meant to be and both frames dispatch identically. **C-D4 calls 500 ms a retry; it
+is the required setting**, and C3 has to carry it.
 
 Nothing running needs correcting for it today: `rg 'reseed|delay_ms' src/` returns only `reseed_svi`,
 which is the SVI backfill and unrelated, so no Python publishes a `reseed` command yet.
