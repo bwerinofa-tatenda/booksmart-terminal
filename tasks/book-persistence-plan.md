@@ -643,10 +643,11 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       three read `"false"` today. The settings section is corrected and steps 12 and 13 are
       rewritten against compose rather than against `.env`.
 
-      ▶ NEXT COMMAND: C3 STEP 12, THE DEPLOY. Flip ONE product's `BOOK_RESEED_ENABLED` to `"true"`
-      in `docker-compose.yml`, run `scripts/deploy.ps1`, then read that product's log for
-      `book.reseed_requested` followed by `book.reseed_seeded` and a level count rising from near 0
-      to steady state inside the 30 s timeout.
+      ▶ NEXT COMMAND: C3 STEP 12, THE DEPLOY, RUN IN TWO STAGES per the departure recorded below.
+      STAGE 1 is `scripts/deploy.ps1` with all three `BOOK_RESEED_ENABLED` left at `"false"`.
+      STAGE 2 flips GC's to `"true"` and runs `docker compose up -d booksmart`, then reads GC's log
+      for `book.reseed_requested` followed by `book.reseed_seeded` and a level count rising from
+      near 0 to steady state inside the 30 s timeout.
       ✅ THE BLOCK IS CLEARED, 2026-08-18, AND IT IS NO LONGER AN OPERATOR ITEM. Two paragraphs
       stood here saying otherwise and both are deleted rather than corrected, per this block's own
       rule. They said the deploy would carry an UNFLAGGED roll gate live on all three products,
@@ -672,6 +673,25 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       flipping `ROLL_GATE_ENABLED` to `"true"` is a SEPARATE step and stays the operator's, because
       ES and NQ carry no `RITHMIC_CONTRACT_OVERRIDE` and it lets the gate move the contract they
       trade. Nothing in Part C waits on that.
+
+      🔧 ONE DEPARTURE FROM STEP 12 AS WRITTEN, AND IT BUYS A CONTROL THE PLAN DOES NOT HAVE.
+      The step says flip one product and deploy in a single move. It is run as two moves instead.
+      STAGE 1 deploys with all three `BOOK_RESEED_ENABLED` still `"false"`, which is a pure code
+      deploy that changes behaviour nowhere; it proves the new image boots, that migration `0036`
+      applies, and that D287's flag logs `roll_gate.disabled` rather than running the gate. STAGE 2
+      then flips GC alone and recreates that one service.
+      🔑 THE REASON IS THE CONTROL, NOT CAUTION. Stage 1 gives GC a boot on the NEW image with the
+      lever OFF, so the paired observation in stage 2 differs in the flag and in nothing else: same
+      product, same session, same image, minutes apart. Step 13's control is a CROSS-PRODUCT one,
+      which confounds the flag with the product, its instrument set and its depth. This is the
+      within-product version and it is strictly tighter, so step 13 is still run rather than
+      treated as covered. A second gain falls out of the split: this deploy carries the roll gate
+      and migration `0036` for the first time as well as the lever, and staging it separates a
+      failure to boot from a failure of the lever without a bisect.
+      💰 THE COST IS ONE EXTRA RECREATE OF ONE SERVICE, which the history-plant single-session
+      limit prices at 2 to 6 RTH minutes of GC bars. Paid deliberately. The deploy runs INSIDE the
+      session on purpose: step 12's success criterion is a level count rising from near 0 to steady
+      state, and that needs live depth flowing to mean anything at all.
       ⚠️ AND I CAUSED HALF OF THIS. `7e8bdde`, whose message describes only the re-seed wiring,
       carries about 130 lines of their roll-gate wiring in `main.py`: `git log -S
       '_register_roll_gate_jobs' -- src/booksmart/main.py` returns that commit. `git commit --
