@@ -90,7 +90,7 @@ class CaptureRecorder:
         # via set_active_instrument_provider; unset = root filter only, so GC and
         # every bare construction stay byte-identical.
         self._active_instrument_provider = None
-        self._scope_cache: tuple[date, frozenset[str]] | None = None
+        self._scope_cache: tuple[tuple[date, str | None], frozenset[str]] | None = None
         # Active product's option-symbol grammar (WP7b). ``symbology`` exposes
         # ``.parse(symbol) -> dict | None`` (WP1c ``GCOptionSymbology`` pattern);
         # ``None`` binds the module-level GC ``parse_option_symbol`` so the GC
@@ -164,29 +164,43 @@ class CaptureRecorder:
         self._scope_cache = None
 
     def _contract_scope(self) -> frozenset[str]:
-        """The contract symbols in scope right now, cached for the trading date.
+        """The contract symbols in scope right now, cached per date and flag value.
 
-        Recomputed once per date, and immediately on a front-month change. The tick
-        path calls this per message, and resolving the front month walks the calendar,
-        so an uncached read would put that walk on every trade and quote.
+        Recomputed once per date, immediately on a confirmed roll, and whenever the
+        bridge's front-month flag moves. The tick path calls this per message, and
+        resolving the front month walks the calendar, so an uncached read would put
+        that walk on every trade and quote. The flag is part of the key rather than
+        a listener because reading it is one dict lookup on the feed, while the two
+        calendar answers below are the expensive part; in replay and synthetic there
+        is no feed, the flag is always None, and the key degrades to the date alone.
 
-        The set is the union of three answers, not the intersection, and that is
-        deliberate: the RESOLVED front month (which may come from the Rithmic flag),
-        the calendar's front month, and the calendar's next contract. During a roll
-        those can disagree, and the ruling is that an early flag flip degrades the
+        The set is a union, not an intersection, and that is deliberate: the
+        RESOLVED front month, the bridge's flag, and the calendar's next two
+        contracts while the calendar says a roll is due. Those disagree during a
+        roll and the ruling of 2026-08-14 is that the disagreement degrades the
         data rather than losing it.
+
+        The flag is a separate term from the resolved answer because since D8 it is
+        no longer reachable through the resolved one. The confirmed contract now
+        outranks the flag, so an early flip leaves get_symbol() on the outgoing
+        month; without this term the recorder would drop every tick on the incoming
+        contract until the volume gate agreed. Over-capture can be deleted later,
+        and live rows on a contract that is genuinely trading cannot be recovered.
         """
         provider = self._active_instrument_provider
-        today = date.today()
+        bridge = provider.bridge_front_month
+        key = (date.today(), bridge)
         cached = self._scope_cache
-        if cached is not None and cached[0] == today:
+        if cached is not None and cached[0] == key:
             return cached[1]
 
         scope = {provider.get_symbol()}
+        if bridge:
+            scope.add(bridge)
         if provider.should_roll():
             scope.update(c.symbol for c in provider.get_contract_chain(count=2))
         frozen = frozenset(scope)
-        self._scope_cache = (today, frozen)
+        self._scope_cache = (key, frozen)
         return frozen
 
     def _futures_symbol_in_scope(self, symbol: str) -> bool:

@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASE 1 COMMITTED. Phase 2 next, red first. Phases 3 to 5 not started.**
-> **LAST UPDATED:** 2026-08-18, at the phase-1 commit.
+> **STATUS: PHASE 1 COMMITTED. PHASE 2 GREEN, plus a recorder fix its own suite forced. Phases 3 to 5 not started.**
+> **LAST UPDATED:** 2026-08-18, after the recorder contract-scope mutation pass.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -48,15 +48,79 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   pass: the override still beats the confirmed contract in both paths, and a provider
 >   with no feed still resolves through env.
 >
+> - **Phase 2 GREEN, `1edb8f3`.** `_confirmed_contract` plus its tier in `_resolve_sync`
+>   and `resolve_active_instrument_async`, `commit_roll(new, *, source)`,
+>   `_on_feed_front_month_change` reduced to two log lines, the `main.py` comment that D9
+>   falsified, and `set_feed`'s docstring, which still described the push as propagating
+>   instrument-change events. 48/48 pass; ruff clean.
+> - Phase 2 mutation pass: **12 applied, 12 killed**, file restored byte-identical. Two
+>   weaknesses were found in the FIRST pass and both were mine:
+>   - **P12 was a degenerate mutant.** Rewriting `try:` as `if True:` is a SyntaxError, so
+>     the module stopped importing and all sixteen guards "killed" it, including guards
+>     with nothing to do with listener failure. A mutant that breaks the import measures
+>     nothing. Rewritten to let the listener's exception escape instead; it is now killed
+>     by exactly one guard, which is the correct result.
+>   - **`test_async_listener_is_not_scheduled_by_a_push` killed nothing.** It primed no
+>     contract, so both of its pushes fell short of the branch that used to roll, and it
+>     would have passed against a provider that still rolled on every push. Primed now,
+>     and it kills P10.
+>
+> - **The phase-2 full suite found a cross-session collision, and it was a real defect
+>   rather than a test that needed rewriting. Recorded as D280.** The other session landed
+>   `fix(recorder): scope the capture to the active contract` (`8e1fd8f` red, `26058d8`
+>   green) on top of my phase-2 red, and its
+>   `test_a_mid_session_roll_invalidates_the_cached_scope` went red against my phase-2
+>   green. Its own premise assertion names the collision: *"the push must move the provider
+>   itself"*, which is exactly what D9 removes.
+>   - **The defect is wider than that test.** The recorder's capture scope is a union built
+>     off `provider.get_symbol()`. Before D8 an early flag flip made that union
+>     `{incoming}` and dropped the outgoing month; after D8 the confirmed contract wins, so
+>     the same flip leaves it `{outgoing}` and drops the **incoming** month. The 2026-08-14
+>     ruling rejects both: over-capture is deletable, live rows on a contract that is
+>     genuinely trading are not.
+>   - **Fixed, not worked around.** `ActiveInstrumentProvider.bridge_front_month` exposes
+>     the flag, which since D8 is unreachable through `get_symbol()`; `_contract_scope`
+>     unions it in and keys its cache on `(date, flag)` instead of the date alone. The
+>     other session's test then passes **unchanged**, premise assertion included.
+>   - RED `00ba79e`, one new guard in the other session's file. Verified red at HEAD for the
+>     stated reason: `assert 'ESZ6' == 'ESU6'` on the premise, because pre-D8 the flag
+>     outranks the confirmed contract.
+>   - Mutation pass: **7 applied, 7 killed**, both files restored byte-identical. Dropping
+>     the flag from the union dies only to the new guard; forgetting the flag in the cache
+>     key dies only to the other session's guard. Two separate behaviours, two separate
+>     pins.
+>
+> - **Phases 1 and 2 verified together: `5885 passed, 27 skipped` in 462 s**, ruff clean
+>   across `src scripts tests alembic`. That run covers the recorder fix below, and the
+>   other session's `test_a_mid_session_roll_invalidates_the_cached_scope` passes in it
+>   unedited.
+>
 > **NEXT**
-> - Phase 2 GREEN in `src/booksmart/core/active_instrument.py`: the confirmed tier in
->   `_resolve_sync` and `resolve_active_instrument_async` (below override, above the
->   bridge cache, gated on `self._feed is not None`), `commit_roll(new, *, source)`, and
->   `_on_feed_front_month_change` reduced to logging. Then the `main.py:2533-2536` comment,
->   which claims the push listener keeps `_last_instrument` current and stops being true.
->   Then a mutation pass, then the full suite covering phases 1 and 2 together.
+> - Phase 3, `core/roll_gate.py`, red first. Two units, and the split is what makes D3 and
+>   D4 testable without a bridge, a database or a clock:
+>   `crossover_confirmed(confirmed, candidate, *, today, sessions=2)` as a pure function
+>   over two `{trade_date: volume}` maps, and `RollGate(provider, *, store, fetcher,
+>   sessions, lookback_days)` around it.
+> - Facts already measured for it, so phase 3 does not re-derive them:
+>   `fetcher.fetch_minute_bars(symbol=, exchange=, start_utc=, end_utc=, timeout_s=,
+>   bar_kind="daily")` is the call (`backfill/orchestrator.py:520-537`), `bar.timestamp
+>   .date()` is the trade date and `bar.volume` the volume (`:339-346`), and the failure
+>   test is `status.get("status") not in {"complete", "empty"}` (`:323`).
+> - ⚠️ **One gap found that the plan does not mention.** D2 says the candidate is
+>   `calendar.get_next_contract(confirmed)`, but that method takes a `FuturesContract` and
+>   the calendar exposes no symbol parser, so the confirmed SYMBOL cannot be passed to it.
+>   Resolve the candidate by matching the confirmed symbol inside `get_contract_chain`
+>   rather than by constructing a `FuturesContract` from its dates. The provider also has
+>   no public `calendar` accessor yet.
+> - Phase 3's guard list is drafted and is NOT yet in the tree: the pure
+>   `crossover_confirmed` function (8 guards) and the `RollGate` (8 guards), with the
+>   candidate coming from `calendar.get_next_contract(confirmed)` and a DST-guarded daily
+>   cron at 21:15/22:15 UTC mirroring the OI cron at `main.py:4339`.
 > - Do not edit `src/` or `tests/` while a suite is running: two sessions share this tree
 >   and a torn read reads exactly like a flake.
+> - ⚠️ **The other session is active in `src/booksmart/recorder/capture.py` and
+>   `tests/test_recorder_contract_scope.py`.** D280 edits both. If a conflict appears,
+>   theirs is the recorder's design and mine is only the flag term plus the cache key.
 >
 > **DECIDED**
 > - **Why this is being built now at all, when the implementation order files it under
