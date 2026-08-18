@@ -879,17 +879,25 @@ _(collected here so they can be answered in one pass)_
 > | | Question | Answer needed |
 > |---|---|---|
 > | **D-H** | **No gate can be run.** Raise the monthly spend limit, wait for the reset, or release A3 to A7 on the evidence in hand? | raise / wait / release |
-> | **D-B** | ~~Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and~~ open an ES/NQ soak window? **Items 1 and 2 closed 2026-08-17**: item 1 withdrawn by the live-only ruling (no shadow legs), item 2 ruled yes and extended to GC (`tasks/operator-rulings.md`, both 08-17 sections). Only the soak window remains. | yes / no, item 3 only |
-> | **D-G** | Run C2 to find out whether the re-seed lever works at all. ⛔ **The cost this row carried, "drops one live product's trade and BBO feed for 0.6 s to 23.6 s", is FALSE and is corrected in the D-G section below as D276**: C-D6 moved the probe onto the proxy micro `MESU6:CME` and onto the bridge's symbol-keyed `reseed`, so **no product loses any feed**, and there is no product to choose. What it does cost is one short-lived micro-contract subscription on the production Rithmic session. The probe is written, tested and unrun; the command is `python scripts/probe_book_reseed.py`. | yes / no |
+> | **D-B** | ~~Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and~~ open an ES/NQ soak window? **Items 1 and 2 are now both closed AND applied**: item 1 withdrawn by the live-only ruling (no shadow legs), item 2 ruled yes on 2026-08-17 and extended to GC (`tasks/operator-rulings.md`, both 08-17 sections), then **written to `.env.prod` and live in all three containers on 2026-08-18**, which it had not been for a day. Only the soak window remains. | yes / no, item 3 only |
+> | ~~**D-G**~~ | ✅ **DISCHARGED 2026-08-18. Authorised, run, and it passes.** C2 returns a fresh image, so C3 steps 10 to 14 and A4 step 5 unblock subject to A-D30 — but only with a non-zero delay between the two frames: at `delay_ms=0` the second leg returned no MBP messages at all. **D279**, and the full measurement is in the D-G section below. | answered |
 > | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
 >
-> **D-H, D-B and D-G all gate scheduled work, and D-G is the one that was missing from this list.** D-B is
+> **D-H and D-B gate scheduled work; D-G did too and no longer does.** D-B is
 > tier 2, and tier 5 cannot start until tier 2 has produced data, so a no or a silence stalls the
 > calibration half of this order and nothing else. It stays with you because every item in it makes the
 > system **more active**, which is the one category this project flags rather than ships, and that flag is
-> expressly kept above the autonomy ruling. D-G sits inside tier 4, which is why it was easy to miss: row
-> 1 is startable today and C2 is a STOP three steps in. D-E gates nothing here and is a security item
+> expressly kept above the autonomy ruling. D-G sat inside tier 4, which is why it was easy to miss: row
+> 1 is startable today and C2 was a STOP three steps in. D-E gates nothing here and is a security item
 > flagged urgent on 2026-08-13; no deploy can perform it.
+>
+> ⛔ **One item is NOT on this list and should be: the T24 Layer 1 deploy, which is stopped on a fact
+> outside this document.** `scripts/deploy.ps1` builds its image from the working tree and then migrates
+> from that image, and the tree currently carries an untracked `alembic/versions/0036_active_contract_state.py`
+> plus the other session's in-flight roll-gate work against a deliberately red test. A deploy right now
+> applies an uncommitted migration to production. **The unblocking condition is one thing:** that session
+> commits or reverts `src/booksmart/core/`, `alembic/versions/0036_active_contract_state.py` and
+> `tests/test_contract_state.py`. Reasoning and the pre-flight are in `tasks/decisions-execution-2026-08-18.md` §2.
 
 ### D-H. No gate can be run at all, so the contested half is blocked on an account limit. 🛑 OPEN
 
@@ -1242,6 +1250,44 @@ python scripts/probe_book_reseed.py
 ```
 
 and, only if that returns no image #2, the single C-D4 retry `--delay-ms 500`.
+
+✅ **D-G IS DISCHARGED AND C2 IS RUN. It passes, and the answer is conditional: the re-seed lever works
+only with a non-zero delay between the two frames.** Authorised by the operator on 2026-08-18 and run
+the same day against the production Rithmic session on `MESU6:CME`. Recorded as **D279**.
+
+| leg | `delay_ms` | result |
+|---|---|---|
+| 1, the positive control | 0 | image at +0.789 s, 1236 bid / 773 ask levels |
+| 2, the deciding datum | 0 | **no image, and zero other MBP messages in 30 s** |
+| 1, the positive control | 500 | image at +0.546 s, 1244 bid / 765 ask levels |
+| 2, the deciding datum | 500 | **image at +1.292 s, 1238 bid / 771 ask levels** |
+
+**So C3 steps 10 to 14 and A4 step 5 are unblocked, subject to A-D30, and they carry one new
+constraint.** The `--delay-ms 500` line above calls the retry an escape hatch; it is the required
+setting. **Read past the probe's own verdict on the zero-delay leg, because its failure branch names
+the wrong cause.** That branch reads an absent image #2 as Rithmic withholding the image per session,
+and what actually happened is that nothing came back at all: no snapshot and no depth updates either,
+so the stream never re-established rather than re-establishing without an image. The bridge dispatched
+both commands identically, `rithmic.reseed_market_data` with `update_bits` 7 at 08:31:21Z and
+08:31:51Z, which puts the difference on Rithmic's side of the unsubscribe/subscribe race. At zero the
+lever does not degrade, it drops the subscription.
+
+**Nothing running has to change today.** `rg 'reseed|delay_ms' src/` returns only `reseed_svi`, which
+is the SVI backfill and unrelated, so no Python publishes a `reseed` command and the constraint binds
+on C3 when it is written.
+
+⚠️ **The command above does not work from the host, and it fails in the shape that reads as a hung
+probe rather than as a wrong route.** `docker-compose.yml:180-181` declares `4222:4222` for nats, so
+`nats://localhost:4222` looks right; the running container publishes nothing, because it was created
+on 2026-08-12 and predates that block. `docker compose port nats 4222` answers `invalid IP:0`,
+`docker ps` shows a bare `4222/tcp`, and the nats client retry-loops on `TimeoutError` instead of
+exiting. Use the route the script's own docstring names, and copy the file in first because `scripts/`
+is not in the image:
+
+```
+docker compose --env-file .env.prod -p booksmart cp scripts/probe_book_reseed.py booksmart:/tmp/probe_book_reseed.py
+docker compose --env-file .env.prod -p booksmart exec -T -e NATS_URL=nats://nats:4222 booksmart python /tmp/probe_book_reseed.py --delay-ms 500
+```
 
 ---
 
