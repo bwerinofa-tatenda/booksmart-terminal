@@ -87,8 +87,21 @@ def compute_hvns(
     max_hvns: int = 9,
     min_separation: float = 0.0,
     prominence_pct: float = 0.25,
+    grid_step: float = 0.0,
 ) -> list[dict]:
-    """Return accepted local-maximum high-volume nodes, excluding the POC."""
+    """Return accepted local-maximum high-volume nodes, excluding the POC.
+
+    ``grid_step`` is where a bin's neighbours are and must be the bin width,
+    since _local_peak_nodes looks up prices at exactly that offset and a value
+    off the grid reads absent bins as empty ones. ``min_separation`` is how far
+    apart two shelves must be before they are two levels, which is a fact about
+    the instrument rather than about the histogram drawn over it.
+
+    The two coincided for the whole of this indicator's life because there was
+    one grid, and D268 gave the profile its own finer one, which halved the
+    radius as a side effect. Zero keeps the old meaning: derive the step from
+    ``min_separation``, or from the bins when that is zero too. D272.
+    """
     poc = compute_poc(bins)
     if poc is None:
         return []
@@ -96,7 +109,7 @@ def compute_hvns(
     if poc_volume == 0:
         return []
 
-    grid_step = _grid_step(bins, min_separation)
+    grid_step = _grid_step(bins, grid_step if grid_step > 0 else min_separation)
     if grid_step <= 0:
         return []
     prominence_floor = poc_volume * prominence_pct

@@ -146,12 +146,15 @@ def _peaks(tracker: VolumeProfileTracker) -> list[float]:
     return [node["price"] for node in tracker.get_state()["high_volume_nodes"]]
 
 
-def _feed_two_shelves(tracker: VolumeProfileTracker) -> None:
-    """A profile with two shelves 2.0 apart, on a 1.0 grid.
+def _feed_four_shelves(tracker: VolumeProfileTracker) -> None:
+    """The analytics fixture of the same name, fed through on_trade.
 
-    Peaks at 2.0, 8.0 and 12.0 with the POC at 14.0. 12.0 sits 2.0 from the POC,
-    which is one bin at the profile's own width and one whole key-level bucket at
-    the heatmap's, so it is the bin the separation question turns on.
+    Peaks at 2.0, 8.0, 11.0 and 18.0 with the POC at 20.0, on a 1.0 grid. 18.0
+    sits exactly 2.0 from the POC, so it answers "how wide is the radius"; 8.0
+    is hidden behind 10.0 on a 2.0 walk, so it answers "how wide is the
+    detection step". Reasoning for each bin is in
+    test_volume_profile_analytics.py, which computes the same three answers off
+    the pure functions.
     """
     for price, buy, sell in (
         (1.0, 5, 5),
@@ -163,12 +166,18 @@ def _feed_two_shelves(tracker: VolumeProfileTracker) -> None:
         (7.0, 5, 5),
         (8.0, 20, 20),
         (9.0, 5, 5),
-        (10.0, 5, 5),
-        (11.0, 5, 5),
-        (12.0, 25, 20),
+        (10.0, 25, 25),
+        (11.0, 30, 25),
+        (12.0, 5, 5),
         (13.0, 5, 5),
-        (14.0, 60, 40),
+        (14.0, 5, 5),
         (15.0, 5, 5),
+        (16.0, 5, 5),
+        (17.0, 5, 5),
+        (18.0, 25, 20),
+        (19.0, 5, 5),
+        (20.0, 60, 40),
+        (21.0, 5, 5),
     ):
         tracker.on_trade(_trade(price, buy, Side.BUY))
         tracker.on_trade(_trade(price, sell, Side.SELL))
@@ -196,10 +205,10 @@ def test_hvn_separation_is_the_key_level_width_not_the_profile_bin() -> None:
     tracker = VolumeProfileTracker.from_heatmap_config(
         _HM(), VolumeProfileConfig(cluster_ticks=10, min_occupied_bins=1)
     )
-    _feed_two_shelves(tracker)
+    _feed_four_shelves(tracker)
 
     assert tracker._bin_size == 1.0
-    assert _peaks(tracker) == [2.0, 8.0]
+    assert _peaks(tracker) == [2.0, 11.0, 8.0]
 
 
 def test_a_borrowed_grid_leaves_the_separation_equal_to_the_bin() -> None:
@@ -217,11 +226,37 @@ def test_a_borrowed_grid_leaves_the_separation_equal_to_the_bin() -> None:
     tracker = VolumeProfileTracker.from_heatmap_config(
         _HM(), VolumeProfileConfig(cluster_ticks=None, min_occupied_bins=1)
     )
-    _feed_two_shelves(tracker)
+    _feed_four_shelves(tracker)
 
     assert tracker._bin_size == 1.0
     assert tracker.owns_bin_size is False
-    assert _peaks(tracker) == [2.0, 12.0, 8.0]
+    assert _peaks(tracker) == [2.0, 11.0, 18.0, 8.0]
+
+
+def test_a_rebin_carries_the_separation_with_it_on_a_borrowed_grid() -> None:
+    """A typed bucket width is the new answer to both questions at once. D272.
+
+    set_bin_size is the Telegram key-levels write-back and is only reachable for
+    a profile sitting on the heatmap's own grid, where the bin and the radius
+    were equal coming in. Leaving the radius behind would hold it at the old
+    bucket while the bins moved to the new one, which is the divergence this
+    whole item exists to remove, arrived at from the other side.
+    """
+
+    class _HM:
+        cluster_ticks = 20
+        tick_size = 0.10
+
+    tracker = VolumeProfileTracker.from_heatmap_config(
+        _HM(), VolumeProfileConfig(cluster_ticks=None, min_occupied_bins=1)
+    )
+    assert tracker._bin_size == 2.0
+    tracker.set_bin_size(1.0)
+    _feed_four_shelves(tracker)
+
+    # The radius followed to 1.0, where it is inert, so all four peaks publish.
+    # Held at the old 2.0 it would reject 18.0, exactly 2.0 from the POC.
+    assert _peaks(tracker) == [2.0, 11.0, 18.0, 8.0]
 
 
 # ── on_trade accumulation + buy/sell split ────────────────────────────────────

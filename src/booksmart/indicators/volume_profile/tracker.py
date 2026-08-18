@@ -48,8 +48,22 @@ class _DevelopingSlice:
 class VolumeProfileTracker:
     """Accumulates traded volume per price bin across the session."""
 
-    def __init__(self, bin_size: float, config: VolumeProfileConfig | None = None) -> None:
+    def __init__(
+        self,
+        bin_size: float,
+        config: VolumeProfileConfig | None = None,
+        level_separation: float | None = None,
+    ) -> None:
         self._bin_size = bin_size
+        # How far apart two shelves must be to be two levels, as opposed to how
+        # wide a bar is. None means no separate answer was given, so the bin
+        # width is it, which is what every caller meant before D272 -- and note
+        # that this default has always been INERT: _local_peak_nodes only calls
+        # a bin a peak when it beats both neighbours, so two accepted peaks are
+        # never closer than two bins and any radius under 2 * bin_size rejects
+        # nothing. That is why no floor is enforced on the value: below the
+        # inert threshold it simply does not participate.
+        self._level_separation = level_separation or bin_size
         # The former product preset was identical to the dataclass defaults
         # (no product-specific values), so the neutral default drops the silent
         # preset while preserving behaviour.
@@ -84,11 +98,23 @@ class VolumeProfileTracker:
         fabricate a VolumeProfileConfig() whose cluster_ticks is GC's 10, and
         owns_bin_size would then report a choice nobody made while the width in
         force was in fact the heatmap's.
+
+        The HVN de-clustering radius is always the heatmap's grid, whether or not
+        the profile owns its bin width, because that grid is already this
+        system's answer to how far apart two levels are: it is the Telegram
+        key-level bucket, the specialist co-location grid and construction's
+        level_grid_ticks. Captured once here rather than followed live, since it
+        is not a grid the bins sit on, so a mid-session change would re-rank the
+        peaks with no reset to make the change visible. D272.
         """
         if vp_config is None:
             vp_config = VolumeProfileConfig(cluster_ticks=None)
         ticks = vp_config.cluster_ticks or config.cluster_ticks
-        return cls(bin_size=ticks * config.tick_size, config=vp_config)
+        return cls(
+            bin_size=ticks * config.tick_size,
+            config=vp_config,
+            level_separation=config.cluster_ticks * config.tick_size,
+        )
 
     @property
     def owns_bin_size(self) -> bool:
@@ -158,6 +184,11 @@ class VolumeProfileTracker:
     def set_bin_size(self, bin_size: float) -> None:
         if bin_size == self._bin_size:
             return
+        # Only reachable for a profile that BORROWED the heatmap's grid
+        # (heatmap.set_cluster_ticks guards on owns_bin_size), and a borrowed
+        # profile has no separation of its own to preserve: the two were equal
+        # coming in and the new bucket width is the new answer to both.
+        self._level_separation = bin_size
         self._bin_size = bin_size
         self._bins.clear()
         # The developing slices are keyed to the old grid; drop them on rebin.
@@ -268,8 +299,9 @@ class VolumeProfileTracker:
         hvns = analytics.compute_hvns(
             self._bins,
             self._config.max_hvns,
-            min_separation=self._bin_size,
+            min_separation=self._level_separation,
             prominence_pct=self._config.hvn_prominence_pct,
+            grid_step=self._bin_size,
         )
         lvns = analytics.compute_lvns(
             self._bins,

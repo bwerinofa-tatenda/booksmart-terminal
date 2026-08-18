@@ -254,51 +254,64 @@ def test_hvns_cap_and_separation_still_honored() -> None:
 def test_hvns_detect_on_the_bin_grid_and_decluster_on_a_wider_radius() -> None:
     """The two are different quantities and only coincided while there was one grid.
 
-    ``grid_step`` is where the neighbours are, so it has to be the bin width or
-    _local_peak_nodes reads prices that are not bins. ``min_separation`` is how
-    far apart two shelves must be to be two levels, which is a property of the
-    instrument rather than of the histogram drawn over it. D272.
+    ``grid_step`` is where a bin's neighbours are, so it has to be the bin width
+    or _local_peak_nodes reads prices that are not bins. ``min_separation`` is
+    how far apart two shelves must be to be two levels, which is a property of
+    the instrument rather than of the histogram drawn over it. D272.
 
-    The fixture separates them. 8.0 is a peak against its 1.0 neighbours and is
-    NOT one against its 4.0 neighbours, because 12.0 is taller; so detection at
-    4.0 loses it outright and no separation setting can bring it back. 12.0 then
-    fails the 4.0 radius against the POC, which is what leaves 8.0 as the only
-    difference between the two answers.
+    Two bins in the fixture do the separating and each answers one question.
+    **18.0** is a clean peak on any grid and sits exactly 2.0 from the POC, so it
+    survives a 1.0 radius and not a 2.0 one; it is blind to ``grid_step``.
+    **8.0** is a peak against its 1.0 neighbours and is not one against its 2.0
+    neighbours, because 10.0 is taller; it is lost at DETECTION when the step
+    widens, which no radius can undo, and it is far enough from every anchor
+    that the radius never touches it. 10.0 itself is not a peak on the fine grid
+    at all, since 11.0 is taller, so it only ever appears in the widened-step
+    answer.
     """
     bins = _bins(
         {
             1.0: (5, 5),      # 10
-            2.0: (30, 30),    # 60  peak A
+            2.0: (30, 30),    # 60  peak A, far from everything
             3.0: (5, 5),
             4.0: (5, 5),
             5.0: (5, 5),
             6.0: (5, 5),
             7.0: (5, 5),
-            8.0: (20, 20),    # 40  peak B, invisible on a 4.0 walk
+            8.0: (20, 20),    # 40  peak B, invisible on a 2.0 walk
             9.0: (5, 5),
-            10.0: (5, 5),
-            11.0: (5, 5),
-            12.0: (25, 20),   # 45  the shoulder that hides B, 2.0 from the POC
+            10.0: (25, 25),   # 50  the shoulder that hides B; not a peak itself
+            11.0: (30, 25),   # 55  peak C
+            12.0: (5, 5),
             13.0: (5, 5),
-            14.0: (60, 40),   # 100 POC
+            14.0: (5, 5),
             15.0: (5, 5),
+            16.0: (5, 5),
+            17.0: (5, 5),
+            18.0: (25, 20),   # 45  peak D, exactly 2.0 from the POC
+            19.0: (5, 5),
+            20.0: (60, 40),   # 100 POC
+            21.0: (5, 5),
         }
     )
 
-    # Radius equal to the grid: every detected peak survives.
+    # Radius equal to the grid, which is inert: every detected peak survives.
     assert [h["price"] for h in compute_hvns(bins, 9, min_separation=1.0, grid_step=1.0)] == [
         2.0,
-        12.0,
+        11.0,
+        18.0,
         8.0,
     ]
-    # Same detection, wider radius: 12.0 falls into the POC's cluster.
-    assert [h["price"] for h in compute_hvns(bins, 9, min_separation=4.0, grid_step=1.0)] == [
+    # Same detection, wider radius: only 18.0 falls into the POC's cluster.
+    assert [h["price"] for h in compute_hvns(bins, 9, min_separation=2.0, grid_step=1.0)] == [
         2.0,
+        11.0,
         8.0,
     ]
-    # Detection driven by the radius instead, which is what shipped before D272:
-    # B is gone, and it is gone at detection rather than at de-clustering.
-    assert [h["price"] for h in compute_hvns(bins, 9, min_separation=4.0)] == [2.0]
+    # Detection driven by the radius instead, which is what shipped before D272.
+    # B is gone at detection rather than at de-clustering, and 10.0 has taken its
+    # place only to be de-clustered against C.
+    assert [h["price"] for h in compute_hvns(bins, 9, min_separation=2.0)] == [2.0, 11.0]
 
 
 # ── compute_lvns ────────────────────────────────────────────────────────────
