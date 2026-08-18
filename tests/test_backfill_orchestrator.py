@@ -13,7 +13,7 @@ from booksmart.backfill.orchestrator import (
     BackfillOrchestrator,
     Gap,
 )
-from booksmart.core.models import DataCoverageModel
+from booksmart.core.models import DataCoverageModel, TradeModel
 from booksmart.feeds.bars.repository import MinuteBarModel
 from booksmart.feeds.historical import HistoricalBar
 
@@ -300,20 +300,26 @@ async def _insert_trades(
     instrument: str = "GCQ6",
     source: str = "live",
 ) -> None:
+    # Written through the model rather than raw SQL, and the difference is not
+    # style. A raw INSERT binds the datetime through the sqlite driver's own
+    # adapter, which writes "...10:00:00+00:00", while a query binds it through
+    # the DateTime column type, which writes "...10:00:00.000000". sqlite then
+    # compares those as strings, '+' sorts below '.', and a print sitting
+    # EXACTLY on a chunk boundary silently falls outside `ts >= :start_ts`.
+    # Nothing about that is true of the timestamptz comparison in production, so
+    # it is a fixture artifact that would quietly move a boundary assertion.
     async with session_factory() as session:
         for index, ts in enumerate(timestamps):
-            await session.execute(
-                text(
-                    "INSERT INTO trades (ts, instrument, price, volume, side, "
-                    "trade_id, source) VALUES "
-                    "(:ts, :instrument, 2300.0, 1, 1, :trade_id, :source)"
-                ),
-                {
-                    "ts": ts,
-                    "instrument": instrument,
-                    "trade_id": f"live-{index}-{ts.isoformat()}",
-                    "source": source,
-                },
+            session.add(
+                TradeModel(
+                    ts=ts,
+                    instrument=instrument,
+                    price=2300.0,
+                    volume=1,
+                    side=1,
+                    trade_id=f"live-{index}-{ts.isoformat()}",
+                    source=source,
+                )
             )
 
 
@@ -897,11 +903,14 @@ async def test_fill_still_skips_a_contiguous_range_that_holds_a_quiet_spell(
 ):
     """The guard rail: a live-covered chunk is still skipped, fetch and all.
 
-    The tape here is what a covered front month looks like, prints a minute or
-    two apart with one 4-minute quiet spell in the middle. D231 measured the
-    largest product-specific quiet in 7 days at 1.90 minutes and the smallest
-    shared feed loss at 9.32, so a 4-minute spell is well inside the dead band
-    and must not read as a hole.
+    The tape here is built from D231's MEASUREMENT, not from the tolerance the
+    fix happens to carry, and that distinction is the whole point of the test.
+    A control assembled by stretching the input until the guard admits it can
+    only ever prove that the input and the constant agree; this one has to hold
+    for tape that was actually observed. So the cadence is prints seconds apart,
+    and the one quiet spell is 1.90 minutes, the largest product-specific quiet
+    D231 found in 7 days. The smallest shared feed loss in the same sample was
+    9.32 minutes, so nothing here is anywhere near a real hole.
     """
     await _disable_sleep(monkeypatch)
     engine, session_factory = await _make_session_factory()
@@ -915,21 +924,21 @@ async def test_fill_still_skips_a_contiguous_range_that_holds_a_quiet_spell(
         chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
         chunk_end = datetime(2026, 6, 15, 11, 0, tzinfo=timezone.utc)
 
+        quiet_start = datetime(2026, 6, 15, 10, 20, tzinfo=timezone.utc)
         await _insert_trades(
             session_factory,
-            datetime(2026, 6, 15, 10, 0, 5, tzinfo=timezone.utc),
-            datetime(2026, 6, 15, 10, 1, 10, tzinfo=timezone.utc),
-            datetime(2026, 6, 15, 10, 2, 0, tzinfo=timezone.utc),
-            datetime(2026, 6, 15, 10, 3, 30, tzinfo=timezone.utc),
-            datetime(2026, 6, 15, 10, 4, 20, tzinfo=timezone.utc),
-            # the quiet spell: 4 minutes, inside the tolerance
-            datetime(2026, 6, 15, 10, 8, 20, tzinfo=timezone.utc),
+            # active tape up to the quiet spell
             *_every(
-                datetime(2026, 6, 15, 10, 9, tzinfo=timezone.utc),
-                datetime(2026, 6, 15, 10, 57, tzinfo=timezone.utc),
-                timedelta(minutes=4),
+                chunk_start,
+                quiet_start,
+                timedelta(seconds=20),
             ),
-            datetime(2026, 6, 15, 10, 59, 50, tzinfo=timezone.utc),
+            # the quiet spell: 1.90 minutes, D231's largest measured quiet
+            *_every(
+                quiet_start + timedelta(seconds=114),
+                chunk_end,
+                timedelta(seconds=20),
+            ),
         )
 
         # No fetcher response is registered on purpose: nothing may be asked of
@@ -952,6 +961,58 @@ async def test_fill_still_skips_a_contiguous_range_that_holds_a_quiet_spell(
         assert stats.chunks_failed == 0
         assert batch_writer.rows == []
         assert await _coverage_rows(session_factory) == []
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_does_not_pay_for_a_fetch_it_cannot_use(monkeypatch):
+    """A sub-minute shortfall is not a repair job, and the floor is why.
+
+    Synthetic rows are one timestamp per minute bar, so a fragment shorter than
+    a minute can never be filled. Without the floor an arithmetic sliver would
+    mark the chunk uncovered on every run and re-fetch the whole tape forever,
+    which is the login storm the skip exists to prevent. The 5.5-minute spacing
+    here is half a minute past the tolerance, so it clears the contiguity test
+    and leaves exactly that kind of sliver behind.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 14, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 11, 0, tzinfo=timezone.utc)
+
+        await _insert_trades(
+            session_factory,
+            *_every(
+                datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 11, 0, tzinfo=timezone.utc),
+                timedelta(minutes=5, seconds=30),
+            ),
+            datetime(2026, 6, 15, 10, 59, 30, tzinfo=timezone.utc),
+        )
+
+        # No response registered: a fetch here is the failure being pinned.
+        fetcher = _FakeFetcher()
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        assert fetcher.calls == []
+        assert stats.chunks_skipped_live == 1
+        assert stats.chunks_failed == 0
     finally:
         await engine.dispose()
 
@@ -1007,6 +1068,84 @@ async def test_fill_does_not_read_the_daily_close_as_a_hole(monkeypatch):
         assert stats.chunks_skipped_live == 1
         assert stats.chunks_failed == 0
         assert batch_writer.rows == []
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_does_not_write_the_minute_the_close_begins(monkeypatch):
+    """The repair window is half-open at the top, and that boundary is a guard.
+
+    A synthetic row is stamped at the START of the minute it represents, so a
+    row at 21:00:00 is the 21:00 minute, which is shut. The uncovered window
+    ends at exactly that instant, so admitting its own end would write one
+    synthetic print into the halt on every repair that runs up to a close.
+
+    Added 2026-08-18 because the mutation pass found nothing killed the
+    difference: relaxing `_within_any` to a closed interval survived all five
+    of the other guards, each of which happens to place its boundary where no
+    bar falls. Its evidence is that kill, not a red.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 16, 2, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        chunk_start = datetime(2026, 6, 15, 19, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 23, 0, tzinfo=timezone.utc)
+
+        # Live tape for the first half hour, then a real hole that runs into
+        # the 21:00 to 22:00 UTC close.
+        await _insert_trades(
+            session_factory,
+            *_every(
+                datetime(2026, 6, 15, 19, 0, 10, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 19, 30, tzinfo=timezone.utc),
+                timedelta(minutes=2),
+            ),
+        )
+
+        vp_bars = [
+            _bar(
+                ts,
+                profile_prices=[2300.001],
+                profile_bid_volumes=[3],
+                profile_ask_volumes=[5],
+            )
+            for ts in (
+                datetime(2026, 6, 15, 20, 59, tzinfo=timezone.utc),  # row 20:58
+                datetime(2026, 6, 15, 21, 1, tzinfo=timezone.utc),  # row 21:00
+                datetime(2026, 6, 15, 21, 30, tzinfo=timezone.utc),  # row 21:29
+                datetime(2026, 6, 15, 22, 30, tzinfo=timezone.utc),  # row 22:29
+            )
+        ]
+        fetcher = _FakeFetcher()
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(vp_bars, {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        await orchestrator.fill([gap])
+
+        written_minutes = sorted({row["ts"] for row in batch_writer.rows})
+        # 21:00 is the window's own exclusive end; 21:29 is well inside the halt.
+        assert written_minutes == [
+            datetime(2026, 6, 15, 20, 58, tzinfo=timezone.utc),
+            datetime(2026, 6, 15, 22, 29, tzinfo=timezone.utc),
+        ]
     finally:
         await engine.dispose()
 
@@ -1311,13 +1450,13 @@ async def test_fill_survives_a_live_trades_check_that_raises(monkeypatch):
 
         calls = {"n": 0}
 
-        async def _flaky_live_trades_present(*, instrument, start_ts, end_ts):
+        async def _flaky_uncovered_trade_windows(*, instrument, start_ts, end_ts):
             calls["n"] += 1
             if calls["n"] <= 2:  # both attempts on the first chunk
-                raise RuntimeError("db blip during the live-trades check")
-            return False
+                raise RuntimeError("db blip during the coverage check")
+            return [(start_ts, end_ts)]
 
-        orchestrator._live_trades_present = _flaky_live_trades_present
+        orchestrator._uncovered_trade_windows = _flaky_uncovered_trade_windows
 
         gap = Gap(
             data_type="trade",

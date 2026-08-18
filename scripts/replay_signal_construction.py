@@ -64,6 +64,7 @@ _SESSION_PREFIX_RE = re.compile(r"^\d{6}(ASIA|LON|NY|OFF)\d+$")
 TRADE_PRINTS_SQL = (
     "SELECT ts, price FROM trades "
     "WHERE instrument = :instr AND ts >= :start AND ts <= :end "
+    "AND source = 'live' "
     "ORDER BY ts"
 )
 

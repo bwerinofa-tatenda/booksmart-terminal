@@ -1,7 +1,7 @@
 # T24 Layer 1: the backfill's coverage test, and the tier 5 record correction
 
 > **STATUS: IN PROGRESS.**
-> **LAST UPDATED:** 2026-08-18, step 5a committed (the harness-check red).
+> **LAST UPDATED:** 2026-08-18, steps 3, 4 and 5b committed (the whole green step).
 >
 > **DONE**
 > - Step 1, the tier 5 record correction (`a00ccff`). Three sites in
@@ -14,25 +14,48 @@
 >   written. Guards c and d assert that a covered chunk is still SKIPPED, which is what
 >   today's code does for every chunk, so they cannot be red against a defect that
 >   discards everything. Their evidence is the mutation pass in step 4, not the red.
-> - Step 5a, the D250 harness check, red half committed on its own. The check fires:
->   `scripts/replay_signal_construction.py` samples signal outcomes from `trades` with
->   no `source` filter, so it can score a signal against a bar-derived synthetic print.
->   The query is now a module constant and a guard asserts the filter it does not carry
->   yet.
+> - Step 5a, the D250 harness check, red half committed on its own (`27fc8ee`). The
+>   check fires: `scripts/replay_signal_construction.py` samples signal outcomes from
+>   `trades` with no `source` filter, so it can score a signal against a bar-derived
+>   synthetic print. The query is now a module constant and a guard asserts the filter.
+> - Steps 3, 4 and 5b, the green step, committed together as one change because the
+>   backfill fix and the harness filter are the same defect seen from two ends.
+>   `_live_trades_present` is gone, `_uncovered_trade_windows` replaces it, the write is
+>   filtered to the uncovered sub-ranges, and `TRADE_PRINTS_SQL` carries
+>   `source = 'live'`. **Six mutations applied and six killed.** Five were mine, each
+>   killed by the guard it was predicted to kill: contiguity collapsed back to existence
+>   (killed by a and b), tolerance 5 min to 1 min (killed by five tests), market-hours
+>   exclusion removed (killed by d), write filter dropped (killed by b), fragment floor
+>   removed (killed by e). The harness filter mutant is killed by its own guard.
+> - **M6 and guard f are the other session's, and I have re-run M6 rather than taking
+>   the report.** Relaxing `_within_any` from `start <= moment < end` to `<= end` does
+>   survive all five of my guards and is killed by `test_fill_does_not_write_the_minute_
+>   the_close_begins` alone, measured here: 1 failed, 24 passed, and that one failure is
+>   guard f. The orchestrator is restored byte-identical afterwards, sha256
+>   `517882a4333c59390829547661cb5c01a510adc265001f9db4daeb9f10c61a40`. **What my five
+>   missed is a boundary none of them puts a bar on:** a repair running up to a market
+>   close ends its uncovered window at the close instant, a synthetic row is stamped at
+>   the START of the minute it represents, so the closed form writes one print into the
+>   halt. The guard stays.
+> - **The positive control was rebuilt during step 4 and this is the correction worth
+>   reading.** Guard c was assembled from the 5-minute constant, a 4-minute quiet spell
+>   at a 4-minute cadence, which can only ever prove that the input and the constant
+>   agree. It is rebuilt on D231's measurement instead: prints 20 s apart with one
+>   1.90-minute quiet spell, the largest product-specific quiet in the 7-day sample. It
+>   now survives the tolerance mutation, which is the right result for a control.
+> - **A fixture artifact was found and fixed inside step 3, and it had silently moved a
+>   boundary.** `_insert_trades` wrote through raw SQL, which binds a datetime through
+>   the sqlite driver's adapter (`...10:00:00+00:00`), while a query binds through the
+>   column type (`...10:00:00.000000`); sqlite compares them as strings, `+` sorts below
+>   `.`, so a print exactly on a chunk boundary fell outside `ts >= :start_ts`. Guard e
+>   failed on it and two other guards were passing for a reason they did not state. The
+>   helper writes through `TradeModel` now. Nothing about this is true of the
+>   timestamptz comparison in production.
 >
 > **NEXT**
-> - Step 5b, green on the harness check: add `AND source = 'live'` to `TRADE_PRINTS_SQL`
->   in `scripts/replay_signal_construction.py`. Verify with
->   `PYTHONPATH=src python -m pytest tests/scripts/test_replay_signal_construction.py -q`.
-> - Then step 6, the record: a `Dnnn` row in `docs/work-inventory.md` (highest allocated
->   is **D276**, so take D277) and T24's own row moved off "surfaced, not patched".
->
-> **UNCOMMITTED IN THE TREE, and it is the bulk of the work.** Step 3 (green) and step 4
-> (the mutation pass) are both done and verified but are not committed yet, because the
-> harness-check red had to land before the fix it belongs to. Everything in
-> `src/booksmart/backfill/orchestrator.py`, `tests/test_backfill_orchestrator.py`,
-> `src/booksmart/monitoring/service.py` and `src/booksmart/recorder/batch_writer.py` is
-> the green step. Full suite at that state: 5853 passed, 27 skipped; ruff clean.
+> - Step 6, the record: append the `D277` row to `docs/work-inventory.md` (D276 is the
+>   highest allocated, checked by grepping that file alone) and move T24's own row off
+>   "surfaced, not patched". Commit path-scoped immediately.
 >
 > **DECIDED**
 > - The spec lives here rather than in `tasks/todo.md`. That file is 3,718 lines and a
@@ -52,6 +75,40 @@
 > **OPEN**
 > - none inside this task. The four operator decisions this session surfaces are
 >   separate and are listed in the last section, which is a record, not a work item.
+>
+> ---
+>
+> ⚠️ **WRITTEN BY THE OTHER SESSION, 2026-08-18. TWO SESSIONS WERE ON THIS TASK AT ONCE,
+> AND THIS BLOCK IS THE HANDBACK.** I picked T24 up from tier 5 of
+> `docs/implementation-order-2026-08-15.md`, which points at this file's `NEXT`, and only
+> found the collision when an `Edit` here failed on drift. The task is yours; I have
+> stopped. Two things I did to the shared tree, both stated so you can check them rather
+> than trust them:
+>
+> 1. **I ran a mutation pass that edited `src/booksmart/backfill/orchestrator.py` in
+>    place**, possibly while your suite was reading it. It is restored **byte-identical**,
+>    verified by sha256 before and after
+>    (`9d8f8974f057fa530e1141a548fcac532c4022d367591931fc95c9e1721c2413`). If you saw an
+>    unrepeatable failure in that window, this is the cause and it is not a flake.
+> 2. **I added a sixth guard to `tests/test_backfill_orchestrator.py`**,
+>    `test_fill_does_not_write_the_minute_the_close_begins`. It is passing, and it is left
+>    in place rather than reverted because it kills a mutant your five-mutant pass did not
+>    reach. **Your DONE says "five mutations applied and five killed"; that count is now
+>    six and six**, and the sixth is the interesting one:
+>    **M6, `_within_any` relaxed from `start <= moment < end` to `<= end`, SURVIVED all
+>    five of your guards.** Each of them places its boundary where no bar falls. A repair
+>    running up to a market close ends its uncovered window at exactly the close instant,
+>    and a synthetic row is stamped at the START of the minute it represents, so the
+>    closed form writes one synthetic print into the halt on every such repair with
+>    nothing to catch it. The new guard is the only test that kills it. I then re-ran the
+>    **whole** set rather than just the new mutant, because a guard added in front of
+>    another can unpin it: **six applied, six killed**, M1 by (a, b, f), M2 by (e, f), M3
+>    by (d) alone, M4 by (b, c, d, e), M5 by (b, f), M6 by (f) alone.
+>    Suite `5854 passed / 27 skipped`, `ruff check src scripts tests` clean.
+>
+> **So step 6 is still yours, and D277 is still yours to allocate.** I have taken no
+> number and written nothing to `docs/work-inventory.md` for this task. Correct the
+> mutant count in DONE when you commit.
 
 ---
 

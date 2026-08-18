@@ -186,13 +186,19 @@ _THRESHOLDS: list[dict] = [
         #
         # #156, 2026-08-12: the old wording promised the window was "preserved
         # as a gap for backfill", which reads as "this will be repaired". For
-        # trades that is false, and measurement is what settled it: repair runs
-        # through _live_trades_present, a LIMIT 1 over a backfill sub-range
-        # minutes to hours wide, and every hole measured in production sat
-        # inside 383 to 12,013 surviving rows. Synthesis is skipped, coverage
-        # is withheld, and the range is re-detected and re-skipped on every
-        # boot forever. An alert that tells the operator the loss is already
-        # handled is worse than one that says nothing.
+        # trades that was false, and measurement is what settled it: repair ran
+        # through a LIMIT 1 over a backfill sub-range minutes to hours wide, and
+        # every hole measured in production sat inside 383 to 12,013 surviving
+        # rows, so synthesis was skipped and the range was re-detected and
+        # re-skipped on every boot forever.
+        #
+        # T24 Layer 1 closed that on 2026-08-18: the check is a contiguity test
+        # now, so the hole IS repaired. The wording still stands, for the second
+        # reason rather than the first. The repair is synthetic, derived from
+        # bar OHLCV and written source='backfill_vp', so what comes back is
+        # approximated signed volume and not the real tick history the recorder
+        # dropped. An alert that tells the operator the loss is already handled
+        # is worse than one that says nothing.
         "key": "recorder.ingest_loss_rows",
         "op": "delta_gt",
         "value": 0,

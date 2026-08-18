@@ -56,10 +56,14 @@ logger = logging.getLogger(__name__)
 # right here. The replay cannot duplicate: ``trades`` is keyed
 # (ts, instrument, trade_id) and every insert below ends in
 # ``on_conflict_do_nothing`` or an explicit upsert. And nothing else can repair
-# the hole: ``_live_trades_present`` is a ``LIMIT 1`` over a backfill sub-range
-# minutes to hours wide, and every hole measured in production sits inside 383
-# to 12,013 surviving rows, so synthesis is skipped and coverage is withheld
-# permanently. Without this retry a lost trade batch is lost for good.
+# the hole with REAL prints. Until T24 Layer 1 landed on 2026-08-18 nothing
+# repaired it at all: the backfill's coverage check was a ``LIMIT 1`` over a
+# sub-range minutes to hours wide, and every hole measured in production sits
+# inside 383 to 12,013 surviving rows, so synthesis was skipped permanently.
+# That check is a contiguity test now and the hole does get filled, but it is
+# filled with rows derived from bar OHLCV, which give SVI approximated signed
+# volume rather than the tick history that was lost. Without this retry a lost
+# trade batch is still lost for good; what replaces it is an approximation.
 #
 # The delays are short on purpose. The losses recorded in production hit two to
 # five different tables inside the same second, which is the connection going

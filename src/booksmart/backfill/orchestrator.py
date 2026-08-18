@@ -10,10 +10,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 
 from ..core.active_instrument import get_active_instrument
-from ..core.models import DailyBarModel, DataCoverageModel
+from ..core.models import DailyBarModel, DataCoverageModel, TradeModel
 from ..feeds.bars.repository import MinuteBarModel
 from ..feeds.bars.series import SOURCE_HISTORY, Bar
 from ..feeds.historical import HistoricalBar, HistoricalBarFetcher
@@ -29,6 +29,24 @@ _DEFAULT_FETCH_TIMEOUT_SECONDS = 90.0
 _BUY_SIDE = 1
 _SELL_SIDE = 2
 _MINUTE_SLIVER_SECONDS = 120.0
+
+# T24 Layer 1, ruled D231: a trade range counts as covered when its prints are
+# CONTIGUOUS, not when at least one of them exists. Two consecutive prints at
+# most this far apart are one covered stretch. Measured over 7 days on the ES,
+# GC and NQ front months: every gap down to 9.32 minutes is shared by all three
+# products in the same second, which is a feed loss rather than market quiet,
+# and the largest product-specific quiet spell in the sample is 1.90 minutes.
+# The band between the two is empty, so the constant sits in dead space and the
+# choice is insensitive to where in the band it lands. It is calibrated on the
+# least liquid product, which is why one value is safe for all three.
+_TRADE_COVERAGE_TOLERANCE = timedelta(minutes=5)
+
+# Resolution, not tuning: `_vp_bars_to_trade_rows` emits one timestamp per
+# minute bar, so nothing can be synthesised for a shorter fragment. Without the
+# floor an arithmetic sliver at a window boundary would mark a chunk uncovered
+# on every run and re-fetch the whole tape forever, which is the login storm the
+# skip exists to prevent (T4, T19).
+_MIN_REPAIR_FRAGMENT = timedelta(minutes=1)
 
 # Markers at or after this instant count as present only when a `source='history'`
 # row exists for them; earlier markers count whatever their source. Every research
@@ -385,39 +403,33 @@ class BackfillOrchestrator:
         for attempt in range(2):
             try:
                 write_coverage = True
-                if data_type == "trade" and await self._live_trades_present(
+                if data_type == "trade" and not await self._uncovered_trade_windows(
                     instrument=instrument, start_ts=start_ts, end_ts=end_ts
                 ):
-                    # `_live_trades_present` is true, so the history request would be
-                    # fetched and then thrown away by `_write_synthetic_trades`. The
-                    # check is one indexed LIMIT 1, so asking it before the fetch
-                    # rather than after costs nothing and skips the fetch. On the
-                    # measured startup it skipped 159 of 160 chunks on GC, 26.7 of the
-                    # 27.5 minutes SVI spends cold.
+                    # Nothing is missing, so the history request would be fetched
+                    # and then thrown away by `_write_synthetic_trades`. Asking
+                    # before the fetch rather than after costs one indexed query
+                    # and skips the round trip.
                     #
-                    # What that number MEANS is not what this comment said until
-                    # 2026-08-15. It read "live trades already own this sub-range",
-                    # which describes the 159 chunks as covered ground. They are not
-                    # covered. `compute_gaps` has already subtracted live coverage
-                    # before `_fill_chunk` is reached, so every range arriving here is
-                    # a gap by construction. Those chunks are gaps that
-                    # `_live_trades_present` *discards*, because it asks
-                    # `ts BETWEEN :start_ts AND :end_ts` over a range whose own
-                    # endpoints are trade rows, so a gap between two trades always
-                    # matches its own boundary. That is T24 Layer 1, still open, and
-                    # it is why the number is so large. The hoist is still correct and
-                    # must not be reverted on the strength of this correction: the same
-                    # query ran inside `_write_synthetic_trades` before, so the same
-                    # gaps were discarded either way and the hoist only stopped paying
-                    # for the fetch first.
+                    # T24 Layer 1 is what this check used to get wrong, and the
+                    # history is kept because the wrong version is the tempting
+                    # one. It was `_live_trades_present`, a `LIMIT 1` over the
+                    # chunk, and `compute_gaps` has already subtracted live
+                    # coverage before `_fill_chunk` is reached, so every range
+                    # arriving here is a gap by construction whose own endpoints
+                    # are trade rows. A `BETWEEN` test therefore matched its own
+                    # boundary and discarded EVERY gap, including the 73.9% that
+                    # held nothing at all, on every run forever. It is now a
+                    # contiguity test that returns the sub-ranges genuinely
+                    # missing, so the 159-of-160 chunk skip measured on GC was
+                    # never the optimisation it looked like.
                     #
-                    # It sits INSIDE the try deliberately. Before the hoist this same
-                    # query ran within `_write_synthetic_trades`, so a transient
-                    # database failure took the retry below and, if it persisted,
-                    # counted as one failed chunk. Hoisted above the try it escaped
-                    # `_fill_chunk` and `fill()` instead, abandoning every remaining
-                    # chunk and suppressing `backfill.summary` entirely on a blip the
-                    # run could otherwise absorb.
+                    # It sits INSIDE the try deliberately. A transient database
+                    # failure here takes the retry below and, if it persists,
+                    # counts as one failed chunk. Hoisted above the try it would
+                    # escape `_fill_chunk` and `fill()` instead, abandoning every
+                    # remaining chunk and suppressing `backfill.summary` entirely
+                    # on a blip the run could otherwise absorb.
                     logger.info(
                         "backfill.synthetic_trades_skipped instrument=%s start=%s "
                         "end=%s reason=live_trades_present",
@@ -613,24 +625,31 @@ class BackfillOrchestrator:
     ) -> tuple[int, bool]:
         """Write VP-derived synthetic trades. Returns (rows_written, skipped_live).
 
-        ``skipped_live`` is ``True`` when live trade rows already exist in the
-        sub-range: synthesis is skipped and the caller must NOT stamp backfill
-        coverage. A single live row does not prove the whole range is covered, so
-        a ``source=backfill`` row over an unrepaired range would make
-        ``data_coverage`` lie (``backfill-type-blind-fill`` honesty).
+        ``skipped_live`` is ``True`` when the sub-range turns out to need no
+        repair after all: synthesis is skipped and the caller must NOT stamp
+        backfill coverage, because a ``source=backfill_vp`` row over an
+        unrepaired range would make ``data_coverage`` lie
+        (``backfill-type-blind-fill`` honesty).
 
         ``_fill_chunk`` asks the same question before it fetches, so in the common
         case this one never fires. It is not redundant: the fetch takes seconds,
         and a live trade landing inside that window is invisible to the earlier
-        check. This is the one that catches it.
+        check. This is the one that catches it, and because it is the fresher of
+        the two it is also the view the write is filtered against.
+
+        The write is filtered rather than taken whole (D231): the repair is
+        synthetic, derived from bar OHLCV rather than from real tick history, so
+        a minute the live feed already recorded keeps its real prints. Filling
+        more is not automatically better.
         """
         rows = _vp_bars_to_trade_rows(bars, instrument=instrument)
         if not rows:
             return 0, False
 
-        if await self._live_trades_present(
+        windows = await self._uncovered_trade_windows(
             instrument=instrument, start_ts=start_ts, end_ts=end_ts
-        ):
+        )
+        if not windows:
             # Distinct reason from the pre-fetch skip on purpose. Both sites used to
             # log `reason=live_trades_present`, so a skip that cost a full fetch and
             # withheld coverage was indistinguishable from one that cost a LIMIT 1
@@ -644,6 +663,15 @@ class BackfillOrchestrator:
                 end_ts.isoformat(),
             )
             return 0, True
+
+        rows = [row for row in rows if _within_any(row["ts"], windows)]
+        if not rows:
+            # History had bars, but none of them fall in a range that needs
+            # repairing. Coverage is still stamped, exactly as it is when the
+            # fetch comes back empty: the range was asked of history and what it
+            # holds is now written. Withholding it here would re-detect the same
+            # gap and re-fetch it on every boot, which is the loop T24 closed.
+            return 0, False
 
         try:
             await self._batch_writer.write_immediately("trades", rows)
@@ -659,28 +687,67 @@ class BackfillOrchestrator:
             raise RuntimeError("synthetic trade upsert failed") from exc
         return len(rows), False
 
-    async def _live_trades_present(
+    async def _uncovered_trade_windows(
         self,
         *,
         instrument: str,
         start_ts: datetime,
         end_ts: datetime,
-    ) -> bool:
-        """True if live trade rows already cover the sub-range (skip synthesis)."""
+    ) -> list[tuple[datetime, datetime]]:
+        """Open-market sub-ranges of the chunk that stored trades do not cover.
+
+        Empty means the range is genuinely covered and needs no repair, which is
+        the only case that skips synthesis.
+
+        This replaces an existence test that answered a different question from
+        the one its own docstring claimed (T24 Layer 1, ruled D231). Coverage is
+        CONTIGUITY: prints no more than ``_TRADE_COVERAGE_TOLERANCE`` apart are
+        one covered stretch, and the closed market is removed structurally by
+        ``_market_open_windows`` rather than absorbed into that tolerance. The
+        structural half is not a refinement, it is the half that makes the rule
+        usable at all: the daily halt runs 60.0 to 71.8 minutes and the weekend
+        2,940, so a tolerance wide enough to swallow the halt would have to
+        exceed 72 minutes and would then miss every real feed loss in the 9 to
+        69 minute range.
+
+        The ``_market_open_windows`` call is a no-op on both live call sites and
+        is kept anyway, which is a decision rather than an oversight. Detection
+        already subtracts coverage from the same windows, and the longest window
+        is 23 hours against a 24-hour chunk, so a chunk reaching here always sits
+        inside one open session. What the call buys is that the sub-ranges this
+        returns are open-market ranges because the function says so, not because
+        of an invariant held by a caller two layers up; they are handed straight
+        to the synthetic write, and a closed-market range arriving there is the
+        one failure D231 rules out by name.
+        """
+        open_windows = _market_open_windows(start_ts, end_ts)
+        if not open_windows:
+            return []
+
         async with self._session_factory() as session:
             result = await session.execute(
-                text(
-                    "SELECT 1 FROM trades "
-                    "WHERE instrument = :instrument "
-                    "AND ts BETWEEN :start_ts AND :end_ts LIMIT 1"
-                ),
-                {
-                    "instrument": instrument,
-                    "start_ts": start_ts,
-                    "end_ts": end_ts,
-                },
+                select(TradeModel.ts)
+                .where(
+                    TradeModel.instrument == instrument,
+                    TradeModel.ts >= start_ts,
+                    TradeModel.ts <= end_ts,
+                )
+                .order_by(TradeModel.ts)
             )
-            return result.first() is not None
+            prints = [_coerce_utc(ts) for ts in result.scalars().all()]
+
+        # Half the tolerance either side of each print is what makes two prints
+        # a full tolerance apart merge into one covered stretch, which is the
+        # contiguity rule stated directly. It also gives the chunk's own
+        # boundaries that much grace, which is well above the 1.90-minute
+        # largest legitimate quiet spell in D231's sample.
+        radius = _TRADE_COVERAGE_TOLERANCE / 2
+        covered = _merge_intervals([(ts - radius, ts + radius) for ts in prints])
+        return [
+            (window_start, window_end)
+            for window_start, window_end in _subtract_intervals(open_windows, covered)
+            if window_end - window_start >= _MIN_REPAIR_FRAGMENT
+        ]
 
     async def _insert_backfill_coverage(
         self,
@@ -1009,6 +1076,14 @@ def _market_open_windows(
     if window_start is not None:
         windows.append((window_start, end_ts))
     return windows
+
+
+def _within_any(ts: datetime, windows: list[tuple[datetime, datetime]]) -> bool:
+    # Half-open on purpose: a synthetic row is stamped at the START of the minute
+    # it represents, so a minute whose window begins partway through it belongs
+    # to the live tape that produced the boundary, not to the repair.
+    moment = _coerce_utc(ts)
+    return any(start <= moment < end for start, end in windows)
 
 
 def _next_minute_boundary(ts: datetime) -> datetime:
