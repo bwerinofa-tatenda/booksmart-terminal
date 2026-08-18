@@ -258,14 +258,16 @@ class ActiveInstrumentProvider:
     def set_feed(self, feed: "NatsFeed") -> None:
         """Inject the :class:`NatsFeed` instance used as the bridge-source.
 
-        Registers a listener on the feed's front-month subject. Cache updates
-        for our ``(root_symbol, exchange)`` pair are propagated as
-        ``on_instrument_change(old_instrument, new_instrument)`` events,
-        skipping:
-          - the initial seed (``old is None``) — no roll, just first observation
-          - duplicate values — already filtered by the feed
-          - any change while ``RITHMIC_CONTRACT_OVERRIDE`` is set — operator
-            override takes precedence
+        Registers a listener on the feed's front-month subject. Since D9 that
+        listener is observability only: it logs what the bridge reported,
+        including when the report disagrees with the confirmed contract, and it
+        moves nothing and fires no ``on_instrument_change``. The Rithmic flag
+        carries no liquidity gate, so while a feed is attached the only thing
+        that moves the contract is :meth:`commit_roll`.
+
+        Attaching a feed is also what puts the provider in live mode, which is
+        what allows the confirmed tier to answer at all. See
+        :meth:`_confirmed_contract` for why that gate exists.
         """
         self._feed = feed
         feed.on_front_month_change(self._on_feed_front_month_change)
@@ -317,6 +319,19 @@ class ActiveInstrumentProvider:
         """
         return self._last_instrument
 
+    @property
+    def bridge_front_month(self) -> str | None:
+        """The bridge's current front-month symbol for this product, or None.
+
+        Exposed because the confirmed contract outranks the bridge from D8 on,
+        so a consumer can no longer see the flag's answer through
+        :meth:`get_symbol`. The capture recorder needs both: across a roll the
+        flag and the volume gate disagree by design, and the ruling of
+        2026-08-14 is that both contracts are recorded rather than one of them
+        guessed at. Bare symbol, matching :meth:`get_symbol`, not an instrument.
+        """
+        return self._cached_from_feed()
+
     def get_info(self, as_of: date | None = None) -> ActiveInstrumentInfo:
         """Return full information about the active instrument."""
         as_of = as_of or date.today()
@@ -344,6 +359,14 @@ class ActiveInstrumentProvider:
         # Tier 1: operator override.
         if self._override:
             return self._override
+
+        # Tier 1b: the confirmed contract (D8). Live mode only -- see
+        # ``_confirmed_contract`` for why the feed is what gates it. A
+        # confirmed answer also means no bridge pull is worth making: the
+        # pull's answer would land in tier 2, which this tier now outranks.
+        confirmed = self._confirmed_contract()
+        if confirmed:
+            return confirmed
 
         # Tier 2: cached bridge push.
         cached = self._cached_from_feed()
@@ -392,6 +415,38 @@ class ActiveInstrumentProvider:
         """
         self._listeners.append(callback)
 
+    def commit_roll(self, new_instrument: str, *, source: str) -> str | None:
+        """Move the confirmed contract. The only live-mode transition (D9).
+
+        Called by the roll gate once a volume crossover has been confirmed, and
+        by the boot seed for its first observation. Nothing else moves the
+        contract in live mode: a bridge push used to, and that is precisely how
+        the feed came to follow a contract nobody was trading.
+
+        Returns the new instrument when this was a real move, else None.
+        Returning None covers two cases that are both no-ops on purpose: the
+        gate re-confirming a contract already held, which is the common case
+        once a crossover stands, and the first observation, where there is no
+        old contract to have rolled away from.
+        """
+        old = self._last_instrument
+        if old == new_instrument:
+            return None
+
+        self._last_instrument = new_instrument
+        if old is None:
+            logger.info(
+                "active_instrument.confirmed: %s (source=%s)", new_instrument, source
+            )
+            return None
+
+        logger.info(
+            "active_instrument.rolled: %s -> %s (source=%s)",
+            old, new_instrument, source,
+        )
+        self._fire_change_listeners_sync(old, new_instrument)
+        return new_instrument
+
     def check_for_roll(self, as_of: date | None = None) -> str | None:
         """Manually check for a roll (used by synthetic/replay modes where
         the bridge isn't pushing). Fires ``on_instrument_change`` if the
@@ -433,10 +488,16 @@ class ActiveInstrumentProvider:
 
     def _resolve_sync(self, as_of: date) -> tuple[str, str]:
         """Sync resolution returning (instrument, source). Source is one
-        of ``"override"``, ``"bridge_push"``, ``"env"``, ``"calendar"``."""
+        of ``"override"``, ``"confirmed"``, ``"bridge_push"``, ``"env"``,
+        ``"calendar"``."""
         # Tier 1
         if self._override:
             return self._override, "override"
+
+        # Tier 1b
+        confirmed = self._confirmed_contract()
+        if confirmed:
+            return confirmed, "confirmed"
 
         # Tier 2
         cached = self._cached_from_feed()
@@ -450,6 +511,20 @@ class ActiveInstrumentProvider:
 
         # Tier 5
         return self._calendar.get_front_month(as_of).instrument, "calendar"
+
+    def _confirmed_contract(self) -> str | None:
+        """The confirmed contract, when it is allowed to answer (D8).
+
+        Live mode only, and the feed is what decides that. In replay and
+        synthetic there is no bridge and no gate, so the only roll mechanism
+        those modes have is ``check_for_roll``, which detects a roll by
+        comparing a freshly resolved answer against ``_last_instrument``.
+        Serving ``_last_instrument`` back to it would make every comparison
+        equal and the poll could never fire again.
+        """
+        if self._feed is None:
+            return None
+        return self._last_instrument
 
     def _cached_from_feed(self) -> str | None:
         if self._feed is None:
@@ -468,48 +543,46 @@ class ActiveInstrumentProvider:
     def _on_feed_front_month_change(
         self, symbol: str, exchange: str, old: str | None, new: str
     ) -> None:
-        """Callback registered on :meth:`NatsFeed.on_front_month_change`."""
+        """Callback registered on :meth:`NatsFeed.on_front_month_change`.
+
+        Observability only since D9. The Rithmic front-month flag carries no
+        liquidity gate, so a push is a report about a flag and not evidence
+        that anyone is trading the contract it names. It is logged, including
+        when it disagrees with what is confirmed, and it changes nothing:
+        :meth:`commit_roll` is the only thing that moves the contract in live
+        mode, and the roll gate is the only thing that calls it.
+
+        The feed's own cache is still consulted, one tier lower, for the boot
+        that has nothing confirmed yet.
+        """
         # Filter to our tracked pair only — a single bridge may push for
         # multiple (sym, exch) pairs once we go multi-product.
         if symbol != self._root_symbol or exchange != self._exchange:
             return
 
-        # Override wins — log but don't propagate.
         if self._override:
             logger.info(
-                "active_instrument.push_ignored_override: %s/%s %s→%s "
+                "active_instrument.push_ignored_override: %s/%s %s->%s "
                 "(override=%s)",
                 symbol, exchange, old, new, self._override,
             )
             return
 
         new_instrument = f"{new}:{exchange}"
-
-        if old is None:
-            if self._last_instrument is not None and self._last_instrument != new_instrument:
-                # Startup resolved a different instrument (env/calendar fallback)
-                # but the bridge says the front month is different — missed roll.
-                old_instrument = self._last_instrument
-                logger.info(
-                    "active_instrument.seed_mismatch_roll: %s → %s",
-                    old_instrument, new_instrument,
-                )
-                self._last_instrument = new_instrument
-                self._fire_change_listeners_sync(old_instrument, new_instrument)
-                return
-
+        if self._last_instrument is not None and self._last_instrument != new_instrument:
+            # The one worth reading in a log: the bridge has moved on and the
+            # gate has not agreed. Either the crossover has not happened yet,
+            # or the gate is not running.
             logger.info(
-                "active_instrument.seeded: %s (source=feed)", new_instrument
+                "active_instrument.push_disagrees_with_confirmed: %s (bridge) "
+                "vs %s (confirmed)",
+                new_instrument, self._last_instrument,
             )
-            self._last_instrument = new_instrument
             return
 
-        old_instrument = f"{old}:{exchange}"
         logger.info(
-            "active_instrument.rolled: %s → %s", old_instrument, new_instrument
+            "active_instrument.push_observed: %s->%s", old, new_instrument
         )
-        self._last_instrument = new_instrument
-        self._fire_change_listeners_sync(old_instrument, new_instrument)
 
     def _fire_change_listeners_sync(self, old: str, new: str) -> None:
         """Fire listeners. Async listeners are scheduled but not awaited

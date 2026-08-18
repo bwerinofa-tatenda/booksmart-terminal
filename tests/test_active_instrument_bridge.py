@@ -387,6 +387,11 @@ async def test_async_listener_is_not_scheduled_by_a_push():
     feed = FakeFeed()
     provider = ActiveInstrumentProvider()
     provider.set_feed(feed)
+    # Primed on purpose. Without it the pushes below never reach the branch
+    # that used to roll, because that branch needs a confirmed contract to
+    # disagree with, and the test would pass against a provider that still
+    # rolls on every push.
+    provider.prime_initial_instrument("GCM6:COMEX")
 
     fired_event = asyncio.Event()
 
@@ -394,8 +399,8 @@ async def test_async_listener_is_not_scheduled_by_a_push():
         fired_event.set()
 
     provider.on_instrument_change(async_listener)
-    await feed.simulate_push("GC", "COMEX", old=None, new="GCM6")
-    await feed.simulate_push("GC", "COMEX", old="GCM6", new="GCQ6")
+    await feed.simulate_push("GC", "COMEX", old=None, new="GCQ6")
+    await feed.simulate_push("GC", "COMEX", old="GCQ6", new="GCV6")
 
     # One loop turn is more than the scheduler needs; nothing should appear.
     await asyncio.sleep(0)

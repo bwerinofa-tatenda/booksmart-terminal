@@ -2254,8 +2254,11 @@ async def main() -> None:
     instrument_info = instrument_provider.get_info()
     # Two sources, deliberately both logged. ``seed`` is the tier the contract
     # above actually came from; ``resolved`` is what a fresh sync resolution
-    # would say, and until phase 2 teaches _resolve_sync about the persisted
-    # tier the two can disagree. A single field here would hide that.
+    # would say. In live mode they now agree, because the seed primes the
+    # confirmed contract and that is the tier _resolve_sync answers from. They
+    # still diverge in replay and synthetic, where no feed is attached, so the
+    # confirmed tier stays shut and resolution falls through to env or the
+    # calendar. A single field here would hide that.
     logger.info(
         "Active instrument: %s seed=%s resolved=%s override=%s days_until_roll=%d",
         active_instrument,
@@ -2530,10 +2533,16 @@ async def main() -> None:
 
     instrument_provider.on_instrument_change(_on_instrument_change)
 
-    # Belt-and-braces poll for synthetic/replay modes that don't get bridge
-    # push notifications. No-op when the bridge push is live (the provider's
-    # _last_instrument is updated synchronously by the push listener so the
-    # poll's diff check always says "unchanged").
+    # The roll mechanism for synthetic and replay, which get no bridge push.
+    # It resolves through the calendar and compares against _last_instrument,
+    # which is why the provider's confirmed tier is gated on a feed being
+    # attached: serving the confirmed answer back here would make every
+    # comparison equal and the poll could never fire.
+    #
+    # It is not scheduled in live mode at all, and since D9 that is the only
+    # thing keeping it out. The old reason written here, that the push
+    # listener keeps _last_instrument current so the diff always says
+    # "unchanged", stopped being true when the push became observability only.
     if not isinstance(feed, NatsFeed):
         async def _periodic_roll_check() -> None:
             while True:
