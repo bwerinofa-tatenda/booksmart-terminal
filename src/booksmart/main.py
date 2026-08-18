@@ -4660,7 +4660,7 @@ async def main() -> None:
         never runs looks exactly like a gate that ran and found no crossover.
         """
         from .core.contract_state import ContractStateStore
-        from .core.roll_gate import RollGate
+        from .core.roll_gate import DEFAULT_CONFIRM_SESSIONS, RollGate
         from .feeds.historical import HistoricalBarFetcher
         from .feeds.nats_feed import NatsFeed
 
@@ -4677,11 +4677,17 @@ async def main() -> None:
             logger.warning("roll_gate.skipped reason=bridge_not_ready trigger=%s", trigger)
             return
 
+        # D3's knob. Read here rather than declared on Settings, because the other
+        # roll knobs (RITHMIC_ROLL_DAYS, RITHMIC_CONTRACT_OVERRIDE) are plain env
+        # reads at their point of use and config.py carries no ROLL_ field at all.
+        sessions = int(os.getenv("ROLL_CONFIRM_SESSIONS", str(DEFAULT_CONFIRM_SESSIONS)))
+
         try:
             rolled = await RollGate(
                 instrument_provider,
                 store=ContractStateStore(session_factory=get_pg_session),
                 fetcher=HistoricalBarFetcher(nats_client),
+                sessions=sessions,
             ).run(datetime.now(timezone.utc))
         except Exception:
             logger.exception("roll_gate.failed trigger=%s", trigger)
@@ -6253,8 +6259,8 @@ async def main() -> None:
     await run_startup_recovery()
 
     # D5's other half. The cron only fires at the settlement hour, so a process
-    # that was down across it -- a deploy, a wedge, a weekend outage -- would
-    # otherwise carry a contract the tape has already left until the next one.
+    # that was down across it, through a deploy, a wedge or a weekend outage,
+    # would otherwise carry a contract the tape has already left until the next.
     # This runs after connect_market_feeds() rather than before it, so a roll
     # found here arrives on a subscription that is already up; that is the
     # supported path rather than a compromise, because commit_roll fires the
