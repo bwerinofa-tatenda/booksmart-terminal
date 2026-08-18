@@ -4692,6 +4692,15 @@ async def main() -> None:
         there would hand it four extra ways to silently never run, and a gate that
         never runs looks exactly like a gate that ran and found no crossover.
         """
+        if not settings.roll_gate_enabled:
+            # The rollout lever, and it is FIRST because everything below costs
+            # something a disabled gate should not pay: wait_for_bridge_ready
+            # alone spends fifteen seconds on a startup where the bridge is down.
+            # Logged rather than silent, since a quiet skip cannot be told apart
+            # from a gate that ran and found no crossover.
+            logger.info("roll_gate.disabled trigger=%s", trigger)
+            return
+
         from .core.contract_state import ContractStateStore
         from .core.roll_gate import DEFAULT_CONFIRM_SESSIONS, RollGate
         from .feeds.historical import HistoricalBarFetcher

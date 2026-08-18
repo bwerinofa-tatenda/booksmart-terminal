@@ -52,6 +52,13 @@ services:
       # flips ONE product to "true"; step 13 keeps a second at "false" as the
       # control. tests/test_compose_rollout_flags.py pins the declaration.
       BOOK_RESEED_ENABLED: "false"
+      # The volume-crossover roll gate, staged here for the same reason again.
+      # Unlike the line above, the Settings default is False, so omitting this
+      # leaves the gate inert rather than arming it; it is written out anyway
+      # because an armed gate moves the traded contract, and which products
+      # carry it should be readable here rather than inferred from a default.
+      # Arming a product is a separate step from deploying the code.
+      ROLL_GATE_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -108,6 +115,11 @@ services:
       # staged here rather than in .env.prod, and why omitting the line turns
       # the lever ON rather than leaving it off.
       BOOK_RESEED_ENABLED: "false"
+      # The volume-crossover roll gate. See the GC service above; this one
+      # defaults to False, so the line states the staging rather than creating
+      # it. This product carries no RITHMIC_CONTRACT_OVERRIDE, so arming it
+      # here is what lets the gate move the contract it trades.
+      ROLL_GATE_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -155,6 +167,11 @@ services:
       # staged here rather than in .env.prod, and why omitting the line turns
       # the lever ON rather than leaving it off.
       BOOK_RESEED_ENABLED: "false"
+      # The volume-crossover roll gate. See the GC service above; this one
+      # defaults to False, so the line states the staging rather than creating
+      # it. This product carries no RITHMIC_CONTRACT_OVERRIDE, so arming it
+      # here is what lets the gate move the contract it trades.
+      ROLL_GATE_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy

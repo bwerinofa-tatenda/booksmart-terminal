@@ -577,6 +577,14 @@ class Settings(BaseSettings):
     book_reseed_timeout_seconds: float = 30.0
     book_reseed_delay_ms: int = 500
 
+    # The volume-crossover roll gate. Off everywhere until one product is armed,
+    # and staged per service in docker-compose.yml for the same reason the two
+    # flags above are. False rather than True on purpose: an armed gate can move
+    # the traded contract, so a product with no compose line has to end up inert.
+    # RITHMIC_CONTRACT_OVERRIDE still outranks this, and outranks it later, inside
+    # RollGate.run.
+    roll_gate_enabled: bool = False
+
     # Sub-configs are loaded separately to respect their prefixes
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
