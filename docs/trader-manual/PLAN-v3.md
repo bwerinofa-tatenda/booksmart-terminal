@@ -2,8 +2,8 @@
 
 ## STATUS
 
-**STATUS:** phase 5 (voice sweep) complete across all thirteen chapters and the front page. Phase 6
-openings written for chapters 0 to 10. Part C gate dispatched, not yet returned.
+**STATUS:** phases 5 to 8 complete. All three part gates returned and applied. Only phase 9, the
+final max-effort review, is left.
 **LAST UPDATED:** 2026-08-18.
 
 **DONE.**
@@ -22,21 +22,26 @@ openings written for chapters 0 to 10. Part C gate dispatched, not yet returned.
 - `b864fa6` this STATUS block, and the lost-gate incident recorded below.
 - `a93d2ee` phase 6 openings for chapters 0 to 10, each with its epigraph except chapter 0, which
   is bare by ruling and had no opening at all before this.
+- `7de364c` phase 7 glossary, about fifty entries, each naming the chapter and section that own the
+  argument. Two terms were used and never defined and are fixed at first use as well: *R* in
+  chapter 9, and the *stated from time at the screen* label in chapter 0.
+- `c446e3a` phase 8 `practice.md`. The five markers had never been written down anywhere, so it
+  defines them. Marker 5 stage 3 ships as a named gap with its trigger.
+- `06adb88` Part C gate applied and its report tracked. One blocker (chapter 12 stated the opposite
+  of its own table), one major (the front page still called 42% the bar after C-090 classed that
+  framing wrong), seven minors, plus the gate's open question, which chapter 12 now answers by
+  pointing at 9.4 for the gold exception.
+- `e73a03e` phase 6 closed. Openings for chapters 11 and 12, the section II placement table in
+  `docs/epigraph-library.md`, and `epigraph-notes.md`.
 
-**NEXT.** The Part C gate is dispatched to `opus-phase-reviewer` at xhigh.
+**NEXT.** Phase 9, the final gate: a max-effort review over the whole manual, with the
+`trace-to-request` axis folded in, because it was not run at the Part A gate.
 
-- Report path: `docs/trader-manual/reviews/partc-voice-sweep-gate-2026-08-18.md`. The agent writes
-  it itself; see the incident below for why.
-- Commit under review: `c8b54b2`. Findings cite line numbers against that revision, so resolve a
-  citation with `git show c8b54b2:<path>` rather than by opening the working copy.
-- Scope: chapters 11 and 12 and `README.md`, against `~/.claude/agents/manual-voice-sweep.md` and
-  the six frozen claim categories in §5 below.
-- Did it leave anything behind: `ls docs/trader-manual/reviews/`.
-
-Chapters 11 and 12 hold their openings until it returns, because editing them would invalidate its
-line citations against `c8b54b2`. After the gate is applied: their two openings, then the epigraph
-placement table in `docs/epigraph-library.md` and `docs/trader-manual/epigraph-notes.md`, which
-close phase 6.
+- Scope: thirteen chapters, the front page, the glossary, the practice sheet and the epigraph
+  notes.
+- The report is written to `docs/trader-manual/reviews/` before anything acts on it.
+- The eight frozen-category body defects under OPEN below are for the operator and are not the
+  reviewer's to fix; they are listed so the review does not re-raise them as new.
 
 **DECIDED.**
 
@@ -66,7 +71,6 @@ close phase 6.
   contradictions between chapters over figures, hedges and evidence labels, so a sweep may not
   touch them in either direction. Listed in the Part B gate application, `eb417cd`.
 - `trace-to-request` was not run at the Part A gate. It folds into the phase 9 final review.
-- The dead `chapter 0 §0.5` reference at `PLAN-v3.md` §4 and `claims-register.md` C-118 is phase 7.
 
 **INCIDENT, 2026-08-18.** The Part A and Part B gate reports were never written to a tracked file.
 Both were returned into a context window, read, applied, and lost. What survives of them is the
@@ -239,7 +243,8 @@ requires every term of art to be defined at first use in running text. One new e
 the front page already describes C-109 in those words while having no label for it. The other five
 risk-manual labels are not imported, because they earn their place in a manual that does arithmetic
 and simulation and this one does measurement and convention. Final README rebuild and register
-reconciliation, including the dead reference to chapter 0 §0.5 that phase 1 surfaced.
+reconciliation. *Closed: the register holds 119 claims, C-000 to C-118, which is what the front page
+already printed, and C-118 now cites chapter 0 by heading name rather than by the dead §0.5.*
 
 **Phase 8. Practice document.** `practice.md`, split from the chapters the way the risk manual's is,
 built on the five market-reading mastery markers. Markers 1 to 4 are drillable today with a notebook.
