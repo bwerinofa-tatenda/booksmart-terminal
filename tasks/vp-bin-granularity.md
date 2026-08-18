@@ -10,11 +10,11 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
 
 ## STATUS
 
-**STATUS:** council reported NEEDS-FIXES, four majors and no blocker. **Major 1 is CLOSED**
-(D270, `4559fb3`); majors 2, 3 and 4 are open and are what the deploy waits on. Major 4 is
-already established as a deploy gate rather than a live incident, so nothing is wrong on the
-running system today.
-**LAST UPDATED:** 2026-08-18, at the major-1 close.
+**STATUS:** council reported NEEDS-FIXES, four majors and no blocker. **All four are now CLOSED**
+(major 1 D270 `4559fb3`; majors 2, 3 and 4 D272, `3d8f415` / `1415f06` / `9bf23b8`), and so are all
+three Fable minors (`77c9b06` is the last). Full suite 5842 passed, 27 skipped, ruff clean.
+**The deploy is the only thing that remains**, and it is unblocked.
+**LAST UPDATED:** 2026-08-18, at the major-4 commit.
 
 **DONE**
 - Measured the real granularity per product from production rather than reading it off the bin
@@ -64,32 +64,42 @@ running system today.
   landed 25 to 44 minutes AFTER its container started, so the running processes cached the old
   grid and the nine prompt renderings are still accurate today. They become false at the restart,
   which is the deploy this item is holding.
+- **Majors 2 and 3 CLOSED, D272.** `a371d13` red, `3d8f415` the split of the de-clustering RADIUS
+  from the detection STEP; `56dc1e4` red, `1415f06` the below-one-tick guard and the floor
+  arithmetic. The step is the profile's bin width because `_local_peak_nodes` looks prices up at
+  exactly that offset; the radius is the heatmap's `cluster_ticks`, which is already this system's
+  answer to how far apart two levels are. **The finding that reframed it: the old default rejected
+  nothing and never had**, because a peak has to beat both neighbours, so any radius under
+  `2 * bin_size` is inert; the `max()` floor written first was removed for that reason rather than
+  kept as an unkillable guard. **Measured over nine sessions on the three products: published HVN
+  totals 23 old / 51 un-fixed / 36 fixed**, which REFUTES D268's own "does not make the system more
+  active" sentence, and that row now carries the correction. The council's LVN half is refuted: the
+  mechanism is real but zero unoccupied interior bins occurred in 532, and an empty 4-to-20-tick bin
+  is the purest LVN rather than an artifact. Six mutations then three; M4 survived first and drove
+  the fixture rebuild, and the guard's `is not None` arm survived and is KEPT and reported.
+- `77c9b06` the last Fable minor, a comment with no behaviour: `hydrate.ts` said the grid step is
+  re-tuned at runtime by a bucket width typed into the Telegram key-levels thread, which stopped
+  being true at D267 and D268. It still moves on a template edit plus a restart, so a refused row
+  gives the step the backend last published rather than a constant.
+- `e8341a9` three more arms on the D270 skip's spared-rows guard, one for each thing
+  `_is_vp_restatement` checks, since the three that existed named rows rather than checks. The
+  confluence arm is saved by `level_type` alone, the mixed-tag arm is what makes the test `all`
+  rather than `any`, and the tagless arm is the vacuous truth that `all([])` is True. Three
+  mutations, three kills, each arm failing under the mutation that removes its own check.
+- **Major 4 CLOSED, D272**, `9bf23b8`. `e245f07` red, then the fix. The `vp_grid` token carries BOTH widths
+  and the six product forks name their own, and the prose no longer promises one shared grid, which
+  was the larger half of the defect: on one grid a value level and a book level coincided by
+  construction, so exact equality was the tell, and on two grids it is proximity. The doctrine is
+  untouched. No new `{{token}}` reaches the mount, so there is no repeat of the 2026-08-14 incident.
+  Five mutations, five kills, including one that puts book-liquidity back on the profile's grid and
+  is applied to `src/` rather than to a live template.
 
 **NEXT**
-0. **Work Opus majors 2, 3 and 4. This is what the deploy waits on; major 1 is done.**
-   Read `docs/vp-bin-granularity-council-opus.md` for the full argument on each; citations resolve
-   against `d21e931`, so use `git show d21e931:<path>` if the working copy has moved.
-   1. `signals/construction.py:1002-1068` with `liquidity/clustering.py:417-418,704,712,758`. Every
-      VP structure enters the magnet catalogue twice, once per grid, and the 1-tick dedupe in
-      `_usable_magnets` no longer collapses the pair. `H9_TARGET_UNSOURCED` gets two chances at one
-      target, so a gate LOOSENS, and `H9_DUPLICATE_MAGNET` is an object-identity check (`:1489`) that
-      cannot see it. Live through `_recipe_stops` (`orchestrator.py:4215-4236,4292`).
-   2. `volume_profile/tracker.py:271,278`. `min_separation` and `grid_step` are `self._bin_size`, so
-      HVN de-clustering and the LVN walk step moved with the grid; `lvn_max_pct` can now be satisfied
-      by an unoccupied hole rather than a measured valley. A design call, so it is recorded.
-   3. `volume_profile/config.py:24-35`. The `cluster_ticks * min_occupied_bins` invariant is wrong
-      twice: n bins span `(n-1)w`, and the floor is a SET CARDINALITY, so a sparse tape tightened 4x
-      on ES. This is the same qualification the Fable leg raised as its minor (c), from the other end.
-   4. Nine live prompt renderings (`ai/prompt_builder.py:173,188,204`, `skills/{gc,es,nq}/market_macro.md:40`,
-      `skills/{gc,es,nq}/trader_expert.md:49`, `skills/specialists/volume_profile.md:15`) print the
-      heatmap's width as the profile's and instruct the model to discount a coinciding level. Confirm
-      first whether the text is false TODAY or only after the restart: the six skills files are on the
-      live bind mount, but the processes still hold the old grid, so the assertion may still be true
-      until step 2 lands. That answer decides whether this is a deploy gate or a live incident.
-   Then the three Fable minors: the stale `hydrate.ts:291-294` comment, the `cluster_ticks < 1`
-   rejection at load (which is Opus minor `tracker.py:88-100` from the other side, so one fix), and
-   the contiguous-occupancy qualifier this file's own DECIDED block needs.
-1. Then deploy: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`. `-Force` because the other
+0. **Nothing is left before the deploy.** All four majors and all three Fable minors are closed;
+   `docs/vp-bin-granularity-council-opus.md` keeps the full argument on each, and its citations
+   resolve against `d21e931`, so use `git show d21e931:<path>` rather than the working copy, which
+   has moved.
+1. **Deploy**, and it is the single next command: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`. `-Force` because the other
    session holds dirty tracked files; check first that none of them reach either artifact, and run
    `cd frontend; npx tsc -b` before the build so their edits cannot abort it. `CADDY_DOMAIN` is
    deliberately not in `.env.prod`; read the live value with
@@ -110,7 +120,15 @@ running system today.
 - **`min_occupied_bins` scales with the refinement**, GC 8 to 16, ES 5 to 20, NQ 6 to 18, so the
   participation floor keeps binding at the same amount of RANGE it binds at today. Leaving the
   counts alone would publish the profile two to four times earlier in the session, which is a
-  behaviour change nobody asked for.
+  behaviour change nobody asked for. ⚠️ **"The same range" is approximate in two stated ways, D272,
+  and both corrections bound how far the claim can be trusted.** n bins span (n-1) widths, so the
+  floors are GC 10 x 15 = 150 ticks against 20 x 7 = 140, ES 4 x 19 = 76 against 16 x 4 = 64, and
+  NQ 20 x 17 = 340 against 60 x 5 = 300: every product binds a little LATER than before, which is
+  the conservative direction. And the floor is a SET CARDINALITY, so it describes a span only while
+  occupancy is contiguous; a sparse tape would need more range to reach the same count, and the
+  finer the grid the more that bites. Measured on nine sessions across the three products, the
+  refined bin count lands within two bins of the fully contiguous prediction every time and hits it
+  exactly on three, so the approximation holds on this tape.
 - **The dataclass defaults move with `gc-default.yaml`: `cluster_ticks` `None` to 10 and
   `min_occupied_bins` 8 to 16.** This was decided the other way first and the first answer was
   wrong, so the reasoning is written down. The argument for leaving the defaults alone was that a
@@ -129,12 +147,23 @@ running system today.
   asked for and it would let the picture and the signal disagree.
 
 **OPEN**
-- The four majors above, and only the second is a genuine design question. The other three are
-  defects with a stated fix.
-- Whether the deployed image really carries D267. Both legs raised it and neither could run a shell;
-  the DONE block says `c1b174b` deployed with all three containers verifying
-  `template True config True owns True`, which answers it, but that was measured before the council
-  and is worth one re-run before the next deploy.
+- Nothing from the council. All four majors are closed and two of the three Fable minors with them;
+  the third is NEXT step 0 and is a comment.
+- ✅ **CLOSED 2026-08-18: the deployed image carries D267, and the D268 template values already
+  resolve inside all three running containers.** Re-measured before the deploy, as this entry asked.
+  GC `profile cluster_ticks=10 min_occupied_bins=16` against `heatmap cluster_ticks=20`, ES 4/20
+  against 16, NQ 20/18 against 60, and all three products render identically from all three
+  containers. Those are exactly the six numbers the prompts now state, so the prose fix is checked
+  against production config rather than against the repo. What the restart still decides is only
+  WHEN each process picks the finer grid up: `config/` is a live mount but the payload is read once
+  and cached, so the processes started seven hours ago are still emitting on the old grid.
+  ⚠️ **The first probe returned the wrong answer and it is worth keeping, because it is the
+  "use the existing instrument" lesson in miniature.** It asked whether the string `cluster_ticks`
+  appears in `inspect.getsource(load_volume_profile_config)` and got `False` on all three, which
+  reads as "D267 is not deployed". The deployed loader is field-driven
+  (`for f in defaults.__dataclass_fields__.values()`), so the name of a field it reads never appears
+  as a literal in its own source. A self-composed grep over source text cannot answer a question
+  about resolved configuration; resolve the value.
 - The live-geometry consequence in the last section is recorded rather than open: it is the
   operator's own ask carried through, not a call left hanging.
 

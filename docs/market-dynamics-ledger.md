@@ -2735,6 +2735,14 @@ the grid is deliberately one constant fraction of price rather than one constant
 Anything said about a point of control, a value area or a node inherits this grid, so a node is never
 finer than these figures.
 
+⚠️ **Superseded in part on 2026-08-18, and only for the volume profile.** The profile was given its
+own grid, two to four times finer: **$1.00 on gold, 1.00 point on the S&P, 5 points on the Nasdaq**,
+which is 10, 4 and 20 ticks. The 20/16/60 figures above remain correct for the **book's key levels**,
+which is what the trader is quoted on the phone and what a level tag refers to. So the two surfaces
+no longer sit on one grid, and a value node and a book level agreeing is now a matter of proximity
+rather than of equality. The bin-count figures in this entry are on the old grid. See 7.5 for what
+the refinement does to the number of shelves a session appears to have.
+
 A gold session covered **41 bins, so about $82 of price**, which is a usable figure for how wide a
 day's trade is.
 
@@ -2794,3 +2802,58 @@ the honest denominators: a rate computed as total over 14 days understates the w
 *Not measured and it matters:* the holiday calendar does the same thing at lower frequency, and
 nothing here quantifies it. `market_hours` carries the closures; no study in this repo has yet
 excluded them from a pooled distribution.
+
+## 7.5 How many high-volume shelves a session has is a property of the grid, not of the session
+
+**Manual:** trader. **Evidence:** *measured*, with the *mechanism* underneath it. **Date:**
+2026-08-18.
+
+**Source:** nine sessions on GCZ6, ESU6 and NQU6, 2026-08-14 to 2026-08-18, replayed through the
+platform's own shelf detector at three grid settings. Mechanism at
+`src/booksmart/indicators/volume_profile/analytics.py`.
+
+A high-volume node is defined **against its neighbours, not against a quantity**. A bin is a shelf
+when it holds more than the bin immediately above it and the bin immediately below it, and when it
+clears a fraction of the session's busiest bin. Nothing in that definition names an amount of
+volume, so nothing in it is a fact about the tape on its own.
+
+**The consequence is large and it is not intuitive.** Make the bins two to four times finer, change
+nothing else, and the same nine sessions publish **23 shelves before and 51 after**. Same tape, same
+detector, same thresholds; a bin that was buried inside a wide bar becomes a bar with a dip either
+side of it. Splitting the shelf-separation rule away from the bin width, so that two shelves still
+have to be a key-level width apart to count as two, brings it to **36**. All three numbers are
+correct readings of the same nine sessions.
+
+**The cap turns into a filter as the grid refines.** The platform publishes at most nine shelves per
+session. On the coarse grid that ceiling bound on **1 of 9 sessions**; on the fine grid, **4 of 9**.
+Past a certain fineness a shelf list stops meaning *the shelves this session built* and starts
+meaning *the nine largest of many*, which is a different statement and reads identically.
+
+**A minimum separation between shelves does nothing until it exceeds twice the bin width.** The
+beats-both-neighbours rule already guarantees two accepted shelves are at least two bins apart, so
+any separation smaller than that rejects nothing. What merges shelves on a coarse grid is the
+coarseness itself. Anyone who thinks they have tuned a de-clustering distance on a profile should
+check it against twice the bin width before believing it did anything.
+
+**What follows for a reader.** "How many shelves does this session have" is not a question about the
+market until the bin width is stated with it. When comparing two days, two products or two charts,
+match the grid first; a product whose profile is drawn finer will look like it built more structure.
+
+## 7.6 A session's traded range has no holes in it, at four to twenty ticks of resolution
+
+**Manual:** trader. **Evidence:** *measured*, on a small sample. **Date:** 2026-08-18.
+
+**Source:** the same nine sessions as 7.5, 27 product-session profiles, 532 interior bins examined.
+
+Between a session's lowest and highest traded price, **every single bin held at least one contract**.
+Not one unoccupied interior bin occurred in 532. The bins are 4 to 20 ticks wide depending on the
+product, which is $1.00 of gold, a point of S&P or five points of Nasdaq.
+
+So on these products a **low-volume node is a thin bin, never an empty one**. Price slows through a
+level it does not want; it does not skip it. A gap in a session's profile is therefore worth
+treating as a data problem before it is treated as a market event.
+
+*Not measured and it matters:* five days and nine sessions is a small sample, and it contains no gap
+open and no limit move, which are exactly the events that would leave a genuine hole. Whether an
+overnight gap on the index products leaves an empty interior bin once the profile spans it is
+unmeasured, and it is the case that would refute this entry rather than extend it.
