@@ -66,11 +66,13 @@ Google owns word choice, formatting, headings, punctuation and prescriptive word
 owns the doctrinal rules. Three things an agent will otherwise get wrong here:
 
 - **Adoption is FORWARD-ONLY**, the same clause the STE retirement carried. Nothing already written
-  is a work list, and the corpus is about 2.4M words. Gate changed files only:
-  `vale $(git diff --name-only --diff-filter=d)`. Install with `npm i -g @vvago/vale` then
-  `vale sync`; the npm package creates **no shim** on this host, so copy
-  `%APPDATA%\npm\node_modules\@vvago\vale\bin\vale.exe` up into `%APPDATA%\npm\` and run it from
-  **PowerShell**, because Git Bash will not resolve it.
+  is a work list, and the corpus is about 2.4M words. **The gate is `python scripts/vale_changed.py`,
+  not bare `vale`**, and that distinction is the whole of forward-only: Vale lints whole files, so
+  bare `vale <changed files>` hands back every legacy alert in every document you touch. Measured
+  2026-08-18 on the adoption commit's own file set, bare Vale returned **196** alerts and the wrapper
+  returned **3**. Install with `npm i -g @vvago/vale` then `vale sync`; the npm package creates **no
+  shim** on this host, so copy `%APPDATA%\npm\node_modules\@vvago\vale\bin\vale.exe` up into
+  `%APPDATA%\npm\` and run it from **PowerShell**, because Git Bash will not resolve it.
 - **The scope is five tiers and they are mechanical**, in the `.vale.ini` sections. The one that
   surprises: at tier C (plans, decision logs, task specs, `AGENTS.md`, `.claude/agents/`) the
   timeless-documentation, first-person and "avoid *will*" rules are **off**, because those files are

@@ -14,32 +14,34 @@ import vale_changed  # noqa: E402
 
 
 def test_hunk_with_a_count_covers_every_added_line():
-    diff = "+++ b/docs/a.md\n@@ -1,2 +3,4 @@\n"
+    diff = "--- a/docs/a.md\n+++ b/docs/a.md\n@@ -1,2 +3,4 @@\n"
     assert vale_changed.added_lines(diff) == {"docs/a.md": {3, 4, 5, 6}}
 
 
 def test_hunk_without_a_count_is_one_line():
-    diff = "+++ b/docs/a.md\n@@ -5 +7 @@\n"
+    diff = "--- a/docs/a.md\n+++ b/docs/a.md\n@@ -5 +7 @@\n"
     assert vale_changed.added_lines(diff) == {"docs/a.md": {7}}
 
 
 def test_pure_deletion_adds_no_lines():
     # git writes the new-side count as 0 and the start as the line BEFORE the gap, so a
     # parser that ignores the count reports an alert on a line the change never touched.
-    diff = "+++ b/docs/a.md\n@@ -10,3 +12,0 @@\n"
+    diff = "--- a/docs/a.md\n+++ b/docs/a.md\n@@ -10,3 +12,0 @@\n"
     assert vale_changed.added_lines(diff) == {}
 
 
 def test_deleted_file_is_skipped():
-    diff = "+++ /dev/null\n@@ -1,5 +0,0 @@\n"
+    diff = "--- a/docs/a.md\n+++ /dev/null\n@@ -1,5 +0,0 @@\n"
     assert vale_changed.added_lines(diff) == {}
 
 
 def test_several_files_and_hunks():
     diff = (
+        "--- a/docs/a.md\n"
         "+++ b/docs/a.md\n"
         "@@ -1 +1 @@\n"
         "@@ -8,0 +9,2 @@\n"
+        "--- a/tasks/b.md\n"
         "+++ b/tasks/b.md\n"
         "@@ -4,1 +4,1 @@\n"
     )
@@ -76,3 +78,17 @@ def test_a_line_vale_did_not_format_is_kept_rather_than_swallowed():
     # one thing the gate must never do is turn that into silence.
     alerts = ["E201: error parsing regexp"]
     assert vale_changed.filter_alerts(alerts, {"docs/a.md": {9}}) == alerts
+
+
+def test_an_added_body_line_is_not_read_as_a_file_header():
+    # With --unified=0 a NEW line of prose that begins "++ " renders as "+++ ...", which
+    # matches the file-header shape on its own. git always writes "--- a/x" first, so the
+    # pair is what tells the two apart.
+    diff = (
+        "--- a/docs/a.md\n"
+        "+++ b/docs/a.md\n"
+        "@@ -1,0 +2,1 @@\n"
+        "+++ b/evil.md is prose, not a header\n"
+        "@@ -9,0 +11,1 @@\n"
+    )
+    assert vale_changed.added_lines(diff) == {"docs/a.md": {2, 11}}

@@ -21,3 +21,5 @@ WebSocket
 [Oo]rderflow
 [Kk]illzone
 gitignored
+British
+English

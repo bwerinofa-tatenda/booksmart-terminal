@@ -17,10 +17,33 @@
 - `~/.claude/CLAUDE.md` section 7 and memories `feedback-no-em-dashes`,
   `feedback-technical-writing-standard`, `MEMORY.md` (outside the repo, so not in the commit).
 
-**NEXT:** nothing outstanding. On resume, the gate is
-`vale $(git diff --name-only --diff-filter=d)` from PowerShell.
+**DONE, second round.** Running the documented gate over the 22 files of the first commit surfaced
+three more deviations that reading the guide did not:
+- `Google.Spelling = NO` and `Google.Ordinal = NO`, everywhere. British English is a doctrinal call
+  and is written up in its own section of `docs/style-guide.md`; the ordinals are percentiles.
+- `TokenIgnores = (\d+\.\d+\.\d\d\d+)` for version and build numbers, which `Google.DateFormat`
+  reads as a dotted date.
+
+**DONE, third round.** The documented gate was wrong, and running it is what showed that. Vale lints
+whole FILES, so `vale $(git diff --name-only)` cannot express a forward-only adoption: on the
+adoption commit's own file set it returned 196 alerts, 105 of them spaced em dashes and en dashes in
+prose that predates the standard. `scripts/vale_changed.py` filters Vale's output down to the lines
+the diff added and returns **3** on the same set. `tests/test_vale_changed.py` pins the parsing, red
+first in `10b0569`, and all four guards were mutated and killed: the hunk count, the file-header
+pair, the unparseable-line passthrough, and the path-separator fix.
+
+**NEXT:** nothing outstanding. On resume, the gate is `python scripts/vale_changed.py` from
+PowerShell. Bare `vale <path>` is for reading one document deliberately, not for the gate.
 
 **MEASURED, so a resume does not redo the tuning:**
+- **The vocabulary does NOT reach a numeric match**, which corrects the bullet below. `10\.0\.\d+`
+  in `accept.txt` left `Google.DateFormat` flagging `10.0.26200`; `TokenIgnores` fixed it. And
+  `TokenIgnores` splits on commas, so `\d{3,}` fails to parse. Try vocabulary, then `TokenIgnores`,
+  then disabling.
+- **`Google.Spelling` is not a spell-checker.** It is an `existence` rule with four hardcoded
+  tokens, `(?:\w+)nised?`, `colour`, `labour`, `centre`, so it is already blind to *behaviour*,
+  *analyse* and *labelled*, and disabling it loses no typo detection. That is what made the British
+  English decision cheap. Vale's real check is `Vale.Spelling` and we do not run it.
 - Four deviations were found by running the linter rather than by reading the guide:
   `Google.Quotes` off everywhere (it moves a period inside a quoted exact string, which changes the
   string), and `Google.Colons`, `Google.HeadingPunctuation`, `Google.WordListCase` off at tier C

@@ -25,11 +25,22 @@ for technical style.
 em dash ruling is roughly 1,535 title-cased headings and 362 Latin abbreviations, which does not
 justify opening it.
 
-Run the gate on changed files only:
+Run the gate on the lines your change added:
 
-```bash
-vale $(git diff --name-only --diff-filter=d)
+```powershell
+python scripts/vale_changed.py                # working tree against HEAD
+python scripts/vale_changed.py --base HEAD~3  # a range of commits
 ```
+
+**Do not run bare `vale <changed files>` as the gate.** Vale lints whole files, so the first person
+to touch a document written before today gets its whole history back, and forward-only stops meaning
+anything. Measured on the adoption commit's own file set: bare Vale returned 196 alerts across 12
+files, of which 81 were spaced em dashes and 24 en dashes in prose nobody in the session had
+written; `vale_changed.py` returned **3**, all of them on lines the change actually added. Bare
+`vale <path>` is still the right tool for reading one document deliberately.
+
+The script prints the suppressed count on every run, deliberately, because a silent pass and a
+broken filter look identical from the outside. `tests/test_vale_changed.py` pins the parsing.
 
 Install: `npm i -g @vvago/vale`, then `vale sync` once to fetch the pinned Google package. On this
 Windows host the npm package ships the binary at
@@ -92,6 +103,29 @@ from about 280 alerts to 63 without losing a single real finding.
 |---|---|
 | `Google.Quotes` | It enforces the American convention of putting commas and periods inside quotation marks. When the quoted thing is an exact string, a log line, an error message or a commit subject, moving the period inside **changes the string**. Technical accuracy beats typographic convention, and Google's own code-in-text page keeps punctuation outside code font for the same reason |
 | `Google.Units` | It wants a literal `&nbsp;` between a number and its unit. That is an HTML concern; in Markdown it is unreadable in the source |
+| `Google.Spelling` | **We write British English.** See the section below, which is the one deviation here that is a doctrinal call rather than a tooling one |
+| `Google.Ordinal` | It wants every ordinal spelled out. Measured on the manual chapters: 14 hits, and the ordinals are `95th`, `99th`, `90th`, `85th`, `75th`. "Ninety-fifth percentile" is worse for a third-language reader scanning a table, and Google's own numbers page allows numerals where a technical convention governs |
+
+### British English and dates
+
+**We write British English, and Google requires American.** This is the one deviation on this page
+that changes what a sentence says rather than how a linter behaves, so it is stated in full.
+
+Adoption is forward-only, so a new paragraph has to match the 2.4M words around it. Writing
+American in new prose would split the corpus between two Englishes, and the alternative, a sweep,
+is exactly what forward-only forbids. So British stays.
+
+Measured, and this is what makes the deviation cheap: `Google.Spelling` is not a spell-checker. It
+is an `existence` rule with four hardcoded tokens, `(?:\w+)nised?`, `colour`, `labour` and
+`centre`. It never sees *behaviour*, *analyse*, *labelled* or *grey*, so it is already blind to
+most of British English, and turning it off costs no typo detection at all. Vale has a real
+spelling check (`Vale.Spelling`); we do not run it, and if we ever do it takes a British dictionary.
+
+**Dates stay ISO 8601** (`2026-08-18`), which is the convention in every ruling, filename and
+`STATUS` block here. Google asks for `July 31, 2016`. `Google.DateFormat` stays **on** because it
+does not fire on ISO at all, and it does catch the form that genuinely hurts a global reader, the
+ambiguous `8/14/2026`. Its one false positive here is a version or build number, `10.0.26200`,
+which `TokenIgnores` in `.vale.ini` exempts.
 
 ### The vocabulary is the tool for a single wrong word
 
@@ -101,6 +135,13 @@ the heading "Deviations from Google", and adding `CLI` silenced `Google.WordList
 "command-line tool". **Reach for the vocabulary before you disable a rule**, because disabling costs
 every other token that rule carries. It takes plain terms and Vale regex alike, so `[Bb]ackfill`
 covers both cases in one line.
+
+**It does not reach a numeric match, and that limit was measured rather than read.** Adding
+`10\.0\.\d+` to `accept.txt` left `Google.DateFormat` still flagging the Windows build number
+`10.0.26200`. The tool for that case is `TokenIgnores` in `.vale.ini`, which is a plain regex list
+applied before the rules run. **`TokenIgnores` splits on commas**, so a braced quantifier such as
+`\d{3,}` breaks the regex with `missing closing )`; write `\d\d\d+` instead. So the order to try is
+vocabulary, then `TokenIgnores`, then disabling the rule.
 
 ### Terms Google would flag and we keep
 
