@@ -1,4 +1,4 @@
-"""D5: when the roll gate runs, and the once-a-day property the two crons must keep.
+"""D5: when the roll gate runs, whether it runs at all, and the once-a-day property.
 
 The gate is registered twice, at 21:15 and 22:15 UTC, because the CME settlement
 hour moves with US daylight saving and this scheduler takes no timezone. Only one
@@ -10,9 +10,15 @@ rolls it zero times. Both are silent, so both are pinned here.
 Kept apart from ``tests/test_roll_gate.py`` on purpose: that file pins what the
 gate decides, this one pins when it is asked. The repo already splits these the
 same way for the news jobs (``tests/test_news_scheduling.py``).
+
+``ROLL_GATE_ENABLED`` belongs here for the same reason. It decides whether the
+gate is asked at all, on either trigger, and it sits above every other question
+this file covers: a disabled gate has no due hour and no switchover day.
 """
 
+import ast
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest.mock import Mock
 
 from booksmart.main import _register_roll_gate_jobs, _roll_gate_due
@@ -36,6 +42,80 @@ def _calls():
     scheduler = Mock()
     _register_roll_gate_jobs(scheduler, run_roll_gate=Mock())
     return scheduler.add_cron_job.call_args_list
+
+
+def test_the_rollout_flag_is_off_by_default():
+    """ROLL_GATE_ENABLED defaults OFF, which is the opposite of the other lever.
+
+    ``book_reseed_enabled`` defaults to True, and
+    ``tests/test_compose_rollout_flags.py`` records why that is a trap: a product
+    with no compose line gets the lever ON. The same default here would arm a gate
+    that moves the traded contract, so it is False and a forgotten line leaves the
+    product inert.
+
+    Read off the field rather than off an instance, so a stray ROLL_GATE_ENABLED
+    in the environment cannot make this pass or fail for the wrong reason.
+    """
+    from booksmart.config import Settings
+
+    assert Settings.model_fields["roll_gate_enabled"].default is False
+
+
+def test_the_gate_is_skipped_first_when_the_rollout_flag_is_off():
+    """The lever, pinned on the AST because nothing functional can reach the site.
+
+    ``run_roll_gate_once`` is a closure inside a six-thousand-line ``main()`` that
+    no test constructs, and it is the single point both the startup catch-up and
+    the two crons pass through. Reading the AST rather than the text is the call
+    ``tests/feeds/test_book_reseed_wiring.py::test_process_feed_sets_the_drain_first``
+    made for the same reason: a decoy comment or a reflowed line cannot satisfy it.
+
+    FIRST is half the guard. Every check below it costs something a disabled gate
+    should not pay, and ``wait_for_bridge_ready`` costs fifteen seconds of it on a
+    startup where the bridge is down.
+    """
+    from booksmart import main
+
+    tree = ast.parse(Path(main.__file__).read_text(encoding="utf-8"))
+    fns = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "run_roll_gate_once"
+    ]
+    assert len(fns) == 1, f"expected one run_roll_gate_once, found {len(fns)}"
+
+    body = fns[0].body
+    if (
+        body
+        and isinstance(body[0], ast.Expr)
+        and isinstance(body[0].value, ast.Constant)
+        and isinstance(body[0].value.value, str)
+    ):
+        body = body[1:]
+
+    guard = body[0]
+    assert isinstance(guard, ast.If), f"first statement is {type(guard).__name__}"
+    assert isinstance(guard.test, ast.UnaryOp) and isinstance(guard.test.op, ast.Not), (
+        "the guard must skip when the flag is FALSE; an un-negated test arms the "
+        "gate exactly where the flag says to leave it alone"
+    )
+    flag = guard.test.operand
+    assert isinstance(flag, ast.Attribute) and flag.attr == "roll_gate_enabled"
+    assert isinstance(flag.value, ast.Name) and flag.value.id == "settings"
+    assert not guard.orelse
+    assert isinstance(guard.body[-1], ast.Return), (
+        "the guard must RETURN; falling through leaves the flag looking wired "
+        "while the gate still runs"
+    )
+    logged = {
+        node.value
+        for node in ast.walk(guard)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    }
+    assert "roll_gate.disabled trigger=%s" in logged, (
+        "a silent skip cannot be told apart from a gate that ran and found no "
+        "crossover, which is the confusion run_roll_gate_once's docstring is about"
+    )
 
 
 def test_the_gate_is_registered_for_both_daylight_and_standard_time():
