@@ -5,7 +5,8 @@ authority and is not re-argued here; this file is the progress log the AGENTS.md
 requires, plus the corrections the plan's own premises need after four weeks.
 
 > **STATUS: ALL FIVE PHASES COMPLETE. The build is done and the phase 3 review is discharged in full (3 majors, 8 minors, nothing outstanding), so it PASSES under D252. What remains is not build work: the deploy, which is the operator's, and the `RITHMIC_CONTRACT_OVERRIDE` removal that arms it.**
-> **LAST UPDATED:** 2026-08-18, after `fd0016a` (D13's roll marker, closing phase 5) and D285.
+> **LAST UPDATED:** 2026-08-18, after `9dfc58f` (the settled-session bound) and D286. Phase 5
+> closed at `fd0016a` with D285; the bound is a defect found while closing it, not a phase.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -375,6 +376,31 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     coerced 0 lands INSIDE the plot.
 >   - `npx tsc -b` exit 0, `npx eslint src` exit 0, frontend suite `1539 passed (136 files)`.
 >
+> - **A roll-safety defect found while closing the sprint, fixed under the autonomous-fix
+>   ruling.** `7940915` red, `9dfc58f` green, recorded as **D286**. D4 excludes today's bar
+>   with `d < today`, which is the same question as "the session is over" only if the bar's
+>   date is its trade date, and nothing establishes that: `Ssboe = response.Marker`
+>   (`HistoryPlantClient.cs:358`) is copied straight through by `historical.py:92` and the
+>   proto documents no meaning for it on a daily bar. Under the other ordinary reading, the
+>   session-open instant, which is the CME shape, a bar carries the date BEFORE its trade
+>   date and the startup catch-up counts a session hours old as settled. Red on
+>   `assert 'GCZ6:COMEX' is None`: the gate rolled off a partial session where the candidate
+>   led at the open, which is the case D4's own docstring describes.
+>   - **The convention was not measured and the fix does not need it.** `_daily_volume` now
+>     drops any bar whose stamp is under `_SETTLED_AFTER_HOURS = 24` old, a bound that holds
+>     under either reading and under any where the stamp falls inside the session it names.
+>     The 24 is measured, not assumed: production `public.minute_bars` for GC over nine days
+>     breaks 61 minutes at 21:00 UTC every weekday and from Fri 21:00 to Sun 22:01, so the
+>     trading day runs 22:00 to 21:00 UTC and is 23 hours.
+>   - **Two things deliberately unchanged.** `crossover_confirmed` keeps `d < today`, so the
+>     new bound sits in front of it and the two are independent. The short-read check still
+>     reads `len(bars)` as delivered: filtering ahead of it would make every fetch inside a
+>     live session look short.
+>   - Mutation: **7 applied, 7 killed**, file restored byte-identical. The controls are what
+>     shape the fix, so they are named: one guard sits at exactly 24 hours, so the fix cannot
+>     be "drop the newest bar", and one announces three bars and delivers three with one too
+>     fresh, so the fix cannot filter ahead of the count check.
+>
 > **NEXT**
 > - **The build is done. The only remaining step is the deploy, and it is gated on two
 >   things that are the operator's, not mine.** `deploy.ps1` is no longer a blocked probe
@@ -458,9 +484,28 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     Deriving fixes it; a log only makes the breakage visible.
 >
 > **OPEN**
-> - none inside this task. The one decision that is the operator's is the override
->   removal, and it is stated above rather than carried as an open item, because nothing
->   here waits on it.
+> - **What `Ssboe` actually means on a daily bar. Nothing waits on it**, because D286's
+>   bound holds under either reading; it is carried here so the next session does not
+>   re-derive the ambiguity from scratch, and because knowing it would let the bound come
+>   down from 24 hours if that lag ever costs something.
+>   - **The command**, from PowerShell so no path is rewritten, against a symbol with known
+>     recent volume:
+>     ```
+>     docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "..."
+>     ```
+>     calling `HistoricalBarFetcher.fetch_minute_bars(..., bar_kind='daily')` over the last
+>     three days and printing each `bar.timestamp` in UTC. If the stamps land at 22:00 UTC
+>     the marker is the session open and a bar's date is the day BEFORE its trade date; if
+>     they land at midnight UTC it is the trade date.
+>   - **The condition for running it, and it is why it was not run.** A daily fetch is a
+>     history-plant login, the plant allows ONE session, so it evicts the live bar feed for
+>     2 to 6 RTH minutes. Run it outside RTH. It was declined at 12:32 UTC on a Tuesday,
+>     which is 08:32 ET.
+>   - `public.daily_bars` offers no free answer: it is EMPTY. `maintain_daily_bars` runs
+>     only in startup recovery and has never written a row.
+> - Otherwise none inside this task. The one decision that is the operator's is the
+>   override removal, and it is stated above rather than carried as an open item, because
+>   nothing here waits on it.
 > - 🛑 **NOT MINE, and raised here because it exists nowhere else: the other session's
 >   `tests/feeds/test_book_reseed.py::test_wait_starts_only_after_drain_goes_live` is red
 >   under load and the CODE IS CORRECT. Diagnosed in full and deliberately unapplied.**
