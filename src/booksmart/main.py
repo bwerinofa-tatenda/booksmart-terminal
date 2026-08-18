@@ -4710,12 +4710,15 @@ async def main() -> None:
             logger.warning("roll_gate.skipped reason=bridge_not_ready trigger=%s", trigger)
             return
 
-        # D3's knob. Read here rather than declared on Settings, because the other
-        # roll knobs (RITHMIC_ROLL_DAYS, RITHMIC_CONTRACT_OVERRIDE) are plain env
-        # reads at their point of use and config.py carries no ROLL_ field at all.
-        sessions = int(os.getenv("ROLL_CONFIRM_SESSIONS", str(DEFAULT_CONFIRM_SESSIONS)))
-
         try:
+            # D3's knob. Read here rather than declared on Settings, because the other
+            # roll knobs (RITHMIC_ROLL_DAYS, RITHMIC_CONTRACT_OVERRIDE) are plain env
+            # reads at their point of use and config.py carries no ROLL_ field at all.
+            # Inside the try because bare int() raises on a typo, and outside it a
+            # mistyped env var took down whichever caller ran the gate rather than
+            # logging roll_gate.failed and leaving the contract where it was.
+            sessions = int(os.getenv("ROLL_CONFIRM_SESSIONS", str(DEFAULT_CONFIRM_SESSIONS)))
+
             rolled = await RollGate(
                 instrument_provider,
                 store=ContractStateStore(session_factory=get_pg_session),

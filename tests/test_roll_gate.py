@@ -477,9 +477,10 @@ async def test_an_unusable_confirmed_fetch_never_rolls_on_the_candidate_alone(fa
 async def test_running_twice_rolls_once():
     """Idempotence, because D5 adds a startup catch-up on top of the daily cron.
 
-    A restart at 21:20 runs the gate again over the same two settled sessions, and a
-    second commit would fire the change listeners a second time: a fresh HELLO to every
-    websocket client and a recorder scope invalidation, for a roll that already happened.
+    A restart at 21:20 runs the gate again over the same two settled sessions and
+    confirms the same crossover, so what stops a second roll being recorded is the
+    gate's own ``rolled is None`` branch: one ``active_contract`` write and one
+    ``roll_gate.rolled`` line for one roll.
     """
     provider = _primed("GCV6:COMEX")
     candidate = provider.calendar.get_next_contract(
@@ -508,9 +509,11 @@ async def test_a_roll_committed_by_a_concurrent_run_is_not_saved_a_second_time()
     Nothing above ``rolled is None`` catches this, which is what makes the branch worth
     a test rather than dead code: the crossover still confirms on the second run,
     because it is the same comparison over the same settled sessions. What the branch
-    prevents is the second write, and with it a duplicate row and a second round of
-    change listeners, meaning a fresh HELLO to every websocket client and a recorder
-    scope re-image, for a roll that already happened.
+    prevents is the second write, and with it a duplicate ``active_contract`` row for
+    one roll. It is not what protects the change listeners; ``commit_roll``
+    short-circuits on ``old == new_instrument`` and returns before
+    ``_fire_change_listeners_sync`` (``active_instrument.py:445-447``), so the second
+    HELLO and the second recorder re-image were never reachable from here.
 
     The race is driven from inside the fetcher rather than with a task and a sleep, so
     the interleaving is deterministic instead of timing-dependent.

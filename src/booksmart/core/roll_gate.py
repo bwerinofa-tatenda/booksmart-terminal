@@ -26,7 +26,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
-from typing import Any
 
 from booksmart.core.contract_state import CONTRACT_SOURCE_CROSSOVER
 
@@ -40,6 +39,11 @@ DEFAULT_CONFIRM_SESSIONS = 2
 # sessions because two settled sessions can span a long weekend and a holiday, and a
 # window that returns only one session never confirms anything.
 DEFAULT_LOOKBACK_DAYS = 10
+
+# Calendar days allowed per settled session when the default window is derived from
+# the session count. Three rather than two for the reason above: a weekend and a
+# holiday can sit between two settled sessions.
+_DAYS_PER_SESSION = 3
 
 # The statuses a bar fetch may be trusted on, copied from
 # ``backfill/orchestrator.py::maintain_daily_bars`` rather than invented here.
@@ -93,13 +97,21 @@ class RollGate:
         store,
         fetcher,
         sessions: int = DEFAULT_CONFIRM_SESSIONS,
-        lookback_days: int = DEFAULT_LOOKBACK_DAYS,
+        lookback_days: int | None = None,
     ) -> None:
         self._provider = provider
         self._store = store
         self._fetcher = fetcher
         self._sessions = sessions
-        self._lookback_days = lookback_days
+        # The two knobs are one knob. ROLL_CONFIRM_SESSIONS is settable and this was
+        # not, so asking for more sessions than a fixed ten-day window can hold
+        # disabled the gate outright and said nothing: crossover_confirmed's floor
+        # returns False exactly as it does for a contract that has not crossed over.
+        self._lookback_days = (
+            lookback_days
+            if lookback_days is not None
+            else max(DEFAULT_LOOKBACK_DAYS, sessions * _DAYS_PER_SESSION)
+        )
 
     async def run(self, now: datetime) -> str | None:
         """One evaluation. Returns the new instrument if it rolled, else None.
@@ -154,10 +166,16 @@ class RollGate:
         new_instrument = f"{candidate.symbol}:{provider.exchange}"
         rolled = provider.commit_roll(new_instrument, source=CONTRACT_SOURCE_CROSSOVER)
         if rolled is None:
-            # Already on it. D5 runs this on a startup catch-up as well as a daily
-            # cron, so a restart re-runs the same comparison over the same settled
-            # sessions; committing again would fire a fresh HELLO to every websocket
-            # client and re-image the recorder scope for a roll that already happened.
+            # Already on it, so there is nothing to record. D5 runs this on a startup
+            # catch-up as well as a daily cron, and the two can interleave inside the
+            # awaited fetches above, so both can arrive here having confirmed the same
+            # crossover. What this guard prevents is the write below: a second
+            # active_contract row and a second roll_gate.rolled line for one roll. It
+            # is NOT what protects the change listeners, which is worth stating
+            # because the comment here used to claim it was: commit_roll short-circuits
+            # on old == new_instrument and returns before _fire_change_listeners_sync
+            # (active_instrument.py:445-447), so no second HELLO and no second recorder
+            # re-image was ever reachable from here.
             return None
 
         await self._store.save(
@@ -177,9 +195,12 @@ class RollGate:
         None and an empty map mean different things and the caller acts on the
         difference: an empty map is a contract that did not trade, which is a real
         answer and can confirm a roll off an expired month, while None is a fetch that
-        failed or came back truncated. A truncated replay under-reports volume, and
-        under-reported volume on the confirmed contract rolls early, which is the
-        failure this gate exists to prevent.
+        cannot be trusted. Under-reported volume on the confirmed contract rolls early,
+        which is the failure this gate exists to prevent, so every way a fetch can
+        under-report has to reach None rather than a small map. There are three, and
+        the third is why the count is checked below rather than the status alone: the
+        call raises, the bridge reports a status outside _USABLE_STATUSES, or it
+        reports a good status over a payload that lost bars in flight.
         """
         try:
             bars, status = await self._fetcher.fetch_minute_bars(
@@ -193,15 +214,25 @@ class RollGate:
             logger.warning("roll_gate.fetch_failed symbol=%s", symbol, exc_info=True)
             return None
 
-        if self._status_of(status) not in _USABLE_STATUSES:
+        resolved = status.get("status")
+        if resolved not in _USABLE_STATUSES:
             logger.warning(
-                "roll_gate.fetch_unusable symbol=%s status=%s",
-                symbol, self._status_of(status),
+                "roll_gate.fetch_unusable symbol=%s status=%s", symbol, resolved
+            )
+            return None
+
+        # A short payload under a trustworthy status, which the status alone cannot
+        # catch. The bridge counts what it published (HistoryPlantClient.cs:456, into
+        # the status at :181) while the fetcher counts what arrived and decoded
+        # (feeds/historical.py:204-213), and nothing between the two filters, so a
+        # disagreement is a lost message. Both directions are refused because either
+        # way the map was not built from the payload the bridge described.
+        expected = status.get("bar_count")
+        if isinstance(expected, int) and len(bars) != expected:
+            logger.warning(
+                "roll_gate.fetch_short symbol=%s got=%d want=%d",
+                symbol, len(bars), expected,
             )
             return None
 
         return {bar.timestamp.date(): int(bar.volume) for bar in bars}
-
-    @staticmethod
-    def _status_of(status: Any) -> Any:
-        return status.get("status") if isinstance(status, Mapping) else None
