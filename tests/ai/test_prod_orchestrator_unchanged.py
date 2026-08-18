@@ -352,9 +352,31 @@ def _golden_ctx() -> dict:
 #     mount and _load_skill runs per prompt build, so the text is live the instant
 #     it is written; the 08-13 note above this one is the record of what happens
 #     when those two get out of order.
-_GOLDEN_BRIEF_SYS = "9052b45492f271f525ba474d95874f8c875e368cbdc037fe501b86933f5f4101"
+# Re-pinned 2026-08-18 (D272, council major 4: the profile's own grid reaches the
+# model). BOTH SYS hashes move and BOTH USR hashes must not, which is this
+# commit's check:
+#   * BOTH SYS hashes. market_macro.md:40 and trader_expert.md:49 each told the
+#     model that the volume profile and book-liquidity bin the same traded volume
+#     on ONE shared grid, and each printed the heatmap's cluster width as the
+#     profile's. D268 gave the profile its own finer width (GC 20 -> 10 ticks, ES
+#     16 -> 4, NQ 60 -> 20) and moved no prose with it. Both clauses now name both
+#     widths and say that the overlap is read off PROXIMITY, since an exact price
+#     match is no longer what happens when a value level meets a book level. The
+#     doctrine underneath is unchanged and deliberately so: the profile does not
+#     vote, and a coinciding level is one piece of evidence wearing two hats.
+#   * BOTH USR hashes UNCHANGED and deliberately NOT re-pinned. The only builder
+#     change is the three `vp_grid` values in `_SPECIALIST_PROSE_TOKENS`, which
+#     substitute into skills/specialists/volume_profile.md and reach the
+#     SPECIALIST prompts alone. A USR move here would mean a specialist token
+#     leaked into the brief or signal user prompt, which is what
+#     tests/ai/test_skill_vp_grid_prose.py exists to pin from the other side.
+#   * This edit ships WITH the image rebuild, not ahead of it. `vp_grid` was
+#     redefined to carry both widths rather than a second token being added, so
+#     nothing new reaches the skills mount that the deployed image cannot fill;
+#     the 08-13 note above is the record of what the other ordering costs.
+_GOLDEN_BRIEF_SYS = "6418d523fa97f7c50c31d0eb7485f1680aec549e28429d8baf4b3f0c70bfd959"
 _GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
-_GOLDEN_SIGNAL_SYS = "c736e5b4eaa26624c2250fe5b7382abad32e14802f76fe1641f5fe57eb7f5108"
+_GOLDEN_SIGNAL_SYS = "5910da291378666e40f4a524c3c3ee63582fb31c2e5f6a704c1217552f094b98"
 _GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
 
 

@@ -177,13 +177,34 @@ def _sha(text: str) -> str:
 # that paragraph, nothing else. The other five are unchanged and deliberately not
 # re-pinned; no other specialist states an SVI gate, so a second hash moving here
 # would mean the edit reached a file it had no business in.
+# `volume_profile` ALONE re-pinned 2026-08-18 (D272, council major 4), and this one
+# is both halves at once: the skill body moved AND the token underneath it moved.
+# The paragraph told this specialist that its own bars and Book-Liquidity's clusters
+# bin the same traded volume on one shared grid, and {{vp_grid}} printed that shared
+# width as a single figure. D268 gave the profile its own finer width and moved no
+# prose with it, so the single figure was necessarily one grid stated as the other,
+# and it was the heatmap's on all three products. {{vp_grid}} now carries BOTH
+# widths -- GC "$1.00 / 10 ticks" against "$2.00 / 20 ticks" -- and the paragraph
+# says an exact price match is no longer the tell that a value level has landed on a
+# book level, so judge it by proximity. What is deliberately NOT changed is the
+# doctrine the paragraph exists for: the profile still does not vote, and the shared
+# level is still one piece of evidence wearing two hats rather than two
+# confirmations or one and a half.
+# Redefining the existing token rather than adding a second one is the point of the
+# shape: a new {{token}} in a mounted skill that the deployed image cannot fill
+# raises `unresolved skill token(s)` on the next restart, which is the 2026-08-14
+# incident. This edit therefore ships WITH the rebuild and could also survive
+# arriving ahead of it.
+# The other five are unchanged and deliberately not re-pinned. No other specialist
+# body states a grid width and none substitutes {{vp_grid}}, so a second hash moving
+# here would mean the token reached a file it has no business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
     "liquidity": "f3d28df8359ea34dcafa52e1af49ca0b81512a9c95e6eb23092e6859e57aeae8",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
     "svi": "42ae9163589b1fdecd89de417858ee6c2a2c57b67c023b17f46540910903bbf2",
-    "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",
+    "volume_profile": "d81588223278edcffc87ab2a697a8ab473ebf345b94d301e1ba2463d50290883",
 }
 
 
