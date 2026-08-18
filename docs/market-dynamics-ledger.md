@@ -2857,3 +2857,48 @@ treating as a data problem before it is treated as a market event.
 open and no limit move, which are exactly the events that would leave a genuine hole. Whether an
 overnight gap on the index products leaves an empty interior bin once the profile spans it is
 unmeasured, and it is the case that would refute this entry rather than extend it.
+
+## 7.7 Gold ranges twice as far as ES in a session, measured as a fraction of its own price
+
+**Manual:** trader and risk. **Evidence:** *measured*, on a small sample. **Date:** 2026-08-18.
+
+**Source:** `public.volume_profile_snapshots`, production, 30 days to 2026-08-18. Sessions at or
+above 40% of that product's own median session volume, which removes the partial sessions the raw
+table carries: GCZ6 and GCQ6 n=11, ESU6 n=16, NQU6 n=13.
+
+Session high minus session low, divided by the session's POC so the three products are on one
+scale, as a percentage:
+
+| product | min | p25 | median | p75 | max |
+|---|---|---|---|---|---|
+| **GC** | 1.267 | 1.475 | **1.820** | 2.469 | 4.787 |
+| **NQ** | 0.786 | 1.224 | **1.668** | 2.270 | 3.790 |
+| **ES** | 0.428 | 0.668 | **0.894** | 1.278 | 2.385 |
+
+**Gold's median session covers about twice as much of its own price as ES's, and the two barely
+overlap at all.** GC's smallest session in the sample, 1.267%, is below ES's 75th percentile by
+one thousandth of a percent, so on this sample roughly three quarters of ES sessions are tighter
+than every gold session measured. NQ sits with gold rather than between the two, at 1.67% against
+gold's 1.82%.
+
+**The roll does not produce this**, which matters because the gold rows pool two contracts across
+one. Split, GCQ6 medians 1.903% over four sessions and GCZ6 1.820% over seven, with minima of
+1.267% and 1.294%. The two agree closely, so the pooling is carrying a product and not a contract.
+
+**Where this was found, and why it did not look like a market fact at the time.** It came out of
+choosing volume-profile bin widths (D268). Measured as a fraction of price the three bin widths
+were within 10% of each other, GC 0.045%, ES 0.051%, NQ 0.050%, and yet the average session drew
+37.4 bars on gold, 26.9 on NQ and 16.8 on ES. A near-identical grid producing twice as many bars
+is a statement about the range, not about the grid. **ES is not a coarse product; it is a tight
+one**, and any per-product setting expressed in ticks inherits that whether or not it means to.
+
+**What follows for a reader.** A stop, a target or a value-area width quoted in ticks is not
+comparable across these three, and neither is one quoted as a fraction of price without saying
+which product. Gold gives roughly twice the room ES does for the same percentage risk, and a
+setting tuned on ES and carried to gold will bind about half as often as it did.
+
+*Not measured and it matters:* 11 to 16 sessions per product over 30 days is a small sample, and
+the window holds no macro shock, so the upper tail is unconstrained; GC's 4.787% maximum is a
+single session. Nothing here separates RTH from the overnight, and the profile is the whole
+session, so a product whose range is built overnight and one that builds it in the cash session
+read identically.
