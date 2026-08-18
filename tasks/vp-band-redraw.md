@@ -1,13 +1,31 @@
 # The profile band redraw
 
 STATUS: green and pinned for R1 to R9. Reviewed, and the review is a PARTIAL: it died on
-        the monthly spend limit after flushing what it had. Its one major and six of its
-        eight minors are applied; the other two are the operator's and are D271. R1 to R9
-        are complete. **The item is NOT gated**, because a partial is not a pass.
-LAST UPDATED: 2026-08-18, at the decision-row commit.
+        the monthly spend limit after flushing what it had. **Its one major and ALL EIGHT
+        minors are now applied**: the six that were mine at `71f2c9d`, and the two that
+        were the operator's (M3 and M8, held as D271) taken under ruling 11 as D273 at
+        `d832788`. R1 to R9 are complete. **The item is still NOT gated**, because a partial
+        is not a pass and axes 2 and 7 have never run.
+LAST UPDATED: 2026-08-18, at the M3/M8 commit.
 
 DONE (committed, newest first, each line with its sha):
 
+- `d832788` D273: the review's last two minors, M3 and M8, which D271 had held for the
+  operator. Ruling 11 hands that class back for the absence, so both are applied as
+  recommended rather than waiting. M3 makes the tag backing per arm, `C.bg` in the plot and
+  `C.bg3` in the reserved band: the backing exists to punch the hole the dashed line reads
+  through, so it matches whatever sits behind the name, and on the reserved arm that ground
+  IS `bg3`, which is D269 followed literally. In the plot there is no ground, because the
+  study sets its overlay variant transparent, so the same colour was a lighter chip over the
+  candles. M8 rewords the D265 fallback notice off the branch that cannot fire and onto a
+  sentence true on all four. **Both are colour and copy, so both are exempt from red before
+  green**; the arm conditional is pinned anyway by a PAIR of cases, because neither alone is
+  load-bearing. The new reserved-arm case separates the band ground from the tag backings by
+  WIDTH rather than by colour, since on that arm both are `bg3`. Two mutations, two kills,
+  and each mutant is killed by a different case, which is the pair working. 548 pass in
+  chart and store, tsc and eslint silent.
+- `aaa0d3f` D273 in `docs/work-inventory.md`, allocated and committed alone ahead of the
+  edits that cite it.
 - `139c0e6` D270 and D271 in `docs/work-inventory.md`, committed alone so the numbers stop
   being claimable by the other session.
 - `71f2c9d` the review's minors, six of eight. M1 the exported constant's stale 65/40
@@ -72,7 +90,11 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: **the crosshair volume and delta readout (D266).** Nothing is running outside the tree.
+NEXT: **re-run the review's two never-run axes**, scoped to axis 2 and axis 7 alone, with
+`docs/vp-band-redraw-review.md` attached so the six closed axes are not repeated. The diff to
+hand it is `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`, which now runs to
+`d832788` and so carries M3 and M8 as well. **Then** the crosshair volume and delta readout
+(D266). Nothing is running outside the tree.
 
 **The review DIED PARTWAY and this is the state it left, written out because the agent cannot
 be resumed and a later reader must not read its report as a verdict.** `opus-phase-reviewer`
@@ -103,12 +125,13 @@ does not repeat the six closed axes.
 Verification command for anything that follows:
 
     cd frontend
-    npx vitest run src/features/chart src/store    # 543 pass
+    npx vitest run src/features/chart src/store    # 548 pass at d832788
     npx tsc -b ; npx eslint src --max-warnings 0   # both silent
 
-**The council on D268 has reported and it is NEEDS-FIXES**, four majors, no blocker. That work
-is Python and does not touch these files, so the two still do not collide, but the deploy hold
-now stands on the majors rather than on the wait. See `tasks/vp-bin-granularity.md` NEXT.
+**The D268 bin-granularity item is CLOSED and deployed** at `95180b6-dirty`, all four council
+majors and all three Fable minors applied and verified in the running containers. That work is
+Python and never touched these files, so the two never collided, and the deploy hold it carried
+is gone. See `tasks/vp-bin-granularity.md`.
 
 ---
 
