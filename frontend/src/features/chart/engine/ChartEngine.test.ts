@@ -1862,6 +1862,36 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
   });
 
   /**
+   * The ground is painted BEFORE the empty-profile return, and this is the case that says
+   * so. Written because the mutation that moved it after the return survived every other
+   * case in this file and in `draw.test.ts`: with the profile empty the wide arm reserved
+   * 105 px of chrome and then painted nothing into it, which is a hole in the frame rather
+   * than an empty band, and no test could see it.
+   *
+   * The column is reserved by the LAYOUT, which knows nothing about whether a bin is in
+   * range. The bins here are real and simply outside the visible price range, which is the
+   * live shape of this: a vertical pan away from the profile empties it without emptying
+   * the spec, and `profileBandLayout` culls rather than clamps (operator order A/D1).
+   */
+  it('paints the reserved column even when no bin is in range', () => {
+    const { engine, ops } = orderedEngine(1384);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags({ ...defaultOverlayFlags(), sess: false });
+    engine.setLevels(levels({ ...BAND, bins: [{ price: 5000, volume: 10, delta: 4 }] }));
+    engine.draw();
+    const b = engine.debugState().bands;
+    expect(b.profileInline).toBe(false); // premise: this is the arm under test
+    expect(volBars(ops)).toHaveLength(0); // premise: nothing was in range, so nothing drew
+    const ground = ops.filter(
+      (o): o is Rect =>
+        o.op === 'fillRect' && o.w === b.profileX1 - b.profileX0 && o.fill === TOKEN['--bg3'],
+    );
+    expect(ground).toHaveLength(1);
+    expect(ground[0].h).toBe(H - PAD_T - PAD_B);
+  });
+
+  /**
    * The ground is the reserved column's own background (`.profile.gutter` in the study),
    * and the study's OVERLAY variant sets it transparent because there the band sits over
    * the candles and a ground would hide them. That difference is the whole of the arm

@@ -1,9 +1,20 @@
 # The profile band redraw
 
-STATUS: the green is in for R1 to R9. Mutation pinning is next, then the review agent.
-LAST UPDATED: 2026-08-18, at the green commit.
+STATUS: green and pinned for R1 to R9. The review agent is next.
+LAST UPDATED: 2026-08-18, at the mutation commit.
 
 DONE (committed, newest first, each line with its sha):
+
+- Eight mutations, seven killed on the first pass and one SURVIVED: moving the ground paint
+  after `if (bars.length === 0) return []`. Nothing in `ChartEngine.test.ts` or in
+  `draw.test.ts` could see it, and what it does live is reserve 105 px of chrome on the wide
+  arm and then paint nothing into it, which reads as a hole in the frame rather than as an
+  empty band. Closed with "paints the reserved column even when no bin is in range", written
+  against the mutation, confirmed red under it and green without it. The other seven: the
+  `Math.min` containment clamp (1 test), the `tags` gate (1), the ground on both arms (2
+  across both files), the `va` colour branch (1), the `if (l.va) return` gutter exclusion (3),
+  `fellBack` on the substituting branches (2) and `observe` allocating on no change (1).
+  Sha in the next update.
 
 - The green for R1 to R9, all nine at once, because they are one picture and the type
   removals cross every consumer in a single edit. `profileBand.ts` to the overlay bar
@@ -27,26 +38,18 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: mutation-pin the eight guards the green added, per `pin-the-defect`. Each one is
-applied, the named suite run, the kill confirmed, then reverted with
-`git checkout -- <path>` (the green is committed first precisely so the revert is that
-one command and cannot take anything else with it):
+NEXT: run the review agent on the whole item, `opus-phase-reviewer` rather than the council,
+because this is frontend drawing code with no live emission path in it and it closes one item
+rather than a plan. Give it the diff `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`
+and the nine items below as the request. Its report goes to `docs/vp-band-redraw-review.md`
+with a matching `!docs/vp-band-redraw-review.md` line in `.gitignore`, and it is committed
+BEFORE anything is done about it. Then the crosshair volume and delta readout (D266).
 
-    1. profileBand.ts   Math.min(volW, ...) -> the unclamped product     profileBand.test.ts
-    2. profileBand.ts   `spec.tags ? tags : []` -> always `tags`         draw.test.ts
-    3. profileBand.ts   ground painted on both arms (drop !profileInline) ChartEngine.test.ts
-    4. profileBand.ts   ground moved after the empty-bars return         draw.test.ts
-    5. levelsOverlay.ts the `va` colour branch -> cls only               draw.test.ts
-    6. levelsOverlay.ts `if (l.va) return` deleted                       draw.test.ts
-    7. useOverlayData.ts one substituting branch back to fellBack:false  useOverlayData.test.ts
-    8. vpFallback.ts    `observe` allocating on no change                vpFallback.test.ts
-
-Command for the whole set:
+Verification command for anything that follows:
 
     cd frontend
-    npx vitest run src/features/chart src/store
-
-Then the review agent on the whole item, then the crosshair readout (D266).
+    npx vitest run src/features/chart src/store    # 543 pass
+    npx tsc -b ; npx eslint src --max-warnings 0   # both silent
 
 **The council on D268 has reported and it is NEEDS-FIXES**, four majors, no blocker. That work
 is Python and does not touch these files, so the two still do not collide, but the deploy hold
