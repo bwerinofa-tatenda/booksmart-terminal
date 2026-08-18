@@ -22,6 +22,7 @@ this phase, so a persisted row had no effect on any answer the provider gave.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 from booksmart.core.active_instrument import ActiveInstrumentProvider
@@ -218,3 +219,99 @@ def test_a_failing_listener_does_not_stop_the_roll():
     assert provider.commit_roll("GCQ6:COMEX", source="gate") == "GCQ6:COMEX"
     assert provider.get_active_instrument() == "GCQ6:COMEX"
     assert fired == [("GCM6:COMEX", "GCQ6:COMEX")]
+
+
+# -- When the roll happened: the epoch D13's chart marker draws at ------------
+
+
+def test_a_roll_stamps_the_moment_it_happened():
+    """D13 needs a time, and the provider is the only thing that knows it live.
+
+    The roll gate writes ``confirmed_at`` to the table on the same roll, but the
+    table is not reachable from ``build_hello``, which is synchronous and reads
+    only the provider.
+    """
+    provider, _feed = _live()
+    provider.prime_initial_instrument("GCM6:COMEX")
+    assert provider.confirmed_at is None
+
+    before = datetime.now(timezone.utc)
+    provider.commit_roll("GCQ6:COMEX", source="gate")
+    after = datetime.now(timezone.utc)
+
+    stamped = provider.confirmed_at
+    assert stamped is not None
+    assert stamped.tzinfo is not None, "a naive stamp becomes a wrong epoch on the wire"
+    assert before <= stamped <= after
+
+
+def test_the_stamp_is_set_before_the_listeners_see_the_roll():
+    """The ordering is the whole guard, and it is invisible from outside.
+
+    D11's fresh HELLO is broadcast from a change listener, and ``build_hello``
+    reads the stamp off the provider, so a stamp written after
+    ``_fire_change_listeners_sync`` would put the PREVIOUS roll's epoch in the
+    payload announcing this one. Every client live at the roll would then draw
+    the marker at the last roll and only a reload would correct it.
+    """
+    provider, _feed = _live()
+    provider.prime_initial_instrument("GCM6:COMEX")
+
+    seen: list[datetime | None] = []
+    provider.on_instrument_change(lambda old, new: seen.append(provider.confirmed_at))
+
+    provider.commit_roll("GCQ6:COMEX", source="gate")
+
+    assert seen == [provider.confirmed_at]
+    assert seen[0] is not None
+
+
+def test_a_first_observation_stamps_nothing():
+    """Same rule the listeners follow. Nothing rolled, so there is nothing to
+    mark, and a stamp here would draw a line at the moment the process booted."""
+    provider, _feed = _live()
+
+    provider.commit_roll("GCM6:COMEX", source="seed")
+
+    assert provider.confirmed_at is None
+
+
+def test_a_re_confirmation_does_not_move_the_stamp():
+    """The gate re-confirms on every run once a crossover holds. Re-stamping
+    would walk the marker forward a day at a time, away from the actual roll."""
+    provider, _feed = _live()
+    provider.prime_initial_instrument("GCM6:COMEX")
+    provider.commit_roll("GCQ6:COMEX", source="gate")
+    stamped = provider.confirmed_at
+
+    provider.commit_roll("GCQ6:COMEX", source="gate")
+
+    assert provider.confirmed_at == stamped
+
+
+def test_the_seed_can_carry_a_stamp_from_a_persisted_roll():
+    """The cold-load case, and it is the one the trader actually sees. The gate
+    fires on a 21:15 UTC cron with nobody watching; the chart is opened the next
+    morning by a process that has rolled nothing itself."""
+    provider, _feed = _live()
+    rolled_at = datetime(2026, 8, 17, 21, 15, tzinfo=timezone.utc)
+
+    provider.prime_initial_instrument("GCQ6:COMEX", confirmed_at=rolled_at)
+
+    assert provider.confirmed_at == rolled_at
+    assert provider.last_instrument == "GCQ6:COMEX"
+
+
+def test_priming_twice_leaves_the_first_stamp_alone():
+    """``prime_initial_instrument`` is already a first-write-wins on the
+    instrument, and the stamp has to travel with it rather than beside it: two
+    fields with different write rules would eventually disagree about which roll
+    the epoch belongs to."""
+    provider, _feed = _live()
+    first = datetime(2026, 8, 17, 21, 15, tzinfo=timezone.utc)
+
+    provider.prime_initial_instrument("GCQ6:COMEX", confirmed_at=first)
+    provider.prime_initial_instrument("GCZ6:COMEX", confirmed_at=datetime.now(timezone.utc))
+
+    assert provider.last_instrument == "GCQ6:COMEX"
+    assert provider.confirmed_at == first

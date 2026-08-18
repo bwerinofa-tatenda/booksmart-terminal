@@ -43,6 +43,7 @@ def test_build_hello_shape() -> None:
         "tick_value",
         "price_decimals",
         "contract",
+        "roll_epoch",
         "sessions",
     }
     # Default (no BOOKSMART_PROFILE) resolves to GC.
@@ -53,6 +54,38 @@ def test_build_hello_shape() -> None:
     assert product["tick_size"] == 0.1
     # Front-month contract from the active-instrument provider.
     assert isinstance(product["contract"], str) and product["contract"].startswith("GC")
+
+
+def test_roll_epoch_is_null_until_something_rolls() -> None:
+    """D13's marker is absent by default, and that is the honest answer.
+
+    A process that has never rolled has no roll to mark. Zero would be a
+    perfectly good epoch, in 1970, so the empty answer has to be null.
+    """
+    assert build_hello()["data"]["product"]["roll_epoch"] is None
+
+
+def test_roll_epoch_is_the_providers_stamp_in_whole_seconds() -> None:
+    """Seconds because the chart's whole time axis is in them: bar times, the
+    overlay ring timestamps and every ``visibleIndexForTs`` argument are epoch
+    seconds, so milliseconds here would be a unit that has to be divided at
+    exactly one call site and is silently three orders out if it is not."""
+    from datetime import datetime, timezone
+
+    from booksmart.core import active_instrument as ai
+
+    rolled_at = datetime(2026, 8, 17, 21, 15, tzinfo=timezone.utc)
+    saved = ai._provider
+    try:
+        provider = ai.ActiveInstrumentProvider()
+        provider.prime_initial_instrument("GCZ6:COMEX", confirmed_at=rolled_at)
+        ai.set_active_instrument_provider(provider)
+
+        assert build_hello()["data"]["product"]["roll_epoch"] == int(
+            rolled_at.timestamp()
+        )
+    finally:
+        ai._provider = saved
 
 
 def test_build_hello_sessions_are_the_literal_4_session_table() -> None:

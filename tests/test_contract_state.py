@@ -49,6 +49,7 @@ from sqlalchemy.pool import StaticPool
 
 from booksmart.core.active_instrument import ActiveInstrumentProvider
 from booksmart.core.contract_state import (
+    CONTRACT_SOURCE_CROSSOVER,
     CONTRACT_SOURCE_OVERRIDE,
     CONTRACT_SOURCE_PERSISTED,
     CONTRACT_SOURCE_RECORDED,
@@ -304,6 +305,37 @@ async def test_seed_prefers_the_persisted_contract_over_recorded_volume(
 
     assert seeded.instrument == "GCZ6:COMEX"
     assert seeded.source == CONTRACT_SOURCE_PERSISTED
+
+
+async def test_seed_carries_the_stamp_of_a_persisted_crossover(store):
+    """D13's marker on a cold load.
+
+    The roll happens on a 21:15 UTC cron with nobody watching, and the process
+    that serves the chart the next morning has rolled nothing itself, so the
+    only place its epoch can come from is the row.
+    """
+    await store.save("GC", "GCZ6:COMEX", source=CONTRACT_SOURCE_CROSSOVER)
+    row = await store.load("GC")
+    assert row is not None
+
+    provider = _provider()
+    await seed_active_contract(provider, store=store, bars=None)
+
+    assert provider.confirmed_at == row.confirmed_at
+
+
+async def test_a_seeded_first_observation_is_not_a_roll(store):
+    """The other three sources are boot deciding where to START, and the row's
+    ``confirmed_at`` for them is the moment the seed ran. Reading it back as a
+    roll epoch would draw a marker on every fresh deploy, at a time nothing
+    happened, and the trader cannot tell that line from a real one."""
+    for source in (CONTRACT_SOURCE_RECORDED, CONTRACT_SOURCE_RESOLVED):
+        await store.save("GC", "GCZ6:COMEX", source=source)
+
+        provider = _provider()
+        await seed_active_contract(provider, store=store, bars=None)
+
+        assert provider.confirmed_at is None, source
 
 
 async def test_seed_prefers_recorded_volume_over_an_async_resolve(
