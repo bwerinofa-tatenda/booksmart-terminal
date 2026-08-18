@@ -38,12 +38,24 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: run the review agent on the whole item, `opus-phase-reviewer` rather than the council,
-because this is frontend drawing code with no live emission path in it and it closes one item
-rather than a plan. Give it the diff `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`
-and the nine items below as the request. Its report goes to `docs/vp-band-redraw-review.md`
-with a matching `!docs/vp-band-redraw-review.md` line in `.gitignore`, and it is committed
-BEFORE anything is done about it. Then the crosshair volume and delta readout (D266).
+NEXT: **RUNNING, dispatched 2026-08-18 right after `f344b9e`: `opus-phase-reviewer` on the
+whole item.** Phase reviewer rather than the council because this is frontend drawing code
+with no live emission path in it, and it closes one item rather than a plan.
+
+- Report path: `docs/vp-band-redraw-review.md`, un-ignored at `.gitignore:195`.
+- Commit it is reading: **`f344b9e`**. Its line citations resolve against that revision, so
+  use `git show f344b9e:<path>` rather than the working copy if this has moved on.
+- Diff it was given: `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`, which is
+  the five commits `09be52b`, `9d21759`, `6653952`, `6e0f4be`, `f344b9e`.
+- Scope: the containment clamp on the live path, whether the sign is recoverable in every
+  state now that colour is its only carrier, the `vpGrey` removal (whose justification this
+  spec itself flags as a reading rather than a ruling) and the unmigrated local-storage keys,
+  D265 at every substituting branch, both arms against `bands.ts`, test quality including a
+  ninth unmutated guard, and `trace-to-request` reported as its own axis.
+- Whether it left anything behind: `ls docs/vp-band-redraw-review.md`.
+
+Its report is committed BEFORE anything is done about it. Then the crosshair volume and delta
+readout (D266).
 
 Verification command for anything that follows:
 
