@@ -13,8 +13,8 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
 **STATUS:** council reported NEEDS-FIXES, four majors and no blocker. **All four are now CLOSED**
 (major 1 D270 `4559fb3`; majors 2, 3 and 4 D272, `3d8f415` / `1415f06` / `9bf23b8`), and so are all
 three Fable minors (`77c9b06` is the last). Full suite 5842 passed, 27 skipped, ruff clean.
-**The deploy is the only thing that remains**, and it is unblocked.
-**LAST UPDATED:** 2026-08-18, at the major-4 commit.
+**DEPLOYED and VERIFIED LIVE at `95180b6-dirty`. This item is CLOSED.**
+**LAST UPDATED:** 2026-08-18, at the deploy.
 
 **DONE**
 - Measured the real granularity per product from production rather than reading it off the bin
@@ -95,22 +95,25 @@ three Fable minors (`77c9b06` is the last). Full suite 5842 passed, 27 skipped, 
   is applied to `src/` rather than to a live template.
 
 **NEXT**
-0. **Nothing is left before the deploy.** All four majors and all three Fable minors are closed;
-   `docs/vp-bin-granularity-council-opus.md` keeps the full argument on each, and its citations
-   resolve against `d21e931`, so use `git show d21e931:<path>` rather than the working copy, which
-   has moved.
-1. **Deploy**, and it is the single next command: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`. `-Force` because the other
-   session holds dirty tracked files; check first that none of them reach either artifact, and run
-   `cd frontend; npx tsc -b` before the build so their edits cannot abort it. `CADDY_DOMAIN` is
-   deliberately not in `.env.prod`; read the live value with
-   `docker inspect booksmart-caddy-1 --format '{{range .Config.Env}}{{println .}}{{end}}' |
-   Select-String '^CADDY_DOMAIN='` rather than rendering the compose file, which prints `.env.prod`
-   in full.
-2. `config/` is a live bind mount, so the three templates are ALREADY inside the running containers.
-   The deployed image reads `cluster_ticks` (D267 shipped at `c1b174b`), so nothing crash-loops; what
-   the restart decides is only when each process picks the new grid up.
-3. Then the band redraw as its own item, carrying rulings 1, 2, 3, 4, 6, 7 and 8; then the crosshair
-   volume and delta readout (D266).
+
+**Nothing. This item is done and deployed.** The next work is `tasks/vp-band-redraw.md`, whose own
+NEXT is the crosshair volume and delta readout (D266), with the two never-run review axes and D271's
+two held findings ahead of it.
+
+**The deploy, recorded because it is the close.** `$env:CADDY_DOMAIN='localhost';
+.\scripts\deploy.ps1 -Force`, at 2026-08-18. `-Force` because the other session holds eight dirty
+tracked files; `npx tsc -b` returned 0 first, so their two frontend test files could not abort the
+SPA build. `CADDY_DOMAIN` is deliberately not in `.env.prod` and was read live from
+`docker inspect booksmart-caddy-1 ... | Select-String '^CADDY_DOMAIN='`, never from a compose
+render, which prints the whole file. Migration gate at head, health gate green on all five app
+containers, caddy serving. **`timescaledb` and `nats` were NOT recreated** (both still showed their
+prior uptime afterwards), so none of the tape loss the deploy notes warn about occurred.
+
+**Verified in the running containers rather than in the repo, which is the whole point of the
+check.** All three products resolve `profile=10t/4t/20t` against `book=20t/16t/60t`, and the
+volume-profile specialist prose renders with both widths, no unresolved `{{token}}`, and the
+paragraph naming proximity rather than an exact match. The six numbers in the prompt and the six the
+code resolves are the same six.
 
 **DECIDED**
 - **The chosen widths, and the reasoning is a target BAR COUNT rather than a target width.**
