@@ -2214,27 +2214,52 @@ async def main() -> None:
         # connect() is idempotent — the later connect_market_feeds() is a
         # no-op on the connection step and only does subscribe().
         await feed.connect()
+        # Live mode SEEDS the contract rather than merely resolving it (D8):
+        # override, then the contract already confirmed, then the most-traded
+        # contract in the last session of live tape, then the resolve chain that
+        # used to sit here alone. The persisted tier is the point — it is what
+        # stops a restart from adopting a front-month flag that carries no
+        # liquidity gate, which is how a premature roll got applied in the first
+        # place. Synthetic and replay keep the calendar path untouched.
+        from .core.contract_state import ContractStateStore, seed_active_contract
+        from .feeds.bars.repository import BarRepository
+
         try:
-            active_instrument = await instrument_provider.resolve_active_instrument_async(
-                pull_timeout=10.0,
+            seeded = await seed_active_contract(
+                instrument_provider,
+                store=ContractStateStore(session_factory=get_pg_session),
+                bars=(
+                    BarRepository(session_factory=get_pg_session)
+                    if postgres_ready
+                    else None
+                ),
             )
+            active_instrument = seeded.instrument
+            seed_source = seeded.source
         except Exception as ex:
             logger.warning(
-                "active_instrument.startup_resolve_failed: %s — using sync fallback",
+                "active_instrument.startup_seed_failed: %s — using sync fallback",
                 ex,
             )
             active_instrument = instrument_provider.get_active_instrument()
+            seed_source = "sync_fallback"
     else:
         # Synthetic/replay modes — bridge not in play. Sync resolution
         # walks env → calendar fallback chain.
         active_instrument = instrument_provider.get_active_instrument()
+        seed_source = "sync"
 
     active_symbol = active_instrument.split(":", 1)[0]
     instrument_provider.prime_initial_instrument(active_instrument)
     instrument_info = instrument_provider.get_info()
+    # Two sources, deliberately both logged. ``seed`` is the tier the contract
+    # above actually came from; ``resolved`` is what a fresh sync resolution
+    # would say, and until phase 2 teaches _resolve_sync about the persisted
+    # tier the two can disagree. A single field here would hide that.
     logger.info(
-        "Active instrument: %s source=%s override=%s days_until_roll=%d",
+        "Active instrument: %s seed=%s resolved=%s override=%s days_until_roll=%d",
         active_instrument,
+        seed_source,
         instrument_info.source,
         instrument_info.is_override,
         instrument_info.days_until_roll,

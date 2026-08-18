@@ -29,6 +29,14 @@ wrong rows fails here. SQLite has no native timezone and reads a
 ``DateTime(timezone=True)`` column back naive, so nothing below asserts an
 absolute wall-clock time; the assertions are on which contract comes back, which
 is what the shift cannot touch.
+
+That shift does reach one thing and it is worth naming, because it looks like a
+bug in the code under test. The anchor comes back through
+``latest_epoch_for_root`` as an epoch, and on this backend that epoch is the
+stored value minus the host's UTC offset, so the window it opens starts up to
+fourteen hours earlier than it would in production. Nothing here is closer than
+that to a boundary: the roll case below separates its two contracts by twelve
+days, deliberately.
 """
 
 from __future__ import annotations
@@ -36,6 +44,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import pytest
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from booksmart.core.active_instrument import ActiveInstrumentProvider
 from booksmart.core.contract_state import (
     CONTRACT_SOURCE_OVERRIDE,
     CONTRACT_SOURCE_PERSISTED,
@@ -45,10 +57,6 @@ from booksmart.core.contract_state import (
     recorded_max_volume_contract,
     seed_active_contract,
 )
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
-
-from booksmart.core.active_instrument import ActiveInstrumentProvider
 from booksmart.core.models import ActiveContractModel
 from booksmart.feeds.bars.repository import BarRepository, MinuteBarModel
 
@@ -162,13 +170,17 @@ async def test_one_root_never_reads_another_roots_contract(store):
 
 
 async def test_recorded_contract_is_the_most_traded_not_the_newest(maker, bars):
-    # GCV6 owns the newest bar; GCZ6 owns the volume. Volume wins.
+    # GCV6 owns the newest bar; GCZ6 owns the volume, twenty hours earlier.
+    # Volume wins, and the twenty hours are the point: they are inside the
+    # window and far outside any timezone shift, so a window that collapsed
+    # onto the newest bar would hand back GCV6 here rather than passing by
+    # accident.
     await _seed_bars(
         maker,
         [
-            _bar("GCZ6", 0, volume=5_000),
-            _bar("GCZ6", 60, volume=5_000),
-            _bar("GCV6", 120, volume=10),
+            _bar("GCZ6", -20 * 3600, volume=5_000),
+            _bar("GCZ6", -20 * 3600 + 60, volume=5_000),
+            _bar("GCV6", 0, volume=10),
         ],
     )
 
@@ -322,20 +334,21 @@ async def test_seed_falls_through_to_the_provider_when_nothing_is_recorded(
 
 
 @pytest.mark.parametrize(
-    ("rows", "expected"),
+    ("has_tape", "expected"),
     [
-        pytest.param([_bar("GCZ6", 0, volume=5_000)], "GCZ6:COMEX", id="recorded"),
-        pytest.param([], "GCM7:COMEX", id="resolved"),
+        pytest.param(True, "GCZ6:COMEX", id="recorded"),
+        pytest.param(False, "GCM7:COMEX", id="resolved"),
     ],
 )
 async def test_seed_persists_a_contract_it_had_to_derive(
-    maker, store, bars, monkeypatch, rows, expected
+    maker, store, bars, monkeypatch, has_tape, expected
 ):
     # Tiers 3 and 4 are derivations, and a derivation that is not written down is
     # re-derived on the next boot against a tape that has moved. Writing it is
     # what makes tier 2 the answer from the second boot onward.
     monkeypatch.setenv("NATS_INSTRUMENTS", "GCM7:COMEX")
-    await _seed_bars(maker, rows)
+    if has_tape:
+        await _seed_bars(maker, [_bar("GCZ6", 0, volume=5_000)])
 
     seeded = await seed_active_contract(
         _provider(), store=store, bars=bars, now_epoch=BASE + DAY

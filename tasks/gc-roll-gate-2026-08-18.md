@@ -4,18 +4,41 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASE 1 NOT STARTED. Spec written, premises re-measured, nothing built.**
-> **LAST UPDATED:** 2026-08-18, at the spec commit.
+> **STATUS: PHASE 1 COMMITTED. Phase 2 next, red first. Phases 3 to 5 not started.**
+> **LAST UPDATED:** 2026-08-18, at the phase-1 commit.
 >
 > **DONE**
-> - Nothing built yet. This block exists from the first step, not from the first commit
->   of code, because the interruption this log survives can land before either.
+> - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
+> - `5f262dc` RED. `tests/test_contract_state.py`, 17 guards, committed alone and
+>   failing at collection on no `booksmart.core.contract_state`.
+> - GREEN: `alembic/versions/0036_active_contract_state.py`, `ActiveContractModel` in
+>   `core/models.py`, `core/contract_state.py`, three read-only properties on
+>   `ActiveInstrumentProvider` (`exchange`, `contract_override`, `last_instrument`),
+>   and the boot wiring in `main.py`.
+> - Mutation pass: **17 applied, 16 killed, 1 removed as dead code.** M16 (an empty
+>   volume read falls back to the bare product root) survived because the branch it
+>   mutated is unreachable: the anchor row satisfies every predicate of the query that
+>   follows it. The branch is now one expression with the reason written next to it,
+>   rather than a guard nothing can pin. M17 was added because two guards had killed
+>   nothing on the first pass; it kills both.
+> - **The full suite caught one real failure and it was mine.**
+>   `tests/test_core_postgres_migration.py::test_0005_covers_all_core_model_tables_not_already_migrated`
+>   asserts that migration 0005 covers exactly the public-schema core models minus an
+>   explicit exclusion set, so a new model with no migration fails it. `active_contract`
+>   HAS a migration, 0036, so it joins that set for the same stated reason
+>   `heatmap_columns` did for 0035: one comment and one entry, which is the precedent
+>   already in the file. Nothing about the guard was loosened beyond the one table.
+> - Verified: `1 failed, 5871 passed, 27 skipped` on the tree before the exclusion, then
+>   `21 passed` on the two affected files after it; `ruff check src scripts tests alembic`
+>   clean. A confirming full run is in flight against the committed tree.
 >
 > **NEXT**
-> - Phase 1 step 1, RED: `tests/test_contract_state.py`, on no
->   `src/booksmart/core/contract_state.py`. Commit the red alone.
->   Verify: `$env:PYTHONPATH="src"; python -m pytest tests/test_contract_state.py -q`
->   fails on the missing module, and on nothing else.
+> - Phase 2, red first, in `tests/test_confirmed_contract.py` plus the three rewrites in
+>   `tests/test_active_instrument_bridge.py` (`test_seed_mismatch_triggers_roll`,
+>   `test_actual_change_fires_change_listener`, `test_async_listener_is_scheduled`), whose
+>   assertions invert because D9 makes the bridge push observability only. The draft is at
+>   `scratchpad/phase2_draft.py`. Do not edit `src/` or `tests/` while a suite is running:
+>   two sessions share this tree and a torn read reads exactly like a flake.
 >
 > **DECIDED**
 > - **Why this is being built now at all, when the implementation order files it under
@@ -27,19 +50,43 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   left. It is also the only item anywhere in the order with a DATE on it: ES and NQ hit
 >   the same premature-roll exposure in mid-September, which is about three and a half
 >   weeks out. Recorded as **D278**.
-> - **The whole backend lands INERT, and that is what makes it safe to build alone.** D10
+> - **The backend lands INERT ON GC, and that is what makes it safe to build alone.** D10
 >   gives `RITHMIC_CONTRACT_OVERRIDE` absolute precedence over the gate, and the GC service
 >   is running with `RITHMIC_CONTRACT_OVERRIDE=GCZ6:COMEX` right now, measured from the
 >   container rather than read from `.env.prod`. So phases 1 to 3 cannot move a live
 >   contract while that pin stands, no matter what the gate concludes. **Removing the pin
 >   is the operator's one-word step and is not part of this task**, per the standing
 >   no-shadow-launch flag on anything that makes the system more active.
+>   ⚠️ **ES AND NQ HAVE NO PIN, measured the same day across all three containers rather
+>   than one, and D278 is corrected for it.** `RITHMIC_CONTRACT_OVERRIDE` is set only on
+>   `booksmart-booksmart-1`; `booksmart-booksmart-es-1` and `booksmart-booksmart-nq-1`
+>   return nothing. So on the two products carrying the September deadline the gate is
+>   armed by the deploy itself, with no operator word in front of it. That is the sprint
+>   working as intended rather than a defect, and it does not change one line of what is
+>   built here, because this task commits and never deploys. What it changes is the close:
+>   the deploy cannot be described as covered by a pin, because only one product has one.
 > - **Migration number is 0036, not the plan's 0023.** Head is `0035_heatmap_columns.py`
 >   (`down_revision = "0034"`), and the `0023` slot the plan reserved has been
 >   `0023_signal_attempt_error_message.py` for weeks. Nothing else about D6 moves.
 > - **Commit per phase, deploy never.** The plan's "1 to 3 land as ONE backend unit" is a
 >   DEPLOY constraint, not a commit constraint: the three are inert separately but only
 >   coherent together. Red-first per phase, and no `deploy.ps1` run in this task.
+>   ⚠️ **And phase 1 alone is the one combination that is worse than not shipping.**
+>   Without an override it pins the contract to the persisted row from the second boot
+>   onward, and phase 3 is the only thing that can ever move that row. Shipped alone it
+>   would freeze the product on whatever contract the tape last showed. The pin covers GC
+>   and covers neither ES nor NQ, which is the bullet above; the ordering constraint is
+>   therefore a hard deploy gate rather than decoration, and it is what this task honours
+>   by building all of 1 to 3 before anything ships.
+> - **Recorded volume reads the LIVE tape only, and reads one session rather than the
+>   whole window.** Neither is in the plan and both change the answer, so both are here.
+>   A history replay writes bars for whichever contract was active when the replay ran
+>   and one runs on every startup, so a history row is evidence about the replay. And a
+>   window that spans a roll is owned by the contract that just died, because it held
+>   the volume for most of the window: summing across it hands back exactly the contract
+>   this sprint exists to stop following. The window therefore starts one day before the
+>   newest LIVE bar rather than one day before now, so a weekend or an outage shortens
+>   nothing.
 >
 > **OPEN**
 > - none inside this task. The one decision that is the operator's is the override

@@ -292,6 +292,31 @@ class ActiveInstrumentProvider:
         """The configured product root — the active spec key."""
         return self._root_symbol
 
+    @property
+    def exchange(self) -> str:
+        """The product's exchange, as resolved from the registered spec."""
+        return self._exchange
+
+    @property
+    def contract_override(self) -> str | None:
+        """The Tier-1 operator pin, normalised, or None.
+
+        Read by the boot seed so that the pin can win WITHOUT the seed writing it
+        down: a persisted pin would still be served after the operator removed
+        it, which would make the disarm silently inert.
+        """
+        return self._override
+
+    @property
+    def last_instrument(self) -> str | None:
+        """The instrument the provider currently believes is live, or None.
+
+        This is what :meth:`prime_initial_instrument` sets and what
+        :meth:`check_for_roll` compares against, so it is also the read that says
+        whether a seed primed the provider at all.
+        """
+        return self._last_instrument
+
     def get_info(self, as_of: date | None = None) -> ActiveInstrumentInfo:
         """Return full information about the active instrument."""
         as_of = as_of or date.today()

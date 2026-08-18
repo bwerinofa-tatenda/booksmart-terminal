@@ -542,6 +542,36 @@ class UOAAdvStateModel(Base):
     session_premium = Column(DOUBLE_PRECISION)
 
 
+class ActiveContractModel(Base):
+    """The confirmed front-month contract per product root, one row each.
+
+    Server-written only (D6). The roll gate writes it and boot reads it; nothing
+    client-facing can reach it, which is why this is a dedicated table rather
+    than a key in the client-writable settings store.
+
+    ``root_symbol`` is the primary key on purpose: this table answers "which
+    contract is current", not "which contracts have been current". A second row
+    per root would turn every read into a query with an ordering, and an
+    ordering is a thing that can be got wrong at the one moment it matters.
+    The roll history lives in the log.
+
+    ``instrument`` carries the exchange (``"GCZ6:COMEX"``, D7) because that is
+    the form the bridge subscription takes; re-deriving it per read would be a
+    second place for a product to acquire a COMEX default it never asked for.
+    """
+
+    __tablename__ = "active_contract"
+
+    root_symbol = Column(Text, primary_key=True)
+    instrument = Column(Text, nullable=False)
+    source = Column(Text, nullable=False)
+    confirmed_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
 def _row_model_to_dict(row, *, exclude: set[str] | None = None) -> dict:
     excluded = exclude or set()
     return {
