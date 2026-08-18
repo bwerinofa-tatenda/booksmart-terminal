@@ -34,6 +34,11 @@ to.
 *Most traders do this backwards*, starting with the number of contracts and finding a stop that
 makes the loss tolerable. That produces stops the market reaches by accident.
 
+That distance in step 2 is the unit everything later in the chapter is written in. *One R is the
+distance from your entry to your stop*, so a target at 2R is twice that distance away and a cost of
+0.03R is three hundredths of it. Writing it this way lets one sentence cover all three products,
+because a stop is a different number of points on each.
+
 ---
 
 ## 9.2 Getting in

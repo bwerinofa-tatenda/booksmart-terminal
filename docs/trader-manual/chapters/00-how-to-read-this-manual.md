@@ -99,6 +99,12 @@ old. Widely used, not tested here. Age is not evidence. Treat it as reasonable w
 taken from a record of real trades rather than from research. It is the same trader everywhere this
 label appears. It tells you what one experienced person does. It does not tell you that it works.
 
+*Stated from time at the screen.* The same trader says a thing is so, from watching these products,
+and nothing was run to check it. *From one trader's own records* rests on trades that were written
+down; this does not, and that is the whole of the difference. It is set out as a claim rather than
+as a finding, so that it can be measured later and so that you can see that it has not been. Treat
+it as a place to look, never as a reason to act.
+
 *Measured, but not here and not on this kind of trader.* Published research on real data, where the
 people studied are not futures traders on these products. It appears only in chapter 12. Better than
 opinion, and it does not transfer directly, so it is given as a direction rather than as a number.
