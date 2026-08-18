@@ -1,23 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DELTA_HALF_MAX,
-  DELTA_W,
-  VOL_W,
-  profileBandLayout,
-  type ProfileBandInput,
-  type ProfileBandRect,
-} from './profileBand';
+import { PROFILE_W } from './bands';
+import { profileBandLayout, type ProfileBandInput, type ProfileBandRect } from './profileBand';
 import type { VpBin } from '../overlays/data';
 
 /**
- * V5 — the band layout, per §4.3, VD3, VD4 and VD13 of `docs/vp-dp-sprint-plan.md`.
+ * The band layout as the operator ruled it on 2026-08-17 and 2026-08-18, replacing the
+ * 65/40 two-sub-band arrangement of §4.3. Ruling 1: one bar per row, right-anchored,
+ * whose full length is the unsigned volume total, with the delta profile drawn
+ * COINCIDENT inside it at `|delta|`. Rulings 2 and 8: the volume remainder is grey
+ * always, the delta segment takes the chart's own up and down colours, and there is no
+ * greyscale option to change either. Spec: `tasks/vp-band-redraw.md` R1 to R4.
  *
- * The fixture pins a linear price→y map so every row extent is exactly 8 px: price
+ * The fixture pins a linear price to y map so every row extent is exactly 8 px: price
  * 2700 sits at y 0 and 2600 at y 800, so `px2y(p) = (2700 - p) * 8` and one bin
- * (binSize 1) spans 8 px. Bar lengths are compared with `toBeCloseTo` because the
- * shared scale is `0.9 * 65 / maxVolume`, which is not a binary-exact quotient; the
- * one length asserted exactly is the 18 px clip, which is a `Math.min` against a
- * literal and so is exact by construction.
+ * (binSize 1) spans 8 px. Bar lengths are compared with `toBeCloseTo` because the shared
+ * scale is `0.9 * 105 / maxVolume`, which is not a binary-exact quotient.
  */
 
 const BAND = { x: 800, y: 0, w: 105, h: 800 };
@@ -42,19 +39,15 @@ function input(over: Partial<ProfileBandInput> = {}): ProfileBandInput {
     lo: 2600,
     hi: 2700,
     px2y,
-    vpGrey: false,
-    vpDeltaGrey: false,
     ...over,
   };
 }
 
 const volBars = (bars: readonly ProfileBandRect[]) => bars.filter((b) => b.kind === 'vol');
 const deltaBars = (bars: readonly ProfileBandRect[]) => bars.filter((b) => b.kind === 'delta');
-/** geometry only — the four numbers, with the colour/classification fields dropped. */
-const geom = (bars: readonly ProfileBandRect[]) => bars.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }));
 
 describe('profileBandLayout', () => {
-  it('draws one volume bar per bin, right-anchored at the band edge, POC tallest', () => {
+  it('draws one volume bar per bin across the whole band, right-anchored', () => {
     const { bars } = profileBandLayout(input());
     const vol = volBars(bars);
     expect(vol).toHaveLength(3);
@@ -62,11 +55,13 @@ describe('profileBandLayout', () => {
     // Right-anchored: every bar ENDS at the band's right edge and grows left.
     for (const b of vol) expect(b.x + b.w).toBeCloseTo(BAND_RIGHT, 9);
 
-    // Shared scale: 0.9 * 65 / 30 px per contract.
-    const perContract = (0.9 * VOL_W) / 30;
+    // Ruling 1 gives the volume profile the whole 105 px: with the delta drawn inside
+    // the bar there is no sub-band to share it with. The scale is 0.9 * 105 / 30.
+    const perContract = (0.9 * PROFILE_W) / 30;
     expect(vol[0].w).toBeCloseTo(10 * perContract, 9);
     expect(vol[1].w).toBeCloseTo(30 * perContract, 9);
     expect(vol[2].w).toBeCloseTo(20 * perContract, 9);
+    expect(vol[1].w).toBeCloseTo(0.9 * PROFILE_W, 9);
 
     // The POC row is the study's 0.88 of the row against 0.74 for the rest.
     expect(vol[1].h).toBeCloseTo(8 * 0.88 - 1, 9);
@@ -76,65 +71,65 @@ describe('profileBandLayout', () => {
 
   it('rows sit at the bin price, spanning one bin, centred in that extent', () => {
     const { bars } = profileBandLayout(input());
-    const top = px2y(2650 + 0.5); // 2649.5 → y 404
-    const bottom = px2y(2650 - 0.5); // 2650.5 → y 396... (y grows downward)
+    const top = px2y(2650 + 0.5); // 2649.5 -> y 404
+    const bottom = px2y(2650 - 0.5); // 2650.5 -> y 396 (y grows downward)
     const extent = Math.abs(bottom - top);
     const poc = volBars(bars)[1];
     expect(extent).toBe(8);
     expect(poc.y).toBeCloseTo(Math.min(top, bottom) + (extent - poc.h) / 2, 9);
   });
 
-  // VD4 / C3. The one test that pins "greyscale is a pure palette swap": the toggle
-  // may change the fill and NOTHING else. Mutation (b) of the work item — making the
-  // greyscale branch also move the anchor — fails exactly here.
-  it('the greyscale toggles change the tone and never the geometry', () => {
-    const colour = profileBandLayout(input());
-    const deltaGrey = profileBandLayout(input({ vpDeltaGrey: true }));
-    const volGrey = profileBandLayout(input({ vpGrey: true }));
+  // Ruling 1, and this is the assertion the retired arrangement fails: the two profiles
+  // share ONE anchor and one row, so the delta is a tip on the axis end of the volume bar
+  // rather than a second bar in a sub-band of its own.
+  it('draws the delta coincident inside the volume bar, from the same edge', () => {
+    const { bars } = profileBandLayout(input());
+    const vol = volBars(bars);
+    const delta = deltaBars(bars);
+    expect(delta).toHaveLength(2); // the 2651 bin's delta is 0
 
-    expect(geom(deltaGrey.bars)).toEqual(geom(colour.bars));
-    expect(geom(volGrey.bars)).toEqual(geom(colour.bars));
-    expect(deltaGrey.zeroRuleX).toBe(colour.zeroRuleX);
-    expect(volGrey.zeroRuleX).toBe(colour.zeroRuleX);
+    for (const d of delta) expect(d.x + d.w).toBeCloseTo(BAND_RIGHT, 9);
 
-    // ...and the tone is what did move (VD13's table).
-    expect(deltaBars(colour.bars).map((b) => b.tone)).toEqual(['bear', 'bull']);
-    expect(deltaBars(deltaGrey.bars).map((b) => b.tone)).toEqual(['ink', 'ink']);
-    expect(volBars(colour.bars).map((b) => b.tone)).toEqual(['acc', 'acc', 'acc']);
-    expect(volBars(volGrey.bars).map((b) => b.tone)).toEqual(['mid', 'ink', 'mid']); // POC → ink
+    const perContract = (0.9 * PROFILE_W) / 30;
+    expect(delta[0].w).toBeCloseTo(6 * perContract, 9); // |-6|
+    expect(delta[1].w).toBeCloseTo(20 * perContract, 9);
+
+    // The tip is shorter than its own bar, so the grey remainder continues left.
+    expect(delta[0].w).toBeLessThan(vol[0].w);
+    expect(delta[1].w).toBeLessThan(vol[1].w);
+    // Same row: the delta shares the volume bar's y and height exactly.
+    expect({ y: delta[1].y, h: delta[1].h }).toEqual({ y: vol[1].y, h: vol[1].h });
   });
 
-  // VD4 again, from the other side: the sign is STRUCTURAL, so it survives any palette.
-  it('the delta sign is the growth direction about the zero rule', () => {
-    const { bars, zeroRuleX } = profileBandLayout(input());
-    expect(zeroRuleX).toBe(BAND_RIGHT - VOL_W - DELTA_W / 2); // 820
+  // There is no zero rule any more, so the sign has nowhere structural to sit and lands
+  // in the colour. Ruling 8 then removed the greyscale option, which is what makes that
+  // safe: with one appearance there is no state in which the colour can be erased.
+  it('carries the delta sign in the segment colour, over a grey volume remainder', () => {
+    const { bars } = profileBandLayout(input());
 
-    const [neg, pos] = deltaBars(bars);
-    expect(neg.sign).toBe(-1);
-    expect(neg.x + neg.w).toBeCloseTo(zeroRuleX, 9); // grew LEFT, ends at the rule
-    expect(pos.sign).toBe(1);
-    expect(pos.x).toBe(zeroRuleX); // grew RIGHT, starts at the rule
-
-    // A zero-delta bin has no bar at all — there is no direction to draw it in.
-    expect(deltaBars(bars)).toHaveLength(2);
+    expect(deltaBars(bars).map((b) => b.tone)).toEqual(['bear', 'bull']);
+    expect(deltaBars(bars).map((b) => b.sign)).toEqual([-1, 1]);
+    // Grey always, with the POC row lifted to the full ink. This was the `vpGrey` branch
+    // and it is now the only one.
+    expect(volBars(bars).map((b) => b.tone)).toEqual(['mid', 'ink', 'mid']);
     // Volume bars are unsigned, so they carry sign 0 rather than a borrowed lean.
     expect(volBars(bars).every((b) => b.sign === 0)).toBe(true);
   });
 
   it('marks the value area strong and everything outside it weak', () => {
     const { bars } = profileBandLayout(input());
-    // val 2650, vah 2651 → the 2649 row is outside on BOTH its bars.
+    // val 2650, vah 2651 -> the 2649 row is outside on BOTH its bars.
     expect(bars.filter((b) => !b.strong).map((b) => b.kind).sort()).toEqual(['delta', 'vol']);
     expect(volBars(bars).map((b) => b.strong)).toEqual([false, true, true]);
     expect(deltaBars(bars).map((b) => b.strong)).toEqual([false, true]);
   });
 
-  // VD3, and it is the finding the independent-normalisation implementation fails.
-  it('scales both profiles by the volume maximum, clipping delta at 18 px', () => {
-    // Two ONE-SIDED bins: |delta| === volume, so at one shared scale each delta bar is
-    // exactly as long as its own volume bar until it clips. Normalising delta by
-    // maxAbsDelta instead draws the small bin at 6/30 of the sub-band (3.6 px) and the
-    // equality below fails, which is mutation (a).
+  // VD3 survives the redraw: both profiles are drawn at ONE scale, set by the volume
+  // maximum. Normalising the delta by its own maximum would make a balanced session draw
+  // a large lean, and here it would also draw a tip longer than the bar holding it.
+  it('scales both profiles by the volume maximum', () => {
+    // Two ONE-SIDED bins: |delta| === volume, so each delta segment covers its whole bar
+    // and the grey remainder disappears. That is the true reading of a one-sided bin.
     const oneSided: VpBin[] = [
       { price: 2649, volume: 6, delta: 6 },
       { price: 2650, volume: 30, delta: 30 },
@@ -143,33 +138,39 @@ describe('profileBandLayout', () => {
     const [smallVol, bigVol] = volBars(bars);
     const [smallDelta, bigDelta] = deltaBars(bars);
 
-    expect(smallDelta.w).toBeCloseTo(smallVol.w, 9); // one scale, so one length
-    // The literal, not the module's own constant: asserting `DELTA_HALF_MAX` against
-    // itself passes for any value the module happens to hold, and 18 is ruled twice
-    // (§4.3 and VD3). Nothing here strokes an edge, so an over-long bar is legible only
-    // by its length, which is exactly what this pins.
-    expect(bigDelta.w).toBe(18);
-    expect(DELTA_HALF_MAX).toBe(18);
-    expect(bigVol.w).toBeGreaterThan(bigDelta.w);
-    expect(bigVol.w).toBeCloseTo(0.9 * VOL_W, 9);
+    expect(smallDelta.w).toBeCloseTo(smallVol.w, 9);
+    expect(bigDelta.w).toBeCloseTo(bigVol.w, 9);
+    expect(bigVol.w).toBeCloseTo(0.9 * PROFILE_W, 9);
+    // Under independent normalisation the small bin would draw at 6/6 of the band.
+    expect(smallDelta.w).toBeLessThan(bigDelta.w);
   });
 
-  // VD3 again, and this is the half the viewport reading gets wrong: the scale is set by
-  // "the volume profile's maximum in the window", where the window is the LOOKBACK (§4.2).
-  // Reading it off the bins that survive the price cull instead reflows every bar on a
-  // vertical pan, so a bar's length would mean something different at each scroll position
-  // and the POC bar would be full length only while the POC is on screen.
+  // The containment is what "drawn coincident inside it" MEANS, so it is asserted rather
+  // than assumed. `parseVpBins` takes `volume` from the wire instead of summing the two
+  // sides (`vpProfile.ts:110-113`), so a producer that reported a bin's total short of
+  // its own sides would otherwise put the tip outside the bar and, at the maximum, past
+  // the band's left edge and onto the plot.
+  it('clamps a delta that is longer than its own bar to that bar', () => {
+    const impossible: VpBin[] = [{ price: 2650, volume: 10, delta: 40 }];
+    const { bars } = profileBandLayout(input({ bins: impossible, poc: 2650, val: 2650, vah: 2650 }));
+    const [vol] = volBars(bars);
+    const [delta] = deltaBars(bars);
+    expect(delta.w).toBeCloseTo(vol.w, 9);
+    expect(delta.x).toBeGreaterThanOrEqual(BAND.x);
+  });
+
+  // VD3's other half, and this is the one the viewport reading gets wrong: the scale is
+  // set by the volume maximum in the LOOKBACK window (§4.2), not by the bins that survive
+  // the price cull. Reading it off the survivors reflows every bar on a vertical pan.
   it('scales off the whole profile, not off what survived the price cull', () => {
     const uncut = volBars(profileBandLayout(input()).bars);
     const top = uncut[2]; // price 2651, 20 contracts
-    // Cull the 30-contract maximum out of the visible range. The survivor's length must
-    // not change; under the viewport reading it would grow to the full 0.9 × 65.
     const { bars } = profileBandLayout(input({ lo: 2651, hi: 2700 }));
     const cut = volBars(bars);
     expect(cut).toHaveLength(1);
     expect(cut[0].w).toBeCloseTo(top.w, 9);
-    expect(cut[0].w).toBeCloseTo((20 * (0.9 * VOL_W)) / 30, 9);
-    expect(cut[0].w).toBeLessThan(0.9 * VOL_W);
+    expect(cut[0].w).toBeCloseTo((20 * (0.9 * PROFILE_W)) / 30, 9);
+    expect(cut[0].w).toBeLessThan(0.9 * PROFILE_W);
   });
 
   it('culls bins outside the visible price range, inclusively at both edges', () => {
@@ -188,8 +189,8 @@ describe('profileBandLayout', () => {
   it('keeps every bar inside the band when a row is taller than the band itself', () => {
     // Reachable at close zoom on a wide-tick product: one bin's price extent can exceed
     // the pane. The clamp is written as min(max(y, top), bottom - h), which INVERTS when
-    // h > band.h -- the lower bound is then above the upper one and the bar is placed
-    // above the plot, painting over the chart it sits in front of.
+    // h > band.h: the lower bound is then above the upper one and the bar is placed above
+    // the plot, painting over the chart it sits in front of.
     const short = { x: 800, y: 100, w: 105, h: 4 };
     const { bars } = profileBandLayout(input({ band: short }));
     expect(bars.length).toBeGreaterThan(0);
@@ -200,15 +201,16 @@ describe('profileBandLayout', () => {
     }
   });
 
-  it('names VAH, POC and VAL at the volume sub-band left edge', () => {
+  it('names VAH, POC and VAL 5 px inside the band left edge', () => {
     const { tags } = profileBandLayout(input());
     expect(tags.map((t) => t.kind).sort()).toEqual(['poc', 'vah', 'val']);
     const poc = tags.find((t) => t.kind === 'poc');
     expect(poc?.text).toBe('POC');
     expect(poc?.y).toBe(px2y(2650));
-    // The study puts the tag 5 px into the band's far end from the bars' anchor
-    // (`.ptag { left: 5px }`); §4.3 moves that to the VOLUME sub-band's left edge.
-    for (const t of tags) expect(t.x).toBe(BAND_RIGHT - VOL_W + 5);
+    // Ruling 3 returns the tags to the study's own `.ptag { left: 5px }`, which §4.3 had
+    // moved 45 px in to clear the delta sub-band. With that sub-band gone it is the
+    // band's own left edge again.
+    for (const t of tags) expect(t.x).toBe(BAND.x + 5);
   });
 
   it('drops a level tag that is off the visible range', () => {
@@ -219,9 +221,8 @@ describe('profileBandLayout', () => {
   });
 
   it('returns an empty band rather than dividing by a zero maximum', () => {
-    const { bars, tags, zeroRuleX } = profileBandLayout(input({ bins: [] }));
+    const { bars, tags } = profileBandLayout(input({ bins: [] }));
     expect(bars).toEqual([]);
     expect(tags).toEqual([]);
-    expect(zeroRuleX).toBe(820);
   });
 });
