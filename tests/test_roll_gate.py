@@ -95,14 +95,41 @@ def test_a_confirmed_contract_with_no_bars_counts_as_zero():
 
 
 def test_a_candidate_missing_one_session_counts_as_zero_there():
-    """The union cuts both ways: a missing candidate bar is zero, not a skipped session."""
-    assert crossover_confirmed({D1: 100, D2: 100}, {D1: 200}, today=TODAY) is False
+    """The union cuts both ways: a missing candidate bar is zero, not a skipped session.
+
+    Three sessions, for the same reason as the test above, and the reason is worth
+    restating because this one fell into the hole after that one was dug out of it.
+    Written with two sessions and a candidate holding only one, the mutation that
+    reads the session list off the candidate alone still returns False: its settled
+    list is one date long and the session-count floor answers before the comparison
+    is reached. The assertion passes and pins nothing.
+
+    With three, the candidate missing D2 leaves the mutant two dates to compare, D3
+    and D1, which it wins, so it rolls. That is the behaviour this guard exists to
+    forbid: moving the product onto a contract that missed a whole session.
+    """
+    assert crossover_confirmed(
+        {D3: 100, D2: 100, D1: 100}, {D3: 200, D1: 200}, today=TODAY
+    ) is False
 
 
 def test_the_session_count_is_configurable_and_binds():
-    """ROLL_CONFIRM_SESSIONS is a knob, so three must actually require three."""
+    """ROLL_CONFIRM_SESSIONS is a knob, so three must actually require three.
+
+    Two assertions over the same data, because the knob is read in two places and
+    the first assertion only reaches one of them. It supplies two settled sessions
+    against sessions=3, so the count floor answers and the slice that selects the
+    window is never evaluated: hardcoding that slice to the last two leaves this
+    green. The pair below supplies three sessions with the candidate losing the
+    OLDEST of them, so the answer is decided by how wide the window is and by
+    nothing else.
+    """
     maps = ({D1: 100, D2: 100}, {D1: 200, D2: 200})
     assert crossover_confirmed(*maps, today=TODAY, sessions=3) is False
+
+    three = ({D3: 100, D2: 100, D1: 100}, {D3: 50, D2: 200, D1: 200})
+    assert crossover_confirmed(*three, today=TODAY, sessions=3) is False
+    assert crossover_confirmed(*three, today=TODAY, sessions=2) is True
 
 
 def test_only_the_newest_sessions_are_read():
