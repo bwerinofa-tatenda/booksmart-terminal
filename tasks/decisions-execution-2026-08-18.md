@@ -1,15 +1,35 @@
 # Executing the 2026-08-18 decision sheet
 
-> **STATUS: IN PROGRESS.**
-> **LAST UPDATED:** 2026-08-18, pre-flight measured, nothing changed yet.
+> **STATUS: IN PROGRESS.** Steps 1 to 5 done and verified; the C2 probe is next.
+> **LAST UPDATED:** 2026-08-18 08:26Z, after the recreate window closed and verified.
 >
 > **DONE**
-> - Nothing yet. This block is written before the first production action, not after.
+> - Step 1: `BookSmartDockerAutoHeal` disabled. `Get-ScheduledTask` reports `Disabled`.
+> - Step 2: `AI_VALUE_REJECT_ENABLED=true` appended to `.env.prod` at line 217, targeted,
+>   without echoing the file. Redacted grep returns `217:AI_VALUE_REJECT_ENABLED=<redacted>`.
+>   Binding proved directly: `AIConfig().value_reject_enabled` is `True` with the variable set
+>   and `False` without it, so the name in the file is the name the code reads.
+> - Step 3: `docker compose build rithmic-bridge` -> "Image booksmart-rithmic-bridge Built".
+> - Step 4: recreated `rithmic-bridge` at 08:21:40Z, then the three product containers at
+>   08:24:01Z with `--force-recreate --no-build`. The product image is untouched, so nothing
+>   from the dirty working tree shipped.
+> - Step 5, verified rather than assumed:
+>   - Bridge resubscribed at 08:21:48Z: `subscription_ok` x3, `live_bar_subscription_ack` x3,
+>     `options_underlying_subscription_ok` x10, and `docker ps` reports it healthy.
+>   - Tick flow resumed on all three products within a minute of the recreate. Rows in
+>     `public.trades` after 08:24:10Z: ESU6 25, GCZ6 16, NQU6 41, newest 08:25:05Z.
+>   - The flag is present in all three product containers by `docker inspect`.
+>   - No crash loop: all three sent a STARTUP market brief (ids 167611, 167612, 167613) and
+>     zero `error` or `critical` lines across 400 log lines each. **The first run of that scan
+>     was vacuous** and is recorded because it is the trap, not the finding: the pattern was
+>     `"level":"error"` and these lines are `"level": "error"` with a space, so the empty result
+>     meant the regex matched nothing at all. The re-run carries its own positive control, 241
+>     of 243 lines matching as `info`, which is what makes the zero readable.
 >
 > **NEXT**
-> - Step 1: append `AI_VALUE_REJECT_ENABLED=true` to `.env.prod`, targeted, without echoing
->   the file. Verify with a redacted grep.
-> - Then steps 2 to 5 in section 3 below, in that order, in ONE interruption window.
+> - Step 6: `python scripts/probe_book_reseed.py` (decision 4, D-G / C2). This is the only step
+>   that publishes a command to the production Rithmic session.
+> - Step 7: re-enable `BookSmartDockerAutoHeal`, whether or not step 6 succeeds.
 >
 > **DECIDED**
 > - **Decision 1, the product deploy, is STOPPED and is not attempted.** See section 2. It is
