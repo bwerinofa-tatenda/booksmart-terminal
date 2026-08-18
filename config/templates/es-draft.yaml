@@ -88,12 +88,17 @@ volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
                                  #  because it is also the key-level bucket and
                                  #  the construction level_grid_ticks; D268; M]
   min_occupied_bins: 20          # [NOT scale-free: it counts bins, so it moves
-                                 #  with the width to keep binding at the same
-                                 #  RANGE. 4 x 20 = 80 ticks, which is what the
-                                 #  old 16 x 5 bound at. ES was the COARSEST
-                                 #  product measured, not NQ: 16.8 bars an
-                                 #  average session against NQ's 26.9 and GC's
-                                 #  38.4. Median cost 26 bars of tape; M]
+                                 #  with the width to keep binding at about the
+                                 #  same RANGE. 20 bins span 19 widths, not 20,
+                                 #  so this is 4 x 19 = 76 ticks against the old
+                                 #  16 x 4 = 64: the floor binds a little LATER
+                                 #  than before, not identically. It is also a
+                                 #  set cardinality, so it only describes a span
+                                 #  while occupancy is contiguous, which it
+                                 #  measurably is on this tape; D272. ES was the
+                                 #  COARSEST product measured, not NQ: 16.8 bars
+                                 #  an average session against NQ's 26.9 and
+                                 #  GC's 38.4. Median cost 26 bars of tape; M]
   developing_min_coverage_minutes: 30
 
 uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only

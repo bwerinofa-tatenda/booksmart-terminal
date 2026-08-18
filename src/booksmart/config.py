@@ -831,9 +831,28 @@ def load_volume_profile_config(
     settings = VolumeProfileSettings()
     defaults = VolumeProfileConfig()
     section = getattr(template, "volume_profile", None)
-    return VolumeProfileConfig(
-        **{
-            f.name: _pick(settings, section, defaults, f.name)
-            for f in defaults.__dataclass_fields__.values()
-        }
-    )
+    merged = {
+        f.name: _pick(settings, section, defaults, f.name)
+        for f in defaults.__dataclass_fields__.values()
+    }
+    # Anything below one tick is two wrong answers at once: owns_bin_size tests
+    # for None, so 0 claims a width, while from_heatmap_config reads
+    # `0 or config.cluster_ticks` and quietly borrows one. Caught here rather
+    # than in load_template so VOLUME_PROFILE_CLUSTER_TICKS is under the same
+    # guard as the template key. D272.
+    #
+    # The None arm cannot be reached from here and is kept anyway: _pick treats
+    # an absent or null template value as unset and falls through to the
+    # dataclass default, which is a real width since D268, so `ticks` is always
+    # an int on this path. It stays because the field's declared type is
+    # `int | None`, that default was None until D268, and without the arm a
+    # return to None is a TypeError at startup on every product rather than a
+    # borrow. Reported as a surviving mutant in D272 rather than deleted.
+    ticks = merged.get("cluster_ticks")
+    if ticks is not None and ticks < 1:
+        raise ValueError(
+            f"volume_profile cluster_ticks must be at least 1 tick, got {ticks}; "
+            "the borrow is asked for in code, not in a template, by passing "
+            "VolumeProfileConfig(cluster_ticks=None) to from_heatmap_config"
+        )
+    return VolumeProfileConfig(**merged)

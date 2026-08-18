@@ -31,7 +31,18 @@ class VolumeProfileConfig:
     #
     # It counts BINS, so it moves with cluster_ticks below or the floor starts
     # biting at a different amount of range. D268 halved GC's width and doubled
-    # this, leaving the product at the same 160 ticks it bound at before.
+    # this, taking the span it binds at from 140 ticks to 150.
+    #
+    # Two things that sentence used to get wrong, and both are corrected rather
+    # than dropped because each one bounds how far it can be trusted. n bins
+    # span (n-1) widths, not n, so the old and new floors are 7 x 20 and 15 x 10
+    # and the equivalence is close rather than exact. And this is a SET
+    # CARDINALITY, so it only describes a span at all while occupancy is
+    # contiguous; a sparse tape would need more range to reach the same count,
+    # and the finer the grid the more that bites. Measured on nine sessions
+    # across the three products, the refined bin count lands within two bins of
+    # the fully contiguous prediction every time and hits it exactly on three,
+    # so the approximation holds on this tape. D272.
     min_occupied_bins: int = 16
     # Bin width for the profile, in ticks. GC's own value, pinned equal to
     # gc-default.yaml by the golden fixture; ES is 4 and NQ 20 in their own

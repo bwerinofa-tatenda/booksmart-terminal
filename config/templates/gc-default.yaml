@@ -74,8 +74,11 @@ volume_profile:                    # VolumeProfileConfig defaults
   # equal to the VolumeProfileConfig dataclass default, because
   # tests/fixtures/golden_config_gc.json renders this config twice, clean and
   # template-resolved, and one key cannot hold two answers. And it must move with
-  # cluster_ticks above, because it counts BINS: 10 x 16 is 160 ticks, which is
-  # what the old 20 x 8 bound at, so the floor keeps biting at the same range.
+  # cluster_ticks above, because it counts BINS. 16 bins span 15 widths, not 16,
+  # so that is 10 x 15 = 150 ticks against the old 20 x 7 = 140: the floor keeps
+  # biting at about the same range, binding a little LATER than before rather
+  # than identically. It is also a set cardinality, so it only describes a span
+  # while occupancy is contiguous, which it measurably is on this tape; D272.
   # Median cost 22 bars of tape.
   min_occupied_bins: 16
   developing_min_coverage_minutes: 30
