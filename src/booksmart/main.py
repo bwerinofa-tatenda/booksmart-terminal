@@ -2635,6 +2635,12 @@ async def main() -> None:
             active_instrument = new
             active_symbol = new_sym
 
+            # D11, and it goes last on purpose. The HELLO is what makes a
+            # connected client re-request its history at the new contract, so
+            # everything above has to have repointed first; sent earlier, the
+            # client reloads against a server still holding the retired one.
+            await _broadcast_roll_hello(ws_server)
+
             logger.info("active_instrument.roll_complete: %s → %s", old, new)
         except Exception:
             logger.exception(
