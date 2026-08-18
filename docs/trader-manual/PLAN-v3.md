@@ -2,8 +2,9 @@
 
 ## STATUS
 
-**STATUS:** phases 5 to 8 complete. All three part gates returned and applied. Only phase 9, the
-final max-effort review, is left.
+**STATUS:** all nine phases complete. The final gate has returned and every finding is applied. What
+is left is with the operator, not with the plan: the eight frozen-category body defects under OPEN,
+and the three open questions the gate could not settle.
 **LAST UPDATED:** 2026-08-18.
 
 **DONE.**
@@ -34,21 +35,38 @@ final max-effort review, is left.
 - `e73a03e` phase 6 closed. Openings for chapters 11 and 12, the section II placement table in
   `docs/epigraph-library.md`, and `epigraph-notes.md`.
 
-**NEXT.** Phase 9 is dispatched to `opus-reviewer` at max, running two axes separately: defects,
-and `trace-to-request`, which was never run on this manual.
+- `5359da8` phase 9 gate report saved, at `docs/trader-manual/reviews/phase9-final-gate-2026-08-18.md`.
+  Findings cite lines against `d9961ba`, so resolve a citation with `git show d9961ba:<path>` rather
+  than by opening the working copy. One blocker, thirteen major, six minor, three open questions,
+  and the eight already-open items met and passed over. A single leg rather than a council: the
+  agent carries no Agent tool and the Bash tool is inert here, so no second model was reachable.
+- `f256763` phase 9 findings applied, all twenty two, plus U1 and the chapter 4 span note the gate
+  asked for under Q2. Figure drift traced per chapter against `5359da8`, dash scan and reference
+  resolution both clean with their controls firing.
 
-- Report path: `docs/trader-manual/reviews/phase9-final-gate-2026-08-18.md`. The agent writes it
-  itself and keeps it current as it works, per the incident below.
-- Commit under review: `d9961ba`. Findings cite line numbers against that revision, so resolve a
-  citation with `git show d9961ba:<path>` rather than by opening the working copy.
-- Scope: thirteen chapters, `README.md`, `glossary.md`, `practice.md`, `epigraph-notes.md`, and the
-  trader section of `docs/epigraph-library.md`.
-- Did it leave anything behind: `ls docs/trader-manual/reviews/`.
-- The eight frozen-category body defects under OPEN below were named to it as already with the
-  operator, so it will mark any of them "already open" rather than re-raise them.
+**NEXT.** Nothing is queued. The plan is closed and the remaining items are the operator's:
+
+- The eight frozen-category body defects under OPEN below. Each is a claims change rather than a
+  writing one, which is why nine phases and four gates all correctly left them alone.
+- The gate's three open questions. **Q1**, whether chapter 6's headline heavy multiple should
+  exclude the two session-boundary hours it elsewhere says have no normal bar; recomputed over the
+  21 hours the chapter publishes it is ES 1.56 and NQ 1.53 against the published 1.67 and 1.63, and
+  the published figure is the more conservative one. **Q2** is answered in chapter 4 by this commit.
+  **Q3**, phase 5's numeric register targets, which the gate could not verify because running
+  `manual_check.py` needs a shell it did not have; they are verified in this STATUS block's own DONE
+  rows and were re-run here.
 
 **DECIDED.**
 
+- **The freeze in section 5 protected the defects it named, and a later plan of this shape needs a
+  read-and-verify pass over the frozen categories.** This is the final gate's own
+  `trace-to-request` finding and it is the strongest argument in the record for that gate existing.
+  Section 5 forbids a sweep from moving a figure, a hedge, a condition, an evidence label, a
+  cross-reference target or the direction of an asymmetry. Nine phases read that correctly, as a
+  prohibition on *changing* them, and so produced zero detections in those categories across the
+  whole plan. The gate then found six there, including the blocker. A frozen category is precisely
+  the one nobody may fix in passing, which makes it the one most in need of being checked on
+  purpose, and no phase owned that.
 - The register target is the risk manual's v4, not the trader manual's own earlier voice.
 - Bold survives for a rule the reader follows and a caution that protects them from a loss.
   Definitions and evidence labels go italic. Parallel structure is not a reason to promote or
@@ -256,6 +274,11 @@ Marker 5, telling why a trade failed, needs trade records and is blocked; it shi
 with the trigger for revisiting it, not as a drill that cannot be run.
 
 **Phase 9. Final gate.** A max-effort review over the whole manual.
+
+*Closed: `5359da8` saves the report and `f256763` applies all twenty two findings. It ran two axes
+separately, defects and `trace-to-request`, and the second axis is where the value was: it found
+that this plan's own frozen-claims rule had been read as a prohibition and never as a checklist,
+which is recorded in DECIDED above.*
 
 ---
 
