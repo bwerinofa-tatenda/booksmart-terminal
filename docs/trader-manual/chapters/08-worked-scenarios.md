@@ -16,7 +16,7 @@ you take, and where a scenario works from both edges both are written out, becau
 of a pattern is not always the mirror of the long one.
 
 Two things these are not. They are not a list of setups to hunt for; if you go looking for scenario
-three you will find it, and section 7.7 explains why that is the most expensive mistake available.
+three you will find it, and section 7.7 explains why that is the most common mistake available.
 And they are not complete trades, because none of them tells you where to get out. That is chapter
 9, which is honest that no target in this manual has been measured. Use these to recognise a
 situation you have already reached through chapter 7, never as a menu.
@@ -576,7 +576,7 @@ The raw markers underneath scenarios 2 and 3, absorption and the sweep, were tes
 a baseline matched on product, hour and direction. They found nothing. The error band was wide enough
 that it would also have missed an effect worth having, so this is not evidence the scenarios fail,
 only that nothing has been shown. On ES and NQ the sample is far too small to say anything at all: 16
-absorption events on ES, against 470 on gold. Chapter 6 gives the numbers.
+absorption events on ES after filtering, against 347 on gold. Chapter 6 gives the numbers.
 
 ### The measurement that would change this
 

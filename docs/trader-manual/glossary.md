@@ -73,7 +73,7 @@ orders are stacking up or disappearing, and the same on the sell side. Chapter 6
 The third of the three questions behind a trade idea, and the last one you are allowed to ask.
 Chapter 7, section 7.4. It answers whether the move has actually started. **Reasons are always
 available, so looking at confirmation before context is settled is how an idea gets built
-backwards**, which section 7.7 names as the most expensive mistake in the chapter.
+backwards**, which section 7.7 names as the most common failure in the chapter.
 
 ### context
 

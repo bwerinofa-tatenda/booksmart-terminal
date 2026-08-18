@@ -405,11 +405,11 @@ something. It's not a substitute for testing it.
 ## What is established and what is convention
 
 *Measured on our own data:* the whole of the table in 3.3, and everything derived from it in 3.4
-and 3.5. Three months of data through August 2026, using only periods where our record is
-essentially complete. These are descriptive measurements of how far price moves. They say nothing
-about direction, and nothing here tells you which way to trade.
+and 3.5. About eight weeks of front-month data through August 2026, using only periods where our
+record is essentially complete. These are descriptive measurements of how far price moves. They say
+nothing about direction, and nothing here tells you which way to trade.
 
-One limitation to hold. Three months is a single set of market conditions. The comparisons between
+One limitation to hold. Eight weeks is a single set of market conditions. The comparisons between
 hours should survive a change in conditions. The exact point values will not, and should be measured
 again before they are relied on in a very different market.
 

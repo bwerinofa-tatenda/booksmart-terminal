@@ -58,8 +58,9 @@ will lose it for reasons that have nothing to do with whether you were right.
 
 We measured what normal movement is. During New York hours the typical thirty minutes moves 15.50
 points on ES, 11.60 on gold and 100.25 on NQ. Outside New York hours ES and NQ roughly halve while
-gold barely changes. Each of those figures is good to about fifteen percent either way, so use them
-as a scale and round up rather than down.
+gold barely changes. Each of those figures is good to between about ten and twenty percent either
+way, widest on NQ, so use them as a scale and round up rather than down. Chapter 9.3 prints the
+range for each one, and on NQ the upper end of it is further out than this rule of thumb suggests.
 
 Those figures are a floor, not a recommendation. *At the typical value, an ordinary half hour
 still exceeds your stop about half the time*, so **a stop placed exactly there is still too close
@@ -174,7 +175,7 @@ The specific numbers are yours. What has to be specified is not.
   time. **On a prop account with a static maximum loss limit, measure from the fixed floor instead.**
   Peak-based measurement is the right rule when nothing else is watching you. When the firm has
   already drawn a line that does not move, that line is what your size should answer to. The risk
-  manual's chapter 04 does it that way and says why.
+  manual's chapter 6, *The size of one position*, does it that way and says why.
 - **State the trigger, the reduced fraction, and what brings you back to normal size.** A rule with a
   way in and no way out isn't a rule. Recovering some stated part of the drawdown is a reasonable
   way back. Deciding in the moment isn't.
@@ -186,8 +187,9 @@ The specific numbers are yours. What has to be specified is not.
 own limits, which are the circumstances this manual said it does not know, and derives the fraction,
 the trigger and the way back from them. It also finds that the three are the same rule rather than
 three decisions: size against the distance to the limit that ends the account, and the step down
-happens on its own at the balance where it should. See its chapters 04 and 07. **The numbers there
-depend on that account's terms and do not carry to any other arrangement.**
+happens on its own at the balance where it should. See its chapters 6, *The size of one position*,
+and 7, *The size of one day*, and chapter 11, *The risk ramp*, for the trigger and the way back.
+**The numbers there depend on that account's terms and do not carry to any other arrangement.**
 
 **Decide all of it today, while nothing is going wrong.** And expect to use it. At the loss rates
 measured in chapter 9, a run of three losing trades is an ordinary week, not a disaster.
@@ -237,8 +239,9 @@ double size, and one move resolves it. The day the cap exists for is exactly the
 
 *On an account checked against your equity rather than against your closed trades, this is worse
 than a cap problem.* Two open positions are read as one number at every instant, so the correlation
-above arrives all at once. The risk manual's chapter 04 turns this measurement into a hard rule of
-one open position at a time, for that reason rather than for this one.
+above arrives all at once. The risk manual's chapter 8, *Two positions at once*, turns this
+measurement into a hard rule of one open position at a time, for that reason rather than for this
+one.
 
 *Gold is different, and it is not what most people expect.* Gold with either index lands in the
 middle: both stops hit about 25%, against 19% if they were unrelated. That's a lean rather than a
@@ -356,7 +359,7 @@ If any answer is unsatisfactory, there's no trade. None of these questions is ab
 is good. That was chapter 7, and it is already settled by the time you get here.
 
 *A fifth question, and it is not on the list on purpose.* Four questions can be answered honestly in
-a few seconds. The fifth cannot: *are you in a fit state to be doing this at all?* It belongs
+a few seconds. The fifth cannot: *are you in a fit state to be doing this at all?* It belongs in
 chapter 12, which is where the answer lives, and the reason it is not numbered here is that you'll
 answer it yes every time you ask it in front of a live market. It has to be answered in advance, by
 the rules in 10.3 and 10.4, which is exactly why those two rules are written down while nothing is

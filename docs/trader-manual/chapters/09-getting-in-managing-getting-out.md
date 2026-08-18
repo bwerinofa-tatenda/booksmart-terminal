@@ -92,9 +92,19 @@ minimum, being the typical half-hour range:
 your stop about half the time. A trade meant to last hours needs more than a floor.
 
 *They are also not precise, and you should treat them accordingly.* Each comes from about eight
-weeks and is good to roughly fifteen percent either way. The ES figure could honestly be anywhere
-from about 13 to about 18, and the NQ figure from about 88 to about 123. **Round them up rather than
-down.** A stop set at the low end of that range is doing the exact thing this section warns against.
+weeks and about thirty usable days, and each of the six carries a range rather than a value:
+
+| | New York hours | outside |
+|---|---|---|
+| ES | 13.25 to 18.25 | 7.75 to 9.50 |
+| GC | 10.50 to 13.20 | 10.30 to 12.10 |
+| NQ | 88.25 to 122.75 | 57.75 to 69.12 |
+
+Those ranges are not all the same width, and the shorthand this manual uses elsewhere, ten to twenty
+percent either way, is a rule of thumb rather than a measurement. *NQ during New York hours is the
+one to watch.* Its range reaches more than twenty percent above the typical value, further out than
+any other cell here. **Round every one of them up rather than down.** A stop set at the low end of
+its range is doing the exact thing this section warns against.
 
 *ES and NQ roughly halve* between the two sessions, so a New York sized stop is nearly twice what
 the overnight market requires, and an overnight sized stop is half what the day session demands. Using

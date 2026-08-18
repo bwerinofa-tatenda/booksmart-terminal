@@ -62,8 +62,9 @@ A mismatch is not a direction. It tells you somebody is there. It doesn't tell y
 goes next, and chapter 2 is what decides that.
 
 A mismatch only counts if the effort was genuinely heavy for the time of day. Light trade with no
-progress is not a mismatch. It's a quiet market. *Heavy means about twice the typical five minute
-bar for that hour*, and 6.1 explains why the phrase "for that hour" is doing most of the work.
+progress is not a mismatch. It's a quiet market. *Heavy means between one and a half and two times
+the typical five minute bar for that hour*, nearer the low end in the busy hours, and 6.1 explains
+why the phrase "for that hour" is doing most of the work.
 
 **A mismatch means nothing at all around a scheduled release, at the open and at the close.** Size
 crosses at those moments because it has to, not because anybody has a view. 6.5 and 6.14 cover this.
@@ -583,8 +584,8 @@ identical to the reading when you are the one doing it.
 ## 6.15 Reference: what a normal five minute bar looks like
 
 You shouldn't need this table while trading. The rule in 6.1 is a multiple, not a number, and the
-multiple is the same on all three products. Use this once, to check that your eye agrees with the
-data, and then go back to watching your screen.
+multiple is close to the same on all three products. Use this once, to check that your eye agrees
+with the data, and then go back to watching your screen.
 
 Contracts traded in five minutes, by hour, New York time. *Typical* is the middle bar of that hour.
 *Heavy* is the busiest fifth. *Very heavy* is the busiest one bar in sixteen. Measured over about

@@ -4,10 +4,9 @@ Every chapter of this manual except chapter 0 opens with a quotation, and so doe
 sheet. This page says why each one is there. It is optional. No chapter depends on it, and nothing
 here is a claim about markets or about your account.
 
-Only three of the quotations come from anyone writing about trading. The rest are from physics,
-philosophy, war, systems, medicine, strategy and psychology, and they were chosen that way on
-purpose: a market claim in an epigraph reads as evidence, and an epigraph is not evidence of
-anything.
+None of the quotations comes from anyone writing about trading. They are from physics, philosophy,
+war, systems, medicine, strategy and psychology, and they were chosen that way on purpose: a market
+claim in an epigraph reads as evidence, and an epigraph is not evidence of anything.
 
 Where a note points at a section it points forward only. It does not give away what the section
 finds, so you lose nothing by reading this page after a chapter rather than before it.
@@ -67,9 +66,9 @@ weighing costs.
 > Thomas C. Schelling, *The Strategy of Conflict* (1960)
 
 Some of the people trading against you have already given up the ability to choose. What they do
-next follows from a commitment they made earlier, which makes them the most predictable participants
-in the market and the least interested in your idea. Schelling is where that shape was first written
-down clearly. Section 5.3 says which way it points.
+next follows from a commitment they made earlier rather than from your idea. Schelling is where that
+shape was first written down clearly, and chapter 5 is careful about how little of it has been
+measured. Section 5.3 says which way it points.
 
 ## Chapter 6. The markers, and what they mean when
 

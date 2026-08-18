@@ -345,6 +345,13 @@ needs the release calendar joined to the bars, which is expensive rather than di
 three month ends and one quarter end sit in the record. This is a deliberate refusal to produce a
 number rather than a gap somebody forgot to fill, and the mechanism is printed without one.
 
+*One thing about spans, because this chapter and chapter 3 count differently and a reader will
+notice.* The counts here are against the raw record, which is about three months and holds roughly
+thirteen of each weekday. The movement figures in 2.3, 3.3 and 9.3 are against a narrower slice of
+the same record, about eight weeks, because those were rebuilt to use only the contract actually
+being traded at the time. The two spans are not in conflict. They are the same record counted for
+different purposes, and this chapter's counts are the weaker of the two for exactly that reason.
+
 *Convention, not measured here:* the level-crowding argument in 4.4, the holiday shifts in 4.6, and
 the year-end advice. The reasoning behind 4.4 is old and widely held; the size of the effect is
 unknown here and no number is given for it.

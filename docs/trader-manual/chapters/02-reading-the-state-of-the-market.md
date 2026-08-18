@@ -83,9 +83,10 @@ routine on another. It's routine at one time of day and unusual at another.
 We measured what a normal half hour looks like on each of our three products. These are middle
 values, which means half of all half-hour periods are smaller and half are larger.
 
-**They come from about eight weeks of trading, so treat every number here as good to about fifteen
-percent either way.** They give you a sense of scale. They are not exact, and nothing in this manual
-should be built on the last digit of one.
+**They come from about eight weeks of trading, so treat every number here as good to between about
+ten and twenty percent either way, widest on NQ.** They give you a sense of scale. They are not
+exact, and nothing in this manual should be built on the last digit of one. Chapter 9.3 prints the
+range for each one.
 
 *During New York hours:*
 
@@ -117,8 +118,8 @@ against 11.60 during New York. So when the session changes, a gold trader doesn'
 their sense of what is normal, and an index trader does.
 
 **Do not extend that to the hours.** Two averages being similar does not mean the hours inside them
-are similar, and on gold they are not. Its widest hour is more than three times its quietest, which
-is the largest spread of the three products, and both of the extremes sit outside New York hours.
+are similar, and on gold they are not. Its widest hour is about three times its quietest, and its
+quietest hour of the whole day, 16:00, falls inside New York hours.
 **Gold is the product where the session table will mislead you most.** Chapter 3.3 gives the hourly
 figures. Use the table above to judge a session. Use chapter 3.3 to judge an hour, and to size a
 stop.
@@ -540,15 +541,15 @@ Then, and only then, look at what your signals are telling you.
 
 ## What is established and what is convention
 
-*Measured on our own data:* the typical movement figures in 2.3, on three months of data through
-August 2026, and the finding that gold's overnight movement is essentially the same as its New York
-movement while ES and NQ roughly halve. These are descriptive measurements of how far these
-instruments move. They make no claim about direction.
+*Measured on our own data:* the typical movement figures in 2.3, on about eight weeks of front-month
+data through August 2026, and the finding that gold's overnight movement is essentially the same as
+its New York movement while ES and NQ roughly halve. These are descriptive measurements of how far
+these instruments move. They make no claim about direction.
 
 *And one limit on that measurement is important enough to repeat here.* The two session figures for
 gold being close is a fact about the two averages, and it is true. It was previously written up in
 this manual as gold moving the same amount around the clock, which is false: measured hour by hour,
-gold's spread between its widest and quietest hour is the largest of the three products. The session
+gold's widest hour is about three times its quietest. The session
 table answers a session question. It does not answer an hourly one, and it must never be used to
 size a stop on its own. Chapter 3.3 has the hourly figures and chapter 9.3 has what they do to a
 stop.

@@ -8,9 +8,9 @@ because they are where you *see* things. They are not where you decide. The rule
 follows: **describe at the timeframe where the thing happens, decide at the timeframe where the
 trade lives.**
 
-*Status:* third draft in progress, 2026-08-18. All thirteen chapters are written and the voice
-sweep is complete. The chapter openings, the epigraphs and the reference apparatus are still
-outstanding, and so is everything under *What is missing*.
+*Status:* third draft, 2026-08-18. All thirteen chapters are written, the voice sweep is complete,
+and the chapter openings, the epigraphs, the glossary, the drill sheet and the epigraph notes are
+all in place. What remains is everything under *What is missing*.
 
 ---
 
@@ -137,7 +137,8 @@ whether any of it survives contact with a real account: the machine, and you.
 - The value-area edge fade. GC 57.5%, ES 53.9%, NQ 51.7%, *every interval covers 50%*, and the
   placement grid returned 1 survivor against 2.81 expected by chance. Chapter 2.4 says what a value
   area is, and how much of one is a choice about how you draw it.
-- The 10-minute delta thrust. 43.9 / 45.5 / 46.9%, *below 50 on all three.* Kept as a caution.
+- The 10-minute delta thrust. NQ 43.9, ES 45.5, GC 46.9%, *below 50 on all three.* Kept as a
+  caution.
 - *The one encouraging result: outside regular hours, typical three-hour travel exceeds the stop
   that session requires (1.29R / 1.06R / 1.18R). Inside them it roughly matches it (0.98 / 0.93 /
   0.99).* Still not established, and *provisional as of 2026-08-05*: these put the rebuilt stop
@@ -200,6 +201,7 @@ whether any of it survives contact with a real account: the machine, and you.
 
 *Evidence is labelled in plain words throughout the chapters:* *measured* (we ran it on our own
 data), *convention* (widely used, not tested here), *mechanism* (how something works, from a
-reliable source), *asserted* (stated from time at the screen and not measured here), and *not
-measured and it matters* (a gap, named rather than hidden). Chapter 0 carries the full list, sorted
-by how much weight each one will take. The register behind them uses the stricter classes.
+reliable source), *stated from time at the screen* (and not measured here), and *not measured and it
+matters* (a gap, named rather than hidden). Chapter 0 carries the full list, sorted by how much
+weight each one will take. The register behind them uses the stricter classes, and *asserted* above
+is one of those.

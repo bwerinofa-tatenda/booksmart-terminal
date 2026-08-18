@@ -90,16 +90,17 @@ or outside the area where recent business was done?
 
 *Where are we in the week.* A level that has held since Monday is being watched by far more people
 by Thursday than it was on Tuesday. Time builds attention, and attention is what eventually breaks a
-level.
+level. Chapter 4 is where the week is worked out, and 4.4 is this argument in full.
 
 *What has been protected and what has broken.* This is the most useful single question in the whole
 step. Go through the recent obvious prices and sort them. Which ones did the market defend? Which
 ones gave way? A market that has defended its lows three times and broken its highs once is telling
 you which side is in control, and it is telling you without any indicator at all.
 
-*What usually follows from here.* Given the state you identified in chapter 2 and the time of day and
-week from chapter 3, what normally happens next? Not what you hope. What normally happens. If the market
-is balanced and it is the middle of the New York afternoon, what normally happens is not very much.
+*What usually follows from here.* Given the state you identified in chapter 2, the time of day from
+chapter 3 and the place in the week from chapter 4, what normally happens next? Not what you hope.
+What normally happens. If the market is balanced and it is the middle of the New York afternoon,
+what normally happens is not very much.
 
 *The output of this step is a sentence.* Something like: the market has been balanced for two
 sessions, the range low has held three times, the range high broke once and failed, and we are in one

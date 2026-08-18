@@ -385,21 +385,23 @@ every contract created has a new buyer and a new seller. And whether a move made
 sooner than a move made of new positions is not established at all. Experienced traders disagree about
 it, the short squeeze is the obvious case against, and nobody here has measured it.
 
-*The overnight crowd in 5.8 is convention, and the crude version has been measured.* Whether the
-whole overnight move continues or reverses at the New York open was tested, split by the size of the
-move, and it found nothing on any product. A large overnight move did not behave differently from a
-small one. Chapter 3.8 carries the numbers.
+*The overnight crowd in 5.8 is convention, and the crudest version has been measured.* Whether the
+direction of the overnight move continues or reverses at the New York open was tested, and it found
+nothing on any product. Chapter 3.8 carries the numbers. Whether a large overnight move behaves
+differently from a small one has not been measured at all.
 
-That does not settle 5.8, because 5.8 is about a *strong push in the final hours* before the open
-and the measurement covered the whole overnight session. But it does mean the burden of proof has
-moved. Treat this as a reason to be slower to join a move that is already old, and *not* as a reason
-to fade one. If you find yourself using it to take the other side, you are relying on something that
-has been looked for and not found.
+That does not settle 5.8, because 5.8 is about a *strong push in the final hours* before the open,
+the measurement covered the whole overnight session, and it tested direction rather than size. What
+it does rule out is the simplest reason anyone gives for trading against an overnight move, which is
+that its direction on its own tells you something. It does not. So do not fade an old move on the
+strength of this, and do not treat it as permission to join one either. Both would be reading a
+result out of a measurement that found nothing.
 
-*The largest gap in this manual.* This chapter has no measurement behind it at all, and it is
-describing what may be the single largest non-directional force acting on ES and NQ. Closing that gap
-is the most valuable research this manual could commission, and it is harder than the other open
-questions because it needs options data alongside the futures record.
+*The largest gap in this manual.* Nothing in this chapter's own subject, who is positioned and how
+they hedge, has been measured here. The two measurements cited above belong to other chapters. And
+this chapter is describing what may be the single largest non-directional force acting on ES and NQ.
+Closing that gap is the most valuable research this manual could commission, and it is harder than
+the other open questions because it needs options data alongside the futures record.
 
 *A caution about the two conditions in 5.3.* The level that separates them can be estimated and the
 terminal shows an estimate of it. What is missing is not the number, it is any measurement of how

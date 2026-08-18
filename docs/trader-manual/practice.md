@@ -180,19 +180,18 @@ wrong, and knowing which one you answered for is the whole of the skill.
 product you are about to trade, at the hour you are about to trade it. Then check it against chapter
 2, section 2.3, for the session and chapter 3, section 3.3, for the hour. Mark it right or wrong.
 
-Section 2.3 asks you to treat every figure there as good to about fifteen percent either way, so
-right means inside that band rather than on the digit.
+Section 2.3 asks you to treat every figure there as approximate, so right means inside the range
+chapter 9, section 9.3, gives for that product rather than on the digit. The range is widest on NQ.
 
 **Drill 2b. The gold check.** Do drill 2a on gold at two hours far apart in the day. Section 2.3
-says gold's session figures are close while its hourly spread is the largest of the three products,
-and that the session table is where a gold trader gets misled. This drill is that warning turned
-into a mark.
+says gold's session figures are close while its hourly figures are not, and that the session table
+is where a gold trader gets misled. This drill is that warning turned into a mark.
 
 **Drill 2c. Cold, once, on the five minute bar.** Chapter 6, section 6.15, gives what a normal five
 minute bar looks like. Read it once to check your eye against the data, then go back to watching the
-screen. Section 6.1 makes the point that the rule is a multiple rather than a number, and the
-multiple is the same on all three products, so this is a calibration you do once rather than a table
-you carry.
+screen. Section 6.1 makes the point that the rule is a multiple rather than a number, so what you
+are calibrating is the ratio. The multiple itself is not one figure: it runs near one and a half in
+the busy New York hours and near two overnight, and 6.1 gives it per product.
 
 ### Marker 3. Read a marker in its context
 
@@ -301,7 +300,7 @@ is itself a result.
 | stage | what it looks like | the gate, off the log |
 |---|---|---|
 | 1 | you check | over one short horizon, the movement-against-typical column is filled on every session |
-| 2 | you are inside the band | over one short horizon, your guess in drill 2a lands inside the fifteen percent section 2.3 allows, on every session |
+| 2 | you are inside the band | over one short horizon, your guess in drill 2a lands inside the range section 9.3 gives for that product, on every session |
 | 3 | the clock is in it | stage 2 holds over one long horizon, and it holds on gold at two hours far apart |
 
 Stage 3 singles out gold because section 2.3 names it as the product where the session table
