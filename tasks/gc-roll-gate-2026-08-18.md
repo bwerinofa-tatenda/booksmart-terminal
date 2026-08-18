@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASES 1 AND 2 COMMITTED. PHASE 3 RED COMMITTED; its green and its D5 cron half are written, mutation-clean and plan-conformant, awaiting the full suite before commit. Phases 4 and 5 not started.**
-> **LAST UPDATED:** 2026-08-18, after the mutation re-run closed and `trace-to-request` found two plan deviations.
+> **STATUS: PHASES 1, 2 AND 3 COMMITTED AND PUSHED. Phase 3 is under review by `opus-phase-reviewer`; phases 4 and 5 not started.**
+> **LAST UPDATED:** 2026-08-18, after pushing `073e950`, `cf54bbb`, `b1021d7` and `9a5311e` and dispatching the phase review.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -194,31 +194,42 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     close. The commit message says so plainly rather than implying an ordering it does
 >     not have.
 >
+> - **Phase 3 COMMITTED AND PUSHED**, four commits, `a7d9071..9a5311e`:
+>   - `073e950` phase 3 green, which also repairs the un-bootable `HEAD` above.
+>   - `cf54bbb` the six scheduling guards, with the missing-red note in its own message.
+>   - `b1021d7` the two plan-conformance fixes, plus a prose double hyphen dropped from
+>     the startup catch-up comment.
+>   - `9a5311e` **D282** (the five phase 3 calls taken alone) and **D283** (the shared-tree
+>     incident and the fix-forward call) in `docs/work-inventory.md`.
+> - **Full suite green over the whole of phase 3: `5941 passed, 27 skipped` in 485 s**,
+>   `ruff check src scripts tests` clean. That is 5,938 from the other session's last green
+>   plus my 32, minus the 29 that were already counted, and no failure appeared in any
+>   file either session was editing.
+> - **One docstring claim was false and was corrected before the commit rather than
+>   shipped.** `contract_for_symbol` explained the one-digit check with `"GCZ26"`, which is
+>   refused anyway because no year satisfies `year % 10 == 26`. The check exists for the
+>   leading zero, where `int("06")` is 6 and `"GCZ06"` resolves silently to the real
+>   December 2026 contract. The parametrized guard already pinned the right case; only the
+>   prose was wrong.
+>
 > **NEXT**
-> - ⏳ **RUNNING: the full suite, over the uncommitted phase 3.** It only READS the tree,
->   so nothing is owned by it, but do not edit `src/` or `tests/` until it reports: the
->   other session writes here too and a torn read reads exactly like a flake.
->   - Command: `PYTHONPATH=src python -m pytest tests -q -p no:randomly`, job `bckncz579`.
->   - Output: `<scratchpad>/suite_full.txt` and `<claude tasks dir>/bckncz579.output`.
->   - Reading commit: `8c55694` plus the uncommitted green above.
->   - Whether it left anything behind: nothing. It writes one file and touches no source.
->   - Expected floor: **5,938 passed, 27 skipped** was the other session's last green at
->     D281, plus my 32. A failure in `tests/test_roll_gate*.py` is mine; a failure
->     anywhere else is re-run once before it is believed, because the other session
->     commits into this tree mid-suite and that has produced four phantom failures already.
-> - Then commit phase 3 green path-scoped:
->   `git add src/booksmart/core/roll_gate.py; git commit -F <msg> -- src/booksmart/core/roll_gate.py src/booksmart/core/contract_calendar.py src/booksmart/core/active_instrument.py src/booksmart/core/contract_state.py tests/test_roll_gate.py`
->   and then, as a second commit, the D5 wiring: `git add
->   tests/test_roll_gate_scheduling.py; git commit -F <msg> -- src/booksmart/main.py
->   tests/test_roll_gate_scheduling.py`. Two commits because the gate and its schedule
->   are separate concerns, and the red for each is a different file.
-> - Then allocate the next free `Dnnn` in `docs/work-inventory.md` (D281 was taken by the
->   other session mid-flight, so re-grep rather than assuming D282) and append the row for
->   the phase 3 calls taken alone: `contract_for_symbol` as a new calendar method the plan
->   does not mention, the one-digit tightening, `rolled is None` as a real concurrency
->   guard rather than dead code, the catch-up deliberately NOT folded into
->   `run_startup_recovery`, and `ROLL_CONFIRM_SESSIONS` as a plain env read. Commit it
->   path-scoped on its own, then push all four.
+> - ⏳ **RUNNING: `opus-phase-reviewer` over phase 3. Dispatched 2026-08-18, and this is
+>   the only record that it was launched.**
+>   - **Report path:** `docs/roll-gate-phase3-review.md`. The agent was told to write it
+>     BEFORE returning and to add the matching `!docs/roll-gate-phase3-review.md` line to
+>     `.gitignore` itself, since `docs/` is ignored. It was told to commit nothing.
+>   - **Commit it is reading:** `b1021d7`, over the range `7e8bdde...b1021d7`. Its findings
+>     cite lines against that revision, so resolve a citation with
+>     `git show b1021d7:<path>` rather than by opening the working copy.
+>   - **Scope given:** `roll_gate.py` whole, `contract_for_symbol`, the `calendar`
+>     property, `CONTRACT_SOURCE_CROSSOVER`, the five `main.py` wiring pieces, and both
+>     test files. Seven named attack lines, the sharpest being whether the `rolled is None`
+>     concurrency reasoning is actually true and whether `_is_dst_active` means what
+>     `_roll_gate_due` assumes on the boundary days themselves.
+>   - **The one command that shows whether it left anything behind:**
+>     `ls docs/roll-gate-phase3-review.md`. An empty result means the review is LOST, not
+>     that it found nothing, and that is an incident to raise rather than a task to requeue.
+>   - **PASS is defined as no blocker and no major** (D252).
 > - Then **phase 4, the roll broadcast**, red first. D11: a fresh HELLO on
 >   `_on_instrument_change` via `ws_server.broadcast_payload(build_hello())`, which works
 >   because `build_hello()` reads `provider.get_symbol()` (`websocket/hello.py:61`) and
