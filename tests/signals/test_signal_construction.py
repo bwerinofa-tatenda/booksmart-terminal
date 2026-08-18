@@ -418,6 +418,63 @@ def test_catalogue_options_freshness_and_front_run() -> None:
     assert walls["put_wall"].price == pytest.approx(3980.0 + 0.2)
 
 
+def test_vp_structure_row_does_not_double_enter_the_catalogue() -> None:
+    """D268 broke the coincidence the 1-tick dedupe used to rely on.
+
+    ``compute_targets`` publishes every VP structure a second time as a tier-C
+    ``level_type == "structure"`` row, at the price ROUNDED TO THE HEATMAP BIN
+    (``clustering._structure_dict`` off ``_round_to_bin``). Until D268 the two
+    grids were one grid, so that rounded price WAS the VP's own price and the
+    pair collapsed inside ``_usable_magnets``. The profile is now 2x to 4x
+    finer, so the rounding displaces the row by up to half a heatmap bin: 1.00
+    on GC, 2.00 on ES, 7.50 on NQ, against a tolerance of one tick.
+
+    What that costs is a GATE, not a cosmetic duplicate. ``H9_TARGET_UNSOURCED``
+    gets two chances to source the same target off one piece of evidence, and
+    ``H9_DUPLICATE_MAGNET`` cannot see it because that check is on object
+    identity. Live through ``_recipe_stops``, which has no construction-mode
+    gate.
+    """
+    ctx = {
+        "heatmap_targets_ranked": [
+            # The heatmap's restatement of the POC below, rounded onto the 20-tick
+            # GC grid: structure only, no resting volume behind it.
+            {"price_zone": 4006.0, "above_price": True, "tier": "C",
+             "level_type": "structure", "sources": ["poc"],
+             "avg_volume": 0, "max_volume": 0},
+        ],
+        "volume_profile": {"poc": 4005.3, "high_volume_nodes": [], "low_volume_nodes": []},
+    }
+    cat = _catalogue(ctx)
+    assert [m.origin for m in cat] == ["vp"]
+    assert cat[0].price == pytest.approx(4005.3)  # the profile's own price, not the bin's
+
+
+def test_vp_structure_skip_spares_rows_that_are_not_the_profile_twice() -> None:
+    """The three rows the skip must NOT take, each for its own reason.
+
+    Historical hi/lo candidates reach the same structure tail through
+    ``extra_candidates`` and carry tags the VP block never re-emits, so nothing
+    else in the catalogue stands for them. A CONFLUENCE row is a real resting
+    level that a VP tag landed on, so it carries book evidence the VP magnet
+    does not. And a tier A or B row has a matched block and a placement price,
+    which is different evidence again.
+    """
+    ctx = {
+        "heatmap_targets_ranked": [
+            {"price_zone": 4006.0, "above_price": True, "tier": "C",
+             "level_type": "structure", "sources": ["hist_high"]},
+            {"price_zone": 4007.0, "above_price": True, "tier": "C",
+             "level_type": "confluence", "sources": ["poc", "resting"]},
+            {"price_zone": 4008.0, "placement_price": 4007.8, "above_price": True,
+             "tier": "B", "level_type": "structure", "sources": ["poc"]},
+        ],
+        "volume_profile": {"poc": 4005.3, "high_volume_nodes": [], "low_volume_nodes": []},
+    }
+    prices = sorted(m.price for m in _catalogue(ctx))
+    assert prices == pytest.approx([4005.3, 4006.0, 4007.0, 4007.8])
+
+
 def test_usable_dedupe_prefers_higher_tier() -> None:
     ctx = {
         "heatmap_targets_ranked": [
