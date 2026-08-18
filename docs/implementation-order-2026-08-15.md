@@ -127,7 +127,7 @@
 > | Persistence plan | **rev 11**. Released half SHIPPED and startable **today**. 🛑 **Gate 9 DIED PARTWAY THROUGH on a monthly spend limit and is a PARTIAL, not a verdict.** Its three confirmed minors are verified and applied, its own stated next action was run instead of left pending (D253), and its applied-or-annotated axis found that rev 10 had cleared six of gate 8's seven findings while claiming all seven. **A partial is not a pass, so A3 to A7 stay contested**; a PASS is no blocker and no major (A-D33 as amended, D252). |
 > | Heatmap POC plan | **Unblocked and deliberately PARKED at rev 3. No gate on rev 3; see the tier 6 bullet.** F12 closed, both halves (D-F). Rev 4 is the next action and its trigger is **A5 landing**, schedule row 10. |
 > | Open operator items | **Three, down from four: D-H closed on 2026-08-16 when the limits reset.** D-B (item 3 only since 2026-08-17, the soak window; item 1 withdrawn by the live-only ruling, item 2 ruled yes on all three products), D-G (authorise C2, which costs one live product's feed for up to 23.6 s), D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F and D-H are closed. **A fourth is now pending and is not yet lettered: authorising C1 step 4**, the bridge image rebuild plus `docker compose up -d rithmic-bridge`, deliberately excluded from `wf_3da8a903-3ef`. |
-> | Blocks scheduled work | **D-B and D-G. D-H blocks nothing any more**, and gate 10 is running as `wf_5fe58301-8e2` (Opus `max` + Fable `max` council) to free the persistence plan's 12 CONTESTED rows. Tier 5 cannot start until tier 2 has produced data (D-B); Part C stops at its third step without D-G, and C1 step 4 needs its own authorisation before that. **Rows 1, 3, 3p, 4 and 6b are all in flight.** |
+> | Blocks scheduled work | **D-B and D-G. D-H blocks nothing any more**, and gate 10 is running as `wf_5fe58301-8e2` (Opus `max` + Fable `max` council) to free the persistence plan's 12 CONTESTED rows. ~~Tier 5 cannot start until tier 2 has produced data (D-B);~~ 🔴 **corrected 2026-08-18: tier 5 has been partly running since 2026-08-12 and the data half of D-B has been satisfied since 2026-07-19; what blocks the rest is D-B item 3, the soak window, plus applying the `AI_VALUE_REJECT_ENABLED` flag that was ruled on 2026-08-17 and is still unset in all three containers.** Part C stops at its third step without D-G, and C1 step 4 needs its own authorisation before that. **Rows 1, 3, 3p, 4 and 6b are all in flight.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
 > false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
@@ -139,7 +139,7 @@
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
 > | Released, but costs a live feed | 5 (C2), then 6a and 8 which descend from it | **D-G** |
 > | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🛑 **D-H.** What these rows wait on is a gate that PASSES, which gates 4 through 8 did not and gate 9 could not, having died mid-review. No instrument remains to run one, so this is an account limit rather than a plan defect, and it is the operator's to lift. A pass is no blocker and no major (D252) |
-> | Tier 5 calibration | all of it | **D-B**, then tier 2 data |
+> | Tier 5 calibration | ~~all of it~~ **soak measurements 1, 2, 3, 5 and 6 on ES and NQ** | 🔴 **CORRECTED 2026-08-18, and the old cell was wrong in both directions.** It over-claimed the blocker: "tier 2 data" has existed since 2026-07-19 (D243), and the mech half is blocked by a RULING rather than by data. It also over-claimed the scope: T7, T9 and T11 were already closed or shipped when it was written, measurement 4 landed on both products as D262, and D263/D268 landed since. What is left is the soak window, which is **D-B item 3 and the only D-B item still open**, plus one applied-but-not-deployed switch: `AI_VALUE_REJECT_ENABLED` was ruled yes on all three products on 2026-08-17 and measures `None` in all three containers today, so `RECIPE_VP_EDGE` still cannot fire |
 >
 > **Why a gate is not skippable here the way rev 3's was.** A-D33 is a recorded release condition: a
 > rejected phase is released by a gate that PASSES, not by its blockers clearing. That is the whole
@@ -751,11 +751,29 @@ Ordered inside the tier, because the first item changes what the tape looks like
 2. **Re-measure T5 after it.** T5's filed claim, that ES cannot reach `directional_min_buckets = 5`, is an
    artifact of T24 and is refuted on a repaired tape. What survives is harder: `warm_up_buckets = 20` is
    unreachable on ES by construction and NQ never clears it at all, peaking at 17.
-3. **T7, T9, T11.** Recalibrate `bucket_volume` against received volume, re-derive
+3. ~~**T7, T9, T11.** Recalibrate `bucket_volume` against received volume, re-derive
    `regime_pressure_threshold`, and stop the warm-up gate discarding the tracker's graduated
-   availability. All three move live thresholds.
-4. **M1, the starved mechanical verdict.** The highest-value single item in the record, and it is last
-   here only because it cannot start before its inputs exist.
+   availability. All three move live thresholds.~~ 🔴 **CORRECTED 2026-08-18. All three were already
+   finished when this tier was written on 2026-08-15, and listing them here has cost at least one
+   session a wrong reading of what calibration still owes.** `docs/work-inventory.md:934` closes
+   **T7** DO-NOT-RECALIBRATE on 2026-08-12: warm-up measured 1.03x to 1.6x over intent rather than
+   3.5x, so the proposed shrink would have landed below intent and re-based `short_window` and
+   `long_window` onto a third of the tape they read. `:935` ships **T9** at `57e20c7` on 2026-08-13,
+   and it shipped as a per-product split (ES 0.065, NQ 0.075, GC unchanged at 0.13) rather than the
+   single recalibration this line describes. `:939` ships **T11** at `16345ea` on 2026-08-12. **The
+   slot is not empty, though, and what replaces it is the live calibration work that has landed
+   since:** D262 measured and applied the ES and NQ delta reward floors on 2026-08-17, which is
+   soak measurement 4 of 6 on both products; D263 retired the 12-50 alerts/day band as an acceptance
+   test for large trades; D268 re-derived the volume-profile bin widths on all three. Measurements
+   1, 2, 3, 5 and 6 are still unmeasured and they are what the soak window is for.
+4. **M1, the starved mechanical verdict.** ⚠️ **Its INSTRUMENT was withdrawn on 2026-08-17 and this
+   item can no longer be scheduled as written.** It was never blocked on mechanical data: both flags
+   have been `true` in all three containers since 2026-07-19 and 1,282 rows have accumulated (D243).
+   What it lacks is the comparison column, `brain_bias`, which is NULL on every row because
+   `AI_BRIEF_MODE=mech` makes no shadow reference call by contract. The fix on record was
+   `mech_shadow`, and the live-only ruling ("no shadow or nulls") took it off the table, so M1 now
+   needs redesigning onto stored history with the 07-30 to 08-04 no-LLM window as its control, or it
+   does not happen. That is a design decision, not a scheduling one, and it is surfaced as such.
 
 ### Tier 6. Deliberately not scheduled, with the reason
 
