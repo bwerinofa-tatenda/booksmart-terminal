@@ -39,6 +39,9 @@ function input(over: Partial<ProfileBandInput> = {}): ProfileBandInput {
     lo: 2600,
     hi: 2700,
     px2y,
+    // The reserved column is the default here because it is the arm every other case in
+    // this file was written against; the in-plot arm is opted into per case.
+    inline: false,
     ...over,
   };
 }
@@ -67,6 +70,64 @@ describe('profileBandLayout', () => {
     expect(vol[1].h).toBeCloseTo(8 * 0.88 - 1, 9);
     expect(vol[0].h).toBeCloseTo(8 * 0.74 - 1, 9);
     expect(vol[1].h).toBeGreaterThan(vol[0].h);
+  });
+
+  // A7-M1, the axes 2 and 7 review's only major. `docs/gutter-contention.html:1129` is
+  // `Math.max(2, Math.round(90 * m.VOL[i] / m.MAXVOL))` and the implementation cites that
+  // exact line twice for the 0.9; the floor from the same expression never came across, and
+  // it is in neither the six-divergence table nor the deliberately-not-carried paragraph.
+  // Without it a bin under about 1.06 % of the profile maximum draws sub-pixel and reads as
+  // grey noise rather than as a row, and D268 made that strictly worse by targeting about
+  // 80 bars a session against a measured 16.8 (ES), 26.9 (NQ) and 38.4 (GC).
+  it('floors the volume bar at the study 2 %, so a thin tail bin still draws', () => {
+    // 1 against 30 is 3.3 % of the maximum on the shared scale, which is 3.15 px; 0.2 is
+    // 0.67 %, which is 0.63 px and vanishes. Both sit under the floor's own 2.1 px.
+    const thin: VpBin[] = [
+      { price: 2649, volume: 0.2, delta: -0.1 },
+      { price: 2650, volume: 30, delta: 20 },
+      { price: 2651, volume: 1, delta: 1 },
+    ];
+    const { bars } = profileBandLayout(input({ bins: thin }));
+    const vol = volBars(bars);
+    expect(vol).toHaveLength(3);
+
+    const floor = 0.02 * PROFILE_W; // 2.1 px
+    for (const b of vol) expect(b.w).toBeGreaterThanOrEqual(floor);
+    // Right-anchored still, so the floor lengthens the bar leftward and moves nothing else.
+    for (const b of vol) expect(b.x + b.w).toBeCloseTo(BAND_RIGHT, 9);
+
+    // The POC bar is far above the floor, so the floor must not touch it: a floor that
+    // clamped every bar would pass the loop above and destroy the profile's whole point.
+    expect(vol[1].w).toBeCloseTo(0.9 * PROFILE_W, 9);
+
+    // The tip is NOT floored. Ruling 1 draws it at `|delta|`, and flooring it would make a
+    // near-balanced row read as a lean. It stays inside its own bar either way, because
+    // `|delta| <= volume` and the bar is the one that grew.
+    const delta = deltaBars(bars);
+    expect(delta[0].w).toBeLessThan(floor);
+    expect(delta[0].w).toBeLessThanOrEqual(vol[0].w);
+  });
+
+  // A7-X1. The study's row fill is per arm and the implementation applied the gutter-only
+  // value on both: `.pbar { height: 66% }` is the base (`:357`) and `.profile.gutter .pbar
+  // { height: 74% }` is the override (`:360`), and `profileBand()` gives the overlay variant
+  // the classes `rows profile` and never `gutter`. The POC row is NOT arm-scoped: its rule
+  // is four classes against the gutter rule's three, so it wins on both arms.
+  it('takes the row fill from the arm, and the POC row from neither', () => {
+    const reserved = volBars(profileBandLayout(input({ inline: false })).bars);
+    const plot = volBars(profileBandLayout(input({ inline: true })).bars);
+
+    // Index 0 is the 2649 bin, an ordinary row; index 1 is the POC at 2650.
+    expect(reserved[0].h).toBeCloseTo(8 * 0.74 - 1, 9);
+    expect(plot[0].h).toBeCloseTo(8 * 0.66 - 1, 9);
+    expect(plot[0].h).toBeLessThan(reserved[0].h);
+
+    expect(reserved[1].h).toBeCloseTo(8 * 0.88 - 1, 9);
+    expect(plot[1].h).toBeCloseTo(8 * 0.88 - 1, 9);
+
+    // The arm changes the height and nothing else in the layout: same anchor, same length.
+    expect(plot[0].w).toBeCloseTo(reserved[0].w, 9);
+    expect(plot[0].x + plot[0].w).toBeCloseTo(BAND_RIGHT, 9);
   });
 
   it('rows sit at the bin price, spanning one bin, centred in that extent', () => {
