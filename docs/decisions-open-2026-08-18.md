@@ -21,6 +21,48 @@ independent. Decisions 6 and 7 are security and are not blocked by anything here
 
 ---
 
+## What happened after you said go, 2026-08-18
+
+You authorised all seven with "continue with the recommendations, lets finish this". Five are done, one
+is stopped on a fact that appeared in the tree after this page was written, and two are yours by
+necessity rather than by rule. The execution log with every command and its output is
+`tasks/decisions-execution-2026-08-18.md`; this is the summary.
+
+| # | Outcome |
+|---|---|
+| 1 | 🛑 **STOPPED, and it is the one thing on this page still waiting.** See the correction below. |
+| 2 | ✅ **Applied.** `.env.prod:217`, live in all three containers, and the binding proved directly rather than by reading the file. |
+| 3 | 📝 **Recorded, not executed**, because it is a block of your time. Its start date is now a consequence of decision 1 rather than of the calendar. |
+| 4 | ✅ **Run, and it PASSES**, with one new constraint. **D279**. |
+| 5 | ✅ **Deployed.** Bridge rebuilt and recreated 08:21:40Z; it resubscribed and all three products resumed tick flow inside a minute. |
+| 6 | ⏳ Yours, at iVolatility. No local half remains. |
+| 7 | ⏳ Yours, at the vendor portals. |
+
+⛔ **Decision 1's premise expired between writing this page and acting on it, and the paragraph under
+"what a deploy would actually ship" below is now wrong.** It says no migration is pending and that the
+deploy carries exactly the T24 fix plus four chart commits. Measured immediately before acting, the
+working tree carries an **untracked** `alembic/versions/0036_active_contract_state.py` and the other
+session's in-flight roll-gate work, committed against a deliberately red test. `scripts/deploy.ps1`
+builds its image from the working tree and then migrates from that image, so deploying now would apply
+an uncommitted migration to the production database. Once applied it bumps alembic's head, and if that
+file is then edited or renamed the database and the repository diverge with no way back short of a
+hand-written down-migration. That is not reversible in the way the rest of this page's costs are, and
+it is not mine to take on another session's behalf.
+
+**One condition unblocks it:** that session commits or reverts `src/booksmart/core/`,
+`alembic/versions/0036_active_contract_state.py` and `tests/test_contract_state.py`. Then re-run the
+pre-flight and deploy. The T24 change itself is committed, pushed and unaffected by the wait, and
+nothing else on this page depended on the deploy.
+
+✅ **Decision 4's answer is conditional, which the plan did not anticipate, so it is worth reading past
+the pass.** The re-seed lever returns a fresh image **only with a non-zero delay between the two
+frames**. At `delay_ms=0` the second leg returned no image and **no depth updates at all**, so the
+stream never re-established; at 500 ms the image arrived at +1.292 s with 1238 bid and 771 ask levels.
+The positive control fired on both runs, so the absent image is a real datum and not a broken probe.
+C-D4 calls 500 ms a retry; it is the required setting, and C3 has to carry it.
+
+---
+
 ## 1. Deploy T24 Layer 1, or hold it
 
 **What it is.** The trade backfill's skip gate was an existence test where a coverage test was needed,

@@ -1,7 +1,7 @@
 # Executing the 2026-08-18 decision sheet
 
-> **STATUS: IN PROGRESS.** Steps 1 to 5 done and verified; the C2 probe is next.
-> **LAST UPDATED:** 2026-08-18 08:26Z, after the recreate window closed and verified.
+> **STATUS: COMPLETE except decision 1, which is stopped on another session's working tree.**
+> **LAST UPDATED:** 2026-08-18 08:40Z, after C2 passed and the autoheal task was re-enabled.
 >
 > **DONE**
 > - Step 1: `BookSmartDockerAutoHeal` disabled. `Get-ScheduledTask` reports `Disabled`.
@@ -26,10 +26,19 @@
 >     meant the regex matched nothing at all. The re-run carries its own positive control, 241
 >     of 243 lines matching as `info`, which is what makes the zero readable.
 >
+> - Step 6, C2: **PASS, at `delay_ms=500` only.** Detail in section 5, recorded as **D279**.
+> - Step 7: `BookSmartDockerAutoHeal` re-enabled, `Get-ScheduledTask` reports `Ready`. The copied
+>   probe was removed from the container. The window is closed.
+> - Recorded: **D279** in `docs/work-inventory.md`; the D-G section and the operator list in
+>   `docs/implementation-order-2026-08-15.md`; the outcome table in
+>   `docs/decisions-open-2026-08-18.md`; the NATS host-route trap in `AGENTS.md`.
+>
 > **NEXT**
-> - Step 6: `python scripts/probe_book_reseed.py` (decision 4, D-G / C2). This is the only step
->   that publishes a command to the production Rithmic session.
-> - Step 7: re-enable `BookSmartDockerAutoHeal`, whether or not step 6 succeeds.
+> - Nothing here. Six of the seven recommendations are carried out or recorded.
+> - The one open item is decision 1, and it is not waiting on me. Re-run the section 2 pre-flight
+>   once the other session commits or reverts `src/booksmart/core/`,
+>   `alembic/versions/0036_active_contract_state.py` and `tests/test_contract_state.py`, then
+>   `scripts/deploy.ps1`.
 >
 > **DECIDED**
 > - **Decision 1, the product deploy, is STOPPED and is not attempted.** See section 2. It is
@@ -53,10 +62,10 @@ recommendations in `docs/decisions-open-2026-08-18.md`.
 | # | Recommendation | Disposition |
 |---|---|---|
 | 1 | Deploy T24 Layer 1, bundled | 🛑 **STOPPED**, section 2 |
-| 2 | Apply `AI_VALUE_REJECT_ENABLED` | executing |
-| 3 | Soak window, yes with a start date | recorded, section 4 |
-| 4 | D-G, authorise C2 | executing |
-| 5 | C1 step 4, the bridge deploy | executing |
+| 2 | Apply `AI_VALUE_REJECT_ENABLED` | ✅ applied, live in all three containers |
+| 3 | Soak window, yes with a start date | 📝 recorded, section 4 |
+| 4 | D-G, authorise C2 | ✅ run, **PASS at 500 ms only**, section 5, D279 |
+| 5 | C1 step 4, the bridge deploy | ✅ deployed and verified |
 | 6 | D-E, rotate at iVolatility | operator, no local half remains |
 | 7 | `.env.prod` disclosure, rotate the subset | operator, vendor portals |
 
@@ -123,3 +132,38 @@ start it after a few days of repaired tape. **That refinement is void: the repai
 deployed and cannot be until decision 1 unblocks.** So the start date is a consequence of the
 deploy, not of the calendar, and the honest form of the ruling is: yes, starting on the first
 full session after T24 Layer 1 is live.
+
+
+## 5. Decision 4, C2, and why its pass is conditional
+
+Run inside the compose network against the production Rithmic session on `MESU6:CME`.
+
+| leg | `delay_ms` | result |
+|---|---|---|
+| 1, the positive control | 0 | image at +0.789 s, 1236 bid / 773 ask levels |
+| 2, the deciding datum | 0 | **no image, and zero other MBP messages in 30 s** |
+| 1, the positive control | 500 | image at +0.546 s, 1244 bid / 765 ask levels |
+| 2, the deciding datum | 500 | **image at +1.292 s, 1238 bid / 771 ask levels** |
+
+**Read past the probe's own verdict on the zero-delay leg, because its failure branch names the wrong
+cause.** That branch reads an absent image #2 as Rithmic withholding the image per session. What
+actually happened is that nothing came back at all, no snapshot and no depth updates either, so the
+stream never re-established rather than re-establishing without an image. The bridge dispatched both
+commands identically (`rithmic.reseed_market_data`, `update_bits` 7, at 08:31:21Z and 08:31:51Z), so
+the difference sits on Rithmic's side of the unsubscribe/subscribe race. **C-D4 calls 500 ms a retry;
+it is the required setting**, and at zero the lever does not degrade, it drops the subscription.
+
+Nothing running needs correcting for it today: `rg 'reseed|delay_ms' src/` returns only `reseed_svi`,
+which is the SVI backfill and unrelated, so no Python publishes a `reseed` command yet.
+
+**The host route does not work and fails in the shape of a hung probe.** `python
+scripts/probe_book_reseed.py` from the host retry-loops on `TimeoutError` forever, because nats
+declares `4222:4222` in compose but the running container publishes nothing. Measured: `docker compose
+port nats 4222` answers `invalid IP:0`, `docker ps` shows a bare `4222/tcp`, `Test-NetConnection` is
+false. The container was created 2026-08-12 and predates the ports block. It is written up in
+`AGENTS.md` as a fourth member of the "indistinguishable from a real refusal" class.
+
+**One thing appeared in the bridge log that this task did not cause and is not closing.** At 08:24:59Z,
+right after the product recreate, `rithmic.live_bar_connection_error` reports `HISTORY_PLANT busy:
+rp_code=[13, permission denied]`. That is the known one-session history-plant limit that every restart
+pays, not a consequence of the probe, which ran seven minutes later.

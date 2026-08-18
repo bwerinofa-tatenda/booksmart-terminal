@@ -804,3 +804,31 @@ Applied that way in D274.
 📌 **What is NOT reversed.** Ruling 9's placement for the per-row numbers, and the three constraints
 that would come with it, stay on record in D266 and in `tasks/vp-dp-phase-b.md` OPEN item D. They
 are what a reversal of either ruling would need, and they cost nothing to keep.
+
+---
+
+## 2026-08-18, "continue with the recommendations, lets finish this"
+
+**One sentence authorising all seven items on `docs/decisions-open-2026-08-18.md`.** It is short,
+which is exactly the shape this register exists to catch, and it carries the discharge of a standing
+operator STOP that no other file would have recorded.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was authorised | where it lives now |
+|---|---|
+| Decision 2, apply `AI_VALUE_REJECT_ENABLED` (D-B item 2) | `.env.prod:217`; operator list in `docs/implementation-order-2026-08-15.md` |
+| Decision 4, run C2 - **discharges D-G**, which was an explicit operator STOP | **D279** in `docs/work-inventory.md`; D-G section in `docs/implementation-order-2026-08-15.md` |
+| Decision 5, the bridge deploy (C1 step 4) | `tasks/decisions-execution-2026-08-18.md` §3 |
+| Decision 3, the ES/NQ soak window: yes, starting the first full session after T24 Layer 1 is live | `tasks/decisions-execution-2026-08-18.md` §4 |
+| Decisions 6 and 7, the two rotations | still the operator's, at the vendor portals; no local half remains |
+| Decision 1, the T24 deploy | 🛑 **NOT carried out.** `tasks/decisions-execution-2026-08-18.md` §2 |
+
+⛔ **Decision 1 is the one item authorised and not done, and the reason is recorded here rather than
+only in the execution log, because an authorisation that was not acted on is the easiest thing in this
+register to lose.** `scripts/deploy.ps1` builds from the working tree and then migrates from the image
+it just built, and the tree carries an untracked `alembic/versions/0036_active_contract_state.py` from
+the other session. Deploying would apply an uncommitted migration to production, which is not
+reversible in the way the rest of the sheet's costs are. **The unblocking condition is one thing:**
+that session commits or reverts `src/booksmart/core/`, `alembic/versions/0036_active_contract_state.py`
+and `tests/test_contract_state.py`.

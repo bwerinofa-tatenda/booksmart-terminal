@@ -232,9 +232,24 @@ anything.
     own and must not be taken apart. What did NOT change is the ordering check on the two live bind
     mounts and the autoheal task, and neither did any STOP condition.
 
+  - ⚠️ **A fourth member of that class, measured 2026-08-18: NATS is NOT reachable at
+    `localhost:4222`, even though the compose file says it is.** `docker-compose.yml:180-181`
+    declares `"4222:4222"`, so every host-run script defaulting to `nats://localhost:4222` looks
+    correct on inspection. The **running** container publishes nothing: it was created on
+    2026-08-12 and predates that block, `docker ps` shows a bare `4222/tcp` with no host binding,
+    `docker compose port nats 4222` answers `invalid IP:0`, and `Test-NetConnection 127.0.0.1
+    -Port 4222` is false. **The failure shape is what makes it expensive**, because the nats client
+    retries on `TimeoutError` rather than exiting, so a probe hangs and re-raises the same stack
+    forever and reads as a wedged probe rather than as a wrong address. The route that works is to
+    run inside the compose network with `NATS_URL=nats://nats:4222`, and since `scripts/` is not in
+    the image that means `docker compose cp` the file to `/tmp` first, then `exec` it from
+    PowerShell. Do not "fix" this by recreating nats: every consumer reconnects, which is a larger
+    interruption than whatever you were probing. Worked example and the full measurement: **D279**.
+
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
-  MSYS path rewrite and a real refusal are indistinguishable from the error text alone.
+  MSYS path rewrite, an unpublished port and a real refusal are indistinguishable from the error
+  text alone.
 
 **Where requests live on this project** - `trace-to-request` step 1, most authoritative first: the
 operator's own words in the conversation → the task and any `#nnn` in the commits → the
