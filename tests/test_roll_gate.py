@@ -216,11 +216,20 @@ def test_the_candidate_follows_the_confirmed_contract_not_the_calendar():
 
 
 class _Bar:
-    """Only the two fields the gate reads off a HistoricalBar."""
+    """Only the two fields the gate reads off a HistoricalBar.
 
-    def __init__(self, trade_date: date, volume: int) -> None:
-        self.timestamp = datetime(
-            trade_date.year, trade_date.month, trade_date.day, tzinfo=timezone.utc
+    A date stamps midnight UTC of that date, which is what most guards here want.
+    An explicit datetime is accepted because whether a bar is settled turns on the
+    INSTANT it carries and not on its date; the guards below need to place a bar a
+    few hours before ``now`` while its date still reads as yesterday's.
+    """
+
+    def __init__(self, stamp: date | datetime, volume: int) -> None:
+        # datetime subclasses date, so this test has to come first.
+        self.timestamp = (
+            stamp
+            if isinstance(stamp, datetime)
+            else datetime(stamp.year, stamp.month, stamp.day, tzinfo=timezone.utc)
         )
         self.volume = volume
 
@@ -592,6 +601,125 @@ async def test_a_bar_count_that_agrees_still_rolls():
     store = _FakeStore()
 
     assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) == (
+        f"{candidate}:COMEX"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Settled means the period ENDED, not that its date reads as yesterday
+# ---------------------------------------------------------------------------
+#
+# D4 excludes today's bar because it is still forming. It implements that by
+# comparing the bar's DATE against today's, which is only the same question when
+# the bar's date is its trade date. Nothing establishes that it is.
+#
+# `Ssboe` is the vendor's `marker` field copied straight through
+# (`HistoryPlantClient.cs:358`, `historical.py:92`), the field has no documented
+# meaning for a daily bar, and both readings are ordinary: the trade date, or the
+# instant the session opened. The second one is the CME shape, and it is measured
+# rather than assumed. Production `public.minute_bars` for GC over nine days
+# breaks for 61 minutes at 21:00 UTC every weekday and from Fri 21:00 to Sun
+# 22:00, so the trading day runs 22:00 UTC to 21:00 UTC the NEXT calendar day.
+# A bar stamped at its session open therefore carries the date BEFORE its trade
+# date, and on the startup catch-up, which can run at any hour, a session seven
+# hours old passes `d < today` and is counted as settled.
+#
+# The guards below do not decide which reading is right, and the gate no longer
+# needs them to. A settled bar is one whose stamp is at least 24 hours old, which
+# is sound under either reading and under any other where the stamp falls inside
+# the session it names: the same measurement puts the longest session at 23 hours.
+# The cost is at most one session of lag, and the direction that costs is the
+# direction that matters, because under-reporting the confirmed contract is what
+# rolls the product early.
+
+
+async def test_a_session_still_forming_is_not_settled_however_it_is_stamped():
+    """The defect, in the shape the startup catch-up actually produces.
+
+    ``now`` is 05:00 UTC, seven hours into the session that opened at 22:00 the
+    previous evening. That forming bar's date is yesterday's, so ``d < today``
+    admits it, and the candidate leads at the open exactly as D4's own docstring
+    says it can. Counting it rolls the product on a partial session; the older,
+    genuinely settled session says the candidate is still behind.
+    """
+    now = datetime(2026, 8, 19, 5, 0, tzinfo=timezone.utc)
+    opened = datetime(2026, 8, 18, 22, 0, tzinfo=timezone.utc)  # forming, 7h in
+    settled_a = datetime(2026, 8, 17, 22, 0, tzinfo=timezone.utc)
+    settled_b = datetime(2026, 8, 16, 22, 0, tzinfo=timezone.utc)
+
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _FakeFetcher(
+        {
+            "GCV6": {settled_b: 500, settled_a: 100, opened: 1},
+            candidate: {settled_b: 50, settled_a: 200, opened: 999_999},
+        }
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(now) is None
+    assert provider.last_instrument == "GCV6:COMEX"
+    assert store.saved == []
+
+
+async def test_a_bar_a_full_day_old_is_settled():
+    """The control, and it is what stops the guard above from being "drop the newest".
+
+    Written at exactly 24 hours rather than comfortably past it, because the bound
+    is the claim: a session cannot outlive its own stamp by more than the 23 hours
+    the tape shows. A gate that waited two days would pass a looser version of this
+    and would also never roll on the schedule D5 sets.
+    """
+    now = datetime(2026, 8, 19, 5, 0, tzinfo=timezone.utc)
+    exactly_a_day = now - timedelta(hours=24)
+    older = now - timedelta(hours=48)
+
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _FakeFetcher(
+        {
+            "GCV6": {older: 100, exactly_a_day: 100},
+            candidate: {older: 200, exactly_a_day: 200},
+        }
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(now) == (
+        f"{candidate}:COMEX"
+    )
+
+
+async def test_the_bridge_count_is_checked_before_the_freshness_filter():
+    """Order matters between the two checks, and only one order is correct.
+
+    The short-read check compares the payload against the bridge's own count, so it
+    has to read the payload as delivered. Filtering first would make a fetch that
+    arrived whole look short whenever it contained a bar too fresh to count, and the
+    gate would refuse to answer on every run inside a live session.
+    """
+    now = datetime(2026, 8, 19, 5, 0, tzinfo=timezone.utc)
+    opened = datetime(2026, 8, 18, 22, 0, tzinfo=timezone.utc)
+    settled_a = now - timedelta(hours=24)
+    settled_b = now - timedelta(hours=48)
+
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    # Three bars delivered, three announced. Two survive the freshness filter.
+    fetcher = _CountedFetcher(
+        {
+            "GCV6": ({settled_b: 100, settled_a: 100, opened: 100}, 3),
+            candidate: ({settled_b: 200, settled_a: 200, opened: 200}, 3),
+        }
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(now) == (
         f"{candidate}:COMEX"
     )
 
