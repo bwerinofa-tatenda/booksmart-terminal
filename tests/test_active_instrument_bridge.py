@@ -290,10 +290,18 @@ async def test_initial_seed_does_not_fire_change_listeners():
     assert fired == []
 
 
-async def test_seed_mismatch_triggers_roll():
-    """When startup resolved a different instrument (env/calendar fallback) and
-    the bridge later seeds a different front month, the mismatch must fire a
-    roll — otherwise the app stays stuck on the expired contract."""
+async def test_seed_mismatch_no_longer_triggers_a_roll():
+    """INVERTED by D9, deliberately, and this is the assertion the roll gate
+    exists to change.
+
+    It used to read: a bridge seed naming a different front month must fire a
+    roll, "otherwise the app stays stuck on the expired contract". That is
+    exactly the behaviour that pointed GC at a contract nobody was trading,
+    because the Rithmic front-month flag carries no liquidity gate at all. The
+    push is now observability: it logs, and only `commit_roll` moves anything.
+
+    The mismatch is still reported. What it no longer does is act.
+    """
     feed = FakeFeed()
     provider = ActiveInstrumentProvider()
     provider.set_feed(feed)
@@ -304,7 +312,8 @@ async def test_seed_mismatch_triggers_roll():
     provider.on_instrument_change(lambda old, new: fired.append((old, new)))
 
     await feed.simulate_push("GC", "COMEX", old=None, new="GCQ6")
-    assert fired == [("GCM6:COMEX", "GCQ6:COMEX")]
+    assert fired == []
+    assert provider.get_active_instrument() == "GCM6:COMEX"
 
 
 async def test_seed_matching_primed_does_not_fire():
@@ -322,10 +331,15 @@ async def test_seed_matching_primed_does_not_fire():
     assert fired == []
 
 
-async def test_actual_change_fires_change_listener():
+async def test_an_actual_bridge_change_fires_nothing():
+    """INVERTED by D9. A genuine old-to-new push is the strongest case the old
+    behaviour had, and it is still not evidence of volume, so it still does not
+    roll. The bridge cache is left below the confirmed contract for the boot
+    path that has nothing confirmed yet."""
     feed = FakeFeed()
     provider = ActiveInstrumentProvider()
     provider.set_feed(feed)
+    provider.prime_initial_instrument("GCM6:COMEX")
 
     fired: list[tuple] = []
     provider.on_instrument_change(lambda old, new: fired.append((old, new)))
@@ -333,7 +347,8 @@ async def test_actual_change_fires_change_listener():
     await feed.simulate_push("GC", "COMEX", old=None, new="GCM6")  # seed
     await feed.simulate_push("GC", "COMEX", old="GCM6", new="GCQ6")  # actual
 
-    assert fired == [("GCM6:COMEX", "GCQ6:COMEX")]
+    assert fired == []
+    assert provider.get_active_instrument() == "GCM6:COMEX"
 
 
 async def test_override_suppresses_push_propagation():
@@ -363,7 +378,12 @@ async def test_push_for_other_pair_is_ignored():
     assert fired == []
 
 
-async def test_async_listener_is_scheduled():
+async def test_async_listener_is_not_scheduled_by_a_push():
+    """INVERTED by D9. The async-scheduling behaviour this used to cover is
+    real and still needs a guard, so it moved to
+    `test_confirmed_contract.py::test_commit_roll_schedules_an_async_listener`
+    where the call site now is. What is asserted here is the other half: the
+    push reaches no listener at all, sync or async."""
     feed = FakeFeed()
     provider = ActiveInstrumentProvider()
     provider.set_feed(feed)
@@ -377,8 +397,9 @@ async def test_async_listener_is_scheduled():
     await feed.simulate_push("GC", "COMEX", old=None, new="GCM6")
     await feed.simulate_push("GC", "COMEX", old="GCM6", new="GCQ6")
 
-    # Async listener was scheduled — give it one loop turn to run.
-    await asyncio.wait_for(fired_event.wait(), timeout=1.0)
+    # One loop turn is more than the scheduler needs; nothing should appear.
+    await asyncio.sleep(0)
+    assert not fired_event.is_set()
 
 
 # ── check_for_roll (legacy polling path) ───────────────────────────────────────

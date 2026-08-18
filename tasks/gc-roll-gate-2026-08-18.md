@@ -30,15 +30,33 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   already in the file. Nothing about the guard was loosened beyond the one table.
 > - Verified: `1 failed, 5871 passed, 27 skipped` on the tree before the exclusion, then
 >   `21 passed` on the two affected files after it; `ruff check src scripts tests alembic`
->   clean. A confirming full run is in flight against the committed tree.
+>   clean. **The two runs together cover the committed tree and no third run was made**,
+>   which is stated rather than glossed: the only difference between the tree the full
+>   suite read and the tree that was committed is one string added to a set literal
+>   inside the failing test's own module, so a full re-run could only re-confirm 5871
+>   results it had already produced. The next full run happens at the end of phase 2 and
+>   covers both phases.
+>
+> - **Phase 2 RED, committed.** `tests/test_confirmed_contract.py` (13 guards) plus the
+>   three inversions in `tests/test_active_instrument_bridge.py`
+>   (`test_seed_mismatch_no_longer_triggers_a_roll`,
+>   `test_an_actual_bridge_change_fires_nothing`,
+>   `test_async_listener_is_not_scheduled_by_a_push`). **12 failed, 36 passed**, and the
+>   reasons are the two the phase exists to fix: `no attribute 'commit_roll'`, and a
+>   confirmed contract losing to the bridge cache (`'GCQ6:COMEX' == 'GCM6:COMEX'`) or
+>   falling all the way to the calendar. The three guards that must NOT change already
+>   pass: the override still beats the confirmed contract in both paths, and a provider
+>   with no feed still resolves through env.
 >
 > **NEXT**
-> - Phase 2, red first, in `tests/test_confirmed_contract.py` plus the three rewrites in
->   `tests/test_active_instrument_bridge.py` (`test_seed_mismatch_triggers_roll`,
->   `test_actual_change_fires_change_listener`, `test_async_listener_is_scheduled`), whose
->   assertions invert because D9 makes the bridge push observability only. The draft is at
->   `scratchpad/phase2_draft.py`. Do not edit `src/` or `tests/` while a suite is running:
->   two sessions share this tree and a torn read reads exactly like a flake.
+> - Phase 2 GREEN in `src/booksmart/core/active_instrument.py`: the confirmed tier in
+>   `_resolve_sync` and `resolve_active_instrument_async` (below override, above the
+>   bridge cache, gated on `self._feed is not None`), `commit_roll(new, *, source)`, and
+>   `_on_feed_front_month_change` reduced to logging. Then the `main.py:2533-2536` comment,
+>   which claims the push listener keeps `_last_instrument` current and stops being true.
+>   Then a mutation pass, then the full suite covering phases 1 and 2 together.
+> - Do not edit `src/` or `tests/` while a suite is running: two sessions share this tree
+>   and a torn read reads exactly like a flake.
 >
 > **DECIDED**
 > - **Why this is being built now at all, when the implementation order files it under
