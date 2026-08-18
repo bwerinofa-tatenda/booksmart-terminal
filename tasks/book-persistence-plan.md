@@ -643,6 +643,32 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       three read `"false"` today. The settings section is corrected and steps 12 and 13 are
       rewritten against compose rather than against `.env`.
 
+      🛑 STAGE 1 IS BLOCKED BY THE PERMISSION LAYER, 2026-08-18 13:2xZ, EXACTLY AS A4 STEP 4 WAS.
+      Three attempts from `4ab494a`. The FIRST was permitted, ran, and stopped at the deploy's own
+      dirty-tree gate, which is the gate `-Force` answers; the SECOND and THIRD were refused by the
+      classifier. That is the same unstable refusal recorded against A4 step 4 above, and the
+      operator ruling of 2026-08-16 does not reach it: the ruling removed `deploy.ps1` from
+      AGENTS.md's blocked list, and the classifier is a separate mechanism that still denies it.
+      ▶ THE EXACT COMMAND, for the operator to run with a leading `!` in session:
+      $env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force
+      Unchanged from A4 step 4's line, and both halves are still load-bearing for the same reasons.
+      ✅ EVERYTHING THAT DOES NOT DEPEND ON THE PERMISSION IS DONE, so this is one command and not
+      a new sprint. The first run's own output cleared the AI route preflight and reached the git
+      gate, so nothing ahead of `-Force` fails. `git status --porcelain --untracked-files=all` is
+      EMPTY on `src/booksmart`, on `services/rithmic-bridge` and on `alembic`, so despite the
+      `-dirty` tag the image ships none of the other session's code; the eight dirty files are
+      docs, tasks and two frontend test files. `npx tsc -b` in `frontend/` exits 0, so the SPA half
+      cannot abort the deploy either. `CADDY_DOMAIN` is `localhost`, which is not a guess twice
+      over: `tasks/todo.md:3654` records it off the running caddy's admin API, and the value on the
+      live container measures 9 characters.
+      📊 THE PRE-DEPLOY BASELINE, so the run can be read afterwards: all three product containers
+      created `2026-08-18 08:24:01Z`, the bridge `08:21:40Z` and healthy, `timescaledb` and `nats`
+      untouched since `08-14` and `08-12` and therefore NOT pending a recreate, `alembic_version`
+      `0035` against a single tracked head of `0036`.
+      ▶ AFTER IT LANDS, three reads and then stage 2. Migration head `0036`; `roll_gate.disabled`
+      in each product log, which verifies D287 in production; then flip GC's `BOOK_RESEED_ENABLED`
+      to `"true"` and `docker compose up -d booksmart` for the paired observation.
+
       ▶ NEXT COMMAND: C3 STEP 12, THE DEPLOY, RUN IN TWO STAGES per the departure recorded below.
       STAGE 1 is `scripts/deploy.ps1` with all three `BOOK_RESEED_ENABLED` left at `"false"`.
       STAGE 2 flips GC's to `"true"` and runs `docker compose up -d booksmart`, then reads GC's log
