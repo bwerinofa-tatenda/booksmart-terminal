@@ -327,6 +327,15 @@ export function drawProfileTags(dc: DrawContext, tags: readonly ProfileTag[]): P
   }
 
   for (const t of placed) {
+    // `bg3` on BOTH arms, which is ruling 3 of 2026-08-18 followed literally: the study's
+    // `.ptag` takes `--plot-2`, and that maps onto `bg3`. Reviewed and left alone on
+    // purpose. The review's M3 is right that the study cannot actually speak for the
+    // in-plot arm, since its overlay variant draws no tag at all
+    // (`docs/gutter-contention.html:1150` guards the whole block with `!overlay`), and that
+    // on that arm this is a lighter box floating over the candles where it used to be the
+    // canvas colour and read as a hole. That is a change to what the operator sees, so it
+    // is the operator's to make, not a defect to fix here. `docs/vp-band-redraw-review.md`
+    // M3 carries the one-line alternative.
     x.fillStyle = C.bg3;
     x.fillRect(t.x, t.y - tagH / 2, x.measureText(t.text).width + TAG_PAD_X * 2, tagH);
     x.fillStyle = t.kind === 'poc' ? C.acc : C.ink;

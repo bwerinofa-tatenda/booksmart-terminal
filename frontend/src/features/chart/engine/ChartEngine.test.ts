@@ -1648,11 +1648,33 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
    * Every band rect ends at the right edge; the `endsAtRight` premise stays as an
    * assertion inside the cases rather than as the filter, so a bar that came unanchored
    * fails rather than quietly leaving the set.
+   *
+   * The tone alone is not enough of a filter, because it is read off the whole canvas op
+   * log rather than off the band's own ops, and the session shading is painted as
+   * `mix(C.mid, 0.045)` (`ChartEngine.ts:966-967`), which is the identical rgb triple to a
+   * `mid` volume bar once `rgbOf` has discarded the alpha. No fixture here calls
+   * `setSessions`, so no such rect exists today and the helper is correct by an accident of
+   * setup that only some of these cases know about; the count assertions are what would
+   * break, and they would break as a mysterious number rather than as a legible failure.
+   * So the alpha is part of the filter. It cannot exclude a real band bar, since the four
+   * values below are every alpha a band rect can take, and it excludes anything else
+   * painted in a band tone. The x extent is deliberately NOT used for this: a bar drawn
+   * outside the band must fail an assertion, not vanish from the set, which is the same
+   * reason `atRight` is not the filter either.
    */
   const atRight = (o: Op, edge: number) =>
     o.op === 'fillRect' && Math.abs(o.x + o.w - edge) < 1e-9;
+  /** `rgba(r,g,b,a)` to a. Both the filter below and the value-area cases read it. */
+  const alphaOf = (fill: string) => Number(fill.slice(fill.lastIndexOf(',') + 1, -1));
+  /** STRONG and WEAK (1 and 0.34), each times the arm's own alpha (1 reserved, 0.6 in-plot). */
+  const BAND_ALPHAS = [1, 0.6, 0.34, 0.34 * 0.6];
   const toned = (ops: Op[], tones: readonly string[]) =>
-    ops.filter((o): o is Rect => o.op === 'fillRect' && tones.includes(rgbOf(o.fill)));
+    ops.filter(
+      (o): o is Rect =>
+        o.op === 'fillRect' &&
+        tones.includes(rgbOf(o.fill)) &&
+        BAND_ALPHAS.some((a) => Math.abs(a - alphaOf(o.fill)) < 1e-9),
+    );
   const volBars = (ops: Op[]) => toned(ops, [RGB.mid, RGB.ink]);
   const deltaBars = (ops: Op[]) => toned(ops, [RGB.bull, RGB.bear]);
   /** Volume bars ordered by row, top of the pane first (so descending price). */
@@ -1681,8 +1703,8 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     expect(volBars(ops)).toHaveLength(0);
   });
 
-  /** `rgba(r,g,b,a)` → a. The value-area distinction is drawn in the alpha alone. */
-  const alphaOf = (fill: string) => Number(fill.slice(fill.lastIndexOf(',') + 1, -1));
+  // The value-area distinction is drawn in the alpha alone; `alphaOf` is declared with the
+  // band filters above, which need it for the same reason.
 
   it('draws the value area at full alpha and everything outside it receding', () => {
     // val 100, vah 102, so the 98 row is outside on both its bars. Rows are identified by

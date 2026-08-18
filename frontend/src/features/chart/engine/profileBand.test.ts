@@ -236,9 +236,38 @@ describe('profileBandLayout', () => {
     expect(tags.map((t) => t.kind)).toEqual(['vah']);
   });
 
-  it('returns an empty band rather than dividing by a zero maximum', () => {
+  // Renamed to what it actually reaches. It used to claim the `maxVolume > 0` divide
+  // guard, which this fixture returns thirteen lines above: `bins: []` empties `visible`
+  // and the function is already gone. That guard is unreachable by construction, for the
+  // reason written beside it, and no test can honestly claim it while the volume filter
+  // below stands.
+  it('returns an empty band when no bin is in the profile at all', () => {
     const { bars, tags } = profileBandLayout(input({ bins: [] }));
     expect(bars).toEqual([]);
     expect(tags).toEqual([]);
+  });
+
+  it('never draws a row shorter than a pixel, however thin the bin gets', () => {
+    // The floor in `Math.max(1, extent * fill - 1)`, which every other fixture is too tall
+    // to reach: it binds below an extent of 2.70 px, and one bin's price span falls under
+    // that on a full-session profile at a zoomed-out vertical range, which is exactly when
+    // the profile is densest. Without it those rows come out at h <= 0, canvas paints
+    // nothing for a non-positive height, and the busiest part of the band silently stops
+    // rendering while the sparse rows above and below stay. Same class as the ground
+    // mutation: invisible to the suite, plain to a trader.
+    const { bars } = profileBandLayout(input({ binSize: 0.25 })); // extent 2 px
+    expect(bars.length).toBeGreaterThan(0); // premise: there are rows to measure
+    for (const b of bars) expect(b.h).toBeGreaterThanOrEqual(1);
+  });
+
+  it('drops a bin that traded nothing, before it can reach the scale', () => {
+    // The `b.volume > 0` half of the visible filter. A zero-volume bin would otherwise lay
+    // out a zero-width volume rect, and a zero-width delta rect besides if its delta is
+    // non-zero, which is why the fixture gives it one.
+    const withEmpty = [...BINS, { price: 2648, volume: 0, delta: 5 }];
+    const { bars } = profileBandLayout(input({ bins: withEmpty }));
+    expect(volBars(bars)).toHaveLength(3);
+    expect(deltaBars(bars)).toHaveLength(2);
+    expect(bars.map((b) => b.w)).not.toContain(0);
   });
 });

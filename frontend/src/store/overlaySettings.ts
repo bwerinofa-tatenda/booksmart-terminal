@@ -208,9 +208,17 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       // field swept into it would ship the band OFF to every persisted gear.
       //
       // A persisted gear carrying the retired `vpGrey` or `vpDeltaGrey` needs no migration
-      // and gets none: this function rebuilds the gear field by field from a literal set,
-      // so an unlisted key is dropped on the first read rather than surviving in the
-      // stored object.
+      // and gets none, but not because anything cleans it up, and the difference matters to
+      // whoever reads this next. This function rebuilds the gear field by field from a
+      // literal set, so an unlisted key is dropped wherever it runs; it is only reached from
+      // localStorage through `migrateOverlaySettings`, wired as persist's `migrate`, which
+      // fires only when the stored version differs from `version` below. That is still 2, so
+      // for an existing user it does not fire at all: the shallow merge installs the stored
+      // `byProduct` verbatim, dead keys and all, and every later `setGear` writes them back.
+      // They are inert because no read site names them, which is the whole of why this needs
+      // no version bump. The same non-firing migration leaves `vpTags` undefined for those
+      // users, and THAT is handled where it is read (`compose.ts` and `OverlayPopover.tsx`
+      // both take `?? true`), which is what makes R8's default-on hold.
       vpProfileBand: bool(kl.vpProfileBand, true),
       vpTags: bool(kl.vpTags, true),
     },
