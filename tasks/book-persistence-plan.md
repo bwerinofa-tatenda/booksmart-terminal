@@ -701,6 +701,48 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `Get-ScheduledTask -TaskName BookSmartDockerAutoHeal`; State must read `Ready`, not
       `Disabled`. Verify that FIRST, because a killed background task skips the finally and leaves
       the host with no auto-recovery.
+
+      ✅ STAGE 1 IS DONE. `Deployed de6ee9a-dirty (DB migrated to head, app healthy)`, 2026-08-18
+      13:50Z. The memory hypothesis held: freeing the three product containers was the whole fix,
+      and the build that failed twice passed first time with them stopped. The `finally` ran and
+      `BookSmartDockerAutoHeal` reads `Ready` again.
+      📊 THE FOUR GATES, all PASSED: infrastructure (Timescale accepting connections), migration
+      (DB at head), health (5 containers healthy over ~85 s), caddy edge. `nats` and `timescaledb`
+      were NOT recreated, so none of the tape hazard in the deploy notes was paid.
+      ✅ WHAT STAGE 1 EXISTED TO PROVE, all measured rather than inferred. `alembic_version` moved
+      `0035` -> `0036`. `/app/src/booksmart/core/roll_gate.py` and
+      `/app/src/booksmart/feeds/book_reseed.py` are both in the image now, where D287 measured them
+      absent. All three products report `roll_gate=False book_reseed=False heatmap=False` through
+      `Settings()`, so the deploy changed behaviour nowhere.
+      ✅ AND D287 IS VERIFIED IN PRODUCTION, which no test could do: GC logs
+      `roll_gate.disabled trigger=startup` at `14:00:08.147414Z` and NQ at `14:00:13.645342Z`. The
+      gate shipped and did not run, which is the whole claim.
+      📊 THE COST, MEASURED, AND IT IS THE ARGUMENT AGAINST RESTARTING MID-RTH. Restarting all
+      three products at 13:51Z (09:51 ET) overflowed the NATS event queue while startup ran:
+      `dropped` reached GC 116,000, ES 543,000+ and NQ 921,000 against `maxsize=50000`. THE CONTROL
+      IS CLEAN AND MAKES THIS ATTRIBUTABLE: `system_metrics` shows `queue_overflow_drops` at
+      **0 for every product in every hour from 07:00Z to 12:00Z**, and the 08:24Z deploy sits in
+      hour 08 at zero. That deploy ran 04:24 ET pre-market. So the cause is the hour, not the code.
+      🔑 STARTUP TOOK ABOUT NINE MINUTES PER PRODUCT AND THE HISTORY PLANT IS WHY. Each product
+      logs `history.replay_timeout ... collected=0`, then `history.retry`, then a second 90 s
+      timeout, then `backfill.daily_bars_failed status=timeout error=no status after 90s`, and only
+      then `seed.start`. Three products restarting together means three replay logins against a
+      plant that allows ONE session, so two are evicted and burn 180 s each before the seed even
+      begins. GC and NQ cleared at 14:00; ES was still on its retry at 14:02:40, which is the same
+      sequence one place further back in the queue.
+      ✅ THE TAPE FRONTIER LAG IS NOT A FAULT AND WAS CHECKED BEFORE BEING DISMISSED. `public.trades`
+      sat about 6.5 minutes behind and the lag was GROWING: `max(ts)` advanced 49 s in 75 s of wall
+      clock, about 0.65x realtime. That is the recorded property of this table inside RTH, where the
+      recorder persists roughly 52.5% of real time and the frontier falls behind monotonically. It
+      is not evidence about this deploy either way.
+      ⚠️ WHAT THIS MEANS FOR STAGE 2, and it is a real input rather than a caveat: flipping GC's
+      `BOOK_RESEED_ENABLED` costs another recreate of that product, and inside RTH that buys another
+      startup of this shape and another block of dropped events. The step still has to run inside
+      the session, because its success criterion is a level count rising from near 0 to steady
+      state and that needs live depth. Worth running early in a session rather than mid-morning.
+      ⏸️ PAUSED HERE AT THE OPERATOR'S INSTRUCTION, "lets get the deployment done and pause after".
+      Stage 2 and A4 step 5 are both untouched, and `docker-compose.yml` is at its committed state
+      with all three levers `"false"`.
       ⚠️ `docker-compose.yml` WAS RETURNED TO ITS COMMITTED STATE FIRST, and that matters. A4 step
       5's NQ flip had been made in the working tree; `deploy.ps1` runs `up -d` on ALL services at
       `:556`, so leaving it in would have turned the heatmap store on inside the same recreate that
