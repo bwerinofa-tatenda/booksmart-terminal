@@ -141,6 +141,89 @@ def test_a_tracker_built_with_no_config_at_all_does_not_claim_a_width() -> None:
     assert tracker.owns_bin_size is False
 
 
+def _peaks(tracker: VolumeProfileTracker) -> list[float]:
+    """Prices of the published HVNs, read the way a consumer reads them."""
+    return [node["price"] for node in tracker.get_state()["high_volume_nodes"]]
+
+
+def _feed_two_shelves(tracker: VolumeProfileTracker) -> None:
+    """A profile with two shelves 2.0 apart, on a 1.0 grid.
+
+    Peaks at 2.0, 8.0 and 12.0 with the POC at 14.0. 12.0 sits 2.0 from the POC,
+    which is one bin at the profile's own width and one whole key-level bucket at
+    the heatmap's, so it is the bin the separation question turns on.
+    """
+    for price, buy, sell in (
+        (1.0, 5, 5),
+        (2.0, 30, 30),
+        (3.0, 5, 5),
+        (4.0, 5, 5),
+        (5.0, 5, 5),
+        (6.0, 5, 5),
+        (7.0, 5, 5),
+        (8.0, 20, 20),
+        (9.0, 5, 5),
+        (10.0, 5, 5),
+        (11.0, 5, 5),
+        (12.0, 25, 20),
+        (13.0, 5, 5),
+        (14.0, 60, 40),
+        (15.0, 5, 5),
+    ):
+        tracker.on_trade(_trade(price, buy, Side.BUY))
+        tracker.on_trade(_trade(price, sell, Side.SELL))
+
+
+def test_hvn_separation_is_the_key_level_width_not_the_profile_bin() -> None:
+    """A finer histogram must not turn one shelf into several levels. D272.
+
+    The profile owns a $1.00 bin since D268 while the heatmap's grid, which is
+    also the Telegram key-level bucket and construction's ``level_grid_ticks``,
+    stays at $2.00. That coarser number is the system's existing answer to "how
+    far apart are two distinct levels", so it is the one the de-clustering radius
+    takes; the bin width keeps only the job it cannot delegate, which is saying
+    where a peak's neighbours are.
+
+    Measured consequence of getting this wrong, over nine sessions on the three
+    products: 23 published HVNs became 51, and the ``max_hvns`` cap went from
+    binding on one session to binding on four.
+    """
+
+    class _HM:
+        cluster_ticks = 20
+        tick_size = 0.10
+
+    tracker = VolumeProfileTracker.from_heatmap_config(
+        _HM(), VolumeProfileConfig(cluster_ticks=10, min_occupied_bins=1)
+    )
+    _feed_two_shelves(tracker)
+
+    assert tracker._bin_size == 1.0
+    assert _peaks(tracker) == [2.0, 8.0]
+
+
+def test_a_borrowed_grid_leaves_the_separation_equal_to_the_bin() -> None:
+    """No owned width means no divergence to reconcile, so nothing moves.
+
+    This is the arm that keeps the change from being a blanket coarsening: a
+    tracker on the heatmap's own grid published these three peaks before D272 and
+    publishes them after.
+    """
+
+    class _HM:
+        cluster_ticks = 10
+        tick_size = 0.10
+
+    tracker = VolumeProfileTracker.from_heatmap_config(
+        _HM(), VolumeProfileConfig(cluster_ticks=None, min_occupied_bins=1)
+    )
+    _feed_two_shelves(tracker)
+
+    assert tracker._bin_size == 1.0
+    assert tracker.owns_bin_size is False
+    assert _peaks(tracker) == [2.0, 12.0, 8.0]
+
+
 # ── on_trade accumulation + buy/sell split ────────────────────────────────────
 
 

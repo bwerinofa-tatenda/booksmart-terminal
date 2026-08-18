@@ -251,6 +251,56 @@ def test_hvns_cap_and_separation_still_honored() -> None:
     assert [h["price"] for h in declustered] == [2.0]
 
 
+def test_hvns_detect_on_the_bin_grid_and_decluster_on_a_wider_radius() -> None:
+    """The two are different quantities and only coincided while there was one grid.
+
+    ``grid_step`` is where the neighbours are, so it has to be the bin width or
+    _local_peak_nodes reads prices that are not bins. ``min_separation`` is how
+    far apart two shelves must be to be two levels, which is a property of the
+    instrument rather than of the histogram drawn over it. D272.
+
+    The fixture separates them. 8.0 is a peak against its 1.0 neighbours and is
+    NOT one against its 4.0 neighbours, because 12.0 is taller; so detection at
+    4.0 loses it outright and no separation setting can bring it back. 12.0 then
+    fails the 4.0 radius against the POC, which is what leaves 8.0 as the only
+    difference between the two answers.
+    """
+    bins = _bins(
+        {
+            1.0: (5, 5),      # 10
+            2.0: (30, 30),    # 60  peak A
+            3.0: (5, 5),
+            4.0: (5, 5),
+            5.0: (5, 5),
+            6.0: (5, 5),
+            7.0: (5, 5),
+            8.0: (20, 20),    # 40  peak B, invisible on a 4.0 walk
+            9.0: (5, 5),
+            10.0: (5, 5),
+            11.0: (5, 5),
+            12.0: (25, 20),   # 45  the shoulder that hides B, 2.0 from the POC
+            13.0: (5, 5),
+            14.0: (60, 40),   # 100 POC
+            15.0: (5, 5),
+        }
+    )
+
+    # Radius equal to the grid: every detected peak survives.
+    assert [h["price"] for h in compute_hvns(bins, 9, min_separation=1.0, grid_step=1.0)] == [
+        2.0,
+        12.0,
+        8.0,
+    ]
+    # Same detection, wider radius: 12.0 falls into the POC's cluster.
+    assert [h["price"] for h in compute_hvns(bins, 9, min_separation=4.0, grid_step=1.0)] == [
+        2.0,
+        8.0,
+    ]
+    # Detection driven by the radius instead, which is what shipped before D272:
+    # B is gone, and it is gone at detection rather than at de-clustering.
+    assert [h["price"] for h in compute_hvns(bins, 9, min_separation=4.0)] == [2.0]
+
+
 # ── compute_lvns ────────────────────────────────────────────────────────────
 
 
