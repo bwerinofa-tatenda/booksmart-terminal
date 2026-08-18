@@ -134,6 +134,29 @@ def test_instrument_fact_tick_size_rejected(tmp_path):
         load_template(p)
 
 
+@pytest.mark.parametrize("bad", [0, -4])
+def test_volume_profile_cluster_ticks_below_one_rejected(tmp_path, monkeypatch, bad):
+    """A width of zero or less is not a coarse profile, it is two broken answers.
+
+    ``owns_bin_size`` reads ``cluster_ticks is not None``, so 0 makes the profile
+    claim its own width, while ``from_heatmap_config`` evaluates ``0 or
+    config.cluster_ticks`` and silently puts it on the heatmap's grid; the
+    Telegram bucket write-back then skips the one profile that is sitting on the
+    bucket it just changed. A negative value reaches ``_round_to_bin`` as a
+    negative divisor. Caught in the merge factory rather than in load_template so
+    the env var is covered by the same guard. D272.
+    """
+    from booksmart.config import load_volume_profile_config
+
+    monkeypatch.chdir(tmp_path)
+    _scrub_env(monkeypatch)
+    p = tmp_path / "bad.yaml"
+    p.write_text(f"volume_profile:\n  cluster_ticks: {bad}\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="cluster_ticks"):
+        load_volume_profile_config(load_template(p))
+
+
 def test_dropped_killzones_section_rejected(tmp_path):
     """The killzones section was dropped (OD-1) — it is now an unknown section."""
     p = tmp_path / "bad.yaml"
