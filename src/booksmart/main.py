@@ -314,6 +314,33 @@ async def _unseed_then_roll(
         await feed.roll_contract(old_sym, new_sym, exchange)
 
 
+async def _broadcast_roll_hello(ws_server) -> None:
+    """Tell every connected client the contract moved, by re-sending HELLO.
+
+    D11. A fresh HELLO rather than a new event type, and the choice rests on two
+    facts that already held rather than on anything added here: ``build_hello``
+    reads the contract off the active-instrument provider at call time, and
+    ``commit_roll`` has already moved that provider by the time the change
+    listeners run; and HELLO is in ``TOPIC_FILTER_BYPASS``, so it reaches clients
+    whose subscriptions name nothing that would otherwise carry it.
+
+    Module level for the same reason ``_unseed_then_roll`` above is: as a closure
+    inside a 6,000-line ``main()`` this would have no seam a test can reach.
+
+    Never raises. The roll itself has already happened by the time this runs, so
+    an exception escaping here would surface as ``active_instrument.roll_failed``
+    and point the next diagnosis at the wrong half of the problem.
+    """
+    if ws_server is None:
+        return
+    try:
+        from .websocket.hello import build_hello
+
+        await ws_server.broadcast_payload(build_hello())
+    except Exception:
+        logger.warning("roll.hello_broadcast_failed", exc_info=True)
+
+
 def _staleness_banner(
     last_tick_age_seconds: float | None,
     threshold_seconds: float = 180.0,

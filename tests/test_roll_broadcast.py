@@ -37,9 +37,16 @@ class _FakeWsServer:
 
 @dataclass
 class _StubProvider:
-    """Only the one method ``build_hello`` asks of the provider."""
+    """The two things ``build_hello`` asks of the provider, and it asks them apart.
+
+    ``get_symbol`` is the contract, read directly. ``root_symbol`` is read a step
+    away, by ``get_active_product`` resolving the product spec off the same
+    provider (``products/registry.py:54``), which is what makes a stub carrying
+    only the contract raise rather than answer.
+    """
 
     symbol: str
+    root_symbol: str = "GC"
 
     def get_symbol(self) -> str:
         return self.symbol
