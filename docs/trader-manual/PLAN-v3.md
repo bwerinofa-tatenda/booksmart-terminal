@@ -2,8 +2,8 @@
 
 ## STATUS
 
-**STATUS:** phase 5 (voice sweep) complete across all thirteen chapters and the front page. Part C
-gate dispatched, not yet returned.
+**STATUS:** phase 5 (voice sweep) complete across all thirteen chapters and the front page. Phase 6
+openings written for chapters 0 to 10. Part C gate dispatched, not yet returned.
 **LAST UPDATED:** 2026-08-18.
 
 **DONE.**
@@ -19,6 +19,9 @@ gate dispatched, not yet returned.
   manual front page's 8.4, contractions 0 to 4.3 per thousand against its 4.3.
 - `c8b54b2` Part A brought inside the contraction band. All thirteen chapters now run 1.3 to 7.2
   true contractions per thousand, mean 5.0.
+- `b864fa6` this STATUS block, and the lost-gate incident recorded below.
+- `a93d2ee` phase 6 openings for chapters 0 to 10, each with its epigraph except chapter 0, which
+  is bare by ruling and had no opening at all before this.
 
 **NEXT.** The Part C gate is dispatched to `opus-phase-reviewer` at xhigh.
 
@@ -30,7 +33,10 @@ gate dispatched, not yet returned.
   the six frozen claim categories in §5 below.
 - Did it leave anything behind: `ls docs/trader-manual/reviews/`.
 
-After it returns and is applied, phase 6: openings and epigraphs for all thirteen chapters together.
+Chapters 11 and 12 hold their openings until it returns, because editing them would invalidate its
+line citations against `c8b54b2`. After the gate is applied: their two openings, then the epigraph
+placement table in `docs/epigraph-library.md` and `docs/trader-manual/epigraph-notes.md`, which
+close phase 6.
 
 **DECIDED.**
 
@@ -43,8 +49,15 @@ After it returns and is applied, phase 6: openings and epigraphs for all thirtee
 - The "Read this before anything else" blockquote is a prose box rather than a rule box, so it
   follows the risk manual's prose box: bold on the cautions, plain on the explanation. The spec's
   blockquote exclusion covers rule boxes, which this is not.
-- Epigraphs land in phase 6, all thirteen at once, after the sweep has set the register the opening
-  has to match. Chapter 0 stays bare and the front page stays bare.
+- Epigraphs land in phase 6, after the sweep has set the register the opening has to match. Chapter
+  0 stays bare and the front page stays bare.
+- Epigraphs are chosen against the whole of section II at once rather than chapter by chapter, so
+  that an author collision with the risk manual is avoided wherever the pool holds a better fit.
+  II-46 Feynman is excluded outright, because the library records no settled source for it.
+- An opening carries no figure of its own. Chapter 3's first draft quoted two accurate hour
+  comparisons and they were removed: an opening that carries a figure creates a second place for
+  that figure to drift, and the risk manual's openings quote none. A figure the previous opening
+  already carried stays, because removing one is a frozen-category change.
 - The reflow is confined to blocks a run actually changed.
 
 **OPEN.**
