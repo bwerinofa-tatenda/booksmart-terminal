@@ -245,6 +245,36 @@ class _FakeFetcher:
         return bars, {"status": self._status}
 
 
+class _PerSymbolStatusFetcher:
+    """The same one method, with a status PER SYMBOL rather than one for both.
+
+    ``_FakeFetcher`` carries a single status and applies it to every symbol, which
+    means it can only ever fail both fetches together. The two fetches are separate
+    round trips to the history plant, so failing together is the one shape the real
+    thing does not have to take, and it is the shape in which None and an empty map
+    are indistinguishable: both fetches empty gives an empty settled list, which the
+    session-count floor answers before the difference can matter.
+    """
+
+    def __init__(self, by_symbol: dict[str, tuple[dict, str]]) -> None:
+        self._by_symbol = by_symbol
+        self.calls: list[str] = []
+
+    async def fetch_minute_bars(self, *, symbol, exchange, start_utc, end_utc, **kwargs):
+        self.calls.append(symbol)
+        volumes, status = self._by_symbol[symbol]
+        if status == RAISES:
+            raise RuntimeError("bridge said no")
+        bars = [_Bar(d, v) for d, v in volumes.items()]
+        return bars, {"status": status}
+
+
+# The two ways a single fetch can come back untrustworthy, which the gate handles
+# on two separate arms: the call throws, or it returns with a status that is not
+# complete or empty. Both must be no answer rather than an empty answer.
+RAISES = "__raises__"
+
+
 class _FakeStore:
     def __init__(self) -> None:
         self.saved: list[tuple[str, str, str]] = []
@@ -379,6 +409,47 @@ async def test_an_incomplete_status_is_a_no_op():
     assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) is None
     assert provider.last_instrument == "GCV6:COMEX"
     assert store.saved == []
+
+
+@pytest.mark.parametrize("failure", [RAISES, "timeout"])
+async def test_an_unusable_confirmed_fetch_never_rolls_on_the_candidate_alone(failure):
+    """The asymmetric failure, which is the only shape this property does anything in.
+
+    None and an empty map are different answers and the gate acts on the difference:
+    an empty map is a contract that did not trade, which can confirm a roll off an
+    expired month, while None is a fetch whose answer is unknown. The two tests above
+    fail BOTH fetches, so under a mutation that returns an empty map instead of None
+    they still refuse to roll, through the session-count floor, and pin nothing.
+
+    Asymmetric is also the realistic shape rather than a contrivance. The two fetches
+    are separate history-plant round trips and the CONFIRMED one is issued first, so
+    it is the one that meets a busy plant, a timeout or an error. Under the mutation
+    the gate then compares an empty confirmed map against a healthy candidate, which
+    is exactly the case the expired-contract guard pins as True, and rolls the product
+    onto the next month because its own fetch failed.
+
+    Parametrized over both arms because they are separate returns: the fetch throwing
+    and the fetch answering with an unusable status.
+    """
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _PerSymbolStatusFetcher(
+        {
+            "GCV6": ({}, failure),
+            candidate: ({D1: 200, D2: 200}, "complete"),
+        }
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) is None
+    assert provider.last_instrument == "GCV6:COMEX"
+    assert store.saved == []
+    assert fetcher.calls == ["GCV6"], (
+        "an untrustworthy confirmed fetch must also stop the candidate fetch, "
+        "which is the expensive half and cannot change the answer"
+    )
 
 
 async def test_running_twice_rolls_once():
