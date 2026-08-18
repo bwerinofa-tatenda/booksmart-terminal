@@ -90,11 +90,22 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: **re-run the review's two never-run axes**, scoped to axis 2 and axis 7 alone, with
-`docs/vp-band-redraw-review.md` attached so the six closed axes are not repeated. The diff to
-hand it is `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`, which now runs to
-`d832788` and so carries M3 and M8 as well. **Then** the crosshair volume and delta readout
-(D266). Nothing is running outside the tree.
+NEXT: **`opus-phase-reviewer` is DISPATCHED on the two never-run axes and is running outside
+the tree.** Four facts a resume cannot re-derive:
+
+- **Report path:** `docs/vp-band-redraw-review-axes-2-7.md`, un-ignored at `.gitignore:196`.
+  `ls docs/vp-band-redraw-review-axes-2-7.md` is the one command that says whether it got far
+  enough to leave anything behind. An empty path is a LOSS to raise, not a schedule item.
+- **Commit it reads:** **`5a6ac72`**. Its citations resolve against that revision, so use
+  `git show 5a6ac72:<path>` rather than the working copy if this tree has moved on.
+- **Diff it was given:** `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`,
+  which now runs four commits further than the dead agent's `f344b9e` and so carries the six
+  applied minors, F1, and M3 and M8.
+- **Scope:** axis 2 and axis 7 ONLY, with `docs/vp-band-redraw-review.md` attached so the six
+  closed axes are not repeated, plus the five artifacts that review never opened
+  (`bands.test.ts`, `keyLevels.test.ts`, `compose.test.ts`, `vpFallback.test.ts`, `chart.css`).
+
+**Then** the crosshair volume and delta readout (D266).
 
 **The review DIED PARTWAY and this is the state it left, written out because the agent cannot
 be resumed and a later reader must not read its report as a verdict.** `opus-phase-reviewer`
