@@ -643,10 +643,43 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       three read `"false"` today. The settings section is corrected and steps 12 and 13 are
       rewritten against compose rather than against `.env`.
 
-      ✅ THE PERMISSION WAS GRANTED BY THE OPERATOR AND STAGE 1 IS RUNNING, 2026-08-18 13:4xZ,
-      launched from `54fede7` in the background as `$env:CADDY_DOMAIN='localhost';
-      .\scripts\deploy.ps1 -Force`; its full transcript is the session scratchpad's `deploy2.txt`.
-      The block below is kept as the record of why it took three attempts, not as a live state.
+      🛑 STAGE 1 RAN AND FAILED IN THE DOCKER BUILDER, 2026-08-18 13:33Z. IT FAILED SAFELY: the
+      script aborted at `:482` with `build failed - running containers untouched, rollback tags
+      intact`, and that claim is confirmed rather than trusted, since `.Created` is unchanged on
+      every container. Permission was granted by the operator; the block below is kept as the
+      record of why it took three attempts, not as a live state. Launched from `54fede7` as
+      `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`; full transcript in the session
+      scratchpad's `deploy2.txt`.
+      🔎 THE ERROR, AND IT NAMES ITSELF: `failed to dial gRPC ... unable to upgrade to h2c,
+      received 500`. The SPA half had already passed (`npm ci` 28 s, vite 4.82 s, `dist.next`
+      present), so nothing in this repo's code is implicated.
+      🔑 ROOT CAUSE, AND IT IS A DOCUMENTED FAILURE MODE OF THIS HOST RATHER THAN A NEW ONE.
+      `~/.wslconfig`'s own rationale names the symptom in the same words: the Docker VM balloons,
+      starves Windows, and produces "the recurring Docker engine 500 / bridge unreachable
+      outages". Measured now: the host is 15.7 GB with 3.0 GB free, the VM is capped at 11 GB, and
+      the 2026-08-15 re-measurement behind that cap put PEAK STACK DEMAND AT 7797 MB with no build
+      on top. A five-image concurrent build, one of them the .NET bridge, has to fit in what is
+      left of 11 GB after 7.8 GB of running stack.
+      📊 THE ENGINE RESTARTED AND TOOK PRODUCTION WITH IT, ONCE, MID-RTH. All eight containers
+      report `StartedAt` inside a 50 ms window at `13:33:19Z` with `RestartCount=0` and `.Created`
+      unchanged, which is the daemon coming back and restarting them under their restart policy,
+      not an autoheal restart and not a recreate. THE STACK RECOVERED ON ITS OWN: at `13:35:26Z`
+      all three products are writing, with a frontier lag of 29 s on ESU6, GCZ6 and NQU6 alike,
+      which is the recorder's normal batch cadence rather than a stall.
+      ✅ THE CONTROL, because a memory explanation has to survive one: building is NOT structurally
+      impossible on this host, since the image the stack is running was built here at `08:24Z`
+      today. What differs is what else was resident at the time, which is exactly what the
+      hypothesis predicts.
+      ▶ RECOMMENDED NEXT MOVE, and it is the operator's because every option bounces production a
+      second time: STOP THE THREE PRODUCT CONTAINERS FIRST, then run the same deploy line. They are
+      the 6.5 GB of the 7.8 GB, so this hands the builder the headroom it lacked, and `deploy.ps1`
+      brings them back itself at `:556`. The cost is that the products are down for the build as
+      well as the recreate, a few minutes rather than seconds. Cheaper lever to try first, which
+      touches production not at all: free host RAM by closing Chrome/TradingView, which
+      `.wslconfig` names as the co-factor. `wsl --shutdown` plus a Docker Desktop restart is the
+      documented full recovery and is the fallback if the engine is still wedged.
+      ⏸️ NOT RETRIED, DELIBERATELY. The operator asked to pause after the redeploy, production has
+      already bounced once, and a retry into the same memory ceiling bounces it again.
       ⚠️ `docker-compose.yml` WAS RETURNED TO ITS COMMITTED STATE FIRST, and that matters. A4 step
       5's NQ flip had been made in the working tree; `deploy.ps1` runs `up -d` on ALL services at
       `:556`, so leaving it in would have turned the heatmap store on inside the same recreate that
