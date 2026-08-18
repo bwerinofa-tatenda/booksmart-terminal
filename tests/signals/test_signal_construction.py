@@ -451,7 +451,7 @@ def test_vp_structure_row_does_not_double_enter_the_catalogue() -> None:
 
 
 def test_vp_structure_skip_spares_rows_that_are_not_the_profile_twice() -> None:
-    """The three rows the skip must NOT take, each for its own reason.
+    """The six rows the skip must NOT take, each for its own reason.
 
     Historical hi/lo candidates reach the same structure tail through
     ``extra_candidates`` and carry tags the VP block never re-emits, so nothing
@@ -459,6 +459,32 @@ def test_vp_structure_skip_spares_rows_that_are_not_the_profile_twice() -> None:
     level that a VP tag landed on, so it carries book evidence the VP magnet
     does not. And a tier A or B row has a matched block and a placement price,
     which is different evidence again.
+
+    The fourth arm is a confluence row whose tags are ALL VP tags, and it is
+    here because ``level_type`` is the only thing that saves it. Today
+    ``clustering`` cannot build one: a confluence row is always a resting level
+    that got tagged (``clustering.py:541`` seeds ``sources`` as ``["resting"]``,
+    and the rescued branch at ``:793-798`` starts from a qualified resting
+    level), so ``resting`` is always in the list and the tag check alone would
+    reject it. This arm pins the documented contract rather than the current
+    coincidence, and the direction is why: if that ever stops holding, the tag
+    check alone would delete a real book level from the catalogue silently,
+    where the ``level_type`` guard merely keeps a row.
+
+    The fifth arm is a MIXED structure row, and it is what makes the test
+    ``all`` rather than ``any``. ``clustering.py:751-758`` appends the
+    historical hi/lo candidates to the same ``candidates`` list as the VP tags
+    and buckets them all through one ``_round_to_bin``, so a single bin holding
+    ``{"poc", "hist_high"}`` is ordinary rather than contrived, and D268's
+    coarser heatmap bin makes that collision more likely than it was. Block 2
+    re-emits the ``poc`` half and nothing re-emits the ``hist_high`` half, so
+    the row stays: a partial duplicate costs less than losing the level.
+
+    The sixth arm names no evidence at all, and it is here for the vacuous
+    truth: ``all([])`` is True, so a skip written without the emptiness guard
+    would delete every tagless structure row rather than none of them. That is
+    the deleting direction again, and it is the shape a later reader is most
+    likely to simplify away as redundant.
     """
     ctx = {
         "heatmap_targets_ranked": [
@@ -468,11 +494,19 @@ def test_vp_structure_skip_spares_rows_that_are_not_the_profile_twice() -> None:
              "level_type": "confluence", "sources": ["poc", "resting"]},
             {"price_zone": 4008.0, "placement_price": 4007.8, "above_price": True,
              "tier": "B", "level_type": "structure", "sources": ["poc"]},
+            {"price_zone": 4009.0, "above_price": True, "tier": "C",
+             "level_type": "confluence", "sources": ["vah"]},
+            {"price_zone": 4010.0, "above_price": True, "tier": "C",
+             "level_type": "structure", "sources": ["hist_high", "poc"]},
+            {"price_zone": 4011.0, "above_price": True, "tier": "C",
+             "level_type": "structure"},
         ],
         "volume_profile": {"poc": 4005.3, "high_volume_nodes": [], "low_volume_nodes": []},
     }
     prices = sorted(m.price for m in _catalogue(ctx))
-    assert prices == pytest.approx([4005.3, 4006.0, 4007.0, 4007.8])
+    assert prices == pytest.approx(
+        [4005.3, 4006.0, 4007.0, 4007.8, 4009.0, 4010.0, 4011.0]
+    )
 
 
 def test_usable_dedupe_prefers_higher_tier() -> None:
