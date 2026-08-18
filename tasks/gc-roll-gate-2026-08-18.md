@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASES 1, 2 AND 3 COMMITTED AND PUSHED. Phase 3 is under review by `opus-phase-reviewer`; phases 4 and 5 not started.**
-> **LAST UPDATED:** 2026-08-18, after pushing `073e950`, `cf54bbb`, `b1021d7` and `9a5311e` and dispatching the phase review.
+> **STATUS: PHASES 1, 2 AND 3 COMMITTED AND PUSHED. Phase 4 is half done: both reds committed, D12 green committed and mutation-clean, D11 green BLOCKED on the reviewer holding `main.py`. Phase 5 not started.**
+> **LAST UPDATED:** 2026-08-18, after committing `b951c71` (D12 green) and its mutation pass.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -212,7 +212,39 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   December 2026 contract. The parametrized guard already pinned the right case; only the
 >   prose was wrong.
 >
+> - **Phase 4 RED, both halves, each committed alone.**
+>   - `af278ff` D11. `tests/test_roll_broadcast.py`, 5 guards, failing at collection on no
+>     `_broadcast_roll_hello` in `booksmart.main`. The subject is a module-level seam
+>     rather than the listener itself, because `_on_instrument_change` is a closure inside
+>     a 6,000-line `main()` that no test constructs; `_unseed_then_roll` was extracted from
+>     that same closure for that same reason and records it in its own docstring
+>     (`main.py:301`).
+>   - `ae346a2` D12. Four guards in `tests/websocket/test_history_bars_large_trades.py`,
+>     three of them failing on the resolver still being consulted. Both request forms are
+>     pinned, because the initial load uses the end/limit form and the scroll-back uses the
+>     `before` cursor, and a bypass on only one of them opens the chart on the wrong
+>     contract and then pages correctly.
+> - **Phase 4 D12 GREEN, `b951c71`.** `named` is read once and honoured by both forms; the
+>   count form skips the anchor query as well as the resolver, since the anchor exists only
+>   to hand the resolver a window that contains bars.
+> - **D12 mutation pass: 6 applied, 6 killed, SURVIVORS none**, `server.py` restored
+>   `identical=True` after every mutant. Two things worth carrying:
+>   - **M4 found a real gap, not an equivalent mutant.** `str(named) if named else None`
+>     against `... if named is not None else None` genuinely differ on
+>     `{"instrument": ""}`, which is what a client sends when it initialises its contract
+>     state before the first HELLO arrives: the falsy test gives it the resolver, the
+>     `is not None` test gives it a blank chart. A fifth guard now pins the falsy reading.
+>   - **Three anchors first reported `SKIPPED anchor matched 0 times` and none of them was
+>     a wrong anchor.** The file is checked out CRLF, so every multi-line anchor written
+>     with `\n` matched nothing while the three single-line ones matched fine. A skip that
+>     looks like a mismatch is worth naming, because the harness reports it in the same
+>     column as a genuine miss; it now prints the file's newline and translates.
+>
 > **NEXT**
+> - 🛑 **BLOCKED, and only on file ownership: the D11 green.** `_broadcast_roll_hello` at
+>   module level in `main.py` plus its call inside `_on_instrument_change`. Held because
+>   `opus-phase-reviewer` is reading `main.py` in the working tree right now and its
+>   citations are against `b1021d7`. Write it the moment the review reports.
 > - ⏳ **RUNNING: `opus-phase-reviewer` over phase 3. Dispatched 2026-08-18, and this is
 >   the only record that it was launched.**
 >   - **Report path:** `docs/roll-gate-phase3-review.md`. The agent was told to write it
@@ -230,14 +262,9 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     `ls docs/roll-gate-phase3-review.md`. An empty result means the review is LOST, not
 >     that it found nothing, and that is an incident to raise rather than a task to requeue.
 >   - **PASS is defined as no blocker and no major** (D252).
-> - Then **phase 4, the roll broadcast**, red first. D11: a fresh HELLO on
->   `_on_instrument_change` via `ws_server.broadcast_payload(build_hello())`, which works
->   because `build_hello()` reads `provider.get_symbol()` (`websocket/hello.py:61`) and
->   HELLO is already in `TOPIC_FILTER_BYPASS` (`websocket/server.py:152`). D12: `get_bars`
->   honours an explicit `instrument` (`websocket/server.py:1311-1376`). **D12 is
->   load-bearing and the plan says do not descope it**: `BARS_lookback_hours=16` is under
->   two sessions, so without it the heal window re-stitches the new contract's live tape
->   onto the old contract's history.
+> - Then the rest of **phase 4**: the D11 green above, a `Dnnn` row for the phase 4 calls
+>   (re-grep `docs/work-inventory.md` for the highest, D283 is currently mine), a
+>   `trace-to-request` pass against the plan, and a full suite.
 > - Then **phase 5, the chart**: `useChartHistory` requests the confirmed contract and
 >   rehydrates on a contract change, plus `overlays/rollMarker.ts` (D13). Closes on
 >   `npx tsc -b` and `npx vitest run`. ⚠️ **Never a bare `npm run build`**: `frontend/dist`
