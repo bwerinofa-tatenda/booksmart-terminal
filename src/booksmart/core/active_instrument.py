@@ -27,7 +27,7 @@ import inspect
 import logging
 import os
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING, Awaitable, Callable
 
 from ..products.registry import get_product_by_root
@@ -165,6 +165,7 @@ class ActiveInstrumentProvider:
         self._exchange = exchange
         self._listeners: list[InstrumentChangeListener] = []
         self._last_instrument: str | None = None
+        self._confirmed_at: datetime | None = None
 
         self._feed: "NatsFeed | None" = None
 
@@ -320,6 +321,22 @@ class ActiveInstrumentProvider:
         return self._last_instrument
 
     @property
+    def confirmed_at(self) -> datetime | None:
+        """When the confirmed contract last ROLLED, or None if it never has.
+
+        D13's chart marker draws at this, so the distinction it has to carry is
+        roll versus first observation: a boot that merely decided where to start
+        has not rolled, and a marker there would put a line on the chart at a
+        moment nothing happened. That is why the seed passes it only for a
+        persisted ``volume_crossover`` row and ``commit_roll`` stamps only when
+        there was an old contract to leave.
+
+        Timezone-aware UTC, matching the ``confirmed_at`` column the roll gate
+        writes; a naive value would become a wrong epoch on the wire.
+        """
+        return self._confirmed_at
+
+    @property
     def calendar(self) -> ContractCalendar:
         """The product's contract calendar.
 
@@ -412,11 +429,21 @@ class ActiveInstrumentProvider:
 
     # ── Listener registration ───────────────────────────────────────────────
 
-    def prime_initial_instrument(self, instrument: str) -> None:
+    def prime_initial_instrument(
+        self, instrument: str, *, confirmed_at: datetime | None = None
+    ) -> None:
         """Record the instrument resolved at startup so the seed handler can
-        detect a mismatch if the bridge later reports a different front month."""
+        detect a mismatch if the bridge later reports a different front month.
+
+        ``confirmed_at`` is the moment that instrument was ROLLED to, when the
+        seed knows it, which is only for a persisted crossover row. It travels
+        with the instrument rather than beside it, under the same
+        first-write-wins rule, because two fields with different write rules
+        would eventually disagree about which roll the epoch belongs to.
+        """
         if self._last_instrument is None:
             self._last_instrument = instrument
+            self._confirmed_at = confirmed_at
 
     def on_instrument_change(self, callback: InstrumentChangeListener) -> None:
         """Register a callback for instrument changes.
@@ -453,6 +480,11 @@ class ActiveInstrumentProvider:
             )
             return None
 
+        # Before the listeners, not after, and the ordering is load-bearing: D11
+        # broadcasts a fresh HELLO from one of them and ``build_hello`` reads the
+        # stamp off this provider, so stamping afterwards would announce this
+        # roll carrying the previous roll's epoch.
+        self._confirmed_at = datetime.now(timezone.utc)
         logger.info(
             "active_instrument.rolled: %s -> %s (source=%s)",
             old, new_instrument, source,

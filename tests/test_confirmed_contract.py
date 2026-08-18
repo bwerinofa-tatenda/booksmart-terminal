@@ -25,6 +25,8 @@ import asyncio
 from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
+import pytest
+
 from booksmart.core.active_instrument import ActiveInstrumentProvider
 
 
@@ -276,14 +278,24 @@ def test_a_first_observation_stamps_nothing():
     assert provider.confirmed_at is None
 
 
-def test_a_re_confirmation_does_not_move_the_stamp():
+@pytest.mark.freeze_time("2026-08-17 21:15:00")
+def test_a_re_confirmation_does_not_move_the_stamp(freezer):
     """The gate re-confirms on every run once a crossover holds. Re-stamping
-    would walk the marker forward a day at a time, away from the actual roll."""
+    would walk the marker forward a day at a time, away from the actual roll.
+
+    The clock is frozen and moved rather than left to run, and that is what
+    makes this guard bite. Written without it the two commits land microseconds
+    apart, and on this host `datetime.now` has a resolution of 15.6 ms, so a
+    version that DOES re-stamp returns the identical value and the assertion
+    passes. Measured: the mutant survived until the clock moved.
+    """
     provider, _feed = _live()
     provider.prime_initial_instrument("GCM6:COMEX")
     provider.commit_roll("GCQ6:COMEX", source="gate")
     stamped = provider.confirmed_at
 
+    # A day on, which is the real interval: the gate runs daily.
+    freezer.move_to("2026-08-18 21:15:00")
     provider.commit_roll("GCQ6:COMEX", source="gate")
 
     assert provider.confirmed_at == stamped

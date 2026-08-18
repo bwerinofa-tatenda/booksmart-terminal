@@ -209,7 +209,17 @@ async def seed_active_contract(
             "contract_state.seeded root=%s instrument=%s source=%s confirmed_at=%s",
             root, instrument, CONTRACT_SOURCE_PERSISTED, row.confirmed_at,
         )
-        provider.prime_initial_instrument(instrument)
+        # The row's stamp is a roll epoch only when a crossover wrote it. Every
+        # other source is boot deciding where to START, and their confirmed_at
+        # is the moment the seed ran, so passing it on would put D13's marker on
+        # a fresh deploy at a time nothing happened -- a line the trader cannot
+        # tell from a real roll.
+        provider.prime_initial_instrument(
+            instrument,
+            confirmed_at=(
+                row.confirmed_at if row.source == CONTRACT_SOURCE_CROSSOVER else None
+            ),
+        )
         return SeededContract(instrument, CONTRACT_SOURCE_PERSISTED, persisted=False)
 
     instrument = None

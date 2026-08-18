@@ -41,12 +41,20 @@ def build_hello() -> dict:
 
     ``contract`` is the current front month from the active-instrument
     provider (sync best-available answer — never blocks).
+
+    ``roll_epoch`` is when that contract was rolled to, in whole UTC seconds,
+    or null when nothing has rolled. Seconds because the chart's whole time
+    axis is in them. Read off the provider rather than out of
+    ``active_contract``, for two reasons that are both hard requirements: this
+    function is synchronous, and the roll gate writes the row only AFTER
+    ``commit_roll`` has fired the listener that broadcasts this payload.
     """
     from booksmart.core.active_instrument import get_active_instrument_provider
     from booksmart.products import get_active_product
 
     spec = get_active_product()
     provider = get_active_instrument_provider()
+    confirmed_at = provider.confirmed_at
     return {
         "eventType": "HELLO",
         "data": {
@@ -59,6 +67,9 @@ def build_hello() -> dict:
                 "tick_value": spec.tick_value,
                 "price_decimals": spec.price_decimals,
                 "contract": provider.get_symbol(),
+                "roll_epoch": (
+                    int(confirmed_at.timestamp()) if confirmed_at is not None else None
+                ),
                 "sessions": [dict(session) for session in SESSIONS],
             },
             "server": {

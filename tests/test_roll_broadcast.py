@@ -17,6 +17,7 @@ and says so in its own docstring (``main.py:301``).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 
 import pytest
 
@@ -47,6 +48,9 @@ class _StubProvider:
 
     symbol: str
     root_symbol: str = "GC"
+    # D13's roll epoch, read directly like ``get_symbol``. None is the answer a
+    # provider that has not rolled gives, so it is also the right stub default.
+    confirmed_at: datetime | None = None
 
     def get_symbol(self) -> str:
         return self.symbol
