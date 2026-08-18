@@ -546,6 +546,34 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
+      🔑 D-G's STATED COST IS FALSE FOR C2 AS THIS PLAN SPECIFIES IT, 2026-08-18, AND THE ITEM IS
+      STILL THE OPERATOR'S. D-G reads "drops one live product's trade and BBO feed for 0.6 s to
+      23.6 s" (docs/implementation-order-2026-08-15.md:844, and the argument at :1166-1171). That
+      describes an unsubscribe-then-subscribe on a PRODUCT symbol, which is the shape C2 had before
+      C-D6 replaced it. C2 as written runs on MESU6:CME and uses `reseed` for both legs.
+      MEASURED, not argued. SubscriptionManager.cs:241-268 keys the whole action on
+      `$"{symbol}:{exchange}"`: it removes THAT key from `_activeSubscriptions`, unsubscribes THAT
+      symbol, waits `delayMs`, resubscribes THAT symbol. `MESU6:CME` is not `ESU6:CME`, so no
+      product's subscription is touched on either leg, and on the first leg there is no unsubscribe
+      at all because the bridge does not hold the key (`:245-247`, the plain-subscribe degeneration
+      C-D6 relies on). The 0.6 s to 23.6 s dark window is real and it falls on MESU6, which nothing
+      consumes.
+      ✅ AND C2 STEP 5's PRE-FLIGHT IS RUN AND PASSES, read from the running config in all three
+      containers rather than from source, which is what the step demands: GC root 'GC' COMEX, ES
+      root 'ES' CME, NQ root 'NQ' CME, none blank, and neither MESU6 nor MNQU6 starts with any of
+      them. So `_futures_symbol_in_scope` returns False for the probe symbol on every product and it
+      cannot reach `public.trades` or `public.bbo_quotes`.
+      ⚠️ THE PLAN'S OWN ANCHOR FOR THAT FILTER IS STALE IN TWO PLACES AND IS CORRECTED WITH THIS
+      ENTRY: step 5 says `capture.py:142-143` and C-D6 says `capture.py:135-144`; both now point at
+      `_options_trade_subject`, which is about `options_exchange` and not about the root. The filter
+      is `_futures_symbol_in_scope` at `capture.py:192-212`, and the blank-root escape is `:206-207`.
+      🛑 WHAT DOES NOT CHANGE: C2 STILL STOPS FOR THE OPERATOR. Correcting the cost is not
+      authorising the act. The probe still publishes commands against the PRODUCTION Rithmic
+      session, which makes the system more active on the live path, and the standing no-shadow-launch
+      ruling says that is flagged before it ships rather than taken on a plan's authority. What the
+      correction changes is the size of the question: the operator is being asked to authorise one
+      short-lived micro-contract subscription, not a product outage.
+
       🔴 THE ONE ITEM THAT IS THE OPERATOR'S AND NOT MINE, 2026-08-17: DECIDE WHETHER `.env.prod`
       IS ROTATED. The A4 phase review found that step 3's prescribed verify, bare
       `docker compose config`, inlines every `env_file` value; I replicated the mechanism on a
