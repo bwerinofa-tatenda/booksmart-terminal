@@ -272,6 +272,79 @@ async def test_dispatch_get_bars_before_clamps_limit_to_5000() -> None:
     assert [b["time"] for b in out["bars"]] == [before - 60]
 
 
+async def test_dispatch_get_bars_explicit_instrument_beats_the_resolver() -> None:
+    # D12, and the plan calls it load-bearing rather than a convenience. The
+    # resolver picks whichever contract of `root` carries the most volume in the
+    # window, so for the first BARS_lookback_hours=16 after a roll, which is
+    # under two sessions, it still answers the OUTGOING contract. Left to
+    # resolve, the chart would stitch the retired contract's history onto the
+    # new contract's live tape and show a price gap that never traded.
+    before = 1_700_500_000
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=[_bar(before - 60)])
+    server = _make_server(bar_repo=bar_repo)
+
+    out = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": before, "instrument": "GCZ6"},
+    )
+
+    # The fake resolver would have said GCQ6. It is never asked.
+    assert bar_repo.resolve_calls == []
+    assert bar_repo.before_calls == [("GCZ6", before, 1500)]
+    assert out["instrument"] == "GCZ6"
+
+
+async def test_dispatch_get_bars_explicit_instrument_skips_the_anchor_query() -> None:
+    # The anchor exists only to give the resolver a window that contains bars.
+    # With the contract already named there is nothing left to resolve, so the
+    # query is not issued at all rather than issued and discarded.
+    before = 1_700_500_000
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=[_bar(before - 60)])
+    server = _make_server(bar_repo=bar_repo)
+
+    await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": before, "instrument": "GCZ6"},
+    )
+
+    assert bar_repo.latest_epoch_calls == []
+
+
+async def test_dispatch_get_bars_explicit_instrument_on_the_legacy_end_form() -> None:
+    # The initial chart load uses the end/limit form, so it needs the same
+    # bypass; a roll that only reached the scroll-back path would still open on
+    # the wrong contract.
+    end = 1_700_000_600
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=[_bar(end - 60)])
+    server = _make_server(bar_repo=bar_repo)
+
+    out = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "limit": 10, "end": end, "instrument": "GCZ6"},
+    )
+
+    start = end - 10 * 60
+    assert bar_repo.resolve_calls == []
+    assert bar_repo.load_calls == [("GCZ6", start, end)]
+    assert out["instrument"] == "GCZ6"
+
+
+async def test_dispatch_get_bars_explicit_instrument_with_no_bars_is_still_empty() -> None:
+    # A contract the client names but the store has never seen must return the
+    # same empty payload as any other miss, not a payload naming a contract with
+    # no bars behind it.
+    before = 1_700_500_000
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=[])
+    server = _make_server(bar_repo=bar_repo)
+
+    out = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": before, "instrument": "GCZ6"},
+    )
+
+    assert out == {"instrument": "", "bars": []}
+
+
 async def test_dispatch_get_bars_legacy_end_form_unchanged() -> None:
     end = 1_700_000_600
     bar_repo = _FakeBarRepo(instrument="GCQ6", bars=[_bar(end - 60)])
