@@ -20,24 +20,48 @@ function stub(bars: MinuteBar[], range?: VisibleRange): ChartController {
 }
 
 describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () => {
-  it('SESSION returns the backend profile unmarked', () => {
+  it('SESSION returns the backend profile, and asking for it is not a fallback', () => {
     const data = createOverlayData();
     data.vp = { ...SESSION_VP };
-    expect(resolveVp(stub([]), data, 'SESSION')).toEqual({ vp: data.vp, marker: null, windowStart: null });
+    expect(resolveVp(stub([]), data, 'SESSION')).toEqual({ vp: data.vp, fellBack: false, windowStart: null });
   });
 
-  it('marks SESSION when there are NO loaded bars to derive from (#5a)', () => {
+  it('reports the fallback when there are NO loaded bars to derive from (#5a)', () => {
     const data = createOverlayData();
     data.vp = { ...SESSION_VP };
     data.vpBinWidth = 1;
     // With the newest-bar anchor a fixed window is empty ONLY when the buffer is empty.
-    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: data.vp, marker: 'SESSION', windowStart: null });
+    // D265 replaces the ` · SESSION` label suffix this used to carry: the fact is about
+    // the window the trader asked for, so it is reported at the lookback control and not
+    // on the three prices, which are the same prices either way.
+    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: data.vp, fellBack: true, windowStart: null });
   });
 
-  it('empty window with no session profile → no vp, no marker (no mislabeled lines)', () => {
+  it('empty window with no session profile → no vp, and nothing was fallen back TO', () => {
     const data = createOverlayData(); // vp stays null
     data.vpBinWidth = 1;
-    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: null, marker: null, windowStart: null });
+    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: null, fellBack: false, windowStart: null });
+  });
+
+  it('reports the fallback on EVERY substituting branch, not only the empty window', () => {
+    // One rule rather than three answers: a non-SESSION lookback that ends up handing back
+    // `data.vp` has substituted, whatever made it substitute. Two of these branches used to
+    // return a null marker, which is the silent fallback #5a was raised about, surviving in
+    // the two cases the fix did not name.
+    const data = createOverlayData();
+    data.vp = { ...SESSION_VP };
+    data.vpBinWidth = 1;
+    const now = Math.floor(Date.now() / 1000);
+    // VISIBLE with no resolved range: the span is unknown, so the window cannot be built.
+    const noRange = resolveVp(stub([bar(now - 60)]), data, 'VISIBLE');
+    expect(noRange.vp).toBe(data.vp);
+    expect(noRange.fellBack).toBe(true);
+    // Bars in the window, but no bin width, so the client profile cannot be computed.
+    const noWidth = createOverlayData();
+    noWidth.vp = { ...SESSION_VP };
+    const noBins = resolveVp(stub([bar(now - 120), bar(now - 60)]), noWidth, '1H');
+    expect(noBins.vp).toBe(noWidth.vp);
+    expect(noBins.fellBack).toBe(true);
   });
 
   it('re-derives from loaded bars with the market CLOSED — window anchors to the newest bar, not now (round-4 FIX 5)', () => {
@@ -52,7 +76,7 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     const res = resolveVp(controller, data, '4H');
     expect(res.vp).not.toBeNull();
     expect(res.vp).not.toBe(data.vp); // client-computed, NOT the stale SESSION object
-    expect(res.marker).toBe('APPROX');
+    expect(res.fellBack).toBe(false);
   });
 
   it('30M and 1H windows compute a client profile (round-4 FIX 5)', () => {
@@ -65,7 +89,7 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
       const res = resolveVp(controller, data, lb);
       expect(res.vp).not.toBeNull();
       expect(res.vp).not.toBe(data.vp);
-      expect(res.marker === 'APPROX' || res.marker === 'PARTIAL').toBe(true);
+      expect(res.fellBack).toBe(false);
     }
   });
 
@@ -76,10 +100,10 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     const now = Math.floor(Date.now() / 1000);
     const controller = stub([bar(now - 120), bar(now - 60)]);
     expect(resolveVp(controller, data, '1H').vp).not.toBe(data.vp); // client-computed
-    expect(resolveVp(controller, data, 'SESSION')).toEqual({ vp: data.vp, marker: null, windowStart: null }); // restored
+    expect(resolveVp(controller, data, 'SESSION')).toEqual({ vp: data.vp, fellBack: false, windowStart: null }); // restored
   });
 
-  it('recomputes a client profile (non-stale marker) when the window has bars', () => {
+  it('recomputes a client profile, no fallback, when the window has bars', () => {
     const data = createOverlayData();
     data.vp = { ...SESSION_VP };
     data.vpBinWidth = 1;
@@ -89,7 +113,7 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     const res = resolveVp(controller, data, '4H');
     expect(res.vp).not.toBeNull();
     expect(res.vp).not.toBe(data.vp); // client-computed, not the session object
-    expect(res.marker).toBe('APPROX');
+    expect(res.fellBack).toBe(false);
   });
 
   it('VISIBLE computes over the visible span', () => {
@@ -99,7 +123,7 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     const range: VisibleRange = { off: 0, cnt: 3, total: 3, fromTs: 1000, toTs: 1120, atLive: true };
     const res = resolveVp(stub([bar(1000), bar(1060), bar(1120)], range), data, 'VISIBLE');
     expect(res.vp).not.toBeNull();
-    expect(res.marker).toBe('APPROX');
+    expect(res.fellBack).toBe(false);
     expect(res.windowStart).toBe(1000); // line-extent anchor = the visible span start
   });
 

@@ -177,51 +177,52 @@ describe('keyLevelsGear.history (session-history layer, 2026-07-19)', () => {
   });
 });
 
-describe('keyLevelsGear VP/DP band toggles (VD10, VD11, C3)', () => {
-  it('defaults the band ON and both greyscales OFF', () => {
+describe('keyLevelsGear VP/DP band toggles (VD10, R8)', () => {
+  it('defaults the band ON and the name tags ON', () => {
     // VD10: this is the requested feature, so defaulting it off ships it invisible. It is
-    // a gear sub-toggle like showLiquidity, not a new master toggle.
+    // a gear sub-toggle like showLiquidity, not a new master toggle. R8's tag toggle
+    // defaults on for the same reason, and it is the only one of the two that has changed
+    // meaning: C3's `vpGrey` and `vpDeltaGrey` were here and are gone with ruling 8.
     const g = OVERLAY_DEFAULTS.keyLevelsGear;
-    expect([g.vpProfileBand, g.vpGrey, g.vpDeltaGrey]).toEqual([true, false, false]);
+    expect([g.vpProfileBand, g.vpTags]).toEqual([true, true]);
     expect(withOverlayDefaults({}).keyLevelsGear.vpProfileBand).toBe(true);
   });
 
   it('coerces a non-boolean to the default rather than letting it reach the draw pass', () => {
     const kl = (p: unknown) => withOverlayDefaults({ keyLevelsGear: p } as never).keyLevelsGear;
     expect(kl({ vpProfileBand: 'yes' }).vpProfileBand).toBe(true);
-    expect(kl({ vpGrey: 'yes' }).vpGrey).toBe(false);
-    expect(kl({ vpDeltaGrey: 1 }).vpDeltaGrey).toBe(false);
+    expect(kl({ vpTags: 'yes' }).vpTags).toBe(true);
+    expect(kl({ vpTags: 0 }).vpTags).toBe(true);
     expect(kl({ vpProfileBand: false }).vpProfileBand).toBe(false);
+    expect(kl({ vpTags: false }).vpTags).toBe(false);
   });
 
-  it('holds the two greyscales independently, which is the whole of C3', () => {
-    // C3 asks for the volume and delta palettes to be set separately. One shared field
-    // reads identically at the defaults and only diverges here, so this is the assertion
-    // that pins it.
-    const kl = withOverlayDefaults({ keyLevelsGear: { vpGrey: true } as never }).keyLevelsGear;
-    expect(kl.vpGrey).toBe(true);
-    expect(kl.vpDeltaGrey).toBe(false);
-
-    const kl2 = withOverlayDefaults({ keyLevelsGear: { vpDeltaGrey: true } as never }).keyLevelsGear;
-    expect(kl2.vpGrey).toBe(false);
-    expect(kl2.vpDeltaGrey).toBe(true);
+  it('drops a retired greyscale field rather than carrying it in the stored gear', () => {
+    // Every existing user has one or both of these in local storage, and there is no
+    // migration for them. There does not need to be: the coercer rebuilds the gear field
+    // by field from a literal set, so an unlisted key is gone on the first read. This is
+    // the assertion that keeps that true if the rebuild is ever turned into a spread.
+    const kl = withOverlayDefaults({
+      keyLevelsGear: { vpGrey: true, vpDeltaGrey: true } as never,
+    }).keyLevelsGear as Record<string, unknown>;
+    expect(kl.vpGrey).toBeUndefined();
+    expect(kl.vpDeltaGrey).toBeUndefined();
+    expect(kl.vpTags).toBe(true);
   });
 
   it('a stale persisted blob picks the new default up instead of being re-based away', () => {
-    // The three fields follow the `history?` / `minSize?` precedent: optional on the gear
-    // and defaulted by a literal, so NO store version bump and no `defaultsRev` change.
-    // The re-base rule at `withOverlayDefaults` only ignores stored `cob`/`lqm`, so a blob
+    // Both fields follow the `history?` / `minSize?` precedent: optional on the gear and
+    // defaulted by a literal, so NO store version bump and no `defaultsRev` change. The
+    // re-base rule at `withOverlayDefaults` only ignores stored `cob`/`lqm`, so a blob
     // from before this feature must still come back with the band on; a field that got
     // swept into the re-base would ship the feature off to every existing user.
     const stale = withOverlayDefaults({ kl: true } as never);
     delete (stale as { defaultsRev?: number }).defaultsRev;
     delete (stale.keyLevelsGear as { vpProfileBand?: boolean }).vpProfileBand;
-    delete (stale.keyLevelsGear as { vpGrey?: boolean }).vpGrey;
-    delete (stale.keyLevelsGear as { vpDeltaGrey?: boolean }).vpDeltaGrey;
+    delete (stale.keyLevelsGear as { vpTags?: boolean }).vpTags;
 
     const healed = withOverlayDefaults(stale);
     expect(healed.keyLevelsGear.vpProfileBand).toBe(true);
-    expect(healed.keyLevelsGear.vpGrey).toBe(false);
-    expect(healed.keyLevelsGear.vpDeltaGrey).toBe(false);
+    expect(healed.keyLevelsGear.vpTags).toBe(true);
   });
 });

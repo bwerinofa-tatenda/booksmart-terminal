@@ -3,12 +3,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { OverlayPopover } from './OverlayPopover';
 import { useOverlaySettingsStore, withOverlayDefaults } from '../../store/overlaySettings';
 import { useOverlayFloorsStore } from '../../store/overlayFloors';
+import { useVpFallbackStore } from '../../store/vpFallback';
 
 beforeEach(() => {
   useOverlaySettingsStore.setState({
     byProduct: { gc: withOverlayDefaults({}), es: withOverlayDefaults({}), nq: withOverlayDefaults({}) },
   });
   useOverlayFloorsStore.getState().reset();
+  useVpFallbackStore.getState().reset();
 });
 
 describe('OverlayPopover', () => {
@@ -79,59 +81,40 @@ describe('OverlayPopover', () => {
     expect(useOverlaySettingsStore.getState().get('gc').keyLevelsGear.vpLookback).toBe('24H');
   });
 
-  // V4. Three controls under the lookback select. The band toggle is a gear sub-toggle
-  // (VD10), and the two greyscales are set independently (C3, VD11: no separate on/off
-  // for the delta half, which nobody asked for).
-  it('the three VP/DP controls render under the lookback select', () => {
+  // V4, as ruling 8 of 2026-08-18 leaves it. TWO controls under the lookback select now:
+  // the band toggle (VD10) and R8's name-tag toggle. C3's two greyscale controls are gone,
+  // `vpDeltaGrey` because the operator removed it and `vpGrey` because ruling 2 makes grey
+  // the volume profile's only appearance, which leaves that switch nothing to switch to.
+  it('the two VP/DP controls render under the lookback select', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
     const band = screen.getByLabelText('Show volume + delta profile') as HTMLInputElement;
-    const grey = screen.getByLabelText('Greyscale volume profile') as HTMLInputElement;
-    const deltaGrey = screen.getByLabelText('Greyscale delta profile') as HTMLInputElement;
+    const tags = screen.getByLabelText('Name POC, VAH and VAL in the band') as HTMLInputElement;
     expect(band.checked).toBe(true);
-    expect(grey.checked).toBe(false);
-    expect(deltaGrey.checked).toBe(false);
+    expect(tags.checked).toBe(true);
+    expect(screen.queryByLabelText('Greyscale volume profile')).toBeNull();
+    expect(screen.queryByLabelText('Greyscale delta profile')).toBeNull();
   });
 
-  it('toggling the volume greyscale leaves the delta greyscale alone', () => {
-    // The C3 independence requirement, asserted through the UI rather than only through
-    // the coercer: one shared store field passes every store test at the defaults and
-    // fails only here, where a click on one control has to move exactly one field.
+  it('the tag toggle writes its own field and leaves the band alone', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
-    fireEvent.click(screen.getByLabelText('Greyscale volume profile'));
+    fireEvent.click(screen.getByLabelText('Name POC, VAH and VAL in the band'));
 
     const gear = useOverlaySettingsStore.getState().get('gc').keyLevelsGear;
-    expect(gear.vpGrey).toBe(true);
-    expect(gear.vpDeltaGrey).toBe(false);
+    expect(gear.vpTags).toBe(false);
     expect(gear.vpProfileBand).toBe(true);
-    expect(useOverlaySettingsStore.getState().get('nq').keyLevelsGear.vpGrey).toBe(false); // per-product
+    expect(useOverlaySettingsStore.getState().get('nq').keyLevelsGear.vpTags).toBe(true); // per-product
   });
 
-  it('toggling the delta greyscale leaves the volume greyscale alone', () => {
-    // The other direction, and it is not symmetry for its own sake. Measured: with only
-    // the volume-side click asserted, wiring the DELTA control to `vpGrey` survives the
-    // whole suite, because nothing ever clicks that control. Each of the two has to be
-    // exercised for either to be pinned.
-    render(<OverlayPopover product="gc" />);
-    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
-    fireEvent.click(screen.getByLabelText('Greyscale delta profile'));
-
-    const gear = useOverlaySettingsStore.getState().get('gc').keyLevelsGear;
-    expect(gear.vpDeltaGrey).toBe(true);
-    expect(gear.vpGrey).toBe(false);
-    expect(gear.vpProfileBand).toBe(true);
-  });
-
-  it('shows the three VP/DP controls at their defaults when the gear predates them', () => {
+  it('shows the two VP/DP controls at their defaults when the gear predates them', () => {
     // This is the state EVERY existing user is in, not an edge case: the persist version
-    // was not bumped when the three fields were added, so `migrate` never runs and the
-    // rehydrated gear reaches the popover with all three absent. That makes the `??`
-    // fallbacks here the real runtime defaults, so they are what has to be pinned.
+    // was not bumped when these fields were added, so `migrate` never runs and the
+    // rehydrated gear reaches the popover with them absent. That makes the `??` fallbacks
+    // here the real runtime defaults, so they are what has to be pinned.
     const gear = { ...withOverlayDefaults({}).keyLevelsGear } as Record<string, unknown>;
     delete gear.vpProfileBand;
-    delete gear.vpGrey;
-    delete gear.vpDeltaGrey;
+    delete gear.vpTags;
     useOverlaySettingsStore.setState({
       byProduct: {
         ...useOverlaySettingsStore.getState().byProduct,
@@ -142,8 +125,7 @@ describe('OverlayPopover', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
     expect(screen.getByLabelText('Show volume + delta profile')).toBeChecked();
-    expect(screen.getByLabelText('Greyscale volume profile')).not.toBeChecked();
-    expect(screen.getByLabelText('Greyscale delta profile')).not.toBeChecked();
+    expect(screen.getByLabelText('Name POC, VAH and VAL in the band')).toBeChecked();
   });
 
   it('the band toggle writes its own field and nothing else', () => {
@@ -153,9 +135,31 @@ describe('OverlayPopover', () => {
 
     const gear = useOverlaySettingsStore.getState().get('gc').keyLevelsGear;
     expect(gear.vpProfileBand).toBe(false);
-    expect(gear.vpGrey).toBe(false);
-    expect(gear.vpDeltaGrey).toBe(false);
+    expect(gear.vpTags).toBe(true);
     expect(gear.vpLookback).toBe('SESSION');
+  });
+
+  // D265. The lookback the trader set is the one place the substitution means anything, so
+  // it is where the substitution is reported. It replaces the ` · SESSION` label suffix,
+  // which said it on the three prices instead, where it read as a property of the levels.
+  it('says nothing under the lookback until a window actually falls back', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    expect(screen.queryByTestId('vp-lookback-fallback')).toBeNull();
+  });
+
+  it('reports the substituted session profile under the lookback select', () => {
+    useVpFallbackStore.getState().observe('gc', true);
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    expect(screen.getByTestId('vp-lookback-fallback')).toHaveTextContent(/session profile/i);
+  });
+
+  it('reports it per product, so an empty window on ES does not mark GC', () => {
+    useVpFallbackStore.getState().observe('es', true);
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    expect(screen.queryByTestId('vp-lookback-fallback')).toBeNull();
   });
 });
 

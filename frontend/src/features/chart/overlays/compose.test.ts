@@ -45,19 +45,14 @@ describe('composeLevels — the vpBand gate (V6)', () => {
     expect(band?.poc).toBe(2650);
     expect(band?.vah).toBe(2651);
     expect(band?.val).toBe(2649);
-    expect(band?.grey).toBe(false);
-    expect(band?.deltaGrey).toBe(false);
+    expect(band?.tags).toBe(true);
   });
 
-  it('carries both greyscale flags through independently', () => {
-    expect(compose(data(), settings({ vpGrey: true })).vpBand).toMatchObject({
-      grey: true,
-      deltaGrey: false,
-    });
-    expect(compose(data(), settings({ vpDeltaGrey: true })).vpBand).toMatchObject({
-      grey: false,
-      deltaGrey: true,
-    });
+  it('carries the tag toggle through, and treats an absent one as on', () => {
+    expect(compose(data(), settings({ vpTags: false })).vpBand).toMatchObject({ tags: false });
+    const noField = settings();
+    delete (noField.keyLevelsGear as { vpTags?: boolean }).vpTags;
+    expect(compose(data(), noField).vpBand).toMatchObject({ tags: true });
   });
 
   it('returns null — not an empty spec — when the gear is off', () => {
