@@ -90,22 +90,38 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: **`opus-phase-reviewer` is DISPATCHED on the two never-run axes and is running outside
-the tree.** Four facts a resume cannot re-derive:
+NEXT: work the axes 2 and 7 findings, then the crosshair volume and delta readout (D266).
 
-- **Report path:** `docs/vp-band-redraw-review-axes-2-7.md`, un-ignored at `.gitignore:196`.
-  `ls docs/vp-band-redraw-review-axes-2-7.md` is the one command that says whether it got far
-  enough to leave anything behind. An empty path is a LOSS to raise, not a schedule item.
-- **Commit it reads:** **`5a6ac72`**. Its citations resolve against that revision, so use
-  `git show 5a6ac72:<path>` rather than the working copy if this tree has moved on.
-- **Diff it was given:** `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`,
-  which now runs four commits further than the dead agent's `f344b9e` and so carries the six
-  applied minors, F1, and M3 and M8.
-- **Scope:** axis 2 and axis 7 ONLY, with `docs/vp-band-redraw-review.md` attached so the six
-  closed axes are not repeated, plus the five artifacts that review never opened
-  (`bands.test.ts`, `keyLevels.test.ts`, `compose.test.ts`, `vpFallback.test.ts`, `chart.css`).
+**The axes 2 and 7 review LANDED and is a REAL verdict, not a partial: NEEDS-FIXES, one major
+and seven minors, no blocker.** Report at `docs/vp-band-redraw-review-axes-2-7.md`, un-ignored
+at `.gitignore:196`, written by `opus-phase-reviewer` against **`64727fe`**, so its citations
+resolve with `git show 64727fe:<path>` if this tree has moved on. It read the whole of
+`profileBand.ts`, `bands.ts`, `tokens.css` and `profileBand.test.ts`, plus all five artifacts
+the dead review never opened, and reports all five clean.
 
-**Then** the crosshair volume and delta readout (D266).
+⚠️ **Two things about it a later reader has to know.** Its own STATUS block flags a
+discrepancy: this file said the reviewer read `5a6ac72` when the brief pinned `64727fe`, which
+is my error and is corrected here. Both are doc-only commits later than the last frontend
+commit `d832788`, so every citation resolves against either and nothing in the report moves.
+And **its shell was dead the same way the first reviewer's was**: six probes, two of them
+side-effect probes proving commands do not execute at all, so `git diff`, `vitest`, `tsc` and
+`eslint` all returned empty and every finding is a `Read` and `Grep` argument. The one real
+limitation that creates is on axis 7, which it states rather than papers over: without
+`git diff` it cannot enumerate hunks, so it worked the request side completely and the diff
+side only over the files this spec names as touched.
+
+**The findings and the call on each:**
+
+| id | severity | call |
+| --- | --- | --- |
+| A7-M1 | major | APPLIED. The study's `Math.max(2, ...)` minimum bar width was not carried. |
+| A7-X1 | minor | APPLIED, and it is the study's own per-arm rule, not a new picture. |
+| A2-1 | minor | APPLIED. Two absolute sentences narrowed to what their premise supports. |
+| A2-2 | minor | Closed BY A2-1; the reviewer's own fix for it is that narrowing. |
+| A2-3 / A7-U1 | minor | APPLIED. `sign` deleted; it is not D266's hook. |
+| A7-M3 | minor | APPLIED. The orphan comment reworded. |
+| A7-M2 | minor | APPLIED as a decision row, D275. |
+| A7-U2 | minor | KEPT deliberately, and the reason written at the branch so a third reviewer does not raise it a third time. |
 
 **The review DIED PARTWAY and this is the state it left, written out because the agent cannot
 be resumed and a later reader must not read its report as a verdict.** `opus-phase-reviewer`
