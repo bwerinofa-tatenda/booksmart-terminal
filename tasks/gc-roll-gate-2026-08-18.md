@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASES 1, 2 AND 3 COMMITTED AND PUSHED. Phase 4 is half done: both reds committed, D12 green committed and mutation-clean, D11 green BLOCKED on the reviewer holding `main.py`. Phase 5 not started.**
-> **LAST UPDATED:** 2026-08-18, after committing `b951c71` (D12 green) and its mutation pass.
+> **STATUS: PHASES 1, 2 AND 3 COMMITTED AND PUSHED. Phase 4's D12 is done; its D11 green is BLOCKED on the reviewer holding `main.py`. Phase 5's rehydrate half is done; only D13's roll marker is left, and it needs a backend field in files the reviewer is also holding.**
+> **LAST UPDATED:** 2026-08-18, after pushing `efc5d43` (phase 5 rehydrate green) and its mutation pass.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -240,6 +240,26 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >     looks like a mismatch is worth naming, because the harness reports it in the same
 >     column as a genuine miss; it now prints the file's newline and translates.
 >
+> - **Phase 5's rehydrate half, RED `8bfddad` then GREEN `efc5d43`.** `useChartHistory` takes
+>   the contract HELLO carries, names it on both `get_bars` forms, and treats a change to it
+>   exactly as a product change. Taken out of order because it is the only remaining piece
+>   that touches no file the phase 3 reviewer is holding.
+>   - The red failed twice over: 7 of 8 new guards, plus `tsc -b` rejecting all sixteen
+>     existing call sites with `Expected 3 arguments, but got 4`, which is this file's
+>     equivalent of a collection error.
+>   - **The hook waits for the contract rather than loading without one.** The alternative,
+>     load now and reset when HELLO lands, costs a wasted 1440-bar query and a visible reset
+>     on every page open, and paints the outgoing contract in between. Waiting costs one
+>     round trip, and the rest of the UI already renders a placeholder while facts are null.
+>   - **The timeframe effect depends on the contract too, and that is not decoration.** The
+>     reset clears the daily buffer along with the minute buffer, so without it a 1D chart is
+>     blank from the roll onward rather than merely stale.
+>   - Mutation pass: **6 applied, 6 killed, SURVIVORS none**, file restored `identical=True`.
+>     C6 adds the contract to the DAILY request and the suite refuses it, so the plan's
+>     out-of-scope call on `daily_bars` is pinned rather than only written down.
+>   - Verified: `tsc -b` clean, `eslint src` exit 0, and the whole frontend suite
+>     **1526 passed across 135 files**.
+>
 > **NEXT**
 > - 🛑 **BLOCKED, and only on file ownership: the D11 green.** `_broadcast_roll_hello` at
 >   module level in `main.py` plus its call inside `_on_instrument_change`. Held because
@@ -265,11 +285,25 @@ requires, plus the corrections the plan's own premises need after four weeks.
 > - Then the rest of **phase 4**: the D11 green above, a `Dnnn` row for the phase 4 calls
 >   (re-grep `docs/work-inventory.md` for the highest, D283 is currently mine), a
 >   `trace-to-request` pass against the plan, and a full suite.
-> - Then **phase 5, the chart**: `useChartHistory` requests the confirmed contract and
->   rehydrates on a contract change, plus `overlays/rollMarker.ts` (D13). Closes on
->   `npx tsc -b` and `npx vitest run`. ⚠️ **Never a bare `npm run build`**: `frontend/dist`
->   is bind-mounted live into caddy and a bare build both deploys and breaks the
->   `dist.rollback` pairing.
+> - Then **phase 5's remaining half, D13's roll marker**: `overlays/rollMarker.ts`, a
+>   vertical line at the roll epoch, plus the `ChartController` field that carries it.
+>   Closes on `npx tsc -b` and `npx vitest run`. ⚠️ **Never a bare `npm run build`**:
+>   `frontend/dist` is bind-mounted live into caddy and a bare build both deploys and
+>   breaks the `dist.rollback` pairing.
+>   - 🔑 **The epoch has to come from the server, and that is a call worth taking
+>     deliberately rather than discovering.** A client-side marker, recording the moment
+>     this browser saw the contract change, renders almost never: the gate fires on a
+>     21:15 UTC cron with nobody watching, and the trader opens the chart the next morning
+>     to no marker at all. `active_contract.confirmed_at` already stores the real roll time
+>     and already survives a restart, so HELLO carries it and the marker is correct on a
+>     cold load. That is a field on an existing event, not a new event type, so D11's
+>     "reuse HELLO" still holds.
+>   - The sync path is the constraint: `build_hello()` (`websocket/hello.py:50`) is
+>     synchronous and reads only the provider, so hitting the store there would make it
+>     async. Carry `confirmed_at` on the provider instead, set in the same two places the
+>     confirmed contract is set (the boot seed and `commit_roll`), and read it beside
+>     `provider.get_symbol()`. That touches `active_instrument.py`, `contract_state.py` and
+>     `hello.py`, the first two of which are in the reviewer's scope.
 > - **NOT mine, and it is the operator's one-word step:** removing
 >   `RITHMIC_CONTRACT_OVERRIDE` after the first proven boot. ES and NQ carry no pin, so the
 >   eventual deploy arms the gate for them on their first boot.
