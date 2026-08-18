@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASE 1 COMMITTED. PHASE 2 GREEN, plus a recorder fix its own suite forced. Phases 3 to 5 not started.**
-> **LAST UPDATED:** 2026-08-18, after the recorder contract-scope mutation pass.
+> **STATUS: PHASES 1 AND 2 COMMITTED. PHASE 3 RED COMMITTED; its green and its D5 cron half are written, mutation-clean and plan-conformant, awaiting the full suite before commit. Phases 4 and 5 not started.**
+> **LAST UPDATED:** 2026-08-18, after the mutation re-run closed and `trace-to-request` found two plan deviations.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -95,27 +95,146 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   other session's `test_a_mid_session_roll_invalidates_the_cached_scope` passes in it
 >   unedited.
 >
+> - **Phase 3 RED, `8c55694`.** `tests/test_roll_gate.py`, 19 guards, failing at
+>   collection on no `booksmart.core.roll_gate`.
+> - **Phase 3 GREEN, written and 22/22 passing, NOT yet committed.**
+>   `core/roll_gate.py` (`crossover_confirmed` plus `RollGate`),
+>   `ContractCalendar.contract_for_symbol`, an `ActiveInstrumentProvider.calendar`
+>   property, and `CONTRACT_SOURCE_CROSSOVER` in `core/contract_state.py`.
+> - **A twentieth guard was added before the mutation run rather than after it**, from
+>   reading the mutant list rather than from the harness: every other gate test happened
+>   to run with the confirmed contract sitting on the calendar's front month, so a gate
+>   that consulted the calendar instead of the confirmed contract would have passed all
+>   of them. `test_the_gate_fetches_the_contract_after_the_confirmed_one` primes `GCQ6`,
+>   a month behind the calendar, and reads the fetch actually issued.
+>
+> - **D5's half of phase 3 written, red first, NOT yet committed.**
+>   `tests/test_roll_gate_scheduling.py` (6 guards) against two new module-level
+>   functions in `main.py`, `_roll_gate_due` and `_register_roll_gate_jobs`, plus the
+>   nested `run_roll_gate_once` / `run_roll_gate_scheduled` and the startup catch-up.
+>   Module-level and injected because that is how `_register_news_jobs` is made
+>   testable here, and `tests/test_news_scheduling.py` is the precedent for the file
+>   split. Two premises were checked rather than assumed, and one was false:
+>   `maintain_daily_bars` runs ONLY in startup recovery and not on a cron, which does
+>   not matter because the gate fetches its own daily bars from the bridge instead of
+>   reading the bar tables; and `connect_market_feeds()` (`main.py:6084`) runs BEFORE
+>   `run_startup_recovery()` (`:6178`), so the catch-up lands after the subscriptions
+>   are up, not before them as first written. That is fine on the merits rather than by
+>   luck: `commit_roll` fires the change listeners and `_on_instrument_change`
+>   (`main.py:2589`) unseeds, resubscribes and resets the indicators exactly as it does
+>   for a mid-session roll.
+>
+> - **Phase 3 mutation pass, re-run in full: 17 applied, 17 killed, SURVIVORS none**, both
+>   files restored `identical=True`. Four survived the first pass and only one was noise:
+>   - **R3, a test that passed for the wrong reason.** The today-exclusion guard also
+>     returned False under the mutant, but through the session-count floor rather than
+>     through exclusion. It needed a THIRD session, so that admitting today slides the
+>     two-session window off a losing session and flips the answer.
+>   - **R13, a branch first read as dead code and it is not.** The two awaited fetches sit
+>     between reading `last_instrument` and calling `commit_roll`, so the startup catch-up
+>     and the 21:15 cron can interleave there, both confirm the same crossover, and the
+>     loser must not write a second row or fire a second round of change listeners. The
+>     new guard drives that race from inside the fetcher, so the interleaving is
+>     deterministic rather than timing-dependent.
+>   - **R17 was an equivalent mutant hiding a real defect.** Reading the last year digit
+>     rather than the first cannot be killed, because `build_symbol` emits exactly one
+>     (`year % 10`, `contract_calendar.py:105-106`). The fix was not a test but a
+>     tightening: the parser now requires exactly one digit, because a leading zero parsed
+>     to a valid year and resolved "GCZ06" silently to the real Dec-2026 contract. That is
+>     the silent-wrong-answer class the gate exists to prevent, so it is parametrized.
+>   - **R14 was a false KILL caused by my own edit racing the harness**, not a missing
+>     guard. Re-run correctly, it dies to
+>     `test_the_fetch_window_covers_the_configured_lookback`. Written up in
+>     `tasks/lessons.md`.
+>
+> - **`trace-to-request` run against the plan before committing, and it found two
+>   deviations a defect review would not have.** Both applied:
+>   - The cron was registered at **:20**; D5 says **21:15/22:15**. The plan is the design
+>     authority and :20 bought nothing, so it reverts, in `_register_roll_gate_jobs` and in
+>     all six scheduling guards.
+>   - **D3 names `ROLL_CONFIRM_SESSIONS=2` and it was unimplemented**, existing only as a
+>     constructor default. Now read at the construction site as a plain env var, because
+>     that is the shape the other roll knobs already have (`RITHMIC_ROLL_DAYS`
+>     `active_instrument.py:217`, `RITHMIC_CONTRACT_OVERRIDE` `:193`) and `config.py`
+>     carries no `ROLL_` field to join. Bare `int()` with no guard, matching
+>     `RITHMIC_ROLL_DAYS` exactly rather than inventing a more careful idiom here.
+>   - Nothing else in phase 3 is missing, unasked or misread: D1, D2, D4, D5 and D10 each
+>     trace to a hunk, and the three extensions past the plan (`contract_for_symbol`,
+>     `CONTRACT_SOURCE_CROSSOVER`, `lookback_days`) are all load-bearing for D2 and D1.
+> - Verified after the conformance fix: `tests/test_roll_gate.py` plus
+>   `tests/test_roll_gate_scheduling.py` **32 passed**, `ruff check src scripts tests`
+>   clean.
+>
+> - 🛑 **THE OTHER SESSION COMMITTED MY UNCOMMITTED `main.py` WORK, AND IT PUSHED A TREE
+>   THAT CANNOT BOOT.** Found while scoping my own commits, not by any test.
+>   - `7e8bdde feat(reseed): wire the lever into the market connect` is theirs, and
+>     `git log -S"_register_roll_gate_jobs" -- src/booksmart/main.py` returns exactly that
+>     commit. So all of D5's wiring, `_roll_gate_due`, `_register_roll_gate_jobs`,
+>     `run_roll_gate_once`, `run_roll_gate_scheduled` and the startup catch-up, shipped
+>     inside a commit about the book re-seed lever. This is the failure the working-tree
+>     rule names: a path-scoped commit is scoped by PATH, and we were both editing
+>     `main.py`.
+>   - **The tree it pushed is broken at runtime.** `run_roll_gate_once` imports
+>     `.core.roll_gate` as its first statement, `roll_gate.py` is untracked and absent
+>     from `HEAD` (`git cat-file -e HEAD:src/booksmart/core/roll_gate.py` fails), and
+>     `main.py:6269` awaits it unguarded straight after `run_startup_recovery()`. A boot
+>     off `HEAD` raises `ModuleNotFoundError` after `ws_server.start()` and
+>     `scheduler.start()` have already run. **No test catches this**, because module-level
+>     import of `main` succeeds; only calling the coroutine fails.
+>   - **Not deployed**, because `src/` is not a bind mount and no deploy has run since.
+>   - **Fixed forward, not by rewriting history.** `7e8bdde` is already on `origin/main`,
+>     so a rebase would rewrite a pushed commit belonging to another session. Committing
+>     `roll_gate.py` repairs `HEAD` in the same act as landing phase 3.
+>   - ⚠️ **A cost that cannot be repaired: `tests/test_roll_gate_scheduling.py` has no red
+>     in git history.** Its green was committed first, by `7e8bdde`, before its test file
+>     existed. The red WAS observed, by swapping `main.py` for its `HEAD` version and
+>     running the file, which gave `ImportError: cannot import name
+>     '_register_roll_gate_jobs' from 'booksmart.main'`; that observation now lives only in
+>     this log, which is exactly the durability gap the red-before-green rule exists to
+>     close. The commit message says so plainly rather than implying an ordering it does
+>     not have.
+>
 > **NEXT**
-> - Phase 3, `core/roll_gate.py`, red first. Two units, and the split is what makes D3 and
->   D4 testable without a bridge, a database or a clock:
->   `crossover_confirmed(confirmed, candidate, *, today, sessions=2)` as a pure function
->   over two `{trade_date: volume}` maps, and `RollGate(provider, *, store, fetcher,
->   sessions, lookback_days)` around it.
-> - Facts already measured for it, so phase 3 does not re-derive them:
->   `fetcher.fetch_minute_bars(symbol=, exchange=, start_utc=, end_utc=, timeout_s=,
->   bar_kind="daily")` is the call (`backfill/orchestrator.py:520-537`), `bar.timestamp
->   .date()` is the trade date and `bar.volume` the volume (`:339-346`), and the failure
->   test is `status.get("status") not in {"complete", "empty"}` (`:323`).
-> - ⚠️ **One gap found that the plan does not mention.** D2 says the candidate is
->   `calendar.get_next_contract(confirmed)`, but that method takes a `FuturesContract` and
->   the calendar exposes no symbol parser, so the confirmed SYMBOL cannot be passed to it.
->   Resolve the candidate by matching the confirmed symbol inside `get_contract_chain`
->   rather than by constructing a `FuturesContract` from its dates. The provider also has
->   no public `calendar` accessor yet.
-> - Phase 3's guard list is drafted and is NOT yet in the tree: the pure
->   `crossover_confirmed` function (8 guards) and the `RollGate` (8 guards), with the
->   candidate coming from `calendar.get_next_contract(confirmed)` and a DST-guarded daily
->   cron at 21:15/22:15 UTC mirroring the OI cron at `main.py:4339`.
+> - ⏳ **RUNNING: the full suite, over the uncommitted phase 3.** It only READS the tree,
+>   so nothing is owned by it, but do not edit `src/` or `tests/` until it reports: the
+>   other session writes here too and a torn read reads exactly like a flake.
+>   - Command: `PYTHONPATH=src python -m pytest tests -q -p no:randomly`, job `bckncz579`.
+>   - Output: `<scratchpad>/suite_full.txt` and `<claude tasks dir>/bckncz579.output`.
+>   - Reading commit: `8c55694` plus the uncommitted green above.
+>   - Whether it left anything behind: nothing. It writes one file and touches no source.
+>   - Expected floor: **5,938 passed, 27 skipped** was the other session's last green at
+>     D281, plus my 32. A failure in `tests/test_roll_gate*.py` is mine; a failure
+>     anywhere else is re-run once before it is believed, because the other session
+>     commits into this tree mid-suite and that has produced four phantom failures already.
+> - Then commit phase 3 green path-scoped:
+>   `git add src/booksmart/core/roll_gate.py; git commit -F <msg> -- src/booksmart/core/roll_gate.py src/booksmart/core/contract_calendar.py src/booksmart/core/active_instrument.py src/booksmart/core/contract_state.py tests/test_roll_gate.py`
+>   and then, as a second commit, the D5 wiring: `git add
+>   tests/test_roll_gate_scheduling.py; git commit -F <msg> -- src/booksmart/main.py
+>   tests/test_roll_gate_scheduling.py`. Two commits because the gate and its schedule
+>   are separate concerns, and the red for each is a different file.
+> - Then allocate the next free `Dnnn` in `docs/work-inventory.md` (D281 was taken by the
+>   other session mid-flight, so re-grep rather than assuming D282) and append the row for
+>   the phase 3 calls taken alone: `contract_for_symbol` as a new calendar method the plan
+>   does not mention, the one-digit tightening, `rolled is None` as a real concurrency
+>   guard rather than dead code, the catch-up deliberately NOT folded into
+>   `run_startup_recovery`, and `ROLL_CONFIRM_SESSIONS` as a plain env read. Commit it
+>   path-scoped on its own, then push all four.
+> - Then **phase 4, the roll broadcast**, red first. D11: a fresh HELLO on
+>   `_on_instrument_change` via `ws_server.broadcast_payload(build_hello())`, which works
+>   because `build_hello()` reads `provider.get_symbol()` (`websocket/hello.py:61`) and
+>   HELLO is already in `TOPIC_FILTER_BYPASS` (`websocket/server.py:152`). D12: `get_bars`
+>   honours an explicit `instrument` (`websocket/server.py:1311-1376`). **D12 is
+>   load-bearing and the plan says do not descope it**: `BARS_lookback_hours=16` is under
+>   two sessions, so without it the heal window re-stitches the new contract's live tape
+>   onto the old contract's history.
+> - Then **phase 5, the chart**: `useChartHistory` requests the confirmed contract and
+>   rehydrates on a contract change, plus `overlays/rollMarker.ts` (D13). Closes on
+>   `npx tsc -b` and `npx vitest run`. ⚠️ **Never a bare `npm run build`**: `frontend/dist`
+>   is bind-mounted live into caddy and a bare build both deploys and breaks the
+>   `dist.rollback` pairing.
+> - **NOT mine, and it is the operator's one-word step:** removing
+>   `RITHMIC_CONTRACT_OVERRIDE` after the first proven boot. ES and NQ carry no pin, so the
+>   eventual deploy arms the gate for them on their first boot.
 > - Do not edit `src/` or `tests/` while a suite is running: two sessions share this tree
 >   and a torn read reads exactly like a flake.
 > - ⚠️ **The other session is active in `src/booksmart/recorder/capture.py` and

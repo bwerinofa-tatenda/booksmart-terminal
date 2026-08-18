@@ -353,6 +353,49 @@ class ContractCalendar:
         # Fallback (shouldn't reach here)
         raise ValueError(f"Could not find front month contract for {as_of}")
 
+    def contract_for_symbol(self, symbol: str, *, as_of: date) -> FuturesContract:
+        """The contract a symbol names. The inverse of :meth:`build_symbol`.
+
+        ``as_of`` is required rather than defaulted because a CME symbol carries
+        a SINGLE year digit, so the symbol on its own is ambiguous once a decade
+        and the reference date is the only thing that resolves it. The search
+        starts one year back so that a December contract still held in January
+        resolves to the year it actually traded in, rather than to the same
+        delivery month ten years forward.
+
+        Raises ``ValueError`` rather than guessing on anything that is not a
+        contract of this product, including a delivery month the product does
+        not list: ``get_next_contract`` indexes into ``contract_months``, so an
+        unlisted month would otherwise fail later and further away.
+
+        Exactly one year digit is required, because that is exactly what
+        ``build_symbol`` emits (``year % 10``). The length check is load-bearing
+        for one case rather than for the obvious one. ``"GCZ26"`` is refused
+        either way, since no year satisfies ``year % 10 == 26``; the case that
+        needs the check is a LEADING ZERO. ``int("06")`` is 6, so ``"GCZ06"``
+        would resolve, silently and with no error anywhere, to the real December
+        2026 contract. A symbol that names one thing answering as another is the
+        class of silent wrong answer this gate exists to prevent, so it raises.
+        """
+        month_code = symbol[len(self.root):len(self.root) + 1]
+        digits = symbol[len(self.root) + 1:]
+        if (
+            not symbol.startswith(self.root)
+            or not month_code
+            or len(digits) != 1
+            or not digits.isdigit()
+        ):
+            raise ValueError(f"{symbol!r} is not a {self.root} contract symbol")
+        month = MONTH_CODE_TO_NUM.get(month_code)
+        if month is None or month not in self.contract_months:
+            raise ValueError(f"{symbol!r} names a month {self.root} does not deliver")
+
+        digit = int(digits)
+        for year in range(as_of.year - 1, as_of.year + 10):
+            if year % 10 == digit:
+                return self.get_contract(month_code, year)
+        raise ValueError(f"no year near {as_of} matches {symbol!r}")
+
     def get_next_contract(self, contract: FuturesContract) -> FuturesContract:
         """Get the next contract after the given one.
 

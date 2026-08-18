@@ -1,0 +1,207 @@
+"""Move the confirmed contract when the tape says the next month has taken over.
+
+Phase 3 of ``docs/gc-roll-volume-crossover-plan-2026-07-23.md``. Phase 2 made the
+confirmed contract authoritative and left ``commit_roll`` as the only thing that can
+move it; this is what calls it.
+
+The reason it exists at all is that the Rithmic front-month flag carries no liquidity
+gate. It is a report about a flag, not evidence that anyone is trading the contract it
+names, and following it once left GC pointed at a contract with no volume for four
+days. So the gate asks the only question that actually settles the matter: over the
+last complete settled sessions, is the next contract trading more than the one we are
+on?
+
+Two units, and the split is what keeps the decision testable. ``crossover_confirmed``
+is a pure function over two ``{trade_date: volume}`` maps, so D3 and D4 need no bridge,
+no database and no clock to pin. ``RollGate`` fills those maps and acts on the answer.
+
+Restart safety falls out of that purity rather than being engineered: the confirmation
+is a function of history with no persisted counter, so a process that dies mid-roll
+loses nothing and reaches the same conclusion on its next run. That is also why the
+gate is safe to run on a startup catch-up as well as a daily cron.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from booksmart.core.contract_state import CONTRACT_SOURCE_CROSSOVER
+
+logger = logging.getLogger(__name__)
+
+# D3. Two settled sessions, so one down-session breaks a confirmation and the gate
+# cannot flip-flop across a roll.
+DEFAULT_CONFIRM_SESSIONS = 2
+
+# How far back the daily fetch reaches. Sized in calendar days rather than in
+# sessions because two settled sessions can span a long weekend and a holiday, and a
+# window that returns only one session never confirms anything.
+DEFAULT_LOOKBACK_DAYS = 10
+
+# The statuses a bar fetch may be trusted on, copied from
+# ``backfill/orchestrator.py::maintain_daily_bars`` rather than invented here.
+_USABLE_STATUSES = {"complete", "empty"}
+
+
+def crossover_confirmed(
+    confirmed: Mapping[date, int],
+    candidate: Mapping[date, int],
+    *,
+    today: date,
+    sessions: int = DEFAULT_CONFIRM_SESSIONS,
+) -> bool:
+    """Whether ``candidate`` has out-traded ``confirmed`` in the last settled sessions.
+
+    D3: strictly greater, in EACH of the last ``sessions`` complete settled sessions.
+    Strictly, because equal volume is not a takeover; each rather than on aggregate,
+    because a single blowout session would otherwise carry a contract that is
+    otherwise trailing.
+
+    D4: a complete settled session is one whose trade date is strictly before
+    ``today``. Today's bar is still forming, so a candidate can lead at the open and
+    trail by the close, and admitting it would let the gate roll on a partial session.
+
+    The sessions come from the UNION of both contracts' dates, and a missing bar reads
+    as zero volume. That is what lets an expired confirmed contract be rolled off at
+    all: once it stops trading it stops producing bars, and reading the session list
+    off it alone would leave the gate with nothing to compare forever.
+    """
+    settled = sorted(d for d in set(confirmed) | set(candidate) if d < today)
+    if len(settled) < sessions:
+        return False
+    return all(
+        candidate.get(d, 0) > confirmed.get(d, 0) for d in settled[-sessions:]
+    )
+
+
+class RollGate:
+    """Confirm a roll against daily volume and commit it.
+
+    ``fetcher`` is anything exposing ``HistoricalBarFetcher.fetch_minute_bars``;
+    ``store`` anything exposing ``ContractStateStore.save``. Both are injected rather
+    than constructed because the gate is scheduled beside the rest of the runtime,
+    which already owns a bridge connection and a session factory.
+    """
+
+    def __init__(
+        self,
+        provider,
+        *,
+        store,
+        fetcher,
+        sessions: int = DEFAULT_CONFIRM_SESSIONS,
+        lookback_days: int = DEFAULT_LOOKBACK_DAYS,
+    ) -> None:
+        self._provider = provider
+        self._store = store
+        self._fetcher = fetcher
+        self._sessions = sessions
+        self._lookback_days = lookback_days
+
+    async def run(self, now: datetime) -> str | None:
+        """One evaluation. Returns the new instrument if it rolled, else None.
+
+        Every failure path returns None rather than raising. The gate runs on a cron,
+        a briefly unavailable bridge is the expected case rather than the exceptional
+        one, and there is no state to repair before the next run.
+        """
+        provider = self._provider
+
+        # D10. The operator pin outranks the gate, and outranks it before any work is
+        # done: the fetch is the expensive half and its answer cannot matter here.
+        if provider.contract_override:
+            return None
+
+        confirmed_instrument = provider.last_instrument
+        if not confirmed_instrument:
+            logger.info("roll_gate.skipped reason=no_confirmed_contract")
+            return None
+
+        confirmed_symbol = confirmed_instrument.split(":", 1)[0]
+        today = now.date()
+
+        # D2. The candidate follows the CONFIRMED contract, not the calendar's front
+        # month. Phase 2 is precisely what allows those two to disagree, and asking
+        # the calendar would silently skip a month whenever they do.
+        calendar = provider.calendar
+        try:
+            candidate = calendar.get_next_contract(
+                calendar.contract_for_symbol(confirmed_symbol, as_of=today)
+            )
+        except (ValueError, KeyError):
+            logger.warning(
+                "roll_gate.candidate_unresolved symbol=%s", confirmed_symbol,
+                exc_info=True,
+            )
+            return None
+
+        start = now - timedelta(days=self._lookback_days)
+        confirmed_volume = await self._daily_volume(confirmed_symbol, start, now)
+        if confirmed_volume is None:
+            return None
+        candidate_volume = await self._daily_volume(candidate.symbol, start, now)
+        if candidate_volume is None:
+            return None
+
+        if not crossover_confirmed(
+            confirmed_volume, candidate_volume, today=today, sessions=self._sessions
+        ):
+            return None
+
+        new_instrument = f"{candidate.symbol}:{provider.exchange}"
+        rolled = provider.commit_roll(new_instrument, source=CONTRACT_SOURCE_CROSSOVER)
+        if rolled is None:
+            # Already on it. D5 runs this on a startup catch-up as well as a daily
+            # cron, so a restart re-runs the same comparison over the same settled
+            # sessions; committing again would fire a fresh HELLO to every websocket
+            # client and re-image the recorder scope for a roll that already happened.
+            return None
+
+        await self._store.save(
+            provider.root_symbol, new_instrument, source=CONTRACT_SOURCE_CROSSOVER
+        )
+        logger.info(
+            "roll_gate.rolled root=%s from=%s to=%s sessions=%d",
+            provider.root_symbol, confirmed_instrument, new_instrument, self._sessions,
+        )
+        return rolled
+
+    async def _daily_volume(
+        self, symbol: str, start: datetime, end: datetime
+    ) -> dict[date, int] | None:
+        """Daily volume by trade date, or None when the fetch cannot be trusted.
+
+        None and an empty map mean different things and the caller acts on the
+        difference: an empty map is a contract that did not trade, which is a real
+        answer and can confirm a roll off an expired month, while None is a fetch that
+        failed or came back truncated. A truncated replay under-reports volume, and
+        under-reported volume on the confirmed contract rolls early, which is the
+        failure this gate exists to prevent.
+        """
+        try:
+            bars, status = await self._fetcher.fetch_minute_bars(
+                symbol=symbol,
+                exchange=self._provider.exchange,
+                start_utc=start,
+                end_utc=end,
+                bar_kind="daily",
+            )
+        except Exception:
+            logger.warning("roll_gate.fetch_failed symbol=%s", symbol, exc_info=True)
+            return None
+
+        if self._status_of(status) not in _USABLE_STATUSES:
+            logger.warning(
+                "roll_gate.fetch_unusable symbol=%s status=%s",
+                symbol, self._status_of(status),
+            )
+            return None
+
+        return {bar.timestamp.date(): int(bar.volume) for bar in bars}
+
+    @staticmethod
+    def _status_of(status: Any) -> Any:
+        return status.get("status") if isinstance(status, Mapping) else None

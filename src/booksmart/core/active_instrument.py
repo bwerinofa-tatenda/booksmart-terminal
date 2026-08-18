@@ -320,6 +320,19 @@ class ActiveInstrumentProvider:
         return self._last_instrument
 
     @property
+    def calendar(self) -> ContractCalendar:
+        """The product's contract calendar.
+
+        Exposed for the roll gate, which has to name the contract AFTER the
+        confirmed one and cannot get there from any of the other reads: the
+        confirmed contract is a symbol, and every calendar method that walks
+        the series takes a ``FuturesContract``. Read-only, because the calendar
+        is built from the active spec at construction and carries this
+        provider's roll window.
+        """
+        return self._calendar
+
+    @property
     def bridge_front_month(self) -> str | None:
         """The bridge's current front-month symbol for this product, or None.
 

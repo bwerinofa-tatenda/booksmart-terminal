@@ -47,6 +47,9 @@ CONTRACT_SOURCE_OVERRIDE = "override"
 CONTRACT_SOURCE_PERSISTED = "persisted"
 CONTRACT_SOURCE_RECORDED = "recorded_volume"
 CONTRACT_SOURCE_RESOLVED = "resolved"
+# Written by the roll gate rather than by the boot seed. It is the only source
+# that means "the tape was measured and it disagreed with where we were".
+CONTRACT_SOURCE_CROSSOVER = "volume_crossover"
 
 # How far back from the newest live bar the recorded-volume read looks. One day
 # rather than the whole lookback, because a window that spans a roll is owned by

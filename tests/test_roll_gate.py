@@ -21,9 +21,9 @@ and a fetch is unusable unless ``status.get("status")`` is ``complete`` or ``emp
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-from booksmart.core.roll_gate import RollGate, crossover_confirmed
 
 from booksmart.core.active_instrument import ActiveInstrumentProvider
+from booksmart.core.roll_gate import RollGate, crossover_confirmed
 
 TODAY = date(2026, 8, 18)
 D1 = date(2026, 8, 17)
@@ -68,9 +68,18 @@ def test_todays_session_is_excluded_however_large_it_is():
     Today's bar is still forming, so a candidate can lead on it at 09:31 and trail by
     the close. Admitting it would let the gate roll on a partial session, which is the
     same class of error as trusting the front-month flag.
+
+    The shape is load-bearing and the obvious version of this test does not work.
+    Three sessions are supplied and the candidate wins on D1 and on today but LOSES on
+    D2, so admitting today slides the two-session window off the losing session and
+    flips the answer to True. Written with only D1 and today, the mutation that admits
+    today still returns False, because the session-count floor catches it instead and
+    the assertion passes for a reason that has nothing to do with what it claims.
     """
     assert crossover_confirmed(
-        {D1: 100, TODAY: 1}, {D1: 50, TODAY: 999_999}, today=TODAY
+        {D2: 100, D1: 100, TODAY: 1},
+        {D2: 50, D1: 200, TODAY: 999_999},
+        today=TODAY,
     ) is False
 
 
@@ -122,6 +131,26 @@ def test_the_calendar_can_name_the_contract_a_symbol_refers_to():
     calendar = _gc().calendar
     front = calendar.get_front_month(TODAY)
     assert calendar.contract_for_symbol(front.symbol, as_of=TODAY) == front
+
+
+@pytest.mark.parametrize("symbol", ["GCZ26", "GCZ06"])
+def test_a_multi_digit_year_is_refused_rather_than_resolved(symbol):
+    """``build_symbol`` emits one year digit, so a longer run is not a symbol at all.
+
+    ``"GCZ06"`` is the case that carries this guard, and it is worth saying why the
+    obvious example does not. ``"GCZ26"`` is refused even with the length check
+    removed, because 26 matches no ``year % 10`` and the year search falls through to
+    its own raise; the two readings agree by accident. A LEADING ZERO is where they
+    part: ``int("06")`` is 6, so without the length check ``"GCZ06"`` resolves quietly
+    to the real December 2026 contract, and a typo that should have failed loudly
+    instead produces a confident wrong answer.
+
+    Both cases are kept. The first documents the shape, the second is the one a
+    mutation can tell apart.
+    """
+    calendar = _gc().calendar
+    with pytest.raises(ValueError):
+        calendar.contract_for_symbol(symbol, as_of=TODAY)
 
 
 def test_a_symbol_from_last_year_does_not_resolve_ten_years_forward():
@@ -222,6 +251,33 @@ async def test_an_override_short_circuits_the_gate_entirely():
     assert store.saved == []
 
 
+async def test_the_gate_fetches_the_contract_after_the_confirmed_one():
+    """The GATE half of D2, which the calendar guard above does not reach.
+
+    Every other gate test here happens to run with the confirmed contract sitting on
+    the calendar's front month, so a gate that asked the calendar instead of the
+    confirmed contract would pass all of them. This one puts the confirmed contract a
+    month behind the calendar, which is the state phase 2 exists to allow, and reads
+    the fetch it actually issued.
+    """
+    provider = _primed("GCQ6:COMEX")
+    calendar = provider.calendar
+    front = calendar.get_front_month(TODAY)
+    assert front.symbol != "GCQ6", (
+        "premise: the confirmed contract must lag the calendar on 2026-08-18, "
+        "otherwise the two readings agree and nothing is discriminated"
+    )
+    expected = calendar.get_next_contract(
+        calendar.contract_for_symbol("GCQ6", as_of=TODAY)
+    ).symbol
+    fetcher = _FakeFetcher({})
+
+    await RollGate(provider, store=_FakeStore(), fetcher=fetcher).run(_now())
+
+    assert fetcher.calls == ["GCQ6", expected]
+    assert calendar.get_next_contract(front).symbol not in fetcher.calls
+
+
 async def test_a_confirmed_crossover_commits_and_persists():
     """The happy path, end to end, including the source string the row must carry."""
     provider = _primed("GCV6:COMEX")
@@ -318,6 +374,50 @@ async def test_running_twice_rolls_once():
     assert await gate.run(_now()) == f"{candidate}:COMEX"
     assert await gate.run(_now()) is None
     assert store.saved == [("GC", f"{candidate}:COMEX", "volume_crossover")]
+
+
+async def test_a_roll_committed_by_a_concurrent_run_is_not_saved_a_second_time():
+    """The gate is not atomic, and D5 gives it two callers that can overlap.
+
+    Reading the confirmed contract and committing the roll are separated by the two
+    awaited daily-bar fetches, so a startup catch-up that boots at 21:20 and the 21:20
+    cron can both read the same confirmed contract, both compute the same candidate,
+    and both confirm the same crossover. The second one to arrive finds the provider
+    already moved, and ``commit_roll`` answers None for exactly that case.
+
+    Nothing above ``rolled is None`` catches this, which is what makes the branch worth
+    a test rather than dead code: the crossover still confirms on the second run,
+    because it is the same comparison over the same settled sessions. What the branch
+    prevents is the second write, and with it a duplicate row and a second round of
+    change listeners, meaning a fresh HELLO to every websocket client and a recorder
+    scope re-image, for a roll that already happened.
+
+    The race is driven from inside the fetcher rather than with a task and a sleep, so
+    the interleaving is deterministic instead of timing-dependent.
+    """
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+
+    class _RacingFetcher(_FakeFetcher):
+        async def fetch_minute_bars(self, *, symbol, **kwargs):
+            result = await super().fetch_minute_bars(symbol=symbol, **kwargs)
+            # The other runner wins the race while this one awaits its bars.
+            provider.commit_roll(f"{candidate}:COMEX", source="volume_crossover")
+            return result
+
+    store = _FakeStore()
+    gate = RollGate(
+        provider,
+        store=store,
+        fetcher=_RacingFetcher(
+            {"GCV6": {D1: 100, D2: 100}, candidate: {D1: 200, D2: 200}}
+        ),
+    )
+
+    assert await gate.run(_now()) is None
+    assert store.saved == [], "the losing runner must not write the roll a second time"
 
 
 async def test_the_fetch_window_covers_the_configured_lookback():

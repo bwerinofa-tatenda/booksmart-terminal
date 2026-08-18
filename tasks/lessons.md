@@ -4,6 +4,46 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-18: A path-scoped commit still sweeps a file the other session is editing
+
+`git commit -- <paths>` is the rule this repo already carries for a shared working tree,
+and it is written up as the fix for sweeping. It is not a fix for the case where **both
+sessions are editing the same path**. The `--` form is scoped by path and commits the
+WORKING TREE content of each path it names, so on a shared file it takes the other
+session's in-progress edits by construction.
+
+**What happened.** The other session ran a path-scoped commit on `src/booksmart/main.py`
+and shipped my uncommitted roll gate wiring inside
+`7e8bdde feat(reseed): wire the lever into the market connect`. Proven, not inferred:
+`git log -S'_register_roll_gate_jobs' -- src/booksmart/main.py` returns that commit and
+only that commit.
+
+**Why this shape is worse than the earlier sweeps, which only cost attribution.** My
+wiring imports `core/roll_gate.py`, and that file was still untracked. So `HEAD` calls
+`run_roll_gate_once` at startup, which imports a module that is not in the tree, and a
+boot off `HEAD` dies with `ModuleNotFoundError` after `ws_server.start()` and
+`scheduler.start()` have already run. **The suite is green on that tree**, because
+importing `main` succeeds and only calling the coroutine fails. It also destroyed
+red-before-green for `tests/test_roll_gate_scheduling.py`: its green is now committed
+ahead of a red that cannot be back-dated.
+
+**How to apply.**
+- `main.py` is the shared file here. Both sessions register scheduler jobs in it, and at
+  6,000 lines neither session sees the other's hunks. Before committing ANY path, run
+  `git diff -- <path>` and read it. A hunk you do not recognise is the other session's,
+  and that commit is not yours to make.
+- **A green suite does not prove `HEAD` boots.** Nothing in the suite constructs `main()`,
+  so a function-body import of a missing module is invisible to it. After a commit that
+  adds a call to a new module, confirm the module is tracked:
+  `git cat-file -e HEAD:<path>`.
+- Fix forward. Their commit was already pushed, so rebasing rewrites another session's
+  pushed history to repair mine, which is the more destructive of the two options.
+- When you are the one swept, say so in the message of the commit that repairs it. The
+  ordering the history now implies is false, and the commit message is the only place a
+  later bisect will see that.
+
+---
+
 ## 2026-08-18: Check `git status` before starting a task, not before committing it
 
 I finished tier 4, opened tier 5 of `docs/implementation-order-2026-08-15.md`, read its
@@ -2571,6 +2611,49 @@ against the book's 20, 16 and 60, and answered in one line what the source grep 
 all. This is [[feedback-use-the-existing-instrument]] and [[feedback-no-claim-without-a-command]] in
 miniature: a self-composed grep is not a measurement, and a zero from a probe is a fact about where
 the probe looked. Related: [[value-reject-disabled-kills-vp-edge]].
+
+## 2026-08-18. An empty output file is not evidence a background job died, and a job that owns files keeps owning them until it says otherwise
+
+The phase-3 mutation harness writes into `src/` as it runs: it applies one mutant, runs the suite,
+restores the file from bytes, then moves to the next. Two hundred seconds in, its output file was
+still zero bytes and a `tasklist` check reported no `python.exe`. I concluded it had been killed
+mid-mutant, read the file, found `roll_gate.py:141` carrying mutant R14, and **edited it back**.
+
+Both halves of that conclusion were wrong, and each was wrong for a reason worth keeping.
+
+**Zero bytes meant buffering, not death.** Python line-buffers stdout to a terminal and
+block-buffers it to a redirect, in 8 KB blocks. The whole run emits about 1.5 KB, so nothing reaches
+the file until the process exits. **For a redirected script, the output file is empty for the entire
+run by construction, and its emptiness carries no information at all.** The tell that settled it was
+structural rather than temporal: the next read showed R15 applied at line 164, and R15 follows R14
+in the mutant list, so the file was being walked forward by something still alive.
+
+**`tasklist` filtered by image name is not a liveness check for a job.** It answers "is any python
+running", which is a different question from "is my job running", and it had already disagreed with
+`Get-Process python` minutes earlier. The check that actually works is the PID: capture it at
+launch and `Wait-Process -Id <pid>`.
+
+**The cost.** R14 was scored against code I had just un-mutated, so its verdict was a false KILL and
+the whole run had to be repeated. A false KILL is the expensive direction: a false SURVIVED gets
+investigated, a false KILL is read as a guard doing its job and closes the question.
+
+**How to apply.** Two rules, and the second is the general one.
+
+1. A background job that writes to the tree **owns those paths until it reports**. This is
+   [[feedback-agent-file-ownership]] one level down: it was written for dispatched agents, and a
+   background script mutating `src/` is the same hazard with no agent in it. Do not read those paths
+   to form a conclusion, and never edit them, however obviously broken they look. A file mid-run is
+   *supposed* to look broken.
+2. Any harness that mutates a tree should **append each verdict to a file and flush**, verify its
+   restore by digest after every mutant rather than only in a `finally`, and prefer one suite run
+   per mutant over one per guard. The rewrite went from 357 pytest starts to 17, which is what made
+   the original look wedged and invited the wrong conclusion in the first place. A run that finishes
+   in a minute is never mistaken for a dead one.
+
+Related: [[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]],
+[[two-sessions-one-working-tree]].
+
+---
 
 ## 2026-08-18. A per-arm constant needs a case on each arm, because one case cannot make a conditional load-bearing
 
