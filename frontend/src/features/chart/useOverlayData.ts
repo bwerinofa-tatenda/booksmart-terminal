@@ -17,6 +17,7 @@ import { currentSessionAnchor } from '../../products/tradingDay';
 import type { ProductFacts } from '../../types/hello';
 import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
 import { useOverlayFloorsStore } from '../../store/overlayFloors';
+import { useVpFallbackStore } from '../../store/vpFallback';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore, type VpLookback } from '../../store/overlaySettings';
 import { getSignalsFor, useSignalStore } from '../../store/signals';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
@@ -97,10 +98,8 @@ const VP_LOOKBACK_SECONDS: Record<Exclude<VpLookback, 'SESSION' | 'VISIBLE'>, nu
 
 /**
  * Resolve the volume profile for composition (round-3 FIX 4, root-cause fix round-4
- * FIX 5). SESSION returns the backend `data.vp` (byte-identical to today, marker null).
- * A non-SESSION lookback recomputes the profile CLIENT-SIDE from the loaded minute bars
- * over the window and marks it APPROX — or PARTIAL when the window reaches before the
- * loaded buffer.
+ * FIX 5). SESSION returns the backend `data.vp` byte-identical to today. A non-SESSION
+ * lookback recomputes the profile CLIENT-SIDE from the loaded minute bars over the window.
  *
  * FIX 5 root cause: the fixed windows used to end at wall-clock `Date.now()`, so with the
  * market closed (every loaded bar older than the window span) the window was ALWAYS empty
@@ -108,23 +107,34 @@ const VP_LOOKBACK_SECONDS: Record<Exclude<VpLookback, 'SESSION' | 'VISIBLE'>, nu
  * windows now anchor to the NEWEST LOADED BAR, so a gear change ALWAYS re-derives from the
  * loaded bars; when the market is open the newest bar ≈ now, byte-identical to before.
  *
- * A genuinely empty window (VISIBLE span off-buffer, or zero loaded bars) falls back to the
- * SESSION profile but is MARKED `SESSION` so the gear's lookback is never silently
- * misrepresented (round-3 review #5a). No bin width yet → silent SESSION fallback.
+ * `fellBack` is D265, and it replaces the APPROX / PARTIAL / SESSION marker string this
+ * used to return. Operator ruling 4 of 2026-08-18 withdrew the first two outright: the
+ * operator does not want a client-computed profile narrated, and it is the same prices
+ * measured the same way either side of that boundary. The third differs in kind, because
+ * it says the window on screen is not the window that was asked for, so it survives with a
+ * surface of its own at the lookback control (`store/vpFallback.ts`).
+ *
+ * ONE rule decides it, rather than a different answer per branch: a non-SESSION lookback
+ * that ends up handing back `data.vp` has substituted, whatever made it substitute. That
+ * widens what round-3 #5a marked. Two of these branches returned a null marker before, an
+ * unresolvable VISIBLE span and a missing bin width, and both are the same silent fallback
+ * #5a was raised about, surviving in the cases that fix did not name.
  */
 export function resolveVp(
   controller: ChartController,
   data: OverlayLiveData,
   lookback: VpLookback,
-): { vp: VpLive | null; marker: string | null; windowStart: number | null } {
-  if (lookback === 'SESSION') return { vp: data.vp, marker: null, windowStart: null };
+): { vp: VpLive | null; fellBack: boolean; windowStart: number | null } {
+  // Asking for SESSION and getting SESSION is not a fallback, so this one is false rather
+  // than `data.vp !== null`.
+  if (lookback === 'SESSION') return { vp: data.vp, fellBack: false, windowStart: null };
+  const substituted = () => ({ vp: data.vp, fellBack: data.vp !== null, windowStart: null });
   const raw = controller.getRawBars();
   let windowBars: MinuteBar[];
-  let partial = false;
   let windowStart: number;
   if (lookback === 'VISIBLE') {
     const range = controller.getVisibleRange();
-    if (range.fromTs === null || range.toTs === null) return { vp: data.vp, marker: null, windowStart: null };
+    if (range.fromTs === null || range.toTs === null) return substituted();
     const from = range.fromTs;
     const to = range.toTs;
     windowBars = raw.filter((b) => b.time >= from && b.time <= to);
@@ -133,22 +143,19 @@ export function resolveVp(
     // Anchor the window to the newest loaded bar (NOT wall-clock now) so a gear change
     // re-derives from the loaded bars even with the market closed (round-4 FIX 5).
     const newest = raw.length ? raw[raw.length - 1].time : null;
-    if (newest === null) return { vp: data.vp, marker: data.vp ? 'SESSION' : null, windowStart: null };
+    if (newest === null) return substituted();
     const since = newest - VP_LOOKBACK_SECONDS[lookback];
     windowBars = raw.filter((b) => b.time >= since);
-    partial = raw[0].time > since; // buffer's oldest bar is inside the window → PARTIAL
     windowStart = since;
   }
-  if (windowBars.length === 0) {
-    // The requested lookback window holds no loaded bars — show the SESSION profile but
-    // MARK it so a stale-window fallback isn't passed off as the requested lookback.
-    return { vp: data.vp, marker: data.vp ? 'SESSION' : null, windowStart: null };
-  }
+  // The requested lookback window holds no loaded bars, so there is nothing to compute the
+  // profile from and the session one is shown in its place.
+  if (windowBars.length === 0) return substituted();
   const vp = computeClientVp(windowBars, data.vpBinWidth);
-  if (vp === null) return { vp: data.vp, marker: null, windowStart: null };
+  if (vp === null) return substituted();
   // windowStart = the measured span's left edge (line-extent anchor); every
-  // SESSION-profile fallback above returns null → compose anchors at session open.
-  return { vp, marker: partial ? 'PARTIAL' : 'APPROX', windowStart };
+  // substitution above returns null → compose anchors at session open.
+  return { vp, fellBack: false, windowStart };
 }
 
 function sideBS(side: string): 'B' | 'S' {
@@ -244,7 +251,8 @@ export function useOverlayData(
     const tickOf = () => factsRef.current?.tick_size ?? 0;
 
     const recompose = () => {
-      const { vp, marker, windowStart } = resolveVp(controller, data, settingsRef.current.keyLevelsGear.vpLookback);
+      const { vp, fellBack, windowStart } = resolveVp(controller, data, settingsRef.current.keyLevelsGear.vpLookback);
+      useVpFallbackStore.getState().observe(product, fellBack);
       rebuildHistory(controller);
       controller.setLevels(
         composeLevels({
@@ -254,7 +262,6 @@ export function useOverlayData(
           lastPrice: controller.lastPrice(),
           nowSec: Date.now() / 1000,
           vp,
-          vpMarker: marker,
           vpWindowStart: windowStart,
           historyLines: histRef.current.lines,
         }),
@@ -653,7 +660,8 @@ export function useOverlayData(
       lqm: settings.lqm,
     });
     controller.setSessionEnabled(toSessionEnabledMap(settings.sessionsGear));
-    const { vp, marker, windowStart } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);
+    const { vp, fellBack, windowStart } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);
+    useVpFallbackStore.getState().observe(product, fellBack);
     rebuildHistory(controller);
     controller.setLevels(
       composeLevels({
@@ -663,13 +671,16 @@ export function useOverlayData(
         lastPrice: controller.lastPrice(),
         nowSec: Date.now() / 1000,
         vp,
-        vpMarker: marker,
         vpWindowStart: windowStart,
         historyLines: histRef.current.lines,
       }),
     );
     controller.invalidate();
-  }, [controller, settings, facts]);
+    // `product` joins the deps because D265's `observe` keys on it. It does not re-run this
+    // effect in practice, since the hook above tears the whole subscription down and rebuilds
+    // it on a product change, but leaving it out would make the fallback for the OLD product
+    // the one written if that ever stopped being true.
+  }, [controller, settings, facts, product]);
 }
 
 /* -- nested-field parsers (§4.8 — absent/wrong → skipped, never coerced) ---- */

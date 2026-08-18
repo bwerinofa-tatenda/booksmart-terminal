@@ -26,6 +26,7 @@ import {
   type HistoryMode,
 } from '../../store/overlaySettings';
 import { isInertFloor, useOverlayFloors, type FloorKey } from '../../store/overlayFloors';
+import { useVpFellBack } from '../../store/vpFallback';
 import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
 
 type Floors = Readonly<Partial<Record<FloorKey, number>>> | undefined;
@@ -108,6 +109,9 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
   const setChart = useChartSettingsStore((s) => s.set);
 
   const floors = useOverlayFloors(product);
+  // Read here and passed down, on the `floors` precedent: `renderGear` is a plain function
+  // rather than a component, so a hook called inside it would be a hook in a branch.
+  const vpFellBack = useVpFellBack(product);
 
   const [gearKey, setGearKey] = useState<GearKey | null>(null);
   const activeRow = ROWS.find((r) => r.gear === gearKey) ?? null;
@@ -118,7 +122,7 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
         <button type="button" className="ov-back" onClick={() => setGearKey(null)}>
           <ChevronLeft size={14} strokeWidth={1.6} /> {activeRow.title}
         </button>
-        {renderGear(activeRow.gear, settings, setGear, product, floors)}
+        {renderGear(activeRow.gear, settings, setGear, product, floors, vpFellBack)}
       </div>
     );
   }
@@ -169,6 +173,7 @@ function renderGear(
   setGear: OverlaySettingsState['setGear'],
   product: ProductId,
   floors: Floors,
+  vpFellBack: boolean,
 ) {
   switch (gear) {
     case 'keyLevelsGear':
@@ -206,6 +211,15 @@ function renderGear(
               </option>
             ))}
           </select>
+          {/* D265. The window asked for held no loaded bars, so the session profile is on
+              screen instead. Said here rather than on POC, VAH and VAL, which is where the
+              ` · SESSION` label suffix used to say it: those are the same three prices
+              either way, and this control is the one the trader can act on. */}
+          {vpFellBack && (
+            <div className="ov-note" data-testid="vp-lookback-fallback">
+              No loaded bars in this window; showing the session profile.
+            </div>
+          )}
           <Check
             id="klg-vp-band"
             label="Show volume + delta profile"
@@ -213,16 +227,10 @@ function renderGear(
             onChange={(v) => setGear(product, 'keyLevelsGear', { vpProfileBand: v })}
           />
           <Check
-            id="klg-vp-grey"
-            label="Greyscale volume profile"
-            checked={s.keyLevelsGear.vpGrey ?? false}
-            onChange={(v) => setGear(product, 'keyLevelsGear', { vpGrey: v })}
-          />
-          <Check
-            id="klg-vp-delta-grey"
-            label="Greyscale delta profile"
-            checked={s.keyLevelsGear.vpDeltaGrey ?? false}
-            onChange={(v) => setGear(product, 'keyLevelsGear', { vpDeltaGrey: v })}
+            id="klg-vp-tags"
+            label="Name POC, VAH and VAL in the band"
+            checked={s.keyLevelsGear.vpTags ?? true}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { vpTags: v })}
           />
           <GearLabel>SESSION HISTORY</GearLabel>
           <Seg

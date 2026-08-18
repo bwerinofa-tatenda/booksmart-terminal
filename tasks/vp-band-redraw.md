@@ -1,10 +1,22 @@
 # The profile band redraw
 
-STATUS: red committed for R1 to R8. The implementation is next.
-LAST UPDATED: 2026-08-18, at the second red commit.
+STATUS: the green is in for R1 to R9. Mutation pinning is next, then the review agent.
+LAST UPDATED: 2026-08-18, at the green commit.
 
 DONE (committed, newest first, each line with its sha):
 
+- The green for R1 to R9, all nine at once, because they are one picture and the type
+  removals cross every consumer in a single edit. `profileBand.ts` to the overlay bar
+  (`PROFILE_W`, `BAR_FILL`, the `Math.min` containment clamp, the ground before the empty
+  guard); `types.ts`, `compose.ts`, `keyLevels.ts`, `overlaySettings.ts`, `OverlayPopover.tsx`
+  and `levelsOverlay.ts` carrying `grey`, `deltaGrey` and `mark` out and `tags` in; the new
+  runtime store `store/vpFallback.ts` and `useOverlayData.ts` reporting `fellBack` off every
+  substituting branch; `.ov-note` in `chart.css`. The engine block of `ChartEngine.test.ts`
+  is rewritten rather than patched: ruling 1 anchors the volume bar and its delta tip to the
+  SAME right edge, so the helper that split them on that edge would have returned every bar
+  as a volume bar, and the split is now read off the tone, which rulings 2 and 8 between them
+  made total. Full frontend suite 1510 passed, `npx tsc -b` clean, eslint clean. Sha in the
+  next update.
 - The red for R3, R5, R6, R7 and R8 across the three files the same change breaks:
   `draw.test.ts` (the trio's line hue, the tag ink, the `bg3` backing, the unconditional
   gutter exclusion, the new `tags` toggle), `bands.test.ts` (the `VOL_W + DELTA_W` tiling
@@ -15,19 +27,30 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: write the green. Rewrite `frontend/src/features/chart/engine/profileBand.ts` to the
-overlay bar, then carry the removals through `compose.ts`, `types.ts` (`grey`, `deltaGrey`
-and `mark` out, `tags` in), `overlaySettings.ts`, `OverlayPopover.tsx`, `useOverlayData.ts`,
-`keyLevels.ts` and `levelsOverlay.ts`. Command for the whole red set:
+NEXT: mutation-pin the eight guards the green added, per `pin-the-defect`. Each one is
+applied, the named suite run, the kill confirmed, then reverted with
+`git checkout -- <path>` (the green is committed first precisely so the revert is that
+one command and cannot take anything else with it):
+
+    1. profileBand.ts   Math.min(volW, ...) -> the unclamped product     profileBand.test.ts
+    2. profileBand.ts   `spec.tags ? tags : []` -> always `tags`         draw.test.ts
+    3. profileBand.ts   ground painted on both arms (drop !profileInline) ChartEngine.test.ts
+    4. profileBand.ts   ground moved after the empty-bars return         draw.test.ts
+    5. levelsOverlay.ts the `va` colour branch -> cls only               draw.test.ts
+    6. levelsOverlay.ts `if (l.va) return` deleted                       draw.test.ts
+    7. useOverlayData.ts one substituting branch back to fellBack:false  useOverlayData.test.ts
+    8. vpFallback.ts    `observe` allocating on no change                vpFallback.test.ts
+
+Command for the whole set:
 
     cd frontend
-    npx vitest run src/features/chart/engine/profileBand.test.ts src/features/chart/overlays/draw.test.ts
+    npx vitest run src/features/chart src/store
 
-**Still running elsewhere, and it does NOT touch these files.** The two-leg review council on
-D268 is reading the Python volume-profile backend at `d21e931`; its reports land at
-`docs/vp-bin-granularity-council-opus.md` and `docs/vp-bin-granularity-council-fable.md`. That
-work's deploy is held until both report. This item is frontend only, so the two do not collide,
-and the hold on `scripts/deploy.ps1` still stands until the council is read.
+Then the review agent on the whole item, then the crosshair readout (D266).
+
+**The council on D268 has reported and it is NEEDS-FIXES**, four majors, no blocker. That work
+is Python and does not touch these files, so the two still do not collide, but the deploy hold
+now stands on the majors rather than on the wait. See `tasks/vp-bin-granularity.md` NEXT.
 
 ---
 

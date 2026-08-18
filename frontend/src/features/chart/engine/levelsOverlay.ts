@@ -80,7 +80,14 @@ export function drawLevelLines(dc: DrawContext): void {
       if (!inRange(l.px)) return;
       const x0 = startX(l.fromTime);
       if (x0 === null) return;
-      const color = l.cls === 'res' ? C.bear : C.bull;
+      // The value-area trio takes the study's own two colours (ruling 3 of 2026-08-18):
+      // the accent for POC and the plot ink for its two edges, which is what the band's
+      // name tags take as well, so a tag reads as its line's name. Everything else keeps
+      // support-against-resistance. VD13 used to colour the trio that way too, and the
+      // withdrawal is deliberate: the three prices are one object with a centre, not two
+      // levels leaning opposite ways, and `cls` on them is only which side of the anchor
+      // they happened to fall.
+      const color = l.va ? (l.va === 'poc' ? C.acc : C.ink) : l.cls === 'res' ? C.bear : C.bull;
       const lw = l.w ?? 1;
       // GD: this session's POC, VAH and VAL draw dashed (plan section 7.3), distinct from
       // GEX at [6, 4] below and zero-gamma at [2, 3]. Read off the level's own `va` field
@@ -257,24 +264,18 @@ export function drawLevelLines(dc: DrawContext): void {
   // (G7): its size is printed in the ruled band, and the label column is the scarcest
   // space on the pane, so the same number twice is the one thing it cannot afford.
   // V9 takes the value-area trio out of this column for the same reason G7 took the
-  // resting sizes: `drawProfileTags` now names them at the same y, inside the band. Two
-  // conditions, and neither is defensive.
+  // resting sizes: `drawProfileTags` names them at the same y, inside the band.
   //
-  // The band must be composed. With the gear off there is nothing else on the pane that
-  // says which dashed line is which, so an unconditional exclusion loses all three names
-  // and nothing raises. Truthiness rather than the plan's `!== null`, because `undefined`
-  // is a producible state for this field and `undefined !== null` is true, which would make
-  // the literal form strip the names with no band to replace them.
-  //
-  // The profile must also carry no provenance marker. `composeKeyLevels` appends ` ·
-  // APPROX`, ` · PARTIAL` or ` · SESSION` to these three descriptors and to nothing else on
-  // the pane (`overlays/keyLevels.ts:103`), and this chip is that marker's only surface,
-  // while the band tag is the bare name. Moving a marked trio in would pass a stale-window
-  // fallback off as the lookback the trader asked for. `drawProfileBand` holds its tags
-  // back on the same condition, so the names appear once either way.
+  // UNCONDITIONALLY, by operator ruling 6 of 2026-08-18. It used to hold two conditions,
+  // that the band was composed and that the profile carried no provenance marker, both so
+  // the names could never disappear from the pane entirely. The marker is gone with ruling
+  // 4, and the ruling took the other condition with it: the state where the trio is drawn
+  // and named nowhere is reachable, accepted, and takes two deliberate settings to reach
+  // (`docs/chart-gutter-redesign-plan.md:407`). The alternative is worse than the state it
+  // guards against, because the column silently refills behind the operator's own choice.
   if (ov.kl)
     levels.kl.forEach((l) => {
-      if (l.va && levels.vpBand && !levels.vpBand.mark) return;
+      if (l.va) return;
       if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d });
     });
   if (ov.gex) {

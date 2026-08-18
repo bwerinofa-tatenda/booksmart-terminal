@@ -42,12 +42,12 @@ export interface KeyLevelsGear {
    *  requested feature and defaulting it off ships it invisible. A gear sub-toggle like
    *  `showLiquidity`, not a new master toggle. Optional, same reason as `history`. */
   vpProfileBand?: boolean;
-  /** C3: greyscale palette for the VOLUME profile. */
-  vpGrey?: boolean;
-  /** C3: greyscale palette for the DELTA profile, set independently of `vpGrey`. There
-   *  is no separate on/off for the delta half (VD11): the operator asked for the pair
-   *  read together, and a third switch is a setting nobody requested. */
-  vpDeltaGrey?: boolean;
+  /** R8: draw POC, VAH and VAL as name tags inside the band. Defaults ON and is optional
+   *  for the same reason `vpProfileBand` is. C3's two greyscale switches used to sit here
+   *  and both are gone: `vpDeltaGrey` because operator ruling 8 of 2026-08-18 removed it,
+   *  and `vpGrey` because ruling 2 made grey the volume profile's only appearance, which
+   *  leaves that switch with the arrangement ruling 2 replaced as its other state. */
+  vpTags?: boolean;
 }
 export interface CobGear {
   minBlockSize: number;
@@ -130,7 +130,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpGrey: false, vpDeltaGrey: false },
+  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
@@ -201,14 +201,18 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
       vpLookback: enumOf(kl.vpLookback, VP_LOOKBACKS, d.keyLevelsGear.vpLookback),
       history: enumOf(kl.history, HISTORY_MODES, 'structural_liq'),
-      // The three VP/DP fields are optional on the gear (same reason as `history` and
+      // Both VP/DP fields are optional on the gear (same reason as `history` and
       // `stackPullGear.minSize`), so each takes a LITERAL fallback to satisfy `bool`'s
       // `fallback: boolean` param. Deliberately NOT in the `defaultsRev` re-base above,
       // which exists to strip the retired everything-on cob/lqm state: a new default-on
       // field swept into it would ship the band OFF to every persisted gear.
+      //
+      // A persisted gear carrying the retired `vpGrey` or `vpDeltaGrey` needs no migration
+      // and gets none: this function rebuilds the gear field by field from a literal set,
+      // so an unlisted key is dropped on the first read rather than surviving in the
+      // stored object.
       vpProfileBand: bool(kl.vpProfileBand, true),
-      vpGrey: bool(kl.vpGrey, false),
-      vpDeltaGrey: bool(kl.vpDeltaGrey, false),
+      vpTags: bool(kl.vpTags, true),
     },
     cobGear: {
       minBlockSize: nonNeg(cob.minBlockSize, d.cobGear.minBlockSize),

@@ -28,9 +28,6 @@ import { roundToTick } from './format';
 
 export interface KeyLevelsInput {
   vp: VpLive | null;
-  /** APPROX/PARTIAL marker appended to POC/VAH/VAL labels when `vp` is client-computed
-   *  (non-SESSION lookback, round-3 FIX 4); null for the SESSION profile. */
-  vpMarker?: string | null;
   /** Measured-window start of a client-computed `vp` (epoch s); null/absent (SESSION
    *  profile) → the value-area/extremes lines anchor at `sessionOpenEpoch`. */
   vpWindowStart?: number | null;
@@ -98,9 +95,12 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
 
   if (gear.showStructural) {
     if (vp) {
-      // Non-SESSION lookback appends the honest APPROX/PARTIAL marker to the value-area
-      // labels; SESSION passes null → labels are byte-identical to today.
-      const m = input.vpMarker ? ` · ${input.vpMarker}` : '';
+      // The three names are bare. FIX 4 used to append ` · APPROX`, ` · PARTIAL` or
+      // ` · SESSION` here for a non-SESSION lookback, and ruling 4 of 2026-08-18 withdrew
+      // it: the operator does not want the client-computed provenance narrated, and the
+      // one case that differs in kind, a substituted session profile, says so at the
+      // lookback control the trader set rather than on the level (D265).
+      //
       // The value-area identity goes onto the draft itself (G13, section 7.4), by the
       // same post-assignment `heat` uses below. Guarded on the push having happened:
       // `pushValid` drops a non-finite price, and an unguarded assignment onto the last
@@ -110,9 +110,9 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
         pushValid(drafts, px, null, d, vpFrom);
         if (drafts.length > before) drafts[drafts.length - 1].va = va;
       };
-      pushVa(vp.poc, `POC${m}`, 'poc');
-      pushVa(vp.vah, `VAH${m}`, 'vah');
-      pushVa(vp.val, `VAL${m}`, 'val');
+      pushVa(vp.poc, 'POC', 'poc');
+      pushVa(vp.vah, 'VAH', 'vah');
+      pushVa(vp.val, 'VAL', 'val');
       pushValid(drafts, vp.sessionHigh, null, 'HOD', vpFrom);
       pushValid(drafts, vp.sessionLow, null, 'LOD', vpFrom);
       if (vp.priorDay) {

@@ -216,8 +216,7 @@ const profileLevels = (): LevelsData => ({
     poc: 1,
     vah: 1,
     val: 1,
-    grey: false,
-    deltaGrey: false,
+    tags: true,
   },
 });
 
@@ -1520,9 +1519,6 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
   const PAD_T = 18;
   const PAD_B = 26;
   const H = 400;
-  /** The delta sub-band's centre: 105 px band, volume takes the right 65, so the delta
-   *  half spans [559, 599] and the rule sits at 579. */
-  const RULE_X = BAND_RIGHT - 65 - 20;
 
   /**
    * Six DISTINCT hex values for the six tokens the band can reach, so `mix` returns a
@@ -1538,6 +1534,7 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     '--bull': '#0a0b0c',
     '--bear': '#0d0e0f',
     '--line-soft': '#101112',
+    '--bg3': '#131415',
   };
   const RGB = {
     acc: '1,2,3',
@@ -1546,6 +1543,7 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     bull: '10,11,12',
     bear: '13,14,15',
     line: '16,17,18',
+    bg3: '19,20,21',
   };
 
   beforeEach(() => {
@@ -1615,8 +1613,13 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     poc: 100,
     vah: 102,
     val: 100,
-    grey: false,
-    deltaGrey: false,
+    // Off through this whole block. The names are drawn by a SECOND pass that the engine
+    // calls after the level lines, and every case here is about the bars: their tone, their
+    // alpha, their anchor and the order the band draws in. A tag emits a backing `fillRect`
+    // of its own, which the bar filters below would have to learn to exclude, and excluding
+    // it would weaken exactly the filters that carry the assertions. `draw.test.ts` owns the
+    // tags, including the R8 toggle in both of its states.
+    tags: false,
   };
 
   function drawWith(vpBand: LevelsData['vpBand'], flags?: Partial<OverlayFlags>): Op[] {
@@ -1629,32 +1632,40 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     return ops;
   }
 
-  const isVolBar = (o: Op) => o.op === 'fillRect' && Math.abs(o.x + o.w - BAND_RIGHT) < 1e-9;
-  /** A volume bar is the only rect that ENDS exactly at the band right edge. */
-  const volBars = (ops: Op[]) => ops.filter((o): o is Extract<Op, { op: 'fillRect' }> => isVolBar(o));
-
   type Rect = Extract<Op, { op: 'fillRect' }>;
   /** The rgb triple out of `rgba(r,g,b,a)` — which tone the bar was drawn in. */
   const rgbOf = (fill: string) => fill.slice(fill.indexOf('(') + 1, fill.lastIndexOf(','));
+
+  /**
+   * Ruling 1 anchors BOTH the volume bar and its delta tip to the same right edge, so
+   * "ends at the band's right edge" no longer separates them and the old helper that
+   * split them on it would now return every bar as a volume bar. What does separate them
+   * is the tone, which ruling 2 and ruling 8 between them made total: volume is `mid` or
+   * `ink` and never anything else, delta is `bull` or `bear` and never anything else, and
+   * there is no toggle left that can move either set. Reading the split off the tone is
+   * therefore reading it off the thing the arrangement is now defined by.
+   *
+   * Every band rect ends at the right edge; the `endsAtRight` premise stays as an
+   * assertion inside the cases rather than as the filter, so a bar that came unanchored
+   * fails rather than quietly leaving the set.
+   */
+  const atRight = (o: Op, edge: number) =>
+    o.op === 'fillRect' && Math.abs(o.x + o.w - edge) < 1e-9;
+  const toned = (ops: Op[], tones: readonly string[]) =>
+    ops.filter((o): o is Rect => o.op === 'fillRect' && tones.includes(rgbOf(o.fill)));
+  const volBars = (ops: Op[]) => toned(ops, [RGB.mid, RGB.ink]);
+  const deltaBars = (ops: Op[]) => toned(ops, [RGB.bull, RGB.bear]);
   /** Volume bars ordered by row, top of the pane first (so descending price). */
   const rows = (ops: Op[]) => [...volBars(ops)].sort((a, b) => a.y - b.y);
-  /** Delta bars: drawn on a volume bar's row and not anchored to the band's right edge.
-   *  The zero rule shares those x endpoints, so it is excluded by its 1 px width. */
-  function deltaBars(ops: Op[]): Rect[] {
-    const ys = new Set(volBars(ops).map((o) => o.y));
-    return ops.filter(
-      (o): o is Rect => o.op === 'fillRect' && ys.has(o.y) && !isVolBar(o) && o.w !== 1,
-    );
-  }
-  const zeroRule = (ops: Op[]) =>
-    ops.filter((o): o is Rect => o.op === 'fillRect' && o.w === 1 && o.x === RULE_X);
 
   it('draws the band when the spec is present', () => {
     const bars = volBars(drawWith(BAND));
     expect(bars).toHaveLength(3);
-    // One shared scale, 0.9 * 65 / 30, so the POC bar is the longest and well inside 65 px.
-    expect(Math.max(...bars.map((b) => b.w))).toBeCloseTo(0.9 * 65, 9);
+    // One shared scale over the whole 105, since ruling 1 collapsed the two sub-bands into
+    // one bar: 0.9 * 105 / 30, so the POC bar is the longest and still inside the band.
+    expect(Math.max(...bars.map((b) => b.w))).toBeCloseTo(0.9 * BAND_W, 9);
     expect(Math.max(...bars.map((b) => b.w))).toBeLessThan(BAND_W);
+    for (const b of bars) expect(atRight(b, BAND_RIGHT)).toBe(true);
   });
 
   it('draws nothing when the spec is null', () => {
@@ -1699,36 +1710,44 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     expect(mid.h).toBeGreaterThan(top.h);
   });
 
-  it('draws the 1 px zero rule down the whole band, in the line tone', () => {
-    const rule = zeroRule(drawWith(BAND));
-    expect(rule).toHaveLength(1);
-    expect(rule[0].y).toBe(PAD_T);
-    expect(rule[0].h).toBe(H - PAD_T - PAD_B); // the plot's height, not the canvas's
-    expect(rgbOf(rule[0].fill)).toBe(RGB.line);
-    expect(alphaOf(rule[0].fill)).toBeCloseTo(0.6, 9);
-  });
-
-  it('draws volume in the accent and delta in the bull/bear tones', () => {
+  /**
+   * Ruling 1's arrangement, at the engine seam: one bar per row carrying the unsigned
+   * total, with the delta tip drawn COINCIDENT inside it from the same right edge. The
+   * previous arrangement put the two on opposite sides of a zero rule at a fixed x, and
+   * the assertion that separated them was that x; the rule is gone with it (ruling 2), so
+   * what separates them now is that the tip is shorter than, and contained by, the bar it
+   * sits in.
+   */
+  it('draws the delta tip inside its own volume bar, off the same right edge', () => {
     const ops = drawWith(BAND);
-    for (const b of volBars(ops)) expect(rgbOf(b.fill)).toBe(RGB.acc);
     const deltas = deltaBars(ops);
-    expect(deltas).toHaveLength(2); // the 0-delta bin at 102 draws nothing
-    const positive = deltas.find((d) => d.x === RULE_X);
-    const negative = deltas.find((d) => d.x !== RULE_X);
-    expect(rgbOf(positive!.fill)).toBe(RGB.bull);
-    expect(rgbOf(negative!.fill)).toBe(RGB.bear);
-    expect(negative!.x + negative!.w).toBeCloseTo(RULE_X, 9); // grows left off the rule
+    expect(deltas).toHaveLength(2); // the 0-delta bin at 102 draws nothing at all
+    const byRow = new Map(volBars(ops).map((b) => [b.y, b]));
+    for (const d of deltas) {
+      const vol = byRow.get(d.y);
+      if (!vol) throw new Error('a delta tip drew on a row with no volume bar'); // premise
+      expect(atRight(d, BAND_RIGHT)).toBe(true); // same right edge, so it is a tip
+      expect(d.w).toBeLessThanOrEqual(vol.w); // contained, which is what "inside" means
+      expect(d.h).toBe(vol.h);
+    }
+    // The sign is carried by the colour and by nothing else, which is what makes ruling 8
+    // load-bearing: with the greyscale option withdrawn there is no state in which the
+    // colour is absent, so there is no state in which the sign is unreadable.
+    const price = (y: number) => (y === rows(ops)[0].y ? 102 : y === rows(ops)[1].y ? 100 : 98);
+    for (const d of deltas) {
+      expect(rgbOf(d.fill)).toBe(price(d.y) === 100 ? RGB.bull : RGB.bear);
+    }
   });
 
-  it('greys the volume half without touching the delta half (C3/VD11)', () => {
-    // The two flags are independent, so a spec that sets ONE of them is the only fixture
-    // that can tell them apart at the draw seam.
-    const ops = drawWith({ ...BAND, grey: true, deltaGrey: false });
-    const [top, mid] = rows(ops);
-    expect(rgbOf(mid.fill)).toBe(RGB.ink); // POC row in the strongest grey
-    expect(rgbOf(top.fill)).toBe(RGB.mid); // every other row a step down
-    const deltas = deltaBars(ops);
-    expect(deltas.map((d) => rgbOf(d.fill)).sort()).toEqual([RGB.bear, RGB.bull].sort());
+  it('draws the whole band in grey, one step up on the POC row (ruling 2)', () => {
+    // Ruling 2 made grey the ONLY appearance the volume bars have, so this is no longer a
+    // toggle's other state: the C3 pair that used to select it is gone, and a spec cannot
+    // ask for the accent any more. The POC row keeps its step up, which is the only
+    // distinction left inside the volume set.
+    const [top, mid, bottom] = rows(drawWith(BAND)); // prices 102, 100, 98
+    expect(rgbOf(mid.fill)).toBe(RGB.ink); // POC row, the strongest grey
+    expect(rgbOf(top.fill)).toBe(RGB.mid);
+    expect(rgbOf(bottom.fill)).toBe(RGB.mid);
   });
 
   it('draws nothing when the KEY LEVELS master is off', () => {
@@ -1736,14 +1755,15 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     // other key-levels consumer honours (`levelsOverlay.ts:76`). Without this the profile
     // survives a gear the trader used to clear the chart.
     expect(volBars(drawWith(BAND, { kl: false }))).toHaveLength(0);
-    expect(zeroRule(drawWith(BAND, { kl: false }))).toHaveLength(0);
+    expect(deltaBars(drawWith(BAND, { kl: false }))).toHaveLength(0);
     expect(volBars(drawWith(BAND, { kl: true }))).toHaveLength(3); // control
   });
 
   // VD12. This is the assertion the plan's named mutation flips.
   it('draws the band BEFORE the level lines, so the dashed levels stay visible', () => {
     const ops = drawWith(BAND);
-    const firstBar = ops.findIndex(isVolBar);
+    const first = volBars(ops)[0];
+    const firstBar = ops.indexOf(first);
     const firstDash = ops.findIndex((o) => o.op === 'dash');
     expect(firstBar).toBeGreaterThanOrEqual(0);
     expect(firstDash).toBeGreaterThanOrEqual(0); // premise: the level lines did draw
@@ -1774,11 +1794,16 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     engine.draw();
     const b = engine.debugState().bands;
     expect(b.profileInline).toBe(false); // premise: this is the arm under test
-    const endingAt = (edge: number) =>
-      ops.filter((o): o is Rect => o.op === 'fillRect' && Math.abs(o.x + o.w - edge) < 1e-9);
-    expect(endingAt(b.profileX1)).toHaveLength(3); // one volume bar per bin, in the band
-    expect(endingAt(b.plotW)).toHaveLength(0); // and nothing left anchored to the plot
-    for (const r of endingAt(b.profileX1)) expect(r.x).toBeGreaterThanOrEqual(b.profileX0);
+    const bars = [...volBars(ops), ...deltaBars(ops)];
+    expect(bars).toHaveLength(5); // three volume bars, two delta tips
+    for (const r of bars) {
+      expect(atRight(r, b.profileX1)).toBe(true); // in the reserved column
+      expect(r.x).toBeGreaterThanOrEqual(b.profileX0);
+    }
+    // And nothing left anchored to the plot's own right edge. The band's GROUND is
+    // excluded by tone the same way the bars are selected by it: it paints in `bg3`, and
+    // on this arm it is the one rect that spans the whole column.
+    expect(ops.filter((o) => atRight(o, b.plotW))).toHaveLength(0);
   });
 
   /**
@@ -1802,22 +1827,51 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     engine.draw();
     const b = engine.debugState().bands;
     expect(b.profileInline).toBe(false); // premise: this is the arm under test
-    const wide = ops
-      .filter((o): o is Rect => o.op === 'fillRect' && Math.abs(o.x + o.w - b.profileX1) < 1e-9)
-      .sort((p, q) => p.y - q.y);
+    const wide = volBars(ops).sort((p, q) => p.y - q.y);
     expect(wide).toHaveLength(3); // premise: the band drew, one volume bar per bin
     // Rows by POSITION, as above: prices 102, 100, 98 against val 100 and vah 102.
     expect(alphaOf(wide[0].fill)).toBeCloseTo(1, 9); // 102 = vah, inside
     expect(alphaOf(wide[1].fill)).toBeCloseTo(1, 9); // 100 = val = poc, inside
     expect(alphaOf(wide[2].fill)).toBeCloseTo(0.34, 9); // 98, below val, still receding
-    // The zero rule too. 105 px band, volume takes the right 65, so the delta half's
-    // centre is 85 px in from the band's right edge.
-    const rule = ops.filter(
-      (o): o is Rect => o.op === 'fillRect' && o.w === 1 && o.x === b.profileX1 - 65 - 20,
+    // A tip takes its ROW's alpha, not a fixed one: the 98 row is below `val` and recedes,
+    // so its tip recedes with it. Asserting equality with the bar the tip sits inside is
+    // what the arrangement actually requires, and it is the assertion that catches a fix
+    // that lifted only the volume set and left the tip at a different strength.
+    const byRow = new Map(volBars(ops).map((v) => [v.y, v]));
+    const tips = deltaBars(ops);
+    expect(tips).toHaveLength(2); // premise: both tips drew on this arm too
+    for (const d of tips) {
+      const vol = byRow.get(d.y);
+      if (!vol) throw new Error('a delta tip drew on a row with no volume bar'); // premise
+      expect(alphaOf(d.fill)).toBeCloseTo(alphaOf(vol.fill), 9);
+    }
+    expect(new Set(tips.map((d) => alphaOf(d.fill))).size).toBe(2); // and they differ
+    // The band's ground, which exists on THIS arm only. It is the study's `--plot-2`, and
+    // it is painted flat rather than through `mix`, so it carries no alpha to assert.
+    const ground = ops.filter(
+      (o): o is Rect =>
+        o.op === 'fillRect' && o.w === b.profileX1 - b.profileX0 && o.fill === TOKEN['--bg3'],
     );
-    expect(rule).toHaveLength(1);
-    expect(rgbOf(rule[0].fill)).toBe(RGB.line);
-    expect(alphaOf(rule[0].fill)).toBeCloseTo(1, 9);
+    expect(ground).toHaveLength(1);
+    expect(ground[0].x).toBeCloseTo(b.profileX0, 9);
+    // Down the WHOLE plot, which is what the zero rule used to assert before ruling 2
+    // removed it. The column is reserved for the band's full height whether or not a bin
+    // reaches that far, so a ground sized to the bars would leave the reservation visible.
+    expect(ground[0].y).toBe(PAD_T);
+    expect(ground[0].h).toBe(H - PAD_T - PAD_B); // the plot's height, not the canvas's
+  });
+
+  /**
+   * The ground is the reserved column's own background (`.profile.gutter` in the study),
+   * and the study's OVERLAY variant sets it transparent because there the band sits over
+   * the candles and a ground would hide them. That difference is the whole of the arm
+   * distinction at the paint level, so it gets its own case rather than riding on the
+   * alpha one: a ground painted on the narrow arm blanks 105 px of chart.
+   */
+  it('paints no ground on the in-plot arm, where it would hide the candles', () => {
+    const ops = drawWith(BAND);
+    expect(ops.filter((o) => o.op === 'fillRect' && o.fill === TOKEN['--bg3'])).toHaveLength(0);
+    expect(volBars(ops)).toHaveLength(3); // control: the band did draw on this arm
   });
 });
 
@@ -1872,8 +1926,7 @@ describe('ChartEngine: the value-area lines cross the band (V8)', () => {
       poc: 100,
       vah: 102,
       val: 98,
-      grey: false,
-      deltaGrey: false,
+      tags: true,
     },
   });
 

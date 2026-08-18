@@ -204,7 +204,7 @@ describe('keyLevelsGear VP/DP band toggles (VD10, R8)', () => {
     // the assertion that keeps that true if the rebuild is ever turned into a spread.
     const kl = withOverlayDefaults({
       keyLevelsGear: { vpGrey: true, vpDeltaGrey: true } as never,
-    }).keyLevelsGear as Record<string, unknown>;
+    }).keyLevelsGear as unknown as Record<string, unknown>;
     expect(kl.vpGrey).toBeUndefined();
     expect(kl.vpDeltaGrey).toBeUndefined();
     expect(kl.vpTags).toBe(true);

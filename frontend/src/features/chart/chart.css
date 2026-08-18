@@ -323,6 +323,17 @@
 .ov-floor.warn {
   color: var(--warn);
 }
+/* D265 — a state note under the control that caused the state. Same shape as `.ov-floor`
+   above and the same reason for `--warn`: both say the setting on screen is not the one
+   being honoured. Unlike the floor it wraps, so it carries a line-height. */
+.ov-note {
+  margin: 4px 2px 0;
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  color: var(--warn);
+  font-family: var(--font-mono);
+}
 .ov-select {
   width: 100%;
   padding: 4px 6px;
