@@ -88,6 +88,7 @@ whether any of it survives contact with a real account: the machine, and you.
 |---|---|
 | [`glossary.md`](glossary.md) | Every word this manual holds to a fixed meaning, alphabetically, each one naming the chapter and section that own it |
 | [`practice.md`](practice.md) | The drill sheet. Five markers, the reading log, the drills, the weekly review and five progression ladders, each one naming the section it came from |
+| [`epigraph-notes.md`](epigraph-notes.md) | Optional. Why each chapter opens with the quotation it does, pointing forward and giving nothing away |
 
 ## If you read nothing else
 

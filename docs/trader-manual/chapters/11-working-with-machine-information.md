@@ -1,12 +1,25 @@
 # Chapter 11. Working with machine information
 
-A machine watches more things at once than you can. That is the whole of its advantage. It is not
-better than you at deciding, and it doesn't know what you concluded in chapter 7.
+> *People predict by making up stories. People predict very little and explain everything.*
+>
+> Michael Lewis, *The Undoing Project: A Friendship That Changed Our Minds* (2016)
 
-This chapter is about how to use it without letting it think for you. It is deliberately not a tour
-of any screen. What each view looks like and where the controls are belongs in a user manual, and a
+A machine watches more things at once than you can. That is the whole of its advantage, and it is a
+real one. What it is not is a second opinion. It is not better than you at deciding, it doesn't
+know what you concluded in chapter 7, and everything it hands you is built from the market you are
+already looking at.
+
+That is why the failure this chapter is written against is not the obvious one. Nobody sets out to
+let a screen trade for them. What happens instead is quieter: a number arrives, it is precise, it
+is on the screen before you had finished thinking, and the reasoning you were halfway through
+rearranges itself around it. The order in which you take information decides which of you is
+leading, and that order is fixed in chapter 7 rather than by whatever loaded first.
+
+So this chapter is about weight, order and distrust, and it is deliberately not a tour of any
+screen. What each view looks like and where the controls are belongs in a user manual, and a
 description written today would be wrong by the time you read it. What is here is the part that
-doesn't change when the layout does.
+doesn't change when the layout does. Section 11.4 is the one that costs money to skip, because the
+conditions it lists are the ones under which every other section stops applying at once.
 
 ---
 

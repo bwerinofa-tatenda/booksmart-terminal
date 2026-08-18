@@ -469,7 +469,39 @@ version of the same eighteen reasons, rewritten to point forward without giving 
 | B2. How to read a firm's rule sheet | I-2 Tetlock and Gardner | *Superforecasting* (2015) | §B2.1's nine questions plus §B2.4 on sources that disagree. "Treasures to be guarded" is what a plan becomes once it has been chosen and paid for, which is the posture the chapter is written against |
 | B3. Alpha Capital Pro 6% | I-6 Popper | *Conjectures and Refutations* (1963) | §B3.8 is a list of tests with a column for how to close each one. Each is an attempt to find out that a term the arithmetic assumed is not what it was assumed to be, which is Popper's definition of a genuine test |
 
-Nothing from section II has been placed yet. That section is the pool for the trader manual.
+## Where these are placed in the trader manual
+
+Chapter 0 and the front page are deliberately bare, matching the risk manual. Nothing in the trader
+manual was kept from an earlier draft, because it carried no epigraphs at all before this pass.
+
+The same warning applies to the *why* column: it is editorial and it names findings, so it is not
+safe to show a reader who has not read the chapter. The reader-facing version is
+`trader-manual/epigraph-notes.md`.
+
+Choices were made against the whole of section II at once rather than chapter by chapter, so that an
+author already used in the risk manual could be avoided wherever the pool held a fit as good. Three
+authors appear in both manuals: Meadows, Gawande and Feynman. Feynman is not really a collision,
+because the two quotations are from different books; the other two are, and both are noted below.
+**II-46 Feynman is excluded outright**, because the library records no settled source for it; the
+Feynman that ships is II-2, which has one.
+
+| chapter | quote | source as printed | why |
+|---|---|---|---|
+| 1. How price moves | II-20 Kuhn | *The Structure of Scientific Revolutions* (1962) | The chapter's job is to take away "more buyers than sellers" and put an auction in its place, and §1.1 refuses the first without offering the second. Kuhn states why that order is not optional |
+| 2. Reading the state of the market | II-22 Meadows | *Thinking in Systems* (2008) | §2.1 gives three states that a reader has to hold at once, and §2.9 says the same market answers differently at two timeframes. Meadows names exactly the gap between a linear reading and a thing that happens all at once. Also used at risk chapter 3, and kept because nothing else in the pool states the simultaneity |
+| 3. Where you are in the day | II-2 Feynman | *The Character of Physical Law* (1965) | The chapter reversed the first draft's advice to stay away overnight, on a table. Feynman is the general form of that event, and this chapter is the manual's clearest instance of it |
+| 4. Where you are in the week | II-3 Hume | *An Enquiry Concerning Human Understanding* (1748) | The weakest evidence base in Part A, and the chapter's method is to mark which sentences carry weight they have not earned. Hume is that instruction in one line, and it is the only chapter where the epigraph is also the reading instruction |
+| 5. Who is in the market | II-9 Schelling | *The Strategy of Conflict* (1960) | §5.3 is two situations that are opposites, and the whole chapter turns on a party whose hedging constrains it into buying dips or selling them mechanically. Schelling's line is that shape exactly, and it is the one place in the manual where a party's own commitment is what forces its later trades |
+| 6. The markers, and what they mean when | II-49 Gawande | *The Checklist Manifesto* (2009) | Eleven markers, five questions each, including when each means nothing. §6.13 and §6.14 are procedure written to protect judgement rather than replace it. Also used at risk chapter 15, and kept because the pool holds nothing else that defends a procedure without demoting the judgement it serves |
+| 7. Building a trade idea | II-44 Rumelt | *Good Strategy/Bad Strategy* (2011) | Context, positioning, confirmation, in that order, each narrowing the next. Rumelt's three elements are the same construction, and §7.7 is what happens when the order is run backwards |
+| 8. Worked scenarios | II-26 Clausewitz | *On War* (1832) | Eleven complete situations that each read as obvious on the page. The chapter's own footer says none of them has been shown to clear its bar. Clausewitz is the gap between the diagram and the day |
+| 9. Getting in, managing, getting out | II-14 Spiegelhalter | *The Art of Statistics* (2019) | The most measured chapter in the manual, and §9.3's floor is literally the distance below which the idea is inside the noise. Spiegelhalter names the operation and, unusually for an epigraph here, says it is worth doing |
+| 10. Risk and survival | II-5 Gigerenzer | *Risk Savvy* (2014) | The chapter has no measured directional edge behind it and says so, then gives four mechanical rules anyway. Gigerenzer is the argument for why a rule of thumb is the right answer under exactly that condition rather than a concession |
+| 11. Working with machine information | II-7 Lewis | *The Undoing Project* (2016) | §11.3 is about how much weight a machine's opinion deserves, and the failure it guards against is a precise number arriving early and the reasoning rearranging itself around it. Lewis states the human half of that trade |
+| 12. Trading psychology | II-41 Thaler | *Misbehaving* (2015) | §12.1 replaces fear and greed with one mechanism: people are cautious ahead and reckless behind. That is a claim about changes rather than levels, and Thaler states it in five words |
+| practice.md | II-8 Duke | *Thinking in Bets* (2018) | The drill sheet marks a prediction made before the outcome, and its whole design is built to catch the mistake that pays. Duke describes that mistake in the one setting where it is obvious |
+
+Sections I and II are now both placed. Section II's remaining quotes stay in the pool.
 
 ---
 

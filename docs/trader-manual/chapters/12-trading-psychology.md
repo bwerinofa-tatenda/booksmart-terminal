@@ -1,14 +1,26 @@
 # Chapter 12. Trading psychology
 
+> *People think about life in terms of changes, not levels.*
+>
+> Richard Thaler, *Misbehaving* (2015)
+
 Most writing on this subject tells you to be disciplined and to control your emotions. That's
-advice in the same way that "score more goals" is advice.
+advice in the same way that "score more goals" is advice. It names the outcome and skips the
+mechanism, which leaves you trying harder at the exact moment trying harder is what is hurting you.
 
-This chapter takes a different route. Almost every psychological mistake in trading comes from
-reading meaning into something that has none, and this manual is in an unusual position: it has
-measured how much meaning your results actually carry. The answer is much less than it feels like.
-Once you have seen that measurement, several of these problems stop being about willpower.
+This chapter takes a different route, and the route is available because of what the rest of the
+manual measured. Almost every psychological mistake in trading comes from reading meaning into
+something that has none, and this manual is in an unusual position: it can say how much meaning
+your results actually carry. The answer is much less than it feels like. A losing run long enough
+to convince you that something has broken turns out to be ordinary, and once you have seen that,
+several of these problems stop being about willpower and start being about arithmetic you had wrong.
 
-Read chapter 10 first. Nothing here works at a position size that frightens you.
+So the chapter runs in two halves. Sections 12.2 and 12.3 are the measurement, and they are the
+ones to read while nothing is going wrong, because they will not persuade you in the middle of a
+losing week. Everything after them is what the measurement licenses: the shapes fear and greed
+actually take, what to do after a loss and after a win, and the cases where working on your mindset
+is the wrong response entirely. Read chapter 10 first. Nothing here works at a position size that
+frightens you.
 
 ---
 
