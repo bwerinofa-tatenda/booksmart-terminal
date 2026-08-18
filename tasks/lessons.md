@@ -4,6 +4,44 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-18: Check `git status` before starting a task, not before committing it
+
+I finished tier 4, opened tier 5 of `docs/implementation-order-2026-08-15.md`, read its
+first item's task file, and started work. The task file's `NEXT` said step 3 was
+unstarted. It was: in git. It was already **written and sitting uncommitted in the
+working tree**, because the other session was in the middle of it.
+
+I did not find out until an `Edit` to that task file failed on the staleness warning,
+by which point I had read the whole diff, run its suite, written a sixth test into a
+file the other session owns, and **run a mutation harness that edited
+`src/booksmart/backfill/orchestrator.py` in place six times** while their suite could
+have been reading it. The source was restored byte-identical and verified by sha256, so
+nothing was lost. Nothing about that was by design.
+
+**The specific mistake:** I ran `git status --porcelain` in this session, saw the
+orchestrator modified, and read that as *my own uncommitted work from before a
+compaction*. There was no basis for that reading. A modified file in a tree two sessions
+share is unattributed by default, and the cheap disambiguation is
+`git log -1 --format=%cd -- <path>` against the file's mtime, or simply reading the
+task file's `DONE` before its `NEXT`.
+
+**Why the progress log did not save me, which is the part worth carrying.** The rule
+says the log is written *as it goes*, and the other session had done exactly that: its
+`DONE` claimed steps 3, 4 and 5b were "committed together" while `git status` still
+showed all six files dirty. So the log was **ahead of the tree**, which is the one
+failure mode a progress log has that a sha cannot fix - a `DONE` line is only worth its
+sha, and that line carried none. Read `DONE` for shas, and treat a `DONE` entry with no
+sha as a claim about the future.
+
+**The rule:** before picking up any task from a plan, run `git status --porcelain` and
+read the task file's `DONE` **and** its `NEXT`. Uncommitted changes under the paths that
+task owns mean it is in flight somewhere else. Stop, hand it back in writing inside the
+task file, and take different work. And never run a mutation harness against a path the
+tree shows as dirty; mutation writes to the shared source, and the other session's flake
+is your edit.
+
+---
+
 ## 2026-08-17: Reading module state without running the configurator reports the DEFAULT, not the config
 
 Verifying that the D262 delta-floor re-seed was live in the running products, I ran
