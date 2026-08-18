@@ -62,7 +62,7 @@ tells you why.
 ### You can lean on these
 
 *Arithmetic.* It follows from counting, or from what the words mean. It cannot be wrong. It also
-can't tell you what the market is going to do, so don't mistake certainty for usefulness.
+cannot tell you what the market is going to do, so do not mistake certainty for usefulness.
 
 *Facts about how the market and our system operate.* When the market closes, when contracts change
 over, how the data arrives. Checkable, and worth checking.
@@ -73,18 +73,18 @@ reported with its limits. Most of these describe how far price moves, not which 
 ### These organise what you see. They do not justify a bet
 
 *Mechanism.* How something works, taken from people who deal with it professionally. Sound in
-principle. We can't tell you how large the effect is on our products.
+principle. We cannot tell you how large the effect is on our products.
 
 *Convention.* Long-standing practice among experienced futures traders, some of it a hundred years
 old. Widely used, not tested here. Age is not evidence. Treat it as reasonable working practice.
 
 *From one trader's own records.* What the trader whose records this manual draws on actually does,
 taken from a record of real trades rather than from research. It is the same trader everywhere this
-label appears. It tells you what one experienced person does. It doesn't tell you that it works.
+label appears. It tells you what one experienced person does. It does not tell you that it works.
 
 *Measured, but not here and not on this kind of trader.* Published research on real data, where the
 people studied are not futures traders on these products. It appears only in chapter 12. Better than
-opinion, and it doesn't transfer directly, so it is given as a direction rather than as a number.
+opinion, and it does not transfer directly, so it is given as a direction rather than as a number.
 
 *Reasoned.* An argument this manual is making, rather than something it found. **A reasoned claim
 never carries a number.** If you ever see one that does, the number was invented, and you should
@@ -97,9 +97,9 @@ survived. **This does not mean the thing does not work.** Sometimes it means the
 to see an effect worth having, and where that is the case the manual says so and says how much more
 would be needed.
 
-*Measured, but not established.* A number exists, and the way it was produced won't carry the weight
-people want to put on it. This label exists because a number that looks solid is more dangerous than
-no number at all.
+*Measured, but not established.* A number exists, and the way it was produced will not carry the
+weight people want to put on it. This label exists because a number that looks solid is more
+dangerous than no number at all.
 
 *Found wrong, and what replaced it.* Where something in an earlier version turned out to be mistaken,
 the manual says so, says what was wrong with it, and says what is there now. There are several of
@@ -210,7 +210,7 @@ anything.
 ## What is missing
 
 *How to actually run this in a live session.* The specific judgement calls, what gets looked at
-first, what counts as sufficient in practice. That knowledge exists but isn't written down anywhere
+first, what counts as sufficient in practice. That knowledge exists but is not written down anywhere
 usable, and it has to be taken down in conversation rather than researched.
 
 *Where to take profit.* No target in this manual has been measured. Chapter 9 is honest about this
@@ -229,7 +229,7 @@ don't know about is not.
 
 ## One last thing
 
-This manual isn't finished and will keep changing. Claims will be added, and some will be removed
+This manual is not finished and will keep changing. Claims will be added, and some will be removed
 when they turn out not to survive examination. That has already happened to the most important claim
 the earlier version contained.
 

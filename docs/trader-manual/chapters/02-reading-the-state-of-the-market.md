@@ -71,7 +71,7 @@ We measured what a normal half hour looks like on each of our three products. Th
 values, which means half of all half-hour periods are smaller and half are larger.
 
 **They come from about eight weeks of trading, so treat every number here as good to about fifteen
-percent either way.** They give you a sense of scale. They aren't exact, and nothing in this manual
+percent either way.** They give you a sense of scale. They are not exact, and nothing in this manual
 should be built on the last digit of one.
 
 *During New York hours:*
@@ -103,11 +103,12 @@ afternoon and notable at three in the morning. The same number, different meanin
 against 11.60 during New York. So when the session changes, a gold trader doesn't need to change
 their sense of what is normal, and an index trader does.
 
-**Do not extend that to the hours.** Two averages being similar doesn't mean the hours inside them
+**Do not extend that to the hours.** Two averages being similar does not mean the hours inside them
 are similar, and on gold they are not. Its widest hour is more than three times its quietest, which
 is the largest spread of the three products, and both of the extremes sit outside New York hours.
 **Gold is the product where the session table will mislead you most.** Chapter 3.3 gives the hourly
-figures. Use the table above to judge a session. Use chapter 3.3 to judge an hour, and to size a stop.
+figures. Use the table above to judge a session. Use chapter 3.3 to judge an hour, and to size a
+stop.
 
 Use these as your reference point. A move worth paying attention to is one that is clearly larger
 than the typical move for that product at that time. Everything smaller is noise, and noise is not a
@@ -165,7 +166,7 @@ spread is the lesson rather than any of the numbers: **a figure computed off a v
 partly a figure about how you drew the edge.**
 
 So use the profile to organise what you are looking at, and not to compute anything. It tells you
-where business was done. It doesn't give you a line accurate to the tick, and a method that treats
+where business was done. It does not give you a line accurate to the tick, and a method that treats
 the edge as exact is measuring your drawing rather than the market.
 
 ### What each part is worth
@@ -184,9 +185,9 @@ price to travel through on the way to whatever sits on the far side. **Do not pu
 one.**
 
 *The point of control pulls only in balance.* That price returns to the point of control is the most
-repeated claim in volume-profile writing, and it's the one that volume-profile doctrine itself flags
-as its most common failure. In balance it is reasonable, because the fairest price is where the
-rotation is centred. In a trend it is wrong in an expensive way. Business keeps building at new
+repeated claim in volume-profile writing, and it is the one that volume-profile doctrine itself
+flags as its most common failure. In balance it is reasonable, because the fairest price is where
+the rotation is centred. In a trend it is wrong in an expensive way. Business keeps building at new
 levels, so the point of control is a moving object, and in a strong trend it falls further behind
 price rather than catching up. Aiming at it means aiming at a level the market is leaving, and
 standing in front of the trend in order to do it.
@@ -215,10 +216,10 @@ business and it is narrow. By 15:00 it has swallowed most of the day's range.
 
 You carry the consequence all day, and it runs in both directions.
 
-*"Outside value" is a much stricter test in the afternoon than in the morning.* An early excursion is
-close to ordinary movement, because the bar it has to clear is low. A late one is rarer and means
-more. They aren't the same event, and reading them as one is how a morning probe gets promoted into a
-signal.
+*"Outside value" is a much stricter test in the afternoon than in the morning.* An early excursion
+is close to ordinary movement, because the bar it has to clear is low. A late one is rarer and means
+more. They are not the same event, and reading them as one is how a morning probe gets promoted into
+a signal.
 
 *"Inside value" gets cheaper as the day ages, so an afternoon balanced read is partly an artefact.*
 By late in the session nearly everything falls inside the band, whether or not the market has
@@ -226,8 +227,8 @@ actually settled. Wherever a decision rests on the market being in balance, and 
 rule above is one of those, be more suspicious of an afternoon yes than of a morning one.
 
 The way round it is a *developing* value area, one built from a rolling recent window rather than
-from the whole session, which doesn't widen because it forgets. Where your platform offers one,
-prefer it. Where it doesn't, the correction is the one above: read the clock before you read the
+from the whole session, which does not widen because it forgets. Where your platform offers one,
+prefer it. Where it does not, the correction is the one above: read the clock before you read the
 edge.
 
 ### Excursion and migration
@@ -238,13 +239,13 @@ range.
 Price leaves the value area. Two different things can be starting.
 
 An *excursion* is price leaving, finding almost nobody to trade with out there, and rotating back.
-Value doesn't move. What you watched was a probe that got refused.
+Value does not move. What you watched was a probe that got refused.
 
 A *migration* is price leaving, business continuing at the new level, and a fresh shelf beginning to
 build. Value follows price. What you watched was the market repricing.
 
 At the moment price crosses the edge these are identical, and no feature of the crossing separates
-them. What separates them arrives afterwards, and it isn't price. It is whether a shelf forms out
+them. What separates them arrives afterwards, and it is not price. It is whether a shelf forms out
 there. **So watch the volume at the new prices rather than the distance travelled.** It's the same
 test 2.5 applies to the end of balance, now with a tool behind it.
 
@@ -322,7 +323,8 @@ wide range that lasted all week promises more than a narrow one that lasted an h
 
 Treat the direction of that idea as useful and the arithmetic as unproven. **We have not measured
 it.** What it is good for is setting expectations: after a long quiet period, do not take a small
-target, and after a brief pause, do not expect a large move. It isn't good for calculating anything.
+target, and after a brief pause, do not expect a large move. It is not good for calculating
+anything.
 
 ### Where in the range are you
 
@@ -400,8 +402,8 @@ finishing.
 
 *One useful discipline.* In a trend, count how many pushes have already happened. The first is easy
 to miss, the second is where most of the money is, the third is where most people finally join, and
-by the fourth the risk has usually stopped being worth it. This counting is conventional wisdom among
-traders rather than something we have measured, but it's a useful check against joining late.
+by the fourth the risk has usually stopped being worth it. This counting is conventional wisdom
+among traders rather than something we have measured, but it is a useful check against joining late.
 
 ---
 
@@ -534,14 +536,15 @@ instruments move. They make no claim about direction.
 gold being close is a fact about the two averages, and it is true. It was previously written up in
 this manual as gold moving the same amount around the clock, which is false: measured hour by hour,
 gold's spread between its widest and quietest hour is the largest of the three products. The session
-table answers a session question. It doesn't answer an hourly one, and it must never be used to size
-a stop on its own. Chapter 3.3 has the hourly figures and chapter 9.3 has what they do to a stop.
+table answers a session question. It does not answer an hourly one, and it must never be used to
+size a stop on its own. Chapter 3.3 has the hourly figures and chapter 9.3 has what they do to a
+stop.
 
 *Measured on our own data, and it is a warning rather than a result:* the 18-point spread in 2.4.
 Four reasonable ways of drawing the same value area, on the same 127 sessions, moved one trade rule
 from plus 11.6 points to minus 6.7 and flipped its sign. Every one of the four covers zero, so none
-of them is a finding. What is established is the instability, and it's why 2.4 tells you to organise
-with the profile and never to compute with it.
+of them is a finding. What is established is the instability, and it is why 2.4 tells you to
+organise with the profile and never to compute with it.
 
 *Mechanism, and it is arithmetic:* the widening of a session value area through the day, and
 therefore that "outside value" is a stricter test at 15:00 than at 10:00 while "inside value" gets
@@ -560,15 +563,15 @@ as fact.
 *Convention, and older than most of it:* everything in 2.6. The idea that a range is where a large
 position is built, that its stages can be read, that the size of the range says something about the
 size of the move that follows, and that a thin break which comes straight back is a trap. This is
-around a hundred years old and it is the most widely repeated account of ranges there is. It's also
+around a hundred years old and it is the most widely repeated account of ranges there is. It is also
 the one place in this manual where a story about an unseen participant is allowed to stand, which
 chapter 1.10 explains and 2.6 now qualifies with the three ordinary alternatives that look identical
 on a chart. **Widely repeated is not the same as tested.** Two parts of it could be measured and
-neither has been. Whether the length of a range predicts the size of the move that leaves it, and how
-a thin break that returns performs against a plain random entry. Both are written down as studies to
-run. Neither has been run, no result exists, and nothing here should be read as waiting on an answer
-that is nearly in. Use 2.6 to organise what you are looking at and to stop yourself trading in the
-middle of a range, not as a reason to size up.
+neither has been. Whether the length of a range predicts the size of the move that leaves it, and
+how a thin break that returns performs against a plain random entry. Both are written down as
+studies to run. Neither has been run, no result exists, and nothing here should be read as waiting
+on an answer that is nearly in. Use 2.6 to organise what you are looking at and to stop yourself
+trading in the middle of a range, not as a reason to size up.
 
 *Not yet measured and it matters:* the timing claim inside 2.4's excursion and migration, that the
 shelf which tells you which one you are in becomes visible before price has moved far enough to stop

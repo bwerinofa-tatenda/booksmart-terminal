@@ -37,7 +37,8 @@ some at 4502. An urgent buyer arrives and buys all of the ones at 4500. Now the 
 4501. That is the new price. Nothing mysterious happened. The urgent buyer simply consumed what was
 resting there, and the next available price was higher.
 
-Price is the last price at which someone was urgent enough to trade. It's a record, not a prediction.
+Price is the last price at which someone was urgent enough to trade. It is a record, not a
+prediction.
 
 ---
 
@@ -70,7 +71,7 @@ Neither side is more urgent. Buyers and sellers broadly agree on what the thing 
 rotates in a range. It goes up until it becomes expensive enough to attract sellers, then down until
 it becomes cheap enough to attract buyers.
 
-Balance is not the market doing nothing. It's the market agreeing.
+Balance is not the market doing nothing. It is the market agreeing.
 
 ---
 
@@ -86,8 +87,8 @@ Price falls to find buyers. It keeps falling until it reaches a level where enou
 cheap, and they start buying. That buying stops the fall.
 
 Between those two points, business gets done. That middle area, where the most contracts changed
-hands, is what traders mean by *value*. It's not a fair price in any moral sense. It's simply where
-the largest number of buyers and sellers were willing to do business.
+hands, is what traders mean by *value*. It is not a fair price in any moral sense. It is simply
+where the largest number of buyers and sellers were willing to do business.
 
 Value is an area rather than a price, and the area has a name. The *value area* is the band holding
 the bulk of a period's business, and the single price inside it where the most changed hands is the
@@ -174,7 +175,7 @@ in advance.
 
 One last idea, and it governs everything.
 
-Value is temporary. Where the market agreed yesterday isn't where it will agree tomorrow, because
+Value is temporary. Where the market agreed yesterday is not where it will agree tomorrow, because
 new information arrives, and because the people in the market change. The overnight session has
 different participants from the New York session. A Monday has different participants from the
 Friday before a holiday.
@@ -202,7 +203,7 @@ Before any indicator, any signal, any level, ask these:
    means each attempt in one direction gets further than the last. Movement without progress is a
    warning, not an opportunity.
 
-If you can't answer these three, you don't yet have a reason to trade, no matter what any signal
+If you cannot answer these three, you do not yet have a reason to trade, no matter what any signal
 says.
 
 ---
@@ -236,20 +237,20 @@ makes them comfortable to reason with and useless to test. Wherever chapter 2.6 
 tells you what a large participant is doing, read it as one available explanation, and check whether
 the chapter also gives you a number.
 
-And the old accounts are confident in a way the evidence doesn't support. They were written by people
-describing what they had seen, without any way to check whether the pattern beat simply guessing. We
-do have that check, and chapters 6 and 9 report where the answer came back as nothing. Take the
-vocabulary and the structure from the tradition. Do not take its certainty.
+And the old accounts are confident in a way the evidence does not support. They were written by
+people describing what they had seen, without any way to check whether the pattern beat simply
+guessing. We do have that check, and chapters 6 and 9 report where the answer came back as nothing.
+Take the vocabulary and the structure from the tradition. Do not take its certainty.
 
 ---
 
 ## What is established and what is convention
 
 The mechanics in 1.1 and 1.2 are how futures markets work, and they are not open to opinion. The
-auction framing in 1.4 and 1.5 is long-standing convention among futures traders. It's a way of
-organising what you see, and it has been used successfully for decades, but it's a model rather than
-a measured law. Nothing in this chapter has been measured on our own data, and nothing in it needs to
-be, because it makes no claim about what will happen next.
+auction framing in 1.4 and 1.5 is long-standing convention among futures traders. It is a way of
+organising what you see, and it has been used successfully for decades, but it is a model rather
+than a measured law. Nothing in this chapter has been measured on our own data, and nothing in it
+needs to be, because it makes no claim about what will happen next.
 
 The three ideas in 1.10 are convention too, and the oldest in the manual. The first is close to being
 mechanical and the other two are not. **Cause and effect in particular makes a claim that sounds
