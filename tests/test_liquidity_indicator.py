@@ -1453,9 +1453,16 @@ class TestClusterTicksDoesNotRebinAnOwnedProfile:
         assert profile.get_state()["total_volume"] == 40
 
     def test_a_borrowed_grid_still_follows_the_heatmap(self):
-        """Absent is the shipped state for every product until its template
-        moves, so the old behaviour has to survive unchanged underneath."""
-        heatmap, profile = self._heatmap_with_profile(VolumeProfileConfig())
+        """The old behaviour survives unchanged underneath the guard.
+
+        No shipped template borrows since D268, so this arm is the negative
+        control for the one above rather than a live configuration. It has to
+        ask for the borrow explicitly: a bare ``VolumeProfileConfig()`` now
+        carries GC's own 10 and would quietly test the owned path twice.
+        """
+        heatmap, profile = self._heatmap_with_profile(
+            VolumeProfileConfig(cluster_ticks=None)
+        )
 
         assert heatmap.set_cluster_ticks(50) is True
 

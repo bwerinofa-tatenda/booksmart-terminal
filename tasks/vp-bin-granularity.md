@@ -10,7 +10,7 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
 
 ## STATUS
 
-**STATUS:** mechanism deployed. Red tests for the three widths committed. No template has moved yet.
+**STATUS:** the three widths are in the templates, tested and mutation-pinned. Not deployed.
 **LAST UPDATED:** 2026-08-18
 
 **DONE**
@@ -33,24 +33,26 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
   and 2 frontend test files, none of which reach either artifact; `npx tsc -b` returned 0 first).
   Health gate green on all 5 app containers, infra untouched so no tape was lost. All three product
   containers verify `template True config True owns True`, so a template may now safely name a count.
+- `2fc8d25` the four red tests on their own: the three template resolutions and the dataclass pair.
+- The three templates, the dataclass defaults, the golden fixture under authorized move 6, and the
+  suites that carried the old grid. Five mutations, five kills: dropping the explicit borrow in
+  `from_heatmap_config` (1 test), ES's width back on the heatmap grid (2), NQ's floor left unscaled
+  (2), NQ's count put in the heatmap section instead of the volume-profile one (2), and the dataclass
+  floor drifting from GC's template (3). Full suite 5813 passed, ruff clean.
 
 **NEXT**
-1. Red tests for the three widths are committed. Now edit the three templates: GC `cluster_ticks: 10`
-   / `min_occupied_bins: 16` in `gc-default.yaml`, ES 4 / 20 in `es-draft.yaml`, NQ 20 / 18 in
-   `nq-draft.yaml`, all inside the `volume_profile` block and NOT the heatmap one. Rewrite the
-   `min_occupied_bins` pairing comment in `gc-default.yaml`, which says the value must stay equal to
-   the dataclass default and stops being true here. `config/` is a live bind mount, so the edit is
-   inside the containers the moment it returns; the restart only decides when each process notices.
-2. Then `tests/ai/test_context_engine_excursion_onset.py`, which carries the production grid twice:
-   `_production_bin` must stop deriving from `_PRODUCT_ROWS` (that stays, it is the CONSTRUCTION
-   grid) and carry the VP's own ticks; `_production_floor` becomes 20 / 16 / 18; the three
-   `rebuild_bins=13` arms are below every new floor and must rise; and
-   `test_two_occupied_bins_no_longer_reach_the_live_stop_seam` asserts the step equals
-   `entry_anchor_max_ticks * tick`, which is exactly the identity D267 breaks.
-3. Correct `signals/construction.py:769-776`, which states the value-area width floor is EXACTLY ONE
-   volume-profile bin. After this it is 4 bins on ES, 2 on GC, 3 on NQ. The floor's ABSOLUTE value
-   does not move, so nothing loosens; only the docstring's claim goes stale.
-4. Restart the three product services.
+1. Deploy: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`. `-Force` because the other
+   session holds dirty tracked files; check first that none of them reach either artifact, and run
+   `cd frontend; npx tsc -b` before the build so their edits cannot abort it. `CADDY_DOMAIN` is
+   deliberately not in `.env.prod`; read the live value with
+   `docker inspect booksmart-caddy-1 --format '{{range .Config.Env}}{{println .}}{{end}}' |
+   Select-String '^CADDY_DOMAIN='` rather than rendering the compose file, which prints `.env.prod`
+   in full.
+2. `config/` is a live bind mount, so the three templates are ALREADY inside the running containers.
+   The deployed image reads `cluster_ticks` (D267 shipped at `c1b174b`), so nothing crash-loops; what
+   the restart decides is only when each process picks the new grid up.
+3. Then the band redraw as its own item, carrying rulings 1, 2, 3, 4, 6, 7 and 8; then the crosshair
+   volume and delta readout (D266).
 
 **DECIDED**
 - **The chosen widths, and the reasoning is a target BAR COUNT rather than a target width.**
@@ -61,15 +63,19 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
   participation floor keeps binding at the same amount of RANGE it binds at today. Leaving the
   counts alone would publish the profile two to four times earlier in the session, which is a
   behaviour change nobody asked for.
-- **The dataclass defaults stay at `cluster_ticks = None` / `min_occupied_bins = 8`, and GC's owned
-  values live only in `gc-default.yaml`.** The default cannot be GC's 10: `from_heatmap_config(hm)`
-  with no vp config falls through to `VolumeProfileConfig()`, so a non-None default would make
-  `owns_bin_size` report True while the width was in fact borrowed. The defaults therefore describe
-  the BORROW mode, and 8 is right for it, because a borrowing GC profile is on the heatmap's 20 and
-  20 x 8 is the same 160 ticks of range GC's own 10 x 16 binds at. Consequence: **there is no golden
-  fixture change for D268 at all**, because both fixture keys hold dataclass defaults; and
-  `gc-default.yaml`'s "must stay equal to the dataclass default" comment is now false and is
-  rewritten rather than deleted.
+- **The dataclass defaults move with `gc-default.yaml`: `cluster_ticks` `None` to 10 and
+  `min_occupied_bins` 8 to 16.** This was decided the other way first and the first answer was
+  wrong, so the reasoning is written down. The argument for leaving the defaults alone was that a
+  non-None `cluster_ticks` makes `owns_bin_size` report a choice nobody made for a tracker built
+  through `from_heatmap_config(hm)` with no config, since `__init__` then fabricates a
+  `VolumeProfileConfig()`. What refutes it is `tests/fixtures/golden_config_gc.json`, which renders
+  this config TWICE, once clean and once through the resolved GC template, so one key cannot hold
+  two answers; authorized move 3 is the precedent, where `svi.ema_enabled` moved on the dataclass
+  for exactly this reason. The `owns_bin_size` objection is closed at its source instead:
+  `from_heatmap_config` builds `VolumeProfileConfig(cluster_ticks=None)` explicitly when handed no
+  config, so the borrow is stated rather than inferred from a field default. Consequence: the
+  fixture takes both values under authorized move 6, and `gc-default.yaml`'s "must stay equal to the
+  dataclass default" comment is kept and extended rather than removed.
 - **One grid, not two.** The display does not get a separate coarser grid from the one the POC,
   the value area and the naked-POC magnets are computed on. Two profiles is complexity nobody
   asked for and it would let the picture and the signal disagree.

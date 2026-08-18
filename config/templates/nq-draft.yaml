@@ -82,9 +82,17 @@ volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
   developing_va_enabled: false
   developing_window_minutes: 120
   developing_slice_minutes: 30
-  min_occupied_bins: 6           # [NOT scale-free: the bin is 15 pts here.
-                                 #  Median cost 17 bars of tape, the cheapest
-                                 #  of the three products; M]
+  cluster_ticks: 20              # [the profile's OWN width: 20 x 0.25 = 5.00
+                                 #  pts a bar, ~81 bars against 27 before. This
+                                 #  is the operator's three-times-finer ask, and
+                                 #  NOT the heatmap's cluster_ticks, which stays
+                                 #  60 because it is also the key-level bucket
+                                 #  and the construction level_grid_ticks; D268]
+  min_occupied_bins: 18          # [NOT scale-free: it counts bins, so it moves
+                                 #  with the width to keep binding at the same
+                                 #  RANGE. 20 x 18 = 360 ticks, which is what
+                                 #  the old 60 x 6 bound at. Median cost 17 bars
+                                 #  of tape, the cheapest of the three; M]
   developing_min_coverage_minutes: 30
 
 uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only

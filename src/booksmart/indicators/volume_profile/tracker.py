@@ -78,8 +78,16 @@ class VolumeProfileTracker:
 
         The tick SIZE is always the heatmap's, because it is an instrument fact
         rather than a grid choice and there is only one true value for it.
+
+        No config at all means no owned width, so the borrow is made EXPLICIT
+        rather than left to the field default. Without that line __init__ would
+        fabricate a VolumeProfileConfig() whose cluster_ticks is GC's 10, and
+        owns_bin_size would then report a choice nobody made while the width in
+        force was in fact the heatmap's.
         """
-        ticks = getattr(vp_config, "cluster_ticks", None) or config.cluster_ticks
+        if vp_config is None:
+            vp_config = VolumeProfileConfig(cluster_ticks=None)
+        ticks = vp_config.cluster_ticks or config.cluster_ticks
         return cls(bin_size=ticks * config.tick_size, config=vp_config)
 
     @property

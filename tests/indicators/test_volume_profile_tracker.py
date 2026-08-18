@@ -66,7 +66,7 @@ def test_from_heatmap_config_derives_bin_size_and_passes_vp_config() -> None:
         cluster_ticks = 20
         tick_size = 0.10
 
-    cfg = VolumeProfileConfig(value_area_pct=0.6)
+    cfg = VolumeProfileConfig(value_area_pct=0.6, cluster_ticks=None)
     tracker = VolumeProfileTracker.from_heatmap_config(_HM(), cfg)
     # bin_size = 20 * 0.10 = 2.0 -> 2.53 rounds onto the 2.0 grid as 2.0.
     assert tracker._round_to_bin(2.53) == 2.0
@@ -103,15 +103,42 @@ def test_vp_cluster_ticks_wins_over_the_heatmap_grid() -> None:
 
 
 def test_vp_falls_back_to_the_heatmap_grid_when_it_names_no_count() -> None:
-    """Absent is the shipped state for every product until its template moves,
-    so the fallback is what keeps this change byte-identical on deploy."""
+    """An explicit None is the only way to ask for the borrow since D268.
+
+    Before it, absent was the shipped state for every product and a bare
+    ``VolumeProfileConfig()`` borrowed. The default is now GC's own 10, so a
+    bare config OWNS its width and this test would silently stop testing the
+    fallback if it kept passing one.
+    """
 
     class _HM:
         cluster_ticks = 20
         tick_size = 0.10
 
-    tracker = VolumeProfileTracker.from_heatmap_config(_HM(), VolumeProfileConfig())
+    tracker = VolumeProfileTracker.from_heatmap_config(
+        _HM(), VolumeProfileConfig(cluster_ticks=None)
+    )
     assert tracker._round_to_bin(3.4) == 4.0
+    assert tracker.owns_bin_size is False
+
+
+def test_a_tracker_built_with_no_config_at_all_does_not_claim_a_width() -> None:
+    """``from_heatmap_config(hm)`` borrows, and says so.
+
+    ``__init__`` fabricates a ``VolumeProfileConfig()`` when handed none, and
+    since D268 that carries GC's 10. Reading ``owns_bin_size`` off the fabricated
+    default would report a choice nobody made while the width actually in force
+    was the heatmap's, and the Telegram bucket write-back would then skip a
+    profile that is sitting on the very grid it is changing.
+    """
+
+    class _HM:
+        cluster_ticks = 20
+        tick_size = 0.10
+
+    tracker = VolumeProfileTracker.from_heatmap_config(_HM())
+    assert tracker._round_to_bin(3.4) == 4.0
+    assert tracker.owns_bin_size is False
 
 
 # ── on_trade accumulation + buy/sell split ────────────────────────────────────
@@ -802,10 +829,12 @@ def test_developing_va_narrower_than_session_va_with_coverage() -> None:
 def _gc_tracker(**overrides: object) -> VolumeProfileTracker:
     """A tracker on the REAL GC grid, built the way main.py builds it.
 
-    main.py constructs through ``from_heatmap_config``, so the bin is
-    ``cluster_ticks * tick_size``. Deriving the fixture from HeatmapConfig()
-    instead of writing 2.0 by hand means it moves if the grid moves: a fixture
-    built on a grid production does not use certifies nothing.
+    main.py constructs through ``from_heatmap_config``, so the bin is the
+    profile's own ``cluster_ticks`` times the heatmap's ``tick_size``. Deriving
+    the fixture from the two configs instead of writing 1.0 by hand means it
+    moves if the grid moves: a fixture built on a grid production does not use
+    certifies nothing. The floor is left at its default here for the same
+    reason.
     """
     from booksmart.indicators.liquidity.config import HeatmapConfig
 
@@ -815,8 +844,13 @@ def _gc_tracker(**overrides: object) -> VolumeProfileTracker:
 
 
 def test_gc_fixture_grid_is_the_production_grid() -> None:
-    """Guards the fixtures below: "8 bins" only means something at a bin of 2.0."""
-    assert _gc_tracker()._bin_size == 2.0
+    """Guards the fixtures below: a bin count only means something at a fixed bin.
+
+    $1.00 since D268, down from $2.00, and the floor doubled with it so the two
+    still describe the same 160 ticks of range.
+    """
+    assert _gc_tracker()._bin_size == 1.0
+    assert _gc_tracker()._config.min_occupied_bins == 16
 
 
 def test_get_state_gates_the_estimates_below_the_occupied_bin_floor() -> None:
@@ -828,7 +862,7 @@ def test_get_state_gates_the_estimates_below_the_occupied_bin_floor() -> None:
     outside the session", which is the opposite trade to the one a fade intends.
     Four settled production profiles carried K of 3, 3, 5 and 5.
     """
-    tracker = _gc_tracker(min_occupied_bins=8)
+    tracker = _gc_tracker()
     for price in (2500.0, 2502.0, 2504.0):
         tracker.on_trade(_trade(price, 50, Side.BUY))
     assert len(tracker._bins) == 3
@@ -849,14 +883,14 @@ def test_get_state_publishes_the_estimates_once_the_floor_is_met() -> None:
     Not by loosening the case above until the guard admits it: a control built
     that way never gets touched by mutation, so green would only mean the test
     and the bug agree. Same grid, same producer, same call, one variable moved
-    (3 occupied bins to 8).
+    (3 occupied bins to 16).
     """
     from booksmart.indicators.volume_profile.analytics import compute_value_area
 
-    tracker = _gc_tracker(min_occupied_bins=8)
-    for i in range(8):
+    tracker = _gc_tracker()
+    for i in range(16):
         tracker.on_trade(_trade(2500.0 + 2.0 * i, 50 + i, Side.BUY))
-    assert len(tracker._bins) == 8
+    assert len(tracker._bins) == 16
 
     state = tracker.get_state()
     assert state["poc"] is not None
@@ -871,7 +905,7 @@ def test_the_floor_gates_estimates_but_not_observations() -> None:
     Pins the line so a later widening of the gate goes red here instead of
     silently blinding consumers that only ever wanted the session extremes.
     """
-    tracker = _gc_tracker(min_occupied_bins=8)
+    tracker = _gc_tracker()
     tracker.on_trade(_trade(2500.0, 40, Side.BUY))
     tracker.on_trade(_trade(2504.0, 60, Side.SELL))
 
@@ -952,19 +986,16 @@ def test_the_floor_binds_at_the_range_it_bound_at_before_the_refinement(
     } == {"es-draft": 80, "gc-default": 160, "nq-draft": 360}
 
 
-def test_the_dataclass_defaults_describe_the_borrow_mode_not_gold(
-    monkeypatch, tmp_path,
-) -> None:
-    """``cluster_ticks`` absent means borrow, and the floor default goes with it.
+def test_the_dataclass_defaults_are_still_gcs_own_values(monkeypatch, tmp_path) -> None:
+    """Both values move as a pair with ``gc-default.yaml``, which is the rule.
 
-    This is where the old "the dataclass default and ``gc-default.yaml`` carry
-    the same value" pairing stops holding, and it stops for a reason rather than
-    by drift. The default ``cluster_ticks`` cannot be GC's 10, because ``None``
-    is what makes ``owns_bin_size`` honest for a tracker built with no config at
-    all; so the defaults describe the BORROWED grid instead, and on GC's heatmap
-    that is 20 ticks. ``min_occupied_bins`` therefore stays at 8, because 20 x 8
-    is the same 160 ticks of range that GC's own 10 x 16 binds at. Moving the
-    floor to 16 to keep the old pairing would have doubled the fallback's range.
+    ``tests/fixtures/golden_config_gc.json`` renders this config twice, once off
+    the clean dataclass and once off the resolved GC template, and one fixture
+    key cannot hold two answers. So a GC template value that moves takes the
+    dataclass default with it (the precedent is authorized move 3, where
+    ``svi.ema_enabled`` moved for exactly this reason). Pinning it here as well
+    means the pairing fails on a readable assertion rather than on a byte diff
+    in a file the reader is told not to regenerate.
     """
     from booksmart.config import load_volume_profile_config
 
@@ -975,7 +1006,6 @@ def test_the_dataclass_defaults_describe_the_borrow_mode_not_gold(
     defaults = load_volume_profile_config()
     gc = _resolved_vp(monkeypatch, tmp_path)["gc-default"]
 
-    assert defaults.cluster_ticks is None
-    assert defaults.min_occupied_bins == 8
-    # 20 is the heatmap count a borrowing GC profile lands on.
-    assert 20 * defaults.min_occupied_bins == gc.cluster_ticks * gc.min_occupied_bins
+    assert (defaults.cluster_ticks, defaults.min_occupied_bins) == (10, 16)
+    assert defaults.cluster_ticks == gc.cluster_ticks
+    assert defaults.min_occupied_bins == gc.min_occupied_bins

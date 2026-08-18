@@ -766,18 +766,28 @@ def _collect_value_edge_candidates(
     must therefore ALSO be at least ``entry_anchor_max_ticks * tick`` wide
     (ES 4.00, GC 2.00, NQ 15.00).
 
-    That floor is EXACTLY ONE VOLUME-PROFILE BIN, and the identity is structural,
-    not a coincidence of magnitude: ``construction_params_for_product`` raises
-    unless ``level_grid_ticks == entry_anchor_max_ticks`` (``:207``),
-    ``main.py:2576`` passes ``level_grid_ticks=heatmap_config.cluster_ticks``,
-    and ``tracker.py:77`` builds the profile with
-    ``bin_size = cluster_ticks * tick_size``. So in every configuration that
-    starts, this floor says "the value area spans at least one bin", which means
-    at least TWO occupied bins, and nothing more.
+    That floor USED to be exactly one volume-profile bin, by a structural
+    identity rather than a coincidence of magnitude:
+    ``construction_params_for_product`` raises unless
+    ``level_grid_ticks == entry_anchor_max_ticks`` (``:207``), ``main.py:3006``
+    passes ``level_grid_ticks=heatmap_config.cluster_ticks``, and the profile was
+    built on that same count. D267 gave the profile its own count and D268 set
+    it, so the floor is now FOUR bins on ES, two on GC and three on NQ.
 
-    It therefore removes the single-bin case (the zero-width band a session reset
-    leaves behind) and NOT the general case. Measured at the production ES bin of
-    4.00: three one-lot prints landing in two adjacent bins clear BOTH floors and
+    Read which side moved, because it decides whether anything loosened. The
+    floor's absolute value is unchanged: it derives from the construction grid,
+    which D268 left alone deliberately, since that same count is also the
+    key-level bucket width and the specialist co-location grid. The profile got
+    finer underneath a floor that stayed put, so a band that failed this floor
+    before still fails it. What is no longer true is the READING: "at least one
+    bin" is now "at least four bins" on ES, and the lower bound of TWO occupied
+    bins that the identity used to give for free is gone. The producer's
+    ``min_occupied_bins`` gate is what supplies the participation bound now, and
+    it is the one to reason from.
+
+    It removes the single-bin case (the zero-width band a session reset leaves
+    behind) and NOT the general case. Measured at the ES bin of the day, 4.00:
+    three one-lot prints landing in two adjacent bins clear BOTH floors and
     reach ``AIOrchestrator._recipe_stops`` with a live ``required_stop``. An
     earlier version of this docstring said the width floor "catches a band that
     has had no participation". That is false. Width measures DISPERSION, and
@@ -786,29 +796,35 @@ def _collect_value_edge_candidates(
     is sparse: two prints 195 points apart give NQ a 195-wide value area on two
     contracts.
 
-    The quantity that would actually close this is participation, per value area:
-    occupied-bin count or print count. The producer publishes neither, and
-    ``total_volume`` alone does not separate the cases (a two-bin band can carry
-    8,000 contracts and be a genuinely tight balance area worth fading). Choosing
-    that quantity, and the floor for it, is a producer change plus a calibration
-    on live data; it is written up for the operator in
-    ``tasks/va-trigger-state-2026-08-05.md`` and is NOT decided here.
+    The quantity that actually closes this is participation, per value area, and
+    it was decided as occupied-bin count in
+    ``tasks/va-trigger-state-2026-08-05.md``. ``total_volume`` was rejected for
+    it because it does not separate the cases: a two-bin band can carry 8,000
+    contracts and be a genuinely tight balance area worth fading. It lives at the
+    PRODUCER as ``VolumeProfileConfig.min_occupied_bins`` (``tracker.py:282``),
+    which withholds ``poc``, ``vah`` and ``val`` below the floor while leaving
+    ``session_high``, ``session_low`` and ``total_volume`` honest, so a sparse
+    band reaches this function as no band at all rather than as a band to
+    decline. Per product, and it has to be: ES 20, GC 16, NQ 18 after D268.
 
-    Both floors fail closed, and both are consumer-side. The degenerate boundary
-    itself still reaches ``_build_catalogue``'s Tier-C magnets, the Telegram
-    key-levels formatter and the prompt builder, because the PRODUCER publishes
-    it: ``VolumeProfileConfig.developing_min_coverage_minutes`` (30) gates the
-    developing value area at ``tracker.py:410`` and nothing gates the settled
-    one. Same decision as the paragraph above, not a second one.
+    Both floors fail closed, and both are consumer-side. What reaches
+    ``_build_catalogue``'s Tier-C magnets, the Telegram key-levels formatter and
+    the prompt builder is therefore whatever the producer published, and since
+    the participation gate landed that is nothing at all below the floor:
+    ``developing_min_coverage_minutes`` (30) gates the developing value area at
+    ``tracker.py:410`` and ``min_occupied_bins`` gates the settled one.
 
     Known consequence: the fade cannot fire in the first eleven minutes of a
     session, nor until the new value area has opened to the product's anchor
     reach. The paths that clear the profile are the daily reset
-    (``main.py:3949``), the contract roll (``main.py:2081``) and the
-    Telegram-triggered bin resize (``main.py:2879`` into
-    ``tracker.set_bin_size``). A RECONNECT is not one of them:
-    ``reset_market_runtime_state`` never touches the volume profile, and an
-    earlier version of this docstring wrongly said it did.
+    (``main.py:3949``) and the contract roll (``main.py:2081``). The
+    Telegram-triggered bin resize is NO LONGER one of them for any shipped
+    product: since D267 ``heatmap.set_cluster_ticks`` skips a profile that owns
+    its bin width, and since D268 all three templates name one. It stays live for
+    a profile that borrows the heatmap grid, which no template now does. A
+    RECONNECT is not one of them either: ``reset_market_runtime_state`` never
+    touches the volume profile, and an earlier version of this docstring wrongly
+    said it did.
 
     Known consequence, measured not assumed: that floor sits ABOVE the deepest
     retrace whose recipe stop still fits ``low_risk_cap_ticks`` (retrace + buffer

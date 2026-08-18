@@ -311,7 +311,7 @@
     "warm_up_buckets": 20
   },
   "load_volume_profile_config": {
-    "cluster_ticks": null,
+    "cluster_ticks": 10,
     "developing_min_coverage_minutes": 30,
     "developing_slice_minutes": 30,
     "developing_va_enabled": false,
@@ -319,7 +319,7 @@
     "hvn_prominence_pct": 0.25,
     "lvn_max_pct": 0.4,
     "max_hvns": 9,
-    "min_occupied_bins": 8,
+    "min_occupied_bins": 16,
     "naked_poc_lookback_sessions": 10,
     "value_area_pct": 0.7
   },
@@ -523,7 +523,7 @@
     }
   },
   "volume_profile_config_gc": {
-    "cluster_ticks": null,
+    "cluster_ticks": 10,
     "developing_min_coverage_minutes": 30,
     "developing_slice_minutes": 30,
     "developing_va_enabled": false,
@@ -531,7 +531,7 @@
     "hvn_prominence_pct": 0.25,
     "lvn_max_pct": 0.4,
     "max_hvns": 9,
-    "min_occupied_bins": 8,
+    "min_occupied_bins": 16,
     "naked_poc_lookback_sessions": 10,
     "value_area_pct": 0.7
   },

@@ -45,13 +45,19 @@ RUNTIME_TEMPLATES = sorted(template_path_by_product().values())
 
 
 def _tracker_state(config: VolumeProfileConfig, *, hours: float = 6.0) -> dict:
-    """Drive the REAL tracker for ``hours`` of two-sided tape and read its state."""
+    """Drive the REAL tracker for ``hours`` of two-sided tape and read its state.
+
+    The walk covers 21 distinct prices on a $1.00 bin, which has to stay clear of
+    ``min_occupied_bins``: at 11 it was clear of the floor of 8 and went under
+    D268's 16, which withholds the settled band and makes every assertion below
+    read as a developing-window finding rather than a participation one.
+    """
     tracker = VolumeProfileTracker(bin_size=1.0, config=config)
     start = NOW - timedelta(hours=hours)
     steps = int(hours * 60)
     for minute in range(steps):
         ts = start + timedelta(minutes=minute)
-        price = 3400.0 + (minute % 11) - 5
+        price = 3400.0 + (minute % 21) - 10
         tracker.on_trade(
             TradeEvent(
                 instrument="GCZ6",

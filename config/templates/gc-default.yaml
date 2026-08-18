@@ -63,10 +63,21 @@ volume_profile:                    # VolumeProfileConfig defaults
   developing_va_enabled: false
   developing_window_minutes: 120
   developing_slice_minutes: 30
-  # NOT scale-free. Must stay equal to the VolumeProfileConfig dataclass
-  # default: tests/fixtures/golden_config_gc.json pins the two together, so
-  # they can only move as a pair. Median cost 22 bars of tape.
-  min_occupied_bins: 8
+  # The profile's OWN bin width, in ticks. 10 x $0.10 = $1.00 a bar, about 74
+  # bars on an average GC session against 38 before (D268). Not the heatmap's
+  # cluster_ticks above, which stays 20 because it is also the key-level bucket
+  # width, the specialist co-location grid and the construction level_grid_ticks.
+  # Must stay equal to the VolumeProfileConfig dataclass default, same pairing
+  # as the floor below.
+  cluster_ticks: 10
+  # NOT scale-free. Two pairings hold it, and both are load-bearing. It must stay
+  # equal to the VolumeProfileConfig dataclass default, because
+  # tests/fixtures/golden_config_gc.json renders this config twice, clean and
+  # template-resolved, and one key cannot hold two answers. And it must move with
+  # cluster_ticks above, because it counts BINS: 10 x 16 is 160 ticks, which is
+  # what the old 20 x 8 bound at, so the floor keeps biting at the same range.
+  # Median cost 22 bars of tape.
+  min_occupied_bins: 16
   developing_min_coverage_minutes: 30
 
 uoa:                               # options/uoa/calibration.py (calibrated 2026-06-04) + ADV seeds

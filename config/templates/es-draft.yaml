@@ -82,9 +82,18 @@ volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
   developing_va_enabled: false
   developing_window_minutes: 120
   developing_slice_minutes: 30
-  min_occupied_bins: 5           # [NOT scale-free: the bin is 4.0 pts here, so a
-                                 #  normal ES day resolves into ~19 bins against
-                                 #  GC's ~43. Median cost 26 bars of tape; M]
+  cluster_ticks: 4               # [the profile's OWN width: 4 x 0.25 = 1.00 pt a
+                                 #  bar, ~67 bars against 17 before. NOT the
+                                 #  heatmap's cluster_ticks, which stays 16
+                                 #  because it is also the key-level bucket and
+                                 #  the construction level_grid_ticks; D268; M]
+  min_occupied_bins: 20          # [NOT scale-free: it counts bins, so it moves
+                                 #  with the width to keep binding at the same
+                                 #  RANGE. 4 x 20 = 80 ticks, which is what the
+                                 #  old 16 x 5 bound at. ES was the COARSEST
+                                 #  product measured, not NQ: 16.8 bars an
+                                 #  average session against NQ's 26.9 and GC's
+                                 #  38.4. Median cost 26 bars of tape; M]
   developing_min_coverage_minutes: 30
 
 uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only

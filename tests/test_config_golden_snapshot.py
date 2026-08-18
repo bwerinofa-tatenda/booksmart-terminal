@@ -85,6 +85,28 @@ AUTHORIZED MOVES (the "documented" half of that rule — append, never rewrite):
      and ``::test_vp_falls_back_to_the_heatmap_grid_when_it_names_no_count``, and
      the runtime guard by
      ``test_liquidity_indicator.py::TestClusterTicksDoesNotRebinAnOwnedProfile``.
+  6. 2026-08-18, ``VolumeProfileConfig.cluster_ticks`` ``None`` → 10 AND
+     ``min_occupied_bins`` 8 → 16 (D268, operator ask of 2026-08-17: "at least
+     three times finer on NQ, ES to match, GC to be checked"). Two moved values
+     in one entry because they are one decision: the first refines the grid and
+     the second keeps the participation floor biting at the same RANGE, since it
+     counts bins. In ticks the product is unchanged at 160, and the tracker suite
+     pins that invariant on all three products rather than on GC alone.
+     Measured from ``public.volume_profile_snapshots`` over 30 days, sessions
+     above 1,000 contracts: GC drew 38.4 bars an average session, NQ 26.9 and ES
+     16.8, so ES was the COARSEST product and the plan's premise that NQ was the
+     worst is refuted by its own data. The three widths land near 80 bars each:
+     GC 20 → 10 ticks ($1.00), ES 16 → 4 (1.00 pt), NQ 60 → 20 (5.00 pts). The
+     heatmap's own ``cluster_ticks`` does NOT move, and that is the point of D267
+     having split them: it is also the key-level bucket width, the specialist
+     co-location grid and the construction ``level_grid_ticks``.
+     ``min_occupied_bins`` is ES 20, GC 16, NQ 18 in their own templates. The
+     dataclass default moves with ``gc-default.yaml`` for the reason authorized
+     move 3 gives: this fixture renders the config twice, clean and
+     template-resolved, and one key cannot hold two answers. Pinned by
+     ``test_volume_profile_tracker.py::test_each_product_template_resolves_its_own_bin_width``,
+     ``::test_the_floor_binds_at_the_range_it_bound_at_before_the_refinement``
+     and ``::test_the_dataclass_defaults_are_still_gcs_own_values``.
 
 Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 5 ``load_*_config()`` factory outputs (there is NO ``load_buysell_config``).
