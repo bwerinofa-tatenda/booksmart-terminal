@@ -429,11 +429,21 @@ what was fine. Rev 3 was rejected by council gate 3. The rejection history is no
 revision.
 
 ```
-STATUS: REV 13 IS WRITTEN AND IS NOT GATED. Gate 11 RAN IN FULL, as a two-model council, and
-        returned FIX-FIRST; its verdict, counts, shape and scope are one entry in the GATE field.
-        Rev 13 clears everything it returned. A3 to A7 REMAIN CONTESTED, because A-D33 releases a
-        rejected phase on A GATE THAT PASSES, a pass is no blocker and no major (D252), and this
-        gate returned a major.
+STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-18, and the
+        paragraph it replaces was stale in both of its claims.
+        ⚠️ IT SAID "REV 13 IS WRITTEN AND IS NOT GATED ... A3 TO A7 REMAIN CONTESTED". Rev 14 is
+        written and is the LAST revision, gating on this plan is CLOSED by the operator ruling of
+        2026-08-16, and A3 to A7 are RELEASED by that ruling as a deliberate override of A-D33
+        rather than by a gate. A-D33 is not met and is not claimed to be met; the override and what
+        it rests on are one entry in the GATE field and are not restated here. Gate 11's FIX-FIRST
+        and gate 12's single unconsolidated Opus leg are both history and both live in GATE.
+        📍 WHAT IS LEFT, counted against the schedule table, is SIX ROWS AND ONE DECISION:
+        row 5 (C2) is the operator's, and rows 6a, 8, 9a, 9b and 9w all descend from it. Every
+        other row is built and its shas are in DONE. So this plan has no startable work in it that
+        is mine; the next action on it is the operator answering D-G.
+        ⚠️ THE SCHEDULE TABLE'S `Release` COLUMN STILL READS CONTESTED ON NINE ROWS. That is the
+        29-site release-state staleness this block's own rule names, which the 2026-08-16 ruling
+        left NOT SCHEDULED on purpose. Resolve release state from here, not from that column.
         🔧 ONE AUTHORITATIVE SITE PER FACT. NEW IN REV 12 AND IT IS THE ONLY STRUCTURAL RULE THIS
         BLOCK HAS. CURRENT STATE IS WRITTEN ONCE, HERE. STATUS carries the release state and which
         instruments are reachable today; NEXT carries what is running and what to do next; GATE
@@ -548,7 +558,9 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
 
       🔑 D-G's STATED COST IS FALSE FOR C2 AS THIS PLAN SPECIFIES IT, 2026-08-18, AND THE ITEM IS
       STILL THE OPERATOR'S. D-G reads "drops one live product's trade and BBO feed for 0.6 s to
-      23.6 s" (docs/implementation-order-2026-08-15.md:844, and the argument at :1166-1171). That
+      23.6 s" (docs/implementation-order-2026-08-15.md, its D-G row in the open-operator-items
+      table and the argument in its D-G section; cited by heading because b173d7d moves every line
+      number in that file). That
       describes an unsubscribe-then-subscribe on a PRODUCT symbol, which is the shape C2 had before
       C-D6 replaced it. C2 as written runs on MESU6:CME and uses `reseed` for both legs.
       MEASURED, not argued. SubscriptionManager.cs:241-268 keys the whole action on
@@ -573,6 +585,16 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ruling says that is flagged before it ships rather than taken on a plan's authority. What the
       correction changes is the size of the question: the operator is being asked to authorise one
       short-lived micro-contract subscription, not a product outage.
+      ▶ EVERYTHING UP TO THE BUTTON IS DONE, so the answer is one word and the run is one command.
+      scripts/probe_book_reseed.py at dcc15d1, red at c5fc106, six mutants applied and six killed,
+      suite 5852 passed / 27 skipped, ruff clean. The correction landed at D276 (bb16b86) and at
+      all five sites in the implementation order (b173d7d), because a reader reaching any one of
+      them alone would otherwise get the false cost and stop.
+        THE COMMAND, from the host:  python scripts/probe_book_reseed.py
+        IF NO IMAGE #2 comes back, re-run ONCE with --delay-ms 500 (C-D4) and no further.
+      🔴 SO THIS PLAN HAS NO STARTABLE WORK LEFT THAT IS MINE. Row 5 is the operator's, and rows
+      6a, 8, 9a, 9b and 9w descend from it. The next thing I do is not on this plan; per the
+      implementation order it is tier 5.
 
       🔴 THE ONE ITEM THAT IS THE OPERATOR'S AND NOT MINE, 2026-08-17: DECIDE WHETHER `.env.prod`
       IS ROTATED. The A4 phase review found that step 3's prescribed verify, bare
@@ -1869,6 +1891,49 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
               first-step ruling, the release column and row 7h split out of row 7.
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
+
+      ⚠️ BACKFILLED 2026-08-18: this field's head was 1bc37ce and had been stale for twenty-four
+      commits, which is the exact failure it exists to prevent. The A5 and A6/A7 review closes, A4
+      step 4, C1 step 4 and all of the C2 correction had landed in git and were logged in prose
+      elsewhere but not here, so a cold resume trusting this field would have re-run a fortnight of
+      committed work. The twenty-four are restored below, newest first.
+
+      b173d7d  D-G's FALSE COST CORRECTED AT ALL FIVE SITES in the implementation order: the
+               summary table, the released-work table, the tier 4 bullet, the operator-items row
+               and the D-G section itself. D276's anchors into that file re-cited by heading,
+               because this commit moves every line number in it.
+      bb16b86  D276 ALLOCATED for the C2 cost. Carries the SubscriptionManager measurement, the
+               passing pre-flight, the two stale capture.py anchors, and why a corrected cost is
+               not an authorisation.
+      dcc15d1  C2's PROBE WRITTEN AND HELD, scripts/probe_book_reseed.py. Two legs, reseed for
+               both, refuses any symbol that is not a micro proxy, aborts if the symbol is already
+               publishing, unsubscribes in a finally. Six mutants applied and six killed. NOT RUN:
+               running it is the operator's, per D-G and this plan's own STOP.
+      c5fc106  C2's PROBE TESTS, RED and committed alone, on no scripts/probe_book_reseed.py.
+      4d763d2  WHAT C2 ACTUALLY COSTS, corrected in this plan's NEXT field. The bridge reseed is
+               keyed on symbol:exchange, so MESU6:CME reaches no product; step 5's pre-flight run
+               and passing; step 5's and C-D6's capture.py anchors both stale and repointed.
+      0ef1234  C1 STEP 4's VERIFY RUN and m4 discharged.
+      f396c3d  C1 STEP 4 recorded as half-met rather than unauthorised. The blocked-probe entry it
+               was held against had already been removed by the 2026-08-16 ruling.
+      ac4149d  A stale START HERE stopped a met step 4 reading as a released step 5.
+      5c27b23  A4 STEP 4 marked met, and the stale START HERE deleted.
+      ea25e0d  The A5 review's CPU column recorded and A-D24 fixed. Closes the A5 chain.
+      f7b2027  A malformed history request answered as a bad request rather than a traceback.
+      dfe38ae  RED, committed alone: a malformed request logs a traceback.
+      41f28b3  What an absent heatmap_repo actually means, corrected in the docs.
+      255b18f  The A5 read path's unguarded seams pinned.
+      734bd3b  The documented resume made expressible.
+      9c5bcd8  RED, committed alone: the documented resume cannot be taken.
+      2bc1511  An out-of-band level REFUSED rather than silently dropped.
+      523f481  RED, committed alone: the decoder swallows an out-of-band level.
+      0863d34  The Page alias for HeatmapHistory dropped.
+      f00fcdc  Nine guards the A5 review found loose, pinned.
+      fdc1981  The non-zero header fields licensed.
+      fa372c1  THE A6 AND A7 PHASE REVIEW landed on disk.
+      d7727c8  THE A5 PHASE REVIEW landed on disk.
+      08e4971  The A5 and A6/A7 review DISPATCH logged before it ran.
+
       1bc37ce  C1 GATE 1's FIVE MINORS. m1 green (DelayMs is int?, dispatcher reads ?? 0, red alone
                at 741b7d5), m2 the bounded head-of-line comment, m3 the C0 baseline re-taken, m4 the
                log-string exposure recorded on C1 step 4's verify, m5 declined with the reviewer's

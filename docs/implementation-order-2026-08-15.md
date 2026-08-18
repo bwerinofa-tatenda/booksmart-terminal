@@ -138,7 +138,7 @@
 > |---|---|---|
 > | **Starts now, nothing outstanding** | 1, 2, 3, 3p, 4, 6b | nothing. Begin at row 1. |
 > | Released, but touches the live Rithmic session | 5 (C2), then 6a and 8 which descend from it | **D-G**. ⛔ This row read "costs a live feed" until 2026-08-18 and that was FALSE, **D276**: C-D6 puts the probe on the proxy micro `MESU6:CME` and the bridge keys its reseed on `symbol:exchange`, so no product subscription is reached. It is still the operator's because it publishes against the production Rithmic session at all. The probe is written, mutation-pinned and held at `dcc15d1`; the command is `python scripts/probe_book_reseed.py` |
-> | CONTESTED | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🛑 **D-H.** What these rows wait on is a gate that PASSES, which gates 4 through 8 did not and gate 9 could not, having died mid-review. No instrument remains to run one, so this is an account limit rather than a plan defect, and it is the operator's to lift. A pass is no blocker and no major (D252) |
+> | ~~CONTESTED~~ **RELEASED, AND ALL TWELVE ARE NOW BUILT** | 7, 7w, 7h, 7m, 7g, 9, 9a, 9b, 9w, 10, 11, 12 | 🔴 **CORRECTED 2026-08-18. This cell said "🛑 D-H, no instrument remains to run a gate" and both halves are dead.** D-H closed on 2026-08-16 when the limits reset; gates 10, 11 and 12 all ran after it. The rows were then released by the operator ruling of the same day, "we are starting implementation, these extra reviews are adding little value", which is a deliberate override of A-D33 rather than a gate that passed, and the persistence plan's STATUS block says so in those terms. Every one of the twelve is now implemented and its shas are in that plan's DONE, **except 9a, 9b and 9w**, which are A4 steps 5 to 7 and descend from C2 by A-D30. So the true residue of this tier is the row above, not this one |
 > | Tier 5 calibration | ~~all of it~~ **soak measurements 1, 2, 3, 5 and 6 on ES and NQ** | 🔴 **CORRECTED 2026-08-18, and the old cell was wrong in both directions.** It over-claimed the blocker: "tier 2 data" has existed since 2026-07-19 (D243), and the mech half is blocked by a RULING rather than by data. It also over-claimed the scope: T7, T9 and T11 were already closed or shipped when it was written, measurement 4 landed on both products as D262, and D263/D268 landed since. What is left is the soak window, which is **D-B item 3 and the only D-B item still open**, plus one applied-but-not-deployed switch: `AI_VALUE_REJECT_ENABLED` was ruled yes on all three products on 2026-08-17 and measures `None` in all three containers today, so `RECIPE_VP_EDGE` still cannot fire |
 >
 > **Why a gate is not skippable here the way rev 3's was.** A-D33 is a recorded release condition: a
@@ -629,6 +629,15 @@ residues in `gutter-contention.html` still show the superseded design, including
 that F12c supersedes.
 
 ### Tier 4. The persistence plan's settled half
+
+🏁 **TIER 4 IS CLOSED EXCEPT THE C2-GATED TAIL, 2026-08-18.** Everything below is history and the
+present-tense sentences in it are stale by construction; resolve current state from the persistence
+plan's own STATUS block, which is the single authoritative site for it. What remains is schedule row
+5 (**C2**, which is D-G and the operator's) and rows 6a, 8, 9a, 9b and 9w, all five of which descend
+from it. Rev 14 is the last revision, gating on the plan is closed by the 2026-08-16 ruling, and A3
+to A7 were released by that ruling as an override of A-D33 rather than by a gate that passed. Every
+other schedule row is built and carries its sha in the plan's DONE. **The next tier to start is tier
+5.**
 
 Rule 3. Rev 3 was rejected by a two-leg council on 2026-08-15 with five blockers, and the operator ruled
 the plan split so the settled half ships while the contested half takes a fourth pass.
@@ -1150,7 +1159,10 @@ that closed F12 had already moved the next action somewhere else.
 operator wants the heatmap on its own page after all, the standalone dev route in Phase 3 is still the
 thing that gets built first either way, and the mount is the ~30 lines plus the `registerOverlay` blit.
 
-### D-G. C2 is a STOP that costs live feed, and it sits inside tier 4
+### D-G. C2 is a STOP on the production Rithmic session, and it sits inside tier 4
+
+⛔ **This heading read "C2 is a STOP that costs live feed" until 2026-08-18. It costs no product any
+feed; see D276 and the correction block partway down this section.**
 
 ⚠️ **ADDED 2026-08-15, and it was missing rather than deferred.** Every other item here was listed the
 day this document was written. This one was recorded correctly in `tasks/book-persistence-plan.md`
