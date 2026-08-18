@@ -565,6 +565,18 @@ class Settings(BaseSettings):
     heatmap_store_enabled: bool = False
     heatmap_store_max_read_bytes: int = 8_388_608
 
+    # Book re-seed lever (Part C). The delay is the gap the bridge holds
+    # between the unsubscribe and the resubscribe frames, and it is the one
+    # value here that decides whether the lever works at all: D279 measured
+    # zero failing 2 of 2 and 100 ms and 500 ms passing 3 of 3, so the
+    # threshold is inside (0, 100] ms. Kept as a setting rather than a
+    # constant because it is the value most likely to need moving, and a
+    # setting moves on a recreate where a constant needs a rebuild.
+    book_reseed_enabled: bool = True
+    book_reseed_wait_seconds: float = 5.0
+    book_reseed_timeout_seconds: float = 30.0
+    book_reseed_delay_ms: int = 500
+
     # Sub-configs are loaded separately to respect their prefixes
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 

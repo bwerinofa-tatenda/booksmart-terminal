@@ -586,9 +586,9 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `services/rithmic-bridge/src/Nats/CommandListener.cs:121` still says "C3 publishes 0", and
       that is now false; it is corrected with step 11 rather than left to read as current.
 
-      ▶ IN FLIGHT: C3 STEP 10 IS COMMITTED RED. `tests/feeds/test_book_reseed.py`, six tests,
-      failing on `ModuleNotFoundError: No module named 'booksmart.feeds.book_reseed'`, which is
-      the verify step 10 asks for.
+      ✅ C3 STEP 10 IS DONE, committed red alone at 398651e. `tests/feeds/test_book_reseed.py`,
+      six tests, failing on `ModuleNotFoundError: No module named 'booksmart.feeds.book_reseed'`,
+      which is the verify step 10 asks for.
       🔧 TWO DEPARTURES FROM STEP 10's WRITTEN LIST, both deliberate, both argued in the file's
       own docstring so a reader of the test does not have to come here. First, `delay_ms` is 500,
       per D279 above. Second, THE PLAN'S ORDERING GUARD DOES NOT WORK. Step 10 pins B2 with "the
@@ -598,16 +598,28 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       survives. The file keeps that arm, which does kill a dropped await, and adds
       `test_wait_starts_only_after_drain_goes_live`, which sets the drain LATE and asserts the
       publish is at least `wait_s` after the moment it was set. That is the only shape that
-      separates the two orders.
+      separates the two orders, and the mutation round confirmed it: mutant 1 was killed by that
+      test and by no other.
 
-      ▶ NEXT COMMAND: C3 step 11, `src/booksmart/feeds/book_reseed.py` plus the `Settings` fields.
-      🛑 IT IS BLOCKED ON THE OTHER SESSION, NOT ON A DECISION. Step 11 edits
-      `src/booksmart/main.py` at `process_feed` and `connect_market_feeds`, and step 12 rebuilds
-      the product image from this working tree; the other session holds `src/booksmart/main.py`,
-      `src/booksmart/core/active_instrument.py` and `src/booksmart/recorder/capture.py`
-      uncommitted here, working `tasks/gc-roll-gate-2026-08-18.md`. Run
-      `git status --porcelain -- src/` before starting either, per the 2026-08-18 entry in
-      `tasks/lessons.md`.
+      ▶ IN FLIGHT: C3 STEP 11, SPLIT IN TWO BECAUSE ITS TWO HALVES PIN DIFFERENTLY. The module and
+      the `Settings` fields are the first half and are green under step 10's six tests, seven
+      mutants applied and seven killed. The `main.py` wiring is the second half; it is a behaviour
+      change with no test in front of it yet, so it gets its own red commit against a module-level
+      `_start_book_reseed` helper. The helper OWNS `asyncio.create_task` and the done-callback
+      attach rather than returning a bare task, because `_start_column_sampler`'s own docstring
+      records that the returned-bare-task shape let three call-site mutations survive the entire
+      suite, discarding the handle among them.
+      🔧 A FOURTH SETTING, beyond C-D11's three: `book_reseed_delay_ms`, default 500. D279 makes
+      this the value the lever's success turns on, and it is the one most likely to need moving; a
+      setting moves on a recreate where a constant needs a rebuild. The `.env` snippet below is
+      updated to four lines.
+      🛑 THE OTHER SESSION HAS RELEASED `src/booksmart/main.py`, re-checked 2026-08-18 with
+      `git status --porcelain -- src/`. It now holds `core/roll_gate.py`, `core/active_instrument.py`,
+      `core/contract_calendar.py`, `core/contract_state.py` and `tests/test_roll_gate.py`, working
+      `tasks/gc-roll-gate-2026-08-18.md`; none of those is on this path. Their
+      `tests/test_roll_gate.py` currently fails ruff I001, so lint this task's own paths rather
+      than the whole tree until they commit, and re-check before step 12, which rebuilds the
+      product image from this working tree and would carry their in-progress edits.
 
       🔴 THE ONE ITEM THAT IS THE OPERATOR'S AND NOT MINE, 2026-08-17: DECIDE WHETHER `.env.prod`
       IS ROTATED. The A4 phase review found that step 3's prescribed verify, bare
@@ -3836,6 +3848,11 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
 BOOK_RESEED_ENABLED=true
 BOOK_RESEED_WAIT_SECONDS=5.0
 BOOK_RESEED_TIMEOUT_SECONDS=30.0
+# The gap the bridge holds between its unsubscribe and resubscribe frames. Do
+# not set this to 0: D279 measured zero failing 2 of 2, because the resubscribe
+# takes effect and no fresh image is delivered, which leaves a live stream whose
+# book was never re-imaged. 100 ms and 500 ms both passed 3 of 3.
+BOOK_RESEED_DELAY_MS=500
 ```
 
 ## C. Risks and escalation

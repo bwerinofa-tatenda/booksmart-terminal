@@ -28,11 +28,13 @@ import json
 import time
 
 import pytest
+
 from booksmart.feeds.book_reseed import ensure_book_seeded
 
 WAIT_S = 0.05
 TIMEOUT_S = 0.15
 DELAY_MS = 500
+TICK_SIZE = 0.1
 SYMBOL = "GCZ6"
 EXCHANGE = "COMEX"
 
@@ -74,6 +76,7 @@ def _call(nats: FakeNats, book: FakeBook, drain: asyncio.Event, **overrides):
         "timeout_s": TIMEOUT_S,
         "delay_ms": DELAY_MS,
         "enabled": True,
+        "tick_size": TICK_SIZE,
     }
     kwargs.update(overrides)
     return ensure_book_seeded(nats, book, SYMBOL, EXCHANGE, **kwargs)
