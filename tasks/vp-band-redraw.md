@@ -1,9 +1,43 @@
 # The profile band redraw
 
-STATUS: green and pinned for R1 to R9. The review agent is next.
-LAST UPDATED: 2026-08-18, at the mutation commit.
+STATUS: green and pinned for R1 to R9. Reviewed, and the review is a PARTIAL: it died on
+        the monthly spend limit after flushing what it had. Its one major and six of its
+        eight minors are applied; the other two are the operator's and are D271. R1 to R9
+        are complete. **The item is NOT gated**, because a partial is not a pass.
+LAST UPDATED: 2026-08-18, at the decision-row commit.
 
 DONE (committed, newest first, each line with its sha):
+
+- `139c0e6` D270 and D271 in `docs/work-inventory.md`, committed alone so the numbers stop
+  being claimable by the other session.
+- `71f2c9d` the review's minors, six of eight. M1 the exported constant's stale 65/40
+  docstring, the last one left in `src` outside the plans. M2 a comment that promised a
+  cleanup which does not happen: the field-by-field rebuild does drop a retired key, but it
+  is reached from localStorage only through persist's `migrate`, which fires only on a
+  version change, and the version is unchanged; the dead keys survive and are inert because
+  nothing reads them, which is also why `vpTags` has to default at its read sites. M4 a case
+  named for the divide guard that returns thirteen lines above it. M5 and M6 two unpinned
+  guards, one case each and both mutated: the one-pixel row floor, which binds below a
+  2.70 px bin extent and without which the densest rows draw at `h <= 0` and vanish, and the
+  zero-volume clause, which is also what makes the divide guard unreachable. M7 the tone
+  filter read the whole canvas op log, and the session shading is `mix(C.mid, 0.045)`, an
+  identical triple to a `mid` volume bar once `rgbOf` discards the alpha; the alpha now joins
+  the filter. Not the x extent, because a bar drawn outside the band must fail an assertion
+  rather than leave the set. Two mutations, two kills. Suite 1515, tsc clean.
+- `84fc855` the review's F1, which is its only major and the ninth guard this spec's own
+  mutation list never enumerated. The volume bar is pushed and painted before the tip inside
+  it, the module states that dependency twice, and nothing could tell that order from its
+  reverse: both helpers preserve order within a kind and discard the interleaving between
+  them, and the two cases that pair a tip with its bar look it up in a Map keyed on the row.
+  **Confirmed by running the mutation the reviewer could not run**: with the delta drawn
+  first, all 137 tests in the three files passed. Live it is not cosmetic, because both
+  rects are opaque on the reserved arm, so the tip is hidden rather than blended and the
+  delta profile disappears for every row in the value area. Two guards for two seams, the
+  layout array and the op log; both mutants killed (1 failed and 2 failed).
+- `b3c9843` the review report itself, plus `docs/vp-hydrate-stale-session-review.md`, which
+  had been sitting on disk with NO negation line at all and was invisible to git. That is the
+  loss the write-it-first rule exists to prevent and it had already happened; raised rather
+  than carried.
 
 - Eight mutations, seven killed on the first pass and one SURVIVED: moving the ground paint
   after `if (bars.length === 0) return []`. Nothing in `ChartEngine.test.ts` or in
@@ -38,24 +72,33 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: **RUNNING, dispatched 2026-08-18 right after `f344b9e`: `opus-phase-reviewer` on the
-whole item.** Phase reviewer rather than the council because this is frontend drawing code
-with no live emission path in it, and it closes one item rather than a plan.
+NEXT: **the crosshair volume and delta readout (D266).** Nothing is running outside the tree.
 
-- Report path: `docs/vp-band-redraw-review.md`, un-ignored at `.gitignore:195`.
-- Commit it is reading: **`f344b9e`**. Its line citations resolve against that revision, so
-  use `git show f344b9e:<path>` rather than the working copy if this has moved on.
-- Diff it was given: `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`, which is
-  the five commits `09be52b`, `9d21759`, `6653952`, `6e0f4be`, `f344b9e`.
-- Scope: the containment clamp on the live path, whether the sign is recoverable in every
-  state now that colour is its only carrier, the `vpGrey` removal (whose justification this
-  spec itself flags as a reading rather than a ruling) and the unmigrated local-storage keys,
-  D265 at every substituting branch, both arms against `bands.ts`, test quality including a
-  ninth unmutated guard, and `trace-to-request` reported as its own axis.
-- Whether it left anything behind: `ls docs/vp-band-redraw-review.md`.
+**The review DIED PARTWAY and this is the state it left, written out because the agent cannot
+be resumed and a later reader must not read its report as a verdict.** `opus-phase-reviewer`
+was dispatched right after `f344b9e` and terminated on the monthly spend limit, the same
+failure that killed gate 9 on the implementation-order plan. It flushed its findings first,
+so the report at `docs/vp-band-redraw-review.md` is real work and not a stub, and its own
+STATUS block says exactly how far it got.
 
-Its report is committed BEFORE anything is done about it. Then the crosshair volume and delta
-readout (D266).
+- Report path: `docs/vp-band-redraw-review.md`, committed at `b3c9843`, un-ignored at
+  `.gitignore:195`.
+- Commit it read: **`f344b9e`**. Its line citations resolve against that revision, so use
+  `git show f344b9e:<path>` rather than the working copy, which has moved four commits on.
+- Diff it was given: `git diff 09be52b~1...HEAD -- frontend tasks/vp-band-redraw.md`.
+- **Closed axes: 1, 3, 4, 5, 6.** One major (F1) and eight minors.
+- **NEVER RUN: axis 2** (whether the sign is recoverable in every state now that colour is its
+  only carrier; the near-zero and sub-pixel tip case is analysed in its notes but unwritten,
+  and no print-stylesheet check was done) **and axis 7** (`trace-to-request`, the three
+  missing/unasked/misread lists). Four test files were also unread: `bands.test.ts`,
+  `keyLevels.test.ts`, `compose.test.ts`, `vpFallback.test.ts`, plus `chart.css`.
+- It ran with a DEAD `Bash` tool, so every finding is a `Read` and `Grep` argument. F1 in
+  particular was reasoned rather than executed; I executed it and it holds.
+
+**So R1 to R9 are complete and applied, and the ITEM is unreviewed on two axes.** Re-running
+those two is cheap and needs no fresh context on the rest: hand a new reviewer the same diff
+and scope it to axis 2 and axis 7 alone, with `docs/vp-band-redraw-review.md` attached so it
+does not repeat the six closed axes.
 
 Verification command for anything that follows:
 

@@ -3077,3 +3077,32 @@ process, and it does not hold the next time an entry is written mid-sprint.
 
 Related: [[feedback-log-progress-for-resume]], [[feedback-no-claim-without-a-command]],
 [[two-sessions-one-working-tree]].
+
+## 2026-08-18. Both mutation-harness rules from yesterday were broken again today
+
+Not a new rule. The two entries above, written 2026-08-17, say **commit the implementation before
+the mutation pass** and **assert the mutant actually landed before running the tests**. On
+2026-08-18, mutating `src/booksmart/signals/construction.py`, I did neither and hit both.
+
+`git checkout -- <file>` destroyed the uncommitted major-1 fix, exactly as the 08-17 entry
+predicts, and it had to be written a second time from scratch. Separately, a PowerShell
+`.Replace` with a `\n` pattern silently failed to match a CRLF file, the suite ran green, and
+that green would have read as a surviving mutant if an explicit "MUTATION DID NOT APPLY" check
+had not been in the script. So one of the two rules was followed and caught its failure, and the
+other was not and cost a rewrite.
+
+**Why it recurred is the finding, and it is not "I forgot".** Both rules live in this file, which
+`AGENTS.md` says to review at session start. A session that starts by reading a 3,000-line log
+does not retain a procedural detail about revert ordering until the moment, twenty tool calls
+later, when it writes a mutation harness. The rules were in the wrong place: they are properties
+of a *harness*, and they were stored as prose in a *journal*.
+
+**How to apply.** Put both checks in the harness itself rather than in memory. Every mutation
+script opens with a guard that refuses to run against a dirty target file, and every mutant is
+applied through a helper that compares before and after and aborts on no change. Written once as
+code, they cannot be forgotten at the point of use, which is the only place they matter. Until
+that helper exists, the substitute is the order: **commit green, then mutate**, and read
+`git diff --stat` after each application rather than trusting the replace.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[feedback-use-the-existing-instrument]],
+[[feedback-no-claim-without-a-command]].

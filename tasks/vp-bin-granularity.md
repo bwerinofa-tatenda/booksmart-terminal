@@ -10,9 +10,11 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
 
 ## STATUS
 
-**STATUS:** council reported NEEDS-FIXES, four majors and no blocker. Not deployed, and the hold
-now has a reason of its own rather than being the reversible default.
-**LAST UPDATED:** 2026-08-18, at the council close.
+**STATUS:** council reported NEEDS-FIXES, four majors and no blocker. **Major 1 is CLOSED**
+(D270, `4559fb3`); majors 2, 3 and 4 are open and are what the deploy waits on. Major 4 is
+already established as a deploy gate rather than a live incident, so nothing is wrong on the
+running system today.
+**LAST UPDATED:** 2026-08-18, at the major-1 close.
 
 **DONE**
 - Measured the real granularity per product from production rather than reading it off the bin
@@ -46,8 +48,25 @@ now has a reason of its own rather than being the reversible default.
   the four majors are the work. Opus ran with a dead `Bash`, so every one of its findings is a
   `Read`/`Grep` argument and each is re-measured before it is acted on.
 
+- **Major 1 CLOSED, D270.** `fba9940` the two red tests alone, `4559fb3` the fix. A tier-C
+  structure row whose tags are all VP tags is the profile restated on the coarser grid and no
+  longer enters the catalogue; it is skipped BEFORE the magnet is built, because the two prices
+  are now further apart than any tolerance the dedupe can carry without collapsing genuinely
+  distinct levels. Three row kinds are deliberately kept, since the skip's failure mode is
+  deletion: a `confluence` row carries book evidence, a MIXED row stands partly for a historical
+  hi/lo that block 2 never re-emits, and a tagless row names no evidence at all. **Four mutations,
+  four kills, and two survived first and drove the fixture rather than the reverse** (the
+  `level_type` guard, and `bool(tags)`, whose removal deletes every tagless row because `all([])`
+  is vacuously True). Full suite 5815 passed, 27 skipped, ruff clean.
+- **Major 4 re-measured and it is a DEPLOY GATE, not a live incident.** All three product
+  containers report `StartedAt 2026-08-17T23:23:08Z`, while `gc-default.yaml` was written at
+  `23:47:51Z`, `es-draft.yaml` at `00:05:57Z` and `nq-draft.yaml` at `00:07:23Z`. Every template
+  landed 25 to 44 minutes AFTER its container started, so the running processes cached the old
+  grid and the nine prompt renderings are still accurate today. They become false at the restart,
+  which is the deploy this item is holding.
+
 **NEXT**
-0. **Work the four Opus majors. This is now what the deploy waits on, not the council.**
+0. **Work Opus majors 2, 3 and 4. This is what the deploy waits on; major 1 is done.**
    Read `docs/vp-bin-granularity-council-opus.md` for the full argument on each; citations resolve
    against `d21e931`, so use `git show d21e931:<path>` if the working copy has moved.
    1. `signals/construction.py:1002-1068` with `liquidity/clustering.py:417-418,704,712,758`. Every
