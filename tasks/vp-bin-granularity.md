@@ -10,8 +10,9 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
 
 ## STATUS
 
-**STATUS:** the three widths are in the templates, tested and mutation-pinned. Not deployed.
-**LAST UPDATED:** 2026-08-18
+**STATUS:** council reported NEEDS-FIXES, four majors and no blocker. Not deployed, and the hold
+now has a reason of its own rather than being the reversible default.
+**LAST UPDATED:** 2026-08-18, at the council close.
 
 **DONE**
 - Measured the real granularity per product from production rather than reading it off the bin
@@ -39,21 +40,36 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
   `from_heatmap_config` (1 test), ES's width back on the heatmap grid (2), NQ's floor left unscaled
   (2), NQ's count put in the heatmap section instead of the volume-profile one (2), and the dataclass
   floor drifting from GC's template (3). Full suite 5813 passed, ruff clean.
+- **The council reported, both legs, and it is NEEDS-FIXES.** Fable PASS, no blocker and no major,
+  three minors, committed at `98c9fd6`. Opus NEEDS-FIXES, four majors and seven minors, committed at
+  `6e015f1`. A PASS is no blocker and no major on EITHER leg (D252), so the pair does not pass and
+  the four majors are the work. Opus ran with a dead `Bash`, so every one of its findings is a
+  `Read`/`Grep` argument and each is re-measured before it is acted on.
 
 **NEXT**
-0. **RUNNING, dispatched 2026-08-18: the two-leg review council on the whole of D267 plus D268.**
-   Reports at `docs/vp-bin-granularity-council-opus.md` and `docs/vp-bin-granularity-council-fable.md`.
-   Both legs read `git diff 0ef1234...d21e931`, which is the four commits `04e30dd`, `c4a6c11`,
-   `2fc8d25`, `d21e931`; their line citations resolve against `d21e931`, so use
-   `git show d21e931:<path>` rather than the working copy if it has moved on. Scope given: the live
-   signal path (POC to `_POC_SOURCES` to `required_stop`), any other consumer that assumed the
-   profile bin equals the heatmap cluster grid, whether ES's floor of 20 is reachable in a quiet
-   session, test quality including the bumped bin counts, and deploy safety. Council rather than a
-   single phase review because this touches the live emission path and closes a whole item.
-   `ls docs/vp-bin-granularity-council-*.md` shows whether either leg got far enough to leave
-   anything behind. **Do not deploy or restart until both have reported**: the templates are already
-   inside the containers through the bind mount, but every process is holding the cached old config,
-   so not restarting is the reversible state.
+0. **Work the four Opus majors. This is now what the deploy waits on, not the council.**
+   Read `docs/vp-bin-granularity-council-opus.md` for the full argument on each; citations resolve
+   against `d21e931`, so use `git show d21e931:<path>` if the working copy has moved.
+   1. `signals/construction.py:1002-1068` with `liquidity/clustering.py:417-418,704,712,758`. Every
+      VP structure enters the magnet catalogue twice, once per grid, and the 1-tick dedupe in
+      `_usable_magnets` no longer collapses the pair. `H9_TARGET_UNSOURCED` gets two chances at one
+      target, so a gate LOOSENS, and `H9_DUPLICATE_MAGNET` is an object-identity check (`:1489`) that
+      cannot see it. Live through `_recipe_stops` (`orchestrator.py:4215-4236,4292`).
+   2. `volume_profile/tracker.py:271,278`. `min_separation` and `grid_step` are `self._bin_size`, so
+      HVN de-clustering and the LVN walk step moved with the grid; `lvn_max_pct` can now be satisfied
+      by an unoccupied hole rather than a measured valley. A design call, so it is recorded.
+   3. `volume_profile/config.py:24-35`. The `cluster_ticks * min_occupied_bins` invariant is wrong
+      twice: n bins span `(n-1)w`, and the floor is a SET CARDINALITY, so a sparse tape tightened 4x
+      on ES. This is the same qualification the Fable leg raised as its minor (c), from the other end.
+   4. Nine live prompt renderings (`ai/prompt_builder.py:173,188,204`, `skills/{gc,es,nq}/market_macro.md:40`,
+      `skills/{gc,es,nq}/trader_expert.md:49`, `skills/specialists/volume_profile.md:15`) print the
+      heatmap's width as the profile's and instruct the model to discount a coinciding level. Confirm
+      first whether the text is false TODAY or only after the restart: the six skills files are on the
+      live bind mount, but the processes still hold the old grid, so the assertion may still be true
+      until step 2 lands. That answer decides whether this is a deploy gate or a live incident.
+   Then the three Fable minors: the stale `hydrate.ts:291-294` comment, the `cluster_ticks < 1`
+   rejection at load (which is Opus minor `tracker.py:88-100` from the other side, so one fix), and
+   the contiguous-occupancy qualifier this file's own DECIDED block needs.
 1. Then deploy: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`. `-Force` because the other
    session holds dirty tracked files; check first that none of them reach either artifact, and run
    `cd frontend; npx tsc -b` before the build so their edits cannot abort it. `CADDY_DOMAIN` is
@@ -94,8 +110,14 @@ The operator's ask, 2026-08-17: **at least three times finer on NQ, ES to match,
   asked for and it would let the picture and the signal disagree.
 
 **OPEN**
-- Nothing blocking. The live-geometry consequence in the last section is recorded rather than open:
-  it is the operator's own ask carried through, not a call left hanging.
+- The four majors above, and only the second is a genuine design question. The other three are
+  defects with a stated fix.
+- Whether the deployed image really carries D267. Both legs raised it and neither could run a shell;
+  the DONE block says `c1b174b` deployed with all three containers verifying
+  `template True config True owns True`, which answers it, but that was measured before the council
+  and is worth one re-run before the next deploy.
+- The live-geometry consequence in the last section is recorded rather than open: it is the
+  operator's own ask carried through, not a call left hanging.
 
 ---
 
