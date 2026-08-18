@@ -64,3 +64,41 @@ def test_the_gate_is_not_due_at_an_unrelated_hour():
     for hour in (0, 9, 13, 20, 23):
         assert not _roll_gate_due(SUMMER.replace(hour=hour, minute=15))
         assert not _roll_gate_due(WINTER.replace(hour=hour, minute=15))
+
+
+def test_the_startup_catch_up_runs_after_the_bar_feed_is_connected():
+    """D5's catch-up must not roll while the bar feed is still unconnected.
+
+    commit_roll dispatches _on_instrument_change, whose bar-feed leg calls
+    BarFeed.on_instrument_change, which calls subscribe, which opens with
+    "raise RuntimeError('Bar feed not connected to NATS')" unless connect() has
+    already run. connect() is called exactly once in the whole of main(), inside
+    the bar-feed warm-up block. So a catch-up placed before that block does not
+    merely race it: every startup roll raises there, seed_from_db_and_heal is
+    never reached, and the failure is swallowed into a bars.rollover_failed
+    warning that the healthy path emits too.
+
+    The damaging half is the race that follows. _on_instrument_change is
+    dispatched, not awaited, and it rebinds main's active_instrument only at its
+    very end after three further database round trips. The warm-up block reads
+    that same variable to decide what to subscribe, so a listener starved on the
+    connection pool by the replay seed leaves the bar feed and the bar repository
+    on the rolled-off contract for the life of the process, with every indicator
+    on the new one. Nothing re-points it: heal_current reuses its own symbol and
+    the listener only fires again on a further roll.
+
+    Read off the source because main() is some six thousand lines and no test
+    constructs it. The same instrument is used for the same reason at
+    tests/heatmap/test_store_wiring.py and tests/test_delta_feed_gap.py.
+    """
+    import inspect
+
+    from booksmart import main as main_module
+
+    source = inspect.getsource(main_module.main)
+    catch_up = source.index('await run_roll_gate_once(trigger="startup")')
+    subscribed = source.index("await bar_feed.subscribe(")
+    assert catch_up > subscribed, (
+        "the startup catch-up must sit after the bar-feed warm-up block, "
+        "otherwise its roll cannot resubscribe the feed"
+    )
