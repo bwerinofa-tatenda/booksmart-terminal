@@ -109,6 +109,38 @@ async def test_no_websocket_server_is_not_an_error():
     await _broadcast_roll_hello(None)
 
 
+def test_the_roll_listener_actually_calls_it():
+    """The seam above is worth nothing unless the roll reaches it.
+
+    Every other guard in this file drives ``_broadcast_roll_hello`` directly, so
+    all five stay green against a version of ``_on_instrument_change`` that never
+    calls it, and D11 would be a function nothing invokes.
+
+    Asserted against the source because ``_on_instrument_change`` is a closure
+    inside a ``main()`` some six thousand lines long that no test constructs. The
+    same instrument is used for the same reason at
+    ``tests/heatmap/test_store_wiring.py`` and ``tests/test_delta_feed_gap.py``.
+
+    The position is asserted too, not only the presence. The HELLO is what makes a
+    connected client re-request its history at the new contract, so it has to
+    follow the resubscribe and the resets: sent earlier, the client reloads
+    against a server still holding the retired contract, which is the state the
+    broadcast exists to end.
+    """
+    import inspect
+
+    from booksmart import main as main_module
+
+    source = inspect.getsource(main_module.main)
+    listener = source[source.index("async def _on_instrument_change("):]
+    listener = listener[: listener.index("\n    instrument_provider.on_instrument_change(")]
+
+    assert "_broadcast_roll_hello(ws_server)" in listener
+    assert listener.index("_broadcast_roll_hello(ws_server)") > listener.index(
+        "monitoring.notify_indicator_reset("
+    )
+
+
 async def test_a_failed_broadcast_does_not_reach_the_caller():
     # The roll itself has already happened by this point. Letting the broadcast
     # escape would surface as active_instrument.roll_failed and send the next
