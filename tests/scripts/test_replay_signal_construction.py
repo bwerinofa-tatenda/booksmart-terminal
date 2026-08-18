@@ -30,6 +30,27 @@ def _load_module():
 replay = _load_module()
 
 
+# ── outcome-sampling provenance ──────────────────────────────────────────────
+
+
+def test_trade_prints_query_reads_live_tape_only():
+    """The F1 outcome sample must never be taken off a synthesised print.
+
+    `public.trades` is not one population. The trade backfill writes repair rows
+    derived from minute-bar OHLCV and stamps them `source='backfill_vp'`
+    (D250), so a row can carry a price that never traded at that second: one
+    print per minute, at a bar's open or close. This study reads prints to
+    decide whether a signal reached its target or its stop, so an unfiltered
+    read attributes an outcome to a price the tape never printed, and it does it
+    silently because a synthetic row is a well-formed row.
+
+    T24 Layer 1 makes that worse rather than better, which is why the filter
+    lands with it: repairing the sub-ranges the old existence test discarded is
+    exactly what puts synthetic rows into the ranges this study samples.
+    """
+    assert "source = 'live'" in replay.TRADE_PRINTS_SQL
+
+
 # ── RO connection guard ──────────────────────────────────────────────────────
 
 

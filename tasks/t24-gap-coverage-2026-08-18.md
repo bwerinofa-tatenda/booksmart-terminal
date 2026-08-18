@@ -1,7 +1,7 @@
 # T24 Layer 1: the backfill's coverage test, and the tier 5 record correction
 
 > **STATUS: IN PROGRESS.**
-> **LAST UPDATED:** 2026-08-18, step 2 committed.
+> **LAST UPDATED:** 2026-08-18, step 5a committed (the harness-check red).
 >
 > **DONE**
 > - Step 1, the tier 5 record correction (`a00ccff`). Three sites in
@@ -14,14 +14,25 @@
 >   written. Guards c and d assert that a covered chunk is still SKIPPED, which is what
 >   today's code does for every chunk, so they cannot be red against a defect that
 >   discards everything. Their evidence is the mutation pass in step 4, not the red.
+> - Step 5a, the D250 harness check, red half committed on its own. The check fires:
+>   `scripts/replay_signal_construction.py` samples signal outcomes from `trades` with
+>   no `source` filter, so it can score a signal against a bar-derived synthetic print.
+>   The query is now a module constant and a guard asserts the filter it does not carry
+>   yet.
 >
 > **NEXT**
-> - Step 3, green. In `src/booksmart/backfill/orchestrator.py` replace
->   `_live_trades_present` with `_uncovered_trade_windows` per section 2, thread the
->   windows through `_fill_chunk` into `_write_synthetic_trades`, and correct the two
->   comments named in section 4. Verify with
->   `PYTHONPATH=src python -m pytest tests/test_backfill_orchestrator.py -q`: 23 passed,
->   with the two pre-existing skip tests untouched.
+> - Step 5b, green on the harness check: add `AND source = 'live'` to `TRADE_PRINTS_SQL`
+>   in `scripts/replay_signal_construction.py`. Verify with
+>   `PYTHONPATH=src python -m pytest tests/scripts/test_replay_signal_construction.py -q`.
+> - Then step 6, the record: a `Dnnn` row in `docs/work-inventory.md` (highest allocated
+>   is **D276**, so take D277) and T24's own row moved off "surfaced, not patched".
+>
+> **UNCOMMITTED IN THE TREE, and it is the bulk of the work.** Step 3 (green) and step 4
+> (the mutation pass) are both done and verified but are not committed yet, because the
+> harness-check red had to land before the fix it belongs to. Everything in
+> `src/booksmart/backfill/orchestrator.py`, `tests/test_backfill_orchestrator.py`,
+> `src/booksmart/monitoring/service.py` and `src/booksmart/recorder/batch_writer.py` is
+> the green step. Full suite at that state: 5853 passed, 27 skipped; ruff clean.
 >
 > **DECIDED**
 > - The spec lives here rather than in `tasks/todo.md`. That file is 3,718 lines and a

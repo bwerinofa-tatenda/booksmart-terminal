@@ -58,6 +58,15 @@ RO_ENV = "BOOKSMART_RO_URL"
 
 _SESSION_PREFIX_RE = re.compile(r"^\d{6}(ASIA|LON|NY|OFF)\d+$")
 
+# The price prints this study samples an outcome from. Lifted out of the F1
+# block so the provenance filter it carries is visible and testable, because
+# that filter is the only thing between this harness and a fabricated fill.
+TRADE_PRINTS_SQL = (
+    "SELECT ts, price FROM trades "
+    "WHERE instrument = :instr AND ts >= :start AND ts <= :end "
+    "ORDER BY ts"
+)
+
 
 class ReplayConfigError(RuntimeError):
     """Raised when the read-only DB configuration contract is violated."""
@@ -661,11 +670,7 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
                     + 660
                 )
                 trade_rows = conn.execute(
-                    text(
-                        "SELECT ts, price FROM trades "
-                        "WHERE instrument = :instr AND ts >= :start AND ts <= :end "
-                        "ORDER BY ts"
-                    ),
+                    text(TRADE_PRINTS_SQL),
                     {
                         "instr": row.instrument,
                         "start": emitted,
