@@ -597,18 +597,24 @@ and neither is findable from the three numbered entries above. State as of 2026-
    than D268's reasoning: a config change with no threshold in it DID make the system more active, by
    `compute_hvns` calling a bin a peak against its immediate neighbours, and the published shelf count
    went 23 to 51 before the detection step was split from the de-clustering radius.
-5. **The band redraw, `tasks/vp-band-redraw.md`.** 🔄 **BUILT AND GREEN, NOT YET GATED.** Rulings 1, 2,
-   3, 4, 6 and 8 as one picture, R1 to R9, with D269, D270, D271 and D273. Its review is a PARTIAL: it
-   died on the monthly spend limit, its one major and all eight minors are applied, and **axes 2 and 7
-   have never run**, so the item is not gated and a partial is not a pass. Ruling 7 is scheduled with
+5. **The band redraw, `tasks/vp-band-redraw.md`.** ✅ **CLOSED AND GATED, 2026-08-18.** Rulings 1, 2,
+   3, 4, 6 and 8 as one picture, R1 to R9, with D269, D270, D271, D273, D274 and D275. **All seven
+   review axes ran across two passes and every finding is applied**: pass one closed axes 1, 3, 4, 5
+   and 6 with one major and eight minors, pass two closed axes 2 and 7 with one major and seven
+   minors. No blocker was raised at any point. ⚠️ **Both reviewers ran with a dead shell**, so
+   neither ran a mechanical gate; the four checks pass two listed as unrunnable were each settled by
+   running them, and the settlements are in that file's STATUS, the load-bearing one being that the
+   diff is 22 frontend files and all 22 now trace. Ruling 7 is scheduled with
    the heatmap sprint and is not built here. ⚠️ **Its stated next action USED to be the crosshair
    volume and delta readout, D266, and that item is WITHDRAWN**, by operator ruling 12 of 2026-08-18
    (*"btw theres no need for the crosshair volume and delta readout, we can drop this"*). It was never
    built, so nothing reverts; the spec is a tombstone at `tasks/vp-crosshair-readout.md` and the
    substance is in D266's row. **So the band redraw's gate is now the last piece of this chain.**
 
-**So tier 3 is complete except for the band redraw's gate**, which is the axes 2 and 7 findings being
-applied, and nothing in it is waiting on an operator ruling. Read `tasks/vp-band-redraw.md`'s STATUS for the live state; this list is the
+✅ **SO TIER 3 IS COMPLETE, 2026-08-18.** All five entries are closed, nothing in it is waiting on an
+operator ruling, and the chain's own last item was withdrawn rather than built. **The next command is
+tier 4's**, and it comes from `tasks/book-persistence-plan.md`'s own STATUS rather than from this
+list. Read `tasks/vp-band-redraw.md`'s STATUS for the live state; this list is the
 dispatch record, on the same rule as the persistence banner at the top of this document.
 
 **The heatmap is not in this chain**, which is worth stating because the chain sits in the middle of a

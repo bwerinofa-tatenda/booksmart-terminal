@@ -1,14 +1,66 @@
 # The profile band redraw
 
-STATUS: green and pinned for R1 to R9. Reviewed, and the review is a PARTIAL: it died on
-        the monthly spend limit after flushing what it had. **Its one major and ALL EIGHT
-        minors are now applied**: the six that were mine at `71f2c9d`, and the two that
-        were the operator's (M3 and M8, held as D271) taken under ruling 11 as D273 at
-        `d832788`. R1 to R9 are complete. **The item is still NOT gated**, because a partial
-        is not a pass and axes 2 and 7 have never run.
-LAST UPDATED: 2026-08-18, at the M3/M8 commit.
+STATUS: **COMPLETE AND GATED.** R1 to R9 built, green and pinned, and **all seven review
+        axes have now run across two passes with every finding applied**. Pass one closed
+        axes 1, 3, 4, 5 and 6 with one major and eight minors, all applied (`84fc855`,
+        `71f2c9d`, `d832788`). Pass two closed axes 2 and 7 with one major and seven minors,
+        all applied (`836185d`, `cfc77e4`), as D274 and D275. No blocker was ever raised, no
+        finding is outstanding, and a PASS is defined as no blocker and no major (D252).
+        550 pass in chart and store, tsc and eslint silent.
+        ⚠️ **BOTH reviewers ran with a DEAD shell**, so every finding in both reports is a
+        `Read` and `Grep` argument and neither ran a mechanical gate. That is not left as
+        the reviewers' caveat: the four checks pass two listed as "could not check" are all
+        settled below, by running them.
+LAST UPDATED: 2026-08-18, at the close of the axes 2 and 7 findings.
+
+**The four things pass two could not check, and how each was settled.**
+
+1. **The suite, `tsc` and `eslint`.** Run: 550 pass in `src/features/chart src/store`,
+   `npx tsc -b` exit 0, `npx eslint src --max-warnings 0` exit 0.
+2. **The `5a6ac72` against `64727fe` discrepancy**, which was my error in this file's own
+   NEXT block. `git diff --stat 5a6ac72 64727fe` is `.gitignore` plus this file, 2 files
+   changed. **Both are doc-only, so no frontend citation in either report moves**, and the
+   reviewer's own guess that this was the case is confirmed rather than assumed.
+3. **The axis 7 completeness gap**, which was the real one: with no `git diff` the reviewer
+   could not enumerate hunks, so it worked the request side completely and the diff side
+   only over the files this spec names as touched, and said so. Closed by running the diff.
+   `git diff --stat 09be52b~1...HEAD -- frontend` is **22 files**, and four of them appear
+   nowhere in the reviewer's CHECKED list: `engine/types.ts`, `overlays/hydrate.ts`,
+   `store/overlaySettings.test.ts` and `OverlayPopover.test.tsx`. All four read, and all
+   four trace: `types.ts` is `grey`/`deltaGrey`/`mark` out and `tags` in, which is R2, R6
+   and R8 verbatim; the two test files are the same three rulings plus D265's fallback
+   notice; and `hydrate.ts` is **not this item at all**, it is `77c9b06`, a comment-only
+   correction belonging to the bin-granularity item, which falls inside the range only
+   because the range starts at `09be52b~1`. **No unaccounted hunk.**
+4. **A2-3's mutation argument**, that flipping `sign` fails a test while changing no pixel.
+   Moot rather than run: D274 deleted the field and both assertions.
 
 DONE (committed, newest first, each line with its sha):
+
+- `cfc77e4` the axes 2 and 7 minors. `ProfileBandRect.sign` deleted with its two
+  assertions (A2-3/A7-U1): VD4's carrier, orphaned by ruling 1 removing the zero rule that
+  read it, and ruling 12's withdrawal of the crosshair readout closes the one reading under
+  which it was a hook rather than dead. A2-1 and A2-2 narrowed in both places, and ruling 12
+  is what makes the narrowed form say *permanent* rather than *until the next item*: colour
+  is the sign's only carrier, `data-updown="cb"` is the whole accessibility answer, and it
+  is off by default. A7-U2's unreachable divide guard KEPT with the prior decision written
+  at it, after two reviews raised the same branch. A7-M3's orphan comment reworded, and the
+  plan sentence that sent the gutter row fill onto both arms corrected in place.
+- `836185d` D274's two geometry calls, the review's only major and its one misread. The
+  volume bar takes the study's 2 % floor from the same expression the 0.9 came from; the
+  TIP deliberately takes none, because ruling 1 draws it at `|delta|` and a floor there
+  reads a balanced row as a lean. `ROW_FILL` becomes per arm at the study's own 0.66 and
+  0.74, and `POC_ROW_FILL` stays one number because its rule outranks the gutter rule on
+  specificity. **The engine case moving 0.74 to 0.66 IS the finding**, not a consequence of
+  it: that pane is the in-plot arm, proved independently by its alpha, so the old
+  expectation had encoded the gutter value on the arm the study exempts. Five mutations,
+  five kills, and the pre-change expression is caught ONLY by the two new assertions, which
+  is why an arm constant needs a case on each side.
+- `1c004c8` the red for both, committed alone: 2 failed, 16 passed. 0.63 px against the
+  2.1 px floor, and 4.92 against 4.28 on the arm.
+- `76e0dcc` D274 and D275 in `docs/work-inventory.md`, allocated and committed alone.
+- `36fed17` the axes 2 and 7 report and the call on each of its eight findings, written
+  down before any of them was applied so the close is a check against a committed list.
 
 - `d832788` D273: the review's last two minors, M3 and M8, which D271 had held for the
   operator. Ruling 11 hands that class back for the absence, so both are applied as
@@ -90,18 +142,22 @@ DONE (committed, newest first, each line with its sha):
   6 passed of 13.
 - `c2bb457` this spec and D269.
 
-NEXT: work the axes 2 and 7 findings. **That is the whole of what is left, on this item and in
-tier 3.** The crosshair volume and delta readout that used to stand here was WITHDRAWN by
-operator ruling 12 of 2026-08-18 (*"btw theres no need for the crosshair volume and delta
-readout, we can drop this"*), never built, and its spec is a tombstone at
-`tasks/vp-crosshair-readout.md`. So when these findings are applied and the item is gated, tier 3
-of `docs/implementation-order-2026-08-15.md` is complete and tier 4 starts.
+NEXT: **NOTHING ON THIS ITEM. IT IS CLOSED.** The crosshair volume and delta readout that used
+to stand here was WITHDRAWN by operator ruling 12 of 2026-08-18 (*"btw theres no need for the
+crosshair volume and delta readout, we can drop this"*), never built, and its spec is a tombstone
+at `tasks/vp-crosshair-readout.md`. **So this item was the last of tier 3**, and the next command
+is tier 4's, from `tasks/book-persistence-plan.md`'s own STATUS.
 
-⚠️ **The withdrawal reaches A2-1 and A2-2 and changes how they are fixed**, which is why it is
-here rather than only in the register. Both findings' suggested wording pointed at the readout as
-the second carrier for the delta sign, on the argument that a printed signed number is legible in
-all four states where the colour is not. With the readout gone, colour is the sign's only carrier
-permanently, so the narrowed sentences say that rather than leaving a hook for a coming item.
+⚠️ **One thing to carry out of here rather than leave buried in a closed item.** The withdrawal
+reached A2-1 and A2-2 and changed how they were fixed. Both findings' proposed wording pointed at
+the readout as the coming second carrier for the delta sign, on the argument that a printed signed
+number is legible in all four states where the colour is not. With it gone, **colour is the sign's
+only carrier permanently, and `data-updown="cb"` is the whole of the colour-vision answer while
+being off by default** (`store/theme.ts:45`). The default `classic` palette is the one this repo's
+own `tokens.css:211-213` measures as separating at .050 to .070 under deuteranopia against .302 to
+.351 for `cb`. That is a live product fact rather than a finding, it is written at
+`profileBand.ts`'s docstring where a reader will meet it, and it is the thing to revisit if the
+operator ever asks why a trader could not read the lean.
 
 **The axes 2 and 7 review LANDED and is a REAL verdict, not a partial: NEEDS-FIXES, one major
 and seven minors, no blocker.** Report at `docs/vp-band-redraw-review-axes-2-7.md`, un-ignored
