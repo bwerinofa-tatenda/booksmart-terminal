@@ -404,6 +404,43 @@ requires, plus the corrections the plan's own premises need after four weeks.
 > - none inside this task. The one decision that is the operator's is the override
 >   removal, and it is stated above rather than carried as an open item, because nothing
 >   here waits on it.
+> - 🛑 **NOT MINE, and raised here because it exists nowhere else: the other session's
+>   `tests/feeds/test_book_reseed.py::test_wait_starts_only_after_drain_goes_live` is red
+>   under load and the CODE IS CORRECT. Diagnosed in full and deliberately unapplied.**
+>   Found by the phase-4 full suite, `1 failed, 5961 passed, 27 skipped in 449.23s`. It
+>   is disjoint from everything in this task: `git diff --stat ce3a441..HEAD` shows no
+>   commit of mine touching `feeds/book_reseed.py` or its test, and the module was added
+>   by the other session's own `ce3a441`.
+>   🔎 **Root cause, and it is sharper than "a timing test".** The guard asserts
+>   `published_at - live_at >= WAIT_S` with `WAIT_S = 0.05`, over two `time.monotonic()`
+>   samples. `time.get_clock_info("monotonic").resolution` on this host is **0.015625**,
+>   so that difference is quantised to multiples of 15.625 ms and **0.05 is not on the
+>   grid**: the two achievable values either side are 0.046875 and 0.0625. Both observed
+>   failures read exactly `0.047`, and every timestamp printed lands on a 1/64 boundary
+>   (`.734375`, `.78125`, `.09375`, `.140625`). So the assertion is a coin flip by
+>   construction rather than a flake, which is why it survived the author's own run.
+>   Measured: alone **5 of 5 pass**, whole file **2 of 3 fail**, full suite fails. The
+>   load dependence is the second half of the same cause, since CPython fires a timer up
+>   to one clock resolution early (`BaseEventLoop._run_once` compares against
+>   `self.time() + self._clock_resolution`).
+>   🔑 **`book_reseed.py` needs no change.** `ensure_book_seeded` awaits `drain_live` and
+>   only then sleeps (`:67-68`), which is the order the guard exists to pin.
+>   ✅ **The exact change, so the decision is one word.** In the test, after
+>   `published_at = nats.published[0][2]`:
+>   ```python
+>   # asyncio fires a timer up to one clock resolution early, and on this host
+>   # that resolution is 15.625 ms against a 50 ms wait, so the difference can
+>   # only be 0.046875 or 0.0625. The mutant this kills, sleeping BEFORE awaiting
+>   # the drain, publishes at live_at + ~0, so one tick of slack cannot admit it.
+>   slack = time.get_clock_info("monotonic").resolution
+>   assert published_at - live_at >= WAIT_S - slack
+>   ```
+>   ⛔ **Why it is unapplied rather than fixed.** Two rules, either one sufficient. The
+>   STOP condition *a test was already failing before your changes started* fires and
+>   outranks the autonomous-fix ruling by its own terms. And the file is the other
+>   session's live sprint surface, committed two commits before mine; D283 is the record
+>   of what cross-session editing on this shared tree costs, and a path-scoped commit
+>   takes their working-tree content whatever my `Edit` wrote.
 
 ---
 
