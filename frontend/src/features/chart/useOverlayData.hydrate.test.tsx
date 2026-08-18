@@ -617,6 +617,36 @@ describe('overlay hydrate — product switch', () => {
   });
 });
 
+describe('overlay hydrate — contract roll', () => {
+  it('clears the rings when the contract rolls under a stable product', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    const controller = makeController();
+    const { rerender } = renderHook(({ f }: { f: ProductFacts }) => useOverlayData(controller, 'gc', f), {
+      wrapper: wrapper(ds),
+      initialProps: { f: FACTS },
+    });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+
+    // Phase 5's per-contract overlay re-init. `useChartHistory` resets the controller
+    // on a roll exactly as it does on a product switch, so the overlay rings have to
+    // go with it: every event in them belongs to the tape that just stopped being
+    // front month, and the hydrate that follows EXTENDS coverage rather than replacing
+    // it, so a ring left populated is never corrected. The product does not change
+    // here, which is the whole point — that is the one thing this hook keyed on.
+    act(() => {
+      controller.resetForProduct();
+    });
+    rerender({ f: { ...FACTS, contract: 'GCZ6' } as unknown as ProductFacts });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(0));
+    expect(probe()?.keyLevels).toBe(0);
+    expect(probe()?.vp).toBe(false);
+  });
+});
+
 describe('overlay hydrate — volume-profile guard + byte-identity', () => {
   it('a malformed volume-profile row leaves vp unseeded (falls back to live-only)', async () => {
     const { ds, setSeries } = makeDataSource();
