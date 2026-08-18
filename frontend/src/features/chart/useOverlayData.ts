@@ -169,6 +169,10 @@ export function useOverlayData(
 ): void {
   const ds = useDataSource();
   const settings = useOverlaySettingsStore((s) => s.byProduct[product] ?? OVERLAY_DEFAULTS);
+  // Phase 5's per-contract re-init. Read off `facts` rather than taken as a fourth
+  // argument, because this hook already has them; `useChartHistory` needs the explicit
+  // parameter only because it does not.
+  const contract = facts?.contract ?? null;
 
   const dataRef = useRef(createOverlayData());
   const settingsRef = useRef(settings);
@@ -643,7 +647,13 @@ export function useOverlayData(
       resetOverlayData(data);
       controller.setLevels(null);
     };
-  }, [ds, controller, product]);
+    // `contract` keys this alongside `product` because the cleanup above is the only
+    // thing that clears the rings, and a roll has to clear them for the same reason a
+    // product switch does: every event in them belongs to the tape that just stopped
+    // being front month. The hydrate that follows cannot repair it on its own, since
+    // it EXTENDS coverage and `hydratedOldest` is a closure variable the roll does not
+    // reset, so a re-run of the whole effect is the mechanism rather than an option.
+  }, [ds, controller, product, contract]);
 
   // --- settings + facts → engine flags/session gate + recompose ---
   useEffect(() => {
