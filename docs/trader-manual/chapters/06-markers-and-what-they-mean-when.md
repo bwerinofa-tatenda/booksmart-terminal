@@ -1,16 +1,27 @@
 # Chapter 6. The markers, and what they mean when
 
+> *There must always be room for judgment, but judgment aided, and even enhanced, by procedure.*
+>
+> Atul Gawande, *The Checklist Manifesto* (2009)
+
 A marker is anything that appears on your screen and seems to mean something. Absorption. A sweep. A
-level holding. A spike in volume. A large trade.
+level holding. A spike in volume. A large trade. None of them has a fixed meaning. Each means
+different things according to the state of the market and to how people are positioned, several mean
+the opposite in a trend from what they mean in balance, and a few of them mean nothing at all most
+of the time.
 
-**None of them has a fixed meaning.** Each one means different things depending on the state of the
-market and on how people are positioned. Several of them mean the exact opposite in a trend from what
-they mean in balance. A few of them, most of the time, mean nothing at all.
+That is a problem you cannot solve by remembering harder, because the moment you need the answer is
+the moment you are least able to work it out. So every entry in this chapter answers the same five
+questions in the same order, and the order is the point: what it is, what it means in each state,
+what would have to be true for it to mean that, when it means nothing, and what to do. A marker
+looked up in the middle of a session should return an answer in a few seconds, and the answer should
+be as good as the one you would have reached with an hour to think.
 
-This chapter goes through them one at a time. Every entry answers the same five questions, so you can
-look up any marker mid-session and get an answer in a few seconds.
-
-Read chapter 2 first. Nothing here works until you know what state you are in.
+Read chapter 2 before this one, because nothing here works until you know what state you are in, and
+read chapter 5 too wherever positioning decides which way a marker points. Section 6.1 kills most
+markers before you get to use
+them, and section 6.14 is the one to reach for when everything is firing at once, which is when this
+chapter is most likely to be misused.
 
 ---
 

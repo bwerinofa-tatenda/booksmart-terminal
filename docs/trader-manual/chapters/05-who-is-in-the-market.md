@@ -1,10 +1,25 @@
 # Chapter 5. Who is in the market and how they are positioned
 
-Chapter 2 told you what the market is doing. This chapter tells you why, and who is doing it.
+> *One constrains the partner's choice by constraining one's own behavior.*
+>
+> Thomas C. Schelling, *The Strategy of Conflict* (1960)
 
-The question underneath the whole chapter is simple: **who is holding a position that is currently
-hurting, and what will they have to do about it?** Markets move because people are forced to act.
-Someone who is comfortable can wait. Someone who is losing, or who is required to hedge, cannot.
+Chapter 2 told you what the market is doing. This chapter tells you why, and who is doing it. One
+question runs underneath all of it: who is holding a position that is currently hurting, and what
+will they have to do about it?
+
+Markets move because somebody is forced to act. A trader who is comfortable can wait, and a trader
+who is losing or who is obliged to hedge cannot, so the second kind is the one whose behaviour you
+can predict. That is the whole of the reasoning here, and it is why the chapter spends most of its
+length on participants who have no opinion about direction at all. A firm that has sold options has
+committed itself in advance to buying and selling futures in a pattern its own position dictates.
+Knowing the pattern tells you what that firm must do next, which is more than you will ever know
+about anyone who is merely guessing.
+
+The consequence is the part that changes your trading, and section 5.4 states it: the same marker in
+chapter 6 flips meaning depending on which of two situations you are in, so this chapter is read
+before that one rather than after it. Section 5.3 is where those two situations are laid out, and
+section 5.9 sets out how far any of this can honestly be taken.
 
 ---
 

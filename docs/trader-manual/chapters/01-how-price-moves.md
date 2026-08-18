@@ -1,8 +1,26 @@
 # Chapter 1. How price moves
 
-Everything else in this manual is a way of answering one question: is one side of the market more
-urgent than the other right now, and is that likely to continue? This chapter explains what makes
-price move at all. If you understand this chapter, the rest of the manual is detail.
+> *To reject one paradigm without simultaneously substituting another is to reject science itself.*
+>
+> Thomas Kuhn, *The Structure of Scientific Revolutions* (1962)
+
+Every trade has a buyer and a seller, and the number on each side is always the same. So the
+commonest explanation of a move, that there were more buyers than sellers, isn't describing anything
+that happened. It survives because it feels like an account, and a trader carrying it reads volume
+as direction and a large print as a vote.
+
+What does differ between the two sides is urgency, and urgency can be seen. One side is willing to
+wait for its price and the other is not, and price moves when the side that will not wait runs out
+of people who will. Making that one substitution is the whole work of this chapter, and the rest of
+the manual is an application of it: a level is where patience collected, a move stops when the
+patience facing it has been used up, and value is the price both sides kept returning to while
+neither was in a hurry.
+
+The chapter owns the mechanism and hands on the rest. Reading it goes to chapter 2, timing it to
+chapters 3 and 4, and the question of who the patient side is to chapter 5. Section 1.2 is the one
+to be slow about, because everything after it is written in that section's vocabulary, and section
+1.10 says how much of the framing here is long-standing convention rather than something we have
+measured.
 
 ---
 

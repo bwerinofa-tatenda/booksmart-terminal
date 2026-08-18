@@ -1,5 +1,22 @@
 # Chapter 0. How to read this manual
 
+You are about to read a document you will act on with money. Before any of it you need to know what
+each page is standing on: what has been measured, what is long-standing convention, what is a
+judgement made at a desk, and what this manual cannot do for you at all. The first section answers
+the last of those, and it is not the answer a trading manual usually gives.
+
+The difficulty is that a manual reads in one voice. A measured result and an inherited convention
+take the same kind of paragraph and land with the same confidence, and nothing in the prose tells
+them apart. So every load-bearing statement here carries a mark saying which kind of thing it is.
+The vocabulary is small and you learn it once, and it is what makes the rest of the manual usable,
+because it does the sorting for you rather than leaving it to you at the moment you are deciding
+whether to trade.
+
+This chapter owns no part of the subject. What it owns is that sorting, plus the orientation around
+it: what is in here, what is deliberately not, who it was written for, the order to read it in, and
+what to have open while a position is live. The section on knowing what to trust is the one that
+costs money to skip, because every chapter after it assumes you already have it.
+
 ## The first thing you need to know
 
 **This manual does not contain a proven way to make money.**

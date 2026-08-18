@@ -1,10 +1,25 @@
 # Chapter 9. Getting in, managing, getting out
 
-Chapter 7 decided whether the idea is any good. This chapter decides whether it is tradeable, which
-is a separate question. **An idea can be correct and still not be worth taking**, because the stop
-it needs is too wide for the distance price is likely to travel.
+> *Signals always come with noise: trying to separate out the two is what makes the subject
+> interesting.*
+>
+> David Spiegelhalter, *The Art of Statistics* (2019)
 
-This chapter has more measurement behind it than any other, and the measurements are not comfortable.
+Chapter 7 decided whether the idea is any good. This chapter decides whether it is tradeable, which
+is a separate question, and the two answers come apart more often than a trader expects. An idea can
+be correct and still not be worth taking, because the stop it needs is wider than the distance price
+is likely to travel.
+
+That gap is measurable, and measuring it is what this chapter does. The result is a floor underneath
+your stop rather than a rule about where to put it: below a certain distance you are no longer
+trading your idea, you are trading the ordinary movement of the product, and no amount of being
+right about direction rescues a stop placed inside the noise. Where the exit goes above that floor
+stays your decision, and the chapter is clear about how little it can tell you there.
+
+This is the most measured chapter in the manual and the measurements are not comfortable. Two exit
+rules that feel completely different turn out to be worth almost the same. Section 9.3 carries the
+floor. Section 9.5 is the one place the numbers encourage you, and section 9.6 is where they refuse
+to.
 
 ---
 

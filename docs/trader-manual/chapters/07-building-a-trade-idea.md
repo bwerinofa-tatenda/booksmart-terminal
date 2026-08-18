@@ -1,15 +1,28 @@
 # Chapter 7. Building a trade idea
 
-The previous chapters gave you separate readings. This one puts them in order.
+> *The kernel of a strategy contains three elements: a diagnosis, a guiding policy, and coherent
+> action.*
+>
+> Richard Rumelt, *Good Strategy/Bad Strategy* (2011)
 
-The method here is called context, positioning, confirmation. **It is one framework, not the truth
-about markets.** Other traders use other orders and make money. What makes this one worth using is
-not that it is correct but that it is a fixed sequence, and a fixed sequence stops you doing the
-thing that costs the most money: deciding first and finding reasons afterwards.
+Part A gave you separate readings. This chapter puts them in an order, and the order is doing more
+work than any of the readings.
 
-Everything in this chapter sits on top of chapter 1. Price moves because one side is more urgent than
-the other, it stops when that urgency is met, and it rests when both sides agree. Context,
-positioning and confirmation are three different ways of looking at that one thing.
+The method is called context, positioning, confirmation. It is one framework and not the truth about
+markets; other traders use other orders and make money. What makes this one worth having isn't that
+it is correct, but that it is fixed. A fixed sequence is the only defence against the failure that
+costs the most money, which is deciding first and collecting reasons afterwards. Reasons are always
+available. If you look at confirmation before you have settled context, you will find confirmation,
+and you will not be able to tell afterwards that you went looking for it.
+
+Everything here rests on chapter 1. Price moves because one side is more urgent than the other, it
+stops when that urgency has been met, and it rests when both sides agree; context, positioning and
+confirmation are three ways of looking at that one thing rather than three separate subjects.
+
+Section 7.1 sets out the three questions and why their order matters. Section 7.5 is the one you
+will need most often, because the three steps disagreeing is the normal case and not a sign that
+something has gone wrong. Section 7.7 lists the four ways this goes wrong, and the first of them is
+the one this chapter exists to prevent.
 
 ---
 

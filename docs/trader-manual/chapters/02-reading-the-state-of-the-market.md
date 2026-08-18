@@ -1,14 +1,27 @@
 # Chapter 2. Reading the state of the market
 
-This is the first read you make and the one every other read depends on.
+> *Words and sentences come one at a time in linear order. Systems happen all at once.*
+>
+> Donella Meadows, *Thinking in Systems* (2008)
 
-The reason is simple. **The same thing on your screen means different things in different states.**
-A large seller stepping in during a balanced market is usually the top of the range, and you fade it.
-The same large seller in the third hour of a strong trend is often someone being run over, and fading
-it is how accounts die. Same event, opposite trade.
+This is the first read you make, and every other read in the manual depends on it, because the same
+thing on your screen means different things in different states. A large seller stepping in during a
+balanced market is usually the top of the range, and you fade it. The same large seller in the third
+hour of a strong trend is often someone being run over, and fading it is how accounts die. Same
+event, opposite trade.
 
-So before you look at any signal, you decide what kind of market you are in. Get this wrong and every
-tool afterwards points the wrong way.
+So the state is settled before anything else is looked at, and it cannot be settled by one
+observation. The observations reach you one at a time and the state is the thing they are all
+inside; a chapter has to set them out in a list, and a market presents them together. The work here
+is to build the read from several things that agree rather than from whichever one you noticed
+first, and to recognise what it looks like when they don't agree, which is a state in its own right
+and not a failure of your reading.
+
+Sections 2.1 to 2.3 give the three states and the measurements that separate a real move from an
+ordinary one. Section 2.4 is the longest, and the rest of the manual leans on it more than on any
+other: it teaches where business was actually done, and it carries the measurement that killed the
+value-area edge. Section 2.9 is the one that costs money to skip. A state read at the wrong
+timeframe is not a weaker answer; it is an answer to a different question.
 
 ---
 

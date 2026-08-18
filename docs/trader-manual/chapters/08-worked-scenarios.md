@@ -1,21 +1,25 @@
 # Chapter 8. Worked scenarios
 
-Eleven situations that occur often enough to prepare for. Each one follows the same shape as chapter
-7: which side you are taking, the context that has to be true, where it happens, what confirms it,
-and what kills it.
+> *Everything is very simple in war, but the simplest thing is difficult.*
+>
+> Carl von Clausewitz, *On War* (1832)
 
-**Two things these are not.** They are not a list of setups to hunt for. If you go looking for
-scenario three, you will find it, and chapter 7.7 explains why that is the most expensive mistake
-available. And they are not complete trades, because none of them tells you where to get out. That
-is chapter 9, and chapter 9 is honest that no target in this manual has been measured.
+Eleven situations that occur often enough to prepare for. Each follows the same shape as chapter 7:
+which side you are taking, the context that has to be true, where it happens, what confirms it, and
+what kills it.
 
-Use these to recognise a situation you have already arrived at through chapter 7. Not as a menu.
+Chapter 7 is short because the method is short. This chapter is long because the method meeting a
+real market is where the work actually is, and a framework that reads as obvious on one page turns
+out to have a dozen places where a reasonable trader would stop and not know what to do. Each
+scenario is written to the point of that difficulty rather than up to it. Every one names the side
+you take, and where a scenario works from both edges both are written out, because the short version
+of a pattern is not always the mirror of the long one.
 
-**Every scenario now says which side you take.** That was missing, and it made the chapter unusable
-for its main purpose. A scenario that tells you a level matters but not whether to buy or sell it is
-a description, not a trade. Where a scenario works from both edges, both are written out, because the
-short version of a pattern is not always the mirror of the long version and it is worth seeing them
-side by side.
+Two things these are not. They are not a list of setups to hunt for; if you go looking for scenario
+three you will find it, and section 7.7 explains why that is the most expensive mistake available.
+And they are not complete trades, because none of them tells you where to get out. That is chapter
+9, which is honest that no target in this manual has been measured. Use these to recognise a
+situation you have already reached through chapter 7, never as a menu.
 
 ---
 

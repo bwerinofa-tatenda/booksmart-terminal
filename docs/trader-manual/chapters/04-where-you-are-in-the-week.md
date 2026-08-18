@@ -1,15 +1,26 @@
 # Chapter 4. Where you are in the week
 
-Chapter 3 could measure the day, because the record gives every half hour of the day about fifty
-observations, which chapter 3.3 states and which is enough to see the shape of a day. The same record
-gives about thirteen Mondays, and thirteen of anything settles nothing.
+> *A wise man proportions his belief to the evidence.*
+>
+> David Hume, *An Enquiry Concerning Human Understanding* (1748)
 
-So read this chapter differently from the last one. It carries three kinds of content and it labels
-which is which throughout: a way of organising the week that is ours and untested, a set of calendar
-facts that hold whatever anybody believes about them, and three weekly claims that measurement has
-already taken off the table.
+This is the weakest chapter in Part A and it is written so that you can tell. Chapter 3 could measure
+the day, because the record gives every half hour of the day about fifty observations, which section
+3.3 states and which is enough to see the shape of a day. The same record gives about thirteen
+Mondays, and thirteen of anything settles nothing. Nothing about the week can be raised to the
+standard the day was held to, and the honest response is to mark which sentences are carrying weight
+they have not earned rather than to leave the chapter out.
 
-Times are New York time, written as ET, as in chapter 3.
+So this one is read differently from the last. It holds three kinds of content and marks which is
+which the whole way through: a way of organising the week that is ours and untested, a set of
+calendar facts that hold whatever anybody believes about them, and three weekly claims that
+measurement has already taken off the table. Treat the first kind as a place to look rather than as
+a reason to act, and never let it outrank a measured read from chapter 2 or chapter 3.
+
+Section 4.8 is the one to hold on to, because it settles what to do when two of these disagree,
+which on a thin evidence base happens often. Section 4.9 lists what measurement removed, and is
+worth reading before anything else in the chapter persuades you. Times are New York time, written as
+ET, as in chapter 3.
 
 ---
 

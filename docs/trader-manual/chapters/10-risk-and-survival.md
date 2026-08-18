@@ -1,11 +1,27 @@
 # Chapter 10. Risk and survival
 
-Every other chapter is about being right. This one is about what happens when you are not, which will
-be often, including on the trades where your analysis was excellent.
+> *If some risks are unknown, good decisions also require intuition and smart rules of thumb.*
+>
+> Gerd Gigerenzer, *Risk Savvy* (2014)
 
-Read this chapter as the most important one in the manual. The earlier chapters have no measured
-directional edge behind them, which is stated plainly in chapter 0. That makes this chapter the only
-thing standing between you and the account.
+Every other chapter is about being right. This one is about what happens when you are not, which will
+be often, including on the trades where your analysis was excellent. The state can be read
+correctly, the location can be right, the marker can be exactly what chapter 6 says it is, and the
+trade still loses, because a good read of a market is a statement about what is likely rather than
+about what happens next.
+
+That is the position this chapter is written from. The earlier chapters have no measured directional
+edge behind them, which is stated plainly in chapter 0, so nothing here is derived from one. These
+are the rules that keep an account alive while you find out whether an edge exists, and they are
+deliberately mechanical: a fixed fraction, a stop placed by the market rather than by your tolerance,
+a limit decided before the day starts. A mechanical rule earns its place for the same reason a
+checklist does, which is that the moment you most need it is the moment your judgement is worst.
+That makes this chapter the only thing standing between you and the account.
+
+Sections 10.1 to 10.4 are the four decisions that keep you solvent, and 10.3 is the one traders
+argue with. From 10.5 the subject changes. Those hazards are operational rather than analytical,
+they have nothing to do with whether you can read a market, and they arrive on days when you were
+doing everything else right.
 
 ---
 

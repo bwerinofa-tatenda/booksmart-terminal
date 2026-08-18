@@ -1,14 +1,26 @@
 # Chapter 3. Where you are in the day
 
-The same setup is worth taking at one hour of the day and worth ignoring at another. This chapter is
-about when there is something to trade.
+> *It doesn't make any difference how beautiful your guess is, it doesn't make any difference how
+> smart you are. If it disagrees with experiment, it's wrong.*
+>
+> Richard P. Feynman, *The Character of Physical Law* (1965)
 
-All times here are New York time, written as ET. The exchange runs on United States time and changes
-its clocks on United States dates, so if you are somewhere else, your local equivalent shifts twice a
-year. Section 3.10 covers that.
+The same setup is worth taking at one hour and worth ignoring at another, so an idea that survives
+every other test in this manual can still be a losing trade because of when it was taken. This
+chapter is about when there is something to trade.
 
-Where you are in the *week* is the next chapter, and it is a much weaker signal built from much
-poorer evidence. This one is measured.
+Its first draft told you to stay away overnight, and measurement reversed that. The mistake was in
+what got counted. Volume is easy to measure and it is what everyone quotes, but you are not paid
+from volume; you are paid from movement, and the two part company badly in the quiet hours. Several
+of the best hours on these products sit in the part of the clock the first draft wrote off. What
+thin hours do cost you is size, because the queue at the best price empties, and that is a different
+problem with a different answer.
+
+All times here are New York time, written as ET. The exchange runs on United States dates and
+changes its clocks on them, so a reader somewhere else shifts twice a year against it; section 3.10
+covers that, and it is the section most likely to cost you a trade you did not intend to be in.
+Section 3.3 carries the measurement the chapter turns on. Where you are in the *week* is the next
+chapter, and it rests on far poorer evidence than this one.
 
 ---
 
