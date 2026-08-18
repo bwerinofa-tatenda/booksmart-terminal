@@ -1,9 +1,9 @@
 # Adopt the Google developer documentation style guide
 
-**STATUS:** built and verified, ready to commit
+**STATUS:** done
 **LAST UPDATED:** 2026-08-18
 
-**DONE** (all in one commit; sha filled in at commit time):
+**DONE** (all in `20efb2e`, except the four files outside the repo):
 - Vale 3.17.1 installed via `npm i -g @vvago/vale`. The package creates **no shim** on this host, so
   `vale.exe` was copied from `%APPDATA%\npm\node_modules\@vvago\vale\bin\` up into `%APPDATA%\npm\`,
   which is already on PATH. **Run it from PowerShell; Git Bash does not resolve it.**
