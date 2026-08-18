@@ -832,3 +832,35 @@ the other session. Deploying would apply an uncommitted migration to production,
 reversible in the way the rest of the sheet's costs are. **The unblocking condition is one thing:**
 that session commits or reverts `src/booksmart/core/`, `alembic/versions/0036_active_contract_state.py`
 and `tests/test_contract_state.py`.
+
+---
+
+## 2026-08-18. The prose standard is Google's, and em dashes come back conservatively
+
+**Three rulings in one exchange**, opened by *"STE-100 didnt work for us for several reasons but I
+believe this is better: <https://developers.google.com/style>"*, then *"we can allow em dashed but
+conservatively, the rest we can go with your recommendations"*, then *"lets go with your
+recommendations: implement it"*.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| The Google developer documentation style guide is the prose standard, as the **base layer under** the manual writing contract | `docs/style-guide.md` (the authority); `AGENTS.md` "Skills that bind"; `.vale.ini` (the mechanical half) |
+| **Em dashes allowed again, conservatively**, reversing the absolute ban of 2026-08-05 | `docs/style-guide.md` "Em dashes"; `AGENTS.md`; `~/.claude/CLAUDE.md` section 7; memory `feedback-no-em-dashes` |
+| Two em dash gates stay **closed**: commit messages and manual chapters | `docs/style-guide.md`; no code change to `scripts/hooks/commit_msg_check.py:133` or `scripts/manual_check.py:70`, deliberately |
+| Five-tier scope map, and it is mechanical rather than remembered | `.vale.ini` sections; the table in `docs/style-guide.md` |
+| **Forward-only.** No sweep, same clause the STE retirement carried | `docs/style-guide.md`; `AGENTS.md` |
+| **Not a skill.** Vale plus a tracked style document plus one pointer | `docs/style-guide.md` closing section; `tasks/style-guide-adoption-2026-08-18.md` |
+
+⚠️ **The em dash reversal is the item this register exists for, because it is the one that contradicts
+something already written in five places.** The 2026-08-05 ban was absolute, it outlived ASD-STE100 on
+purpose, and an agent reading any stale copy will "correct" prose back to it. Every copy is listed in
+the table above. The two that were deliberately **not** changed are the code gates, and that is the
+easiest thing here to mistake for an oversight: a commit message rejected for an em dash after this
+date is the ruling working, not a stale hook.
+
+**Why the standard changed at all, in one line, so a resume does not re-argue it:** STE failed on a
+closed vocabulary, a semicolon ban that produced comma splices, no tooling that fit, and a pass/fail
+shape written for aircraft maintenance. Google differs on all four, and it ships a maintained linter,
+which is the whole reason it can be enforced where STE could not.

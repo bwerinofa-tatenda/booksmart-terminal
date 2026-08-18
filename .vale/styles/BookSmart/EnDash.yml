@@ -1,0 +1,17 @@
+extends: existence
+message: "Don't use an en dash or a prose double hyphen ('%s'). Use a hyphen, the word 'to', or rewrite the sentence."
+link: https://developers.google.com/style/dashes
+level: error
+nonword: true
+# The em dash is allowed again, conservatively, by operator ruling of 2026-08-18;
+# Google.EmDash polices its spacing and that is the whole of the check on it.
+# Two bans survive that ruling and are not covered by the Google package:
+#
+#   1. The en dash. Google bans it outright ("Don't use. Instead, use a hyphen
+#      or the word 'to'"), and so did the 2026-08-05 ruling, so both agree.
+#   2. The prose double hyphen standing in for a dash. A command-line flag is
+#      '\s--\w' and does not match either token; Vale skips code spans anyway.
+tokens:
+  - '–'
+  - '\s--\s'
+  - '\w--\w'

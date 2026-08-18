@@ -1,0 +1,172 @@
+# BookSmart style guide
+
+**The prose standard is the [Google developer documentation style guide](https://developers.google.com/style).**
+Operator ruling, 2026-08-18. It is the **base layer under** the writing contract, not a replacement
+for it.
+
+- **Google owns the mechanical layer**: word choice, text formatting, headings, lists, punctuation,
+  procedures, notices, prescriptive wording, API reference comments.
+- **The writing contract owns the doctrinal layer**: the four evidence labels, never refer to
+  anything findable only in the code, simplify the sentence and never the claim, one name per thing.
+  It lives in `docs/trader-manual/PLAN-v2-restructure.md` section 4 and `docs/risk-manual/PLAN-v2.md`
+  section 4, and **it wins any conflict**.
+
+Google's own philosophy page puts it exactly where we need it: house style, not objectively correct,
+and explicitly not meant to replace a style guide you already follow.
+
+Where neither this file nor Google covers something, Google's own fallback order applies: Merriam-Webster
+for spelling, the Chicago Manual of Style for non-technical style, the Microsoft Writing Style Guide
+for technical style.
+
+## Adoption is forward-only
+
+**Nothing already written is a work list.** Same clause the ASD-STE100 retirement carried on
+2026-08-09, and for the same reason. The corpus is about 2.4M words; the outstanding set after the
+em dash ruling is roughly 1,535 title-cased headings and 362 Latin abbreviations, which does not
+justify opening it.
+
+Run the gate on changed files only:
+
+```bash
+vale $(git diff --name-only --diff-filter=d)
+```
+
+Install: `npm i -g @vvago/vale`, then `vale sync` once to fetch the pinned Google package. On this
+Windows host the npm package ships the binary at
+`%APPDATA%\npm\node_modules\@vvago\vale\bin\vale.exe` and does **not** create a shim, so copy that
+`vale.exe` up into `%APPDATA%\npm\` (which is already on PATH). Run it from PowerShell; Git Bash
+does not resolve it.
+
+## The scope map: five tiers
+
+The tiers are mechanical, in `.vale.ini` sections. Change that file and this table together.
+
+| Tier | Corpus | What binds |
+|---|---|---|
+| **A. Full** | `docs/documentation/developer-manual/**`, `docs/documentation/user-guide/**` | Every rule. This is the guide's home turf: developer and user documentation |
+| **B. Under the contract** | `docs/trader-manual/chapters/**`, `docs/risk-manual/**` | Word list, text formatting, headings, lists, global audience, the 26-word sentence ceiling, prescriptive wording, timeless documentation. The contract wins any conflict |
+| **C. Words and formatting only** | Everything else in `docs/**`, plus `tasks/**`, `AGENTS.md`, `.claude/agents/**` | Word list, Latin abbreviations, sentence-case headings, dashes, Oxford comma. Timeless, first person and "will" are **off**: these are dated records in an internal voice, so those rules are wrong here rather than merely noisy |
+| **D. Convention only, no linter yet** | `src/**/*.py` docstrings and comments | Google's [API reference code comments](https://developers.google.com/style/api-reference-comments) page is the convention. Nothing governed docstrings before. Turning Vale on source comments waits until tiers A to C are quiet |
+| **E. Not governed** | `skills/**`, `telegram/formatters.py`, `docs/trader-manual/sources/**`, `docs/archive/**`, `graphify-out/**`, `signal_lab/**` | Prompt text has its own emphatic register and is a live bind mount, so an edit there is a deploy. Sources are third-party. Archives are superseded by definition |
+
+## Deviations from Google
+
+Every row here is a deliberate departure. Each one was measured against this corpus rather than
+assumed, on 2026-08-18.
+
+### Rules we overrule on doctrine
+
+| Google says | We say | Why |
+|---|---|---|
+| Avoid semicolons | **Allowed.** `Google.Semicolons = NO` | Operator ruling 2026-08-09. The semicolon ban is what produced the comma splices, so the semicolon is the direct fix. Our use is Google's own exception 1 anyway, joining related independent clauses |
+| Prefer contractions, and rewrite "do not" to "don't" | **Judgement, not substitution.** `Google.Contractions = NO` | Contractions are allowed and encouraged, per the same ruling. But in a rule or a prohibition, "do not" is deliberate emphasis and the auto-rewrite flattens it |
+| Use an en dash for nothing; use a hyphen or "to" | **Same, and enforced.** `BookSmart.EnDash` | Google bans the en dash outright and so did the 2026-08-05 ruling, so both agree. The Google Vale package has no rule for it, so ours supplies one, together with the prose double hyphen |
+
+### Rules we scope rather than disable
+
+`Google.Timeless`, `Google.Will`, `Google.We`, `Google.FirstPerson` are **off at tier C** and on at
+tiers A and B. Plans, decision logs, `STATUS` blocks and session records are anchored to a date by
+design and are written in an internal voice; "avoid *currently*" and "use *you*, not *we*" are rules
+for timeless product documentation addressed to a reader, and applying them to a dated record would
+damage it.
+
+`Google.Colons`, `Google.HeadingPunctuation` and `Google.WordListCase` are off at tier C and on at
+tiers A and B. Measured on `tasks/lessons.md`, all three fire almost entirely on the internal
+register rather than on real defects:
+
+- **`HeadingPunctuation`** flagged ordinary sentence-ending periods in the middle of a paragraph,
+  at `lessons.md:139` columns 165, 211 and 309, because the paragraph opens with a `**Rule:**`
+  bold run-in. That run-in is a construct Google's own text-formatting table endorses.
+- **`Colons`** flagged the capital in every `**Label:** Capital` run-in, which is the case Google's
+  colons page already exempts for labels, and once told us `'GC' should be in lowercase`.
+- **`WordListCase`** asked for "tap" instead of "touch" (`touch /tmp/bridge-health`), "turn off"
+  instead of "disable" (`AI_SPECIALIST_ENABLED`), and "preceding" instead of "above" in a linear
+  document that is read top to bottom.
+
+Together these were 88 + 27 + 54 of the alerts on that one file. Removing them at tier C took it
+from about 280 alerts to 63 without losing a single real finding.
+
+### Rules we turn off everywhere
+
+| Rule | Why |
+|---|---|
+| `Google.Quotes` | It enforces the American convention of putting commas and periods inside quotation marks. When the quoted thing is an exact string, a log line, an error message or a commit subject, moving the period inside **changes the string**. Technical accuracy beats typographic convention, and Google's own code-in-text page keeps punctuation outside code font for the same reason |
+| `Google.Units` | It wants a literal `&nbsp;` between a number and its unit. That is an HTML concern; in Markdown it is unreadable in the source |
+
+### The vocabulary is the tool for a single wrong word
+
+`.vale/styles/config/vocabularies/BookSmart/accept.txt` exempts a term from **every rule**, not just
+from spelling. Measured on 2026-08-18: adding `Google` silenced a `Google.Headings` complaint about
+the heading "Deviations from Google", and adding `CLI` silenced `Google.WordList` wanting
+"command-line tool". **Reach for the vocabulary before you disable a rule**, because disabling costs
+every other token that rule carries. It takes plain terms and Vale regex alike, so `[Bb]ackfill`
+covers both cases in one line.
+
+### Terms Google would flag and we keep
+
+- **"blast radius"**, which is Google's own worked example of replaceable jargon ("affected area").
+  It is a standing heading in `AGENTS.md` and internal vocabulary. Note the shipped `Google.Jargon`
+  rule does not actually contain it, so nothing needs disabling.
+- **"CLI"**, which `Google.WordList` wants expanded to "command-line tool". Google's own
+  abbreviations page lists that class of abbreviation as rarely needing to be spelled out, and
+  `gcloud CLI` and `Codex CLI` are established names here.
+
+## Em dashes
+
+**Allowed again, conservatively.** Operator ruling 2026-08-18, reversing the absolute ban of
+2026-08-05. "Conservatively" needs a definition or it decays, so:
+
+1. **The preference order is unchanged.** Full stop, comma, colon, brackets, semicolon first. Reach
+   for the em dash only where it genuinely marks a break in the flow of a sentence and nothing else
+   fits. The original second-order reason for the ban still stands: the dash is the most common way
+   a long sentence gets smuggled past the short-sentence rule.
+2. **Google's mechanical form: no space either side.** `like—this`. `Google.EmDash` polices exactly
+   that and nothing else, which is what makes the rule usable rather than something we override.
+3. **The en dash stays banned**, and so does the prose double hyphen. `BookSmart.EnDash`.
+4. **Two gates stay closed, and neither needs a code change:**
+   - `scripts/hooks/commit_msg_check.py:133` keeps rejecting em dashes in commit messages. A
+     subject caps at 72 characters, where a dash never earns its place.
+   - `scripts/manual_check.py:70` keeps flagging them in the trader and risk manual chapters. That
+     is the one register written for a third-language reader under time pressure, and it is exactly
+     where the smuggling reason above bites hardest.
+
+   So the relaxation lands everywhere **except** commit messages and manual chapters.
+
+## What Google adds that we did not have
+
+Listed because these are the parts worth actually reading, not just linting:
+
+- A **[word list](https://developers.google.com/style/word-list)**. The contract adjudicates six
+  terms; Google's adjudicates hundreds.
+- A **[text-formatting table](https://developers.google.com/style/text-formatting)**. We had a bold
+  policy and no italic or code-font policy at all.
+- **[Prescriptive documentation](https://developers.google.com/style/prescriptive-documentation)**:
+  `must` for requirements, "we recommend" for recommendations, `can` for options, `might` for
+  possible outcomes, and avoid `should` because it is ambiguous. `AGENTS.md` is the most
+  prescriptive document in this repo and mixed all of these freely.
+- **[Writing for a global audience](https://developers.google.com/style/translation)**, a fuller
+  treatment of exactly our reader than the contract's three bullets.
+- **[Accessibility](https://developers.google.com/style/accessibility)**: sentences under 26 words.
+  A measurable version of the contract's "short sentences" without STE's rigidity.
+- **[Notices](https://developers.google.com/style/notices)**: note, caution, warning, and do not
+  stack them.
+- **[API reference code comments](https://developers.google.com/style/api-reference-comments)**,
+  which is tier D above.
+
+## Why this and not ASD-STE100
+
+STE was retired on 2026-08-09 because the prose it produced read as odd and its punctuation bans
+made the grammar shaky. Google differs on all four of the reasons it failed.
+
+| STE failed because | Google |
+|---|---|
+| Closed vocabulary: about 900 approved words, everything else banned | Open list of roughly 300 adjudicated exceptions; anything not listed is ordinary English |
+| Banned semicolons, which produced the comma splices | Bans no punctuation except the en dash |
+| No tooling fit, so `ste_check.py` was written here and then deleted | Vale: one Go binary, 36 rules, tuned by its maintainer against a 950-file corpus for false positives |
+| A pass/fail specification written for aircraft maintenance | Written for "software developers and other technical practitioners", and says to depart from it when that improves the content |
+
+**This is not a skill, deliberately.** A drafting skill would reproduce the `write-ste` failure of
+turning judgement into a checklist, and a skill only loads when it is invoked or description-matched,
+so it would miss most writing. Vale runs on the file whoever wrote it, including the other session
+sharing this working tree. If a skill is ever wanted, it should be a *review* skill that runs Vale
+and interprets the output, sitting beside `trace-to-request`, not a drafting one.

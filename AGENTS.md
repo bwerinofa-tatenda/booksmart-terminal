@@ -56,8 +56,43 @@ operator ruling on 2026-08-09, one day after the two-register amendment, because
 standard produced reads as odd and its punctuation bans made the grammar shaky. The skill, its rule
 set, its dictionaries and `ste_check.py` are deleted. No chapter, plan or reply is measured against
 it, and no document gets swept for it. Write ordinary careful technical English for a reader whose
-English is a third language. Two punctuation rules survive and they are in the global instructions:
-no em dash ever, and semicolons are allowed again.
+English is a third language.
+
+⚠️ **The prose standard is now the Google developer documentation style guide, and it is a LINTER
+rather than a skill. Operator ruling 2026-08-18.** `docs/style-guide.md` is the authority and
+`.vale.ini` is its mechanical half; **change the two together, never one alone**. Google is the
+**base layer UNDER** the manual writing contract in the next bullet, which still wins any conflict:
+Google owns word choice, formatting, headings, punctuation and prescriptive wording, the contract
+owns the doctrinal rules. Three things an agent will otherwise get wrong here:
+
+- **Adoption is FORWARD-ONLY**, the same clause the STE retirement carried. Nothing already written
+  is a work list, and the corpus is about 2.4M words. Gate changed files only:
+  `vale $(git diff --name-only --diff-filter=d)`. Install with `npm i -g @vvago/vale` then
+  `vale sync`; the npm package creates **no shim** on this host, so copy
+  `%APPDATA%\npm\node_modules\@vvago\vale\bin\vale.exe` up into `%APPDATA%\npm\` and run it from
+  **PowerShell**, because Git Bash will not resolve it.
+- **The scope is five tiers and they are mechanical**, in the `.vale.ini` sections. The one that
+  surprises: at tier C (plans, decision logs, task specs, `AGENTS.md`, `.claude/agents/`) the
+  timeless-documentation, first-person and "avoid *will*" rules are **off**, because those files are
+  dated records in an internal voice and those rules are written for timeless product documentation.
+  `skills/` is not governed at all.
+- **It is deliberately not a skill.** A drafting skill reproduces the `write-ste` failure of turning
+  judgement into a checklist, and a skill only loads when invoked or description-matched, so it
+  misses most writing. Vale runs on the file whoever wrote it, including the other session on this
+  tree.
+
+**Em dashes are allowed again, conservatively, and this reverses the absolute ban of 2026-08-05.**
+Operator ruling 2026-08-18. Conservative has a definition, in `docs/style-guide.md`, and it is not a
+free hand: the preference order is unchanged (full stop, comma, colon, brackets, semicolon first),
+the form is Google's **unspaced** one (`like—this`, which `Google.EmDash` enforces), and the **en
+dash and the prose double hyphen stay banned** (`BookSmart.EnDash`; Google bans the en dash too, so
+both agree). ⚠️ **Two gates stay CLOSED and neither is a bug to fix:**
+`scripts/hooks/commit_msg_check.py:133` still rejects an em dash in a commit message, because a
+subject caps at 72 characters where a dash never earns its place; and `scripts/manual_check.py:70`
+still flags one in a trader or risk manual chapter, because that is the register written for a
+third-language reader and the dash is the most common way a long sentence gets smuggled past the
+short-sentence rule. So the relaxation lands everywhere **except** commit messages and manual
+chapters. Semicolons remain allowed, unchanged.
 
 **What the manual writing contract still requires**, independent of any standard, and stated in
 `docs/trader-manual/PLAN-v2-restructure.md` and `docs/risk-manual/PLAN-v2.md`: never refer to

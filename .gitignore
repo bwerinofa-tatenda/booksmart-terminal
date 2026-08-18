@@ -196,3 +196,11 @@ docs/archive/*
 !docs/vp-band-redraw-review.md
 !docs/vp-band-redraw-review-axes-2-7.md
 !docs/vp-hydrate-stale-session-review.md
+# The prose standard, adopted 2026-08-18. It is the authority behind .vale.ini,
+# so the two must never drift apart; both are tracked for that reason.
+!docs/style-guide.md
+
+# Vale. The config, our overlay rules and the vocabulary are tracked; the Google
+# package is a pinned download, so `vale sync` refetches it and it is not ours to
+# review. See docs/style-guide.md.
+.vale/styles/Google/
