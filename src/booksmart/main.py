@@ -6258,16 +6258,6 @@ async def main() -> None:
     scheduler.start()
     await run_startup_recovery()
 
-    # D5's other half. The cron only fires at the settlement hour, so a process
-    # that was down across it, through a deploy, a wedge or a weekend outage,
-    # would otherwise carry a contract the tape has already left until the next.
-    # This runs after connect_market_feeds() rather than before it, so a roll
-    # found here arrives on a subscription that is already up; that is the
-    # supported path rather than a compromise, because commit_roll fires the
-    # change listeners and _on_instrument_change unseeds, resubscribes and resets
-    # the indicators exactly as it does for a roll found mid-session.
-    await run_roll_gate_once(trigger="startup")
-
     from .backfill import ReplaySeeder
     from .core import runtime_flags as startup_runtime_flags
 
@@ -6322,6 +6312,19 @@ async def main() -> None:
             logger.info("bars.feed_status %s", bar_feed.get_status())
         except Exception:
             logger.warning("bars.startup_failed", exc_info=True)
+
+    # D5's other half. The cron only fires at the settlement hour, so a process
+    # that was down across it, through a deploy, a wedge or a weekend outage,
+    # would otherwise carry a contract the tape has already left until the next.
+    # It runs LAST of the startup steps, after the bar-feed block above, because
+    # commit_roll dispatches _on_instrument_change and that listener resubscribes
+    # the bar feed: run it any earlier and the feed is not yet connected, so the
+    # listener's subscribe raises and every startup roll leaves the bar feed on
+    # the rolled-off contract. Here the listener finds a connected, subscribed,
+    # seeded feed and does exactly what it does for a roll found mid-session, and
+    # the active_instrument read above has already happened, so there is nothing
+    # for the listener's rebind of it to race.
+    await run_roll_gate_once(trigger="startup")
 
     # Hourly briefs + the session-open brief are registered in the scheduling
     # section above. Startup: generate a specialist-fused brief now so the 10-min
