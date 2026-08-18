@@ -168,6 +168,58 @@ def test_a_mid_session_roll_invalidates_the_cached_scope():
     assert rec._trade_row(_trade_tick(nxt)) is not None
 
 
+def test_an_early_bridge_flip_widens_the_scope_without_moving_the_contract():
+    """The recorder must hold both months while the flag and the gate disagree.
+
+    D8 and D9 change what ``get_symbol()`` answers during exactly the window this
+    file's ruling is about. Before them the bridge push moved the provider, so an
+    early flip made the scope ``{incoming}`` and dropped the outgoing month. After
+    them the confirmed contract wins, so the same flip would leave the scope
+    ``{outgoing}`` and drop the INCOMING month instead. The ruling of 2026-08-14
+    rejects both: over-capture can be deleted, live rows on a contract that is
+    genuinely trading cannot be repaired, so the union has to carry the flag's
+    answer as well as the confirmed one.
+
+    Outside the calendar roll window on purpose. Inside it the ``should_roll`` arm
+    already contributes the next contract, which would hide the defect: this is the
+    early-flag case, where the flag flips while ``should_roll()`` is still False.
+
+    Red at ``5bf4e63`` on the premise rather than the subject, and that is the
+    correct red: pre-D8 the bridge answer outranks the confirmed one, so
+    ``get_symbol()`` returns the incoming month and the premise assert is what
+    fails. Phase 2 is what makes the premise true.
+    """
+    provider = ActiveInstrumentProvider(root_symbol="ES", roll_days=0)
+    assert provider.should_roll() is False, (
+        "premise: outside the roll window, so the roll arm of the union adds "
+        "nothing and the bridge tier is the only thing under test"
+    )
+    exchange = provider.get_active_instrument().split(":", 1)[1]
+    front, nxt = _front_and_next(provider)
+
+    # Primed the way seed_active_contract primes it at boot, which is what makes
+    # the confirmed tier answer at all.
+    provider.prime_initial_instrument(f"{front}:{exchange}")
+
+    rec = _recorder(provider)
+    feed = _BridgeFeedStub()
+    provider.set_feed(feed)
+    feed.push("ES", exchange, nxt)
+
+    assert provider.get_symbol() == front, (
+        "premise: the confirmed contract still wins, because the volume gate has "
+        "not agreed with the flag yet; that is what D8 is for"
+    )
+    assert rec._trade_row(_trade_tick(front)) is not None, (
+        "the outgoing month is still trading and the history plant deletes it "
+        "on expiry, so this tail exists nowhere else"
+    )
+    assert rec._trade_row(_trade_tick(nxt)) is not None, (
+        "the flag says this contract is live; capturing it early costs storage, "
+        "and not capturing it costs rows that cannot be recovered"
+    )
+
+
 def test_foreign_root_is_still_dropped_with_a_provider_attached():
     """Composition check: attaching a provider does not admit foreign roots.
 
