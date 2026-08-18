@@ -1,7 +1,7 @@
 # T24 Layer 1: the backfill's coverage test, and the tier 5 record correction
 
-> **STATUS: IN PROGRESS.**
-> **LAST UPDATED:** 2026-08-18, steps 3, 4 and 5b committed (the whole green step).
+> **STATUS: LAYER 1 COMPLETE, NOT DEPLOYED.**
+> **LAST UPDATED:** 2026-08-18, step 6 committed. Task closed except for the deploy.
 >
 > **DONE**
 > - Step 1, the tier 5 record correction (`a00ccff`). Three sites in
@@ -52,10 +52,14 @@
 >   helper writes through `TradeModel` now. Nothing about this is true of the
 >   timestamptz comparison in production.
 >
+> - Step 6, the record. `D277` appended to `docs/work-inventory.md` after re-checking that
+>   D276 was still the highest immediately before the edit, and T24's own row moved off
+>   "surfaced, not patched" with its "check before building anything" clause marked
+>   refuted and why.
+>
 > **NEXT**
-> - Step 6, the record: append the `D277` row to `docs/work-inventory.md` (D276 is the
->   highest allocated, checked by grepping that file alone) and move T24's own row off
->   "surfaced, not patched". Commit path-scoped immediately.
+> - Nothing in this task. Layer 1 is built, verified, mutation-tested and recorded. The
+>   deploy is the operator's word and is item 1 of the decisions surface, not a step here.
 >
 > **DECIDED**
 > - The spec lives here rather than in `tasks/todo.md`. That file is 3,718 lines and a
