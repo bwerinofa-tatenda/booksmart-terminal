@@ -4,8 +4,8 @@ Executing `docs/gc-roll-volume-crossover-plan-2026-07-23.md`. That document is t
 authority and is not re-argued here; this file is the progress log the AGENTS.md rule
 requires, plus the corrections the plan's own premises need after four weeks.
 
-> **STATUS: PHASES 1, 2 AND 3 COMMITTED AND PUSHED. Phase 4's D12 is done; its D11 green is BLOCKED on the reviewer holding `main.py`. Phase 5's rehydrate half is done; only D13's roll marker is left, and it needs a backend field in files the reviewer is also holding.**
-> **LAST UPDATED:** 2026-08-18, after pushing `efc5d43` (phase 5 rehydrate green) and its mutation pass.
+> **STATUS: PHASE 4 IS COMPLETE (D11 and D12). The phase 3 review's THREE MAJORS ARE ALL FIXED, and its minors are next. Phase 5's rehydrate half is done and only D13's roll marker is left.**
+> **LAST UPDATED:** 2026-08-18, after `a3dadad` (D11 wiring green) and the three major fixes.
 >
 > **DONE**
 > - `e9da06d` spec plus **D278** in `docs/work-inventory.md`.
@@ -260,31 +260,52 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   - Verified: `tsc -b` clean, `eslint src` exit 0, and the whole frontend suite
 >     **1526 passed across 135 files**.
 >
+> - **The phase 3 review is IN, SAVED and its three majors are FIXED.** Report at
+>   `docs/roll-gate-phase3-review.md`, committed `2379295` before any of it was acted on,
+>   against `b1021d7`; resolve a citation with `git show b1021d7:<path>` rather than by
+>   opening the working copy, which has moved. Verdict **fix-first**: 3 major, 8 minor, no
+>   blocker, so **phase 3 does not PASS** under D252's definition until they are closed.
+>   - ⚠️ **The report could run nothing.** Its Bash tool returned empty output for every
+>     command including a bare `echo`, so every mutation claim in it is by READING. All
+>     three majors were therefore re-measured here before being acted on, and all three
+>     mutants did survive all 32 guards exactly as claimed.
+>   - ⚠️ **`2379295`'s own commit message says "two majors and eight minors" and the text
+>     it committed has three.** The agent rewrote the report between the Read and the
+>     `git add`, so the message describes the mid-write version. The commit is pushed; the
+>     record is corrected here rather than by rewriting history.
+>   - **MAJOR 1 fixed, `555915d` red then `5d9dc16` green.** The startup catch-up ran 47
+>     lines before `bar_feed.connect()`, so every startup roll raised inside the listener's
+>     resubscribe and left the bar feed on the rolled-off contract. Moved to after the
+>     bar-feed block, which also closes the seed-concurrency minor.
+>   - **MAJOR 2 fixed, `e3b8546`.** The union guard answered through the session-count
+>     floor, so reading the session list off the candidate alone left all 32 green. Three
+>     sessions now, and the same commit closes the `settled[-sessions:]` minor.
+>   - **MAJOR 3 fixed, `7b87b0e`.** The fake carried one status for every symbol, so both
+>     fetches always failed together and the None-versus-empty property was unpinned. A
+>     per-symbol fake plus one guard parametrized over the throw and the unusable status.
+>
+> - **Phase 4 D11 GREEN, `4aa35eb` seam then `36eb25b` red and `a3dadad` wiring.** The
+>   `_StubProvider` in the committed red test needed a `root_symbol`: `build_hello` asks
+>   the provider for the contract directly and for the root a step away, through
+>   `get_active_product`, so a stub carrying only the contract raises inside the builder.
+>   Assertions unchanged.
+>   - A second guard was needed and it is not padding: the five original guards all drive
+>     `_broadcast_roll_hello` directly, so every one stays green against a listener that
+>     never calls it. The new guard reads `main()`'s source and asserts the call is present
+>     AND after the resets. Mutation: moving it ahead of them kills it.
+>   - ⚠️ **The first attempt at that mutation reported six passed and read as a survivor.**
+>     `main.py` is CRLF, so a PowerShell anchor written with `\n` matched nothing and the
+>     file was rewritten unchanged. Same trap as the D12 anchors, one file over.
+>
 > **NEXT**
-> - 🛑 **BLOCKED, and only on file ownership: the D11 green.** `_broadcast_roll_hello` at
->   module level in `main.py` plus its call inside `_on_instrument_change`. Held because
->   `opus-phase-reviewer` is reading `main.py` in the working tree right now and its
->   citations are against `b1021d7`. Write it the moment the review reports.
-> - ⏳ **RUNNING: `opus-phase-reviewer` over phase 3. Dispatched 2026-08-18, and this is
->   the only record that it was launched.**
->   - **Report path:** `docs/roll-gate-phase3-review.md`. The agent was told to write it
->     BEFORE returning and to add the matching `!docs/roll-gate-phase3-review.md` line to
->     `.gitignore` itself, since `docs/` is ignored. It was told to commit nothing.
->   - **Commit it is reading:** `b1021d7`, over the range `7e8bdde...b1021d7`. Its findings
->     cite lines against that revision, so resolve a citation with
->     `git show b1021d7:<path>` rather than by opening the working copy.
->   - **Scope given:** `roll_gate.py` whole, `contract_for_symbol`, the `calendar`
->     property, `CONTRACT_SOURCE_CROSSOVER`, the five `main.py` wiring pieces, and both
->     test files. Seven named attack lines, the sharpest being whether the `rolled is None`
->     concurrency reasoning is actually true and whether `_is_dst_active` means what
->     `_roll_gate_due` assumes on the boundary days themselves.
->   - **The one command that shows whether it left anything behind:**
->     `ls docs/roll-gate-phase3-review.md`. An empty result means the review is LOST, not
->     that it found nothing, and that is an incident to raise rather than a task to requeue.
->   - **PASS is defined as no blocker and no major** (D252).
-> - Then the rest of **phase 4**: the D11 green above, a `Dnnn` row for the phase 4 calls
->   (re-grep `docs/work-inventory.md` for the highest, D283 is currently mine), a
->   `trace-to-request` pass against the plan, and a full suite.
+> - **The review's eight minors, in one or two commits.** Decided below rather than left
+>   open: the short-read check goes IN, the lookback couples to the session count, the
+>   `ROLL_CONFIRM_SESSIONS` `int()` moves inside its `try`, the `rolled is None` comment
+>   and the two test docstrings that repeat it are corrected, `_status_of` is inlined, and
+>   the DST boundary days get the two cases the file's own docstring claims.
+> - Then a `Dnnn` row for the phase 4 and 5 calls and the review remediation (re-grep
+>   `docs/work-inventory.md`; **D283 is currently the highest and it is mine, so D284 is
+>   next**), a `trace-to-request` pass against the plan, and a full suite.
 > - Then **phase 5's remaining half, D13's roll marker**: `overlays/rollMarker.ts`, a
 >   vertical line at the roll epoch, plus the `ChartController` field that carries it.
 >   Closes on `npx tsc -b` and `npx vitest run`. ⚠️ **Never a bare `npm run build`**:
@@ -360,6 +381,24 @@ requires, plus the corrections the plan's own premises need after four weeks.
 >   this sprint exists to stop following. The window therefore starts one day before the
 >   newest LIVE bar rather than one day before now, so a weekend or an outage shortens
 >   nothing.
+>
+> - **The review's minors that offered a choice, and which side was taken.** Both are
+>   coding decisions, so they were taken rather than surfaced.
+>   - **The short-read check goes IN rather than the docstring's truncation clause coming
+>     out.** The review offers either. The clause is inert as written, because the bridge
+>     only stamps `truncated` at the 5000/10000 server cap and a ten-day daily fetch
+>     returns about seven bars. But the short read it describes is real at this call site:
+>     `_fetch_once` waits a fixed 0.2 s for bars still in flight when the status lands, and
+>     a lost tail drops the NEWEST dates, which are exactly the ones the comparison reads.
+>     The asymmetry decides it. A false None costs one day's delay on a decision that
+>     already demands two settled sessions; a false confirm moves the product. And the
+>     check is exact rather than heuristic, because the bridge already publishes
+>     `bar_count` and Python already carries it through untouched.
+>   - **The lookback is derived from the session count rather than the floor being made to
+>     log.** `ROLL_CONFIRM_SESSIONS=8` against a fixed ten-day window makes
+>     `len(settled) < sessions` true forever, so the gate silently stops being able to
+>     roll: a documented knob at a plausible value disables the thing it configures.
+>     Deriving fixes it; a log only makes the breakage visible.
 >
 > **OPEN**
 > - none inside this task. The one decision that is the operator's is the override
