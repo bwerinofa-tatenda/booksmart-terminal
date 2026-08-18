@@ -441,7 +441,10 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         answered and C2 RAN AND PASSED, so row 5 is closed and rows 6a, 8, 9a, 9b and 9w are
         released. Every other row is built and its shas are in DONE. The five are ONE LINEAR
         CHAIN and not a fan: C3 step 10, then 11, then the deploy at 12, then the control at 13,
-        then row 8's harvest, then 9a, 9b, 9w. Row 9a reads as independent and is not; its
+        then row 8's harvest, then 9a, 9b, 9w. ✅ Steps 10 and 11 are done and step 12 is HALF
+        done: its stage 1, the code deploy, landed 2026-08-18 and only stage 2, the GC flip,
+        is outstanding. The chain resumes at stage 2, which NEXT carries. Row 9a reads as
+        independent and is not; its
         Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
         harvest be read before the turn-on.
         ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
@@ -788,12 +791,25 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ▶ AFTER IT LANDS, three reads and then stage 2. Migration head `0036`; `roll_gate.disabled`
       in each product log, which verifies D287 in production; then flip GC's `BOOK_RESEED_ENABLED`
       to `"true"` and `docker compose up -d booksmart` for the paired observation.
+      ✅ STAGE 1 IS DONE AND ALL THREE READS CAME BACK GREEN, 2026-08-18 13:50Z, at `de6ee9a-dirty`.
+      Head is `0036`, all three products log `roll_gate.disabled trigger=startup`, and all three
+      read the levers `false`. The full record, both build failures, the four gates and the two
+      controlled live findings are in the STAGE 1 IS DONE block further down this field.
 
-      ▶ NEXT COMMAND: C3 STEP 12, THE DEPLOY, RUN IN TWO STAGES per the departure recorded below.
-      STAGE 1 is `scripts/deploy.ps1` with all three `BOOK_RESEED_ENABLED` left at `"false"`.
-      STAGE 2 flips GC's to `"true"` and runs `docker compose up -d booksmart`, then reads GC's log
-      for `book.reseed_requested` followed by `book.reseed_seeded` and a level count rising from
-      near 0 to steady state inside the 30 s timeout.
+      ▶ NEXT COMMAND: C3 STEP 12 **STAGE 2**, WHICH IS ALL THAT IS LEFT OF STEP 12. Flip GC's
+      `BOOK_RESEED_ENABLED` from `"false"` to `"true"` in `docker-compose.yml` (anchor the edit on
+      `DATA_ROOT: /app/data/gc`, because the ES and NQ environment blocks are byte-identical and a
+      bare anchor matches twice), then `docker compose --env-file .env.prod -p booksmart up -d
+      booksmart`. Read GC's log for `book.reseed_requested` followed by `book.reseed_seeded`, and a
+      level count rising from near 0 to steady state inside the 30 s timeout.
+      ⏸️ PAUSED HERE BY THE OPERATOR, 2026-08-18: "we will pause here for now. to continue later in
+      the week some higher priority work just landed on my desk". Nothing is half-applied and the
+      tree is clean: `docker-compose.yml` is at its committed state with all three levers `"false"`,
+      so a resume starts at the flip above with no unwinding to do first.
+      🔑 ONE INPUT A RESUME MUST NOT REDISCOVER THE EXPENSIVE WAY: stage 2 recreates GC, and inside
+      RTH that costs a nine-minute startup and a fresh block of dropped events, both measured in the
+      STAGE 1 block. The step still has to run in-session, because its success criterion needs live
+      depth, but it is far cheaper at the start of a session than mid-morning. Prefer the first hour.
       ✅ THE BLOCK IS CLEARED, 2026-08-18, AND IT IS NO LONGER AN OPERATOR ITEM. Two paragraphs
       stood here saying otherwise and both are deleted rather than corrected, per this block's own
       rule. They said the deploy would carry an UNFLAGGED roll gate live on all three products,
