@@ -2508,6 +2508,57 @@ review had already read the test. And PowerShell's `&` call operator does **not*
 GUI-subsystem binary at all: `& wscript.exe ...` returns instantly with an empty `$LASTEXITCODE`,
 which is why the harness needed an explicit wait in the first place and how the wrong wait got in.
 
+## 2026-08-18. A field-driven loader names none of the fields it reads, so grepping its source answers a different question
+
+Checking whether D267 had reached the running containers, I probed all three with
+`"cluster_ticks" in inspect.getsource(load_volume_profile_config)` and got **`False` everywhere**.
+Read straight, that says the deployed loader has no knowledge of the field and the change is not
+live. It was live.
+
+`load_volume_profile_config` resolves its keys by iterating the dataclass:
+`for f in defaults.__dataclass_fields__.values()`. So **the name of a field it reads never appears as
+a literal in its own source**, and the probe was asking whether the loader mentions the field rather
+than whether it reads it. Those two questions have opposite answers here and the same shape of
+result, which is what made the wrong answer so easy to accept: a boolean `False` from a command that
+ran cleanly.
+
+**The general shape.** A grep over source text cannot answer a question about **resolved
+configuration**, and the more generic the loader, the more confidently it will answer no. Reflection,
+`getattr`, a registry, a dict comprehension over a schema, a token substituted at load: every one of
+them breaks the assumption that a value the code uses is a string the code contains.
+
+**How to apply.** Resolve the value and print it. The probe that settled it was
+`load_volume_profile_config(template).cluster_ticks` per product, which returned GC 10, ES 4, NQ 20
+against the book's 20, 16 and 60, and answered in one line what the source grep could not answer at
+all. This is [[feedback-use-the-existing-instrument]] and [[feedback-no-claim-without-a-command]] in
+miniature: a self-composed grep is not a measurement, and a zero from a probe is a fact about where
+the probe looked. Related: [[value-reject-disabled-kills-vp-edge]].
+
+## 2026-08-18. A per-arm constant needs a case on each arm, because one case cannot make a conditional load-bearing
+
+D273 made the profile band's tag backing depend on which arm the band is drawn in:
+`x.fillStyle = dc.bands.profileInline ? C.bg : C.bg3`. There was already a case pinning the in-plot
+arm, so switching its expected colour and stopping there would have looked like a complete red-green
+pass, and the change is exempt from red-first anyway because it is a colour.
+
+It would have pinned nothing. **With a single case, any unconditional colour that happens to match
+that one arm passes**, so the mutant that deletes the ternary survives in one direction. Both
+mutations were run: collapsing onto `C.bg` killed only the new reserved-arm case, collapsing onto
+`C.bg3` killed only the in-plot one. Neither case can kill both, and that is the point rather than an
+inconvenience: **the pair is the guard, and either half alone is decoration.**
+
+One practical wrinkle worth carrying, because it is what nearly stopped the second case being
+written. On the reserved arm the tag backing and the band's own ground are **the same colour**, so
+the case cannot separate them by fill. It separates them by **width**: the ground spans `PROFILE_W`
+and a backing spans a three-letter name, so `filter(r => r.w === PROFILE_W)` and
+`filter(r => r.w < PROFILE_W)` split the set cleanly. When a colour assertion cannot discriminate,
+look for the other dimension the two things already differ in rather than adding a test hook.
+
+**How to apply.** Whenever a value becomes conditional on a mode, an arm, a product or a flag, count
+the branches and write that many cases, then mutate **once per branch** rather than once per line.
+A conditional with N branches and fewer than N cases has an unkillable direction. Related:
+[[feedback-tests-that-pin-the-defect]], [[new-guard-unpins-the-old-guard]].
+
 Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]].
 
 ---
