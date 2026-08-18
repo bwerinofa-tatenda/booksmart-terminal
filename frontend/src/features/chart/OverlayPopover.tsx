@@ -211,13 +211,20 @@ function renderGear(
               </option>
             ))}
           </select>
-          {/* D265. The window asked for held no loaded bars, so the session profile is on
+          {/* D265. The window asked for could not be built, so the session profile is on
               screen instead. Said here rather than on POC, VAH and VAL, which is where the
               ` · SESSION` label suffix used to say it: those are the same three prices
-              either way, and this control is the one the trader can act on. */}
+              either way, and this control is the one the trader can act on.
+              D273 takes the review's M8 and rewords it. The old sentence read "no loaded
+              bars in this window", which names the one branch of four that essentially
+              cannot fire: `since = newest - N`, so the newest bar always passes and an
+              empty window needs an empty buffer outright. The branch that fires in the
+              field is a null `computeClientVp`, whose dominant cause is a null
+              `vpBinWidth`: bars on screen, grid step not yet arrived. So the trader read
+              "no loaded bars" while looking at bars. This wording is true on all four. */}
           {vpFellBack && (
             <div className="ov-note" data-testid="vp-lookback-fallback">
-              No loaded bars in this window; showing the session profile.
+              Showing the session profile; this window could not be built.
             </div>
           )}
           <Check
