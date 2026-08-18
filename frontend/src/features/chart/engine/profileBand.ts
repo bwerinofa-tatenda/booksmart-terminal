@@ -24,13 +24,28 @@
  *   very bar it is drawn in, so normalising it by its own maximum would make that share a
  *   lie and would draw a balanced session as a large lean. The cost is accepted: a
  *   genuinely balanced session draws a thin tip on every row, which is the true reading.
- * - **The sign is in the colour, and ruling 8 is what makes that safe.** VD4 used to put
- *   it in the geometry, growing right from a zero rule for positive and left for negative.
- *   With `|delta|` drawn from one edge there is nowhere structural left for it, so `bull`
+ * - **The sign is in the colour, and in nothing else.** VD4 used to put it in the
+ *   geometry, growing right from a zero rule for positive and left for negative. With
+ *   `|delta|` drawn from one edge there is nowhere structural left for it, so `bull`
  *   against `bear` carries it alone. Ruling 8 removed the greyscale option rather than
- *   choosing a carrier for it, so there is no state in which that colour can be erased,
- *   and `data-updown="cb"` re-tints both tokens at the theme level, so colour-vision
- *   accessibility never depended on the toggle either.
+ *   choosing a carrier for it, so there is no state in which that colour is ABSENT.
+ *
+ *   That is not the same as no state in which the sign is readable, and D274 narrowed this
+ *   paragraph because it used to claim the second. Four states have the colour present and
+ *   hard or impossible to read: the DEFAULT `classic` palette under deuteranopia, which
+ *   `tokens.css:211-213` measures separating at .050 to .070 against .302 to .351 for
+ *   `data-updown="cb"`; greyscale reproduction, where every palette collapses the pair to
+ *   within a 1.22 luminance ratio and `cb` is the worst at 1.04 because it separates on hue
+ *   by MATCHING lightness; a sub-pixel tip; and the in-plot arm, where the bars are painted
+ *   before the candles at 0.204 alpha in the same two tokens the candles use.
+ *
+ *   **`data-updown="cb"` is therefore the whole of the colour-vision answer, and it is
+ *   opt-in and off by default** (`store/theme.ts:45`). It is wired correctly, since
+ *   `ChartEngine.ts:217` observes the attribute and `readTokens()` re-reads per draw. There
+ *   is no second carrier and no plan for one: the crosshair readout that would have printed
+ *   the signed number was withdrawn by operator ruling 12 of 2026-08-18, so this is the
+ *   permanent state rather than an interim one. Anyone adding a second carrier later should
+ *   start from the four states above.
  * - **VD13, no new tokens.** `tone` names a `ChartTokens` key and the alpha follows
  *   from `strong`, so the draw half resolves the theme at draw time (D25: tokens are
  *   never cached). The study's `--heat-*`, `--bid` and `--ask` do not exist here; they map
@@ -108,8 +123,6 @@ export interface ProfileBandRect {
   kind: 'vol' | 'delta';
   /** Inside the value area — full alpha against 0.34 outside (study `:363-364`). */
   strong: boolean;
-  /** Delta lean. Volume bars are unsigned and carry 0 rather than a borrowed lean. */
-  sign: -1 | 0 | 1;
   tone: ProfileTone;
 }
 
@@ -170,6 +183,13 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
   // Guarded rather than assumed: `visible` is non-empty and every member has volume > 0,
   // so this cannot be zero today, and a silent Infinity if that ever changes would put
   // every bar off-canvas with nothing raising.
+  //
+  // KEPT DELIBERATELY, and this note exists so it is not raised a third time. Two reviews
+  // have now flagged the branch as unreachable. The first offered two ways out, delete it
+  // or keep it and stop implying a test covers it, and the second was taken; D274 confirms
+  // it against the second review. The trade is one unreachable ternary against a failure
+  // mode with no symptom, and the unreachability is itself pinned by the `volume > 0`
+  // filter above, which has its own case.
   const perContract = maxVolume > 0 ? (BAR_FILL * PROFILE_W) / maxVolume : 0;
 
   for (const bin of visible) {
@@ -185,7 +205,6 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
       h,
       kind: 'vol',
       strong,
-      sign: 0,
       // Ruling 2: grey always, one step up on the POC row. This is what `vpGrey` used to
       // select; it is now the only appearance the band has.
       tone: isPoc ? 'ink' : 'mid',
@@ -212,7 +231,6 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
       h,
       kind: 'delta',
       strong,
-      sign: positive ? 1 : -1,
       tone: positive ? 'bull' : 'bear',
     });
   }

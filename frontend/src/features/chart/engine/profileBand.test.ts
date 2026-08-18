@@ -178,19 +178,23 @@ describe('profileBandLayout', () => {
     }
   });
 
-  // There is no zero rule any more, so the sign has nowhere structural to sit and lands
-  // in the colour. Ruling 8 then removed the greyscale option, which is what makes that
-  // safe: with one appearance there is no state in which the colour can be erased.
+  // There is no zero rule any more, so the sign has nowhere structural to sit and lands in
+  // the colour. Ruling 8 then removed the greyscale option, so the colour is never absent.
+  // That is NOT the same as never unreadable, and D274 struck the sentence that said it
+  // was; see the module docstring for the states where it is present and hard to read.
+  //
+  // This case used to assert a `sign` field alongside the tone, and D274 deleted both the
+  // field and those two assertions. The reason is the finding rather than tidiness:
+  // flipping `sign: positive ? 1 : -1` failed the assertion while changing no drawn pixel,
+  // because nothing read the field, so it guarded the fixture and not the product. The
+  // tone assertion below is the real guard and always was.
   it('carries the delta sign in the segment colour, over a grey volume remainder', () => {
     const { bars } = profileBandLayout(input());
 
     expect(deltaBars(bars).map((b) => b.tone)).toEqual(['bear', 'bull']);
-    expect(deltaBars(bars).map((b) => b.sign)).toEqual([-1, 1]);
     // Grey always, with the POC row lifted to the full ink. This was the `vpGrey` branch
     // and it is now the only one.
     expect(volBars(bars).map((b) => b.tone)).toEqual(['mid', 'ink', 'mid']);
-    // Volume bars are unsigned, so they carry sign 0 rather than a borrowed lean.
-    expect(volBars(bars).every((b) => b.sign === 0)).toBe(true);
   });
 
   it('marks the value area strong and everything outside it weak', () => {

@@ -289,7 +289,18 @@ measured against the study's source:**
 | band ground | none, the band sits on the plot | `--plot-2`, one step up (`.profile.gutter`, `:359`) |
 
 The `0.34` outside the value area, the `0.74` and `0.88` row fills and the `1.0` inside are the study
-already and do not move. The palette does not either: the study's tokens map onto this app's at close
+already and do not move. ⚠️ **CORRECTED 2026-08-18 by D274, and that sentence is wrong twice**, which
+is worth keeping visible because a plan sentence that reads the study loosely is what a faithful
+implementation then encodes. **The `0.74` is the study's GUTTER value, not a band-wide one**:
+`.pbar` is 66 % (`:357`) and `.profile.gutter .pbar` overrides to 74 % (`:360`), and the study gives
+its overlay variant the classes `rows profile` and never `gutter`, so the in-plot arm's number is
+0.66. The implementation followed this sentence exactly and applied 0.74 on both arms; D274 splits
+it. **And the `1.0` inside is not the study either**: the study composites the parent's opacity with
+a child at `.85` on the reserved arm and `.5` on the overlay (`:1134`), so its in-value-area bar is
+0.85. That half was already carried correctly, as a RATIO rather than as an absolute
+(`profileBand.ts:61-67`), so only this sentence was loose. **The `0.88` and the `0.34` are right as
+written**; `.profile .row.pocrow .pbar` is four classes against the gutter rule's three, so the POC
+row wins on both arms and stays one number. The palette does not move either: the study's tokens map onto this app's at close
 to an identity (`--bid` `#35B37B` to `--bull` `#35A26C`, `--ask` `#E4675E` to `--bear` `#E5484D`,
 `--heat-mid` `#F0A63F` to `--accent` `#B9892F`, `--plot-ink` `#C9D2E0` to `--ink` `#E8EAED`), so
 VD13's "no new tokens" survives the move.

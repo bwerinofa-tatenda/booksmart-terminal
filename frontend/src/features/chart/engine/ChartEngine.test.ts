@@ -1762,7 +1762,10 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     }
     // The sign is carried by the colour and by nothing else, which is what makes ruling 8
     // load-bearing: with the greyscale option withdrawn there is no state in which the
-    // colour is absent, so there is no state in which the sign is unreadable.
+    // colour is ABSENT. D274 cut the clause that followed, "so there is no state in which
+    // the sign is unreadable", because it does not follow and four such states exist; the
+    // module docstring lists them. A test comment asserting an absolute is the worse of the
+    // two places to leave one, since it is what makes a later reader stop looking.
     const price = (y: number) => (y === rows(ops)[0].y ? 102 : y === rows(ops)[1].y ? 100 : 98);
     for (const d of deltas) {
       expect(rgbOf(d.fill)).toBe(price(d.y) === 100 ? RGB.bull : RGB.bear);

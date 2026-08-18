@@ -108,7 +108,10 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     data.vp = { ...SESSION_VP };
     data.vpBinWidth = 1;
     const now = Math.floor(Date.now() / 1000);
-    // Buffer reaches before the 4H window (older bar present) → APPROX, not PARTIAL/SESSION.
+    // An older bar reaches back past the 4H window, so the window is fully covered and the
+    // client profile is computed off it: nothing is substituted and `fellBack` stays false.
+    // (This used to read "APPROX, not PARTIAL/SESSION", naming the three-valued provenance
+    // marker R6 deleted; `resolveVp` returns no marker at all now.)
     const controller = stub([bar(now - 5 * 3600), bar(now - 120), bar(now - 60)]);
     const res = resolveVp(controller, data, '4H');
     expect(res.vp).not.toBeNull();
