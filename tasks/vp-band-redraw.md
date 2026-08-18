@@ -1,17 +1,27 @@
 # The profile band redraw
 
-STATUS: opened 2026-08-18. Spec written, nothing implemented yet.
-LAST UPDATED: 2026-08-18, at the spec commit.
+STATUS: red committed for R1 to R8. The implementation is next.
+LAST UPDATED: 2026-08-18, at the second red commit.
 
 DONE (committed, newest first, each line with its sha):
 
-- nothing yet.
+- The red for R3, R5, R6, R7 and R8 across the three files the same change breaks:
+  `draw.test.ts` (the trio's line hue, the tag ink, the `bg3` backing, the unconditional
+  gutter exclusion, the new `tags` toggle), `bands.test.ts` (the `VOL_W + DELTA_W` tiling
+  assertion and its import, both gone with the sub-bands) and `keyLevels.test.ts` (the two
+  marker tests rewritten to the bare names that survive). 5 failed, 39 passed in
+  `draw.test.ts`. Sha in the next update.
+- `09be52b` the red for R1 to R4 in `profileBand.test.ts`, committed alone: 7 failed,
+  6 passed of 13.
+- `c2bb457` this spec and D269.
 
-NEXT: write the red test for the overlay geometry and the colourway in
-`frontend/src/features/chart/engine/profileBand.test.ts`, commit it alone, then rewrite
-`profileBand.ts`. Command for the red state:
+NEXT: write the green. Rewrite `frontend/src/features/chart/engine/profileBand.ts` to the
+overlay bar, then carry the removals through `compose.ts`, `types.ts` (`grey`, `deltaGrey`
+and `mark` out, `tags` in), `overlaySettings.ts`, `OverlayPopover.tsx`, `useOverlayData.ts`,
+`keyLevels.ts` and `levelsOverlay.ts`. Command for the whole red set:
 
-    cd frontend; npx vitest run src/features/chart/engine/profileBand.test.ts
+    cd frontend
+    npx vitest run src/features/chart/engine/profileBand.test.ts src/features/chart/overlays/draw.test.ts
 
 **Still running elsewhere, and it does NOT touch these files.** The two-leg review council on
 D268 is reading the Python volume-profile backend at `d21e931`; its reports land at

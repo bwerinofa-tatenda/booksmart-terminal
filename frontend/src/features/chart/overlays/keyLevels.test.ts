@@ -58,17 +58,17 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
     expect(lines).toHaveLength(0);
   });
 
-  it('SESSION (no marker) → labels byte-identical; a marker suffixes POC/VAH/VAL (FIX 4)', () => {
-    // SESSION: vpMarker null → labels unchanged.
-    const session = composeKeyLevels(input());
-    expect(descOf(session.lines, 'POC')?.d).toBe('POC');
-    expect(descOf(session.lines, 'VAH')?.d).toBe('VAH');
-    // Non-SESSION: an APPROX marker suffixes the value-area labels (not the extremes).
-    const approx = composeKeyLevels(input({ vpMarker: 'APPROX' }));
-    expect(descOf(approx.lines, 'POC')?.d).toBe('POC · APPROX');
-    expect(descOf(approx.lines, 'VAH')?.d).toBe('VAH · APPROX');
-    expect(descOf(approx.lines, 'VAL')?.d).toBe('VAL · APPROX');
-    expect(descOf(approx.lines, 'HOD')?.d).toBe('HOD');
+  it('names the trio bare, whatever the profile behind it turned out to be', () => {
+    // Ruling 4 of 2026-08-18 withdraws FIX 4's suffix. There is no `vpMarker` to pass any
+    // more: `APPROX`, `PARTIAL` and `SESSION` are all gone from the label, so this composer
+    // has no branch left that can lengthen these three descriptors. That matters beyond the
+    // string, because the tag drawn inside the band is sized from it and a suffixed name is
+    // the one that does not fit the 105 px column.
+    const { lines } = composeKeyLevels(input());
+    expect(descOf(lines, 'POC')?.d).toBe('POC');
+    expect(descOf(lines, 'VAH')?.d).toBe('VAH');
+    expect(descOf(lines, 'VAL')?.d).toBe('VAL');
+    expect(descOf(lines, 'HOD')?.d).toBe('HOD');
   });
 });
 
@@ -109,14 +109,14 @@ describe('composeKeyLevels — the value-area trio keeps its identity (G13)', ()
     expect(lines.every((l) => !(l.va && l.heat))).toBe(true);
   });
 
-  it('the marker survives the label suffixes, which is what it replaces', () => {
-    // The identity used to live in the label string alone, and the COB merge and the
-    // naked pass both append to it. The field is what a renderer reads instead.
-    const { lines } = composeKeyLevels(
-      input({ vpMarker: 'APPROX', cobBlocks: [{ price: 2650, size: 400 }] }),
-    );
+  it('the `va` field survives the label suffixes, which is what it replaces', () => {
+    // The identity used to live in the label string alone, and the COB merge and the naked
+    // pass both append to it. The field is what a renderer reads instead, and it is the
+    // only route left now that the provenance suffix is gone: `POC +RESTING` still has to
+    // be recognised as the POC by the band tag and by the gutter exclusion.
+    const { lines } = composeKeyLevels(input({ cobBlocks: [{ price: 2650, size: 400 }] }));
     const poc = descOf(lines, 'POC');
-    expect(poc?.d).toBe('POC · APPROX +RESTING');
+    expect(poc?.d).toBe('POC +RESTING');
     expect(poc?.va).toBe('poc');
   });
 });

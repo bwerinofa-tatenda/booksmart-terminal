@@ -937,6 +937,32 @@ describe('drawLevelLines — the value-area trio draws dashed (G13)', () => {
     expect(alphaAt(2500)).toBe('0.55)');
     expect(alphaAt(2450)).toBe('0.4)');
   });
+
+  it('strokes the trio in the study colours, not in support-against-resistance', () => {
+    // Ruling 3 of 2026-08-18. The study gives VAH and VAL `--plot-ink` and POC `--heat-mid`
+    // (`gutter-contention.html:1148-1171`), so the trio reads as one object with a centre
+    // rather than as two opposing levels. VD13's `cls` colouring is withdrawn with it, and
+    // the two prices below prove that: VAL and the plain level share `cls: 'sup'` and must
+    // now part company, while VAH sits on the opposite `cls` and joins VAL.
+    const s = dashSpy();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = {
+      kl: [
+        { px: 2700, cls: 'res', d: 'VAH', va: 'vah' },
+        { px: 2600, cls: 'sup', d: 'POC', va: 'poc' },
+        { px: 2500, cls: 'sup', d: 'VAL', va: 'val' },
+        { px: 2450, cls: 'sup', d: 'PDL' },
+      ],
+      gex: [], zg: null, cob: [], lqm: [], lts: [],
+    };
+    drawLevelLines(d);
+    // `mix(hex, a)` renders `rgba(<hex>,<alpha>)` here, so the hue is the head of it.
+    const hueAt = (px: number) => s.lines.find((l) => l.y === px)?.stroke.split(',')[0].slice(5);
+    expect(hueAt(2700)).toBe('#ffffff'); // ink
+    expect(hueAt(2600)).toBe('#ffaa00'); // acc
+    expect(hueAt(2500)).toBe('#ffffff'); // ink
+    expect(hueAt(2450)).toBe('#00ff00'); // bull, untouched: only `va` levels move
+  });
 });
 
 /**
@@ -997,8 +1023,7 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     poc: 2650,
     vah: 2700,
     val: 2600,
-    grey: false,
-    deltaGrey: false,
+    tags: true,
   });
 
   /** Production's own order, which is what `ChartEngine.draw` runs: the band's bars go
@@ -1024,23 +1049,28 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     expect(texts).toEqual(['VAL', 'POC', 'VAH']);
   });
 
-  it('gives POC the accent and the other two the muted ink', () => {
-    // VD13 rules the mapping, not the study: the study gives the names `--plot-ink` and
-    // VD13 departs from it. POC keeps its own colour because it is the level the trio
-    // exists for. The lines underneath stroke bull/bear by `cls`, which is a different
-    // axis entirely, so the tag colour is not derivable from them.
+  it('gives POC the accent and the other two the plot ink, at full strength', () => {
+    // Ruling 3 of 2026-08-18: follow the study. `.ptag` there is `--plot-ink` for VAH and
+    // VAL and `--heat-mid` for POC, at full strength, and it applies the 0.55/0.95 to the
+    // LINE only (`gutter-contention.html:1160` sets `line.style.opacity`, `:1167` sets only
+    // `tag.style.color`). That withdraws VD13's departure, which put the names on `--mid`
+    // and coloured them by support-against-resistance. The lines underneath stroke by `va`
+    // now, not by `cls`, so the two agree rather than crossing.
     const { inks } = run(band());
-    expect(inks).toEqual(['#999999', '#ffaa00', '#999999']);
+    expect(inks).toEqual(['#ffffff', '#ffaa00', '#ffffff']);
   });
 
   it('paints the backing centred on the name, wider than the text', () => {
     // Not decoration: the backing is what punches the hole the dashed line reads through,
-    // which is why the study gives the tag no border. Identified by the pane background
-    // colour, which no bar can take because every bar fill goes through `mix` and comes
-    // back `rgba(...)`. Geometry, not presence: a zero-size rect, an uncentred one, or a
-    // backing narrower than the name it backs would all satisfy a bare count.
+    // which is why the study gives the tag no border. The study paints it `--plot-2`
+    // (`.ptag { background: var(--plot-2) }`), which maps onto `bg3`, the app's one-step-up
+    // panel ground; it used to take the pane background. Identified by that colour, which
+    // no bar can take because every bar fill goes through `mix` and comes back `rgba(...)`,
+    // and which the band's own ground cannot take here either because `dc()` is the inline
+    // arm, where the study sets the band transparent. Geometry, not presence: a zero-size
+    // rect, an uncentred one, or a backing narrower than the name would satisfy a count.
     const { rects, tags } = run(band());
-    const backs = rects.filter((r) => r.fill === '#000000');
+    const backs = rects.filter((r) => r.fill === '#222222');
     expect(backs).toHaveLength(3);
     backs.forEach((r, i) => {
       expect(r.w).toBeGreaterThan(tags[i].text.length * 5); // text width plus the padding
@@ -1076,20 +1106,23 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(11);
   });
 
-  it('keeps all three chips with the band off, where nothing else would name them', () => {
+  it('drops their chips with the band off too, leaving the trio drawn and unnamed', () => {
+    // Ruling 6 of 2026-08-18: the trio leaves the label gutter unconditionally, so the
+    // exclusion no longer reads the band at all. That makes a state where the three lines
+    // are drawn and named nowhere reachable, and it is accepted rather than guarded
+    // (`docs/chart-gutter-redesign-plan.md:407`): it takes two deliberate settings, and the
+    // alternative is the column silently refilling behind the operator's own choice.
     const { chips, texts } = run(null);
-    expect(chips.map((c) => c.d)).toEqual(['VAH', 'POC', 'VAL', 'PDL']);
+    expect(chips.map((c) => c.d)).toEqual(['PDL']);
     expect(texts).toEqual([]);
   });
 
-  it('keeps the chips and draws no tag when the profile carries a provenance marker', () => {
-    // `composeKeyLevels` appends ` · APPROX`, ` · PARTIAL` or ` · SESSION` to these three
-    // descriptors and to nothing else on the pane, and the chip was that marker's only
-    // surface. The tag is the bare name, so moving the trio in on a marked profile passes
-    // a stale-window fallback off as the lookback the trader asked for. Until the marker
-    // has a surface of its own, a marked profile keeps the gutter behaviour it had.
-    const { chips, texts } = run({ ...band(), mark: 'APPROX' });
-    expect(chips.map((c) => c.d)).toEqual(['VAH', 'POC', 'VAL', 'PDL']);
+  it('draws no name when the tag toggle is off, and does not give the chips back', () => {
+    // R8, the second half of ruling 4. The toggle hides the names the band draws; it is not
+    // a route back to the gutter, which ruling 6 closed on its own axis. This is the second
+    // of the two deliberate settings the case above names.
+    const { chips, texts } = run({ ...band(), tags: false });
+    expect(chips.map((c) => c.d)).toEqual(['PDL']);
     expect(texts).toEqual([]);
   });
 });
