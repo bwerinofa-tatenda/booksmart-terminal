@@ -22,6 +22,15 @@ from booksmart.main import _register_roll_gate_jobs, _roll_gate_due
 SUMMER = datetime(2026, 8, 18, tzinfo=timezone.utc)
 WINTER = datetime(2026, 12, 15, tzinfo=timezone.utc)
 
+# The two switchover days themselves, which the pair above steps over. Both are
+# Sundays in 2026 and both are the first of their month, so the second Sunday in
+# March is the 8th and the first Sunday in November is the 1st
+# (``killzones/scheduler.py:29-40``). The switch lands at 07:00 and 06:00 UTC
+# respectively, hours before either registered fire, so each day has exactly one
+# due hour and it is the one the new season uses.
+DST_STARTS = datetime(2026, 3, 8, tzinfo=timezone.utc)
+DST_ENDS = datetime(2026, 11, 1, tzinfo=timezone.utc)
+
 
 def _calls():
     scheduler = Mock()
@@ -58,6 +67,21 @@ def test_only_the_daylight_fire_is_due_in_summer():
 def test_only_the_standard_fire_is_due_in_winter():
     assert _roll_gate_due(WINTER.replace(hour=22, minute=15))
     assert not _roll_gate_due(WINTER.replace(hour=21, minute=15))
+
+
+def test_each_switchover_day_still_fires_exactly_once():
+    """The two days the file's own docstring is about, and neither was covered.
+
+    A once-a-day guard built on a season boundary has exactly two days where it can
+    be wrong, and the summer/winter pair above are three weeks clear of both. The
+    failure this pins is the interesting one: an off-by-one in the boundary, or a
+    comparison changed from ``<`` to ``<=``, moves the switch by a day and gives one
+    day two fires or none, which is silent either way. That is the same pair of
+    failures the file exists for, on the only dates they can happen.
+    """
+    for day, due_hour in ((DST_STARTS, 21), (DST_ENDS, 22)):
+        fired = [h for h in (21, 22) if _roll_gate_due(day.replace(hour=h, minute=15))]
+        assert fired == [due_hour], f"{day.date()} fired at {fired}"
 
 
 def test_the_gate_is_not_due_at_an_unrelated_hour():

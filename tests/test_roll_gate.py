@@ -275,6 +275,28 @@ class _PerSymbolStatusFetcher:
 RAISES = "__raises__"
 
 
+class _CountedFetcher:
+    """A status carrying the bridge's own bar count, which ``_FakeFetcher`` omits.
+
+    The real payload always has one: ``HistoryPlantClient.cs:456`` increments as each
+    bar is published and ``:181`` carries the total into the status, and the Python
+    side fabricates the field even on its timeout path
+    (``feeds/historical.py:260``). ``_FakeFetcher`` leaving it out is therefore not an
+    oversight to fix but the second shape the gate has to work in, which is why both
+    fakes stay.
+    """
+
+    def __init__(self, by_symbol: dict[str, tuple[dict, int]]) -> None:
+        self._by_symbol = by_symbol
+        self.calls: list[str] = []
+
+    async def fetch_minute_bars(self, *, symbol, exchange, start_utc, end_utc, **kwargs):
+        self.calls.append(symbol)
+        volumes, bar_count = self._by_symbol[symbol]
+        bars = [_Bar(d, v) for d, v in volumes.items()]
+        return bars, {"status": "complete", "bar_count": bar_count}
+
+
 class _FakeStore:
     def __init__(self) -> None:
         self.saved: list[tuple[str, str, str]] = []
@@ -518,6 +540,59 @@ async def test_a_roll_committed_by_a_concurrent_run_is_not_saved_a_second_time()
     assert store.saved == [], "the losing runner must not write the roll a second time"
 
 
+async def test_a_short_fetch_is_no_answer_even_under_a_good_status():
+    """A complete status is not the same thing as a complete payload.
+
+    The count and the bars travel separately. The bridge counts what it PUBLISHED,
+    incrementing per bar as it goes out (``HistoryPlantClient.cs:456``) and carrying
+    the total into the status payload (``:181``); the fetcher counts what ARRIVED and
+    decoded on ``rithmic.history.bars.*`` (``feeds/historical.py:204-213``), where an
+    undecodable frame is dropped silently and a frame still in flight past the 200 ms
+    grace window is simply not there. Nothing between the two filters, so a
+    disagreement is a lost message rather than a quiet session.
+
+    The direction is the whole point. A fetch that loses bars on the CONFIRMED
+    contract under-reports its volume, and under-reported volume on the confirmed
+    contract is precisely the early roll this gate exists to prevent, which is what
+    ``_daily_volume``'s docstring already claims None covers.
+    """
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _CountedFetcher(
+        {"GCV6": ({D1: 100, D2: 100}, 3), candidate: ({D1: 200, D2: 200}, 2)}
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) is None
+    assert provider.last_instrument == "GCV6:COMEX"
+    assert store.saved == []
+
+
+async def test_a_bar_count_that_agrees_still_rolls():
+    """The control for the guard above, and it is the production path.
+
+    Every real fetch carries ``bar_count``, so a check that read a present count as a
+    reason to distrust the fetch would disable the gate everywhere while leaving the
+    ``_FakeFetcher`` tests, which send no count at all, green. The data is the same
+    as the guard above with the two counts corrected, rather than loosened until the
+    gate admits it.
+    """
+    provider = _primed("GCV6:COMEX")
+    candidate = provider.calendar.get_next_contract(
+        provider.calendar.contract_for_symbol("GCV6", as_of=TODAY)
+    ).symbol
+    fetcher = _CountedFetcher(
+        {"GCV6": ({D1: 100, D2: 100}, 2), candidate: ({D1: 200, D2: 200}, 2)}
+    )
+    store = _FakeStore()
+
+    assert await RollGate(provider, store=store, fetcher=fetcher).run(_now()) == (
+        f"{candidate}:COMEX"
+    )
+
+
 async def test_the_fetch_window_covers_the_configured_lookback():
     """The window has to be wide enough to hold the sessions the gate needs.
 
@@ -544,6 +619,40 @@ async def test_the_fetch_window_covers_the_configured_lookback():
     assert seen, "premise: the gate must have fetched something"
     start, end = seen[0]
     assert end - start >= timedelta(days=10)
+
+
+async def test_a_higher_session_count_widens_the_default_window():
+    """The two knobs are one knob, because the window has to be able to hold them.
+
+    ``ROLL_CONFIRM_SESSIONS`` is settable at the construction site
+    (``main.py:4683``) and ``lookback_days`` is not, so ``sessions=8`` against a fixed
+    ten-day default asks for eight settled sessions out of a window that holds at
+    most seven. The gate then never rolls, on any product, forever, and nothing says
+    so: ``crossover_confirmed``'s floor returns False exactly as it does for a
+    contract that has simply not crossed over, and the operator sees a quiet gate
+    rather than a broken one. Deriving the default from the session count removes
+    that shape instead of warning about it.
+
+    Three calendar days per session rather than two, for the same reason the ten-day
+    default exists: two settled sessions can span a long weekend and a holiday.
+    """
+    provider = _primed("GCV6:COMEX")
+    seen: list[tuple[datetime, datetime]] = []
+
+    class _WindowFetcher(_FakeFetcher):
+        async def fetch_minute_bars(self, *, symbol, exchange, start_utc, end_utc, **kwargs):
+            seen.append((start_utc, end_utc))
+            return await super().fetch_minute_bars(
+                symbol=symbol, exchange=exchange,
+                start_utc=start_utc, end_utc=end_utc, **kwargs
+            )
+
+    gate = RollGate(provider, store=_FakeStore(), fetcher=_WindowFetcher({}), sessions=8)
+    await gate.run(_now())
+
+    assert seen, "premise: the gate must have fetched something"
+    start, end = seen[0]
+    assert end - start >= timedelta(days=24)
 
 
 @pytest.mark.parametrize("root", ["GC", "ES", "NQ"])
