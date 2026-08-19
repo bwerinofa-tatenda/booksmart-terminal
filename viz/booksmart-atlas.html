@@ -1,0 +1,1555 @@
+<title>BookSmart Atlas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+/* ─────────────────────────────────────────────────────────────────────────────
+   BookSmart Atlas
+   Ground and drawing language come from the operator's reference: a technical
+   drawing on drafting linen. Accent and semantics come from the house design
+   system at frontend/src/theme/tokens.css, unaltered (gold #9C7118 / #B9892F,
+   bull #1F8A5B / #35A26C, bear #C93438 / #E5484D).
+   The two themes are one drawing, printed twice: brown line on linen, and the
+   linen colour used as the line on black.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root{
+  /* light — drafting linen */
+  --paper:#D6D0B2;
+  --paper-2:#E0DBC2;
+  --paper-3:#CBC5A5;
+  --ink:#232219;
+  --ink-2:#55523E;
+  --ink-3:#847F62;
+  --rule:#ABA484;
+  --rule-soft:#BDB699;
+  --gold:#9C7118;
+  --bull:#1F8A5B;
+  --bear:#C93438;
+  --warn:#A66517;
+  --face-top:#DED8BB;
+  --face-left:#C4BE9D;
+  --face-right:#CFC9AB;
+  --sel:#9C7118;
+  --sel-wash:rgba(156,113,24,.16);
+  --shadow:0 1px 2px rgba(35,34,25,.10);
+  --k:1;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    /* dark — the same drawing printed on black */
+    --paper:#0A0B0D;
+    --paper-2:#101216;
+    --paper-3:#0C0D10;
+    --ink:#D8D2BE;
+    --ink-2:#9A9583;
+    --ink-3:#63604F;
+    --rule:#2E3036;
+    --rule-soft:#212328;
+    --gold:#B9892F;
+    --bull:#35A26C;
+    --bear:#E5484D;
+    --warn:#C9822E;
+    --face-top:#181A1F;
+    --face-left:#0E0F13;
+    --face-right:#131519;
+    --sel:#B9892F;
+    --sel-wash:rgba(185,137,47,.18);
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0A0B0D;
+  --paper-2:#101216;
+  --paper-3:#0C0D10;
+  --ink:#D8D2BE;
+  --ink-2:#9A9583;
+  --ink-3:#63604F;
+  --rule:#2E3036;
+  --rule-soft:#212328;
+  --gold:#B9892F;
+  --bull:#35A26C;
+  --bear:#E5484D;
+  --warn:#C9822E;
+  --face-top:#181A1F;
+  --face-left:#0E0F13;
+  --face-right:#131519;
+  --sel:#B9892F;
+  --sel-wash:rgba(185,137,47,.18);
+  --shadow:none;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;
+  line-height:1.45;
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ── shell ──────────────────────────────────────────────────────────────── */
+#app{
+  height:100dvh;
+  display:grid;
+  grid-template-columns:216px minmax(0,1fr) 384px;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:
+    "strip strip strip"
+    "index stage reader"
+    "hint  hint  hint";
+}
+
+/* ── top strip ──────────────────────────────────────────────────────────── */
+#strip{
+  grid-area:strip;
+  display:flex;align-items:stretch;gap:0;
+  border-bottom:1px solid var(--rule);
+  background:var(--paper-2);
+  min-height:46px;
+}
+.stat{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6px 14px;
+  border-right:1px solid var(--rule-soft);
+  white-space:nowrap;
+}
+.stat .lb{font-size:9px;letter-spacing:.13em;color:var(--ink-3);text-transform:uppercase}
+.stat .vl{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.stat.wide .vl{color:var(--ink)}
+.stat.flag .vl{color:var(--warn)}
+#strip .spacer{flex:1;border-right:0}
+#ctl{display:flex;align-items:center;gap:6px;padding:0 12px 0 6px}
+.btn{
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--rule);padding:6px 9px;color:var(--ink-2);
+  background:var(--paper-3);
+}
+.btn:hover{color:var(--ink);border-color:var(--ink-3)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--paper-2);border-color:var(--ink)}
+#menuBtn,#sheetBtn{display:none}
+
+/* ── left index ─────────────────────────────────────────────────────────── */
+#index{
+  grid-area:index;
+  border-right:1px solid var(--rule);
+  background:var(--paper-2);
+  overflow-y:auto;overscroll-behavior:contain;
+  padding-bottom:24px;
+}
+#index h2{
+  font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);
+  margin:0;padding:14px 12px 6px;font-weight:500;
+}
+.grp{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);
+  padding:14px 12px 5px;border-top:1px solid var(--rule-soft);margin-top:6px}
+.grp:first-of-type{border-top:0;margin-top:0}
+.ix{
+  display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:baseline;
+  width:100%;text-align:left;padding:5px 12px;border-left:2px solid transparent;
+}
+.ix:hover{background:var(--paper-3)}
+.ix[aria-current="true"]{border-left-color:var(--gold);background:var(--paper-3)}
+.ix .k{font-size:10px;color:var(--gold);font-weight:600;letter-spacing:.04em}
+.ix .n{font-size:11px;line-height:1.25;color:var(--ink)}
+.ix .c{font-size:10px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ix.dark .n{color:var(--ink-2)}
+.ix.dark .k{color:var(--ink-3)}
+
+/* ── stage ──────────────────────────────────────────────────────────────── */
+#stage{
+  grid-area:stage;position:relative;overflow:hidden;background:var(--paper-3);
+  touch-action:none;
+}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#scene.drag{cursor:grabbing}
+#crumb{
+  position:absolute;top:10px;left:12px;display:flex;gap:6px;align-items:center;
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
+  pointer-events:none;
+}
+#crumb b{color:var(--ink);font-weight:500}
+#zoomer{position:absolute;top:8px;right:10px;display:flex;flex-direction:column;gap:4px}
+#zoomer .btn{padding:5px 8px;font-size:12px;letter-spacing:0;line-height:1}
+
+/* svg drawing language */
+.face{stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.f-top{fill:var(--face-top)}
+.f-left{fill:var(--face-left)}
+.f-right{fill:var(--face-right)}
+.lay{stroke:var(--ink-3);stroke-width:.75;vector-effect:non-scaling-stroke;fill:none;opacity:.75}
+.node{cursor:pointer}
+.node .key{
+  /* Screen-constant, like the labels. A world-sized key letter is unreadable
+     at any zoom that fits the whole drawing. */
+  fill:var(--ink);font-size:calc(11px / var(--k));font-weight:600;text-anchor:middle;
+  letter-spacing:.04em;pointer-events:none;
+}
+.node.sel .face{stroke:var(--sel);stroke-width:1.8}
+.node.sel .f-top{fill:var(--sel-wash)}
+.node.dim{opacity:.42}
+.node.warm .f-top{fill:var(--sel-wash)}
+.nlab{
+  fill:var(--ink-2);font-size:calc(10px / var(--k));letter-spacing:.09em;
+  text-transform:uppercase;pointer-events:none;
+}
+.nlab.on{fill:var(--ink)}
+/* Dashed outline = outside this repo. Nothing here is our code. */
+.node.ext .face{stroke-dasharray:3.5 2.5}
+.edge{
+  fill:none;stroke:var(--ink-3);stroke-width:1;vector-effect:non-scaling-stroke;
+  stroke-linejoin:round;stroke-linecap:round;opacity:.85;
+}
+.edge.soft{stroke-dasharray:3 4;opacity:.55}
+.edge.hot{stroke:var(--gold);opacity:1;stroke-width:1.6}
+.dot{stroke:var(--ink);stroke-width:.75;vector-effect:non-scaling-stroke;fill:var(--gold);cursor:pointer}
+.dot.up{fill:var(--bull)}
+.dot.dn{fill:var(--bear)}
+.dot.pale{fill:var(--paper-2)}
+.region{
+  fill:none;stroke:var(--ink-3);stroke-width:1;vector-effect:non-scaling-stroke;
+  stroke-dasharray:5 5;opacity:.5;
+}
+.rlab{fill:var(--ink-3);font-size:calc(9px / var(--k));letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
+.gridline{stroke:var(--rule);stroke-width:.5;vector-effect:non-scaling-stroke;opacity:.5}
+
+/* ── reader ─────────────────────────────────────────────────────────────── */
+#reader{
+  grid-area:reader;border-left:1px solid var(--rule);background:var(--paper-2);
+  display:flex;flex-direction:column;min-height:0;
+}
+#tabs{display:flex;border-bottom:1px solid var(--rule);flex:0 0 auto}
+.tab{
+  flex:1;padding:11px 8px;font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--ink-3);border-right:1px solid var(--rule-soft);
+}
+.tab:last-child{border-right:0}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper-2)}
+#body{overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 40px;min-height:0}
+#body .eyebrow{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px}
+#body h1{
+  font-family:"IBM Plex Serif",Georgia,serif;font-size:23px;line-height:1.15;
+  font-weight:600;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance;
+}
+#body .sub{font-size:11px;color:var(--ink-2);margin:0 0 16px;line-height:1.4}
+#body h3{
+  font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);
+  font-weight:500;margin:20px 0 7px;padding-top:12px;border-top:1px solid var(--rule-soft);
+}
+#body h3:first-of-type{border-top:0;padding-top:0;margin-top:14px}
+#body p{
+  font-family:"IBM Plex Serif",Georgia,serif;font-size:14px;line-height:1.62;
+  margin:0 0 11px;max-width:62ch;
+}
+#body p code,#body li code,.mono{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;
+  background:var(--paper-3);padding:1px 4px;border:1px solid var(--rule-soft);
+}
+#body mark{background:var(--ink);color:var(--paper-2);padding:1px 4px;font-style:normal}
+#body ul{margin:0 0 12px;padding-left:0;list-style:none}
+#body li{
+  font-family:"IBM Plex Serif",Georgia,serif;font-size:13.5px;line-height:1.55;
+  margin:0 0 8px;padding-left:16px;position:relative;max-width:62ch;
+}
+#body li::before{
+  content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;
+  border:1px solid var(--ink-3);transform:rotate(45deg);
+}
+.cond{display:grid;grid-template-columns:auto 1fr;gap:9px 10px;align-items:start;margin:0 0 12px}
+.cond .pip{
+  font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;
+  border:1px solid currentColor;white-space:nowrap;margin-top:3px;
+}
+.cond .pip.warn{color:var(--warn)}
+.cond .pip.dark{color:var(--bear)}
+.cond .pip.ok{color:var(--bull)}
+.cond .pip.note{color:var(--ink-3)}
+.cond p{margin:0;font-size:13px}
+.files{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}
+.files span{
+  font-size:10.5px;color:var(--ink-2);border:1px solid var(--rule);
+  padding:3px 6px;background:var(--paper-3);word-break:break-all;
+}
+.steps{counter-reset:s;margin:0 0 12px;padding:0;list-style:none}
+.steps li{
+  padding-left:26px;position:relative;font-size:13px;margin-bottom:9px;
+}
+.steps li::before{
+  counter-increment:s;content:counter(s);position:absolute;left:0;top:.05em;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--gold);
+  border:1px solid var(--rule);width:18px;height:18px;display:grid;place-items:center;
+  transform:none;background:var(--paper-3);
+}
+.steps li b{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;
+  letter-spacing:.04em;text-transform:uppercase;display:block;margin-bottom:1px}
+.enter{
+  margin:6px 0 16px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--rule);padding:8px 10px;width:100%;text-align:left;
+  color:var(--ink-2);background:var(--paper-3);
+}
+.enter:hover{color:var(--ink);border-color:var(--ink-3)}
+.payload{
+  font-size:11px;line-height:1.5;white-space:pre;overflow-x:auto;
+  background:var(--paper-3);border:1px solid var(--rule);padding:10px 11px;margin:0 0 12px;
+  color:var(--ink-2);
+}
+.payload b{color:var(--ink);font-weight:500}
+.hop{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:10px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.hop .n{color:var(--gold)}
+
+/* ── hint bar ───────────────────────────────────────────────────────────── */
+#hint{
+  grid-area:hint;border-top:1px solid var(--rule);background:var(--paper-2);
+  padding:7px 14px;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-3);display:flex;gap:14px;flex-wrap:wrap;
+}
+#hint b{color:var(--ink-2);font-weight:500}
+
+/* ── responsive: tablet ─────────────────────────────────────────────────── */
+@media (max-width:1180px){
+  #app{grid-template-columns:minmax(0,1fr) 340px;
+    grid-template-areas:"strip strip" "stage reader" "hint hint"}
+  #index{
+    position:fixed;left:0;top:0;bottom:0;width:250px;z-index:30;
+    transform:translateX(-100%);transition:transform .2s ease;
+    box-shadow:var(--shadow);
+  }
+  #index.open{transform:none}
+  #menuBtn{display:block}
+}
+
+/* ── responsive: phone ──────────────────────────────────────────────────── */
+@media (max-width:760px){
+  body{font-size:13px}
+  #app{
+    grid-template-columns:1fr;
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"strip" "stage";
+  }
+  #hint{display:none}
+  #strip{overflow-x:auto;scrollbar-width:none}
+  #strip::-webkit-scrollbar{display:none}
+  .stat{padding:5px 11px}
+  /* The actions leave the strip on a phone. Sticky-right put them ON TOP of the
+     stats they were meant to sit beside, which read as a broken header; and the
+     top of an 844px screen is the one place a thumb cannot reach anyway. They
+     go bottom-left, beside the zoom, and the strip goes back to being a
+     scrollable row of numbers. */
+  #ctl{
+    position:fixed;left:12px;bottom:calc(var(--peek,56px) + 14px);z-index:30;
+    padding:0;gap:0;background:var(--paper-2);border:1px solid var(--rule);
+  }
+  #ctl .btn{border:0;border-right:1px solid var(--rule-soft);padding:9px 10px}
+  #ctl .btn:last-child{border-right:0}
+  #ctl .btn.wide{display:none}
+
+  #reader{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    height:88dvh;border-left:0;border-top:1px solid var(--rule);
+    transform:translateY(calc(100% - var(--peek,56px)));
+    transition:transform .24s cubic-bezier(.4,0,.2,1);
+    box-shadow:0 -8px 24px rgba(0,0,0,.14);
+    border-radius:0;
+  }
+  #reader.half{transform:translateY(46dvh)}
+  #reader.full{transform:translateY(0)}
+  #sheetBtn{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:0 16px;height:56px;flex:0 0 auto;border-bottom:1px solid var(--rule-soft);
+    text-align:left;
+  }
+  #sheetBtn .grip{width:30px;height:3px;background:var(--ink-3);flex:0 0 auto}
+  #sheetBtn .ttl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #sheetBtn .car{margin-left:auto;color:var(--ink-3);font-size:11px}
+  #tabs .tab{padding:12px 6px;font-size:9px}
+  #body{padding:16px 16px 96px}
+  #body p,#body li{font-size:15px;line-height:1.65}
+  #body h1{font-size:21px}
+  #zoomer{bottom:calc(var(--peek,56px) + 14px);top:auto;right:12px}
+  #zoomer .btn{padding:9px 12px;font-size:15px}
+  #crumb{top:auto;bottom:calc(var(--peek,56px) + 60px);left:12px}
+}
+@media (min-width:761px){
+  #sheetBtn{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #reader{transition:none}
+  #index{transition:none}
+}
+</style>
+
+<div id="app">
+  <header id="strip">
+    <button id="menuBtn" class="btn" aria-label="Show the index" aria-expanded="false">☰ PARTS</button>
+    <div class="stat wide"><span class="lb">Repository</span><span class="vl" id="stRepo">booksmart-terminal</span></div>
+    <div class="stat"><span class="lb">Products</span><span class="vl">3 — GC ES NQ</span></div>
+    <div class="stat"><span class="lb">Python</span><span class="vl">228 modules</span></div>
+    <div class="stat"><span class="lb">Bridge</span><span class="vl">79 C# files</span></div>
+    <div class="stat"><span class="lb">Tests</span><span class="vl">320 files</span></div>
+    <div class="stat"><span class="lb">Decisions</span><span class="vl">277 on record</span></div>
+    <div class="stat flag"><span class="lb">Ships ungated</span><span class="vl">4 paths</span></div>
+    <div class="stat spacer"></div>
+    <div id="ctl">
+      <button class="btn wide" id="flowBtn" aria-pressed="true">Pause the flow</button>
+      <button class="btn" id="traceBtn">Trace one step</button>
+      <button class="btn" id="resetBtn">Reset view</button>
+    </div>
+  </header>
+
+  <nav id="index" aria-label="Parts of the system"><h2>The system</h2><div id="ixList"></div></nav>
+
+  <main id="stage">
+    <svg id="scene" role="img" aria-label="Isometric map of the BookSmart runtime: the exchange tape enters at the left, is read by eight indicator stacks, judged by the AI layer, turned into signals, and delivered to Telegram and the dashboard; storage runs beneath and the operations layer sits apart."></svg>
+    <div id="crumb"></div>
+    <div id="zoomer">
+      <button class="btn" id="zIn" aria-label="Zoom in">+</button>
+      <button class="btn" id="zOut" aria-label="Zoom out">−</button>
+    </div>
+  </main>
+
+  <aside id="reader">
+    <button id="sheetBtn" aria-expanded="false">
+      <span class="grip"></span><span class="ttl" id="sheetTtl">Tap a box to read it</span><span class="car">▲</span>
+    </button>
+    <div id="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="does" aria-selected="true">What it does</button>
+      <button class="tab" role="tab" data-t="built" aria-selected="false">How it's built</button>
+      <button class="tab" role="tab" data-t="cond" aria-selected="false">Condition</button>
+    </div>
+    <div id="body"></div>
+  </aside>
+
+  <footer id="hint">
+    <span><b>Click</b> a box to read it</span>
+    <span><b>+</b> go inside</span>
+    <span><b>−</b> come back out</span>
+    <span><b>Drag</b> to pan</span>
+    <span><b>Scroll</b> to zoom</span>
+    <span><b>Click a diamond</b> to inspect what is moving</span>
+  </footer>
+</div>
+
+<script type="application/json" id="model">
+{
+  "meta": {
+    "title": "BookSmart",
+    "subtitle": "how a print on the COMEX tape becomes a signal on your phone",
+    "intro": "BookSmart watches the futures tape for three products — gold, the S&P and the Nasdaq — and turns what it sees into a small number of written trade signals delivered to Telegram. This map is the running system: <mark>every box is code that executes</mark>, not a plan. The tape enters at the left and leaves at the right; storage is the slab underneath, which nearly everything writes down into; the enclosure set apart at the top is the layer that keeps the thing alive.",
+    "howto": "Click any box for a plain description. <mark>How it's built</mark> names the real files and classes, and <mark>Condition</mark> is what is currently wrong with it or dark. A box drawn as a stack has parts inside — <mark>go inside</mark> to see its steps in order. The diamonds moving along the lines are real message shapes; click one to read what is actually on the wire."
+  },
+
+  "groups": [
+    {"id":"tape",  "name":"The tape",        "blurb":"Where the data comes from and how it gets in"},
+    {"id":"spine", "name":"The spine",       "blurb":"The three things that hold the process together", "noRegion":true},
+    {"id":"read",  "name":"Reading the tape","blurb":"Eight indicator stacks, each measuring one thing"},
+    {"id":"judge", "name":"The judgement",   "blurb":"The AI layer: prompts, specialists, models"},
+    {"id":"decide","name":"The decision",    "blurb":"Where a finding becomes a signal, or does not"},
+    {"id":"out",   "name":"What comes out",  "blurb":"Telegram, the socket, the dashboard"},
+    {"id":"keep",  "name":"What it remembers","blurb":"Postgres, the recorder, the backfill"},
+    {"id":"alive", "name":"Keeping it alive","blurb":"Config, scheduling, monitoring, deploy"}
+  ],
+
+  "nodes": [
+    {"id":"rithmic","key":"X","name":"Rithmic","group":"tape","s":0,"l":1.1,"layers":1,"kind":"ext",
+     "does":"The exchange data vendor. Every trade print, every change to the top of book, and every change to the depth of book on COMEX and CME arrives from here. Nothing in BookSmart invents market data; this is the only place it comes from.",
+     "built":"Reached over WSS with a Protobuf wire format. BookSmart never speaks to it from Python — only the C# bridge holds the connection.",
+     "files":["services/rithmic-bridge/src/Proto/"],
+     "cond":[{"l":"note","t":"The history plant allows one session at a time. A replay login evicts the live-bar login, which costs two to six minutes of the cash session on every restart."}]},
+
+    {"id":"cboe","key":"C","name":"CBOE chains","group":"tape","s":0,"l":3.2,"layers":1,"kind":"ext",
+     "does":"Delayed index option chains for the S&P and the Nasdaq. Greeks arrive already computed. These are index options, so their strikes are translated into futures points before anything uses them.",
+     "built":"Polled over HTTP. _SPX maps to the S&P product and _NDX to the Nasdaq, a translation added in WP7b.",
+     "files":["src/booksmart/options/feeds/cboe_feed.py"],
+     "cond":[{"l":"dark","t":"The two products are not symmetric. The S&P feed runs nearly around the clock; the Nasdaq feed is restricted to the cash session because Nasdaq index options only trade then. So the Nasdaq options dimension is dark overnight and all weekend after any restart."}]},
+
+    {"id":"bridge","key":"B","name":"Rithmic bridge","group":"tape","s":1.15,"l":1.1,"layers":4,"kind":"svc",
+     "does":"A separate C# service that holds the exchange connection and translates it. It is the only thing in the system that speaks Rithmic. It takes commands — subscribe, unsubscribe, roll, list the options, tell me the front month — and publishes everything it hears onto the message bus.",
+     "built":"A .NET 8 service under services/rithmic-bridge, 79 C# files. MessageRouter.cs dispatches on the numeric template id — 150 is a trade, 151 a quote, 156 book-by-price, 160 book-by-order, and 77 is a forced logout. Connection state is a nine-state machine from disconnected through authenticating and subscribing to streaming, and reconnection backs off exponentially from one second to a minute with jitter. It accepts commands on the rithmic.command subject.",
+     "files":["services/rithmic-bridge/src/Rithmic/MessageRouter.cs","services/rithmic-bridge/src/Proto/"],
+     "inside":[
+       {"k":"1","n":"Connect","d":"Open the WSS session to the Rithmic gateway and authenticate."},
+       {"k":"2","n":"Route","d":"MessageRouter.cs dispatches each Protobuf message type to its handler."},
+       {"k":"3","n":"Translate","d":"Turn the Protobuf shape into the flat JSON the Python side expects."},
+       {"k":"4","n":"Publish","d":"Write onto the matching NATS subject, keyed by symbol and exchange."}
+     ],
+     "cond":[
+       {"l":"warn","t":"The healthcheck does not mean the bridge is ready. It only proves the status loop is still touching a file every five seconds, so it catches a wedged loop and nothing else. It does not test the exchange connection."},
+       {"l":"warn","t":"Nothing waits on it either way. All three product services declare the bridge with condition: service_started, so they start whether or not it is connected. To know it is really up you have to subscribe to rithmic.status and wait for connected=true."}
+     ]},
+
+    {"id":"nats","key":"N","name":"NATS","group":"tape","s":2.3,"l":2.0,"layers":2,"kind":"svc",
+     "does":"The message bus in the middle of everything. The bridge writes to it, the Python feeds read from it. It is what keeps the exchange connection in one process and the analysis in another.",
+     "built":"Core NATS, not JetStream, so nothing is retained: a message with no listener at the moment it is published is simply gone. Subjects are shaped rithmic.{trade,bbo,mbp,mbo}.{symbol}.{exchange}, plus rithmic.options.bbo.*, rithmic.front_month.* and the rithmic.command / rithmic.status pair. Tick data is MessagePack for the size; commands and status are JSON so a person can read them.",
+     "files":["docker-compose.yml"],
+     "cond":[{"l":"warn","t":"The compose file publishes port 4222 to the host, but the container that is actually running predates that line and publishes nothing. A host script pointed at localhost:4222 hangs and retries forever rather than failing, which reads as a wedged probe rather than a wrong address. Run inside the compose network instead."}]},
+
+    {"id":"feeds","key":"F","name":"Tape feeds","group":"tape","s":3.45,"l":0.5,"layers":3,"kind":"proc",
+     "does":"The Python side of the tape. It subscribes to the bus, turns each message into a typed object, and hands it to everything that wants to see it. This is where market data stops being a wire format and starts being something the rest of the system can reason about.",
+     "built":"src/booksmart/feeds/base.py is the interface every feed implements; nats_feed.py consumes the normalized tick the C# bridge publishes; book_reseed.py asks the bridge for a fresh order-book snapshot after a restart. FEED_MODE selects the source: synthetic, replay or nats. There is no rithmic mode — live Rithmic data arrives through nats.",
+     "files":["src/booksmart/feeds/base.py","src/booksmart/feeds/nats_feed.py","src/booksmart/feeds/book_reseed.py"],
+     "cond":[{"l":"note","t":"BaseFeed is a cross-cutting interface. Changing it is a stop-and-discuss condition rather than an ordinary edit."}]},
+
+    {"id":"optfeeds","key":"O","name":"Options feeds","group":"tape","s":3.45,"l":2.6,"layers":2,"kind":"proc",
+     "does":"Option chains, and there are two entirely separate paths. Gold takes real-time monthly option quotes through the bridge and computes its own greeks. The S&P and the Nasdaq take delayed CBOE index chains with greeks supplied. Reasoning about one product's options from the other's path is reasoning about the wrong feed.",
+     "built":"OptionsProvider in config.py has two members, rithmic and cboe. All feeds share the BaseOptionsFeed interface.",
+     "files":["src/booksmart/options/feeds/","src/booksmart/options/types.py"],
+     "cond":[{"l":"ok","t":"A third provider, a delayed vendor snapshot that used a gold ETF as a proxy, was removed in full: the feed, its auth module, the enum member, eight config fields and a dependency. The vendor credential stays valid until it is rotated on their side."}]},
+
+    {"id":"bars","key":"BR","name":"Bars and history","group":"tape","s":3.45,"l":4.3,"layers":3,"kind":"proc",
+     "does":"Candles, and the past. Live one-minute bars arrive on their own subject; historical bars are asked for and arrive the same way, with a status subject beside them. This is what the chart draws and what any study of yesterday reads.",
+     "built":"src/booksmart/feeds/bars/feed.py takes live bars off rithmic.bars.live.*; src/booksmart/feeds/historical.py requests history through the bridge and reads rithmic.history.bars.*. Both are MessagePack rather than JSON.",
+     "files":["src/booksmart/feeds/bars/feed.py","src/booksmart/feeds/historical.py"],
+     "cond":[{"l":"warn","t":"The history plant allows one session at a time, so a replay login evicts the live-bar login. Fifteen of eighteen forced logouts landed within ten milliseconds of a replay login, costing two to six minutes of the cash session each restart."}]},
+
+    {"id":"news","key":"NW","name":"Economic calendar","group":"tape","s":0,"l":4.6,"layers":2,"kind":"ext",
+     "does":"What is scheduled to happen: releases, their forecast, their actual. It is how the system knows the tape is about to be told something.",
+     "built":"src/booksmart/news/calendar.py reads the Forex Factory XML feed with a page scrape behind it; store.py keeps items in booksmart_data.news_items. Fetch and dedup state persists to a JSON file in the data directory.",
+     "files":["src/booksmart/news/calendar.py","src/booksmart/news/store.py"],"cond":[]},
+
+    {"id":"svi","key":"V","name":"Flow toxicity","group":"read","s":4.75,"l":-0.1,"layers":3,"kind":"ind",
+     "does":"Measures how one-sided the buying and selling is — whether the flow crossing the book is informed or noise. It is the single most load-bearing reading in the system, and most signals fail or pass on it.",
+     "built":"src/booksmart/indicators/svi/tracker.py. Named for signed volume imbalance: trades are bucketed by volume and the imbalance of each bucket is tracked, along with persistence, run length, flip rate and the divergence between pressure and price. The Telegram thread and the dashboard panel both still carry the legacy name VPIN; there is no vpin directory.",
+     "files":["src/booksmart/indicators/svi/tracker.py"],
+     "cond":[{"l":"note","t":"The warm-up gate is no longer a hardcoded constant, so tuning the product template does move it. What still does not move is seeding depth, which is clamped by a separate window."}]},
+
+    {"id":"delta","key":"D","name":"Cumulative delta","group":"read","s":4.75,"l":1.0,"layers":2,"kind":"ind",
+     "does":"Keeps a running total of aggressive buying minus aggressive selling, so a divergence between price and that total becomes visible.",
+     "built":"src/booksmart/indicators/delta/tracker.py keeps six rolling windows of buy-minus-sell volume at once, plus the session and killzone totals, so the same divergence can be read at more than one horizon.",
+     "files":["src/booksmart/indicators/delta/tracker.py"],"cond":[]},
+
+    {"id":"liq","key":"L","name":"Liquidity and depth","group":"read","s":4.75,"l":2.1,"layers":3,"kind":"ind",
+     "does":"Watches the resting book: where size is stacked, where it is pulled, and how that shape changes as price approaches it. The heatmap the dashboard draws comes from here.",
+     "built":"Three parts. heatmap.py holds a rolling buffer of depth frames and finds the zones; dynamics.py watches size being stacked and pulled and classifies the regime; level_reaction.py scores what happened when price actually reached a level.",
+     "files":["src/booksmart/indicators/liquidity/heatmap.py","src/booksmart/indicators/liquidity/dynamics.py","src/booksmart/indicators/liquidity/level_reaction.py"],
+     "cond":[{"l":"ok","t":"It used to fall back silently to a gold preset when no config was passed. It now raises instead, so a missing config fails loudly."}]},
+
+    {"id":"vp","key":"P","name":"Volume profile","group":"read","s":4.75,"l":3.2,"layers":2,"kind":"ind",
+     "does":"Builds the distribution of traded volume by price, which is where value area, point of control and the edges that price rejects come from.",
+     "built":"src/booksmart/indicators/volume_profile/tracker.py accumulates volume and delta per price bin for the session, and derives the point of control, the value area and the high-volume nodes from it.",
+     "files":["src/booksmart/indicators/volume_profile/tracker.py"],
+     "cond":[{"l":"dark","t":"The value-rejection flag is unset in all three containers, so the recipe that depends on it can never fire. Check this before diagnosing an empty construction menu."}]},
+
+    {"id":"absorb","key":"A","name":"Absorption","group":"read","s":5.75,"l":0.45,"layers":2,"kind":"ind",
+     "does":"Detects size being absorbed without price moving — a large seller being eaten, or a bid soaking up everything thrown at it.",
+     "built":"src/booksmart/indicators/absorption/detector.py runs a candidate lifecycle over a burst-volume model, and emits two different verdicts from the same machinery: the level held (absorption) or the level broke (a sweep).",
+     "files":["src/booksmart/indicators/absorption/detector.py"],"cond":[]},
+
+    {"id":"ice","key":"I","name":"Icebergs","group":"read","s":5.75,"l":1.55,"layers":2,"kind":"ind",
+     "does":"Finds orders that keep refilling at the same price — displayed size far smaller than what actually trades there.",
+     "built":"src/booksmart/indicators/iceberg/engine.py is a facade over four stages — assemble the book and trade updates into match events, detect, predict, then evaluate the prediction against what happened.",
+     "files":["src/booksmart/indicators/iceberg/engine.py"],"cond":[]},
+
+    {"id":"large","key":"T","name":"Large trades","group":"read","s":5.75,"l":2.65,"layers":2,"kind":"ind",
+     "does":"Isolates prints big enough to matter on their own, which is the one dimension the operator can also feed by hand from Telegram.",
+     "built":"src/booksmart/indicators/large_trades/tracker.py alerts above a per-product contract-size threshold and then follows through — it keeps watching to see whether the size was the start of something. Gold's floor sits at the 99.75th percentile of print size.",
+     "files":["src/booksmart/indicators/large_trades/tracker.py"],"cond":[]},
+
+    {"id":"conc","key":"K","name":"Concentration","group":"read","s":5.75,"l":3.75,"layers":2,"kind":"ind",
+     "does":"Measures how tightly activity is clustered rather than spread — whether the session is being decided in one small band of price.",
+     "built":"src/booksmart/indicators/concentration/clusterer.py groups trades into per-side meta-order bursts and scores how concentrated the activity is rather than how large it is.",
+     "files":["src/booksmart/indicators/concentration/clusterer.py"],"cond":[]},
+
+    {"id":"uoa","key":"UO","name":"Unusual options activity","group":"read","s":4.75,"l":4.75,"layers":3,"kind":"ind",
+     "does":"Flags option trades that do not fit the strike's own history: volume against open interest, size against average daily volume, blocks, and skew. It is the one dimension that can see positioning rather than price.",
+     "built":"src/booksmart/options/uoa/detector.py. Alerts carry severity, bias and moneyness, and are keyed on the underlying. The average-daily-volume baseline is fetched per symbol.",
+     "files":["src/booksmart/options/uoa/detector.py"],
+     "cond":[{"l":"note","t":"booksmart_data.uoa_alerts is written and never read back by the runtime. What the dashboard shows comes from public.uoa_events instead, so the two are not interchangeable."}]},
+
+    {"id":"kz","key":"Z","name":"Killzones","group":"read","s":5.75,"l":4.75,"layers":2,"kind":"ind",
+     "does":"The session clock. Which window the market is in — the open, the cash session, the overnight — changes what every other reading is worth.",
+     "built":"src/booksmart/killzones/, with the exchange calendar in src/booksmart/products/cme_holidays.py. Eleven windows: Asia 01:00-04:00 UTC, four London blocks from 07:00 to 12:00, and six New York blocks from 13:30 to 20:00. The scheduler re-evaluates every thirty seconds and publishes activation and deactivation.",
+     "files":["src/booksmart/killzones/","src/booksmart/products/cme_holidays.py"],"cond":[]},
+
+    {"id":"runtime","key":"MN","name":"Runtime loop","group":"spine","s":4.05,"l":1.55,"layers":5,"kind":"proc",
+     "does":"The process everything else hangs off. It opens the feeds, constructs every indicator, and runs the loop that hands each incoming print to each of them. When you want to know what actually calls what, this is where you look.",
+     "built":"src/booksmart/main.py. The stream loop passes each trade straight into the large-trade, absorption, delta, volume-profile, flow-toxicity, level-reaction and heatmap objects by direct call. It also starts the socket server, monitoring and the scheduler.",
+     "files":["src/booksmart/main.py"],
+     "cond":[{"l":"note","t":"Direct calls in, events out. The indicators are fed by ordinary method calls and publish their results on the event bus, which is the opposite of what most readers assume. A diagnosis that goes looking for indicator input on the bus will find nothing there."},
+       {"l":"warn","t":"The hand-drawn architecture diagram in the repo shows the bus feeding the indicators, and several of its component pages give the trigger as an event-bus subscription. The code disagrees. Where the two conflict, the loop in main.py is what runs."},
+       {"l":"note","t":"Construction and start are far apart. Nearly forty objects are built in one long block near the top and only connected and started thousands of lines later, so a thing existing is not evidence it was ever started."}]},
+
+    {"id":"ctx","key":"S","name":"Context engine","group":"judge","s":6.9,"l":1.9,"layers":3,"kind":"proc",
+     "does":"The moment the separate readings become one description of the market. Everything downstream — the prompt, the specialists, the rules — reads this, not the indicators.",
+     "built":"src/booksmart/ai/context_engine.py. It pulls rather than listens: it calls each indicator's own accessor in turn — the delta state, the recent absorption events, the flow-toxicity reading, the liquidity markers of the last ten minutes, the current killzone, the latest option snapshot and hedging pressure — and assembles one dictionary from the answers.",
+     "files":["src/booksmart/ai/context_engine.py"],
+     "cond":[{"l":"note","t":"So an indicator is read twice by two different mechanisms: pulled by name here at signal time, and separately published onto the event bus for the socket and the recorder. The two paths can disagree about what the current reading is, because they are sampled at different moments."}]},
+
+    {"id":"bus","key":"EB","name":"Event bus","group":"spine","s":6.9,"l":4.55,"layers":2,"kind":"proc",
+     "does":"The in-process notice board. Indicators publish what they found; the socket server, the persistence writer and the Telegram bot subscribe. It is keyed by message class rather than by a topic string, so subscribing means naming a type, not a name.",
+     "built":"src/booksmart/core/event_bus.py, a lightweight async pub/sub. Around twenty classes cross it — flow-toxicity updates and alerts, delta, absorption, sweep, liquidity markers and regimes, level reactions, large trades and their follow-through, unusual options activity, hedging pressure, signals created and updated, regime transitions. The drawing shows three of the eight indicator publishers; all eight go through here.",
+     "files":["src/booksmart/core/event_bus.py","src/booksmart/core/types.py"],
+     "cond":[{"l":"note","t":"Some classes are published and nobody subscribes. The order-book event has no bus subscriber and the options update is published unsubscribed. Publishing is not evidence that anything is listening."}]},
+
+    {"id":"orch","key":"OR","name":"AI orchestrator","group":"spine","s":9.9,"l":4.5,"layers":4,"kind":"proc",
+     "does":"The conductor of the AI cycle: gather the context, build the prompts, call the specialists, fuse what they said, decide, deliver. If signals stop arriving and nothing has crashed, this is the loop that stopped turning.",
+     "built":"src/booksmart/ai/orchestrator.py manages the pipeline lifecycle from context through to Telegram delivery, and it is what publishes the signal-created and signal-updated events onto the bus.",
+     "files":["src/booksmart/ai/orchestrator.py"],
+     "cond":[{"l":"dark","t":"There are three of these, not one. Beside the live orchestrator there is a staging one that ships dark behind a flag with its own private event bus, and a third whose name says shadow but which is always constructed and is the only thing producing the production bias. Reading the word shadow as 'not live' is wrong for one of the two, and it is the one that matters."}]},
+
+    {"id":"prompt","key":"R","name":"Prompt builder","group":"judge","s":8.0,"l":0.6,"layers":3,"kind":"proc",
+     "does":"Turns the snapshot plus the written skill files into the actual text sent to a model. It is per-product: the same code builds a different prompt for gold than for the Nasdaq, because it resolves its skill paths out of that product's template.",
+     "built":"src/booksmart/ai/prompt_builder.py. _build_skills_paths reads the ai.skills block of config/templates/<product>-*.yaml and _load_skill loads each path.",
+     "files":["src/booksmart/ai/prompt_builder.py","config/templates/"],
+     "inside":[
+       {"k":"1","n":"Resolve the template","d":"Find this product's YAML template through the profile."},
+       {"k":"2","n":"Read the skill paths","d":"The ai.skills block names a macro, a trader and an options file, repo-root relative."},
+       {"k":"3","n":"Load each skill","d":"A missing file raises rather than returning empty text."},
+       {"k":"4","n":"Substitute the tokens","d":"Shared specialist files carry placeholders filled per product; an unresolved one raises."},
+       {"k":"5","n":"Assemble","d":"Skills plus the snapshot become the system prompt."}
+     ],
+     "cond":[{"l":"ok","t":"A missing skill file used to log a warning and return an empty string, which once cut the gold system prompt from 83,461 characters to 628 while it kept emitting. It now raises. A silently degraded prompt is no longer an available explanation for a prompt defect."}]},
+
+    {"id":"skills","key":"W","name":"Skill files","group":"judge","s":8.0,"l":2.4,"layers":3,"kind":"store",
+     "does":"The written instructions that make the models useful — what to look at, what matters, how to answer. This is prose, not code, and it is forked per product: editing gold's trader file changes gold only.",
+     "built":"skills/{es,gc,nq}/{market_macro,options_flow,trader_expert}.md, plus six shared files under skills/specialists/ that carry placeholders substituted per product.",
+     "files":["skills/gc/trader_expert.md","skills/specialists/"],
+     "cond":[{"l":"warn","t":"This directory is bind-mounted into the running containers. An edit here is inside production the moment it is saved — no build, no restart, nothing gating it. What a restart decides is only whether the running process notices, because the files are read once and cached."}]},
+
+    {"id":"spec","key":"S1","name":"Specialists","group":"judge","s":9.15,"l":1.3,"layers":6,"kind":"proc",
+     "does":"Several narrow analysts, each asked one question about the current market and each answering in a fixed shape. Their answers are what the rule layer downstream actually reads, so removing a specialist removes one of the system's senses.",
+     "built":"src/booksmart/ai/. Each specialist is a prompt plus a parser; the retired ones are still keyed in the repository module. Startup runs a reachability probe against the model before anything else connects, and raises rather than starting degraded.",
+     "files":["src/booksmart/ai/"],
+     "cond":[
+       {"l":"warn","t":"They survive on free fallback routes at the model gateway. That is not a stable footing, and it is why a rate limit at the gateway gets reported as a failure of the model behind it."},
+       {"l":"note","t":"A chain reports the first leg's error as the last leg's cause. A specialist declining to answer usually blames the model when the real failure was the gateway. Confirm the component named is the one that failed."}
+     ]},
+
+    {"id":"model","key":"S2","name":"Model driver","group":"judge","s":9.15,"l":2.9,"layers":3,"kind":"proc",
+     "does":"Everything about actually calling a language model: which provider, which model, what to do when it refuses, times out or rate-limits, and how many times to try.",
+     "built":"A provider manager walking a fallback chain in order — Claude, then DeepSeek, then Grok, then Gemini, then OpenRouter — and returning a single standard response shape whichever leg answered, carrying the provider, the model, the token counts and the latency.",
+     "files":["src/booksmart/ai/"],
+     "cond":[{"l":"warn","t":"Two of the three provider legs are dead; only the free gateway route serves. The system was fully dark for six days when the specialist switch was off, and the outage ended when it was turned back on — that window is the closest thing to a control the project has."}]},
+
+    {"id":"fusion","key":"G","name":"The directive","group":"decide","s":10.4,"l":1.0,"layers":4,"kind":"proc",
+     "does":"The rule layer that decides whether to act. Eight numbered rules read the specialists' findings and either produce a direction or refuse. Most of the time it refuses, and that is deliberate.",
+     "built":"src/booksmart/ai/. The rules are predicates over the parsed specialist findings, so they are rules over model output rather than over the tape directly.",
+     "files":["src/booksmart/ai/"],
+     "cond":[{"l":"note","t":"Around 96% of evaluations end in wait, and it is two specific vetoes doing it rather than a lack of input. Reading the quiet as starvation is the standing mistake here."}]},
+
+    {"id":"veto","key":"Y","name":"The veto","group":"decide","s":10.4,"l":2.6,"layers":1,"kind":"proc",
+     "does":"A last check that can stop a signal after everything else has agreed to it.",
+     "built":"Fails closed for every failure mode: if it cannot answer, nothing is emitted.",
+     "files":["src/booksmart/ai/"],
+     "cond":[{"l":"note","t":"It fails closed but blocks very little in practice — nine of 1,528 in the measured window. It has no free fallback leg of its own."}]},
+
+    {"id":"signals","key":"E","name":"Signal engine","group":"decide","s":11.6,"l":1.75,"w":1.7,"h":1.5,"layers":5,"kind":"floor",
+     "does":"Where a direction becomes something a person can act on: an entry, a stop, a target and the reasoning for them. It offers a menu of possible constructions and then picks. This is the widest floor on the map because everything upstream converges here.",
+     "built":"src/booksmart/signals/. Construction recipes offer candidates; the recipe stop reader takes a required stop off every candidate offered.",
+     "files":["src/booksmart/signals/"],
+     "inside":[
+       {"k":"1","n":"Read the directive","d":"Take the direction and the confidence the rule layer produced."},
+       {"k":"2","n":"Build the menu","d":"Each recipe offers a candidate construction, or declines."},
+       {"k":"3","n":"Take the geometry","d":"Every offered candidate carries a required stop, read whether or not it is chosen."},
+       {"k":"4","n":"Apply the caps","d":"Tier caps and the risk ceiling filter what survives."},
+       {"k":"5","n":"Emit or drop","d":"What survives is written, persisted and delivered."}
+     ],
+     "cond":[
+       {"l":"warn","t":"A candidate is not shadow-only. The stop reader takes the required stop off every offered candidate with no gate in front of it, so changing an anchor moves live stops on all three products."},
+       {"l":"warn","t":"The low-tier cap is a proximity quantum copied from a tolerance setting, not a risk budget. Used as a stop cap it declined 52 of 54 low-tier signals, so it is now preferred-and-recorded rather than binding."}
+     ]},
+
+    {"id":"telegram","key":"M","name":"Telegram","group":"out","s":13.0,"l":0.55,"layers":3,"kind":"out",
+     "does":"How the signal actually reaches you. One supergroup with a topic thread per subject. Three of those threads also accept input back — large trades, liquidity and key levels — which changes the running system's state.",
+     "built":"src/booksmart/telegram/. One supergroup, a thread per subject: monitoring, unusual options activity and briefs on the low numbers, signals on 4, then a block from 1033 to 1050 for programs, flow toxicity, liquidity, large trades, delta, spoofing, hedging and absorption. Thread IDs come from TELEGRAM_*_THREAD_ID variables; formatters.py owns the message text.",
+     "files":["src/booksmart/telegram/formatters.py"],
+     "cond":[{"l":"note","t":"Inbound edits from those three threads mutate in-memory state and are never written back to the environment file, so they are lost on restart. That is by design, not a defect."}]},
+
+    {"id":"ws","key":"U","name":"WebSocket server","group":"out","s":13.0,"l":1.9,"layers":2,"kind":"out",
+     "does":"Pushes live state to the dashboard: readings, book, signals, the heatmap. It starts with the runtime, unconditionally, with no feature flag in front of it.",
+     "built":"src/booksmart/websocket/, started from main.py alongside monitoring and the scheduler. Default port 8765.",
+     "files":["src/booksmart/websocket/","src/booksmart/main.py"],
+     "cond":[{"l":"warn","t":"The port is not published by compose. Only the bus and the database declare ports, so the socket is reachable between containers and not from the host."}]},
+
+    {"id":"briefs","key":"J","name":"Market briefs","group":"out","s":13.0,"l":3.15,"layers":2,"kind":"out",
+     "does":"The scheduled written summary of the session, as opposed to a signal, plus a manual trigger for when you want one now.",
+     "built":"src/booksmart/briefs/. The manual trigger is a file the runtime polls every two seconds and deletes after firing.",
+     "files":["src/booksmart/briefs/"],"cond":[]},
+
+    {"id":"frontend","key":"N1","name":"Dashboard","group":"out","s":14.3,"l":1.55,"w":1.5,"layers":7,"kind":"ui",
+     "does":"The React dashboard. Six pages on the left rail — chart, flow, order flow, structure, options and intel — each one a different way of looking at the same tape.",
+     "built":"frontend/, a React and Vite app, 366 TypeScript files. Seven feature directories for six pages: heatmap/ is not a page but the decoder for the compressed depth columns, used by the chart. Live state arrives on the socket; history is fetched over HTTP. The legacy client/ tree is retired and a build gate fails on any surviving reference to it.",
+     "files":["frontend/src/features/","frontend/src/theme/tokens.css"],
+     "cond":[{"l":"dark","t":"frontend/dist is bind-mounted into the running web server and served to the public edge, and the default build writes straight into it. A bare build in this tree is a deploy with nothing in front of it, and it also breaks the rollback pairing. Use the deploy script, which builds to a staging directory first and swaps atomically."}]},
+
+    {"id":"pg","key":"DB","name":"Postgres and Timescale","group":"keep","s":9.4,"l":6.0,"w":2.6,"h":1.8,"layers":3,"kind":"floor",
+     "does":"Everything the system remembers: prints, minute bars, signals and their attempts, option chains, briefs, metrics. It is drawn as the slab under the pipeline because nearly every box above writes down into it.",
+     "built":"Timescale on Postgres, 36 migrations. Three populated schemas: research, public and booksmart_data. The signal and options tables live in booksmart_data, so an unqualified name may not resolve where you expect.",
+     "files":["alembic/versions/","src/booksmart/core/models.py"],
+     "cond":[
+       {"l":"warn","t":"public.trades has permanent holes in the cash session — between 120 and 371 of 390 minutes on a given day — and there is no backfill for it, while minute_bars is repaired. The two therefore disagree by design, and the lost minutes are the busier ones."},
+       {"l":"note","t":"One model uses symbol where the rest use instrument. Known, deliberately unfixed, and not to be tidied in unrelated work."}
+     ]},
+
+    {"id":"recorder","key":"RC","name":"Recorder","group":"keep","s":6.6,"l":5.5,"layers":2,"kind":"proc",
+     "does":"Writes the live tape down as it arrives, so today can be studied tomorrow.",
+     "built":"src/booksmart/recorder/. A capture recorder in front of a batch writer, both built at startup and driven by a background task, so the write to Postgres is batched rather than one round trip per print.",
+     "files":["src/booksmart/recorder/"],
+     "cond":[{"l":"warn","t":"It persists only about half of real time inside the cash session, so the stored frontier falls behind monotonically. Whatever is inside that lag is the window that dies on an unclean stop."}]},
+
+    {"id":"backfill","key":"BF","name":"Backfill","group":"keep","s":5.4,"l":6.4,"layers":2,"kind":"proc",
+     "does":"Fills in history the live path never saw, or lost.",
+     "built":"src/booksmart/backfill/, requesting history through the same C# bridge as the live feed and reading it back off rithmic.history.bars.*. A replay seeder warms the indicators from stored data at startup so they do not begin cold.",
+     "files":["src/booksmart/backfill/","src/booksmart/feeds/historical.py"],
+     "cond":[{"l":"dark","t":"Expired contracts are deleted at the vendor, so research depth is capped at the life of the contract now trading — about three months on the index products. Sessions covered live before a source-blind gap fix are unreadable to any harness that filters on history."}]},
+
+    {"id":"hmap","key":"HM","name":"Heatmap store","group":"keep","s":7.6,"l":5.4,"layers":3,"kind":"store",
+     "does":"The depth heatmap, sampled once a second and stored as compressed columns, so the chart can draw the past as well as the present.",
+     "built":"src/booksmart/heatmap/sampler.py samples at 1Hz into tiered accumulators; column.py is a pure BKH2 codec with no I/O; repository.py reads frames back paginated by tier. The dashboard decodes the same BKH2 format in frontend/src/features/heatmap/.",
+     "files":["src/booksmart/heatmap/sampler.py","src/booksmart/heatmap/column.py"],"cond":[]},
+
+    {"id":"journal","key":"JR","name":"Journal","group":"keep","s":11.4,"l":6.2,"layers":2,"kind":"proc",
+     "does":"The intended home for what happened after a signal — the outcome half.",
+     "built":"src/booksmart/journal/. The reading half exists. The half that would take a broker export and match fills back to the signal that called them is written, uncommitted, and has never run against a real export.",
+     "files":["src/booksmart/journal/"],
+     "cond":[{"l":"dark","t":"BookSmart does not record trades, so outcome attribution is the missing half of every practice program in the manuals. A broker-export pipeline is built and uncommitted and has never run against a real export."}]},
+
+    {"id":"profiles","key":"PR","name":"Product profiles","group":"alive","s":6.2,"l":-1.7,"layers":3,"kind":"store",
+     "does":"What makes one codebase serve three markets. Each product carries its own thresholds, its own session rules and its own skill paths, and every reader resolves them through the same profile.",
+     "built":"src/booksmart/products/ with three YAML templates in config/templates/. A test pins the template count at exactly three, so a fourth appearing fails there rather than silently joining the sweep.",
+     "files":["src/booksmart/products/profiles.py","config/templates/"],
+     "cond":[{"l":"warn","t":"config/ is bind-mounted into the running containers, same as the skills. Deleting a template ahead of the image that reads it caused a production incident: the container could not import the specialist module at all, and nothing faulted until the next restart."}]},
+
+    {"id":"sched","key":"SC","name":"Scheduler","group":"alive","s":7.5,"l":-1.7,"layers":2,"kind":"proc",
+     "does":"Runs the things that happen at a time rather than on an event: session opens, briefs, rolls, housekeeping.",
+     "built":"An APScheduler instance started from main.py alongside the socket server and monitoring. It drives the killzone check every thirty seconds, the daily calendar refresh, and the pre-killzone briefs, which are rebuilt as jobs whenever the session state changes.",
+     "files":["src/booksmart/main.py"],"cond":[]},
+
+    {"id":"mon","key":"MO","name":"Monitoring","group":"alive","s":8.8,"l":-1.7,"layers":2,"kind":"proc",
+     "does":"Watches the system watching the market: heartbeats, metrics, and the alerts that reach you when something stops.",
+     "built":"src/booksmart/monitoring/, with structured JSON logging on stable event keys.",
+     "files":["src/booksmart/monitoring/"],"cond":[]},
+
+    {"id":"heal","key":"AH","name":"Auto-heal","group":"alive","s":10.1,"l":-1.7,"layers":1,"kind":"proc",
+     "does":"A scheduled task on the host that restarts containers when they wedge.",
+     "built":"scripts/docker_autoheal.ps1, run by a Windows scheduled task every five minutes through a launcher that keeps it invisible.",
+     "files":["scripts/docker_autoheal.ps1"],
+     "cond":[
+       {"l":"warn","t":"The file is read live by that task, so editing it is a deploy with no build and no gate. Two runs launched mid-edit died after writing their start record and nothing else — the fault was in the read, not the text, so a syntax check does not catch it. Disable the task around any edit."},
+       {"l":"note","t":"It restarts and never recreates, so uptime is not evidence a container picked up a new image. Check when it was created instead."}
+     ]},
+
+    {"id":"deploy","key":"DP","name":"Deploy","group":"alive","s":11.4,"l":-1.7,"layers":2,"kind":"proc",
+     "does":"The only safe way to ship. It builds, migrates from the freshly built image, then recreates — in that order, which is the whole point.",
+     "built":"scripts/deploy.ps1. The frontend is built into a staging directory, so a failed build never touches a container; the previous build is kept for rollback and the swap happens just before the containers come up.",
+     "files":["scripts/deploy.ps1"],
+     "cond":[{"l":"note","t":"The staging-directory indirection is the safety property, not clutter. Simplifying it into a direct build reintroduces the hazard it exists to prevent."}]},
+
+    {"id":"tests","key":"TS","name":"Tests and gates","group":"alive","s":12.7,"l":-1.7,"layers":2,"kind":"proc",
+     "does":"320 test files, plus commit hooks that refuse badly formatted work.",
+     "built":"pytest with async auto mode, ruff for lint, and tracked git hooks installed with one config line per clone.",
+     "files":["tests/","scripts/hooks/"],
+     "cond":[{"l":"warn","t":"There is no CI. No workflow directory exists, so lint and tests run locally or not at all. The commit hook checks staged Python for lint only; it never runs the tests."}]}
+  ],
+
+  "edges": [
+    {"a":"rithmic","b":"bridge","label":"WSS / Protobuf","rate":1.0,
+     "samples":[{"t":"Protobuf frame","p":"template_id: 150\nsymbol: \"GCZ6\"\nexchange: \"COMEX\"\ntrade_price: 3412.70\ntrade_size: 3\naggressor: BUY"}]},
+    {"a":"cboe","b":"optfeeds","label":"HTTP poll","rate":0.25,"soft":true,
+     "samples":[{"t":"Index chain row","p":"root: \"_SPX\"\nexpiry: \"2026-08-21\"\nstrike: 6350\nbid: 12.40  ask: 12.80\ndelta: 0.42  gamma: 0.0031\niv: 0.1147"}]},
+    {"a":"bridge","b":"nats","label":"rithmic.trade.*","rate":1.0,
+     "samples":[{"t":"rithmic.trade.GCZ6.COMEX","p":"{\n  \"symbol\": \"GCZ6\",\n  \"exchange\": \"COMEX\",\n  \"price\": 3412.70,\n  \"size\": 3,\n  \"aggressor\": \"buy\",\n  \"ts\": \"2026-08-19T13:31:02.418Z\"\n}"},
+               {"t":"rithmic.bbo.GCZ6.COMEX","p":"{\n  \"bid\": 3412.60, \"bid_size\": 14,\n  \"ask\": 3412.70, \"ask_size\": 9\n}"},
+               {"t":"rithmic.front_month.GC.COMEX","p":"{\n  \"symbol\": \"GCZ6\",\n  \"is_front\": true\n}"}]},
+    {"a":"nats","b":"feeds","label":"subscribe","rate":1.0,
+     "samples":[{"t":"Trade","p":"Trade(\n  instrument=\"GCZ6\",\n  price=3412.70,\n  size=3,\n  side=BUY,\n  ts=…\n)"}]},
+    {"a":"nats","b":"optfeeds","label":"rithmic.options.bbo.*","rate":0.4,
+     "samples":[{"t":"Option quote","p":"{\n  \"root\": \"OG\",\n  \"strike\": 3450,\n  \"right\": \"C\",\n  \"bid\": 18.9, \"ask\": 19.4\n}"}]},
+    {"a":"nats","b":"bars","label":"rithmic.bars.live.*","rate":0.2,"soft":true,
+     "samples":[{"t":"Minute bar","p":"MessagePack, not JSON\n{\n  \"symbol\": \"GCZ6\",\n  \"o\": 3411.20, \"h\": 3413.10,\n  \"l\": 3410.80, \"c\": 3412.70,\n  \"v\": 1847\n}"}]},
+    {"a":"feeds","b":"runtime","label":"every print","rate":1.0,
+     "samples":[{"t":"Into the loop","p":"async for event in feed.stream():\n    # one call per indicator,\n    # in order, in the same task\n    large.on_trade(event)\n    absorption.on_trade(event)\n    delta.on_trade(event)\n    …"}]},
+    {"a":"runtime","b":"svi","label":"on_trade","rate":1.0},
+    {"a":"runtime","b":"delta","label":"on_trade","rate":0.9},
+    {"a":"runtime","b":"liq","label":"on_book","rate":0.9},
+    {"a":"runtime","b":"vp","label":"on_trade","rate":0.7},
+    {"a":"runtime","b":"absorb","label":"on_trade","rate":0.6,"soft":true},
+    {"a":"runtime","b":"ice","label":"on_book","rate":0.6,"soft":true},
+    {"a":"runtime","b":"large","label":"on_trade","rate":0.6,"soft":true},
+    {"a":"runtime","b":"conc","label":"on_trade","rate":0.6,"soft":true},
+    {"a":"bars","b":"runtime","label":"bar series","rate":0.15,"soft":true},
+    {"a":"svi","b":"ctx","label":"reading","rate":0.8,
+     "samples":[{"t":"Flow toxicity reading","p":"{\n  \"signed_pressure\": 0.31,\n  \"regime\": \"ELEVATED\",\n  \"gate\": 0.145,\n  \"bars_seen\": 44\n}"}]},
+    {"a":"delta","b":"ctx","label":"reading","rate":0.6},
+    {"a":"liq","b":"ctx","label":"reading","rate":0.6},
+    {"a":"vp","b":"ctx","label":"reading","rate":0.5},
+    {"a":"absorb","b":"ctx","label":"reading","rate":0.4,"soft":true},
+    {"a":"ice","b":"ctx","label":"reading","rate":0.4,"soft":true},
+    {"a":"large","b":"ctx","label":"reading","rate":0.4,"soft":true},
+    {"a":"conc","b":"ctx","label":"reading","rate":0.4,"soft":true},
+    {"a":"svi","b":"bus","label":"publish","rate":0.5,
+     "samples":[{"t":"Published on the bus","p":"SVIUpdate(\n  instrument=\"GCZ6\",\n  signed_pressure=0.31,\n  regime=\"ELEVATED\",\n  buckets_completed=44\n)\n\nSubscribing means naming this class,\nnot a topic string."}]},
+    {"a":"delta","b":"bus","label":"publish","rate":0.4,"soft":true},
+    {"a":"liq","b":"bus","label":"publish","rate":0.4,"soft":true},
+    {"a":"absorb","b":"bus","label":"publish","rate":0.3,"soft":true},
+    {"a":"kz","b":"ctx","label":"session window","rate":0.3,"soft":true},
+    {"a":"optfeeds","b":"ctx","label":"chain","rate":0.4},
+    {"a":"optfeeds","b":"uoa","label":"chain snapshot","rate":0.3,"soft":true},
+    {"a":"uoa","b":"bus","label":"alert","rate":0.15,"soft":true,
+     "samples":[{"t":"Unusual activity","p":"{\n  \"underlying\": \"GC\",\n  \"strike\": 3500,\n  \"right\": \"C\",\n  \"volume\": 4210,\n  \"adv_ratio\": 11.4,\n  \"severity\": \"HIGH\",\n  \"bias\": \"BULLISH\"\n}"}]},
+    {"a":"uoa","b":"ctx","label":"positioning","rate":0.2,"soft":true},
+    {"a":"news","b":"ctx","label":"what is due","rate":0.15,"soft":true,
+     "samples":[{"t":"Calendar entry","p":"[US] CPI\n13:30 UTC   impact 3\nforecast 3.1%   previous 3.2%"}]},
+    {"a":"liq","b":"hmap","label":"depth frame","rate":0.5,"soft":true},
+    {"a":"orch","b":"ctx","label":"conducts","rate":0.25,"soft":true},
+    {"a":"ctx","b":"prompt","label":"context","rate":0.5,
+     "samples":[{"t":"Market snapshot","p":"instrument: GCZ6\nsession: NY_AM\nlast: 3412.70\nsvi: 0.31 ELEVATED\ndelta: +2,140\nvalue_area: 3402.10–3418.90\nbook: bid-heavy 2.1x"}]},
+    {"a":"skills","b":"prompt","label":"skill text","rate":0.2,"soft":true},
+    {"a":"profiles","b":"prompt","label":"template","rate":0.2,"soft":true},
+    {"a":"prompt","b":"spec","label":"system prompt","rate":0.4,
+     "samples":[{"t":"System prompt","p":"83,461 characters\n= trader_expert.md\n+ market_macro.md\n+ options_flow.md\n+ the snapshot above"}]},
+    {"a":"spec","b":"model","label":"call","rate":0.4,"soft":true},
+    {"a":"model","b":"spec","label":"completion","rate":0.4,"soft":true},
+    {"a":"spec","b":"fusion","label":"finding","rate":0.35,
+     "samples":[{"t":"Specialist finding","p":"{\n  \"specialist\": \"svi\",\n  \"state\": \"PRESSURE_LONG\",\n  \"confidence\": 0.62,\n  \"degraded\": false,\n  \"evidence\": \"…\"\n}"}]},
+    {"a":"fusion","b":"veto","label":"candidate","rate":0.15},
+    {"a":"veto","b":"signals","label":"passed","rate":0.1,
+     "samples":[{"t":"Directive","p":"{\n  \"direction\": \"LONG\",\n  \"tier\": \"MEDIUM\",\n  \"rules_passed\": [1,2,4,7],\n  \"rules_failed\": []\n}"}]},
+    {"a":"fusion","b":"signals","label":"direct","rate":0.1,"soft":true},
+    {"a":"signals","b":"telegram","label":"signal card","rate":0.12,
+     "samples":[{"t":"Signal card","p":"GOLD · LONG · MEDIUM\nentry 3412.70\nstop  3406.20   (6.5 pts)\ntgt   3425.40\nwhy: flow toxicity elevated into\n     a bid-heavy book at value low"}]},
+    {"a":"orch","b":"bus","label":"signal created","rate":0.12,"soft":true},
+    {"a":"bus","b":"ws","label":"subscribe","rate":0.7},
+    {"a":"bus","b":"recorder","label":"subscribe","rate":0.5,"soft":true},
+    {"a":"bus","b":"telegram","label":"subscribe","rate":0.3,"soft":true},
+    {"a":"signals","b":"ws","label":"live state","rate":0.5},
+    {"a":"ws","b":"frontend","label":"frame","rate":0.8,
+     "samples":[{"t":"Socket frame","p":"{\n  \"channel\": \"svi\",\n  \"instrument\": \"GCZ6\",\n  \"payload\": { … }\n}"}]},
+    {"a":"briefs","b":"telegram","label":"brief","rate":0.1,"soft":true},
+    {"a":"sched","b":"briefs","label":"on the clock","rate":0.15,"soft":true},
+    {"a":"feeds","b":"recorder","label":"every print","rate":0.8},
+    {"a":"recorder","b":"pg","label":"write","rate":0.7},
+    {"a":"backfill","b":"pg","label":"repair","rate":0.2,"soft":true},
+    {"a":"signals","b":"pg","label":"persist","rate":0.15},
+    {"a":"spec","b":"pg","label":"attempts","rate":0.2,"soft":true},
+    {"a":"pg","b":"journal","label":"read","rate":0.15,"soft":true},
+    {"a":"pg","b":"frontend","label":"history","rate":0.3,"soft":true},
+    {"a":"hmap","b":"pg","label":"columns","rate":0.3,"soft":true},
+    {"a":"uoa","b":"telegram","label":"alert","rate":0.1,"soft":true},
+    {"a":"sched","b":"kz","label":"every 30s","rate":0.15,"soft":true},
+    {"a":"mon","b":"telegram","label":"alerts","rate":0.15,"soft":true},
+    {"a":"profiles","b":"feeds","label":"per product","rate":0.15,"soft":true}
+  ],
+
+  "trace": [
+    {"n":"rithmic","t":"A print happens","p":"Someone lifts the offer in December gold.\n\ntemplate_id: 150\nsymbol: \"GCZ6\"\ntrade_price: 3412.70\ntrade_size: 3","note":"This is a Protobuf frame on a WSS socket. Nothing in Python has seen it yet, and nothing in Python ever will in this form."},
+    {"n":"bridge","t":"The bridge translates it","p":"{\n  \"symbol\": \"GCZ6\",\n  \"exchange\": \"COMEX\",\n  \"price\": 3412.70,\n  \"size\": 3,\n  \"aggressor\": \"buy\",\n  \"ts\": \"2026-08-19T13:31:02.418Z\"\n}","note":"MessageRouter.cs dispatched it and the C# side published it to rithmic.trade.GCZ6.COMEX. This is the boundary: everything before it is Rithmic's shape, everything after it is ours."},
+    {"n":"feeds","t":"The feed types it","p":"Trade(\n  instrument=\"GCZ6\",\n  price=3412.70,\n  size=3,\n  side=BUY,\n  ts=…\n)","note":"Off the message bus and into a typed object. This is the last point at which the print is still just data in transit."},
+    {"n":"runtime","t":"The loop hands it out","p":"async for event in feed.stream():\n    large.on_trade(event)\n    absorption.on_trade(event)\n    delta.on_trade(event)\n    volume_profile.on_trade(event)\n    svi.on_trade(event)\n    …","note":"Ordinary method calls, in order, in the same task. This is the hop most readers get wrong: the indicators are not subscribers, and looking for their input on the event bus finds nothing. What crosses the bus is what they produce."},
+    {"n":"svi","t":"Flow toxicity moves","p":"signed_pressure  0.28 → 0.31\nregime           ELEVATED\ngate             0.145","note":"Three lots is not much on its own. It matters because of what it does to the running imbalance, and because the imbalance is over the gate for this product."},
+    {"n":"ctx","t":"The readings become one picture","p":"instrument: GCZ6\nsession: NY_AM\nlast: 3412.70\nsvi: 0.31 ELEVATED\ndelta: +2,140\nvalue_area: 3402.10–3418.90\nbook: bid-heavy 2.1x","note":"Eight separate measurements, one description. Everything downstream reads this, not the indicators."},
+    {"n":"prompt","t":"A prompt is built","p":"83,461 characters\n= gc/trader_expert.md\n+ gc/market_macro.md\n+ gc/options_flow.md\n+ the snapshot above","note":"Per product. The gold template names gold's skill files; the same code would build a different prompt for the Nasdaq."},
+    {"n":"spec","t":"The specialists answer","p":"{\n  \"specialist\": \"svi\",\n  \"state\": \"PRESSURE_LONG\",\n  \"confidence\": 0.62,\n  \"degraded\": false\n}","note":"Each one answers a narrow question in a fixed shape. Note degraded: a specialist that could not answer and a specialist that answered 'balanced' look the same without it."},
+    {"n":"fusion","t":"The rules decide","p":"rules_passed: [1, 2, 4, 7]\nrules_failed: []\ndirection:    LONG\ntier:         MEDIUM","note":"This is the step that usually ends in wait — about 96% of the time, and by veto rather than for want of input."},
+    {"n":"signals","t":"The construction is chosen","p":"entry 3412.70\nstop  3406.20   (6.5 pts)\ntgt   3425.40\nrecipe: value-low reclaim","note":"Every candidate the menu offered carried a required stop, and those were read whether or not the candidate was chosen."},
+    {"n":"telegram","t":"It reaches your phone","p":"GOLD · LONG · MEDIUM\nentry 3412.70\nstop  3406.20\ntgt   3425.40\nwhy: flow toxicity elevated into\n     a bid-heavy book at value low","note":"About four seconds after the print, and the same state has already gone out on the socket to the dashboard."}
+  ]
+}
+</script>
+
+<script>
+(function(){
+"use strict";
+
+const M = JSON.parse(document.getElementById("model").textContent);
+const NODE = new Map(M.nodes.map(n => [n.id, n]));
+const GROUP = new Map(M.groups.map(g => [g.id, g]));
+
+/* ── isometric projection ────────────────────────────────────────────────
+   Nodes are authored as (s, l): s runs along the flow, l across it.
+   Mapping u = s+l, v = l-s puts a stage on a screen column and a lane on a
+   screen row, while every box still sits on the isometric grid.            */
+const W = 46, H = 23, LAYER = 7;
+/* Gains chosen by search, not by eye: this is the pair that maximises the
+   fit-to-frame scale with no two box footprints touching. A flatter drawing
+   fits worse, because the frame is nearly square and the flow has 15 stages. */
+const GAIN = {s:1.00, l:3.30};      // flow runs across the screen, lanes down it
+/* One orientation, everywhere. Transposing the composition for a tall screen
+   was tried and abandoned: the wide nodes carry footprints authored for this
+   axis, so swapping them collides boxes no gain pair separates. A phone reads
+   the map the same way a laptop does and pans along the flow instead. */
+let narrow = matchMedia("(max-width:760px)").matches;
+const uv = n => {
+  const A = n.s*GAIN.s;   // across
+  const B = n.l*GAIN.l;   // down
+  return {u:A+B, v:B-A};
+};
+const iso = (u,v) => ({x:(u-v)*W, y:(u+v)*H});
+const posOf = n => { const c = uv(n); return iso(c.u, c.v); };
+const depth = n => { const c = uv(n); return c.u + c.v; };
+
+const SVG = "http://www.w3.org/2000/svg";
+const el = (t,a) => { const e = document.createElementNS(SVG,t);
+  for (const k in a) e.setAttribute(k, a[k]); return e; };
+
+/* ── view state ──────────────────────────────────────────────────────── */
+const scene = document.getElementById("scene");
+const stage = document.getElementById("stage");
+let world, layers = {};
+let view = {k:1, x:0, y:0};
+let scope = null;          // null = the whole system, else a node id we are inside
+let selected = null;
+let flowing = true;
+let traceAt = -1;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const touch = matchMedia("(hover: none)").matches;
+
+function buildDefs(){
+  const defs = el("defs");
+  const p = el("pattern",{id:"hatch",width:6,height:6,patternUnits:"userSpaceOnUse",
+    patternTransform:"rotate(45)"});
+  p.appendChild(el("line",{x1:0,y1:0,x2:0,y2:6,stroke:"var(--ink-3)","stroke-width":.6,opacity:.5}));
+  defs.appendChild(p);
+  return defs;
+}
+
+function frame(){
+  scene.textContent = "";
+  regionLabels = [];              // cleared here, not in drawRegions: the drill-in
+  scene.appendChild(buildDefs()); // scene draws no regions and must not inherit them
+
+  world = el("g",{id:"world"});
+  scene.appendChild(world);
+  layers = {};
+  ["regions","edges","dots","nodes","labels"].forEach(k => {
+    layers[k] = el("g",{"class":"L-"+k});
+    world.appendChild(layers[k]);
+  });
+}
+
+/* ── geometry of one box ─────────────────────────────────────────────── */
+function cuboid(g, fw, fh, hz, kind){
+  const rx = fw*W, ry = fh*H;                       // half-diagonals of the footprint
+  const P = (x,y) => x+","+y;
+  const top = [P(rx,-hz), P(0,ry-hz), P(-rx,-hz), P(0,-ry-hz)].join(" ");
+  const left = [P(-rx,0), P(0,ry), P(0,ry-hz), P(-rx,-hz)].join(" ");
+  const right = [P(0,ry), P(rx,0), P(rx,-hz), P(0,ry-hz)].join(" ");
+  g.appendChild(el("polygon",{points:left, "class":"face f-left"}));
+  g.appendChild(el("polygon",{points:right,"class":"face f-right"}));
+  const t = el("polygon",{points:top,"class":"face f-top"});
+  if (kind === "store" || kind === "floor") t.setAttribute("fill","url(#hatch)");
+  g.appendChild(t);
+}
+
+function layerLines(g, fw, fh, hz, n){
+  if (n < 2) return;
+  const rx = fw*W, ry = fh*H;
+  for (let i=1;i<n;i++){
+    const y = -hz*i/n;
+    const d = "M "+(-rx)+","+(y)+" L 0,"+(ry+y)+" L "+rx+","+y;
+    g.appendChild(el("path",{d, "class":"lay"}));
+  }
+}
+
+/* ── scene builders ──────────────────────────────────────────────────── */
+function drawSystem(){
+  frame();
+  drawRegions();
+  M.edges.forEach(drawEdge);
+  M.nodes.slice().sort((a,b) => depth(a)-depth(b)).forEach(drawNode);
+  orderLabels();
+  fitAll(M.nodes);
+}
+
+function drawInside(id){
+  const n = NODE.get(id);
+  frame();
+  const steps = (n.inside||[]).map((st,i) => ({
+    id:"in"+i, key:st.k, name:st.n, does:st.d, s:i*1.15, l:i*0.34, layers:1, kind:"proc", _step:true
+  }));
+  localNodes = steps;                                 // before the edges, which look up by id
+  steps.forEach((st,i) => { if (i) drawEdge({a:steps[i-1].id, b:st.id, rate:.6}); });
+  steps.forEach(drawNode);
+  orderLabels();
+  fitAll(steps);
+  return steps;
+}
+
+let localNodes = null;
+const lookup = id => (localNodes && localNodes.find(n => n.id===id)) || NODE.get(id);
+
+/* A group's enclosure. Because screen x depends only on the across-axis and y
+   only on the down-axis, the projection of an axis-aligned box is an
+   axis-aligned box, so a plain rect fits tighter than any circumscribing
+   diamond. Take the bounds from the drawn CUBOIDS, not from the node centres:
+   the widest box here has a footprint of 2.6, which a centres-only bound cuts
+   straight through. Groups marked noRegion are drawn without one.
+
+   The padding is asymmetric on purpose. Measured across the seven groups, every
+   enclosure collision is narrow and tall — the stages sit shoulder to shoulder
+   across the flow and far apart down it — so the horizontal pad is what has to
+   stay small. At 4 and 16 no two enclosures overlap. */
+const RPAD_X = 4, RPAD_Y = 16;
+let regionLabels = [];
+function drawRegions(){
+  const by = {};
+  M.nodes.forEach(n => { (by[n.group] = by[n.group] || []).push(n); });
+  for (const gid in by){
+    const g = GROUP.get(gid);
+    if (!g || g.noRegion) continue;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    by[gid].forEach(n => {
+      const p = posOf(n), fw = n.w||1, fh = n.h||n.w||1, hz = 5 + (n.layers||1)*LAYER;
+      x0 = Math.min(x0, p.x - fw*W); x1 = Math.max(x1, p.x + fw*W);
+      y0 = Math.min(y0, p.y - fh*H - hz); y1 = Math.max(y1, p.y + fh*H);
+    });
+    x0 -= RPAD_X; x1 += RPAD_X; y0 -= RPAD_Y; y1 += RPAD_Y;
+    layers.regions.appendChild(el("rect",{
+      x:x0, y:y0, width:x1-x0, height:y1-y0, "class":"region"}));
+    /* Outside the enclosure, never inside it: inside, the name lands on whichever
+       box happens to occupy that corner. Which side it goes on is decided later,
+       in layoutLabels, because a stage's name has to clear the boxes of the
+       stage ABOVE it and that depends on the zoom. */
+    const lab = el("text",{x:x0, "class":"rlab"});
+    lab.textContent = g.name.toUpperCase();
+    layers.regions.appendChild(lab);
+    regionLabels.push({el:lab, x:x0, top:y0, bot:y1, n:lab.textContent.length});
+  }
+}
+
+function drawNode(n){
+  const p = posOf(n);
+  const fw = n.w || 1, fh = n.h || n.w || 1;
+  const hz = 5 + (n.layers||1) * LAYER;
+  const g = el("g",{"class":"node" + (n.kind === "ext" ? " ext" : ""),
+    "transform":"translate("+p.x+","+p.y+")",
+    "data-id":n.id, tabindex:"0", role:"button","aria-label":n.name});
+  cuboid(g, fw, fh, hz, n.kind);
+  layerLines(g, fw, fh, hz, n.layers||1);
+  const k = el("text",{x:0, y:-hz+4, "class":"key"});
+  k.textContent = n.key;
+  g.appendChild(k);
+  layers.nodes.appendChild(g);
+
+  const lab = el("text",{x:p.x + fw*W + 8, y:p.y + 2, "class":"nlab","data-lab":n.id});
+  lab.textContent = n.name.toUpperCase();
+  layers.labels.appendChild(lab);
+
+  g.addEventListener("pointerenter", () => { if (!touch) preview(n); });
+  g.addEventListener("click", e => { e.stopPropagation(); select(n.id); });
+  g.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n.id); }
+  });
+  g.addEventListener("dblclick", e => { e.stopPropagation(); if (n.inside) enter(n.id); });
+}
+
+function drawEdge(e){
+  const A = lookup(e.a), B = lookup(e.b);
+  if (!A || !B) return;
+  const ca = uv(A), cb = uv(B);
+  const bend = {u:cb.u, v:ca.v};                    // one turn, on the isometric grid
+  const pts = [iso(ca.u,ca.v), iso(bend.u,bend.v), iso(cb.u,cb.v)];
+  const d = "M "+pts[0].x+","+pts[0].y+" L "+pts[1].x+","+pts[1].y+" L "+pts[2].x+","+pts[2].y;
+  const path = el("path",{d, "class":"edge"+(e.soft?" soft":""), "data-edge":e.a+">"+e.b});
+  layers.edges.appendChild(path);
+  e._path = path;
+  e._len = path.getTotalLength();
+  e._dots = [];
+}
+
+/* ── moving snippets ─────────────────────────────────────────────────── */
+const SPEED = 46;                                   // px per second at scale 1
+function spawn(e){
+  const kind = e.b === "signals" || e.b === "telegram" ? "up"
+             : e.b === "veto" ? "dn"
+             : e.soft ? "pale" : "";
+  const d = el("rect",{width:9,height:9,x:-4.5,y:-4.5,
+    "class":"dot"+(kind?" "+kind:""), transform:"rotate(45)"});
+  const g = el("g",{"class":"dotg"});
+  g.appendChild(d);
+  g.addEventListener("click", ev => { ev.stopPropagation(); showPacket(e); });
+  layers.dots.appendChild(g);
+  const o = {g, t:0, dur:Math.max(1.1, e._len/SPEED)};
+  e._dots.push(o);
+  return o;
+}
+
+let last = 0;
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt = Math.min(.05, (now - last)/1000); last = now;
+  if (scope) return;
+  M.edges.forEach(e => {
+    if (!e._path) return;
+    if (flowing && !reduce && Math.random() < (e.rate||.5) * dt * 1.1) spawn(e);
+    for (let i = e._dots.length-1; i >= 0; i--){
+      const o = e._dots[i];
+      if (flowing && !reduce) o.t += dt / o.dur;
+      if (o.t >= 1){ o.g.remove(); e._dots.splice(i,1); continue; }
+      const pt = e._path.getPointAtLength(o.t * e._len);
+      o.g.setAttribute("transform","translate("+pt.x+","+pt.y+")");
+    }
+  });
+}
+
+function seedStatic(){                              // reduced motion: place, don't move
+  M.edges.forEach(e => {
+    if (!e._path) return;
+    [.3,.62].forEach(t => { const o = spawn(e); o.t = t;
+      const pt = e._path.getPointAtLength(t*e._len);
+      o.g.setAttribute("transform","translate("+pt.x+","+pt.y+")"); });
+  });
+}
+
+/* ── label placement ─────────────────────────────────────────────────────
+   The names are screen-constant text sitting on a world-scaled drawing, so
+   which of them fit changes at every zoom step. Place them in order of how
+   much of the system each box stands for, and drop any that would land on one
+   already placed. Nothing is lost when a name is dropped: the key letter stays
+   on the box and the index rail carries the full list. */
+/* Measured off the rendered text rather than estimated from the font size: a
+   node name advances 7.0px per character and its box runs from 10 above the
+   baseline to 3 below. Guessing 6.9 and 8 left names grazing boxes at the zoom
+   a phone opens at, where a two-pixel error is a fifth of a box. */
+const CH = 7.05, RCH = 7.4, UP = 10, DN = 3;
+const textRect = (sx, sy, w) => [sx, sy-UP, sx+w, sy+DN];
+let labOrder = [];
+function orderLabels(){
+  labOrder = [...layers.labels.children].sort((a,b) => {
+    const x = lookup(a.dataset.lab), y = lookup(b.dataset.lab);
+    if (!x || !y) return 0;
+    return ((y.w||1)*(y.layers||1)) - ((x.w||1)*(x.layers||1));
+  });
+}
+const hits = (r, set) => set.some(q =>
+  r[0] < q[2]+4 && q[0] < r[2]+4 && r[1] < q[3]+2 && q[1] < r[3]+2);
+
+function layoutLabels(){
+  const k = view.k, placed = [];
+  const pool = localNodes || M.nodes;
+
+  /* The boxes are obstacles in their own right. A name lying across a cuboid is
+     exactly as unreadable as a name lying across another name, and the earlier
+     pass tested only the second, which is why the drawing still read as
+     "SIGNAL ENGINEWEBSOCKET SERVER" in places. Region names go in first: they
+     name a whole stage, so a box name yields to them rather than the reverse. */
+  const own = new Map();
+  pool.forEach(n => {
+    const p = posOf(n), fw = n.w||1, fh = n.h||n.w||1, hz = 5 + (n.layers||1)*LAYER;
+    const r = [(p.x-fw*W)*k, (p.y-fh*H-hz)*k, (p.x+fw*W)*k, (p.y+fh*H)*k];
+    own.set(n.id, r); placed.push(r);
+  });
+  /* Stage names first. They name a whole column of the drawing, so a box name
+     yields to them rather than the reverse. Above the enclosure by preference,
+     below it when the stage above has boxes in the way, and dropped when
+     neither side is clear — which is what a phone does, where the whole drawing
+     is 325px across and seven names of about 96px each cannot all land. The
+     enclosure still shows the grouping without its name, and the index rail
+     carries every stage in full. */
+  regionLabels.forEach(g => {
+    const wpx = g.n * RCH, sx = g.x*k;
+    const r = y => textRect(sx, y, wpx);
+    const y = [g.top*k - 6, g.bot*k + 14].find(c => !hits(r(c), placed));
+    g.el.style.display = y === undefined ? "none" : "";
+    if (y === undefined) return;
+    g.el.setAttribute("y", y/k);
+    placed.push(r(y));
+  });
+
+  labOrder.forEach(t => {
+    const n = lookup(t.dataset.lab);
+    if (!n) return;
+    const p = posOf(n), fw = n.w||1, fh = n.h||n.w||1, hz = 5 + (n.layers||1)*LAYER;
+    const wpx = t.textContent.length * CH;
+    /* Every offset here is divided by k, because the text is screen-constant and
+       the drawing is not: a gap authored in world units shrinks as you zoom out
+       until the name touches the box it belongs to. Three anchors, tried in
+       order: beside the box on the right, beside it on the left, then over its
+       top vertex. One anchor drops most of the names on a drawing this dense;
+       three keeps nearly all of them, and every fallback stays tied to the box
+       it names, so none of them reads as a stray. */
+    const g = 9/k;
+    const cands = [
+      {x:p.x + fw*W + g, y:p.y + 2,                a:"start",  off:0},
+      {x:p.x - fw*W - g, y:p.y + 2,                a:"end",    off:-wpx},
+      {x:p.x,            y:p.y - fh*H - hz - 11/k, a:"middle", off:-wpx/2},
+    ];
+    const mine = own.get(n.id);
+    let put = null;
+    for (const c of cands){
+      const r = textRect(c.x*k + c.off, c.y*k, wpx);
+      // its own box is not an obstacle; the gap above already clears it
+      if (!placed.some(q => q !== mine && hits(r, [q]))) { put = {c, r}; break; }
+    }
+    if (!put && n.id === selected){
+      const c = cands[0];                            // the selected name always shows
+      put = {c, r:textRect(c.x*k, c.y*k, wpx)};
+    }
+    if (!put) { t.style.display = "none"; return; }
+    t.style.display = "";
+    t.setAttribute("x", put.c.x);
+    t.setAttribute("y", put.c.y);
+    t.setAttribute("text-anchor", put.c.a);
+    placed.push(put.r);
+  });
+}
+
+/* ── camera ──────────────────────────────────────────────────────────── */
+function apply(){
+  world.setAttribute("transform","translate("+view.x+","+view.y+") scale("+view.k+")");
+  document.documentElement.style.setProperty("--k", view.k.toFixed(3));
+  layoutLabels();
+}
+function fitAll(set){
+  const box = set.reduce((b,n) => {
+    const p = posOf(n), r = (n.w||1)*W + 60, h = (n.h||n.w||1)*H + (n.layers||1)*LAYER + 40;
+    b.x0 = Math.min(b.x0, p.x-r); b.x1 = Math.max(b.x1, p.x+r+90);
+    b.y0 = Math.min(b.y0, p.y-h); b.y1 = Math.max(b.y1, p.y+h);
+    return b;
+  }, {x0:1e9,y0:1e9,x1:-1e9,y1:-1e9});
+  const r = stage.getBoundingClientRect();
+  const pad = narrow ? 12 : 44;
+  const kw = (r.width-pad*2)/(box.x1-box.x0);
+  const kh = (r.height-pad*2)/(box.y1-box.y0);
+  /* Every screen opens on the whole drawing, phone included. Fitting the lanes
+     to the height instead was tried and dropped: it opened at k=0.545 with 22
+     of the 44 boxes off-screen, so the first thing a phone asked for was a pan.
+     Shrinking costs less than it looks, because the only things that have to be
+     read — the key letter and the names — are screen-constant and do not shrink
+     with the boxes. Pinch in on a stage once you have picked one. */
+  view.k = Math.max(narrow ? .15 : .22, Math.min(2.2, Math.min(kw, kh)));
+  view.x = r.width/2 - (box.x0+box.x1)/2 * view.k;
+  view.y = r.height/2 - (box.y0+box.y1)/2 * view.k;
+  apply();
+}
+
+/* pointer: drag to pan, wheel to zoom, two fingers to pinch */
+const ptrs = new Map();
+let pinch = 0, panning = false, moved = false, start = null;
+stage.addEventListener("pointerdown", e => {
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (ptrs.size === 1){
+    panning = true; moved = false;
+    start = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y};
+    scene.classList.add("drag");
+    /* capture only once a drag really starts — capturing on pointerdown
+       retargets the click and a box would never register a selection */
+  } else if (ptrs.size === 2){
+    panning = false;
+    const [a,b] = [...ptrs.values()];
+    pinch = Math.hypot(a.x-b.x, a.y-b.y);
+  }
+});
+stage.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (panning && ptrs.size === 1){
+    const dx = e.clientX-start.x, dy = e.clientY-start.y;
+    if (!moved && Math.abs(dx)+Math.abs(dy) > 4){
+      moved = true;
+      try { stage.setPointerCapture(e.pointerId); } catch(_){}
+    }
+    view.x = start.vx + dx; view.y = start.vy + dy; apply();
+  } else if (ptrs.size === 2){
+    const [a,b] = [...ptrs.values()];
+    const d = Math.hypot(a.x-b.x, a.y-b.y);
+    if (pinch){
+      const r = stage.getBoundingClientRect();
+      zoomAt(d/pinch, (a.x+b.x)/2 - r.left, (a.y+b.y)/2 - r.top);
+    }
+    pinch = d;
+  }
+});
+["pointerup","pointercancel","pointerleave"].forEach(t =>
+  stage.addEventListener(t, e => {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = 0;
+    if (ptrs.size === 0){ panning = false; scene.classList.remove("drag"); }
+  }));
+stage.addEventListener("click", () => { if (!moved) select(null); });
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX-r.left, e.clientY-r.top);
+}, {passive:false});
+
+function zoomAt(f, px, py){
+  const k = Math.max(.2, Math.min(3, view.k * f));
+  const rf = k / view.k;
+  view.x = px - (px - view.x) * rf;
+  view.y = py - (py - view.y) * rf;
+  view.k = k; apply();
+}
+
+/* ── reader panel ────────────────────────────────────────────────────── */
+const body = document.getElementById("body");
+const sheet = document.getElementById("reader");
+const sheetTtl = document.getElementById("sheetTtl");
+let tab = "does";
+
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+function renderHome(){
+  sheetTtl.textContent = "The system";
+  body.innerHTML =
+    '<p class="eyebrow">'+esc(M.meta.title)+'</p>'+
+    '<h1>The Atlas</h1>'+
+    '<p class="sub">'+esc(M.meta.subtitle)+'</p>'+
+    '<h3>What this is</h3><p>'+M.meta.intro+'</p>'+
+    '<h3>How to read it</h3><p>'+M.meta.howto+'</p>'+
+    '<h3>The stages</h3><ul>'+
+      M.groups.map(g => '<li><b>'+esc(g.name)+'</b> — '+esc(g.blurb)+'</li>').join("")+
+    '</ul>';
+}
+
+function renderNode(n){
+  sheetTtl.textContent = n.name;
+  const grp = GROUP.get(n.group);
+  let out =
+    '<p class="eyebrow">'+esc(grp ? grp.name : "Step")+'</p>'+
+    '<h1>'+esc(n.name)+'</h1>'+
+    '<p class="sub">'+esc(n.key)+(n.inside ? ' · '+n.inside.length+' steps inside' : '')+
+      (n.layers>1 ? ' · '+n.layers+' parts' : '')+'</p>';
+
+  if (tab === "does"){
+    out += '<h3>What it does</h3><p>'+esc(n.does||"")+'</p>';
+    if (n.inside){
+      out += '<button class="enter" data-enter="'+n.id+'">→ Go inside · '+n.inside.length+' steps</button>';
+    }
+  } else if (tab === "built"){
+    out += '<h3>How it\'s built</h3><p>'+esc(n.built||"Not yet described.")+'</p>';
+    if (n.files && n.files.length){
+      out += '<h3>Where it lives</h3><div class="files">'+
+        n.files.map(f => '<span>'+esc(f)+'</span>').join("")+'</div>';
+    }
+    if (n.inside){
+      out += '<h3>Steps inside</h3><ol class="steps">'+
+        n.inside.map(s => '<li><b>'+esc(s.n)+'</b>'+esc(s.d)+'</li>').join("")+'</ol>';
+    }
+  } else {
+    const c = n.cond || [];
+    out += '<h3>Condition</h3>';
+    out += c.length
+      ? c.map(x => '<div class="cond"><span class="pip '+x.l+'">'+
+          ({warn:"Watch",dark:"Dark",ok:"Closed",note:"Note"}[x.l]||x.l)+
+          '</span><p>'+esc(x.t)+'</p></div>').join("")
+      : '<p>Nothing recorded against this one.</p>';
+  }
+  body.innerHTML = out;
+  const b = body.querySelector("[data-enter]");
+  if (b) b.addEventListener("click", () => enter(b.dataset.enter));
+}
+
+function preview(n){ if (!selected) renderNode(n); }
+
+function select(id){
+  selected = id;
+  document.querySelectorAll(".node").forEach(g =>
+    g.classList.toggle("sel", g.dataset.id === id));
+  document.querySelectorAll(".nlab").forEach(t =>
+    t.classList.toggle("on", t.dataset.lab === id));
+  layoutLabels();                       // the selected name is shown even if crowded out
+  document.querySelectorAll(".ix").forEach(b =>
+    b.setAttribute("aria-current", String(b.dataset.id === id)));
+  if (!id){ renderHome(); if (touch) setSheet(0); return; }
+  renderNode(lookup(id));
+  if (touch) setSheet(1);
+  if (narrow) reveal(id);
+}
+
+/* On a phone the reader is a sheet drawn OVER the map, so opening it can bury
+   the box you just tapped. Pan that box into the middle of what is still
+   visible, and come up to a scale the neighbourhood can be read at — the whole
+   map opens at about 0.22, which is right for choosing a box and too small for
+   studying one. The sheet is mid-transition when this runs, so take its edge
+   from the state it is moving TO rather than from a rect that is still sliding. */
+function reveal(id){
+  const n = lookup(id); if (!n) return;
+  const st = stage.getBoundingClientRect();
+  const edge = sheetState === 2 ? st.top
+             : sheetState === 1 ? innerHeight * .46
+             : innerHeight - 56;
+  const band = Math.max(140, edge - st.top);
+  if (view.k < .5) view.k = .5;
+  const p = posOf(n);
+  view.x = st.width/2 - p.x*view.k;
+  view.y = band/2   - p.y*view.k;
+  apply();
+}
+
+function showPacket(e){
+  const A = lookup(e.a), B = lookup(e.b);
+  tabSet("does");
+  sheetTtl.textContent = "On the wire";
+  const s = (e.samples && e.samples[0]) || null;
+  body.innerHTML =
+    '<p class="eyebrow">What is moving</p>'+
+    '<h1>'+esc(A.name)+' → '+esc(B.name)+'</h1>'+
+    '<p class="sub">'+esc(e.label||"")+'</p>'+
+    (s ? '<h3>'+esc(s.t)+'</h3><div class="payload">'+esc(s.p)+'</div>' : '')+
+    ((e.samples||[]).slice(1).map(x =>
+      '<h3>'+esc(x.t)+'</h3><div class="payload">'+esc(x.p)+'</div>').join(""))+
+    (!s ? '<p>A shape moves here, and no sample has been captured for it yet. '+
+          'The edge carries '+esc(e.label||"data")+'.</p>' : '');
+  if (touch) setSheet(1);
+}
+
+/* ── trace ───────────────────────────────────────────────────────────── */
+function doTrace(){
+  traceAt = (traceAt + 1) % M.trace.length;
+  const hop = M.trace[traceAt];
+  if (scope) leave();
+  select(hop.n);
+  document.querySelectorAll(".node").forEach(g =>
+    g.classList.toggle("dim", g.dataset.id !== hop.n));
+  tabSet("does");
+  sheetTtl.textContent = hop.t;
+  body.innerHTML =
+    '<div class="hop"><span class="n">Step '+(traceAt+1)+' of '+M.trace.length+'</span>'+
+      '<span>'+esc(lookup(hop.n).name)+'</span></div>'+
+    '<h1>'+esc(hop.t)+'</h1>'+
+    '<div class="payload">'+esc(hop.p)+'</div>'+
+    '<p>'+esc(hop.note)+'</p>'+
+    '<button class="enter" id="traceNext">→ Next step</button>';
+  const b = document.getElementById("traceNext");
+  if (b) b.addEventListener("click", doTrace);
+  if (touch) setSheet(1);
+}
+function clearTrace(){
+  traceAt = -1;
+  document.querySelectorAll(".node").forEach(g => g.classList.remove("dim"));
+}
+
+/* ── drill down ──────────────────────────────────────────────────────── */
+function enter(id){
+  const n = NODE.get(id);
+  if (!n || !n.inside) return;
+  scope = id;
+  localNodes = drawInside(id);
+  crumb(n.name);
+  renderNode(n);
+}
+function leave(){
+  if (!scope) return;
+  const back = scope;
+  scope = null; localNodes = null;
+  drawSystem();
+  crumb(null);
+  select(back);
+}
+function crumb(name){
+  const c = document.getElementById("crumb");
+  c.innerHTML = name
+    ? 'The system <span>/</span> <b>'+esc(name)+'</b> <span>— press − to come back out</span>'
+    : '';
+}
+
+/* ── index rail ──────────────────────────────────────────────────────── */
+function buildIndex(){
+  const host = document.getElementById("ixList");
+  M.groups.forEach(g => {
+    const h = document.createElement("div");
+    h.className = "grp"; h.textContent = g.name;
+    host.appendChild(h);
+    M.nodes.filter(n => n.group === g.id).forEach(n => {
+      const b = document.createElement("button");
+      b.className = "ix" + ((n.cond||[]).some(c => c.l === "dark") ? " dark" : "");
+      b.dataset.id = n.id;
+      b.innerHTML = '<span class="k">'+esc(n.key)+'</span><span class="n">'+esc(n.name)+
+        '</span><span class="c">'+(n.inside ? n.inside.length : (n.layers||1))+'</span>';
+      b.addEventListener("click", () => {
+        clearTrace(); if (scope) leave();
+        select(n.id); centre(n);
+        if (window.matchMedia("(max-width:1180px)").matches) toggleIndex(false);
+      });
+      host.appendChild(b);
+    });
+  });
+}
+function centre(n){
+  const p = posOf(n), r = stage.getBoundingClientRect();
+  view.k = Math.max(view.k, .75);
+  view.x = r.width/2 - p.x*view.k;
+  view.y = r.height/2 - p.y*view.k;
+  apply();
+}
+
+/* ── chrome ──────────────────────────────────────────────────────────── */
+function tabSet(t){
+  tab = t;
+  document.querySelectorAll(".tab").forEach(b =>
+    b.setAttribute("aria-selected", String(b.dataset.t === t)));
+}
+document.querySelectorAll(".tab").forEach(b =>
+  b.addEventListener("click", () => {
+    tabSet(b.dataset.t);
+    if (selected) renderNode(lookup(selected)); else renderHome();
+    if (touch) setSheet(Math.max(sheetState,1));
+  }));
+
+let sheetState = 0;                                 // 0 peek, 1 half, 2 full
+function setSheet(s){
+  sheetState = s;
+  sheet.classList.toggle("half", s === 1);
+  sheet.classList.toggle("full", s === 2);
+  document.getElementById("sheetBtn").setAttribute("aria-expanded", String(s > 0));
+  document.getElementById("sheetBtn").querySelector(".car").textContent = s === 2 ? "▼" : "▲";
+}
+document.getElementById("sheetBtn").addEventListener("click", () =>
+  setSheet(sheetState === 2 ? 0 : sheetState + 1));
+
+function toggleIndex(open){
+  const ix = document.getElementById("index");
+  const want = open === undefined ? !ix.classList.contains("open") : open;
+  ix.classList.toggle("open", want);
+  document.getElementById("menuBtn").setAttribute("aria-expanded", String(want));
+}
+document.getElementById("menuBtn").addEventListener("click", () => toggleIndex());
+
+document.getElementById("flowBtn").addEventListener("click", e => {
+  flowing = !flowing;
+  e.currentTarget.setAttribute("aria-pressed", String(flowing));
+  e.currentTarget.textContent = flowing ? "Pause the flow" : "Resume the flow";
+});
+document.getElementById("traceBtn").addEventListener("click", doTrace);
+document.getElementById("resetBtn").addEventListener("click", () => {
+  clearTrace(); scope = null; localNodes = null; crumb(null); drawSystem(); select(null);
+});
+document.getElementById("zIn").addEventListener("click", () => {
+  const r = stage.getBoundingClientRect(); zoomAt(1.28, r.width/2, r.height/2); });
+document.getElementById("zOut").addEventListener("click", () => {
+  const r = stage.getBoundingClientRect(); zoomAt(1/1.28, r.width/2, r.height/2); });
+
+addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea")) return;
+  if (e.key === "+" || e.key === "=") { if (selected) enter(selected); }
+  else if (e.key === "-" || e.key === "_") leave();
+  else if (e.key === "Escape") { clearTrace(); select(null); }
+  else if (e.key === "r" || e.key === "R") { clearTrace(); if (scope) leave(); drawSystem(); }
+  else if (e.key === "t" || e.key === "T") doTrace();
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+    e.preventDefault();
+    const list = scope ? localNodes : M.nodes;
+    const i = list.findIndex(n => n.id === selected);
+    const j = (i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length;
+    select(list[j].id); centre(list[j]);
+  }
+});
+
+let rt;
+addEventListener("resize", () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    narrow = matchMedia("(max-width:760px)").matches;
+    if (!scope) fitAll(M.nodes);
+  }, 180);
+});
+
+/* ── go ──────────────────────────────────────────────────────────────── */
+buildIndex();
+drawSystem();
+renderHome();
+if (reduce) seedStatic();
+requestAnimationFrame(t => { last = t; requestAnimationFrame(tick); });
+if (touch) setSheet(0);
+})();
+</script>
