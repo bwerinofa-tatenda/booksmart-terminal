@@ -16,7 +16,7 @@ IT'S BUILT tabs.
     disk as reports; the one that changed the drawing is under OPEN below.
   - `viz/booksmart-atlas.html`, one self-contained page: 44 nodes in 8 groups, 67 edges, an 11-hop
     trace, a left index, a right reader with three tabs, animated snippets on the edges, pan, zoom,
-    pinch, and drill-in. Committed with this block.
+    pinch, and drill-in. Plus `viz/verify.mjs`, the gate. `dc691ef`.
   - Published as a private Artifact under the URL above. That is the phone route.
 - **NEXT:** nothing is running and nothing is half-applied. To change what the map SAYS, edit the
   inline `<script type="application/json" id="model">` block and republish the same file path from
