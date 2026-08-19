@@ -204,11 +204,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .nlab.on{fill:var(--ink)}
 /* Dashed outline = outside this repo. Nothing here is our code. */
 .node.ext .face{stroke-dasharray:3.5 2.5}
+/* Three weights, and the ordering is the whole point: a solid line you are meant
+   to follow, a dashed one you are meant to notice, and an enclosure you are
+   meant to see only when you look for it. The enclosures and the long soft
+   edges are what a dense drawing turns into plaid, so they sit lowest. */
 .edge{
   fill:none;stroke:var(--ink-3);stroke-width:1;vector-effect:non-scaling-stroke;
-  stroke-linejoin:round;stroke-linecap:round;opacity:.85;
+  stroke-linejoin:round;stroke-linecap:round;opacity:.72;
 }
-.edge.soft{stroke-dasharray:3 4;opacity:.55}
+.edge.soft{stroke-dasharray:3 5;opacity:.34}
 .edge.hot{stroke:var(--gold);opacity:1;stroke-width:1.6}
 .dot{stroke:var(--ink);stroke-width:.75;vector-effect:non-scaling-stroke;fill:var(--gold);cursor:pointer}
 .dot.up{fill:var(--bull)}
@@ -216,7 +220,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .dot.pale{fill:var(--paper-2)}
 .region{
   fill:none;stroke:var(--ink-3);stroke-width:1;vector-effect:non-scaling-stroke;
-  stroke-dasharray:5 5;opacity:.5;
+  stroke-dasharray:2 7;opacity:.3;
 }
 .rlab{fill:var(--ink-3);font-size:calc(9px / var(--k));letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
 .gridline{stroke:var(--rule);stroke-width:.5;vector-effect:non-scaling-stroke;opacity:.5}
@@ -228,9 +232,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 }
 #tabs{display:flex;border-bottom:1px solid var(--rule);flex:0 0 auto}
 .tab{
+  /* ink-2, not ink-3. The muted token is right for an eyebrow and wrong for a
+     control: measured against the panel it sits on, ink-3 gives 2.9:1 in light
+     and 3.0:1 in dark on 9.5px text, so an unselected tab read as disabled
+     rather than available. ink-2 is 5.6:1 and 6.3:1. */
   flex:1;padding:11px 8px;font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;
-  color:var(--ink-3);border-right:1px solid var(--rule-soft);
+  color:var(--ink-2);border-right:1px solid var(--rule-soft);
 }
+.tab[aria-selected="false"]:hover{color:var(--ink);background:var(--paper-3)}
 .tab:last-child{border-right:0}
 .tab[aria-selected="true"]{background:var(--ink);color:var(--paper-2)}
 #body{overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 40px;min-height:0}
@@ -401,8 +410,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div class="stat spacer"></div>
     <div id="ctl">
       <button class="btn wide" id="flowBtn" aria-pressed="true">Pause the flow</button>
-      <button class="btn" id="traceBtn">Trace one step</button>
-      <button class="btn" id="resetBtn">Reset view</button>
+      <button class="btn" id="traceBtn" data-short="Step">Trace one step</button>
+      <button class="btn" id="resetBtn" data-short="Reset">Reset view</button>
+      <button class="btn" id="themeBtn" aria-label="Switch between the light and dark drawing">Dark</button>
     </div>
   </header>
 
@@ -869,10 +879,27 @@ const GROUP = new Map(M.groups.map(g => [g.id, g]));
    Mapping u = s+l, v = l-s puts a stage on a screen column and a lane on a
    screen row, while every box still sits on the isometric grid.            */
 const W = 46, H = 23, LAYER = 7;
-/* Gains chosen by search, not by eye: this is the pair that maximises the
-   fit-to-frame scale with no two box footprints touching. A flatter drawing
-   fits worse, because the frame is nearly square and the flow has 15 stages. */
-const GAIN = {s:1.00, l:3.30};      // flow runs across the screen, lanes down it
+/* Gains chosen by search, not by eye, and the objective changed once. The first
+   search maximised the fit-to-frame scale subject to no two footprints
+   touching, which returned {1.00, 3.30}: the tightest legal packing there is,
+   with a measured minimum gap of ZERO. That is what made the drawing read as
+   cluttered — every box was as close to its neighbour as the rules allowed.
+
+   The objective now is separation. Because the drawing is refitted to the frame
+   after any change, spreading the centres does not enlarge the picture; it
+   trades box size for air. Measured on an 840x830 frame:
+
+       gains        box    gap
+       1.00 / 3.30  42px    0px   (packed)
+       1.20 / 4.60  36px    7px
+       1.40 / 5.30  32px   13px   (this)
+       1.60 / 6.00  29px   17px
+       1.90 / 7.00  25px   22px
+
+   1.40 is the last row where a box still comfortably carries a two-character
+   key at 11px, which is the floor: the key letter is screen-constant and does
+   not shrink with the box it sits on. */
+const GAIN = {s:1.40, l:5.30};      // flow runs across the screen, lanes down it
 /* One orientation, everywhere. Transposing the composition for a tall screen
    was tried and abandoned: the wide nodes carry footprints authored for this
    axis, so swapping them collides boxes no gain pair separates. A phone reads
@@ -1120,8 +1147,13 @@ function orderLabels(){
     return ((y.w||1)*(y.layers||1)) - ((x.w||1)*(x.layers||1));
   });
 }
+/* 9px of horizontal clearance, not the 4 this started with: at 4, two names on
+   the same line cleared the collision test and still read as one phrase, which
+   is how "AUTO-HEAL" and "DEPLOY" came out looking like a single label. The
+   vertical figure stays small because names on different lines separate on
+   their own. */
 const hits = (r, set) => set.some(q =>
-  r[0] < q[2]+4 && q[0] < r[2]+4 && r[1] < q[3]+2 && q[1] < r[3]+2);
+  r[0] < q[2]+9 && q[0] < r[2]+9 && r[1] < q[3]+2 && q[1] < r[3]+2);
 
 function layoutLabels(){
   const k = view.k, placed = [];
@@ -1210,14 +1242,18 @@ function fitAll(set){
   const pad = narrow ? 12 : 44;
   const kw = (r.width-pad*2)/(box.x1-box.x0);
   const kh = (r.height-pad*2)/(box.y1-box.y0);
-  /* Every screen opens on the whole drawing, phone included. Fitting the lanes
-     to the height instead was tried and dropped: it opened at k=0.545 with 22
-     of the 44 boxes off-screen, so the first thing a phone asked for was a pan.
-     Shrinking costs less than it looks, because the only things that have to be
-     read — the key letter and the names — are screen-constant and do not shrink
-     with the boxes. Pinch in on a stage once you have picked one. */
-  view.k = Math.max(narrow ? .15 : .22, Math.min(2.2, Math.min(kw, kh)));
-  view.x = r.width/2 - (box.x0+box.x1)/2 * view.k;
+  /* A wide screen opens on the whole drawing. A phone cannot: once the layout
+     was spread out for air, fitting all of it into a 366px stage came out at
+     k=0.169, which is a 15px box — under a fingertip and too small to carry the
+     key letter, which is screen-constant and does not shrink with it. So the
+     phone gets a floor instead of a fit. 0.30 is the smallest scale that keeps
+     a box at 28px, and at that scale the drawing is about 1.8 screens wide and
+     fits the height, so it pans along the flow and never up and down. Pinned
+     left, because the flow starts at the exchange and reads rightwards. */
+  const floor = narrow ? .30 : .22;
+  view.k = Math.max(floor, Math.min(2.2, Math.min(kw, kh)));
+  view.x = kw < view.k ? pad - box.x0*view.k
+                       : r.width/2 - (box.x0+box.x1)/2 * view.k;
   view.y = r.height/2 - (box.y0+box.y1)/2 * view.k;
   apply();
 }
@@ -1497,6 +1533,39 @@ function setSheet(s){
 document.getElementById("sheetBtn").addEventListener("click", () =>
   setSheet(sheetState === 2 ? 0 : sheetState + 1));
 
+/* ── theme ───────────────────────────────────────────────────────────────
+   The page follows whatever it is opened in until you say otherwise. The host
+   marks its choice with data-theme on the root element and leaves the attribute
+   ABSENT when it is on "system", so the effective theme is the stamp if there
+   is one and the media query if there is not. Writing the stamp here is the
+   documented override rather than a fight with the host, and the CSS already
+   answers to all three states. */
+const root = document.documentElement;
+const themeBtn = document.getElementById("themeBtn");
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const effective = () => root.dataset.theme || (dark.matches ? "dark" : "light");
+function paintTheme(){
+  // the button names what you get, not what you have
+  themeBtn.textContent = effective() === "dark" ? "Light" : "Dark";
+}
+themeBtn.addEventListener("click", () => {
+  root.dataset.theme = effective() === "dark" ? "light" : "dark";
+  paintTheme();
+});
+dark.addEventListener("change", paintTheme);
+paintTheme();
+
+/* Long button names do not fit beside the zoom on a phone. Swap in the short
+   form there and back on the way out, so a rotated tablet is not left with
+   "Step" on a 1024px screen. */
+function fitButtons(){
+  document.querySelectorAll("#ctl .btn[data-short]").forEach(b => {
+    if (!b.dataset.long) b.dataset.long = b.textContent;
+    b.textContent = narrow ? b.dataset.short : b.dataset.long;
+  });
+}
+fitButtons();
+
 function toggleIndex(open){
   const ix = document.getElementById("index");
   const want = open === undefined ? !ix.classList.contains("open") : open;
@@ -1540,6 +1609,7 @@ addEventListener("resize", () => {
   clearTimeout(rt);
   rt = setTimeout(() => {
     narrow = matchMedia("(max-width:760px)").matches;
+    fitButtons();
     if (!scope) fitAll(M.nodes);
   }, 180);
 });

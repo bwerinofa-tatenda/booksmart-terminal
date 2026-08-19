@@ -61,8 +61,10 @@ function probe(){
     if (boxes.some(b => over(r,b))) { onBox++; worst.push("box: "+s.textContent); }
   });
 
+  // a box has to be big enough to read a key letter on and to hit with a thumb
+  const boxPx = Math.round(Math.min(...boxes.map(b => b.width)));
   return {
-    boxes: nodes.length, inView: boxes.filter(inStage).length,
+    boxes: nodes.length, inView: boxes.filter(inStage).length, boxPx,
     edges: q(".edge"), snippets: q(".dot"),
     enclosures: q(".region"), stageNames: stages.length,
     namesPlaced: names.length, namesTotal: q(".nlab"),
@@ -98,8 +100,13 @@ for (const v of VIEWS){
 
   if (SHOTS) await page.screenshot({path: join(HERE, v.name + ".png")});
 
-  const bad = r.collisions > 0 || r.pageScrollsX || !r.selects
-           || r.inView !== r.boxes || errs.length;
+  /* A phone does not have to show every box: it opens at a legibility floor and
+     pans along the flow, so the check there is that a box is big enough to read
+     and to hit, not that all 44 are on screen at once. A wide screen must fit
+     the lot. */
+  const bad = r.collisions > 0 || r.pageScrollsX || !r.selects || errs.length
+           || r.boxPx < 24
+           || (!v.touch && r.inView !== r.boxes);
   if (bad) failed++;
   console.log("\n=== " + v.name + " " + v.w + "x" + v.h + " " + v.scheme + " ===");
   console.log(JSON.stringify(r));
