@@ -312,6 +312,14 @@ function Assert-0035Reverted {
 # the schema, so if the primary key were added before the old table was renamed
 # out of the way, the new table would end up carrying `minute_bars_new_pkey` and
 # nothing downstream would notice until a later migration named the old one.
+#
+# There are THREE of them and only two are written down anywhere. 0010 declares
+# the primary key and ix_minute_bars_lookup; create_hypertable then adds a
+# default time index named for the table, minute_bars_timestamp_idx, which
+# appears in no migration at all. A rebuild written by reading 0010 therefore
+# hands over two names and loses the third. Both directions are asserted below:
+# the live table must hold the canonical name and the archive must have released
+# it. This is what the run of 2026-08-20 caught.
 function Assert-0037Applied {
     $hyper = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.hypertables WHERE hypertable_schema='public' AND hypertable_name='minute_bars';")
     if ($hyper[0] -ne '1') { throw "minute_bars should still be a hypertable after the rebuild (0037)" }
@@ -323,6 +331,10 @@ function Assert-0037Applied {
     if ($ix[0] -ne '1') { throw "rebuilt minute_bars lost ix_minute_bars_lookup (0037)" }
     $stray = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname LIKE '%minute_bars_new%';")
     if ($stray[0] -ne '0') { throw "rebuilt minute_bars carries an index still named for the scratch table (0037)" }
+    $tsIx = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars' AND indexname='minute_bars_timestamp_idx';")
+    if ($tsIx[0] -ne '1') { throw "rebuilt minute_bars lost the implicit hypertable index minute_bars_timestamp_idx (0037)" }
+    $tsArch = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars_pre0037' AND indexname='minute_bars_pre0037_timestamp_idx';")
+    if ($tsArch[0] -ne '1') { throw "archive did not release the name minute_bars_timestamp_idx (0037)" }
     $seg = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.compression_settings WHERE hypertable_schema='public' AND hypertable_name='minute_bars' AND attname='instrument' AND segmentby_column_index IS NOT NULL;")
     if ($seg[0] -ne '1') { throw "rebuilt minute_bars lost compress_segmentby='instrument' (0037)" }
 }
@@ -336,6 +348,8 @@ function Assert-0037Reverted {
     if ($pk[0] -ne '1') { throw "downgrade did not rename the primary key back to minute_bars_pkey (0037)" }
     $ix = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars' AND indexname='ix_minute_bars_lookup';")
     if ($ix[0] -ne '1') { throw "downgrade did not rename ix_minute_bars_lookup back (0037)" }
+    $tsIx = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars' AND indexname='minute_bars_timestamp_idx';")
+    if ($tsIx[0] -ne '1') { throw "downgrade did not rename minute_bars_timestamp_idx back (0037)" }
 }
 
 # The SQL the seed above and the check below share. Two rows, deliberately

@@ -158,26 +158,72 @@ def test_0037_builds_the_copy_as_a_hypertable_before_filling_it():
     )
 
 
-def test_0037_frees_the_global_index_names_before_the_new_table_takes_them():
-    """Index names are schema-global, so the archive has to release them first.
+# The complete index set of the live hypertable, and how a rebuild has to hand
+# each name over: (canonical name, the statement that frees it, the statement
+# that re-establishes it on the swapped-in table).
+#
+# Measured on production 2026-08-20, and the third row is why this is a table
+# rather than a pair of assertions:
+#
+#     indexname                 | where it comes from
+#     --------------------------+---------------------------------------------
+#     minute_bars_pkey          | PRIMARY KEY (timestamp, instrument), 0010
+#     ix_minute_bars_lookup     | CREATE INDEX, 0010
+#     minute_bars_timestamp_idx | create_hypertable(), named for the table
+#
+# `minute_bars_timestamp_idx` appears nowhere in 0010. TimescaleDB creates it as
+# the default time index and names it after the table, so a rebuild written by
+# reading the migration that created the table handles two of the three, and the
+# copy silently keeps `minute_bars_new_timestamp_idx` while the archive walks off
+# with the canonical name. That is not a cosmetic difference: the next migration
+# to name the index would find it on the archive.
+_INDEX_HANDOVER = (
+    (
+        "ALTER INDEX minute_bars_pkey RENAME TO minute_bars_pre0037_pkey;",
+        "ADD PRIMARY KEY (timestamp, instrument)",
+    ),
+    (
+        "ALTER INDEX ix_minute_bars_lookup RENAME TO ix_minute_bars_pre0037_lookup;",
+        "CREATE INDEX ix_minute_bars_lookup ON minute_bars",
+    ),
+    (
+        "ALTER INDEX minute_bars_timestamp_idx"
+        " RENAME TO minute_bars_pre0037_timestamp_idx;",
+        "ALTER INDEX minute_bars_new_timestamp_idx"
+        " RENAME TO minute_bars_timestamp_idx;",
+    ),
+)
 
-    Miss this and the rebuilt table carries `minute_bars_new_pkey` forever,
-    which nothing fails on and every later migration naming the index misses.
-    The primary key is added AFTER the swap for the same reason: PostgreSQL
-    derives its name from the table the constraint sits on.
+
+def test_0037_hands_every_global_index_name_over_at_the_swap():
+    """Index names are schema-global, so the archive has to release each one
+    before the swapped-in table can claim it.
+
+    Miss one and the rebuilt table carries a `minute_bars_new_*` name forever,
+    which nothing fails on at the time. The primary key is added AFTER the swap
+    for the same reason: PostgreSQL derives its name from the table the
+    constraint sits on.
+
+    The third row of `_INDEX_HANDOVER` was found by the rehearsal in
+    `scripts/test_migrations_timescale.ps1`, not by reading, which is the
+    argument for running it before the deploy rather than during one.
     """
     statements = _statements("upgrade")
     swap = _at(statements, "ALTER TABLE minute_bars_new RENAME TO minute_bars;")
 
-    for released in (
-        "ALTER TABLE minute_bars RENAME TO minute_bars_pre0037;",
-        "ALTER INDEX minute_bars_pkey RENAME TO minute_bars_pre0037_pkey;",
-        "ALTER INDEX ix_minute_bars_lookup RENAME TO ix_minute_bars_pre0037_lookup;",
-    ):
-        assert _at(statements, released) < swap
+    assert _at(statements, "ALTER TABLE minute_bars RENAME TO minute_bars_pre0037;") < swap
+    for freed, re_established in _INDEX_HANDOVER:
+        assert _at(statements, freed) < swap
+        assert _at(statements, re_established) > swap
 
-    assert _at(statements, "ADD PRIMARY KEY (timestamp, instrument)") > swap
-    assert _at(statements, "CREATE INDEX ix_minute_bars_lookup") > swap
+    # Nothing may still answer to the scratch name once the swap is done. The
+    # renames above are the only statements allowed to mention it at all.
+    leftover = [
+        s
+        for s in statements[swap + 1 :]
+        if "minute_bars_new" in s and "RENAME TO minute_bars" not in s
+    ]
+    assert not leftover, leftover
 
 
 def test_0037_re_establishes_compression_on_the_table_being_written_to():
@@ -207,7 +253,18 @@ def test_0037_keeps_the_pre_shift_rows_and_downgrade_restores_them():
     down = _statements("downgrade")
     assert down[0] == "DROP TABLE IF EXISTS minute_bars CASCADE;"
     assert "ALTER TABLE minute_bars_pre0037 RENAME TO minute_bars;" in down
+    # Every name the upgrade parked on the archive comes back, the implicit
+    # hypertable index included. The DROP takes the shifted table's copies with
+    # it, so these renames land on free names.
     assert "ALTER INDEX minute_bars_pre0037_pkey RENAME TO minute_bars_pkey;" in down
+    assert (
+        "ALTER INDEX ix_minute_bars_pre0037_lookup RENAME TO ix_minute_bars_lookup;"
+        in down
+    )
+    assert (
+        "ALTER INDEX minute_bars_pre0037_timestamp_idx"
+        " RENAME TO minute_bars_timestamp_idx;" in down
+    )
 
 
 def test_0037_leaves_data_coverage_alone():
