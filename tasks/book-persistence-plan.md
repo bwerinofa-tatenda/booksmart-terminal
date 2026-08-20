@@ -1170,6 +1170,13 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       build that failed on 2026-08-18, and the host is at 509 MB available and 90% of commit charge
       as of 14:31Z, which is WORSE than that failure condition. So it waits on host headroom, the
       same precondition the redeploy waits on, and the two schedule together rather than separately.
+      📉 RE-MEASURED TWICE SINCE AND IT IS DEGRADING, NOT RECOVERING: 445 MB / 89% at 16:01Z and
+      395 MB / 91% at 16:05Z, against 509 MB / 90% at 14:31Z. So neither precondition is trending
+      toward the window on its own, and the hour has also passed (16:05Z against a 07:00Z-12:00Z
+      window). The lever is the operator's and it is one action: free roughly 1.5 GB of host RAM by
+      closing Chrome and the other desktop applications. VM headroom is NOT binding, at about
+      4.4 GiB of 10.7 GiB. Do not start either the deploy build or the SDK-image test run on this
+      reading; a build on a starved host is what bounced the Docker engine mid-RTH on 2026-08-18.
       ⚠️ ONE OWNERSHIP FACT A RESUME MUST CHECK FIRST, because it can invalidate all of the above.
       The other session is live in this exact path. `7b05242 test(feed): pin the mbo-free subscribe
       command` landed at 14:30Z, five minutes before this was written, and
