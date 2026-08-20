@@ -1039,6 +1039,42 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ```
 
       Add `--dry-run` first and confirm the only line naming a recreate is GC's. **D302.**
+
+      ✅ THE RECREATE RAN, 2026-08-20 13:33:32Z TO 13:33:44Z, AND THE LEVER IS LIVE. The block
+      below is discharged; the permission refusal it records did not repeat. Launched exactly as
+      written above, from `beac6c3`, with `docker-compose.yml` clean at `cdf36fe`.
+      📊 SCOPE, CONFIRMED TWICE. The `--dry-run` immediately before reported `Recreate` on
+      `booksmart-booksmart-1` alone with nats, timescaledb and the bridge `Running`, which is the
+      D302 plan unchanged. Afterwards, `.Created` had moved on GC alone: GC `15:33:33` SAST against
+      `14:25:34`-`14:25:53` on the other seven, so caddy, watchdog, both other products, the bridge
+      and both infra containers were untouched. `BOOK_RESEED_ENABLED=true` is read back off the new
+      container, so the lever is armed in the process rather than only in the file.
+      🔑 ONE VARIABLE, AND THAT WAS CHECKED RATHER THAN ASSUMED. Before the recreate, every lever on
+      all three running containers was compared against `docker-compose.yml`:
+      `AI_SPECIALIST_ENABLED`, `HEATMAP_STORE_ENABLED`, `ROLL_GATE_ENABLED`, `WS_AUTH_ENABLED` and
+      `RITHMIC_CONTRACT_OVERRIDE` all matched, and GC's `BOOK_RESEED_ENABLED` was the only
+      disagreement. This is the check A4 step 5's revert exists to force, and it is what makes the
+      observation below attributable to the lever. `up -d` also builds nothing, so GC came back on
+      the image it was already running and the code is identical either side.
+      ⚠️ WHY THIS RAN AT THE CASH OPEN AND THE FULL REDEPLOY DID NOT, because the same authorisation
+      covers both and they are not the same cost. The operator authorised both on 2026-08-20: "you
+      can run them, also: you can do a full redeploy not just a recreate - there are changes from
+      other sessions that need to be deployed". Stage 2 is ONE product on an existing image, so it
+      pays one startup and no build. A full redeploy at 13:33Z would repeat the 08-18 13:51Z move
+      the STAGE 1 block below measured at 116,318 / 649,962 / 921,489 dropped events and about nine
+      minutes per product, in the hour that block's own control identifies as the expensive one.
+      🛑 AND THE BUILD HALF HAS A HARD BLOCKER TODAY THAT IS NOT A PREFERENCE. The host has **563 MB
+      free of 16,075 MB**, measured at 13:31Z. The 08-18 build that failed with `unable to upgrade
+      to h2c, received 500` and bounced the Docker engine mid-RTH ran with **3.0 GB** free, so the
+      host is now in a worse state than the known failure condition. Building into that would very
+      likely take production down a second time. The full redeploy is therefore deferred, not
+      skipped, and it is carried as its own item in the OPEN field.
+      🔒 AUTOHEAL WAS LEFT ENABLED, DELIBERATELY, and its state was confirmed `Ready` first, which
+      is also the check the STAGE 1 block tells a resume to run before anything else. The 08-18 run
+      disabled it because a BUILD was in flight and its recovery is `wsl --shutdown`, which
+      mid-build kills the build and the VM together. No build ran here, and autoheal restarts caddy
+      only, so the reason to disable it was absent and suppressing recovery for eleven seconds would
+      have been the worse trade.
       🛑 THE FLIP IS COMMITTED AND THE RECREATE IS BLOCKED, 2026-08-20 13:05Z. `cdf36fe` sets GC's
       `BOOK_RESEED_ENABLED` to `"true"`, one line, verified as the GC block and green on all ten
       pinning cases. The dry-run under the overlay returned the D302 plan exactly: `Recreate` on
