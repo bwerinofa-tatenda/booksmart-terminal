@@ -115,12 +115,28 @@ whatever standing rev 3 gave them.
 - **DECIDED:** the four operator rulings of 2026-08-14; the R1 *when* answer of 2026-08-20; **D25** in
   §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix; and **not to
   gate rev 4** (see below).
-- **OPEN:** one thing, and it is a record gap rather than a blocker. **`sample_count` on
-  `liquidity_markers` changes meaning at `b9cba68`**: rows written before it count MBO events and rows
-  after it count level changes, and no column distinguishes them. Nothing in `src/` or the frontend
-  branches on the value, so there is no threshold to move and nothing breaks; what it costs is that a
-  query pooling the column across 2026-08-20 pools two different quantities. `created_at` is the
-  discriminator if one is ever needed. Not worth a migration; worth knowing before anyone charts it.
+- **OPEN:** three things, and only the third needs the operator.
+  1. **Step 0.13, the deploy, is held rather than skipped**, on two measurements taken 2026-08-20 at
+     18:05 local. `Memory\Available MBytes` is **401**, and AGENTS.md's own rule on the dotnet SDK
+     image says not to start a build on a starved host, because a build is what bounced the Docker
+     engine mid-RTH on 2026-08-18. It is also **16:05 UTC, inside GC RTH** (12:20 to 17:30 UTC).
+     `deploy.ps1` is un-blocked and is mine to run; neither of those facts is about permission.
+     **Release condition: after the RTH close and with available memory back above about 2 GB.**
+     Nothing in F14 is time-sensitive, so waiting costs nothing.
+  2. A record gap rather than a blocker. **`sample_count` on
+     `liquidity_markers` changes meaning at `b9cba68`**: rows written before it count MBO events and
+     rows after it count level changes, and no column distinguishes them. Nothing in `src/` or the
+     frontend branches on the value, so there is no threshold to move and nothing breaks; what it
+     costs is that a query pooling the column across 2026-08-20 pools two different quantities, about
+     two orders apart. `created_at` is the discriminator if one is ever needed. Not worth a migration;
+     worth knowing before anyone charts it.
+  3. **The operator call, and it is the one thing here that is not mine:** whether the bridge should
+     stop asking Rithmic for depth-by-order at all. The box under Phase 0 has the measurement.
+     `data_types` gates one of three call sites; the roll case and the on-connect loop are
+     unconditional, so F14 removes the Python decode and leaves the Rithmic stream running. Closing
+     the other two is a C# change and it decides whether MBO data exists for anything later, which
+     §46 and §53 both reason about. **Not a blocker for anything in this plan.**
+
   **The gate question is decided rather than open, and it is mine, so it is
   recorded as mine.** The PARK note said "Gate rev 4", which was my own instruction and not an operator
   ruling; the operator's ruling of 2026-08-16 closed gating on the persistence plan by name and does not
@@ -1528,6 +1544,25 @@ advertises whether it has been confirmed. Python image only.
 > a C# image rebuild. Do not write either arm against `order_book.py:88`'s `_seed_generation`: that is
 > the book's own internal counter, incremented at `:292` when a snapshot lands, and it is not the
 > bridge's connection generation.
+>
+> ⚠️ **What F14 does NOT do, measured on the bridge source 2026-08-20 after 0.4 shipped, and it is
+> narrower than every F14 sentence in this plan implies.** `data_types` gates **one of three** call
+> sites for the Rithmic depth-by-order subscription. `Nats/CommandListener.cs:96-97` is the gated one,
+> `if (cmd.DataTypes?.Contains("mbo") == true) await _subscriptions.SubscribeDepthByOrder(...)`, and
+> that is the site 0.4 closes. The **roll** case at `:148` and the **on-connect** loop at
+> `Rithmic/RithmicConnection.cs:123-124` both call `SubscribeDepthByOrder` with no `data_types` check
+> at all, once per configured instrument. `MarketDataUpdateBits` at `SubscriptionManager.cs:39-42` is
+> `LastTrade | Bbo | OrderBook` with no MBO bit, so depth-by-order is the only MBO source and those two
+> sites are the whole of what is left.
+>
+> **So the Python saving is complete and the Rithmic-side saving is not.** Python opens no
+> `rithmic.mbo.*` subscription and decodes no MBO frame, which is what F14 was scoped to do and what
+> D1 ruled. The bridge still asks Rithmic for the stream on every connect and every roll, and still
+> publishes it to a subject nobody reads. **Do not read a bandwidth or Rithmic-load number off this
+> deploy.** Closing the other two sites is a C# change needing a bridge rebuild, it is not in any step
+> here, and whether it *should* close is an operator call rather than a coding one: it decides whether
+> MBO data exists at all for anything later, and §46 and §53 of the feasibility study both reason about
+> a live MBO stream.
 >
 > ~~**What this makes buildable now: 0.3 through 0.7, in tree, and needing neither a deploy nor a live venue.**~~
 > ✅ **All of it is built as of 2026-08-20**, so **Phase 0 has no unblocked build work left**: what

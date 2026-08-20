@@ -407,8 +407,15 @@ async def test_subscribe_asks_the_bridge_for_no_mbo(feed):
     Both halves are asserted here because either one alone is satisfiable
     without the other. Dropping "mbo" from the command while still opening
     rithmic.mbo.* leaves a subscription nothing publishes to; dropping the
-    NATS subject while still ordering "mbo" leaves the bridge doing the
-    Rithmic-side work whose cost F14 exists to remove.
+    NATS subject while still ordering "mbo" leaves the command asking for a
+    stream no one reads.
+
+    What the data_types half does NOT do, measured on the bridge source:
+    CommandListener.cs:96-97 gates SubscribeDepthByOrder on this list, but
+    the roll case at :148 and the on-connect loop at RithmicConnection.cs:124
+    both call it unconditionally. So this assertion stops one of the three
+    paths, and the bridge keeps opening the Rithmic depth-by-order stream on
+    every connect. Closing the other two is a C# change and is not F14.
     """
     await feed.subscribe(["GCM6:COMEX"])
 
