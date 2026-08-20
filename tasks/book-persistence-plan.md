@@ -1052,6 +1052,46 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       is called out at all still holds, which is that the ES and NQ environment blocks are otherwise
       byte-identical to GC's and a bare `BOOK_RESEED_ENABLED: "false"` matches three times. After
       the edit, confirm exactly one line changed and that it is the GC one.
+      ✅ THE FEED BLOCK IS DISCHARGED, 2026-08-20 12:47Z, AND IT WAS NOT THE VENDOR. The other
+      session repointed the gateway at `12:25:34Z`: `RITHMIC_GATEWAY` and `RITHMIC_GATEWAYS` are
+      both `rprotocol-nyc.rithmic.com` and the bridge was recreated. Market data came straight
+      back. Measured at `12:46:41Z`, `feed.last_tick_age_seconds` is 0.008 s on NQ, 0.041 on ES and
+      0.204 on GC, `trade_count` is climbing on all three, and `nats_dropped_ticks` is 0. So the
+      `rp_code 14` refusal belonged to SINGAPORE, which the `za,sg,ie,nyc` list reached after Cape
+      Town hung up, and not to Rithmic. The vendor question drafted in
+      `tasks/feed-dark-2026-08-20.md` should not be sent as written.
+      🛑 STAGE 2 STILL DOES NOT RUN, ON A NEW REASON, AND IT IS THE OTHER SESSION'S OPEN TASK: THE
+      RECORDER IS DEAD AGAIN. Two writers, one database, and only one lands rows. At `12:46:41Z`
+      `public.system_metrics` is 25 s behind, which is the monitoring writer working normally, while
+      `public.bbo_quotes` and `public.trades` are both frozen at `12:39:07Z`, 467 s and not
+      advancing. The GC product log carries no error at any level. That is outage A's signature from
+      `tasks/feed-dark-2026-08-20.md` and the fix is owned by
+      `tasks/tape-persistence-fix-2026-08-20.md` (spec `33ee658`, red test `6308436`). Do not start
+      it here. ⚠️ AND DO NOT RECREATE A PRODUCT TO CLEAR IT: a recreate restores the BatchWriter as
+      a side effect, which is how the 08-20 02:02Z instance repaired itself, so it would destroy the
+      live evidence of a defect somebody is holding open.
+      ⚠️ DO NOT READ A STALE TABLE AS A DARK FEED. This session did, and had to correct it inside
+      one turn: `bbo_quotes` going quiet reads exactly like an outage, and here the tape is arriving
+      at 8 ms. The separating measurement is `feed.last_tick_age_seconds` AGAINST the table
+      frontier; the frontier alone cannot tell a dead writer from a dead feed, which is the same
+      trap that cost the other session a day on 08-19.
+      📉 ONE THING TO WATCH ON THE NEW GATEWAY RATHER THAN ACT ON. NYC's heartbeat baseline is about
+      250 ms, consistent with the 234 ms row in `docs/heatmap-feasibility.md` section 27.5, but it
+      spiked to 3,165 ms at `12:26:59Z`, 27,058 ms at `12:37:53Z`, 18,401 ms at `12:39:45Z` and
+      9,593 ms at `12:45:06Z`, with runs of `rithmic.heartbeat_unanswered` between. Market data kept
+      arriving through all of it, so this is queueing and not failure. ⚠️ DO NOT REACH FOR SECTION
+      27.12's CEILING TABLE TO EXPLAIN IT: its verdict column and its "break-even is about 72 ms"
+      were WITHDRAWN by section 29.7, because the table is `322.9 / rtt` throughout and is a ranking
+      of reciprocal RTTs rather than a set of measurements. What survives there is the RTT ORDERING
+      and nothing else.
+      🔑 AND THE FAILOVER IS GONE WHILE THAT IS TRUE. `RITHMIC_GATEWAYS` now holds ONE host, and
+      `GatewaySelector.ReportTransportFailure` returns at `GatewaySelector.cs:55` when the list holds
+      one entry, so nothing can rotate at all. It would not have helped on either of the last two
+      faults anyway: `ReportTransportFailure` is called only from `RithmicConnection.cs:166` and
+      `:351`, both inside catch blocks, so a gateway that holds a healthy socket and stops serving is
+      invisible to the selector. That is ONE defect with TWO sightings now, Singapore's `rp_code 14`
+      and this. Restoring a list is an `.env.prod` write and therefore the operator's.
+
       🛑 STAGE 2 WAS ATTEMPTED ON 2026-08-20 AND WAS BLOCKED TWICE OVER. ONE OF THE TWO IS NOW
       ANSWERED AND THE OTHER STILL STANDS. The flip was made and then REVERTED, and
       `docker-compose.yml` is verified back at its committed state with all three levers `"false"`
