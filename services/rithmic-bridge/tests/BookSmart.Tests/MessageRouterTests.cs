@@ -356,6 +356,26 @@ public sealed class MessageRouterTests
     }
 
     [Fact]
+    public void Route_MarketDataResponse_SuccessAlongsideRefusal_DoesNotFireOnGatewayUnusable()
+    {
+        // rp_code is a repeated field, so success and a refusal can arrive in the
+        // same response. Success wins, which is the convention this codebase
+        // already runs on: IsSuccess_TrueWhenSuccessElementPresentAmongOthers
+        // pins the same reading one layer down. A gateway that just subscribed
+        // something is serving market data, whatever else it also said.
+        var fired = false;
+        _router.OnGatewayUnusable += _ => fired = true;
+
+        var resp = new ResponseMarketDataUpdate { TemplateId = 101 };
+        resp.RpCode.Add("0");
+        resp.RpCode.Add("14");
+
+        _router.Route(101, resp.ToByteArray());
+
+        Assert.False(fired);
+    }
+
+    [Fact]
     public void Route_MarketDataResponse_SymbolRejection_DoesNotFireOnGatewayUnusable()
     {
         // A symbol-level rejection is about the request, not the gateway. D297

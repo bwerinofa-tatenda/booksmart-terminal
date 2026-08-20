@@ -93,7 +93,11 @@ public sealed class RithmicConnectionTests
 
         Assert.Equal("gwB", selector.Current);
         Assert.Equal(1, selector.Rotations);
-        Assert.Equal(WebSocketState.Aborted, socket.State);
+
+        // Abort on a socket that never connected lands in Closed, not Aborted:
+        // Aborted is reachable only from an open connection. Closed against the
+        // untouched None below is what separates the two cases here.
+        Assert.Equal(WebSocketState.Closed, socket.State);
     }
 
     [Fact]
@@ -107,6 +111,6 @@ public sealed class RithmicConnectionTests
 
         Assert.Equal("gwA", selector.Current);
         Assert.Equal(0, selector.Rotations);
-        Assert.NotEqual(WebSocketState.Aborted, socket.State);
+        Assert.Equal(WebSocketState.None, socket.State);
     }
 }

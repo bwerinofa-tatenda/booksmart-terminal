@@ -20,4 +20,14 @@ public static class RpCodes
 
     /// <summary>True iff the response carries the exact HISTORY_PLANT-busy element "13".</summary>
     public static bool IsHistoryPlantBusy(RepeatedField<string> rpCode) => rpCode.Any(c => c == "13");
+
+    /// <summary>
+    /// True iff the response carries the exact "unknown request" element "14".
+    /// The plant refused the request itself on a socket that connected,
+    /// authenticated and stayed up, so it is a property of the gateway rather
+    /// than of the symbol asked for. Symbol-level rejections carry their own
+    /// codes ("1006" expiration missing, "1011"), which is what makes this a
+    /// usable discriminator on a response that names no symbol.
+    /// </summary>
+    public static bool IsUnknownRequest(RepeatedField<string> rpCode) => rpCode.Any(c => c == "14");
 }

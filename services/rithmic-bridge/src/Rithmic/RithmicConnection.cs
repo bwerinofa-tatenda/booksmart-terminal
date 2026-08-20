@@ -69,6 +69,28 @@ public sealed class RithmicConnection : IAsyncDisposable
         // Wire up reconnect triggers
         _heartbeat.OnHeartbeatTimeout += () => ReconnectAsync("heartbeat_timeout");
         _router.OnForcedLogout += () => ReconnectAsync("forced_logout");
+        _router.OnGatewayUnusable += OnGatewayUnusable;
+    }
+
+    /// <summary>
+    /// The plant refused to serve market data on this gateway. Condemn it, and
+    /// tear the socket down ONLY if that actually moved the selector: rotating is
+    /// what the reconnect exists to pick up, so with nowhere to rotate to the
+    /// reconnect draws the same refusal and the bridge loops instead of retrying.
+    /// </summary>
+    private void OnGatewayUnusable(string reason)
+    {
+        var before = _gatewaySelector.Rotations;
+        _gatewaySelector.ReportGatewayUnusable(reason);
+        if (_gatewaySelector.Rotations == before)
+        {
+            _log.Warning("{Event} {Reason}", "rithmic.gateway_unusable_no_alternate", reason);
+            return;
+        }
+
+        _log.Warning("{Event} {Gateway} {Reason}",
+            "rithmic.gateway_condemned", _gatewaySelector.Current, reason);
+        ReconnectAsync("gateway_unusable");
     }
 
     /// <summary>

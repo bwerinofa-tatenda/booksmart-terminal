@@ -20,6 +20,13 @@ public sealed class MessageRouter
 
     public event Action? OnForcedLogout;
 
+    /// <summary>
+    /// The plant refused a market-data subscribe with rp_code 14 on a socket that
+    /// is connected and authenticated. The argument is the refusal text, for the
+    /// selector's LastError.
+    /// </summary>
+    public event Action<string>? OnGatewayUnusable;
+
     public MessageRouter(
         HeartbeatManager heartbeat,
         SubscriptionManager subscriptions,
@@ -377,10 +384,18 @@ public sealed class MessageRouter
         if (RpCodes.IsSuccess(resp.RpCode))
         {
             _log.Information("{Event} {RpCode} {UserMsg}", "rithmic.subscription_ok", codes, msgs);
+            return;
         }
-        else
+
+        _log.Warning("{Event} {RpCode} {UserMsg}", "rithmic.subscription_error", codes, msgs);
+
+        // rp_code 14 is the plant refusing the request itself, not the symbol. The
+        // response names no symbol and no exchange (D297), so the code is the only
+        // discriminator: a symbol-level rejection carries its own code and must not
+        // condemn the gateway.
+        if (RpCodes.IsUnknownRequest(resp.RpCode))
         {
-            _log.Warning("{Event} {RpCode} {UserMsg}", "rithmic.subscription_error", codes, msgs);
+            OnGatewayUnusable?.Invoke($"rp_code {codes}: {msgs}");
         }
     }
 
