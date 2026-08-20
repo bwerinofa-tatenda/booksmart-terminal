@@ -3032,6 +3032,112 @@ own line anchors were wrong while every substance claim held.** That is two gate
 same split. Verify an anchor before quoting it, including in a report you are acting on. The finding
 survives a wrong citation; a report that carries the wrong citation forward does not.
 
+## 2026-08-20. Four ways a 35-hour outage stayed invisible, and not one was a missing signal
+
+The feed was dark from 2026-08-19 01:20:24Z to 2026-08-20 12:26:06Z, 35.1 hours, and every
+instrument that could have reported it existed and was running. Four separate readings went wrong.
+They are worth writing down together because they are four different mechanisms with one property
+in common: **each returned a plausible answer rather than an error**, so nothing prompted a second
+look.
+
+### 1. A table with two writers needs the writer in the GROUP BY, not a `max(ts)`
+
+`public.trades` carries a `source` column and two things write to it. Live prints stop at 01:20:21
+to 01:20:24Z on all three products. `backfill_vp` kept inserting the whole time, including 124 rows
+all stamped `2026-08-20 08:17:00+00`, so the obvious freshness probe - what is the newest row in
+the table - returned a timestamp from this morning throughout a day and a half of dead tape. That
+is what hid outage A for a day.
+
+**The direction of the error is the part that generalises.** The repair mechanism is what produced
+the healthy-looking answer. A backfill exists *because* live capture can fail, so the two series
+are anti-correlated by construction: the longer the outage runs, the more backfill rows land, and
+the fresher `max(ts)` looks. A freshness probe over a table that something else repairs is
+measuring the repair, and it reads best exactly when the thing it is watching is worst.
+
+**How to apply.** Before treating a table as evidence that something is alive, ask what else writes
+to it. If the answer is more than one thing, put the writer in the `GROUP BY` and read the series
+you actually mean. Here that is one clause and it changes the answer completely. Related:
+[[minute-bars-pools-history-and-live]], which is the same column misleading the same way on the
+other table, and note the trap inside the trap - `source` records **which writer ran**, not where
+the data came from.
+
+### 2. `.env.prod` is a live-from-the-tree path, and it is the delayed-action one
+
+`AGENTS.md` names three payloads that are live the moment an edit lands (`config/`, `skills/`, the
+autoheal script) and one that is live on the next page load (`frontend/dist`). `.env.prod` is a
+fifth, and it behaves unlike any of them: a container reads `env_file` **only at CREATE**. So the
+edit sits inert for as long as the containers happen to live, and then fires in full on the next
+recreate - which is normally being done for some unrelated reason.
+
+Measured here: `.env.prod` was written 2026-08-18 06:20:25Z, moving the gateway head to
+`rprotocol-za` and setting the failover CSV to `za,sg,ie,nyc`. It lay dormant for two days. A
+recreate at 08:17:31Z on 08-20 detonated it, and the deploy looked like the cause of what followed.
+
+**Why this is worse than a same-instant mount and worse than a build-gated image.** Both of those
+have a knowable relationship between the edit and the effect. This one has an unbounded gap whose
+length is set by container uptime, so the change and its consequence land in different sessions,
+different task files, and different diagnoses. The person who recreates the containers did not make
+the edit and has no reason to look for one.
+
+**How to apply.** Treat any `.env.prod` write as a **staged deploy that has not run yet**, and say
+so in the task file at the moment of writing, with what it will do when it fires. Before any
+recreate, diff the running container's environment against the file - names only, per the secrets
+rule - and expect the recreate to change every key where they differ:
+
+    (docker inspect booksmart-rithmic-bridge-1 | ConvertFrom-Json).Config.Env |
+        Where-Object { $_ -like 'RITHMIC_GATEWAY*' }
+
+against `grep -n "RITHMIC_GATEWAY" .env.prod | sed 's/=.*/=<redacted>/'` for the names. A key
+present in one and not the other, or a name whose value the file has changed, is a change that is
+about to ship whether or not the recreate was about it.
+
+### 3. A precondition on the invocation cannot be delivered by the invocation
+
+`scripts/deploy.ps1:425` calls `Show-DeployNotes -Section "BEFORE"`, and the comment above it says
+plainly that this is deliberate: *"Notes first, before any gate can exit."* That placement is as
+early as the script can manage and it is correct for almost every item in the register.
+
+It cannot work for one class, and `CADDY_DOMAIN` is in that class. `deploy.ps1:16` always composes
+the caddy overlay and `deploy/docker-compose.caddy.yml:43` is
+`CADDY_DOMAIN: ${CADDY_DOMAIN:?...}`, the error-if-unset form, so compose aborts the entire command.
+The variable is deliberately absent from `.env.prod` and has to be in the shell **before the script
+is launched**. `docs/deploy-notes.md:137` warns about exactly this. Printing that warning from
+inside the run means it arrives after the only moment it could have been acted on, and the remedy
+is to abort and relaunch.
+
+**So the shape to recognise is: a check whose remedy is a precondition on the process's own
+environment can never be delivered by that process.** No placement fixes it, because the earliest
+line of the script is already too late. That is a different failure from a warning that is merely
+buried, and it is why "move the notes earlier" is not the answer.
+
+**How to apply.** Read `docs/deploy-notes.md` **before** launching, not from the run's own output.
+This bites hardest when the deploy is a background job, because then the output is not read until
+the job returns and the abort has already happened. And when a register item's remedy is a
+precondition, the register is the wrong instrument for it on its own - it wants a fail-fast assert
+next to `Assert-Docker`, so the failure names the variable instead of surfacing as a compose error
+three steps later.
+
+### 4. `system_metrics` splits the identifier, so the dotted name matches zero rows
+
+`public.system_metrics` keys on `(time, component, metric_name, instrument)`. The identifier is
+split across two of those: the component is `bridge` or `feed` and the metric name is the bare
+`trade_count` or `last_tick_age_seconds`. Filtering
+`metric_name IN ('bridge.trade_count', 'feed.last_tick_age_seconds')` - which is how the metric is
+written everywhere in prose, in logs and in every task file - matches **nothing**.
+
+**The reason this one is expensive is the context it lands in.** Zero rows returned against a
+system you already believe is dark reads as confirmation. The query is not wrong-looking, the
+result is not an error, and the result agrees with you. It cost a round trip here and it could
+easily have cost a written-up finding.
+
+**How to apply.** On any table where a name might be composite, run it once with **no name filter
+at all**, ordered by `time DESC`, and confirm the newest row is near now. Then narrow. Two queries
+instead of one, and the first one is what tells you whether the second one's zero means anything.
+Generally: **a filter that returns zero has two readings, and only one of them is about the
+system.** Prefer the ordering that rules out the other reading first, and prefer it hardest when
+the zero is the answer you expect. See [[feedback-no-claim-without-a-command]], whose "a check
+whose PASS is empty output fails silently" is this same defect one level up.
+
 ## 2026-08-15. A finding that cites two sites is two fixes, and I closed it after one
 
 **What happened.** Gate 8's minor **G8-7** named a rule violation at two line numbers. Rev 10 rewrote
