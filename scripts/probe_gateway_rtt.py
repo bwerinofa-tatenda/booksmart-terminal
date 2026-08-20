@@ -27,6 +27,25 @@ Run it on the compose network so the egress path matches the bridge's:
 Read the SPREAD between gateways, not the absolute numbers. A single sample set
 from one host on one day is not a latency budget; it answers the narrower
 question of whether the ordering in RITHMIC_GATEWAYS reflects reality.
+
+WHAT THIS PROBE CANNOT ANSWER, AND IT IS THE QUESTION YOU ARE PROBABLY ASKING.
+A fast gateway is not a gateway that serves you. This probe stops at the TLS
+handshake, which every Rithmic head completes for anyone; whether a head carries
+MARKET DATA for this account is decided after the login, by rp_code on
+subscribe_market_data, and nothing here goes near it. The two properties are
+independent, and on this account they point in opposite directions.
+
+That is not a caution, it is the record of an outage. On 2026-08-18 this probe
+ranked rprotocol-za first on a 30 ms handshake, that ranking became the head of
+RITHMIC_GATEWAYS, and the change fired on the next container recreate two days
+later. ZA accepts the socket, takes the login and then refuses market data; SG
+refuses it with rp_code 14 on a healthy socket. Cost: 35.1 hours of tape. NYC is
+slow from here by a factor of eight and is the only head measured to serve this
+account. See tasks/feed-dark-2026-08-20.md and D305.
+
+So a ranking out of this script is never sufficient to reorder RITHMIC_GATEWAYS.
+The precondition is docs/work-inventory.md:1971, which is the vendor telling us
+which hostnames serve market data for this account, and it is still open.
 """
 
 from __future__ import annotations
@@ -38,12 +57,18 @@ import statistics
 import sys
 import time
 
+# The fallback list leads with NYC because that is the head the live config
+# holds and the only one measured to serve this account's market data. It is
+# NOT a latency preference and it is not what this probe is measuring: the
+# order here exists so a run with RITHMIC_GATEWAYS unset does not print ZA at
+# the top of a table that says nothing about whether ZA serves us. See the
+# docstring above.
 GATEWAYS = [
     g.strip()
     for g in os.environ.get(
         "RITHMIC_GATEWAYS",
-        "rprotocol-za.rithmic.com,rprotocol-sg.rithmic.com,"
-        "rprotocol-ie.rithmic.com,rprotocol-nyc.rithmic.com",
+        "rprotocol-nyc.rithmic.com,rprotocol-za.rithmic.com,"
+        "rprotocol-sg.rithmic.com,rprotocol-ie.rithmic.com",
     ).split(",")
     if g.strip()
 ]
