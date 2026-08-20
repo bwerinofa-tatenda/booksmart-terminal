@@ -2835,6 +2835,41 @@ thread looks like from inside. I wrote all three down and drew the conclusion fr
   CLI answers one call. Neither proves a long job completes, and if the work is a long job then only a
   long job tests it. Where the probe cannot be shaped like the work, say what you actually established
   and treat the rest as untested rather than as inferred.
+
+## 2026-08-20. A red state produced in SETUP proves nothing about the tests themselves
+
+#154's ten tests were committed red and on their own at `daaa7d0`, which is the rule followed exactly.
+Every one of them errored with `AttributeError: module 'booksmart.feeds.nats_feed' has no attribute
+'reset_mbo_sequence_tracking'`, raised by the autouse fixture. That was the intended reason and it was
+the right one, so the red state in git history is genuine.
+
+**And it was hiding a second defect that made every test body inert.** The file restates the wire
+constants rather than importing them, and it had `_TICK_MBO = 2`. Two is `_TICK_BBO`. So every tick
+the helper built went down the BBO branch of `_deserialize_tick`, touched no MBO code, and could not
+have exercised one line of what the tests were written to pin. The fixture errored before any test
+body ran, so the red run had no opportunity to reveal it.
+
+**The cost here was one edit, and that is luck rather than design.** The wrong branch happened to
+return a `BBOEvent` and touch none of the new counters, so the first green run failed loudly on
+`assert 0 == 1`. Point the same typo at a branch that does touch the counters and the tests go GREEN
+against a path nobody meant to test, which is exactly the failure `pin-the-defect` exists to prevent
+and which mutation would not catch either: a mutant in the MBO branch survives, and it survives for a
+reason no one would look for, because the guards it should have killed are all passing.
+
+**How to apply.**
+
+- **Read WHERE the red fires, not only that it fired.** A collection error, an import error, or a
+  fixture error means zero test bodies ran. The red then says one thing, that the API is missing, and
+  says nothing whatsoever about whether the tests reach the code under test.
+- **Red-before-green buys two properties and a setup error delivers only one.** It proves the test was
+  not derived from the implementation. It does not prove the test touches the implementation. The
+  second is bought by the first green run, and it is worth asking for explicitly rather than assuming
+  the red covered it.
+- **Where a test restates a wire constant, pin the restatement against the module in one assertion.**
+  Restating is right for a wire-format test, since importing the value means a change to it moves the
+  test with it and nothing fails. Restating without comparing means the test can silently address the
+  wrong branch. Doing both costs one guard: `assert _TICK_MBO == nf._TICK_MBO`. That guard is in
+  `tests/feeds/test_nats_feed_mbo_sequence.py` now, and re-typing the 2 fails it.
 - **For anything long-running, check liveness from something the tool cannot fake.** A status field is
   a claim the tool makes about itself and it can be stale forever; `os.path.getmtime` on the job's own
   log is the ground truth, and it answered in one command what an hour of polling `status` never would

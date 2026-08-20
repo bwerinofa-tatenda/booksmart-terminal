@@ -57,6 +57,23 @@ def _clean_tracking():
     nf.reset_mbo_sequence_tracking()
 
 
+def test_the_wire_constants_restated_here_match_the_module():
+    """The constants above are restated rather than imported, so that a change
+    to the module's own values fails here instead of silently moving with them.
+    That only works if the two are compared somewhere, and this is the guard.
+
+    It exists because they did not match: `_TICK_MBO` was written as 2, which is
+    `_TICK_BBO`, so every tick in this file went down the wrong branch. The red
+    commit could not show it, because the autouse fixture errored in setup and no
+    test body ran at all.
+    """
+    assert (_K_TYPE, _K_SYMBOL, _K_ORDER_ID) == (nf._K_TYPE, nf._K_SYMBOL, nf._K_ORDER_ID)
+    assert (_K_MBO_ACTION, _K_MBO_SIDE) == (nf._K_MBO_ACTION, nf._K_MBO_SIDE)
+    assert (_K_MBO_PRICE, _K_MBO_SIZE) == (nf._K_MBO_PRICE, nf._K_MBO_SIZE)
+    assert _K_SEQUENCE_NUMBER == nf._K_SEQUENCE_NUMBER
+    assert _TICK_MBO == nf._TICK_MBO
+
+
 def test_a_batch_of_ticks_sharing_one_sequence_reads_as_repeats():
     """Fact 1. The bridge stamps one sequence across a whole DepthByOrder batch.
 
