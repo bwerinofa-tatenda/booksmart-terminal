@@ -1,8 +1,10 @@
 # GC options dark since 13:26Z - diagnosis
 
-**STATUS:** ROOT CAUSE FOUND, FIX NOT APPLIED (bin 2: the candidate fix is an
-`.env.prod` write, which is a STOP condition). Raised on the operator report
-"specialists are dark again, what's causing it now?"
+**STATUS:** MECHANISM ESTABLISHED IN FULL, FIX NOT APPLIED (bin 2: every
+candidate is an `.env.prod` write, a mid-RTH restart, or a product decision).
+Raised on the operator report "specialists are dark again, what's causing it
+now?" The proximate cause is measured and arithmetic; the ultimate cause, the
+latency rise itself, is in OPEN.
 
 **LAST UPDATED:** 2026-08-20 17:40Z
 
@@ -11,9 +13,10 @@ file.
 
 **NEXT:** operator decision on the gateway. See "The fix, unapplied" below.
 
-**OPEN:** whether `rprotocol-nyc` is the wrong head or whether the drops are
-vendor-side on every head. Not established, and it is the one thing that
-decides between the two candidate fixes.
+**OPEN:** why Rithmic's response latency rose about eightfold today, from ~3s per
+symbol search to 28s. That is the actual root; everything below it is arithmetic
+that follows once the latency is granted. Not answerable from inside the bridge,
+and it is what decides between the three candidate fixes.
 
 ---
 
@@ -99,9 +102,44 @@ seconds, so `last_tick_age_seconds` has `min = 0` on all three products in every
 hour since 13:00Z, and `bridge_trade_count` climbs steadily. Nothing in the tape
 metrics shows this fault.
 
-Options discovery is **request/reply**, and it needs the session to stay up for a
-150-second round trip. It almost never does. That is the whole of the split, and
-it is why 927 searches produced 64 completions.
+Options discovery is **request/reply**, and it is the only thing on this link
+with a deadline it can miss.
+
+## The proximate cause is arithmetic, and it is not marginal
+
+The socket drops are real but they are not what kills discovery. Latency is.
+Three numbers, each from a different place, and they agree:
+
+| quantity | source | value |
+|---|---|---|
+| searches per discovery, run **sequentially** | `nats_options_feed.py:1130-1134` | **27** (2 monthly + 25 weekly) |
+| budget per search, bridge side | `CommandListener.cs:311`, `:337`, `SubscriptionManager.cs:535` | **30s** |
+| ceiling for the whole walk, Python side | `nats_options_feed.py:1135` | **150s** |
+| healthy total, as recorded in the code comment | `nats_options_feed.py:1132` | **70-110s**, so about 3s per search |
+| **measured now**, the two searches that completed | `search-816` `OG4`, `search-817` `G4W`, 17:05:51 to 17:06:19Z | **28.0s and 28.1s** |
+
+At 3s per search the walk lands at 70-110s and fits inside 150s with room to
+spare. At 28s per search it needs **27 x 28 = about 750 seconds**. The ceiling is
+150. Discovery cannot finish, and it misses by a factor of five rather than by a
+hair.
+
+Corroboration that the latency is the link and not the search: the two searches
+that did complete came back `rp_code 0` with `count=134` and `count=106`, so the
+contracts are there and Rithmic will return them. Independently,
+`rithmic.heartbeat_slow` reports `rtt_ms 24130` on the same session. Earlier,
+at 14:02:21Z, the same searches ran at **14.1s and 14.5s**, which is already
+double the healthy figure and is roughly where the margin ran out.
+
+**This also explains the runaway counter.** Python gives up at 150s, by which
+point the bridge is only about five product codes into a 27-code walk. The bridge
+keeps walking for a requester that has left, the next retry starts another
+overlapping walk, and `corr_id` marches to `search-927`. 861 timeouts over 27
+codes is about 32 abandoned walks, which matches the 33 `Options discovery timed
+out after 150s` lines in the GC log exactly.
+
+**What is NOT established is why Rithmic's response latency rose about eightfold
+today.** That is the vendor or gateway question, it is the actual root, and it
+cannot be answered from inside the bridge.
 
 ### The trigger was the GC container recreate
 
@@ -128,14 +166,13 @@ Their options come from CBOE over HTTP, not through the Rithmic session
 to 2 of 6 degraded post-13:00Z, almost entirely
 `volume_profile:developing_va_disabled`.
 
-### The retry has no backoff and no ceiling
+### The structural weakness this exposed
 
-The bridge walks product codes on each timeout, `OG1 -> OG2 -> OG3 -> OG4 -> OG5`
-and `G1W -> G2W -> ... -> G5W`, re-arming a 150s timeout each time, and reached
-`corr_id search-927`. It is not obviously making the session worse, but it will
-never converge on its own, and it hides the fault as noise rather than raising
-it. Not fixed here: it is in the C# bridge, needs a rebuild and deploy, and it is
-a design call rather than a clear defect.
+A 27-step serial walk under a single 150s ceiling has no margin: it works at 3s
+per step and fails completely at 28s, with nothing in between and no partial
+result. A latency rise that leaves the tape untouched takes the whole options
+chain to zero. Worth fixing on its own terms, independently of today's cause,
+but it is a design call and a bridge rebuild, so it is not done here.
 
 ## Ruled out, and each one by a command
 
@@ -156,29 +193,38 @@ a design call rather than a clear defect.
 
 ## The fix, unapplied
 
-Both candidates are operator calls, which is why nothing was applied.
+All three candidates are operator calls, which is why nothing was applied.
 
 1. **Gateway.** `tasks/feed-dark-2026-08-20.md` records both gateway keys
-   collapsed to `rprotocol-nyc.rithmic.com` at 12:26Z, and the socket drops start
-   6 minutes later. Whether NYC is a flaky head or whether every head is dropping
-   today is **not established**, and it decides whether changing the head helps.
-   Changing it is an `.env.prod` write, a STOP condition, and per D305 it is a
-   staged deploy that only fires on the next recreate.
-2. **Bridge restart.** Would force a fresh session and a fresh discovery, and if
-   the session survives 150 seconds it restores GC options immediately. It is a
-   coin flip on a link dropping every 15 minutes, and it interrupts every
-   consumer mid-RTH.
+   collapsed to `rprotocol-nyc.rithmic.com` at 12:26Z, and the latency rise and
+   socket drops both start minutes later. Whether NYC is a slow head or whether
+   every head is degraded today is **not established**, and it decides whether
+   changing the head helps. Changing it is an `.env.prod` write, a STOP
+   condition, and per D305 it is a staged deploy that only fires on the next
+   recreate.
+2. **Bridge restart.** Forces a fresh session, and if that session comes back at
+   normal latency it restores GC options on the next discovery cycle. It is a
+   gamble on the cause being session-local rather than network or vendor, and it
+   interrupts every consumer mid-RTH.
+3. **Cut the walk instead of the latency.** `weekly_option_products` is 25 of the
+   27 searches. Trimming it brings the walk back inside 150s at today's latency
+   without touching the vendor. It is a live change under `config/`, so it takes
+   effect on the next process read with no deploy in front of it, and it is a
+   product decision about weekly options coverage rather than a bug fix. Operator
+   call for that reason, not a technical one.
 
-**Recommended: neither, yet.** Measure first, because it costs nothing and it is
-the thing that separates the two. Watch for one clean `symbol_search_complete`
-for a GC `OG` product across the next few socket cycles:
+**Recommended: measure before changing anything.** The whole question is whether
+the ~28s per search is transient, and one number answers it. Re-run this and
+compare the round trip against the 3s healthy figure and the 30s budget:
 
     docker logs --since 20m booksmart-rithmic-bridge-1 2>&1 |
-      Select-String "symbol_search_complete|websocket_error|discovery_timeout"
+      Select-String "symbol_search_complete|heartbeat_slow|websocket_error"
 
-If completions stay at zero across two or more reconnects, the head is the
-suspect and option 1 is the move. If a completion lands and options recover on
-their own, this was transient and the durable item is the unbounded retry.
+If `symbol_search_complete` stays absent and `heartbeat_slow` keeps reporting
+`rtt_ms` in the twenty-thousands, the link is the problem and option 1 is the
+move. If the round trip falls back toward 3s, this was transient, options come
+back on the next discovery cycle without intervention, and the durable item is
+the structural weakness above rather than anything about today.
 
 **This recommendation is mine, not the operator's.** If it is taken and turns out
 wrong, it was wrong when I wrote it.
