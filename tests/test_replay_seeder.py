@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 import booksmart.core.runtime_flags as runtime_flags
-from booksmart.backfill.seeder import ReplaySeeder
+from booksmart.backfill.seeder import _DEFAULT_SEED_DELTA_HOURS, ReplaySeeder
 from booksmart.config import Settings
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import (
@@ -1408,6 +1408,72 @@ async def test_default_seed_window_reaches_back_sixteen_hours():
         assert summary["delta_trades"] == 2, (
             "the 12-hour-old trade fell outside the seed window; "
             f"Settings.seed_delta_hours defaults to {declared_default}"
+        )
+    finally:
+        await engine.dispose()
+
+
+async def test_seed_window_fallback_matches_the_settings_default():
+    """A settings object without the field must not get a different window.
+
+    ``_seed_trade_indicators`` and ``reseed_svi`` both resolve the window with
+    ``getattr(self._settings, "seed_delta_hours", _DEFAULT_SEED_DELTA_HOURS)``,
+    and every caller in production supplies the field, so the fallback is
+    reachable only from a duck-typed double. That is precisely what this suite
+    passes, so a fallback left behind when the settings default moves would
+    silently change the window those tests measure.
+
+    The behavioural half below reaches only ``_seed_trade_indicators``; nothing
+    in this suite drives ``reseed_svi`` through a double that omits the field.
+    So the constant is asserted directly as well, which is what covers the
+    second site.
+    """
+    assert _DEFAULT_SEED_DELTA_HOURS == Settings.model_fields["seed_delta_hours"].default, (
+        "seeder._DEFAULT_SEED_DELTA_HOURS drifted from Settings.seed_delta_hours"
+    )
+
+    engine, session_factory = await _make_session_factory()
+    try:
+        await _insert_trade_rows(
+            session_factory,
+            [
+                {
+                    "ts": NOW - timedelta(hours=12),
+                    "instrument": INSTRUMENT,
+                    "price": 2299.5,
+                    "volume": 40,
+                    "side": 2,
+                    "aggressor_raw": 2,
+                    "trade_id": "fallback-12h",
+                    "source": "live",
+                },
+                {
+                    "ts": NOW - timedelta(hours=1),
+                    "instrument": INSTRUMENT,
+                    "price": 2300.5,
+                    "volume": 40,
+                    "side": 1,
+                    "aggressor_raw": 1,
+                    "trade_id": "fallback-1h",
+                    "source": "live",
+                },
+            ],
+        )
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX"),
+        )
+
+        summary = await seeder.seed(NOW)
+
+        assert summary["delta_trades"] == 2, (
+            "the getattr fallback in seeder.py disagrees with "
+            f"Settings.seed_delta_hours, which is "
+            f"{Settings.model_fields['seed_delta_hours'].default}"
         )
     finally:
         await engine.dispose()

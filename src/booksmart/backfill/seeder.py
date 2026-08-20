@@ -36,6 +36,10 @@ _PAGE_SIZE = 10_000
 _ABSORPTION_WINDOW = timedelta(minutes=60)
 _CLUSTERER_MAX_AGE = timedelta(hours=9)
 _TRADE_SOURCES = ("live", "backfill_vp")
+# Fallback for a settings object that omits the field, which in practice means a
+# test double. It must equal Settings.seed_delta_hours, and a test pins the two
+# together, because the two do not otherwise fail when they drift apart.
+_DEFAULT_SEED_DELTA_HOURS = 16
 
 
 def _coerce_utc(value: datetime) -> datetime:
@@ -263,7 +267,9 @@ class ReplaySeeder:
         svi = getattr(self._bundle, "svi", None)
         absorption = getattr(self._bundle, "absorption", None)
 
-        delta_start = now - timedelta(hours=int(getattr(self._settings, "seed_delta_hours", 8)))
+        delta_start = now - timedelta(
+            hours=int(getattr(self._settings, "seed_delta_hours", _DEFAULT_SEED_DELTA_HOURS))
+        )
         absorption_start = now - _ABSORPTION_WINDOW
         session_open = _current_gc_session_open(now)
         svi_cutoff = await self._compute_svi_cutoff(
@@ -368,7 +374,9 @@ class ReplaySeeder:
             logger.warning("svi_reseed.skipped reason=instrument_unavailable")
             return 0
 
-        lookback_hours = int(getattr(self._settings, "seed_delta_hours", 8))
+        lookback_hours = int(
+            getattr(self._settings, "seed_delta_hours", _DEFAULT_SEED_DELTA_HOURS)
+        )
         cutoff = await self._compute_svi_cutoff(
             instrument,
             now_utc - timedelta(hours=lookback_hours),

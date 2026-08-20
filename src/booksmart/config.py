@@ -538,7 +538,10 @@ class Settings(BaseSettings):
     # MBP snapshots are unconsumed (AG-10): capture only when explicitly enabled.
     recorder_mbp_enabled: bool = False
     seed_timeout_seconds: int = 120
-    seed_delta_hours: int = 8
+    # D291: at 8 the SVI bucket target was met in 58.8% of ES windows and 74.0%
+    # of NQ ones; 16 moves those to 77.9% and 87.8%, and the curve is flat past
+    # about 24 because the residual failures are windows with no rows at all.
+    seed_delta_hours: int = 16
     retention_trades_days: int = 730
     # OD-2 (WP5 / migration 0020): raw depth/bbo raised to 90d, delta_metrics to
     # 120d (calibration lock harness needs >=30 trading days of per-tf |delta|).
