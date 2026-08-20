@@ -309,6 +309,22 @@ Dropped from GC: ASIA3 (Shanghai gold session), LON3/LON4 (London metals/fix win
 
 **Prereqs:** WP0–WP8 landed; profile `es-draft.yaml` (`mode: observe`, **options ON via CBOE**, WP7b); bridge env gains ES additively (`RITHMIC_INSTRUMENTS=GCQ6:COMEX,ESU6:CME,NQU6:CME` — one shared bridge, implementation plan decision 11); `OPTIONS_PROVIDER=cboe` + `CBOE_BASE_URL` set; ≥10 trading days default (hard floor: max(5 consecutive in-band days, 2 Fridays) — day-1 backfill note below).
 
+**Start gate (added 2026-08-20, and it is a gate on the CLOCK, not on the work).** The soak clock does not start while live tick and depth persistence is dark, because three of the six measurements below are live-only and all three need exactly that data: 2 (print CDF off `trades.volume`), 5 (book stats off `bbo_quotes` and `mbp_snapshots`) and 6 (alert-rate parity, which is the output of detectors that need ticks to run). Acceptance additionally requires *rates in-band 5 consecutive days*, so a clock started against a dark feed spends its hard floor measuring nothing.
+
+⚠️ **The trap is that `public.trades` looks healthy while the tape is dark, so the obvious check passes.** Measured 2026-08-20 02:40Z: `source='live'` ends at `2026-08-19 01:20:24Z` and `bbo_quotes` ends at `2026-08-19 01:20:25Z`, one second apart, while `source='backfill_vp'` has filled forward to `02:02:00Z` the next day, 20,666 rows over six hours across all three products. A bare `max(ts)` therefore reads about three minutes stale against a feed that has been dark for over a day. This is the same masking that contaminated the 2026-07-23 ES/NQ soak, where the tick feed was up 68 to 74 percent and backfill hid it.
+
+**So the gate is one query, and it has no judgement in it:**
+
+```sql
+select max(ts) filter (where source = 'live') as live_trades,
+       (select max(ts) from public.bbo_quotes) as book
+from public.trades;
+```
+
+Both columns advancing in real time, on all three products, is the start condition. `bbo_quotes` is the honest half because no backfill path writes it. Record the date the clock actually starts, since the hard floor counts from there and not from when the soak was planned.
+
+**What is NOT gated, and should be done now rather than waiting:** measurements 1 and 3 come off `minute_bars`, which is fed by a separate Rithmic plant and is healthy, and the next paragraph already establishes they need no wall-clock. Measurement 4 is done (D262). Taking 1 and 3 ahead of the clock leaves 2, 5 and 6 as the whole of the live-only remainder, which is the shortest the soak can be made.
+
 **Day-1 backfill lock (Rithmic bar history, existing orchestrator):** measurements 1 and 3 need no wall-clock — the deep bar backfill at first boot measures ADV/session-shape and the move CDFs from months of history immediately, replacing the web-researched ADV/RTH-share seeds with feed-observed values (retiring the §11 ADV-scope and RTH-share questions). If the bridge's bar history carries bid/ask volume splits (implementer: verify the field), measurement 4's |delta| p95 floors join the day-1 set. Everything else is live-only by nature: the book CDFs (no vendor history for depth exists), alert-rate parity (outputs of the running stateful detectors, not market data), and the options-side audits (snapshot source — history accumulates only once our poller runs; no backfill exists, and pin-rate needs actual Fridays). **The soak is validation wall-clock, not data-collection wall-clock.**
 
 **Measurements (same SQL as the GC baseline, `instrument LIKE 'ES%'` — canonical query shapes: `docs/calibration-guide.md` §4.1; shapes normative, verify column spellings once before first run):**
