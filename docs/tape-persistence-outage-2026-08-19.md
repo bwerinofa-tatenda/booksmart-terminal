@@ -316,6 +316,21 @@ full suite.
 `db.tape_live_age_seconds` 110,008 s against `db.bars_age_seconds` 112 s, and `db.tape_stalled` 1.0
 on GC, ES and NQ from 07:52Z on 2026-08-20.
 
+**Observed firing**, 2026-08-20 07:55:08Z, `monitoring.alert_fired`, key `db.tape_stalled`,
+severity CRITICAL, against the real outage. So the whole path is proven: gauge, threshold, page.
+
+**Read it together with FEED STALE, because the pair is the diagnosis.** Both fired in the same
+second on 2026-08-20, since the feed was dark that morning for the separate reason in **D297**. Bars
+kept arriving from the history-plant gap-filler, which is why the market-open proxy stayed satisfied
+and the alarm still worked. The two alarms therefore mean different things together and apart:
+
+- **TAPE NOT STORING with FEED STALE** is an input problem. Nothing is arriving, so nothing is
+  stored. Go to the bridge and the gateway.
+- **TAPE NOT STORING on its own** is the 2026-08-19 case exactly: data is arriving and being
+  detected, and only the writing failed. Go to the recorder.
+
+That second shape is the one nothing could see before, and it is the one that ran for 30 hours.
+
 **Known limit, stated rather than left to be found.** The detector cannot see the other failure mode
 in section 8, because a process that is down publishes no gauge at all. That case belongs to the
 existing per-product heartbeat watchdog, and this does not replace it.
