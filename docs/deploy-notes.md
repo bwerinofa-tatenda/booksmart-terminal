@@ -97,6 +97,23 @@ ES/NQ alone. Audit per container, not per stack.
   this host: the running container predates the `ports:` block, and a client pointed there retries
   forever rather than failing, which reads as a wedged probe rather than a wrong address. Run the
   subscriber inside the network with `NATS_URL=nats://nats:4222`. Measurement in **D279**.
+
+  🤖 **Read this bullet BEFORE you start the script, not out of its output afterwards, and that
+  distinction is the whole of whether it works.** The notes print ahead of the build, but a run
+  driven by one tool call hands its whole console back at once, so by the time the bullet is on
+  screen the deploy has finished and the ordering is already spent. No hook can stop it for you.
+  **If you are reading it after the fact, do the check instead of the sequence**, because a bridge
+  that starts, stays up, and subscribes to nothing passes the health gate and looks identical to a
+  healthy one. These are the bridge's own event names, read off `SubscriptionManager.cs`:
+  ```powershell
+  docker logs --since 10m booksmart-rithmic-bridge-1 |
+      Select-String "rithmic.connected|rithmic.subscribe_market_data|rithmic.subscribe_depth_by_order"
+  ```
+  `rithmic.connected` plus one `rithmic.subscribe_market_data` per configured instrument is the
+  healthy shape. **Zero `rithmic.subscribe_depth_by_order` is step 0.11a's own result on live**,
+  since no consumer asks for MBO any more, so a line naming it means something still sends `mbo` in
+  its `data_types` and is worth reading before you tick this box.
+
   Retire this box once a bridge carrying `b4e7e2e` or later is confirmed running in production.
 
 - [ ] **Do NOT try to clean the tree. A second Claude session works in this same working tree.**

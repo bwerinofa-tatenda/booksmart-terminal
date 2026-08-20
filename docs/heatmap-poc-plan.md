@@ -165,8 +165,8 @@ whatever standing rev 3 gave them.
   hour, and the hour is booked.**
 
   🔑 **Read this next part carefully, because 0.13 is going to be run by a session that is not
-  working on this plan.** `tasks/apply-d289-d291-2026-08-20.md:106-113` records a cron one-shot, job
-  **`b6625c32`**, firing at **07:11Z on 2026-08-21**, whose prompt re-measures both preconditions,
+  working on this plan.** `tasks/apply-d289-d291-2026-08-20.md:133-155` records a cron one-shot, job
+  **`a91b624f`**, firing at **07:11Z on 2026-08-21**, whose prompt re-measures three preconditions,
   applies the D289 rungs, disables `BookSmartDockerAutoHeal` in a `finally`, and runs
   `scripts/deploy.ps1`. That build carries **every F14 commit in this plan**, because they are on
   `main` and in this tree, so it IS Step 0.13 whether or not it is labelled as one. Its hour also
@@ -174,13 +174,24 @@ whatever standing rev 3 gave them.
   job is in that session's memory only.** If it dies before firing, nothing runs and nothing says
   so, and 0.13 goes back to being unscheduled work this plan owns.
 
+  ⚠️ **The id moved on 2026-08-20 at 20:20Z and the earlier one is DELETED, so a `CronDelete` on it
+  fails as an unknown id rather than as a job already gone.** This plan named `b6625c32` until
+  `7fe74b3`; the chain is `96188b14` then `b6625c32` then `a91b624f`, recorded by the other session
+  at `839ea95`. 🔑 **The reason it moved is the fact that decides everything below: a session-only
+  cron job holds a FROZEN COPY of its prompt.** Writing a new precondition into the task file does
+  not reach a job that is already scheduled, so that session had to delete and recreate to carry a
+  DNS check in. The same is true of the ordering below. **Nothing written to any file reaches
+  `a91b624f`**, and the only two channels that reach the runner at all are the `deploy.ps1` console,
+  which the `docs/deploy-notes.md` bullet already uses, and another delete-and-recreate, which only
+  the session holding the job can do.
+
   🛑 **And 0.11a landing on `main` has put that job in conflict with 0.13's ordering, which is the
   one thing on this list that is not mine to resolve.** `:2011-2015` and `:2594-2600` require the
   bridge recreated **first and alone**, with `rithmic.status` watched to `connected=true`, before any
   product container is touched, so a bridge fault is read against an otherwise unchanged stack.
   `scripts/deploy.ps1` takes **no service list** at either `:511` (`build`) or `:585` (`up -d`). Both
   facts were true before; what changed at `b4e7e2e` is that there is now a bridge change in the tree
-  for them to collide over, and `b6625c32` will ship it together with all three products in one
+  for them to collide over, and `a91b624f` will ship it together with all three products in one
   motion. The job lives in the other session's memory, so this session can neither read it nor
   cancel it. **The mitigation that was mine is done**: `docs/deploy-notes.md` carries a `BEFORE`
   bullet with the two-command bridge-first sequence, and `deploy.ps1` prints it through
@@ -189,17 +200,23 @@ whatever standing rev 3 gave them.
   at 07:11Z to read it.
 
   **My recommendation, and per D298 it stays mine after it is taken: have the other session
-  re-dispatch `b6625c32` with the bridge-first sequence prepended to its prompt.** That session was
-  still committing at 19:41Z, its own file already treats the job as re-dispatchable, and this keeps
+  re-dispatch the job once more with the bridge-first sequence prepended to its prompt.** It keeps
   the booked hour, keeps its three preconditions, and needs no one awake. The two commands are in the
   `docs/deploy-notes.md` bullet; the `rithmic.status` watch has to run inside the compose network,
   because NATS is not reachable on `localhost:4222` from this host (**D279**). Ranked against the
   alternatives: *let the combined deploy run* is second and is survivable rather than good, because
   `deploy.ps1`'s health gate does watch `rithmic-bridge` by name and auto-rolls the whole stack back
-  on a crash-loop (`:593-616`); *cancel `b6625c32`* is third, since it trades a diagnosability
+  on a crash-loop (`:593-616`); *cancel the job* is third, since it trades a diagnosability
   problem for an unscheduled deploy and three other riders lose their window with it. **Not mine to
   take** only because the job is in another session's memory, which this one can neither read nor
   cancel.
+
+  ⏳ **Checked again at 21:05Z on 2026-08-20, roughly ten hours out, and the collision is
+  UNCHANGED.** The job *was* re-dispatched in that interval, at 20:20Z, but for the DNS precondition
+  and not for this: the new prompt runs `scripts/deploy.ps1` bare, exactly as its predecessor did.
+  The operator has not answered. So the recommendation above still stands and still needs one of two
+  people, and the state to report is that a re-dispatch has already been proved cheap and has already
+  happened once tonight, which strengthens it rather than weakening it.
 
   ⚠️ **What the health gate does NOT cover, which is why the ordering is worth the message.** It
   detects a crash-loop. A bridge that starts, stays up, and subscribes to nothing looks identical to
