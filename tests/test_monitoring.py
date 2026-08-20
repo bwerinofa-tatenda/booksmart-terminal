@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.exc import PendingRollbackError
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # MetricsRegistry
@@ -1254,6 +1255,75 @@ class TestMonitoringService:
             "db.hypertable_size.uoa_events",
             "db.hypertable_size.heatmap_columns",
         }
+
+    @pytest.mark.asyncio
+    async def test_tape_freshness_survives_a_poisoned_probe_session(
+        self, monkeypatch
+    ):
+        """A capacity gauge must not be able to disable the tape-stall detector.
+
+        Measured in production on 2026-08-20. One pooled connection went
+        invalid mid-cycle, and because every DB probe shares a single session
+        and each one swallows its own exception without rolling back, the nine
+        hypertable-size probes poisoned the tape-freshness probe that runs
+        after them. All three products logged thirteen failed probes per cycle
+        for five consecutive cycles.
+
+        What makes it worth a test rather than a log line is that the failure
+        is silent at the alert layer. ``tape_is_stalled`` treats a missing
+        reading as absence of evidence and returns False, so a blacked-out
+        cycle publishes ``db.tape_stalled`` as an affirmative 0.0 rather than
+        going absent. The comment above that threshold says the detector is
+        deliberately not conditioned on anything else, because it has to keep
+        working "when the reason is one no guard anticipated"; sharing a
+        session with nine capacity probes is exactly such a condition.
+
+        The fake reproduces the real shape rather than a generic error: the
+        FIRST session raises PendingRollbackError for every statement once it
+        is invalid, and only a NEWLY opened session answers.
+        """
+        svc, _, registry = self._make_service()
+        sessions_opened: list = []
+
+        class _Session:
+            def __init__(self, poisoned: bool):
+                self.poisoned = poisoned
+
+            async def execute(self, *_args, **_kwargs):
+                if self.poisoned:
+                    raise PendingRollbackError(
+                        "Can't reconnect until invalid transaction is rolled back."
+                    )
+                return SimpleNamespace(scalar_one_or_none=lambda: 42.0)
+
+        class _FakeCM:
+            async def __aenter__(self):
+                session = _Session(poisoned=not sessions_opened)
+                sessions_opened.append(session)
+                return session
+
+            async def __aexit__(self, *exc):
+                return False
+
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.pg_health_check",
+            AsyncMock(return_value=True),
+        )
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.get_pg_session",
+            lambda: _FakeCM(),
+        )
+
+        await svc._collect_db_metric(
+            datetime(2026, 8, 20, 17, 24, tzinfo=timezone.utc)
+        )
+
+        assert "db.tape_live_age_seconds" in registry._gauges, (
+            "the tape-freshness probe shares its session with the capacity "
+            "probes, so one invalidated connection blacks out the CRITICAL "
+            "tape-stall detector for the rest of the cycle"
+        )
+        assert registry._gauges["db.tape_live_age_seconds"][0] == 42.0
 
     # ── Persistence: one poisoned point must not kill the batch (S39) ─────
 
