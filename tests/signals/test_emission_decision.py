@@ -317,6 +317,15 @@ def test_h4_targets_not_monotone():
     assert d.gates["H4"] == "FAIL"
 
 
+def test_h4_short_targets_not_monotone():
+    # SHORT: T2 above T1 breaks the order in the trade direction. The mirror of the
+    # LONG case above, which was the only one written; branch coverage on 2026-08-20
+    # showed the SHORT arm of the monotone loop had never been taken.
+    d = _d(_inp(sig_type="SHORT", entry=100.0, stop=105.0, targets=[90.0, 95.0], live_price=100.0))
+    assert d.gates["H4"] == "FAIL"
+    assert d.primary_reason == "H4_GEOMETRY"
+
+
 def test_h4_ties_allowed_monotone():
     # equal adjacent targets (front-run clamp) are allowed.
     d = _d(_inp(sig_type="LONG", entry=100.0, stop=95.0, targets=[110.0, 110.0, 112.0]))
@@ -782,6 +791,37 @@ def test_none_p3_is_absent_from_counterfactual_net():
     d = _d(_inp(construction_mode="enforce", construction=_assessment(p3=None, p4=-0.5)))
     assert d.net == pytest.approx(7.5)  # 8.0 + (P3 absent) + (-0.5)
     assert d.to_json()["components"]["P3"] is None
+
+
+def test_counterfactual_blocks_on_score_with_every_gate_passing():
+    """Shadow: the penalties alone can make the counterfactual block, with no FAIL row.
+
+    This is the case the counterfactual exists to record and the one hardest to read off
+    the gate table, because the table is all PASS. A marginal signal emits on its
+    behavioral net (4.0, above the 2.5 floor) while the same signal scored with P3/P4
+    folded in lands at 2.0 and would not have. The reason is `SCORE_BELOW_FLOOR` rather
+    than a gate code, so nothing in `gates` says why it would have been blocked.
+
+    Branch coverage on 2026-08-20 had this arm dark: every counterfactual block in the
+    suite came from a gate failure short-circuiting before the floor check.
+    """
+    d = _d(
+        _inp(
+            construction_mode="shadow",
+            construction=_assessment(p3=-1.0, p4=-1.0),
+            brief_conviction="MEDIUM",
+            brief_dimensions_aligned=3,
+            panel_aligned=3,
+            panel_opposed=1,
+        )
+    )
+    assert d.emit is True
+    assert d.net == pytest.approx(4.0)
+    assert all(d.gates[g] != "FAIL" for g in _CONSTRUCTION_GATE_IDS)
+    assert d.counterfactual_net == pytest.approx(2.0)
+    assert d.counterfactual_net < P.floor <= d.net
+    assert d.construction_primary_reason == "SCORE_BELOW_FLOOR"
+    assert d.construction_would_block is True
 
 
 def test_enforce_h5_failure_blocks_through_the_one_decision():
