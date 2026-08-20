@@ -1,4 +1,4 @@
-# Heatmap POC build plan, rev 3
+# Heatmap POC build plan, rev 4
 
 Rev 1 was produced by the plan phase on 2026-08-12 (Opus 5 at max) against `docs/heatmap-feasibility.md`
 and `docs/heatmap-architecture-decisions.md`. It went to a two-model council and came back **REJECT**
@@ -52,29 +52,62 @@ F16, whose *doctrine* surfaces do not overlap this plan but whose *file* footpri
 `dynamics.py`, which Step 0.7 edits (G9, G5). §53 through §56 are the bridge unsubscribe defect, its
 fix, and the pre-send state defect found alongside it. §57 is the gate-report recovery.
 
-**Status: NOT approved and NOT started.** Rev 1 and rev 2 were both REJECTed. Rev 3 answers rev 2's
-rejection and **has not itself been reviewed by anyone**, so nothing here is settled or locked.
+**Rev 4 is this document, written 2026-08-20 against the operator ruling of the same day.** It un-parks
+the plan. The PARK note of 2026-08-15 said rev 3 would be superseded by "a rev 4, triggered by A5
+landing"; A5 has landed, and the ruling answers the one question that note left open.
 
-> ✅ **PARKED 2026-08-15, and deliberately NOT sent to a gate. Read this before scheduling a review.**
-> Rev 3 was written on 2026-08-14 and the four rulings in the box at §"FOUR OPERATOR RULINGS" below
-> landed later the same day. They supersede two of this document's four phases, so a gate on rev 3 would
-> return a report on a plan nobody will build:
+**Status: NOT approved as a whole and NOT started.** Rev 1 and rev 2 were both REJECTed. Rev 3 answered
+rev 2's rejection and was never reviewed by anyone. Rev 4 answers an operator ruling rather than a gate,
+so the phases it changes are ruled rather than reviewed, and the phases it does not change carry
+whatever standing rev 3 gave them.
+
+---
+
+## STATUS
+
+- **STATUS:** rev 4 written. **Implementation NOT started.** Phase 0 is the next thing to build.
+- **LAST UPDATED:** 2026-08-20, at `5912e64`.
+- **DONE:**
+  - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
+  - PARKED 2026-08-15 pending A5.
+  - **Part A of `tasks/book-persistence-plan.md` landed and took Phase 1's whole scope with it**, plus
+    three frontend rows this plan never asked for. Read off disk rather than remembered:
+    `src/booksmart/heatmap/{column,sampler,repository}.py`,
+    `frontend/src/features/heatmap/{bkh2,fetchHeatmapHistory,joinColumns}.ts` with tests, and the
+    `get_heatmap_columns` action wired at `src/booksmart/websocket/server.py:1394-1397`.
+  - Operator ruling 2026-08-20 answering R1's *when* half. `tasks/operator-rulings.md`, `5912e64`.
+- **NEXT:** Step 0.0, which re-records the S1 baseline with its SHA and re-verifies the citations. The
+  recorded baseline is `5607 passed, 27 skipped` at `4fd3502`, measured 2026-08-14, which is six days and
+  many commits stale, so Step 0.12's STOP fires on it as written. Nothing else may start first.
+- **DECIDED:** the four operator rulings of 2026-08-14; the R1 *when* answer of 2026-08-20; and **D25**
+  in §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix.
+- **OPEN:** **whether rev 4 goes to a gate.** The PARK note said "Gate rev 4", and that was my own
+  instruction rather than an operator ruling; the operator's ruling of 2026-08-16 closed gating on the
+  persistence plan by name and does not reach here; and gate 12 died partway on the monthly account spend
+  limit, so a gate is a real budget call and budget is the operator's. **My recommendation is not to gate
+  it**, for three reasons: Phases 0 and 2 are substantially the text two gates already reviewed; the two
+  phases rev 4 changes are changed *by operator ruling*, so a gate would largely be reviewing the
+  operator; and rev 4 is materially smaller than rev 3 because Part A built half of it. Reversible at any
+  time, because the document is written and a gate can be run on it later.
+
+---
+
+> ✅ **UN-PARKED 2026-08-20. What the PARK note said, and what became of each half.** Kept because a
+> reader arriving at Phases 1 and 3 needs to know why they no longer match rev 3's own §0 tables.
 >
-> - **Phase 1 is gone.** Ruling 3 moved `src/booksmart/heatmap/` into `tasks/book-persistence-plan.md`
->   part A, at the paths and with the semantics D3/D4/D6/D7/D8/D9 specify. Part A builds `column.py` and
->   the sampler at a 1 s base tier. Phase 1 was going to.
-> - **Phase 3 cannot produce the ruled surface.** It is "`HeatmapEngine`, WebGL2, live ring": a fixed
->   2,400-slot ring at 50 ms with wrap arms, no tiers, no store query. Ruling 2 makes the heatmap
->   level-of-detail with column duration derived from the visible span, which is the architecture that
->   replaced the fixed ring.
+> - **Phase 1 is gone, and that is now a fact rather than a plan.** Ruling 3 of 2026-08-14 moved
+>   `src/booksmart/heatmap/` into `tasks/book-persistence-plan.md` part A, and part A has since built and
+>   shipped it. Phase 1 is replaced below by a tombstone naming what exists and naming the one thing
+>   Phase 1 owned that part A did **not** deliver, which is BENCH 3 and success criterion S3.
+> - **Phase 3 could not produce the ruled surface, and rev 4 rewrites it.** Rev 3's Phase 3 was a fixed
+>   2,400-slot ring at 50 ms with wrap arms, no tiers and no store query. Ruling 2 makes the heatmap
+>   level-of-detail with column duration derived from the visible span. **Ruling 2 also said the ring
+>   stays as the live tail**, and that clause is what makes a live-only Phase 3 legal rather than a
+>   stopgap: the ring is not the thing the LOD architecture replaces, it is the piece of it that draws
+>   the newest span.
 >
-> **What happens instead: a rev 4, triggered by A5 landing** (that plan's schedule row 10, the
-> server-side read path), because A5 determines what the renderer consumes and writing rev 4 first means
-> guessing at that interface. Rev 4 must also answer R1's *when* half, which is genuinely open: does
-> Phase 3 build the store reader, or stay live-only and merely fix the ingestion seam so history is later
-> a source rather than a rework? **Gate rev 4. Do not gate rev 3.**
->
-> Phases 0 and 2 are untouched by all of this and stand as written; ruling 3 says so explicitly.
+> **Phases 0 and 2 are untouched in scope by any of this**; ruling 3 says so explicitly. Phase 2 changes
+> only in its wire *format*, per §0.5, and gains the seam fix and BENCH 3.
 
 ---
 
@@ -125,6 +158,108 @@ The two rulings the council asked to be *recorded* rather than fixed are in §6.
 
 ---
 
+## 0.5 What rev 4 changes
+
+Rev 4 has one input that rev 3 did not: **Part A shipped.** Everything below follows from reading what
+it actually built rather than from what rev 3 predicted it would build.
+
+### 0.5.1 The ruling
+
+> **"stay live-only, just fix the ingestion seam. then continue with the heatmap work"**, operator,
+> 2026-08-20.
+
+That answers R1's *when* half as §1 posed it. **It was the option this document already recommended**,
+in §1's own analysis, from the `AGENTS.md` design principles; the operator went with a recommendation of
+mine rather than originating a call, so the reasoning and any fault in it stay mine (D298).
+
+**It reverses D24, which is mine and dated 2026-08-15.** D24 ruled that Phase 3 "owns the reader". Rev 4
+strikes that half and keeps the rest; D24 is amended in place rather than deleted, so the argument that
+lost is still readable next to the one that won.
+
+### 0.5.2 What "fix the ingestion seam" costs, measured
+
+The seam is most of the way built, by rows of part A this plan never asked for. Each of the three
+frontend files says in its own header that the remaining step is this plan's:
+
+| built, on disk | what it gives the seam |
+|---|---|
+| `frontend/src/features/heatmap/bkh2.ts` | decodes a stored frame to `{header, dense}`. Its docstring ends *"computing that offset and calling `texSubImage2D` is POC Phase 3's step, not this one"* |
+| `frontend/src/features/heatmap/fetchHeatmapHistory.ts` | pages the store and returns `HeatmapHistoryColumn[]`, which is `{ts, header, dense}`. *"This module stops at the decoded columns"* |
+| `frontend/src/features/heatmap/joinColumns.ts` | the history/live partition at `t_join`, generic over anything carrying a `ts`, with the same `(from, to]` inequality `repository.py` asserts |
+| `src/booksmart/heatmap/repository.py`, `server.py:1394-1397` | `get_heatmap_columns`, already reachable on the wire |
+
+So the ruling buys **no deferral of the reader**, because the reader exists. It defers everything the
+reader is *for*: tier selection from the visible span, paging on zoom, and the LOD pyramid. What Phase 3
+owes the seam is one property, that the engine consumes a **column** rather than a socket frame, so those
+four rows plug in later as a source instead of forcing a rewrite.
+
+### 0.5.3 D25. The live wire frame is BKH2, the same format the store writes
+
+**This is a coding decision and it is mine.** Rev 3's Phase 2 carries **BKH1**: a 32-byte header, a dense
+interleaved plane of `row_count * 4` bytes, and a `column_idx` checked as `absIdx % 1_728_000`. Part A
+shipped **BKH2** instead: a 40-byte header, a **sparse** payload of `level_count * 4`, an absolute
+`epoch_ms`, and no `column_idx` at all. `bkh2.ts` says the two "carry different magics and a divergence
+between them is visible in the first four bytes". **There is no BKH1 encoder anywhere in `src/`.**
+
+Rev 4 rules that the live frame is BKH2. Four reasons, in the order they weigh:
+
+1. **It is the seam.** With BKH1 live and BKH2 stored, the client needs two decoders producing two header
+   types, `joinColumns` joins two different column types, and the engine carries two paths. That is
+   exactly the rework the ruling exists to prevent, so a BKH1 live path would satisfy the ruling's words
+   and defeat its purpose.
+2. **It is smaller on the wire, not larger.** Sparse is `40 + 4 * level_count`; BENCH 3 in rev 3 predicted
+   a *dense* 4,128 bytes, and the study's occupancy figures put a typical column at a few hundred levels.
+   The decode loop runs over `level_count`, not over 1,024 rows.
+3. **`epoch_ms` deletes a bug class rather than a test.** `column_idx` was day-scoped, which is why D17
+   carries a wrap arm for "an index reset (backwards jump, which is also the midnight case)". An absolute
+   `epoch_ms` has no midnight, so that arm stops guarding anything and the failure it guarded cannot
+   occur. The arm is kept anyway, re-pointed at a *backwards* `epoch_ms`, because a clock step is real.
+4. **One encoder was already the rule.** D24's closing line refuses "the two-samplers mistake": one
+   encoder, `column.py`, one engine. Two wire formats is the same mistake in a different place.
+
+**What D25 deletes from Phase 2**: Step 2.5's `columnFrame.test.ts` and its `column.bin` fixture, Step
+2.6's `columnFrame.ts`, and the `absIdx % 1_728_000 === column_idx` check. `bkh2.ts` and `bkh2.test.ts`
+already exist and are already pinned, so this is a deletion, not a substitution.
+
+**What D25 costs, stated once.** A dense plane is a zero-copy `Uint16Array` view onto the received buffer;
+sparse requires allocating a 2,048-entry plane and filling it per frame, which `decodeBkh2` already does.
+At 20 Hz that is 20 allocations a second of 4 KB each. **This is not measured on a browser main thread at
+20 Hz and it matters**, so it is BENCH 4's `main-thread ms per column` line, which already exists, and
+Step 3.7 now reads it against this decision by name rather than as a general statistic.
+
+### 0.5.4 The seam defect in the sampler, measured
+
+Part A's `ColumnSampler` runs at `interval_ms=1000` with `TIER_SECONDS = (1, 4, 16, 64, 256)`. Tier 0's
+period is **one second**, and `sample()` stamps its returned frame with `_bucket_close_ms(now_ms, 0)`,
+which floors to whole seconds (`sampler.py:265-269`), then emits that same frame to tier 0 on every call
+(`sampler.py:158-159`). At 1 Hz the sample grid and the tier-0 grid coincide exactly. At the POC's 50 ms
+they do not:
+
+```
+$ python probe_seam.py
+sample_at_ms  returned.epoch_ms  returned.tier
+1755000000000  1755000001000  0
+1755000000050  1755000001000  0
+1755000000100  1755000001000  0
+1755000000150  1755000001000  0
+
+emitted (ts, tier): [(1755000001000, 0), (1755000001000, 0), (1755000001000, 0), (1755000001000, 0)]
+distinct tier-0 ts: [1755000001000]
+```
+
+Four samples 50 ms apart, one distinct timestamp. **Raising `interval_ms` to 50 without fixing this
+would hand the renderer twenty frames a second that all claim the same instant, and write twenty rows a
+second into tier 0 all claiming the same bucket close.** Neither is visible from part A, which never runs
+below 1 Hz.
+
+**This is the ingestion seam, precisely located, and Step 2.4a fixes it red-first.** The fix does not
+renumber the stored tier ladder: `tier` is a stored column and a cursor field in `fetchHeatmapHistory`, so
+inserting a 50 ms tier below tier 0 would be a migration. Instead the **live** frame is stamped on the
+sampler's own `interval_ms` grid and is not written to the store, while tier 0 becomes an accumulator like
+tiers 1 to 4. Detail and the mutation set are in Step 2.4a.
+
+---
+
 ## 1. Blocking ambiguities and operator decisions (read first)
 
 None of these block Phases 0 through 3 as written. Each is flagged because the plan deliberately avoids
@@ -165,6 +300,14 @@ assuming an answer.
 >    something that already works. The seam is the part that cannot be deferred: an engine whose only
 >    input is a WebSocket stream has to be reworked to accept history, and that is exactly the stopgap
 >    the design principles forbid.
+>
+>    ✅ **ANSWERED 2026-08-20: the second. "stay live-only, just fix the ingestion seam."** The operator
+>    went with the option the paragraph above recommends, so this is a recommendation of mine that was
+>    ratified, not a call they originated, and the reasoning stays mine (D298). It **reverses D24**,
+>    which had ruled the opposite five days earlier. What it means in code, what it does and does not
+>    defer, and the one seam defect it names are in §0.5. The successor that picks up the reader's *use*
+>    is named in §6, because "no document queued to pick it up" was D24's own argument against this
+>    option and it does not stop being true just because the option won.
 > 4. **D21's dwell is RULED at 100 ms, not 750 ms.** Measured: false fires are flat at 1 on GC and 0 on ES
 >    across the entire 100 ms to 1000 ms range, because 99% of real divergence episodes resolve inside
 >    47 ms on GC and 55 ms on ES, so both candidates sit far above the noise. 100 ms therefore costs
@@ -346,18 +489,28 @@ Done and verified means all of:
     bridge's unsubscribe case is unconditional while its subscribe case is gated on `data_types`, so
     the orphan's lifecycle is not static. Re-read the subject after the next routine reopen.
 
-- **S3.** BENCH 3 (an output of Phase 1): a measured 10-minute NQ column-stream report. **Every metric
+- **S3.** BENCH 3 (**an output of Phase 2 in rev 4**; it was Phase 1's, and Phase 1 is gone): a measured
+  10-minute NQ column-stream report. **Every metric
   carries a pass/fail bound**, because rev 2 listed six statistics with no bound on any of them and was
   therefore satisfied by producing the report whatever the values; a sampler achieving 2 Hz with 90
   percent index loss yielded every listed number.
+
+  **It moves to Phase 2 rather than being dropped, and the reason is that its bounds were never Phase 1's
+  subject.** Every one of them describes the **50 ms live stream**: 19.5 columns/s, a p99 emission
+  interval under 60 ms, missing indices under half a percent. Part A built and shipped the sampler, but it
+  runs at 1 Hz into a database, so nothing in Part A produces a number this table can be read against.
+  Phase 2 is now the first step that clocks the sampler at 50 ms, so it is where the measurement belongs.
+  Two rows change with the format ruling in §0.5: `bytes per column` is no longer read against a predicted
+  4,128, because a BKH2 frame is `40 + 4 * level_count` rather than a fixed dense plane, and
+  `missing column_idx count` becomes **missing `epoch_ms` grid slots**, counted against the 50 ms grid.
 
   | Metric | Bound |
   |---|---|
   | achieved column rate | >= 19.5 columns/s sustained over the run |
   | period deviation | p99 of the emission interval <= 60 ms; max <= 150 ms |
-  | missing `column_idx` count | <= 0.5 percent of expected indices |
+  | missing 50 ms grid slots (rev 4) | <= 0.5 percent of expected slots, counted off `epoch_ms` |
   | server-side heat evictions | reported, and 0 with one healthy client (M3) |
-  | bytes per column | reported against the predicted 4,128 |
+  | bytes per column (rev 4) | reported, no predicted value; BKH2 is `40 + 4 * level_count` |
   | in-band occupancy | reported as a distribution |
   | **out-of-band levels** | count, total size and **max distance from mid**, per column (M4) |
   | p99 level size | reported, as the `scale_ref` input |
@@ -517,6 +670,17 @@ study.
 
 **D4. Contiguity is by address, and the address is fully specified.** Rewritten for council item 6.
 
+> 🔀 **SUPERSEDED BY D25, rev 4.** The wire frame is BKH2, and BKH2 carries no `column_idx`. Everything
+> below that derives from `day_start_ms` is retired along with it: the two-line derivation, the
+> impossible-negative argument, the u32 range note, the rollover paragraph, and the
+> `absIdx % 1_728_000 === column_idx` integrity check. **What survives is the one line the rest of the
+> plan actually uses**, and it survives because BKH2 already carries `epoch_ms` at offset 8: the
+> absolute address is `absIdx = Math.floor(epoch_ms / 50)`, about 3.57e10, exact in a JS `Number`.
+> Step 3.2 states the live form, `Math.floor(column.ts / 50)`. The rejected CME-session anchor at the
+> bottom of this block also survives, since it is a rejection of a *different* address and rejecting
+> `column_idx` does not resurrect it. The integrity check has no replacement and needs none: it
+> compared two encodings of one timestamp, and there is now only one.
+
 ```
 day_start_ms = now_ms - (now_ms % 86_400_000)      # UTC midnight of the sample's own day
 column_idx   = (now_ms - day_start_ms) // 50       # range 0 .. 1_727_999
@@ -554,7 +718,23 @@ heat frame. `order_book.py:276` still writes a fabricated `order_count=1` on eve
 other consumer still reads it. This decision keeps the heatmap out of that problem; it does not solve
 it. Risk 2 holds the actual fix, finished but unapplied.
 
-**D6. Wire format: 32-byte header plus a dense interleaved `(bid_u16, ask_u16)` plane, little-endian.**
+> 🔀 **D6 IS SUPERSEDED BY D25 (§0.5.3), 2026-08-20. The wire format is BKH2.** The table below is
+> BKH1 and describes nothing that exists: there is no BKH1 encoder in `src/`, and `column.py` shipped
+> BKH2 with a 40-byte header, a **sparse** payload, no `column_idx`, and four fields BKH1 does not have
+> (`level_count`, `dropped`, `tier`, `source_count`). The authoritative frame table is in
+> `tasks/book-persistence-plan.md`, with the two codecs at `src/booksmart/heatmap/column.py` and
+> `frontend/src/features/heatmap/bkh2.ts`.
+>
+> **Kept, not deleted, because two of its paragraphs are the argument D25 had to answer.** The dense
+> justification below ("a dense plane uploads with one `texSubImage2D` and no scatter", and the aligned
+> zero-copy view at offset 32) is the real cost of D25 and it is not dismissed: it is priced at Step 3.7's
+> BENCH 4 live arm, which reports decode time separately from upload time for exactly this reason. **The
+> third paragraph survives intact and is now more true, not less:** "absolute tick index rather than a
+> per-column offset means the client stores in price units and the texture stays a derived cache" is
+> `base_tick`, which BKH2 carries unchanged at the same offset.
+
+**D6. Wire format: 32-byte header plus a dense interleaved `(bid_u16, ask_u16)` plane, little-endian.
+SUPERSEDED BY D25.**
 Verified correct by the council (`struct.calcsize('<IBBHIQiHHi') == 32`; magic `BKH1` decodes as
 `0x31484B42`). One bit added.
 
@@ -893,15 +1073,25 @@ fill was intact, so it passed for a reason that does not generalise.
 
 **The fix:** a `Float64Array(2400)` of absolute indices, `slotIdx`, initialised to `-1`.
 
-- On write: `slotIdx[column_idx % 2400] = absIdx`, where `absIdx = Math.floor(epoch_ms / 50)` per D4.
+- On write: `slotIdx[absIdx % 2400] = absIdx`, where `absIdx = Math.floor(column.ts / 50)`.
   `Float64Array` and not `Int32Array` because `absIdx` is about 3.57e10; a JS number holds it exactly.
 - On read: a slot contributes only if `slotIdx[slot] === expectedAbsIdx` for the column being drawn.
   Anything else is a hole and renders as a scar.
 - On a forward jump of 2,400 or more **in `absIdx`**, or any backward jump **in `absIdx`**, refill
-  `slotIdx` with `-1`. The index is named because rev 2 did not name it and the two available indices
-  behave differently: `absIdx` never jumps backward, while `column_idx` does, nightly at 00:00:00Z. An
-  implementer wiring this rule to `column_idx` would clear the whole ring every midnight, which is the
-  exact outcome D4 exists to rule out.
+  `slotIdx` with `-1`.
+
+> 🔀 **AMENDED BY D25, rev 4, and the amendment makes this rule simpler rather than weaker.** Both the
+> slot and the generation now come from `absIdx`, because BKH2 carries no `column_idx` for the slot to
+> be taken from. Two consequences. **The `% 2400` on write is now the same arithmetic as the read**, so
+> the pair cannot drift; rev 3 had them keyed on two different indices that agreed only because
+> `1,728,000 % 2400 === 0`. **And the midnight case is gone**, so the paragraph that used to end this
+> block is retired: it warned that wiring the reset rule to `column_idx` would clear the ring nightly
+> at 00:00:00Z, which was a real trap when the two indices existed side by side and is not a trap when
+> only one does. That warning is not lost, only relocated to where it can still fire: **Step 3.2's
+> mutation arm now points at a backwards `ts` rather than at a midnight rollover**, since a backwards
+> jump is the one surviving way to reach the refill branch. The `Float64Array` reason is untouched and
+> is now load-bearing in two places rather than one, because `absIdx` is the slot as well as the
+> generation.
 - The flags `Uint8Array` keeps only its per-column flag byte. It stops being the hole mechanism.
 
 Tested at five arms in Step 3.5: before wrap, after wrap, exactly 2,400, more than 2,400, and an index
@@ -1047,7 +1237,29 @@ contract event: `contract.test.ts:29`'s `toHaveLength(29)` fails, `:44` demands 
 Python serializer fixture. A binary frame discriminated by a 4-byte magic is not a JSON contract event
 and should not be described as one to satisfy a type.
 
-**D24. Phase 3 accepts a history source and owns the reader. NEW 2026-08-15.** This is the sentence
+> 🔀 **D24 IS HALF REVERSED BY THE OPERATOR RULING OF 2026-08-20, and the half that survives is the
+> half that mattered.** Read the row below as written and then read this.
+>
+> **Struck:** "owns the reader", and "Phase 3 stops being live-only". Phase 3 **is** live-only. The
+> operator's words are *"stay live-only, just fix the ingestion seam"*.
+>
+> **Survives, unchanged and now load-bearing:** the sentence "Phase 3 accepts a history source". D24's
+> own paragraph "What Phase 3 does NOT build" is the accurate half and was already right: the producing
+> side is part A's, and Phase 3's work is a mount and a source switch. Rev 4 keeps the switch and drops
+> the mount.
+>
+> **What was wrong in my reasoning, named rather than quietly dropped.** D24 rejected this option
+> because it "defers the requirement with no document queued to pick it up". That objection was about
+> the *queue*, not about the architecture, and the fix for it is to queue a document, which §6 now does.
+> Rejecting a design because nobody had written the follow-on yet was the wrong shape of argument.
+>
+> **What is now measurably better than D24 assumed.** D24 said A7 returns "decoded, dense, upload-ready
+> columns in the same layout `mapColumnIntoScratch` already consumes". Half right: A7 does return
+> `{ts, header, dense}`, but `mapColumnIntoScratch` does not exist, and the live path as rev 3 wrote it
+> consumes a **different** format. That gap is D25 in §0.5, and closing it is the whole of the seam fix.
+
+**D24. Phase 3 accepts a history source and owns the reader. NEW 2026-08-15. Second clause REVERSED
+2026-08-20.** This is the sentence
 `tasks/book-persistence-plan.md`'s open item O1 has been waiting for, and it is written here rather
 than there because this plan owns the engine, the texture, the palette and the F12 mount. Phase 3
 stops being live-only: it takes stored columns as a second source alongside the live ring, and
@@ -1073,9 +1285,20 @@ history" and the out-of-scope list both stand for the LOD pyramid, the tile cach
 bubbles. History alone moves in. Nothing else on either list is affected, and neither line should be
 read as still excluding history after this row.
 
+> 🔀 **REVERSED 2026-08-20 with the second clause. §2's "Live only. No history" and the out-of-scope
+> list at the end of Phase 3 stand as originally written, history included.** Nothing moves in. Read
+> both lines at face value again.
+
 **Handoff state:** accepted here, so `tasks/book-persistence-plan.md` A-D31 is no longer waiting on a
 receiving document. That was the failure this item existed to prevent, where each side believed the
 other owned the reader.
+
+> 📌 **Still true after the reversal, and this is the part not to lose.** A-D31 is answered: this
+> document is the receiving one and Phase 3's engine is where a stored column lands. What changed is
+> only *when* that happens. The failure A-D31 existed to prevent was each side believing the other
+> owned the reader, and rev 4 does not reopen it, because the reader is built (A5, `repository.py`)
+> and the consumer is named (§6's successor). An unowned reader was the risk; an unused one is a
+> schedule.
 
 ---
 
@@ -1106,16 +1329,16 @@ type and therefore a whole number of 50 ms columns. The `gutter-contention.html:
 > is fixed by the renderer, so this ruling sets the intent and the renderer sets the value."
 >
 > **The bucket, measured.** **D3** (§3.2) fixes the sampler cadence at **50 ms, 20 Hz**. **D4** (§3.2)
-> fixes the addressing:
+> fixes the addressing, as amended by **D25** (§0.5.3):
 >
 > ```
-> day_start_ms = now_ms - (now_ms % 86_400_000)
-> column_idx   = (now_ms - day_start_ms) // 50
-> ring slot    = column_idx % 2400
-> client       = absIdx = Math.floor(epoch_ms / 50)
+> absIdx    = Math.floor(column.ts / 50)     # absolute, straight off the frame's epoch_ms
+> ring slot = absIdx % 2400
 > ```
 >
-> 1,728,000 columns per day.
+> 1,728,000 columns per day, unchanged. **D25 does not touch this hand-off**, and the reason is worth
+> stating so nobody re-derives it: the constraint below is a property of the 50 ms **bucket**, which is
+> D3's, and the day-scoped `column_idx` D25 retired was only ever one way of *addressing* that bucket.
 >
 > **What the renderer must do.** A time-axis label step must satisfy `step_ms % 50 === 0`. Because the
 > heatmap's x unit is the 50 ms column, that is the same as saying the step must be a whole number of
@@ -1173,12 +1396,25 @@ a plan that was, until now, unreachable from here.
 Build artifacts, stated once.
 
 - **Python image** (`build: .`, serving `booksmart`, `booksmart-es`, `booksmart-nq`, `watchdog`) is
-  rebuilt in Phases 0, 1 and 2.
-- **Frontend** is `cd frontend && npm run build` into the `frontend/dist` bind mount, needed in Phases 2
-  and 3; it is not an image. Phase 2 therefore spans two clocks, an image and a bind mount, and Step 2.8
-  orders them inside one step so a half-landed Phase 2 degrades to "nothing renders" rather than to
-  something asserting a falsehood. D23's subscriber gate means the server loop does not even run without
-  a client.
+  rebuilt in Phases 0 and 2. Rev 3 said "Phases 0, 1 and 2"; Phase 1 is gone.
+- 🔑 **Frontend. REWRITTEN IN REV 4, because rev 3's instruction is now forbidden on this tree.** Rev 3
+  said the frontend is `cd frontend && npm run build` into the `frontend/dist` bind mount. **Never run a
+  bare `npm run build` here.** `AGENTS.md` records the measurement: `frontend/dist` is bind-mounted into
+  the running caddy container and served at the public TLS edge, `package.json:8` sets no `outDir`, so
+  vite's default `dist` **is** the live mount and caddy reads it per request. There is not even the
+  cached-until-restart delay the `config/` and `skills/` mounts give you.
+  - **To check the frontend compiles and passes**, which is what every gate line in this plan actually
+    wants: `npx tsc --noEmit`, `npx vitest run`, `npm run check:no-legacy-client`. These touch nothing.
+  - **To produce a `dist`**, only `scripts/deploy.ps1`, which builds into `frontend/dist.next`
+    (`:307`), aborts there on failure without touching a container, swaps atomically before `up -d`
+    (`:326-355`), keeps the previous build as `frontend/dist.rollback`, and force-recreates caddy
+    because the bind-mount inode changed. A bare build also silently breaks the rollback pairing.
+  - Every `npm run build` in rev 3's verify and gate lines is replaced accordingly. It appeared at Steps
+    2.8, 3.5 and 3.8.
+
+  Phase 2 still spans two clocks, an image and a frontend deploy, and Step 2.8 still orders them inside
+  one step so a half-landed Phase 2 degrades to "nothing renders" rather than to something asserting a
+  falsehood. D23's subscriber gate means the server loop does not even run without a client.
 - **The C# `rithmic-bridge` image IS rebuilt by this plan, once, in Phase 0.** This reverses rev 2.
   Operator decision 7 is the ruling and D10's connection generation is the reason; the MBO orphan
   (decision 6) rides along in the same change. Blast radius is all three products, so it is a Phase 0
@@ -1363,7 +1599,9 @@ The Python side is safe and stays as it is: `tests/websocket/test_frontend_contr
 Leave the `dynamics.py` accumulators, the `liquidity.window_flush` log fields and the `alembic 0013`
 columns. Verify: 0.6 and 0.6a pass;
 `PYTHONPATH=src python -m pytest tests/websocket/test_frontend_contract.py tests/test_liquidity_indicator.py -q`
-passes; `cd frontend && npm run test && npx tsc --noEmit` clean. Mutate `sample_count` back to the MBO
+passes; `cd frontend && npx vitest run && npx tsc --noEmit` clean. ⚠️ **Rev 4 replaces `npm run test`
+here and everywhere: `package.json:11` is `"test": "vitest"`, which is WATCH mode and hangs a gate.**
+`npx vitest run` is the one-shot form. Mutate `sample_count` back to the MBO
 sum and 0.6a's arm fails.
 
 **0.8** Red first: `tests/feeds/rithmic/test_order_book_seeding.py`, **nine** arms. A new book is not
@@ -1443,13 +1681,39 @@ against **Step 0.0's recorded baseline and its SHA**, adjusted for the tests add
 red test that pre-dates this work is a STOP condition **unless** it is a torn read under S1's rule,
 which is checked before it is escalated.
 
-**0.13** Deploy. Two images this time, and the bridge is the one with the blast radius. `scripts/deploy.ps1`
-is blocked by the permission layer, so the compose form is written out once here and reused (G14):
+**0.13** Deploy. Two images this time, and the bridge is the one with the blast radius.
+
+> ⚠️ **CORRECTED IN REV 4, twice, and both corrections are about the deploy command rather than about
+> the plan.**
+>
+> **`scripts/deploy.ps1` is NOT blocked.** Rev 3 said it was and wrote the compose form out to work
+> around it. Operator ruling 2026-08-16 removed that entry from `AGENTS.md`'s blocked-probe list and
+> made deploying yours to run. The compose form below is kept because this phase wants **two named
+> services and an ordering between them**, which `deploy.ps1` does not express; it is no longer a
+> workaround for a refusal.
+>
+> 🔑 **The compose form as rev 3 wrote it is WRONG on this host and recreates two services it does not
+> name.** The running stack includes `deploy/docker-compose.caddy.yml`, which applies
+> `ports: !reset []` to `nats` and `timescaledb`. An invocation without that overlay resolves to
+> different service definitions for both, so `up -d` recreates them, taking every consumer through a
+> reconnect. This is **D302**, and the dry run is what shows it: the correct form reports `Recreate` on
+> the named service alone and `Running` on `nats`, `timescaledb` and the bridge. **Always dry-run
+> first**, and read the verb per service before running it for real.
+>
+> ⛔ **And never `docker compose config` on this stack.** It inlines every value of every `env_file`
+> into the rendered output, so the bare form prints `.env.prod` in full. `AGENTS.md` carries the
+> measurement and the two transcripts it already happened in. `up --dry-run` prints a plan, not a
+> render, and is safe.
 
 ```bash
-docker compose --env-file .env.prod -p booksmart build booksmart-nq rithmic-bridge
-docker compose --env-file .env.prod -p booksmart up -d --force-recreate rithmic-bridge
-docker compose --env-file .env.prod -p booksmart up -d --force-recreate booksmart-nq
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  --env-file .env.prod -p booksmart build booksmart-nq rithmic-bridge
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  --env-file .env.prod -p booksmart up -d --dry-run --force-recreate rithmic-bridge
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  --env-file .env.prod -p booksmart up -d --force-recreate rithmic-bridge
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  --env-file .env.prod -p booksmart up -d --force-recreate booksmart-nq
 ```
 
 The bridge goes first and alone, because it takes all three products through a reconnect plus the
@@ -1478,7 +1742,36 @@ and it reached the book; three production containers count zero `mbp.empty_frame
 logs. Stated honestly: that is a strong negative, not a proof, because the exchange-halt case is
 untested. The discard stays as instrumentation.
 
-### Phase 1: the column frame and the sampler, server side, no browser
+### Phase 1: TOMBSTONE. Built by part A. Do not build any of it.
+
+> 🪦 **Phase 1 was superseded by operator ruling 3 of 2026-08-14 and has since been BUILT AND SHIPPED by
+> `tasks/book-persistence-plan.md` part A. Every step below is history. Read it for what a decision
+> meant, never as work to do.** The steps are kept rather than deleted because rev 3's §0 tables, S7 and
+> several later steps cite them by number, and renumbering a shipped plan breaks every reference into it.
+>
+> **What exists on disk instead**, measured 2026-08-20:
+>
+> | rev 3 said | what part A shipped |
+> |---|---|
+> | 1.1, 1.2: `column.py`, BKH1, 32-byte header, dense plane | `src/booksmart/heatmap/column.py`, **BKH2**, 40-byte header, sparse payload. See **D25** in §0.5 |
+> | 1.3, 1.4: `sampler.py`, `ColumnSampler(...)`, `sample(now_ms) -> bytes`, `run(emit)` | `src/booksmart/heatmap/sampler.py`, that exact signature, written to 1.4 deliberately (A-D27), plus five tiers and a keyword-only tail |
+> | 1.4: `divergence.py` | **not built.** D21's divergence flag is not in part A. It is now Phase 2's, at Step 2.4b |
+> | 1.5: wire into `main.py`, pass into `WebSocketServer(...)` | `main.py:2011-2041` constructs and runs the sampler. It is passed to the **writer**, not to `WebSocketServer`; `main.py:3098` passes `heatmap_repo` only. Phase 2 does the server half |
+> | 1.6: `scripts/probe_column_stream.py`, BENCH 3 | **not built, and it is the one real debt.** See below |
+>
+> ⚠️ **BENCH 3 and success criterion S3 are the survivors, and they move to Phase 2.** Part A runs the
+> sampler at **1 Hz into a database**. Every bound in S3's table describes the **50 ms live stream**:
+> 19.5 columns/s, a p99 emission interval under 60 ms, missing grid slots under half a percent. Nothing
+> part A produces can be read against them. Phase 2 is the first step that clocks the sampler at 50 ms,
+> so BENCH 3 is Step 2.9 and S3 is Phase 2's criterion. Two of its rows change with D25; §2's S3 entry
+> carries the change.
+>
+> ⚠️ **And Step 1.4's twelve mutation arms are NOT discharged by part A having shipped.** Part A wrote
+> its own tests against its own decisions, which overlap these but are not the same set. Anything in the
+> list below that Phase 2 or Phase 3 depends on gets re-verified at the point of use, not assumed.
+
+<details>
+<summary>Rev 3's Phase 1, kept verbatim as the record. Not a work list.</summary>
 
 Ends with measured column frames off a live NQ tape. Python image, or host-run script.
 
@@ -1564,10 +1857,17 @@ the open is still unmeasured. Detail and caveats in `docs/heatmap-feasibility.md
 
 **1.7** Gate: `PYTHONPATH=src python -m pytest tests -q`, `python -m ruff check src scripts tests`.
 
-### Phase 2: transport, binary relay to a decoded `Uint16Array` in the browser
+</details>
 
-Ends with verified column frames arriving in the browser and decoding zero-copy. Python image plus a
-frontend build.
+### Phase 2: transport, the 50 ms live tail, and a decoded column in the browser
+
+Ends with verified BKH2 columns arriving in the browser at 20 Hz, decoding through the codec that
+already exists, and BENCH 3 measured against S3's bounds. Python image plus a frontend deploy.
+
+> **Rev 4 changes this phase in three ways and leaves its scope alone.** The format becomes BKH2 (D25),
+> which **deletes** Steps 2.5 and 2.6's client codec rather than rewriting it; the seam fix arrives as
+> new Step 2.4a and D21's divergence flag as new Step 2.4b, both red-first; and BENCH 3 arrives from the
+> dead Phase 1 as new Step 2.9. Steps 2.1 through 2.4 stand as rev 3 wrote them.
 
 **2.1** Red first: `tests/websocket/test_binary_frame_relay.py::test_bytes_message_is_sent_unwrapped`, a
 `_QueuedOutboundMessage` carrying `bytes` reaches `websocket.send` byte-identical. Verify: fails, because
@@ -1618,24 +1918,98 @@ and arm 1 dies; register it in `_LATEST_ONLY_TYPES` and arm 3 dies; remove the s
 dies; replace `run(emit)` with `sleep(0.05)` and arm 6 dies; **make the mailbox a FIFO deque and arm 7
 dies** on receiving column 1 first.
 
-**2.5** Red first: `frontend/src/services/ws/codec.test.ts::"a BKH1 frame is returned raw, not
-msgpack-decoded"`, and `frontend/src/features/heatmap/columnFrame.test.ts` decoding a checked-in fixture
-`frontend/src/features/heatmap/__fixtures__/column.bin`. The fixture is generated by a Python script and
-pinned by a Python byte-identity test in the style of `tests/ai/test_wp4_prompt_byte_identity.py`, so the
-two languages cannot drift. **Per S7, stub `columnFrame.ts` so the failure is on the assertion, not on
-module resolution.**
+**2.4a NEW IN REV 4. The ingestion seam. This is the step the operator's ruling names, and nothing after
+it is safe until it lands.**
 
-**2.6** Add the magic check to `frontend/src/services/ws/codec.ts`; add a heat variant to `WorkerMessage`
-in `frontend/src/services/ws/protocol.ts:197-199`; give `post()` in `frontend/src/services/ws/worker.ts:50-52`
-an optional transfer list and post the `ArrayBuffer` transferably from `sock.onmessage` (`:160-175`); write
-`frontend/src/features/heatmap/columnFrame.ts` with a `DataView` header read, a
-`new Uint16Array(buf, 32, rowCount * 2)` payload view, and the `absIdx % 1_728_000 === column_idx` check
-from D4. **Check `frontend/src/services/auth/login.ts:80`, the second caller of `decodeFrame`** (D15).
+**The defect, measured, and reproduced in §0.5.4 with its output pasted.** `sample()` stamps its returned
+frame with `_bucket_close_ms(now_ms, 0)`, which floors to whole seconds (`sampler.py:265-269`), and emits
+that same frame to tier 0 on every call (`sampler.py:158-159`). At `interval_ms=1000` the sample grid and
+the tier-0 grid coincide, which is why part A never sees it. At 50 ms, four consecutive samples return one
+distinct `epoch_ms` between them.
 
-Verify: 2.5 passes. Mutations, both required: shift the payload view offset from 32 to **31** and it dies
-on misalignment; shift it to **30** and the *value* assertions die. Rev 1 specified 30 for the alignment
-mutation, which is wrong: 30 is 2-byte aligned, so `new Uint16Array(buf, 30, n)` constructs fine and
-silently yields a shifted view. Only an odd offset throws.
+🔑 **Why this is a blocker and not a tidy-up: raising `interval_ms` to 50 without it CORRUPTS THE STORE.**
+Tier 0 would take twenty rows a second all claiming the same bucket close, on a live production table that
+part A already writes. So this is not "the renderer would see a stuttering clock"; it is a write path
+defect that a POC flag would introduce into shipped code.
+
+**Red first**, `tests/heatmap/test_sampler.py`, four arms, each on the real `ColumnSampler` and none on a
+stub:
+1. At `interval_ms=50`, four samples 50 ms apart return four **distinct** `epoch_ms`, on the 50 ms grid.
+2. At `interval_ms=50`, twenty samples across one second emit **exactly one** tier-0 frame, at that
+   second's close, with `source_count == 20`.
+3. At `interval_ms=1000`, everything part A pins is unchanged: one sample emits one tier-0 frame at the
+   second close with `source_count == 1`. **This is the positive control and it is built from part A's
+   own existing assertions**, not by loosening arm 2 until it admits the old behaviour.
+4. The live frame is **not** handed to the store emit at all. A sampler at 50 ms with a recording `emit`
+   yields no tier-0 row per sample.
+
+**Then implement.** The live frame is stamped on the sampler's own `interval_ms` grid and returned; tier 0
+becomes an accumulator like tiers 1 to 4, closing on its own second boundary through `_accumulate`. **The
+stored tier ladder is NOT renumbered**: `tier` is a column in `heatmap_columns` and a cursor field in
+`fetchHeatmapHistory`, so inserting a 50 ms tier below tier 0 would be a migration, and it would break
+every page cursor already in flight. `TIER_SECONDS` is untouched.
+
+**Mutations, one per arm.** Arm 1: restore `_bucket_close_ms(now_ms, 0)` for the return value and the four
+timestamps collapse to one. Arm 2: emit tier 0 per sample and `source_count` reads 1 with twenty rows.
+Arm 3: make the new grid unconditional rather than a function of `interval_ms` and the 1 Hz behaviour
+shifts under part A's own tests. Arm 4: re-add the per-sample tier-0 emit and the arm dies on row count.
+
+**Then wire the cadence.** `main.py:2034` constructs `ColumnSampler(order_book, product_spec.tick_size)`
+at the default 1000. The interval becomes a setting, default **1000**, and the POC sets it to **50 for NQ
+only**, which is the product every one of S2, S3 and S4 is already scoped to. **One sampler, two emit
+gates**: the store emit stays gated on `HEATMAP_STORE_ENABLED` (`main.py:1858`), the live emit on D23's
+subscriber gate. Two samplers on one book is refused, per D24's closing line, and 2.4a is what makes one
+sampler possible.
+
+**Cost, named because it is real and lands on the live path:** at 50 ms the book is walked twenty times a
+second instead of once, on NQ. `sample()` calls `get_resting_levels()` and `_to_ticks()` per call. BENCH 3
+at Step 2.9 reports it.
+
+**2.4b NEW IN REV 4. `divergence.py`, which rev 3 gave to Step 1.4 and part A did not build.** D21's
+`DIVERGED` flag has no producer on disk. It is a POC concern rather than a store concern, which is
+presumably why part A left it, and Phase 2 is where it lands because the flag rides the same frame. Build
+it to D21 **as amended by ruling 4 of 2026-08-14: `dwell_ms` is 100, not 750**, and to M8's suppression
+rule, which suppresses `DIVERGED` while either `_dropped_from_queue_by_type["mbp"]` or
+`_queue_overflow_drops_by_type["bbo"]` is rising. Red first, with rev 3's Step 1.3 arm as written: a BBO
+disagreement held past the dwell sets the flag and one held under it does not. Mutation: `dwell_ms` to 0.
+
+**2.5 REPLACED IN REV 4 BY D25. The client codec is already built; this step is a deletion, not a
+rewrite.**
+
+Rev 3 wrote a BKH1 client decoder here: `columnFrame.test.ts`, a checked-in `__fixtures__/column.bin`, a
+Python byte-identity test to stop the two languages drifting. **None of it is written.** `bkh2.ts` and
+`bkh2.test.ts` exist, decode to `{header, dense}`, and are already pinned. The byte-identity concern is
+answered better than rev 3 answered it, because both sides now decode the *same* format from the *same*
+frame table rather than two formats kept in step by a fixture.
+
+What survives from 2.5 is one arm, and it is worth keeping: **`frontend/src/services/ws/codec.test.ts`,
+"a binary column frame is returned raw, not msgpack-decoded"**, written against the `BKH2` magic. Red
+first. Mutation: remove the magic check from `codec.ts` and it dies.
+
+**2.6 REWRITTEN IN REV 4.** The transport half stands; the decoder half is gone.
+
+Add the `BKH2` magic check to `frontend/src/services/ws/codec.ts`; add a heat variant to `WorkerMessage`
+in `frontend/src/services/ws/protocol.ts:197-199`; give `post()` in
+`frontend/src/services/ws/worker.ts:50-52` an optional transfer list and post the `ArrayBuffer`
+transferably from `sock.onmessage` (`:160-175`). **Check
+`frontend/src/services/auth/login.ts:80`, the second caller of `decodeFrame`** (D15).
+
+Then call `decodeBkh2` on the received buffer and carry the result as `{ts: header.epoch_ms, header,
+dense}`, which is **exactly `HeatmapHistoryColumn`**, the type `fetchHeatmapHistory` already returns.
+That single line is the seam on the client side: after it, `joinColumns(history, live, tJoinMs)` type
+checks with no adapter and no second column type.
+
+**Three things rev 3 specified here are now gone with BKH1**, and none of them is a loss:
+- The `new Uint16Array(buf, 32, rowCount * 2)` zero-copy view, and with it both of rev 3's payload-offset
+  mutations. `decodeBkh2` allocates its plane; the offset it could be wrong about is checked by
+  `bkh2.test.ts`, and an out-of-band row raises rather than rendering a plausible half-empty column.
+- The `absIdx % 1_728_000 === column_idx` check from D4. `epoch_ms` is absolute and needs no modulo.
+- The `column.bin` fixture and its Python byte-identity test.
+
+Verify: 2.5's codec arm passes; `npx tsc --noEmit` clean; `npx vitest run` green. **Mutation, and it is
+the one that matters now:** have the worker hand the engine a raw `ArrayBuffer` instead of a decoded
+column and the `joinColumns` type check fails at compile time. That is the seam being load-bearing rather
+than documented.
 
 **2.7** Red first: `frontend/src/features/heatmap/heatMailbox.test.ts`, driving 10 frames into a mailbox
 bounded at 4 leaves the 4 newest, in order. Per S7, stub the mailbox first so the red is on the assertion.
@@ -1662,41 +2036,139 @@ delete `case 'heat':` from the switch and an arm asserting the mailbox receives 
 through `onWorkerMessage` dies. That arm is what pins the G4 defect, so write it as part of 2.7 rather
 than testing the mailbox in isolation.
 
-**2.8** Gate and deploy: `PYTHONPATH=src python -m pytest tests -q`;
-`python -m ruff check src scripts tests`;
-`cd frontend && npm run test && npx tsc --noEmit && npm run check:no-legacy-client && npm run build`.
-Then deploy the Python image only, using the last two lines of Step 0.13's block with `rithmic-bridge`
-dropped from both (G14):
+**2.8** Gate and deploy. **The frontend line is rewritten in rev 4**, per the build-artifacts note at the
+head of §4: a bare `npm run build` writes straight into the live caddy mount and is forbidden on this
+tree.
+
+Gate: `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff check src scripts tests`;
+`cd frontend && npx vitest run && npx tsc --noEmit && npm run check:no-legacy-client`.
+
+Then deploy. Two artifacts on two clocks, and the order is the point: **the Python image first, the
+frontend second.** A Python image carrying `HEAT_COLUMN` with no client to subscribe emits nothing,
+because D23 gates the loop on a subscriber, so that half-landed state is inert. The reverse order ships a
+dev route that subscribes to a topic the server does not serve.
+
+Python image, using Step 0.13's block with `rithmic-bridge` dropped and the overlay kept (G14, D302):
 
 ```bash
-docker compose --env-file .env.prod -p booksmart build booksmart-nq
-docker compose --env-file .env.prod -p booksmart up -d --force-recreate booksmart-nq
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  --env-file .env.prod -p booksmart build booksmart-nq
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  --env-file .env.prod -p booksmart up -d --dry-run --force-recreate booksmart-nq
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  --env-file .env.prod -p booksmart up -d --force-recreate booksmart-nq
 ```
+
+Frontend: `scripts/deploy.ps1`, which is the only thing allowed to produce a `dist` here. It builds into
+`dist.next`, aborts there on failure without touching a container, swaps atomically, and keeps the
+previous build as `dist.rollback`. Do not shortcut it.
 
 The bridge is untouched from here to the end of the plan; Phase 0 is the only phase that rebuilds it.
 Confirm the recreate landed with `.Created`, as in Step 0.13.
 
-Verify: in the browser console, frames arriving at
-~20 Hz with the right byte length. Also record whether `permessage-deflate` is active: `websockets.serve`
-at `server.py:458-470` sets no `compression`, so the library default applies, and a 4 KB mostly-zero
-payload compresses hard. Note the CPU cost for BENCH 4; `compression=None` is the knob if it hurts.
+Verify: in the browser console, frames arriving at ~20 Hz, decoding through `decodeBkh2` without
+throwing, with `header.tier == 0` and `epoch_ms` advancing 50 ms per frame. **That last clause is 2.4a's
+acceptance read on the wire rather than in a test**, and it is the one that fails if the seam fix
+regressed.
 
-### Phase 3: `HeatmapEngine`, WebGL2, live ring
+Also record whether `permessage-deflate` is active: `websockets.serve` at `server.py:458-470` sets no
+`compression`, so the library default applies. ⚠️ **Rev 3's reasoning here inverts under D25 and the
+conclusion with it.** Rev 3 expected "a 4 KB mostly-zero payload compresses hard". A BKH2 frame is
+`40 + 4 * level_count` of dense sparse entries with no zero run to exploit, so the ratio will be far
+worse and the CPU may not be worth paying at 20 Hz. Measure it rather than assuming either way;
+`compression=None` is the knob.
+
+**2.9 NEW IN REV 4. BENCH 3, inherited from the dead Phase 1, and success criterion S3.**
+
+Rev 3's Step 1.6 built `scripts/probe_column_stream.py` for this and part A never did. It belongs here
+because Phase 2 is the first step that clocks the sampler at 50 ms, which is what every one of S3's
+bounds is about.
+
+Attach to a live NQ book **via `ColumnSampler.run(emit)`, not a second loop** (G10), run 10 minutes, and
+print every metric S3 bounds. **Run it in the container**, per the transport note at the head of §4:
+`scripts/` is in the image after Phase 0 and the host cannot reach NATS.
+
+Two rows change from rev 3's table, both with D25:
+- `bytes per column` is no longer read against a predicted 4,128. A BKH2 frame is `40 + 4 * level_count`,
+  so report the distribution and its p99, which is what the transport budget actually needs.
+- `missing column_idx count` becomes **missing 50 ms grid slots**, counted off `epoch_ms`. There is no
+  `column_idx` and no modulo.
+
+One row is added, because 2.4a introduced the cost and nothing else would see it: **book walks per
+second**, and the wall time `sample()` spends in `get_resting_levels()` and `_to_ticks()` at 20 Hz.
+
+**Verify: BENCH 3, read against S3's bounds rather than filed as a report.** Paste it. Success criterion
+S3. If the distance-from-mid distribution says 1,024 rows is the wrong band, change it here, before any
+GPU work depends on it.
+
+### Phase 3: `HeatmapEngine`, WebGL2, live ring, on a column source
 
 Ends with a rendered live heatmap and BENCH 4. Frontend only, no image rebuild.
 
+> 🔑 **THIS IS THE PHASE THE OPERATOR RULING GOVERNS. Live only.** No store query, no tier selection from
+> the visible span, no paging on zoom, no LOD pyramid. The ring is the live tail and ruling 2 says so.
+> **The one thing Phase 3 owes the future is Step 3.0**: the engine takes a *column*, not a socket frame,
+> so `fetchHeatmapHistory` and `joinColumns` become a source later instead of a rewrite. Every other step
+> in this phase is a live-rendering step and is measured by S4 and BENCH 4.
+>
+> **The test for whether the seam is real is a compile error, not a paragraph.** If a later sprint can
+> feed the engine from `fetchHeatmapHistory` by writing one call and changing no engine code, the seam
+> held. Step 3.0's contract test is what makes that checkable now rather than discoverable then.
+
+**3.0 NEW IN REV 4. The seam. The engine's input type, and nothing else.**
+
+`HeatmapEngine` consumes `HeatmapHistoryColumn`, the type `fetchHeatmapHistory.ts` already exports and
+already returns: `{ts: number, header: Bkh2Header, dense: Uint16Array}`. It does **not** consume an
+`ArrayBuffer`, a `MessageEvent`, a `WorkerMessage`, or anything else that names a transport. Step 2.6
+already produces that shape from the live socket, so the live path is one implementation of the source
+and the history fetch is the other.
+
+**The type moves out of `fetchHeatmapHistory.ts` and into its own module**,
+`frontend/src/features/heatmap/column.ts`, re-exported from where it is today so nothing breaks. It is
+about to be the input of a renderer that has no business importing a fetcher, and leaving it where it is
+would make the engine depend on the history client, which is the coupling this step exists to prevent.
+
+Red first: `frontend/src/features/heatmap/engine/columnSource.contract.test.ts`, three arms, no GL.
+1. A live column built from a `decodeBkh2` result and a history column from `fetchHeatmapHistory` are
+   **the same type**, asserted by passing both through one function typed to the source.
+2. `joinColumns(historyColumns, liveColumns, tJoin)` accepts both arrays and returns one ascending array,
+   with no cast and no adapter at the call site.
+3. `HeatmapEngine`'s public ingest method accepts that array and imports nothing from
+   `services/ws` or from `fetchHeatmapHistory`.
+
+Arm 3 is the load-bearing one and the other two exist to make it meaningful. **Mutation:** give the
+engine an ingest method taking `ArrayBuffer` and decoding internally; arms 1 and 3 both die, arm 3 on the
+import assertion. That mutation is exactly the rework the ruling forbids, so it is the one worth pinning.
+
+⚠️ **What this step deliberately does NOT do**, so nobody reads the seam as permission to build the
+reader: it does not call `fetchHeatmapHistory`, does not add a route parameter for a span, does not select
+a tier, and does not render anything older than the ring. The successor named in §6 does all of that.
+
 **3.1** Red first: `frontend/src/features/heatmap/engine/mapColumn.test.ts` for the pure function
-`mapColumnIntoScratch(frame, viewportBaseTick, texRows, scratch)`: full overlap, partial at the low end,
+`mapColumnIntoScratch(column, viewportBaseTick, texRows, scratch)`: full overlap, partial at the low end,
 partial at the high end, no overlap at all, and the scratch zeroed outside the run. No GL. Per S7, stub
 the module so the red is on the assertion. Implement per D16, then mutate `dstStart` by one to kill it.
+
+**Changed in rev 4:** the first parameter is `column`, not `frame`. It reads `column.header.base_tick`
+and `column.dense`, both of which `decodeBkh2` already produced, so this function never sees bytes. That
+is Step 3.0 applied at the first place it bites.
 
 **3.2** Red first: `frontend/src/features/heatmap/engine/ring.test.ts`, the five wrap arms of D17, on the
 pure ring logic with no GL: a slot written before wrap reads back; a slot written after wrap reads back;
 a jump of **exactly 2,400** clears rather than aliasing onto the same modulo slot; a jump of **more than
-2,400** clears; an index reset (backwards jump, which is also the midnight case) clears. Each asserts that
+2,400** clears; an index reset (a backwards jump) clears. Each asserts that
 a stale slot reads as a **hole**, not as data. Implement `slotIdx: Float64Array(2400)` per D17. Mutate:
 drop the `slotIdx` equality check on read and the exactly-2,400 arm dies; use `Int32Array` and the
 absolute-index arms die on overflow.
+
+**Changed in rev 4 by D25, and the change removes a failure mode rather than a test.** The slot index is
+now derived from the column's own `ts`, as `Math.floor(column.ts / 50)`, not from a `column_idx` field;
+BKH2 carries no such field and `epoch_ms` is absolute. Rev 3's fifth arm read "an index reset (backwards
+jump, **which is also the midnight case**)". There is no midnight case any more: a day-scoped index wraps
+to zero once every 24 hours and an absolute one never does. The arm stays, re-pointed at a **backwards
+`ts`**, because a clock step backwards is real and a stale slot must still read as a hole when it happens.
+`Float64Array` stays and its reason strengthens: `Math.floor(epoch_ms / 50)` is about 3.5e10 today, which
+overflows `Int32Array` by three orders of magnitude, where a day-scoped index never would have.
 
 **3.3** Rev 2 wrote this as a single implement-then-verify step whose verify line ended "unit tests for the
 re-derive trigger pass", and no step in the plan ever created them. G8 splits it in two, red first.
@@ -1712,15 +2184,21 @@ silently disables re-derive on a live feed.
 **3.3b** Red first: `frontend/src/features/heatmap/engine/renderState.test.ts`, on a **stub GL context**
 that records calls, so the states are distinguishable without a GPU. Three arms, each asserting a
 different observable: `UNSEEDED` issues no `texSubImage2D` and paints the explicit empty state;
-`UNCONFIRMED` uploads the column but takes the distinct treatment; a missing `column_idx` leaves the slot
-readable as a hole and paints a scar. The bar is that the three are told apart from each other, not merely
-that each runs. Mutation: collapse `UNCONFIRMED` into the normal path and its arm dies.
+`UNCONFIRMED` uploads the column but takes the distinct treatment; **a missing 50 ms grid slot** leaves
+the slot readable as a hole and paints a scar. The bar is that the three are told apart from each other,
+not merely that each runs. Mutation: collapse `UNCONFIRMED` into the normal path and its arm dies.
+
+**Changed in rev 4 by D25:** "a missing `column_idx`" becomes "a missing grid slot", read off `ts`. The
+three flag names are unchanged and are `bkh2.ts`'s exported constants, `FLAG_UNSEEDED`,
+`FLAG_UNCONFIRMED`, `FLAG_SUSPECT` and `FLAG_DIVERGED`, so the render rule reads the same bit the sampler
+sets rather than a name re-declared on the client.
 
 **3.3c** Write `frontend/src/features/heatmap/engine/HeatmapEngine.ts`: its own `<canvas>`, WebGL2 context,
 `RG16UI` ring texture 2048 x 2400, `texelFetch` in the fragment shader, one `texSubImage2D` per column,
 the CPU ring of 3.2, re-derive on base-tick departure per D17, palette per D18, `UNSEEDED` rendering
 nothing with an explicit on-canvas state, `UNCONFIRMED` rendering the book with a distinct treatment, and
-missing `column_idx`, `SUSPECT` and `DIVERGED` rendering as scars. Verify: `npx tsc --noEmit` clean; 3.1,
+a missing grid slot, `SUSPECT` and `DIVERGED` rendering as scars. Its ingest method takes the column type
+of Step 3.0 and it imports no transport. Verify: `npx tsc --noEmit` clean; 3.0, 3.1,
 3.2, 3.3a and 3.3b pass.
 
 **3.4** Red first: `frontend/src/features/heatmap/heatmapLayout.contract.test.ts`, modelled on the existing
@@ -1736,8 +2214,13 @@ two-contexts arm die.
 `HEAT_COLUMN`, which per D23 is deliberately absent from `ws_contract.json`, so the subscription is
 written **`'HEAT_COLUMN' as ContractEventType`**, with a comment naming the decision. That is the existing
 house pattern, not a new one: `topics.ts:26` already carries `'KILLZONE_UPDATE' as ContractEventType,`
-with the comment "appended to the contract by P3-0" (G6). Verify: `npm run build` succeeds,
-`npx tsc --noEmit` is clean, and `npm run check:no-legacy-client` passes.
+with the comment "appended to the contract by P3-0" (G6).
+
+Verify: `npx tsc --noEmit` is clean, `npx vitest run` is green, and `npm run check:no-legacy-client`
+passes. ⚠️ **Rev 3's verify line here said `npm run build` succeeds, and that is now forbidden**: vite's
+default `dist` is the live caddy mount, so a verification build would publish an unfinished dev route to
+the public TLS edge. `npx tsc -b` and `npx tsc --noEmit` compile without emitting into it. See the
+build-artifacts note at the head of §4.
 
 **3.6** Add a Playwright gate in the style of `frontend/scripts/headless-check.mjs`, as
 **`frontend/scripts/headless-heatmap.mjs`** with the npm script **`"headless:heatmap": "node
@@ -1757,6 +2240,14 @@ not the binding constraint here. The operator's actual GPU is still untested; BE
 - **Live arm.** Ten minutes of live NQ on the dev route: sustained fps, worst frame time, GPU memory,
   dropped-column count, main-thread ms per column, and whether `permessage-deflate` costs measurable
   server CPU.
+
+  ⚠️ **`main-thread ms per column` is read against D25 by name in rev 4, not as a general statistic.**
+  D25 gave up BKH1's zero-copy `Uint16Array` view for BKH2's sparse decode, which allocates a
+  2,048-entry plane and fills it per frame, twenty times a second. That trade was taken on the seam
+  argument and its cost was **not** measured, so this is the line that settles it. Report the decode
+  time separately from the upload time; they have different fixes if either hurts. If the decode is the
+  problem, the answer is a reused scratch plane inside `decodeBkh2`, **not** a second wire format,
+  because a second format is the thing D25 exists to prevent.
 - **Forced-re-derive arm.** Scripted: inject a `base_tick` jump of 600 rows to force the full 19.7 MB
   texture re-derive, measure that frame, and report it separately. D17 re-derives when the newest
   `base_tick` leaves the middle 1024 rows, which on NQ at 0.25 is 128 points, so a ten-minute live window
@@ -1766,17 +2257,25 @@ not the binding constraint here. The operator's actual GPU is still untested; BE
 Verify: paste both reports. Success criteria S4 and S6. This is the POC's verdict.
 
 **3.8** Final gate: full Python suite, ruff, `dotnet test services/rithmic-bridge` (Phase 0 changed C#
-under decision 7), `npm run test`, `npx tsc --noEmit`, `npm run check:no-legacy-client`, `npm run build`,
+under decision 7), `npx vitest run`, `npx tsc --noEmit`, `npm run check:no-legacy-client`,
 and **`npm run headless:heatmap`**. Verify: all green, output pasted. The headless line is named here on
 purpose: vitest does not reach it, so leaving it off this list is what makes 3.6 a gate in name only.
+
+⚠️ **`npm run build` is struck from this list in rev 4** for the reason at Step 3.5 and at the head of
+§4. A gate that publishes to the live edge is not a gate. The compile is covered by `npx tsc --noEmit`,
+and the only build allowed to produce a `dist` here is `scripts/deploy.ps1`'s.
 
 Compare the Python figures against the baseline Step 0.0 recorded, by count and by SHA. A step that
 changes the skip count is as much a regression as one that changes the pass count.
 
-Out of scope and named so it is not forgotten: the LOD pyramid, tile cache, persistence, zoom, trade
+Out of scope and named so it is not forgotten: the LOD pyramid, tile cache, **history**, zoom, trade
 bubbles, and the F12 mount. **The F12 mount inherits §3.3's constraint**: whatever draws a time axis over
 the columns picks its step from a ladder of whole-column values, never from a division of the visible span.
 Nothing in Phase 3 draws one, so nothing above enforces it.
+
+**History is back on this list in rev 4**, where D24 had moved it off on 2026-08-15. The operator ruling
+of 2026-08-20 restores it, and §6 names the document that picks it up, so it is queued rather than
+merely excluded. That distinction is the whole of what D24 was right to worry about.
 
 ---
 
@@ -1950,7 +2449,9 @@ matter. Recorded rather than left silent.
 
 **Anchoring `column_idx` to the CME session open** rather than UTC midnight. Rejected in D4: a timezone
 database and a DST branch for a field whose only job is to be a dense monotonic address, when `epoch_ms`
-is already on the wire and makes the rollover unambiguous.
+is already on the wire and makes the rollover unambiguous. **Still rejected after D25 retired
+`column_idx` itself**, and more firmly: the address is now `epoch_ms` alone, so a session anchor would
+have to be added back as a field the wire does not carry.
 
 **Restarting the bridge as part of Phase 0.** Rejected in rev 1 and rev 2, on the ground that a restart
 **re-adds** MBO rather than removing it (rev 1's Risk 5 had that backwards) and costs GC and ES a dark
@@ -1980,5 +2481,37 @@ that answers it, so none can be closed by assertion.
 |---|---|---|
 | **Does a re-subscribe return a fresh `SNAPSHOT_IMAGE` now that unsubscribe actually works?** | Step 0.2a, on GC, with a precondition confirming the fixed bridge is the running one | §46.3 measured "no snapshot on re-subscribe" through an unsubscribe that Rithmic rejected every time with `rp_code 1010`, so it measured a duplicate subscribe on a live subscription. The whole re-seed lever rests on this, and with it B2, B3, M6 and M1's self-healing. If no lever exists, STOP. |
 | ✅ **Is `scale_ref` stationary within a session?** ANSWERED for M5's purpose, 2026-08-14, on overnight tape. | `scripts/probe_scale_ref.py`, 600 s per product; feasibility §64 | Neither branch of the original framing was right. `scale_ref` **cannot** move every column, because by construction it recomputes only once per 200 columns. Measured, it changes about once every 35 s on GC and once every two minutes on NQ, so **M5's per-slot ring copy is nearly free** and stays. Stationarity itself is good overnight (NQ 1.25x, GC 1.56x after warm-up) and the synthetic 5.8x swing did not reproduce. Still open: the session open specifically, which this window did not cover. |
-| **How wide is the live NQ book, in points from mid?** | Step 1.6, from BENCH 3's out-of-band count, total size and max distance from mid | D7's +/-128 point band had its justification withdrawn as a unit error: a level *count* cannot justify a price *span*. The width is currently assumed on no evidence, and D7 is changed at Step 1.6 if the distribution says so, before Phase 2 hardens the wire format. |
+| **How wide is the live NQ book, in points from mid?** | **Step 2.9** in rev 4, from BENCH 3's out-of-band count, total size and max distance from mid. Rev 3 said Step 1.6; Phase 1 is gone and BENCH 3 moved to Phase 2 | D7's +/-128 point band had its justification withdrawn as a unit error: a level *count* cannot justify a price *span*. The width is currently assumed on no evidence, and D7 is changed at Step 1.6 if the distribution says so, before Phase 2 hardens the wire format. |
 | **What does the book do at a front-month roll?** | Step 0.2's container run, if a roll falls in the window; otherwise the first live roll after deploy | D10's trigger 6 marks unseeded on a roll, but nobody has watched whether the bridge's `roll` path produces a `SNAPSHOT_IMAGE` on the new contract or leaves the book to rebuild from increments. Trigger 6 is written to be correct either way; the measurement decides whether the bounded wait ever fires there. |
+
+---
+
+### 6.1 The successor. What picks up history, NEW IN REV 4
+
+**This section exists because of D24's own objection, and that objection was the good part of a decision
+the operator has since reversed.** D24 rejected a live-only Phase 3 on the ground that it "defers the
+requirement with no document queued to pick it up". The architecture argument was wrong; the queueing
+argument was not. So the queue is written here rather than assumed.
+
+**The successor is `docs/heatmap-history-mount.md`, and it does not exist yet.** It is not written now,
+deliberately: rev 4's own Step 3.7 and BENCH 4 produce the numbers that decide its shape, so writing it
+before the POC has a verdict repeats the mistake the PARK note caught, where rev 3's Phase 3 was written
+against an interface nobody had built.
+
+**What it will own**, so its scope is not re-derived from scratch:
+
+| item | why it is the successor's and not Phase 3's |
+|---|---|
+| Calling `fetchHeatmapHistory` and joining through `joinColumns` at `t_join` | Both are built and pinned. Phase 3 makes them *fit* (Step 3.0); using them needs a span, which needs a viewport, which needs the F12 mount |
+| Tier selection from the visible span | `TIER_SECONDS` is `(1, 4, 16, 64, 256)` and the server selects on the first request. The client half is a function of a pixel budget the dev route does not have |
+| Paging on zoom, and the cursor discipline `fetchHeatmapHistory` already documents | The `nextBefore` plus `tier` pairing exists precisely so a narrower second page cannot silently return a finer tier. Nothing in Phase 3 zooms |
+| The F12 mount: heatmap behind the main chart, spanning the chart's entire viewable range | Ruled 2026-08-14. It also carries §3.3's time-axis constraint, which nothing in this plan enforces because nothing in this plan draws an axis |
+| The LOD pyramid and the tile cache | Out of scope of this plan since rev 1, and unchanged |
+
+**Its trigger is BENCH 4 returning a verdict**, not a date. If S4 fails, the successor is moot and the
+POC's own §6 first entry (the separate heatmap process) is the branch that matters instead.
+
+⚠️ **The one thing that would make this section a lie is if nothing ever points at it.** It is recorded
+in `tasks/operator-rulings.md` under 2026-08-20 and belongs on `docs/implementation-order-2026-08-15.md`
+as a tier-3 entry when the POC has a verdict. Until then the pointer here is the whole of the queue, and
+that is stated plainly rather than dressed up as a schedule.
