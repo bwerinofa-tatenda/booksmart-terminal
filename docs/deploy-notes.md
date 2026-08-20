@@ -195,6 +195,20 @@ ES/NQ alone. Audit per container, not per stack.
   ```
   Run it in Bash, not PowerShell: PS 5.1 strips the inner double quotes and `docker` fails with
   `template parsing error: function "com" not defined`.
+  **That loop is scoped to those two services on purpose. Do not extend it to `booksmart` or
+  `rithmic-bridge`. Measured 2026-08-20.** Run against the two build services, the same comparison
+  reports the overlay form differing on both, which reads as "the overlay recreates the bridge and
+  the app as well". It does not: `up -d --dry-run` on the overlay form returned `Running` for all
+  four containers in the same minute. So for a service carrying a `build:` block, the hash covers
+  something compose does not compare when it decides to recreate. The exact field is not
+  established here and does not need to be, because the question was never the hash's to answer:
+  **`docker compose ... up -d --dry-run <service>` reports the decision itself rather than an input
+  to it**, needs no per-service loop, and is the instrument to reach for first. The hash loop stays
+  because it is cheap and it is correct for the two infra services, which are the two that cost
+  tape. Full record: **D302**.
+  The `docker inspect` half does run in PowerShell, which matters when Bash is unavailable:
+  `(docker inspect booksmart-nats-1 | ConvertFrom-Json).Config.Labels.'com.docker.compose.config-hash'`
+  reads the JSON instead of the Go template, so PS 5.1 never sees the inner quotes.
   **The direction of the hazard is the bare `up -d`, not the deploy.** Bringing infra up from the
   base file alone re-publishes `5432`, `4222` and `8222` to the host, which is the exact hole P10
   §6.6 closed; the next `deploy.ps1` then shuts it again and charges you the tape twice. If you
