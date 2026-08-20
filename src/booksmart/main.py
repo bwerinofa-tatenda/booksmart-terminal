@@ -6072,7 +6072,12 @@ async def main() -> None:
             order_book=order_book,
             settings=settings,
             product_spec=product_spec,
-            symbol=active_instrument,
+            # active_symbol, not active_instrument: the latter carries the
+            # "SYMBOL:EXCHANGE" form under a contract override, and the bridge
+            # command keys symbol and exchange separately. Passing it whole is
+            # accepted and cycles nothing, which is a timeout rather than an
+            # error. Rolls keep this current, same as every other reader.
+            symbol=active_symbol,
             drain_live=book_drain_live,
             drop_counts=_book_reseed_drop_counts,
             done_callback=log_background_task_exception("book_reseed"),
