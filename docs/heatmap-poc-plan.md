@@ -121,8 +121,22 @@ whatever standing rev 3 gave them.
      image says not to start a build on a starved host, because a build is what bounced the Docker
      engine mid-RTH on 2026-08-18. It is also **16:05 UTC, inside GC RTH** (12:20 to 17:30 UTC).
      `deploy.ps1` is un-blocked and is mine to run; neither of those facts is about permission.
-     **Release condition: after the RTH close and with available memory back above about 2 GB.**
      Nothing in F14 is time-sensitive, so waiting costs nothing.
+
+     ⚠️ **Corrected within the hour, and the correction matters: the memory does not come back on its
+     own, so "wait for the RTH close" is not a release condition.** The other session measured the
+     same host independently and recorded it at `tasks/book-persistence-plan.md:1173` (`0182971`):
+     **509 MB at 14:31Z, 445 MB at 16:01Z, 395 MB at 16:05Z**, which is degrading rather than
+     recovering, and my own 401 MB at 16:05Z agrees with theirs. VM headroom is not the binding
+     constraint at about 4.4 GiB of 10.7 GiB. **The lever is the operator's and it is one action:
+     free roughly 1.5 GB of host RAM by closing Chrome and the other desktop applications.**
+     **Release condition: available memory above about 2 GB, which requires that action, plus outside
+     GC RTH.**
+
+     🔗 **Two plans now hold a deploy on this one precondition and neither referenced the other**,
+     which is the orphaned-cross-reference failure `AGENTS.md` names. `tasks/book-persistence-plan.md`
+     has a deferred redeploy waiting on the same host reading; this is the F14 deploy. **One operator
+     action releases both.** If you change this entry, change theirs.
   2. A record gap rather than a blocker. **`sample_count` on
      `liquidity_markers` changes meaning at `b9cba68`**: rows written before it count MBO events and
      rows after it count level changes, and no column distinguishes them. Nothing in `src/` or the
