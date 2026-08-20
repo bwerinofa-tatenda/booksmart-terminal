@@ -895,15 +895,24 @@ _(collected here so they can be answered in one pass)_
 > | **D-H** | **No gate can be run.** Raise the monthly spend limit, wait for the reset, or release A3 to A7 on the evidence in hand? | raise / wait / release |
 > | **D-B** | ~~Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and~~ open an ES/NQ soak window? **Items 1 and 2 are now both closed AND applied**: item 1 withdrawn by the live-only ruling (no shadow legs), item 2 ruled yes on 2026-08-17 and extended to GC (`tasks/operator-rulings.md`, both 08-17 sections), then **written to `.env.prod` and live in all three containers on 2026-08-18**, which it had not been for a day. Only the soak window remains. | yes / no, item 3 only |
 > | ~~**D-G**~~ | ✅ **DISCHARGED 2026-08-18. Authorised, run five times, and it passes.** C2 returns a fresh image, so C3 steps 10 to 14 and A4 step 5 unblock subject to A-D30 — but only with a non-zero delay between the two frames. Zero delay is 0 for 2 and non-zero is 3 for 3, with the threshold bounded inside (0, 100] ms. **D279**, and the full measurement is in the D-G section below. | answered |
-> | **D-E** | Rotate the iVolatility credential at the vendor. | you, at iVolatility |
+> | **D-E** | 🔽 **DEPRIORITISED 2026-08-20.** Rotate the iVolatility credential at the vendor. The operator's premise that the repo does not use it is confirmed by grep and pinned by two negative tests, so nothing in tree can reach an unrotated key. Still open, no longer urgent. | you, at iVolatility, unhurried |
 >
 > **D-H and D-B gate scheduled work; D-G did too and no longer does.** D-B is
 > tier 2, and tier 5 cannot start until tier 2 has produced data, so a no or a silence stalls the
 > calibration half of this order and nothing else. It stays with you because every item in it makes the
 > system **more active**, which is the one category this project flags rather than ships, and that flag is
 > expressly kept above the autonomy ruling. D-G sat inside tier 4, which is why it was easy to miss: row
-> 1 is startable today and C2 was a STOP three steps in. D-E gates nothing here and is a security item
-> flagged urgent on 2026-08-13; no deploy can perform it.
+> 1 is startable today and C2 was a STOP three steps in. D-E gates nothing here and is a security item;
+> it was flagged urgent on 2026-08-13 and deprioritised on 2026-08-20 once the repo was confirmed to
+> have no path to it. No deploy can perform it either way.
+>
+> ⚠️ **And D-B's remaining item, the ES/NQ soak window, now has a start gate that is not a decision.**
+> Asked on 2026-08-20 and answered no, on a measurement rather than a preference: three of the soak's
+> six measurements are live-only and live tick and depth persistence has been dark since
+> `2026-08-19 01:20:24Z`. `public.trades` reads healthy anyway because backfill fills it forward, which
+> is the same masking that contaminated the 2026-07-23 soak. The gate and its one query are in
+> `docs/es-calibration-plan.md` section 8. Measurements 1 and 3 are **not** gated and are being taken
+> now off `minute_bars`, so the answer costs the schedule nothing.
 >
 > ⛔ **One item is NOT on this list and should be: the T24 Layer 1 deploy, which is stopped on a fact
 > outside this document.** `scripts/deploy.ps1` builds its image from the working tree and then migrates
@@ -1154,7 +1163,25 @@ provenance, and a 30-day replay on every startup re-stamps it across the month, 
 like provenance is not. Do not reproduce that here: the marker must mean *this row was synthesised*, and
 it must keep meaning that after a re-run.
 
-### D-E. The iVolatility credential rotation, which no deploy can do
+### D-E. The iVolatility credential rotation, which no deploy can do. 🔽 DEPRIORITISED
+
+🔽 **DEPRIORITISED by the operator on 2026-08-20: "ivolatility is not urgent, i dont think we actually
+use this in the repo". The premise is correct, and it was checked rather than taken on the record's
+word.** `src/`, `config/`, `.env.example` and `pyproject.toml` return zero matches for `ivolatility`,
+`OIC_EMAIL`, `OIC_PASSWORD` or `OPTIONS_PROVIDER=oic`. `.env.prod` carries two `OIC` mentions and both
+are comment lines, with no assignment. The only three matches anywhere in code are **negative tests**:
+`tests/test_config_env_aliases.py:151` asserts the retired `OIC_*` names leave no trace on
+`OptionsConfig`, and `tests/test_options_provider_scheduling.py:89` asserts the rithmic arm now REJECTS
+`"oic"` rather than resolving it, which is the arm GC runs on. So the removal is pinned by tests and
+cannot silently come back.
+
+**What that does and does not change.** It removes the urgency, because there is no code path an
+unrotated credential can reach and no env line that could point one at it. It does not close the item:
+the credential remains valid at iVolatility until someone rotates it there, which is the entire content
+of this section and is outside the repo. Reclassified from urgent to a standing security item with no
+gate on it. The 2026-08-13 urgency was correct at the time, when `.env.prod` still held live keys and
+one env line could have pointed GC's options analytics at a GLD proxy; both of those conditions are now
+gone.
 
 §1.1 has the measurement. The seven-key removal from `.env.prod` is done, the running containers still
 carry five of those names until the next recreate, and neither of those facts touches the vendor side:
