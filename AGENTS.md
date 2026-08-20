@@ -182,6 +182,30 @@ anything.
   `deploy.ps1` do the only build that is allowed to produce a `dist`. A bare build also silently
   breaks the rollback pairing, since `dist.rollback` then holds a build two deploys old rather than
   the one that was actually live.
+- ⚠️ **A FIFTH, and it is the DELAYED-ACTION one: `.env.prod`. A container reads `env_file` only at
+  CREATE, so an edit sits inert for as long as the containers happen to live and then fires in full
+  on the next recreate.** Measured 2026-08-20, and it cost 35.1 hours of tape. The file was written
+  2026-08-18 06:20:25Z, moving the gateway head to `rprotocol-za` and setting the failover CSV to
+  `za,sg,ie,nyc`. It lay dormant for two days while the running bridge kept its old environment. A
+  recreate on 08-20 detonated it, and because a recreate is the visible event, the deploy read as
+  the cause of everything that followed. Full record: `tasks/feed-dark-2026-08-20.md`, D305.
+
+  **Why this is worse than the four above rather than a milder version of them.** Each of those has
+  a knowable relationship between the edit and the effect: the two mounts are live on the next
+  process, the autoheal script on the next five-minute tick, `frontend/dist` on the next request.
+  This one has an unbounded gap whose length is set by container uptime, so the edit and its
+  consequence land in different sessions, different task files, and different diagnoses. Whoever runs
+  the recreate did not make the edit and has no reason to look for one. Note that this is the exact
+  opposite failure to the `config/`-and-`skills/` trap, which is an edit arriving AHEAD of the image
+  that reads it; both come from the same question being skipped, which is what does this take effect
+  on.
+
+  🔑 **So treat any `.env.prod` write as a staged deploy that has not run yet**, say so in the task
+  file at the moment of writing along with what it does when it fires, and diff the running
+  environment against the file before any recreate. Names only, per the secrets rule: `(docker
+  inspect <container> | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'PREFIX*' }` against
+  `grep -n "PREFIX" .env.prod | sed 's/=.*/=<redacted>/'`. Any key where the two disagree is a
+  change that is about to ship, whether or not the recreate was about it.
 - **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile, and since 2026-08-15 so does every
   other reader, so a config edit now lands in one place. Read the rest of this bullet as the record of
   a defect that is closed, not as a live trap; what survives is the closing paragraph's warning about
