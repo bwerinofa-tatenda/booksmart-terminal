@@ -331,9 +331,35 @@ Both columns advancing in real time, on all three products, is the start conditi
 
 ⚠️ **Two things the clock starting does NOT resolve, both stated so the close is a binary check rather than a negotiation.** The acceptance criterion is the six rates in band on **5 consecutive days with the detectors running**, and the current reading is a snapshot rather than a streak, so day 1 is today and nothing before today counts. And the `mbp_snapshots` depth gap in measurement 5 is still an operator ruling, unaffected by the feed: the table holds 2,045 rows all stamped 2026-07-08, so a live feed does not repopulate it and `min_cluster_volume` and `marker_threshold` still have no source. **A clock that runs to 5 clean days closes measurements 2, 5-L1 and 6; it does not close 5-depth.**
 
+📒 **SOAK-DAY LEDGER, added 2026-08-20, so the 08-28 close is a binary check rather than a reconstruction.** Nothing in the system records a per-day verdict, so a break in the middle of the streak becomes visible only on the last day, at which point the streak restarts and eight days are gone. Two commands per day, run after the day closes, and one row appended here. **Gate (are rows landing):** the start-gate query above, unchanged. **Rates (are the six in band):** counts per instrument per UTC day, off the same three alert tables measurement 6 reads.
+
+```sql
+with a as (select instrument, (timestamp at time zone 'UTC')::date d, 'absorption' k, count(*) n from public.absorption_events group by 1,2,3),
+     s as (select instrument, (ts        at time zone 'UTC')::date d, 'svi'        k, count(*) n from public.svi_alerts        group by 1,2,3),
+     w as (select instrument, (timestamp at time zone 'UTC')::date d, 'sweep'      k, count(*) n from public.sweep_events      group by 1,2,3)
+select d, instrument, k, n
+from (select * from a union all select * from s union all select * from w) x
+where d >= date '2026-08-20'
+order by d, instrument, k;
+```
+
+⚠️ **Read the band off GC's own rows in that output, never off the bracketed numbers in measurement 6.** Those brackets are a pre-computed instance of the 0.5x-to-2x rule against assumed GC rates, and they were already stale once in the direction that would have bought a threshold change for a product that was never out of band. The band for a detector on a day is 0.5x to 2x the GC count for that detector.
+
+| Day | Date | ES abs/svi/swp | NQ abs/svi/swp | GC abs/svi/swp | Verdict |
+|---|---|---|---|---|---|
+| n/a | 2026-08-20 Thu | 5/0/6 | 1/1/2 | 6/7/2 | not countable, partial day |
+| 1 | 2026-08-21 Fri | | | | |
+| 2 | 2026-08-24 Mon | | | | |
+| 3 | 2026-08-25 Tue | | | | |
+| 4 | 2026-08-26 Wed | | | | |
+| 5 | 2026-08-27 Thu | | | | |
+| 6 | 2026-08-28 Fri | | | | |
+
+⚠️ **2026-08-20 does not count, and the reason is the outage rather than the detectors.** The tape was dark until 12:26:06Z (D305), so roughly three and a half hours of session produced the counts in that first row; a low reading there measures the outage. ✅ **It costs nothing.** 2026-08-20 is a Thursday and the binding floor is two Fridays, 08-21 and 08-28, while five consecutive trading days starting 08-21 close on 08-27, which falls inside it. So the earliest close stays **2026-08-28** and the first countable day is **2026-08-21**.
+
 ⚠️ **The gate is one query on purpose, because the same reading has had two unrelated causes inside 26 hours and the soak does not care which.** From `2026-08-19 01:20Z` to `2026-08-20 02:02Z` the tape arrived and the writer was dead: `wait_for_postgres` lost a 60 s race after a crash-recovery restart, `postgres_ready` stuck false for the life of the process, and `batch_writer` was `None` behind about twenty-five silent guards (root cause in `docs/tape-persistence-outage-2026-08-19.md` §5). From `02:02Z` the watchdog restart rebuilt the writer and the fault moved upstream: the Rithmic market-data plant is refusing subscriptions and the wire carries no trade, bbo or mbo at all, while bars flow from a separate plant. **Do not gate on a cause. Gate on whether rows are landing**, which is what the query above asks and what the soak actually needs.
 
-✅ **What was NOT gated is now DONE, 2026-08-20, D289.** Measurements 1 and 3 come off `minute_bars`, which is fed by a separate Rithmic plant and stayed healthy through both faults, and the next paragraph already establishes they need no wall-clock. Both were taken for ES and NQ; measurement 4 was already done (D262). **1 is applied-ready and 3 is measured but deliberately not applied**, because its instruction turned out to be superseded by D118 and the change it implies makes the system more active. So the live-only remainder is 2, 5 and 6, which is the shortest the soak can now be made, and the clock still has not started.
+✅ **What was NOT gated is now DONE, 2026-08-20, D289.** Measurements 1 and 3 come off `minute_bars`, which is fed by a separate Rithmic plant and stayed healthy through both faults, and the next paragraph already establishes they need no wall-clock. Both were taken for ES and NQ; measurement 4 was already done (D262). **1 is applied-ready and 3 is measured but deliberately not applied**, because its instruction turned out to be superseded by D118 and the change it implies makes the system more active. So the live-only remainder is 2, 5 and 6, which is the shortest the soak can now be made. ✅ **The clock has since started, at 12:38:05Z the same day**, so this paragraph's closing clause is superseded by the gate result recorded two paragraphs up.
 
 🔴 **THAT REMAINDER SHRANK AGAIN THE SAME DAY, AND THE SENTENCE ABOVE IS NOW WRONG IN THE USEFUL DIRECTION. Corrected 2026-08-20, D291.** Sweeping the other three measurements for the same defect that measurement 3 turned out to have found it in all three: **none of 2, 5 or 6 is live-only in the way this section assumed.** Measurement **2**'s data is stored trades, and its lock rule was retired by D162 in any case, so what was blocked is a descriptive statistic. Measurement **5** splits: its L1 half reads 211M stored `bbo_quotes` rows and is takeable now, while its `mbp_snapshots` half is not blocked by the feed at all but by a dead table. Measurement **6**'s current reading comes off the stored alert tables and is taken above; all six of those rates read in band. ▶ **So what the soak is actually still waiting for is exactly two things**, and neither is a measurement to run: the **5-consecutive-days acceptance clock** with detectors running, which is wall-clock by definition, and an operator ruling on the **depth gap** where `mbp_snapshots` should have been. This document's own sentence four paragraphs down, *"the soak is validation wall-clock, not data-collection wall-clock"*, was written as an aspiration and is now literally true. ⚠️ **The pattern is the lesson and it generalises past this document:** four of the six measurement instructions in this section had been superseded by later rulings (2 by D162, 3 by D118/D140, 5 by a dead table, 6 by a moved GC anchor) while reading as current, and following any of them would have moved a live threshold in the more-active direction. A measurement instruction written before the decisions that govern it is a stale record, not a plan.
 
