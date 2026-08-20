@@ -538,13 +538,31 @@ struck text is kept because the gates were real when written and the phase map s
 | "A3 waits on T7/T11" | **A3 is KILLED** by operator ruling 2026-08-13 (`:873`). T7 and T11 both closed, so the gate did discharge; the measurement is what stopped it. It is closed as written and deliberately not re-filed smaller |
 | "**Phase 12 has one prerequisite, not a decision**: [#151] is a C# change, and Phase 9c records no .NET SDK on this host" | **#151 SHIPPED 2026-08-09** (`5ab596b`, `c185bdd`, review at `accc1fd`, `:119`), so the .NET prerequisite dissolved with it. **T1, the thing #151 was to answer, is CLOSED** (D193, `:850`) |
 
-**What survives unchanged:** Gate 0 is fully ruled. **Phase 11 does not wait on anything**: its three
-open questions were ruled the same day (D173, D174, D175), and it neither gates nor is gated, so it is
-still the one to reach for in a gap. **Phase 12 is not run as a block**, and its partition needs its
+**What survives unchanged:** Gate 0 is fully ruled. **Phase 11 did not wait on anything**: its three
+open questions were ruled the same day (D173, D174, D175), and it neither gated nor was gated, ~~so it
+is still the one to reach for in a gap~~. **Phase 12 is not run as a block**, and its partition needs its
 own re-read before use: #157 belongs with Phase 5, #155 with Phase 8 and Phase 10's T4, but "#152
 belongs with Phase 4" is refuted by `docs/ddia-alignment-sprint-2026-08-09.md:484`, which reads
 "Unconditional"; #153 is struck through at `:928`; and #154 is missing from the partition entirely.
 Only #160, #150, #159 and #158 remain new ground, #151 having shipped.
+
+⚠️ **CORRECTED AGAIN 2026-08-20, and this time it is the correction of 2026-08-15 that went stale.**
+The struck clause above sends a reader with spare capacity into Phase 11, which had already closed
+four days before that correction was written. `docs/ui-polish-sprint-2026-08-06.md:12` reads "SPRINT
+COMPLETE. All five items shipped 2026-08-10 and 2026-08-11", and the Phase 11 table at `:1000-1004`
+below carries every one of them as **DONE** with shas: U4 (`ca4c098`, `d581eaa`), U2 (`3661637`,
+`d6e96d3`), U3 (`bef0871`, `824819c`, `84125fb`), U5 (`6581d42`), U1 (`3963828`, `38fa987`). Both
+corrections were written on 2026-08-15 and neither saw the other, which is the part worth carrying:
+**a pointer at another document's state decays when that document moves, and nothing links the two.**
+
+**The gap filler is now Phase 12, and its own gate discharged without anyone reading it that way.**
+Five items are open per `docs/ddia-alignment-sprint-2026-08-09.md:12`: #154, #155, #157, #158, and
+#159. The sprint's sequencing puts #154 and #159 behind "only after T1 returns" (`:499`), and **T1 is
+closed at D193**, which the table above already records; that condition is spent, so both are
+ungated. #157 sequences into Phase 5, #155 sequences with Phase 8 and Phase 10's T4, and #158 needs a
+housekeeping-owner ruling before it is a fix rather than a design question. ⚠️ **The sprint's blanket
+"each item waits on an operator ruling" at `:16-18` predates the ruling of 2026-08-15 that turned
+autonomous bug fixes ON**, so it is a stale record as well, not a live gate.
 
 ~~Gate 0 is fully ruled, and nothing below waits on an operator decision. **Phase 10
 does**: T14 is three infrastructure decisions the 2026-08-06 ruling never named. That is T14 alone,
@@ -989,8 +1007,13 @@ is also unapplied, verified 2026-08-11: `_select_regime`'s continuation arms rea
 the price trend `pt`, which is still used only by the reversal branch at `:815-818`.
 
 ### Phase 11: UI polish (added 2026-08-06, sprint doc `docs/ui-polish-sprint-2026-08-06.md`)
-Operator-reported from screenshots, described as "cosmetic (but not necessarily simple)". **Nothing
-here is gated by T1 and nothing here gates anything**, so this phase is a filler for any gap. Ordered
+✅ **PHASE CLOSED 2026-08-11. All five rows below are DONE with shas.** Noted 2026-08-20, because the
+next sentence has read as an open invitation ever since and the execution-order block at `:541` was
+still pointing here in a gap. **Nothing here is gated by T1 and nothing here gates anything**, so it
+was a good filler while it lasted; there is nothing left in it now.
+
+Operator-reported from screenshots, described as "cosmetic (but not necessarily simple)". ~~**Nothing
+here is gated by T1 and nothing here gates anything**, so this phase is a filler for any gap.~~ Ordered
 cheapest-first deliberately: U4 and U2 are done in an afternoon and are visible immediately, while U1
 and U5 each need something that does not exist yet. Evidence and the refuted rival explanations are
 in the sprint doc, and only the ordering is here.
