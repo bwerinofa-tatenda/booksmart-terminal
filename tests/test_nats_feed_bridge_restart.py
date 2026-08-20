@@ -396,3 +396,32 @@ async def test_last_tick_age_positive_after_tick(feed):
     age = feed.last_tick_age_seconds()
     assert age is not None
     assert 0.0 < age < 5.0
+
+
+# -- F14: the Python book is MBP-only -----------------------------------------
+
+
+async def test_subscribe_asks_the_bridge_for_no_mbo(feed):
+    """F14, half one: the command we publish must not order MBO.
+
+    Both halves are asserted here because either one alone is satisfiable
+    without the other. Dropping "mbo" from the command while still opening
+    rithmic.mbo.* leaves a subscription nothing publishes to; dropping the
+    NATS subject while still ordering "mbo" leaves the bridge doing the
+    Rithmic-side work whose cost F14 exists to remove.
+    """
+    await feed.subscribe(["GCM6:COMEX"])
+
+    cmds = _subscribe_commands(feed)
+    assert len(cmds) == 1
+    assert cmds[0]["data_types"] == ["trade", "bbo", "mbp"]
+
+    subjects = [sub.subject for sub in feed._nc.subscriptions]
+    assert not [s for s in subjects if s.startswith("rithmic.mbo.")]
+    # The positive control, and it is built from what the feed already does
+    # rather than by loosening the line above until it passes: the three
+    # kept types must still be subscribed, so an empty subscription list
+    # cannot satisfy this test.
+    assert "rithmic.trade.GCM6.COMEX" in subjects
+    assert "rithmic.bbo.GCM6.COMEX" in subjects
+    assert "rithmic.mbp.GCM6.COMEX" in subjects
