@@ -69,13 +69,14 @@ whatever standing rev 3 gave them.
   0.12 has passed on all four gates**. The Python book is MBP-only end to end and nothing downstream
   of it still counts MBO. **The Phase 0 council has RUN and its remediation is applied**; the report
   is `docs/heatmap-poc-phase-0-gate.md` and every fix that was mine to take is committed. What is
-  left in Phase 0 is **0.13 the deploy**, held on host memory and GC RTH, and **0.11a**, which is a
-  C# change gated on the operator call in `OPEN` 3.
-- **LAST UPDATED:** 2026-08-20, at `85079fd`. The council fixes and the closed gate report are the
-  state this write records. Read what is left as its members rather than as a count, because a
-  remembered "nothing left" is exactly what the council refuted here: **0.13** the deploy, held on
-  host memory and GC RTH; **0.11a**, gated on the operator call in `OPEN` 3; and the three
-  `trader_expert.md` lines, which are written and deliberately unapplied until the deploy window.
+  left in Phase 0 is **0.13 the deploy**, now scheduled on another session's cron one-shot at 07:11Z
+  on 2026-08-21, and **0.11a**, which is a C# change gated on the operator call in `OPEN` 3.
+- **LAST UPDATED:** 2026-08-20, at `2c5339e`. The council fixes, the closed gate report, and the
+  three prompt lines are the state this write records. Read what is left as its members rather than as a
+  count, because a remembered "nothing left" is exactly what the council refuted here: **0.13** the
+  deploy, whose memory hold cleared and whose hour is booked on a job this session does not own; and
+  **0.11a**, gated on the operator call in `OPEN` 3. The three `trader_expert.md` lines have moved
+  off this list, applied at `2c5339e` under **D312**.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -135,17 +136,29 @@ whatever standing rev 3 gave them.
       decisions mapped to the commits above, the six-mutation table, and the two items that are not
       coding decisions written out unapplied. The mutations ran in a **detached worktree**, so the
       shared tree was never red while the other session was mid-edit.
-- **NEXT:** **Step 0.13, the deploy, and it is held rather than skipped.** See `OPEN` 1 for the two
-  release conditions; one of them needs the operator to free about 1.5 GB of host RAM. Nothing in
-  F14 is time-sensitive.
+- **NEXT:** **Step 0.13, the deploy, and it is now SCHEDULED rather than held.** Both memory
+  preconditions cleared on their own between 16:05Z and 17:33Z, measured by the other session at
+  `0f13658`: available memory 610 MB to 1,731 MB and commit charge 89% to 71.8%, about 6.8 GB
+  released against a lever that was only worth 1.5 GB. **So `OPEN` 1's remaining condition is the
+  hour, and the hour is booked.**
 
-  ⚠️ **`skills/gc/trader_expert.md:766`, `skills/es/trader_expert.md:770` and
-  `skills/nq/trader_expert.md:770` must ship WITH that deploy and not before.**
-  All three still carry the line *"MBO action counts on stack/pull events describe raw order-book
-  activity in the comparison window"*, which is stale since `b9cba68`. `skills/` is a live bind mount,
-  so editing it lands inside the running containers immediately, while the deployed image still
-  emits the field the line describes. Edit it in the same window as the deploy, not ahead of it.
-  Step 0.13 does not currently mention `skills/`; this bullet is the record that it must.
+  🔑 **Read this next part carefully, because 0.13 is going to be run by a session that is not
+  working on this plan.** `tasks/apply-d289-d291-2026-08-20.md:106-113` records a cron one-shot, job
+  **`b6625c32`**, firing at **07:11Z on 2026-08-21**, whose prompt re-measures both preconditions,
+  applies the D289 rungs, disables `BookSmartDockerAutoHeal` in a `finally`, and runs
+  `scripts/deploy.ps1`. That build carries **every F14 commit in this plan**, because they are on
+  `main` and in this tree, so it IS Step 0.13 whether or not it is labelled as one. Its hour also
+  satisfies 0.13's own second condition, since 07:11Z is 03:11 ET and nowhere near GC RTH. ⚠️ **The
+  job is in that session's memory only.** If it dies before firing, nothing runs and nothing says
+  so, and 0.13 goes back to being unscheduled work this plan owns.
+
+  ✅ **The three `trader_expert.md` lines are DONE, at `2c5339e`, and that reverses what this bullet
+  used to say.** It required them to ship WITH the deploy and not before, which was right while the
+  deploy was a window a person would be standing in. It is not one any more. Nobody is awake at
+  07:11Z to make the edit, so holding it would have shipped an instruction for a prompt section that
+  no longer exists. The ordering check ran first, from inside all three containers rather than off
+  the repo, and the deployed image loads every edited file through the real loader with no
+  unresolved token and no exception. **D312** carries the reasoning and the measurement.
 
   0.12's frontend half is `npx tsc --noEmit` then `npx vitest run` (**never `npm run test`**, which is
   watch mode, and **never `npm run build`**, which writes the live caddy mount). Both were re-run after

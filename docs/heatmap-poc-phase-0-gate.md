@@ -788,10 +788,20 @@ remediation touched.
 
 ### Finished but unapplied, and why
 
-- **The three `trader_expert.md` prompt lines** (`skills/gc/…:766`, `skills/es/…:770`,
-  `skills/nq/…:770`) still describe MBO action counts. The edit is one line per file and it is
-  written down. It is **not applied yet because `skills/` is a live bind mount**: an `Edit` lands
-  inside the running containers immediately, while the deployed image still emits the field the line
-  describes, so applying it now would make the prompt wrong in the other direction until 0.13 runs.
-  It ships in the same window as the deploy. Recorded in the plan's `NEXT`.
 - **Step 0.11a and the bridge-side MBO closure** remain the operator's call, unchanged by this gate.
+
+**One item left this list after it was written, and the reason is worth keeping rather than
+editing away.** The three `trader_expert.md` prompt lines (`skills/gc/…:766`, `skills/es/…:770`,
+`skills/nq/…:770`) sat here as *written but deliberately unapplied*, because `skills/` is a live
+bind mount and the deployed image still renders the section the lines explain, so editing ahead of
+0.13 would make the prompt wrong in the other direction. **That reasoning was sound and its premise
+expired within the hour.** The other session recorded a cron one-shot, job `b6625c32`, that runs
+`scripts/deploy.ps1` at 07:11Z on 2026-08-21 unattended and carries every F14 commit. There is no
+deploy window with a person in it, so holding the edit meant shipping an instruction for a section
+that no longer exists, for as long as it took someone to notice. Applied at `2c5339e` after the
+ordering check ran from inside all three containers; **D312**.
+
+The general form, since this is the second time on this plan that a sequencing call went stale
+faster than the work it sequenced: **a hold is a bet on who is standing in the window**, and on a
+shared tree that is a fact about another session, not about this one. Re-read it when the other
+session's state changes, not on a schedule.
