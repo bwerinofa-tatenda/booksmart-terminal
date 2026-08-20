@@ -301,6 +301,67 @@ function Assert-0035Reverted {
     if ($jobs[0] -ne '0') { throw "downgrade should drop both heatmap_columns policy jobs (0035)" }
 }
 
+# Objects rebuilt by migration 0037: minute_bars re-based onto the opening edge.
+# 0037 does not add a table, it REPLACES one, so what has to be asserted is that
+# the replacement kept every property of the original. The compression policy is
+# already covered by Assert-0016Objects, which is exactly why that check is worth
+# more here than a new one: it was written for 0016 and it fails if 0037 forgets
+# to recreate the policy on the rebuilt table.
+#
+# The index names are the half a rebuild silently gets wrong. They are global to
+# the schema, so if the primary key were added before the old table was renamed
+# out of the way, the new table would end up carrying `minute_bars_new_pkey` and
+# nothing downstream would notice until a later migration named the old one.
+function Assert-0037Applied {
+    $hyper = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.hypertables WHERE hypertable_schema='public' AND hypertable_name='minute_bars';")
+    if ($hyper[0] -ne '1') { throw "minute_bars should still be a hypertable after the rebuild (0037)" }
+    $archive = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='minute_bars_pre0037';")
+    if ($archive[0] -ne '1') { throw "MISSING minute_bars_pre0037 archive - it is the only rollback (0037)" }
+    $pk = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars' AND indexname='minute_bars_pkey';")
+    if ($pk[0] -ne '1') { throw "rebuilt minute_bars lost its canonically named primary key (0037)" }
+    $ix = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars' AND indexname='ix_minute_bars_lookup';")
+    if ($ix[0] -ne '1') { throw "rebuilt minute_bars lost ix_minute_bars_lookup (0037)" }
+    $stray = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname LIKE '%minute_bars_new%';")
+    if ($stray[0] -ne '0') { throw "rebuilt minute_bars carries an index still named for the scratch table (0037)" }
+    $seg = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.compression_settings WHERE hypertable_schema='public' AND hypertable_name='minute_bars' AND attname='instrument' AND segmentby_column_index IS NOT NULL;")
+    if ($seg[0] -ne '1') { throw "rebuilt minute_bars lost compress_segmentby='instrument' (0037)" }
+}
+
+function Assert-0037Reverted {
+    $archive = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='minute_bars_pre0037';")
+    if ($archive[0] -ne '0') { throw "downgrade should rename minute_bars_pre0037 back (0037)" }
+    $hyper = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.hypertables WHERE hypertable_schema='public' AND hypertable_name='minute_bars';")
+    if ($hyper[0] -ne '1') { throw "downgrade must leave minute_bars in place as a hypertable (0037)" }
+    $pk = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars' AND indexname='minute_bars_pkey';")
+    if ($pk[0] -ne '1') { throw "downgrade did not rename the primary key back to minute_bars_pkey (0037)" }
+    $ix = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='minute_bars' AND indexname='ix_minute_bars_lookup';")
+    if ($ix[0] -ne '1') { throw "downgrade did not rename ix_minute_bars_lookup back (0037)" }
+}
+
+# The SQL the seed above and the check below share. Two rows, deliberately
+# adjacent minutes, so a copy that dropped one is not hidden by the other.
+$seed0037 = "INSERT INTO minute_bars (timestamp, instrument, exchange, open, high, low, close, " +
+            "volume, bid_volume, ask_volume, num_trades, source, created_at) VALUES " +
+            "('2026-08-19 12:33:00+00','GCZ6','COMEX',1.1,2.2,3.3,4.4,5,6,7,8,'history','2026-08-19 12:34:00+00'), " +
+            "('2026-08-19 12:34:00+00','GCZ6','COMEX',9.9,10.1,11.11,12.12,13,14,15,16,'live','2026-08-19 12:35:00+00');"
+
+# 0037 is a DATA migration and every check above it is structural. The outcome
+# structure cannot see is a rebuild that lands ZERO rows: the archive would hold
+# everything, the live table would be empty, and the hypertable, both index names
+# and the compression settings would all still be exactly as Assert-0037Applied
+# demands. So the rehearsal seeds two rows while the chain is rolled back below
+# 0037, then reads them back here after the re-upgrade has moved them.
+function Assert-0037MovedRows {
+    $live = @(Invoke-Psql "SELECT to_char(timestamp AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS') || '|' || close || '|' || source FROM minute_bars WHERE instrument='GCZ6' ORDER BY timestamp;")
+    if ($live.Count -ne 2) { throw "0037 copied $($live.Count) of the 2 seeded rows (0037)" }
+    if ($live[0] -ne '2026-08-19 12:32:00|4.4000|history') { throw "0037 did not re-base the seeded row and carry its columns across (got: $($live[0])) (0037)" }
+    if ($live[1] -ne '2026-08-19 12:33:00|12.1200|live') { throw "0037 did not re-base the second seeded row (got: $($live[1])) (0037)" }
+    $archived = @(Invoke-Psql "SELECT to_char(timestamp AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS') FROM minute_bars_pre0037 WHERE instrument='GCZ6' ORDER BY timestamp;")
+    if ($archived.Count -ne 2 -or $archived[0] -ne '2026-08-19 12:33:00') {
+        throw "the archive must keep the PRE-shift stamps, the rollback depends on it (got: $($archived -join ', ')) (0037)"
+    }
+}
+
 try {
     # Resolved once, from Alembic's own ScriptDirectory, and used by both legs.
     # NOT named $repo: that name is already the repository PATH at the top of
@@ -408,6 +469,10 @@ try {
     Assert-0035Applied
     Write-Output "OK (l): 0035 heatmap_columns retention (7d) + compression policies present"
 
+    # (m) 0037 objects: minute_bars rebuilt onto the opening edge, archive kept
+    Assert-0037Applied
+    Write-Output "OK (m): 0037 minute_bars rebuilt (hypertable, canonical index names, segmentby) + minute_bars_pre0037 archive present"
+
     # ── Idempotence: downgrade to 0021, then re-apply ────────────────────────
     # The segment under test, named on purpose. This is NOT the stale-literal
     # defect returning: 0022 is the revision whose objects Assert-0022Reverted
@@ -419,12 +484,15 @@ try {
     Assert-HeadRevision $revertTo
     Assert-0022Reverted  # 0022 rolled back; 0021 user_settings remains
     Assert-0035Reverted  # and so is 0035, which sits above 0022 in the chain
+    Assert-0037Reverted  # and 0037, which sits above 0035
     Assert-0020Applied   # 0020 survives the rollback to 0021
     Assert-0019Applied   # 0019 survives the rollback (program_detections still dropped)
     Assert-0018Applied   # 0018 survives the rollback (killzone columns still dropped)
     Assert-0017Applied   # 0017 survives the rollback
     Assert-0016Objects   # 0016 survives the rollback
     Assert-0015Objects   # 0015 survives the rollback
+    # Seed 0037's input while the chain is below it. See Assert-0037MovedRows.
+    Invoke-Psql $seed0037 | Out-Null
     Invoke-Alembic @('upgrade', 'head')
     $liveBdTables2 = Invoke-Psql "SELECT tablename FROM pg_tables WHERE schemaname = 'booksmart_data';"
     foreach ($t in $expectedBdTables) {
@@ -441,6 +509,8 @@ try {
     Assert-0021Applied
     Assert-0022Applied
     Assert-0035Applied
+    Assert-0037Applied
+    Assert-0037MovedRows
     # End by proving where the chain landed, not by proving what it found.
     Assert-HeadRevision $chain.Head
     Write-Output "OK (idempotence): downgrade to $revertTo + upgrade head round-trips cleanly"
