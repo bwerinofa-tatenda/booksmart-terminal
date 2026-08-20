@@ -182,7 +182,7 @@ async def test_bridge_started_after_our_subscribe_resends_on_first_status(feed):
     cmds = _subscribe_commands(feed)
     assert [c["symbol"] for c in cmds] == ["GCM6"]
     assert cmds[0]["exchange"] == "COMEX"
-    assert cmds[0]["data_types"] == ["trade", "bbo", "mbo", "mbp"]
+    assert cmds[0]["data_types"] == ["trade", "bbo", "mbp"]
 
 
 async def test_restart_mid_session_resends_every_instrument_and_fires_callback(feed):
@@ -219,7 +219,7 @@ async def test_restart_mid_session_resends_every_instrument_and_fires_callback(f
     assert set(by_symbol) == {"GCM6", "SIM6"}
     for cmd in cmds:
         assert cmd["exchange"] == "COMEX"
-        assert cmd["data_types"] == ["trade", "bbo", "mbo", "mbp"]
+        assert cmd["data_types"] == ["trade", "bbo", "mbp"]
     assert fired == [True]
 
 

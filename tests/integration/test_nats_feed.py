@@ -859,8 +859,10 @@ class TestNatsFeedSubscribe:
 
         await feed.subscribe(["GCM6:COMEX"])
 
-        # Should have 4 NATS subscriptions (trade, bbo, mbo, mbp) + 1 command publish
-        assert feed._nc.subscribe.call_count == 4
+        # Should have 3 NATS subscriptions (trade, bbo, mbp) + 1 command publish.
+        # F14 removed mbo; process_mbo_event skips the level view on any feed
+        # carrying MBP, so the subject was decoded and discarded.
+        assert feed._nc.subscribe.call_count == 3
         feed._nc.publish.assert_called_once()
 
         # Verify command payload
@@ -873,8 +875,11 @@ class TestNatsFeedSubscribe:
         assert payload["exchange"] == "COMEX"
         assert "trade" in payload["data_types"]
         assert "bbo" in payload["data_types"]
-        assert "mbo" in payload["data_types"]
         assert "mbp" in payload["data_types"]
+        # F14: the Python book is MBP-only, so the bridge is never asked for
+        # MBO. The three assertions above are what stops this passing on an
+        # empty data_types list.
+        assert "mbo" not in payload["data_types"]
 
     @pytest.mark.asyncio
     async def test_subscribe_idempotent(self):
@@ -888,8 +893,8 @@ class TestNatsFeedSubscribe:
         await feed.subscribe(["GCM6:COMEX"])
         await feed.subscribe(["GCM6:COMEX"])
 
-        # Only 4 subscriptions + 1 command (not doubled)
-        assert feed._nc.subscribe.call_count == 4
+        # Only 3 subscriptions + 1 command (not doubled)
+        assert feed._nc.subscribe.call_count == 3
         assert feed._nc.publish.call_count == 1
 
     @pytest.mark.asyncio
@@ -979,7 +984,7 @@ class TestNatsFeedPendingLimits:
 
         await feed.subscribe(["GCM6:COMEX"])
 
-        assert feed._nc.subscribe.call_count == 4
+        assert feed._nc.subscribe.call_count == 3
         for call in feed._nc.subscribe.call_args_list:
             assert call.kwargs["pending_msgs_limit"] == _TICK_PENDING_MSGS_LIMIT
             assert call.kwargs["pending_bytes_limit"] == _TICK_PENDING_BYTES_LIMIT
@@ -994,7 +999,7 @@ class TestNatsFeedPendingLimits:
 
         await feed.roll_contract("GCJ6", "GCM6", "COMEX")
 
-        assert feed._nc.subscribe.call_count == 4
+        assert feed._nc.subscribe.call_count == 3
         for call in feed._nc.subscribe.call_args_list:
             assert call.kwargs["pending_msgs_limit"] == _TICK_PENDING_MSGS_LIMIT
             assert call.kwargs["pending_bytes_limit"] == _TICK_PENDING_BYTES_LIMIT

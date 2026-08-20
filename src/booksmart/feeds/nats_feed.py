@@ -481,10 +481,12 @@ class NatsFeed(BaseFeed):
                 continue
 
             # Subscribe to NATS subjects for this instrument. MBP (top-of-book
-            # aggregated levels, template_id=156) is the primary depth source
-            # when the account lacks MBO entitlements; MBO is kept subscribed
-            # so accounts that *do* have order-level entitlements still work.
-            for data_type in ("trade", "bbo", "mbo", "mbp"):
+            # aggregated levels, template_id=156) is the only depth source.
+            # MBO is deliberately NOT ordered: process_mbo_event has skipped
+            # the level view on any feed carrying MBP since ca993d8, so on the
+            # live path the MBO stream was decoded and discarded. The method
+            # stays for synthetic and replay feeds, which emit no MBP at all.
+            for data_type in ("trade", "bbo", "mbp"):
                 subject = f"rithmic.{data_type}.{symbol}.{exchange}"
                 sub = await self._nc.subscribe(
                     subject,
@@ -501,7 +503,7 @@ class NatsFeed(BaseFeed):
                 "action": "subscribe",
                 "symbol": symbol,
                 "exchange": exchange,
-                "data_types": ["trade", "bbo", "mbo", "mbp"],
+                "data_types": ["trade", "bbo", "mbp"],
             }
             await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
             self._last_subscribe_at = time.monotonic()
@@ -698,7 +700,7 @@ class NatsFeed(BaseFeed):
         old_instrument = f"{old_symbol}:{exchange}"
 
         if new_instrument not in self._subscribed_instruments:
-            for data_type in ("trade", "bbo", "mbo", "mbp"):
+            for data_type in ("trade", "bbo", "mbp"):
                 subject = f"rithmic.{data_type}.{new_symbol}.{exchange}"
                 sub = await self._nc.subscribe(
                     subject,
@@ -958,7 +960,7 @@ class NatsFeed(BaseFeed):
                     "action": "subscribe",
                     "symbol": symbol,
                     "exchange": exchange,
-                    "data_types": ["trade", "bbo", "mbo", "mbp"],
+                    "data_types": ["trade", "bbo", "mbp"],
                 }
                 # Per-instrument guard: one failed publish must not abort the
                 # remaining resubscribes or the restart callbacks below.
