@@ -33,7 +33,7 @@ _K_MBO_SIDE = 15
 _K_MBO_PRICE = 16
 _K_MBO_SIZE = 17
 _K_SEQUENCE_NUMBER = 18
-_TICK_MBO = 2
+_TICK_MBO = 3
 
 
 def _mbo_tick(sequence: int, symbol: str = "GCZ6", order_id: str = "o1") -> list:
@@ -176,7 +176,26 @@ def test_tracking_does_not_change_the_event_the_feed_emits():
     assert after_gap.size == first.size
 
 
-def test_get_stats_carries_the_totals_and_the_detail():
+def test_an_anomaly_logs_at_the_first_and_every_thousandth(caplog):
+    """An anomaly can arrive at the MBO message rate, so a line per occurrence
+    buries the finding under its own volume. The cadence matches the
+    empty-MBP discard counter in the same file, for the same reason."""
+    caplog.set_level("WARNING", logger="booksmart.feeds.nats_feed")
+
+    sequence = 100
+    NatsFeed._deserialize_tick(_mbo_tick(sequence))
+    for _ in range(1000):
+        sequence += 2  # every step skips one, so every step is a gap
+        NatsFeed._deserialize_tick(_mbo_tick(sequence))
+
+    assert nf.mbo_sequence_counts()["GCZ6"]["gap"] == 1000
+    logged = [r for r in caplog.records if "sequence_gap" in r.getMessage()]
+    assert len(logged) == 2
+    assert "count=1 " in logged[0].getMessage()
+    assert "count=1000 " in logged[1].getMessage()
+
+
+def test_get_status_carries_the_totals_and_the_detail():
     """`6e5a747` added the empty-MBP-frame counter and exposed it nowhere, so
     the question it was built to answer is still unanswerable from production.
     Do not repeat that: the numbers have to leave the process."""
@@ -184,9 +203,9 @@ def test_get_stats_carries_the_totals_and_the_detail():
     NatsFeed._deserialize_tick(_mbo_tick(103, symbol="GCZ6"))
     NatsFeed._deserialize_tick(_mbo_tick(0, symbol="ESU6"))
 
-    stats = NatsFeed().get_stats()
-    assert stats["mbo_sequence.gap"] == 1
-    assert stats["mbo_sequence.missing"] == 2
-    assert stats["mbo_sequence.absent"] == 1
-    assert stats["mbo_sequence.backwards"] == 0
-    assert stats["mbo_sequence.by_instrument"]["GCZ6"]["gap"] == 1
+    status = NatsFeed().get_status()
+    assert status["mbo_sequence.gap"] == 1
+    assert status["mbo_sequence.missing"] == 2
+    assert status["mbo_sequence.absent"] == 1
+    assert status["mbo_sequence.backwards"] == 0
+    assert status["mbo_sequence.by_instrument"]["GCZ6"]["gap"] == 1

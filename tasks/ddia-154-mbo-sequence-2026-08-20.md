@@ -5,12 +5,24 @@ progress log for it.
 
 ## STATUS
 
-- **STATUS:** in progress, layer 1 only (observation, no behaviour change)
+- **STATUS:** layer 1 built, tested, and committed. Not deployed
 - **LAST UPDATED:** 2026-08-20
-- **DONE:** nothing committed yet
-- **NEXT:** write the failing test in `tests/integration/test_nats_feed.py` and commit it alone, so
-  the red state is in git history. Command: `PYTHONPATH=src python -m pytest
-  tests/integration/test_nats_feed.py -q -k mbo_sequence`
+- **DONE:**
+  - `daaa7d0` the ten tests, committed on their own so the red state is in history. They errored on
+    `AttributeError: module 'booksmart.feeds.nats_feed' has no attribute
+    'reset_mbo_sequence_tracking'`
+  - the implementation in `src/booksmart/feeds/nats_feed.py`: the tracking block at `:129-238`, the
+    `_record_mbo_sequence` call in `_deserialize_tick`'s MBO branch at `:1316`, and
+    `**_mbo_sequence_totals()` in `get_status()` at `:610`
+  - green: 6014 passed, 27 skipped. `ruff check src scripts tests` clean
+  - `pin-the-defect`: 15 mutations applied, all 15 killed, file restored and re-run green. The set
+    covers every branch of `_record_mbo_sequence`, both keying decisions, both halves of the status
+    payload, all three ways to break the log cadence, and the call site itself
+- **NEXT:** nothing on layer 1. The two things that follow it both belong to somebody else:
+  1. the operator decides whether to deploy an instrument while the feed is dark, since a deploy
+     recreates the containers and there is no live MBO to instrument until Rithmic returns
+  2. the `set_gauge` calls in `src/booksmart/monitoring/service.py` belong to the other session on
+     this tree; see the handover section below
 - **DECIDED:** see the decisions section; four calls are already taken and should not be re-argued
 - **OPEN:** whether Rithmic populates `sequence_number` at all on this account. Not answerable while
   the market data plant refuses, which is the whole reason layer 1 is an instrument rather than a fix
@@ -66,10 +78,11 @@ source, and the docstring at `:91-98` already states that the simulator case is 
   outcomes (`absent`, `repeat`, `advance`, `first`) and two anomalies (`gap`, `backwards`), so a
   healthy stream is legible rather than merely quiet.
 - **D4. The counters are logged as well as counted.** `6e5a747` added `_empty_mbp_discards` and
-  exposed it in neither `get_stats()` nor `system_metrics`, so the question it was built to answer is
-  still unanswerable from production and can only be read from a test. Do not repeat that. The
-  rate-limited log line is what makes this reachable from `docker logs`, and `get_stats()` carries
-  the numbers for anything that reads the feed's status.
+  exposed it in neither `get_status()` nor `system_metrics`, so the question it was built to answer
+  is still unanswerable from production and can only be read from a test. Do not repeat that. The
+  rate-limited log line is what makes this reachable from `docker logs`, and `get_status()` carries
+  the numbers for anything that reads the feed's status. The feed's status method is `get_status()`;
+  there is no `get_stats()`, and a test written against one fails on `AttributeError`.
 
 ## Handover, and why it is not mine to apply
 
@@ -86,9 +99,13 @@ mine to edit. The exact addition is one call per counter against `status.get("mb
    `backwards`, plus the total count of missing sequence numbers across all gaps.
 4. A gap or a backwards step logs at the first occurrence and every thousandth after it, matching
    the cadence `_empty_mbp_discards` already uses at `nats_feed.py:1241-1250`.
-5. `get_stats()` carries the numbers.
+5. `get_status()` carries the numbers.
 6. No behaviour change: the same events reach the queue, in the same order, and the order book is
    untouched.
 7. `PYTHONPATH=src python -m pytest tests -q` green and `python -m ruff check src scripts tests`
    clean, both with output shown.
 8. Every guard mutated, killed and reverted per `pin-the-defect`.
+
+All eight met on 2026-08-20. Criterion 3 shipped seven counters rather than six: `missing` is the
+width the gaps swallowed and is carried alongside the six outcomes, because one gap of five hundred
+and five hundred gaps of one are different failures and a single number cannot tell them apart.

@@ -125,6 +125,118 @@ def reset_empty_mbp_discards() -> None:
     """Clear the empty-MBP discard counts."""
     _empty_mbp_discards.clear()
 
+
+# #154 instrumentation. The exchange sequence number reaches Python on every MBO
+# tick and was read nowhere, so a shed depth frame left no trace at all and the
+# loss could only be inferred. This layer observes it and does not act on it.
+#
+# Three facts about the wire decide the shape, and none of them is obvious from
+# the Python side alone:
+#
+# * One DepthByOrder message publishes MANY ticks that all carry the SAME
+#   sequence. MessageRouter.cs:335 computes it once, outside the per-element
+#   loop at :337-354, and :356-357 counts the elements past the first. So a
+#   repeat is an ORDINARY outcome and a detector that called it a duplicate
+#   would fire continuously on a healthy stream.
+# * An absent sequence arrives as literal zero, because :335 is
+#   HasSequenceNumber ? SequenceNumber : 0. Folded into the ordinary counters,
+#   a feed on which Rithmic never populates the field is indistinguishable from
+#   a perfect one, which is the worst failure a loss detector can have. It gets
+#   its own number, and it never becomes the last-seen position.
+# * A gap count and the width of what the gaps swallowed are different figures.
+#   One gap of 500 and 500 gaps of one are different failures.
+#
+# Keyed per instrument because a roll subscribes the new contract before the old
+# one is dropped (roll_contract leaves the old NATS subscription dormant), so
+# two sequence spaces reach one feed and a shared counter would read the switch
+# between them as a gap.
+_MBO_SEQUENCE_OUTCOMES = (
+    "first",
+    "absent",
+    "repeat",
+    "advance",
+    "gap",
+    "backwards",
+    "missing",
+)
+
+_mbo_sequence_last: dict[str, int] = {}
+_mbo_sequence_counts: dict[str, dict[str, int]] = {}
+
+
+def mbo_sequence_counts() -> dict[str, dict[str, int]]:
+    """Return a copy of the MBO sequence outcome counts, by instrument."""
+    return {symbol: dict(counts) for symbol, counts in _mbo_sequence_counts.items()}
+
+
+def reset_mbo_sequence_tracking() -> None:
+    """Clear the MBO sequence positions and outcome counts."""
+    _mbo_sequence_last.clear()
+    _mbo_sequence_counts.clear()
+
+
+def _mbo_sequence_totals() -> dict:
+    """Flat per-outcome totals across instruments, plus the detail underneath."""
+    totals: dict = {
+        f"mbo_sequence.{outcome}": 0 for outcome in _MBO_SEQUENCE_OUTCOMES
+    }
+    for counts in _mbo_sequence_counts.values():
+        for outcome in _MBO_SEQUENCE_OUTCOMES:
+            totals[f"mbo_sequence.{outcome}"] += counts[outcome]
+    totals["mbo_sequence.by_instrument"] = mbo_sequence_counts()
+    return totals
+
+
+def _record_mbo_sequence(symbol: str, sequence: int) -> None:
+    """Classify one MBO tick's sequence against the last one seen for *symbol*."""
+    counts = _mbo_sequence_counts.setdefault(
+        symbol, dict.fromkeys(_MBO_SEQUENCE_OUTCOMES, 0)
+    )
+
+    if sequence <= 0:
+        counts["absent"] += 1
+        return
+
+    previous = _mbo_sequence_last.get(symbol)
+    _mbo_sequence_last[symbol] = sequence
+
+    if previous is None:
+        counts["first"] += 1
+        return
+    if sequence == previous:
+        counts["repeat"] += 1
+        return
+    if sequence == previous + 1:
+        counts["advance"] += 1
+        return
+    if sequence < previous:
+        counts["backwards"] += 1
+        _log_mbo_sequence_anomaly("backwards", symbol, previous, sequence, counts)
+        return
+
+    counts["gap"] += 1
+    counts["missing"] += sequence - previous - 1
+    _log_mbo_sequence_anomaly("gap", symbol, previous, sequence, counts)
+
+
+def _log_mbo_sequence_anomaly(
+    kind: str, symbol: str, previous: int, sequence: int, counts: dict[str, int]
+) -> None:
+    """First, then every thousandth. An anomaly can arrive at the MBO message
+    rate, and a line per tick would bury the finding under its own volume. Same
+    cadence as the empty-MBP discard above, for the same reason."""
+    total = counts[kind]
+    if total == 1 or total % 1000 == 0:
+        logger.warning(
+            "mbo.sequence_%s symbol=%s previous=%s sequence=%s count=%d missing=%d",
+            kind,
+            symbol,
+            previous,
+            sequence,
+            total,
+            counts["missing"],
+        )
+
 # Per-subscription client-side pending buffers for the high-rate tick subjects.
 # Set explicitly (the nats-py defaults are 512K msgs / 128MiB) so a paused
 # consumer — e.g. while the event loop is briefly blocked — buffers a bounded,
@@ -490,6 +602,12 @@ class NatsFeed(BaseFeed):
             "dropped_from_queue_by_type": dict(self._dropped_from_queue_by_type),
             "deserialize_drops_by_type": dict(self._deserialize_drops_by_type),
             "deserialize_errors": self._deserialize_errors,
+            # #154. Flat totals for the monitoring gauges, the per-instrument
+            # detail beside them because a roll puts two sequence spaces on one
+            # feed. `absent` is the discriminator: all-absent means the field is
+            # not populated on this account, which reads as a clean stream in
+            # every other counter here.
+            **_mbo_sequence_totals(),
             # Bridge status (from rithmic.status)
             "bridge.state": bridge_status.get("state", "unknown"),
             "bridge.heartbeat_rtt_ms": bridge_status.get("heartbeat_rtt_ms", 0),
@@ -1193,6 +1311,9 @@ class NatsFeed(BaseFeed):
             )
 
         if tick_type == _TICK_MBO:
+            # #154. Observation only: the classification never changes the event
+            # returned below, and the order book is not touched.
+            _record_mbo_sequence(str(symbol), int(_g(_K_SEQUENCE_NUMBER, 0) or 0))
             mbo_action = _g(_K_MBO_ACTION, 0)
             mbo_side_val = _g(_K_MBO_SIDE, 0)
             return OrderBookEvent(
