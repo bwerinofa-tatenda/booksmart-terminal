@@ -65,9 +65,11 @@ whatever standing rev 3 gave them.
 
 ## STATUS
 
-- **STATUS:** rev 4 written. **Steps 0.0 and 0.3 through 0.7 done, so F14 is complete.** The Python
-  book is MBP-only end to end and nothing downstream of it still counts MBO.
-- **LAST UPDATED:** 2026-08-20, at `b9cba68`, tree clean of this plan's files.
+- **STATUS:** rev 4 written. **Steps 0.0 and 0.3 through 0.7 done, so F14 is complete**, and **Step
+  0.12's Python half has passed**. The Python book is MBP-only end to end and nothing downstream of
+  it still counts MBO. **A two-model council is running on Phase 0's close**; see `NEXT`.
+- **LAST UPDATED:** 2026-08-20 18:30, at `28ac97b`. The council dispatch is the state this write
+  records; it is the one kind of state a resume cannot rebuild from the tree.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -92,11 +94,36 @@ whatever standing rev 3 gave them.
     - `ecbc90d` Steps 0.6 and 0.6a red, then `b9cba68` Step 0.7 green. The prompt line, the
       `get_summary` emitter, the `sample_count` repoint, and the three contract keys with the TS type
       and both mock producers. Nine mutations across the three commits, all killed.
-- **NEXT:** **Step 0.12, the full gate.** `PYTHONPATH=src python -m pytest tests -q` against the 0.0
-  baseline of `6099 passed, 27 skipped` at `cf56fc2`. **The expected number is `6101 passed, 27
-  skipped`**, and that arithmetic is itself the claim under test: `7b05242` adds one test, `ecbc90d`
-  adds two, `b9cba68` deletes one. Any other number is a STOP, not a rounding. Then
-  `python -m ruff check src scripts tests`, and `cd frontend && npx vitest run && npx tsc --noEmit`
+  - **Step 0.12, the Python half, PASSED.** `6101 passed, 27 skipped, 12510 warnings in 518.26s`,
+    exit 0, run at HEAD `0182971` on a tree with no dirty Python. That is the number the arithmetic
+    predicted before the run, so the claim under test held: `7b05242` +1, `ecbc90d` +2, `b9cba68` -1
+    against the `cf56fc2` baseline of `6099 passed, 27 skipped`. `python -m ruff check src scripts
+    tests` returns `All checks passed!`.
+  - **Operator ruling 2026-08-20, later: Codex is back and is the council's second leg again.**
+    `tasks/operator-rulings.md`, `28ac97b`. It lapses the 2026-08-16 Fable substitution, which
+    carried its own expiry condition.
+- **NEXT:** **The Phase 0 council is DISPATCHED and running. Do not re-dispatch it; read the report
+  first.** Four facts a resume cannot re-derive:
+  - **Report path:** `docs/heatmap-poc-phase-0-gate.md`. Un-ignored at `.gitignore:128`. The one
+    command that shows whether the run left anything behind is `ls -l docs/heatmap-poc-phase-0-gate.md`;
+    an absent file means the whole council was lost and is a re-run, an `in progress` status block
+    means it died mid-flight and the file is the resume point.
+  - **Commit the legs are reading:** `28ac97b`. Their line citations resolve against that revision,
+    so quote them with `git show 28ac97b:<path>` rather than by opening the working copy, which will
+    have moved.
+  - **Scope given:** Phase 0's close. The four F14 commits `7b05242`, `ed68d9e`, `ecbc90d`, `b9cba68`
+    against the `cf56fc2` baseline, plus the composition of F14 with the already-built seeding half
+    and with Part A of `tasks/book-persistence-plan.md`. Both legs got the same prompt text, from
+    `scratchpad/gate-prompt.md`. That path is **session-local and does not survive**, so a resume
+    reads the scope from this bullet rather than looking for the file.
+  - **Shape:** a real two-model council, Opus 5 at `max` plus Codex `gpt-5.6-sol` at `xhigh`, launched
+    together so blindness is a property of the dispatch. The Codex leg's raw output is written to
+    `scratchpad/codex-leg.txt` and its first line is the exact dispatch command, so the tier is
+    checkable from the file rather than from this sentence. **A leg that fails must be named in the
+    verdict; a silently single-leg council is not a council.** D252: "passes" means no blocker and
+    no major.
+
+  The frontend half of 0.12 is running alongside it: `npx tsc --noEmit` then `npx vitest run`
   (**never `npm run test`**, which is watch mode, and **never `npm run build`**, which writes the live
   caddy mount).
 
