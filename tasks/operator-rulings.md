@@ -913,3 +913,39 @@ deferred.
 these three rulings touches that instruction, and the 2026-08-16 ruling that closed gating did so on
 the persistence plan by name. Whether rev 4 goes to a gate is still open and is the operator's, so
 it is `OPEN` in rev 4's status block rather than decided here.
+
+---
+
+## 2026-08-20, later. Codex is back, so the council's second leg reverts to it
+
+*"for the final gate you can use codex, its back. For now you can run the council with our current
+settings"*
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| **Codex is available again and is the council's second leg for the final gate.** This *lapses* the 2026-08-16 Fable substitution rather than overruling it | `.claude/agents/opus-reviewer.md`: the frontmatter `description`, the ruling box at the head of the council section, and the leg mechanics promoted out of the `<details>` block back into step 2 |
+| **Run the council now, at the current settings.** Applied to Phase 0 of `docs/heatmap-poc-plan.md` | `docs/heatmap-poc-plan-gate-1.md`, the gate report; `docs/heatmap-poc-plan.md` STATUS block records the dispatch |
+
+🔑 **Why this is a lapse and not a reversal, and it matters for how the file is edited.** The
+2026-08-16 ruling was written with its own expiry condition inside it: *"the second leg is FABLE,
+not Codex, **for as long as Codex is unavailable**"*. Its condition is now false, so nothing needs
+overruling and the Fable text does not get deleted either. It stays in the file marked LAPSED, with
+the condition that would revive it, because Codex has been unavailable once and can be again. The
+`<details>` block holding the Codex mechanics was kept for exactly this day and said so on its own
+summary line: *"DORMANT: the Codex leg mechanics, kept because the ruling reverses when Codex
+returns."* Promoting it back is the whole edit.
+
+✅ **The availability claim was verified before the file was edited, not inherited from the
+operator's sentence.** `codex --version` returns `codex-cli 0.144.1`, and
+`codex exec --model gpt-5.6-sol -c model_reasoning_effort=low "Reply with exactly:
+COUNCIL_LEG_ALIVE"` returned `COUNCIL_LEG_ALIVE` for 12,557 tokens. That is D298's diligence half
+applied to a ruling rather than to a recommendation: the property the ruling turns on is that the
+leg actually dispatches, and "its back" is a report of that property, not a measurement of it.
+
+⚠️ **One thing does NOT revert with the roster, and restoring it would be a regression.** The Fable
+ruling forced the two legs to be launched in `parallel()` by the caller, which made blindness a
+property of the harness in **both** directions rather than a discipline the Opus leg follows. The
+old Codex sequencing had the Opus leg write first and only then dispatch Codex, which is weaker.
+Keep the parallel composition; only the second leg's identity changes.
