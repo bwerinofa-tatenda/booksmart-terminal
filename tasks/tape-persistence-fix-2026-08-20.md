@@ -1,7 +1,7 @@
 # Fix the tape-persistence outage: fail closed, and make the writer's absence visible
 
-STATUS: COMPLETE IN TREE, NOT DEPLOYED
-LAST UPDATED: 2026-08-20, 06:25Z
+STATUS: COMPLETE AND DEPLOYED. Detector added and verified live.
+LAST UPDATED: 2026-08-20, 07:55Z
 
 Written as its own spec rather than into `tasks/todo.md` because two sessions share this working
 tree with no branches and `todo.md` is the shared file. This is the task's own spec file, which is
@@ -31,17 +31,27 @@ this file is the work, not the diagnosis.
   gives 5997 passed, 27 skipped in 540 s. The 7 failures in `tests/test_liquidity_frame_retention.py`
   are the other session's deliberate red commit `894c136` against `indicators/liquidity/heatmap.py`,
   which this change does not import.
+- `4676b56` seven detector tests, red, committed alone.
+- `e0685e6` the detector: `tape_is_stalled`, two gauges, the derived flag and the CRITICAL rule.
+- `f93519f` a ninth test, after nine mutants showed the bars-proxy choice was unpinned.
+- `d8b6ab2` **D300**, carrying the historical answer and the control that overturned its first
+  reading.
+- `ec2b005` sections 8 and 9 of the incident document.
+- Nine mutants applied, killed and reverted. The first pass killed 8 of 9; the survivor was swapping
+  the bars proxy to live-stamped rows, which is the single choice the whole detector rests on, so it
+  got its own test and a re-run.
+- Re-gated after the detector: ruff clean, **6027 passed, 27 skipped** in 510 s, zero failures. The
+  other session's red commit has since gone green.
 
 ## NEXT
 
-Nothing in this task. The change is code rather than a bind mount, so it reaches production only on
-the image rebuild, and running that is the operator's call to make now rather than a step here:
+Nothing in this task. Everything below is done, deployed and verified running.
 
-    powershell -File scripts/deploy.ps1
-
-Read section 7 of the incident document before running it. A product whose Postgres is slow to
-recover now crash-loops instead of booting degraded, which is the intended behaviour and will look
-like a regression to anyone who has not read that section.
+The one thing a cold reader should NOT redo: the deploy happened, and it went wrong once on the way.
+A `-Force` build against this shared tree shipped a torn `service.py` carrying the detector's call
+site without its method bodies, which silently disabled the new alarm. That is **D299**, it was
+repaired, and the running image was re-checked here: all three methods present, 1,368 lines, the
+`db.tape_stalled` rule in `_THRESHOLDS`, and the gauges publishing on all three products.
 
 ## DECIDED
 
@@ -93,10 +103,13 @@ counter rules already use.
 
 ## OPEN
 
-- Whether this has bitten before. No search for earlier multi-hour gaps in `trades` has been run,
-  and the readiness gate has existed since 2026-08-13, so every unclean restart since then was a
-  chance to hit it.
-- Whether the 19 August tape is recoverable from the Rithmic history plant. Not part of this task.
+- Whether the 19 August tape is recoverable from the Rithmic history plant. Not part of this task,
+  and note it is now entangled with the dark feed of **D297**.
+- The ~612 hours of dead live tape across 21 OTHER windows in 63 days, found by the sweep in step 8
+  and recorded in section 8 of the incident document. A different failure from this one, and a data
+  quality question rather than a bug: anything studying June or July tape is studying a record with
+  about 25 days missing. Not actioned, and it needs an operator decision on whether the record is
+  worth repairing from the history plant.
 
 ## Steps
 
@@ -109,3 +122,6 @@ counter rules already use.
    `python -m ruff check src scripts tests`, output shown.
 6. `Dnnn` row in `docs/work-inventory.md` recording D2's reversal. Verify: the row cites D220.
 7. Update `docs/tape-persistence-outage-2026-08-19.md` section 7 from "not applied" to what shipped.
+8. Answer whether this has bitten before, and ship a detector for the next one. Verify: the
+   historical claim rests on a control rather than on the first plausible reading, and the detector
+   is observed firing in production against the live outage.
