@@ -901,24 +901,34 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       were arriving by the products' own staleness clock and were not being persisted. The restart
       will hide it by making everything write again, so it wants measuring after the feed is back:
       confirm `public.trades` resumes, and if it does, the gap is its own diagnosis.
-      📊 SHARPENED 2026-08-20, and the sharpening is what makes it a defect rather than a gap. The
-      staleness clock is PROCESS-LOCAL and the process in question started at the `01:24:06Z`
-      bounce and ran until the `02:04Z` restart, so its last-tick reading of 20:44Z is a tick that
-      arrived INSIDE that process's own lifetime. The last `public.trades` row, `01:20:24Z`,
-      predates the process entirely. So that process received ticks for nineteen hours and wrote
-      **zero** rows, which is not a gap in coverage, it is a writer that never started.
-      ✅ THE ONE HALF OF THIS THAT COULD BE CHECKED WITHOUT TICKS IS CHECKED, AND IT DOES NOT
-      EXPLAIN IT. `RECORDER_ENABLED` is absent from all three containers, so `recorder_enabled`
-      falls to its `True` default at `config.py:533` and the recorder is wired at `main.py:1842`
-      and `:1847`. A disabled recorder is therefore ruled out, and so is an env override. Do not
-      re-check the flag; start from why an enabled recorder wrote nothing.
-      🔑 THE CANDIDATE TO TEST FIRST, from the heap census rather than from reading the code: the
-      process holds `recorder._nc` and `feed._nc` as SEPARATE NATS clients. Two clients means two
-      independent connection outcomes at startup, and the bar feed demonstrably had a working one
-      throughout. So the hypothesis with the most behind it is that the recorder's client failed to
-      connect at the `01:24:06Z` startup and retried without ever repairing, silently, while
-      everything sharing the other client carried on. That is a hypothesis and not a finding: it
-      needs the feed back, then `public.trades` watched for its first row.
+      🔴 RETRACTED 2026-08-20 02:40Z, AND THE WHOLE OF THIS SEPARATE DEFECT DISSOLVES WITH IT. It
+      was sharpened earlier the same day into "a writer that never started", on the reasoning that
+      the staleness clock is process-local and its 20:44Z reading therefore sat inside a process
+      the last stored row predates. That reasoning is void, because `public.trades` carries a
+      `source` column that nobody had read and it answers the question outright. Split by it:
+      `source='live'` ends at `2026-08-19 01:20:24.322888Z`, and `public.bbo_quotes` ends at
+      `2026-08-19 01:20:25.320489Z`. One second apart. Live tick persistence and the book stopped
+      in the SAME event, which is the outage above and not a second fault. There was never a
+      nineteen-hour window in which ticks arrived and went unpersisted; there were no ticks to
+      persist. Do not go looking for a recorder that failed to start.
+      🔻 WHAT THE RETRACTED SHARPENING GOT WRONG, kept because the shape recurs: a last-tick
+      reading and a last-stored-row timestamp were treated as two readings of one quantity. They
+      are not, and two clocks measuring different things is not a disagreement to be reconciled.
+      Reconciling them anyway is what manufactured the defect, and it is why it read as a finding
+      rather than as an artefact. The check that would have caught it is one `group by source`.
+      ⚠️ AND THE REAL FINDING IS THE OPPOSITE OF A DEFECT: BACKFILL IS MASKING THE OUTAGE, WHICH
+      IS WHY A BARE FRONTIER QUERY SAYS THE TAPE IS FINE. `source='backfill_vp'` has since filled
+      forward to `2026-08-20 02:02:00Z`, 20,666 rows over six hours across all three products, so
+      `max(ts)` on `public.trades` reads about three minutes stale while live tape has been dark
+      for over a day. `public.bbo_quotes` has NO backfill path, which is exactly what makes it the
+      honest liveness indicator here. Any check asking whether the tape is flowing filters on
+      `source`, or reads the book instead. This is the same masking the 2026-07-23 ES/NQ soak ran
+      into, and it is now the reason the observe soak cannot start. Recorded where it binds, in
+      `docs/es-calibration-plan.md` section 8 under the start gate.
+      ✅ THE `RECORDER_ENABLED` MEASUREMENT STANDS, though what it was ruling out is now moot. The
+      variable is absent from all three containers, so `recorder_enabled` falls to its `True`
+      default at `config.py:533` and the recorder is wired at `main.py:1842` and `:1847`. Recorded
+      so nobody re-runs it.
       ✅ NOT EVIDENCE, AND CHECKED BEFORE BEING USED: `public.mbp_snapshots` is empty over three
       days, which looks like a depth outage and is not. The table holds 2,045 rows in total and its
       newest is `2026-07-08`, so it is a dead legacy store and says nothing either way. A zero from
