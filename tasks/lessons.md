@@ -3646,6 +3646,11 @@ too, because the gauge needs two spaced samples after a restart, so that effect 
 the recreate and the claim is dropped. The lesson inside the lesson is that a blast radius reasoned
 from a `try` block is a hypothesis, and the table settles it in one query.
 
+Dropping that claim was right, and the next deploy proved it rather than leaving it as caution.
+`pgdata_growth_gb_per_day` reads 0.0782 on GC, 0.0790 on ES and 0.0803 on NQ a few minutes after the
+08:19Z recreate. So the gauge works, 0.0 is a restart artifact exactly as suspected, and had I kept
+the original claim the record would now assert something the database contradicts.
+
 **Why no existing gate catches this.** The file was syntactically valid at every instant, so a syntax
 check passes. `git status` reported it clean before the build and clean after, so a dirty-tree check
 passes. The tests pass, because the tests run against the working tree, which is whole. The defect
@@ -3664,3 +3669,32 @@ docker exec <container> md5sum /app/src/<path>   # against the host file at HEAD
 
 Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
 [[deploy-verify-the-premise-not-just-the-code]].
+
+## 2026-08-20. A gate whose expected value I never ran is not a gate
+
+Writing the D299 artifact check into `tasks/feed-dark-2026-08-20.md`, I added a second gate for the
+D301 logging fix: `inspect.getsource(L).count('format_exc_info')`, and wrote that it "must print 2,
+one for each `ProcessorFormatter` chain". It printed 3. The comment above the processor names it as
+well, which I would have seen in the file I had written twenty minutes earlier.
+
+The number being wrong is trivial. What is not trivial is that I had written a **pass condition into
+a durable procedure without ever running it**, so the gate could only fail by accident. Anyone
+running it later gets 3, reads it against my stated 2, and concludes the deploy tore, which is the
+opposite of the truth and is exactly the false alarm that trains people to stop trusting the check.
+A gate is a claim about what a command will output, and it is under the same rule as any other
+claim here: run it before you write it down.
+
+Then the replacement was wrong too, in a more interesting way. Matching the processor by name
+returns `False` on a chain that is perfectly correct, because in this structlog version
+`format_exc_info` is an `ExceptionRenderer` instance rather than a function, so it has no
+`__name__` and falls back to its class name. Two wrong gates in a row, and both would have read as
+"the fix is not deployed". The one that works asks each live handler whether its chain contains
+`structlog.processors.format_exc_info` **by identity**, and it is tracked at
+`scripts/gate_exc_renderer.py` rather than pasted into a document, so it cannot drift from the thing
+it checks.
+
+**The rule, and it generalises past this one script.** A structural gate beats a textual one: text
+counts match comments, and names are not identity. Prefer asking the running object what it
+contains. And whichever you write, run it, on a system you already know the answer for, before it
+goes into a procedure. Related: [[feedback-no-claim-without-a-command]],
+[[feedback-use-the-existing-instrument]], [[feedback-recommendations-stay-mine]].
