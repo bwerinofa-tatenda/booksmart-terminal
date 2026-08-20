@@ -55,6 +55,11 @@ function isExcludedPath(rel) {
   if (p === 'AGENTS.md') return true;               // dormant-surface prose
   if (p.endsWith('-session-bootstrap.md')) return true; // per-session bootstraps (git-history fallbacks)
   if (p === 'frontend/scripts/check-no-legacy-client.mjs') return true; // this gate embeds the patterns
+  // The architecture atlas describes the repo, and one of its description blocks says the
+  // client/ tree is retired and that a gate fails on any surviving reference — which trips the
+  // gate. Same class as AGENTS.md and as this file, so it is excluded the same way: by EXACT
+  // path, not by directory, so viz/verify.mjs beside it stays scanned.
+  if (p === 'viz/booksmart-atlas.html') return true;
   return false;
 }
 
