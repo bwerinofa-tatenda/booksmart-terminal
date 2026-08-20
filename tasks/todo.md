@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Cut the LiquidityHeatmap frame buffer: stop retaining raw books
 
-**STATUS:** implemented and committed; final full-suite read outstanding
+**STATUS:** COMPLETE. Implemented, verified, committed and pushed. Not deployed.
 **LAST UPDATED:** 2026-08-20
 
 **Why.** `LiquidityHeatmap._frames` retains 36,000 full-depth order-book snapshots per product, one
@@ -36,14 +36,14 @@ exception and no log. So the width change clears the window, and `remove_frame` 
 stale caller fail loudly instead of corrupting.
 
 **Completion criteria**, checked as a list rather than narrated:
-- [ ] Retained frames expose no raw level map and no order-count map.
-- [ ] Eviction from stored bins is identical to today's re-aggregation over the same window.
-- [ ] `set_cluster_ticks` leaves `_frames` empty and the new clusterer at `_total_frames == 0`.
-- [ ] `get_absorption_at_levels` returns unchanged `order_count_at_level`, `vol_per_order`,
+- [x] Retained frames expose no raw level map and no order-count map.
+- [x] Eviction from stored bins is identical to today's re-aggregation over the same window.
+- [x] `set_cluster_ticks` leaves `_frames` empty and the new clusterer at `_total_frames == 0`.
+- [x] `get_absorption_at_levels` returns unchanged `order_count_at_level`, `vol_per_order`,
       `defender_type`.
-- [ ] `PYTHONPATH=src python -m pytest tests -q` green; `python -m ruff check src scripts tests` clean.
-- [ ] Each new guard mutated, killed, reverted (`pin-the-defect`).
-- [ ] Decision row in `docs/work-inventory.md`.
+- [x] `PYTHONPATH=src python -m pytest tests -q` green; `python -m ruff check src scripts tests` clean.
+- [x] Each new guard mutated, killed, reverted (`pin-the-defect`).
+- [x] Decision row in `docs/work-inventory.md`.
 
 **DONE**
 - `894c136` red tests, committed alone. 7 failed, 2 passed. The two that passed are the invariants
@@ -64,13 +64,22 @@ stale caller fail loudly instead of corrupting.
   GC 2,547 -> 85 MB (30x), ES 5,079 -> 160 MB (32x), NQ 5,079 -> 66 MB (77x). Three products
   12,706 -> 310 MB, 41x. The modelled old total is near the 11,610 MB measured off the cgroups,
   which is the check that the model is not fantasy.
+- `282753c` that measurement written into `docs/wedge-root-cause-corrected-2026-08-20.md` section 9,
+  replacing the "arithmetic, not a measurement" caveat rather than appending to it.
+- `6aedcfc` five statements in `dm-10-liquidity-analytics.md` that the change falsified, corrected,
+  plus a new section on what a retained frame holds. Committed alone because
+  `docs/indicator-suites-reference.md` is untracked, see OPEN.
+- Final suite read, and this closes the question the two torn baselines left open. Two independent
+  runs against `069242a` with no edits underneath either: `bnnuryi1y` 6004 passed / 27 skipped in
+  531.64s, `bbflzb91b` 6004 passed / 27 skipped in 511.99s, exit 0. Zero failures in both, so the
+  five reds in `b2vrk45ib` and the one in `b1c7owyu7` were the other session mid-commit, exactly as
+  the attribution rule below predicted.
+- Pushed. `git push` returned `2b99917..6aedcfc  main -> main`.
 
 **NEXT**
-- Read the final full-suite run, launched as `bbflzb91b` against `069242a` with no edits underneath
-  it, and compare its failures against the two torn baselines below. Command to re-run:
-  `PYTHONPATH=src python -m pytest tests -q`.
-- Then write the measurement into `docs/wedge-root-cause-corrected-2026-08-20.md` section 9,
-  replacing the caveat rather than appending to it.
+- Nothing. The task is closed. The follow-on, which is a SEPARATE task and not this one: per-container
+  `mem_limit` only becomes available once this ships, because it cannot contain an 11.6 GB plateau in
+  a 10.9 GB VM. Deploying is the operator's trigger, not a step here.
 
 **BASELINE, and both baselines were themselves torn, which is the thing to know on a resume**
 - `b2vrk45ib` (before any of my src edits): 5 failed, 5979 passed. All 5 in the other session's
@@ -106,6 +115,10 @@ stale caller fail loudly instead of corrupting.
   of `order_count`. Manual prose, so it is the operator's call, not this task's.
 - Relief lands only at the next deploy: `src/` Python needs build plus recreate, and the running
   processes hold their high-water arenas until restarted.
+- `docs/indicator-suites-reference.md` was corrected on disk and is UNTRACKED, because `.gitignore:84`
+  is `docs/*` with no `!docs/indicator-suites-reference.md` exception. So that correction exists in
+  the working tree and in no commit, and the other session's tree does not have it. Adding a ~90KB
+  document to git is the operator's call.
 
 ### The 2026-08-15 standing rulings, and what the Q4 sweep turned up in passing
 
