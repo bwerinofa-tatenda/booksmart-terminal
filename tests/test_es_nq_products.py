@@ -6,8 +6,8 @@ Covers:
   * the CBOE analytics options arm carrying the CME Rithmic UOA source (§5.7);
   * the EquityIndexOptionSymbology grammar (real probed roots; micros excluded);
   * the CME equity market-hours halt (16:15–16:30 ET) via extra_breaks;
-  * Δ3 — GC.reference_price refreshed 3400.0 → 4185.0 (spec field, not in the
-    golden config fixture);
+  * Δ3 — GC.reference_price refreshed 3400.0 → 4185.0 → 4585.0 (spec field, not
+    in the golden config fixture; the second refresh is the soak-start one, D317);
   * the draft template / profile files load + validate.
 """
 
@@ -40,8 +40,14 @@ _ET = ZoneInfo("America/New_York")
 
 
 def test_delta3_gc_reference_price_refreshed():
-    """GC reference price is the 4185.0 refresh (was the stale 3400.0)."""
-    assert GC.reference_price == 4185.0
+    """GC reference price is the soak-start 4585.0 refresh (D317).
+
+    Both retired values are pinned as NOT the answer because each was stale by
+    more than the +/-200 strike band the fallback seeds: 3400.0 by ~35% and
+    4185.0 by 8.7%, and at 4185.0 the band 3985..4385 excluded spot outright.
+    """
+    assert GC.reference_price == 4585.0
+    assert GC.reference_price != 4185.0
     assert GC.reference_price != 3400.0
 
 
@@ -50,8 +56,8 @@ def test_delta3_flows_to_options_spot_fallback_and_synthetic_base():
     from booksmart.feeds.simulator.synthetic_feed import SyntheticConfig
     from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
 
-    assert SyntheticConfig().base_price == 4185.0
-    assert NatsOptionsFeed._SPOT_FALLBACK["GC"] == 4185.0
+    assert SyntheticConfig().base_price == 4585.0
+    assert NatsOptionsFeed._SPOT_FALLBACK["GC"] == 4585.0
 
 
 # ── ES / NQ instrument facts ─────────────────────────────────────────────────
@@ -64,7 +70,7 @@ def test_es_instrument_facts():
     assert ES.contract_multiplier == 50
     assert ES.price_decimals == 2
     assert ES.unit_label == "index points"
-    assert ES.reference_price == 7550.0
+    assert ES.reference_price == 7675.0
     assert isinstance(ES.calendar, EquityIndexContractCalendar)
     assert ES.calendar.root == "ES" and ES.calendar.exchange == "CME"
     # Plan 1 H3 gate: 5m drift rung from the da10c4f CDF seed ladder.
@@ -78,7 +84,7 @@ def test_nq_instrument_facts():
     assert NQ.contract_multiplier == 20
     assert NQ.price_decimals == 2
     assert NQ.unit_label == "index points"
-    assert NQ.reference_price == 29950.0
+    assert NQ.reference_price == 29300.0
     assert isinstance(NQ.calendar, EquityIndexContractCalendar)
     assert NQ.calendar.root == "NQ" and NQ.calendar.exchange == "CME"
     # Plan 1 H3 gate: 5m drift rung from the da10c4f CDF seed ladder.
