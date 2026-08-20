@@ -572,22 +572,17 @@ def test_f16_a_marker_from_the_old_scheme_renders_exactly_as_before():
     assert "[BULLISH LARGE" in out
 
 
-def test_f15_markers_omit_mbo_line_when_absent():
-    pb = PromptBuilder()
-    out = pb._format_context_sections(_dynamics_ctx(mbo_event_counts_last_interval=None))
-    assert "MBO events" not in out
-
-
 def test_f14_prompt_omits_mbo_line_when_the_field_is_still_present():
     """F14: the renderer drops the line even when the dict still carries it.
 
-    The test above covers the field being absent from the dict, and it is
-    green today, so it cannot show this change. The case F14 changes is the
-    other one: a dynamics dict that still has the key, which is what a
-    synthetic or replay feed produces, and what any dict written before the
-    emitter was removed still holds. Rendering the counts from either of
-    those puts a number in front of the model that no longer describes the
-    live book.
+    An F15 arm used to sit above this one, asserting the same thing for a
+    dict with the field absent. F14 removed the emitter outright, so that
+    arm could no longer fail either way and it is gone. The case that can
+    still fail is this one: a dynamics dict that still has the key, which is
+    what a synthetic or replay feed produces, and what any dict written
+    before the emitter was removed still holds. Rendering the counts from
+    either of those puts a number in front of the model that no longer
+    describes the live book.
     """
     pb = PromptBuilder()
     out = pb._format_context_sections(
