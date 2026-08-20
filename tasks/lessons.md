@@ -3463,3 +3463,48 @@ would hold the original claim to, and if the original had a mechanism and the co
 coincidence of timestamps, the correction is the weaker of the two. Related:
 [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
 [[deploy-verify-the-premise-not-just-the-code]].
+
+---
+
+## 2026-08-20: A measurement instruction written before the rulings that govern it is a stale record, not a plan
+
+Sweeping `docs/es-calibration-plan.md` section 8 found that **four of its six measurement
+instructions had been superseded while still reading as current**, and every one of them would have
+moved a live threshold in the more-active direction if followed:
+
+- **Measurement 3** told the runner to lock `price_regime` at the section 4.8 gold anchors. D118
+  replaced that table with a tapered schedule and D140 then re-confirmed the short end. The two
+  agree at 24h and diverge sharply at 5m, so following it would have reverted a ruled decision in
+  exactly the direction D140 measured and rejected.
+- **Measurement 2** told the runner to lock `threshold_contracts` at the print p99.75. D162 had
+  already measured that this rule never produced any shipped value, and
+  `tests/test_es_nq_products.py::test_es_print_threshold_shares_nqs_notional_parity_family` pins
+  the family so the re-derivation reddens the suite. It would have halved ES and cut NQ by 60%.
+- **Measurement 5** told the runner to take resting-level CDFs from `mbp_snapshots`, a table holding
+  2,045 rows all stamped on one day in July. A zero there is an absent writer, not thin liquidity.
+- **Measurement 6** carried absolute alert-rate bands that were a pre-computed instance of a RATIO
+  ("0.5x to 2x GC/day") against GC rates that have since moved. Measured GC absorption is 10.8/day
+  against the assumed 20, so the band is 5.4 to 21.6 rather than 10 to 40. NQ measures 9.8, which
+  **fails the stale bracket and passes the real band**, and the document's own remedy for
+  out-of-band is to loosen that indicator's trigger.
+
+**The tell they share is that each stale instruction still parsed as a live command.** None was
+marked provisional, none referenced the decision that later governed it, and three of the four named
+a specific number or table, which is what made them read as measured rather than assumed. A stale
+fact in prose is a maintenance annoyance; a stale fact in an INSTRUCTION is a defect that executes.
+
+**What to do about it, and it is cheap.** Before running any measurement instruction older than the
+decision log, grep the log for the parameter it locks. All four of these were findable in one pass:
+`threshold_contracts` reaches D162, `price_regime` reaches D118 and D140, and the alert bands reach
+their own baseline table two sections up in the same file. The rule generalises to any plan a
+project keeps for more than a few weeks: **the instruction is not the authority, the ruling is**, and
+where a plan states a derived constant rather than the derivation, recompute the constant.
+
+**A second, narrower lesson from the same sweep: a classification of work as blocked is itself a
+claim, and it decays.** Three of these six were filed as "live-only" and needed no live feed at all.
+Measurement 5's L1 half reads 211M stored `bbo_quotes` rows; measurement 6's current reading comes
+off the stored alert tables; measurement 2's data is stored trades. The original reasoning
+("no vendor history exists for depth") was sound and simply did not reach as far as the label it was
+attached to. Re-test a blocker before repeating it, exactly as
+[[feedback-no-claim-without-a-command]] requires for a blocked probe. Related:
+[[feedback-use-the-existing-instrument]], [[feedback-finish-it-dont-hand-it-back]].
