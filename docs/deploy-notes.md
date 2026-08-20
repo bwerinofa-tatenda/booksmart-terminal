@@ -74,6 +74,31 @@ ES/NQ alone. Audit per container, not per stack.
   intentionally dirty because `docker-compose.yml:11` carries the pin, it must never enter git
   history, and `deploy.ps1` will refuse until you pass `-Force`.
 
+- [ ] **🔴 The bridge goes up FIRST and ALONE, and this script does the opposite by default.**
+  Opened 2026-08-20 with heatmap step 0.11a, at `b4e7e2e`. `services/rithmic-bridge` now stops
+  asking Rithmic for depth-by-order and stamps a `ConnectionGeneration` on every published tick, so
+  the next build changes the one image **all three products** feed from.
+  `docs/heatmap-poc-plan.md:2011-2015` and `:2594-2600` require the bridge recreated on its own,
+  with `rithmic.status` watched to `connected=true`, before any product container is touched. Two
+  reasons, and the second is the one that costs you a diagnosis: the recreate takes all three
+  products through a reconnect plus a measured 0.6 s to 23.6 s seed window, and doing it alone is
+  what lets a bridge fault be read against an otherwise unchanged stack.
+  **`deploy.ps1` takes no service list** at either `:511` (`build`) or `:585` (`up -d`), so a plain
+  run ships the bridge and all three products in one motion. This is not something the script can be
+  told; do it by hand first, then run the script:
+  ```powershell
+  docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml --env-file .env.prod -p booksmart build rithmic-bridge
+  docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml --env-file .env.prod -p booksmart up -d --force-recreate rithmic-bridge
+  ```
+  **The healthcheck is not readiness.** It only proves the status loop is still touching
+  `/tmp/bridge-health`, and nothing in compose waits on it either way, since all three product
+  services declare `rithmic-bridge` with `condition: service_started`. Watch the subject.
+  ⚠️ **And watching it needs the compose network.** NATS is not reachable on `localhost:4222` from
+  this host: the running container predates the `ports:` block, and a client pointed there retries
+  forever rather than failing, which reads as a wedged probe rather than a wrong address. Run the
+  subscriber inside the network with `NATS_URL=nats://nats:4222`. Measurement in **D279**.
+  Retire this box once a bridge carrying `b4e7e2e` or later is confirmed running in production.
+
 - [ ] **Do NOT try to clean the tree. A second Claude session works in this same working tree.**
   There are no branches, so nothing will warn you, and committing its files lands another session's
   half-finished work. The correct action is always `-Force`, never `git add`/`git commit`/`git stash`
@@ -126,6 +151,27 @@ ES/NQ alone. Audit per container, not per stack.
   docker logs booksmart-booksmart-1 --since 2h 2>&1 | Select-String "deepseek" -SimpleMatch |
       Select-Object -Last 5
   ```
+
+- [ ] **This host's DNS resolver is INTERMITTENT, and a build failure it causes reads exactly like
+  the memory failure. Check it before you blame RAM.** Measured 2026-08-20 19:45Z. The configured
+  resolver is the router at `192.168.1.1`; `objects.githubusercontent.com` answered on the first
+  query and then failed on the next two in a row, while `8.8.8.8` answered every time. A `git push`
+  failed with `Could not resolve host: github.com` seconds after `Resolve-DnsName` had returned an
+  address for it. `npm ci` and `docker compose build` both pull over the network, so an intermittent
+  resolver aborts the build mid-run. **The two failures are easy to confuse and the cost of confusing
+  them is a wasted deploy window**, because the 2026-08-18 build failure on this host WAS memory and
+  is written up at length, so a second failed build invites the same explanation. A memory failure
+  names gRPC or the engine; a resolver failure names a hostname. Run this first and read the FAIL
+  count, not the first line:
+  ```powershell
+  Clear-DnsClientCache
+  foreach ($n in 'registry.npmjs.org','auth.docker.io','production.cloudflare.docker.com','github.com') {
+      $ok='FAIL'; try { Resolve-DnsName $n -ErrorAction Stop | Out-Null; $ok='OK' } catch {}
+      Write-Output "$n -> $ok"
+  }
+  ```
+  Any FAIL means do not start the build. The remedy is a host network setting and belongs to the
+  operator, so hand it over rather than changing the adapter's DNS servers yourself.
 
 - [ ] **Never let `.env.prod` reach a terminal, a transcript, or a file tool.**
   Inspect variable *names* only: `grep -n "PATTERN" .env.prod | sed 's/=.*/=<redacted>/'`.
