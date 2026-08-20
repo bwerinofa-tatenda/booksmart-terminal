@@ -186,9 +186,29 @@ whatever standing rev 3 gave them.
   bullet with the two-command bridge-first sequence, and `deploy.ps1` prints it through
   `Show-DeployNotes` before it builds anything, verified by running the parser over the file. That
   makes the ordering *visible* at deploy time; it does not make it *happen*, because nobody is awake
-  at 07:11Z to read it. The remaining choice is the operator's and it is one of three: let the
-  combined deploy run and accept a bridge fault diagnosed against a stack that moved underneath it,
-  run the bridge by hand beforehand, or have the other session cancel `b6625c32`.
+  at 07:11Z to read it.
+
+  **My recommendation, and per D298 it stays mine after it is taken: have the other session
+  re-dispatch `b6625c32` with the bridge-first sequence prepended to its prompt.** That session was
+  still committing at 19:41Z, its own file already treats the job as re-dispatchable, and this keeps
+  the booked hour, keeps its three preconditions, and needs no one awake. The two commands are in the
+  `docs/deploy-notes.md` bullet; the `rithmic.status` watch has to run inside the compose network,
+  because NATS is not reachable on `localhost:4222` from this host (**D279**). Ranked against the
+  alternatives: *let the combined deploy run* is second and is survivable rather than good, because
+  `deploy.ps1`'s health gate does watch `rithmic-bridge` by name and auto-rolls the whole stack back
+  on a crash-loop (`:593-616`); *cancel `b6625c32`* is third, since it trades a diagnosability
+  problem for an unscheduled deploy and three other riders lose their window with it. **Not mine to
+  take** only because the job is in another session's memory, which this one can neither read nor
+  cancel.
+
+  ⚠️ **What the health gate does NOT cover, which is why the ordering is worth the message.** It
+  detects a crash-loop. A bridge that starts, stays up, and subscribes to nothing looks identical to
+  a healthy one from outside, and that is the failure mode this change could plausibly have: the
+  post-login block was extracted into `RithmicConnection.BeginSessionAsync`, whose sole production
+  call site is `:113`. Nothing pins that call, because reaching `RunAsync` needs a real socket and a
+  real login. The extraction did not *lower* coverage here, it raised it, since the inline block was
+  equally unpinned and was not testable at all; but it does mean the post-deploy check is **ticks
+  flowing on `rithmic.trade` and `rithmic.mbp`**, not a green container.
 
   ✅ **The three `trader_expert.md` lines are DONE, at `84ff070`, and that reverses what this bullet
   used to say.** It required them to ship WITH the deploy and not before, which was right while the
