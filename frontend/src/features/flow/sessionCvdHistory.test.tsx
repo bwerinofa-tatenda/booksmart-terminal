@@ -68,13 +68,18 @@ function closesAt(byCursor: Record<number, number>) {
  * One bar per minute of the trading day, `open` = `close` = minutes since the day start. A
  * session's Δ is then exactly (last minute − first minute) of its own slice, so a Δ that
  * borrowed a neighbouring session's bars would not land on the expected integer.
+ *
+ * `m` is the minute the bar COVERS; the wire stamps it with its CLOSING edge, so the row
+ * carries `m + 1`. Before 2026-08-20 these rows were stamped `m`, which is the wire contract
+ * this whole card had wrong: `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`. Every
+ * assertion below is written on the minute indices and none of them changed.
  */
 function dayBarsStub(params: Record<string, unknown> | undefined) {
   const before = num(params?.before);
   const limit = num(params?.limit);
   const bars: { time: number; open: number; close: number }[] = [];
   for (let m = 0; m < 1440; m += 1) {
-    const time = DAY_START + m * 60;
+    const time = DAY_START + (m + 1) * 60;
     if (time >= before) break;
     bars.push({ time, open: m, close: m });
   }
@@ -295,8 +300,14 @@ describe('useSessionCvdHistory', () => {
     await settle();
 
     // Minute-indexed bars: SYDNEY holds 0..179, ASIA 180..599, LONDON 600..959, and the live
-    // NEW_YORK 960..1026 (14:06Z is 66 minutes in). One page, four disjoint slices.
-    expect(result.current.today.map((r) => r.deltaPts)).toEqual([179, 419, 359, 66]);
+    // NEW_YORK 960..1025. One page, four disjoint slices.
+    //
+    // The live session reads 65 rather than the 66 this asserted before 2026-08-20, and the
+    // one it lost is a minute no server ever had. 14:06:00Z is minute 1026 of the trading day
+    // and it is still IN PROGRESS: the newest bar that exists covers minute 1025 and is
+    // stamped 14:06. Stamping the stub on the opening edge is what let it serve a row for the
+    // running minute, so the old 66 was measuring against an impossible fixture.
+    expect(result.current.today.map((r) => r.deltaPts)).toEqual([179, 419, 359, 65]);
   });
 
   it('the prior walk skips days with no rows and stops at four instances', async () => {

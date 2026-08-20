@@ -1,7 +1,19 @@
 # Chart bar axis - markers sit one bar left of their candle
 
 STATUS: IN PROGRESS - phase 2, reopened
-LAST UPDATED: 2026-08-20, phase 2 step 1 (red committed)
+LAST UPDATED: 2026-08-20, phase 2 step 2 (green committed)
+PHASE 2 DONE:
+- `0f10b3b` step 1, red. Both new tests fail for the predicted reason: ASIA reads 518/1419
+  against its own minutes' 419/420, and the prior page asks `endS` rather than `endS + 60`.
+- `<green2>` step 2, green. The restamp in `parseBars`, `toWireBarEpoch` on the prior cursor,
+  a comment pinning the day cursor as a wall clock, and `dayBarsStub` moved onto the wire axis.
+  One existing assertion moved with it and the move is a correction: the live session now reads
+  65 rather than 66, because the old opening-edge stub served a row for the IN-PROGRESS minute,
+  which no server holds.
+PHASE 2 NEXT: step 3, mutate. Four mutants, each applied with `sed` and reverted with
+`git checkout --` (safe only because green is committed first): the `parseBars` restamp to
+identity, its sign flipped, the prior cursor back to `win.endS`, and the day cursor to
+`nowS + 120`. Then step 4, the gate.
 
 Phase 1 (steps 1 to 6 below) is CLOSED and recorded as D292. Phase 2 exists because a
 completeness sweep of the fix found a FOURTH `get_bars` consumer that phase 1 missed, and a

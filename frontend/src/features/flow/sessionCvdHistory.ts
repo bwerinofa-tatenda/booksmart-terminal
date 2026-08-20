@@ -23,6 +23,7 @@
 
 import { useEffect, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
+import { BAR_WIRE_STAMP_OFFSET_S, toWireBarEpoch } from '../chart/aggregate';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import type { ProductId } from '../../products/registry';
@@ -195,7 +196,14 @@ interface Bar {
   volume: number | null;
 }
 
-/** `get_bars` rows reduced to what a session Δ needs; anything malformed is dropped. */
+/**
+ * `get_bars` rows reduced to what a session Δ needs; anything malformed is dropped.
+ *
+ * `time` is restamped from the wire's CLOSING edge onto the minute the bar COVERS, because
+ * every window comparison below is written for the opening edge. Kept as its own loop rather
+ * than routed through `normalizeMinuteBarRows`: this shape drops high/low and keeps `volume`
+ * nullable on purpose, so that a bar missing its volume still yields a Δ.
+ */
 function parseBars(reply: unknown): Bar[] {
   if (!isObject(reply) || !isArray(reply.bars)) return [];
   const out: Bar[] = [];
@@ -205,7 +213,7 @@ function parseBars(reply: unknown): Bar[] {
     const open = finiteNumber(raw.open);
     const close = finiteNumber(raw.close);
     if (time === null || open === null || close === null) continue;
-    out.push({ time, open, close, volume: finiteNumber(raw.volume) });
+    out.push({ time: time - BAR_WIRE_STAMP_OFFSET_S, open, close, volume: finiteNumber(raw.volume) });
   }
   return out.sort((a, b) => a.time - b.time);
 }
@@ -280,6 +288,9 @@ async function loadHistory(
   const windows = dayWindows(sessions, dayStartS);
 
   // One bars call spans the whole trading day so far; every today-row's Δ is a filter over it.
+  // `nowS + 60` is a WALL CLOCK past the newest stored bar, not a bar epoch: the server pages
+  // on the stored closing-edge stamp, whose newest value is the current minute's opening edge.
+  // So this cursor is already clear of it and must NOT also go through `toWireBarEpoch`.
   const elapsedMin = Math.ceil((nowS - dayStartS) / 60);
   const dayBars =
     elapsedMin > 0
@@ -317,7 +328,11 @@ async function loadHistory(
       if (prior.length >= PRIOR_COUNT) break;
       const close = await readClose(ds, product, win).catch(() => null);
       if (close === null) continue;
-      const bars = await readBars(ds, product, win.endS, windowMinutes(win)).catch(() => []);
+      // The bar covering this session's LAST minute is stored at `endS`, and paging is
+      // strictly before the cursor, so `endS` itself would never return it.
+      const bars = await readBars(ds, product, toWireBarEpoch(win.endS), windowMinutes(win)).catch(
+        () => [],
+      );
       prior.push({
         ...win,
         key: `prior:${win.startS}`,
