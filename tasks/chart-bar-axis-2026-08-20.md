@@ -1,13 +1,22 @@
 # Chart bar axis - markers sit one bar left of their candle
 
 STATUS: IN PROGRESS
-LAST UPDATED: 2026-08-20, step 1 (plan written)
+LAST UPDATED: 2026-08-20, step 2 (red committed)
 DONE:
-- Diagnosis measured and written: `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md` (uncommitted)
-NEXT: write the red tests (step 2 below) in `frontend/src/features/chart/barAxis.test.ts`, run
-`cd frontend && npx vitest run src/features/chart/barAxis.test.ts`, confirm they fail for the stated
-reason, commit the red state on its own.
+- `a302b96` step 1. Diagnosis, plan and the `.gitignore` negation.
+- `<red>` step 2. `frontend/src/features/chart/barAxis.test.ts`, 5 of 6 failing. The seam
+  `normalizeMinuteBarRows` is added in the same commit as a behaviour-preserving alias of
+  `normalizeBarRows`, so the red is an assertion about the defect and not a missing export.
+NEXT: step 3 (GREEN). In `frontend/src/features/chart/aggregate.ts` give `normalizeMinuteBarRows`
+the `BAR_WIRE_STAMP_OFFSET_S = 60` shift, then switch the three minute-path ingest sites to it
+(`useChartHistory.barsFromReply`, `useChartLocate.barsFromReply`, `useStructureLive:379`) and add
+`+ BAR_WIRE_STAMP_OFFSET_S` to `ChartController.oldestRawEpoch`/`newestRawEpoch` so the paging
+cursors stay on the wire axis. Verify with
+`cd frontend && npx vitest run src/features/chart/barAxis.test.ts`.
 DECIDED:
+- `overlays/format.test.ts:51-64` is CORRECT as written and is NOT touched. The diagnosis doc's
+  §6 assumed Fix A would patch `visibleIndexForTs`; the ingest design leaves the snap alone, and
+  those assertions are about the snap on an abstract axis. Doc corrected.
 - Fix A (frontend) is applied now. Fix B (re-base stored bars) is NOT applied - it is a production
   data re-base on the live trading path and is the operator's call. Recorded as the removal trigger.
 - Fix A is implemented as ONE conversion at ingest, not as a patch to the marker snap. Reasoning in

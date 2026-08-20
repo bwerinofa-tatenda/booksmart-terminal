@@ -81,6 +81,17 @@ export function normalizeBarRows(rows: unknown): MinuteBar[] {
 }
 
 /**
+ * The MINUTE-bar ingest seam. Every `get_bars` reply enters the chart through this and
+ * nothing else, so the wire's bar-time convention is dealt with in exactly one place.
+ *
+ * Kept separate from `normalizeBarRows`, which the `daily_bars` path also uses and which
+ * must stay on the wire axis.
+ */
+export function normalizeMinuteBarRows(rows: unknown): MinuteBar[] {
+  return normalizeBarRows(rows);
+}
+
+/**
  * Aggregate ascending 1-min bars into `tfSeconds` buckets (bucket = `floor(time /
  * tf) · tf`; bar time = bucket start). o = first open, h/l = extremes, c = last
  * close, v/bid/ask = sums. Boundary-deduped by construction (one bar per bucket).

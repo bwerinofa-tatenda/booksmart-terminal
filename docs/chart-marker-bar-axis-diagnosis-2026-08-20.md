@@ -163,7 +163,17 @@ indicator's warm-up state.
 
 ## 6. Red-before-green note for whichever fix is taken
 
-The regression test belongs in `frontend/src/features/chart/overlays/format.test.ts`, which already
-pins the current opening-edge behaviour at `:51-64` - those assertions encode the defect and must be
-rewritten as part of the red commit, not left to pass. Mutate the fix afterwards and confirm the new
-test is the one that fails (`pin-the-defect`).
+The regression test is `frontend/src/features/chart/barAxis.test.ts`, built from the real GCZ6 rows
+and the real prints quoted above. Mutate the fix afterwards and confirm the new test is the one that
+fails (`pin-the-defect`).
+
+⚠️ **Correction, same day.** This section first said the test belonged in
+`overlays/format.test.ts`, whose `:51-64` assertions "encode the defect and must be rewritten". That
+followed from Fix A as sketched at §5, which patched `visibleIndexForTs`. Working the call sites
+showed that patch is wrong on its own - `ChartController.applyToBuffer:597` buckets a live tick to
+the opening edge, so a closing-edge snap would be right on history and newly wrong on the live tail;
+`aggregateBars:94` stamps the bucket start, so on 5M the patched snap would miss by up to a full
+bucket; and the two trade sources cannot both be served by one comparison. **Fix A as built converts
+once at ingest instead**, which leaves `visibleIndexForTs` untouched and correct. Those assertions
+are about the snap on an abstract axis, they were never wrong, and they stay. Reasoning:
+`tasks/chart-bar-axis-2026-08-20.md` §2.
