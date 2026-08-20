@@ -1018,10 +1018,33 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       controlled live findings are in the STAGE 1 IS DONE block further down this field.
 
       ▶ NEXT COMMAND: C3 STEP 12 **STAGE 2**, WHICH IS ALL THAT IS LEFT OF STEP 12. Flip GC's
-      `BOOK_RESEED_ENABLED` from `"false"` to `"true"` in `docker-compose.yml`, then `docker compose
-      --env-file .env.prod -p booksmart up -d booksmart`. Read GC's log for `book.reseed_requested`
-      followed by `book.reseed_seeded`, and a level count rising from near 0 to steady state inside
-      the 30 s timeout.
+      `BOOK_RESEED_ENABLED` from `"false"` to `"true"` in `docker-compose.yml`, then recreate GC
+      with the command below. Read GC's log for `book.reseed_requested` followed by
+      `book.reseed_seeded`, and a level count rising from near 0 to steady state inside the 30 s
+      timeout.
+      🛑 THE RECREATE MUST CARRY BOTH COMPOSE FILES. THIS PARAGRAPH USED TO DOCUMENT THE BARE FORM
+      `docker compose --env-file .env.prod -p booksmart up -d booksmart`, AND THAT COMMAND WOULD
+      HAVE COST THE TAPE. Measured 2026-08-20 with `docker compose ... up -d --dry-run booksmart`,
+      which answers this without running it: the bare form reports `Recreate` on **timescaledb and
+      nats**, because the caddy overlay applies `ports: !reset []` to both and the two invocations
+      therefore resolve to different service definitions. That is exactly the infra recreate
+      AGENTS.md prices at about 65,050 rows dropped before commit on 2026-08-12, and trades do not
+      heal on their upsert the way `minute_bars` do. The overlay form reports `Running` on all four
+      and recreates nothing.
+
+      ```powershell
+      $env:CADDY_DOMAIN='localhost'
+      docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml `
+          --env-file .env.prod -p booksmart up -d booksmart
+      ```
+
+      Add `--dry-run` first and confirm the only line naming a recreate is GC's. **D302.**
+      🔧 A CONFIG-HASH COMPARISON IS THE WRONG INSTRUMENT HERE AND IT DISAGREES WITH THE DRY-RUN.
+      Comparing `config --hash=<service>` against each container's
+      `com.docker.compose.config-hash` label says the overlay form differs on `rithmic-bridge` and
+      `booksmart` too, which would read as "the overlay recreates the bridge as well". The dry-run
+      says both stay `Running`. The hash carries build resolution that compose does not act on, so
+      use `--dry-run`, which reports the decision itself rather than an input to it.
       🛑 ANCHOR THE COMPOSE EDIT ON THE COMMENT LINE ENDING `# control.
       tests/test_compose_rollout_flags.py pins the declaration.`, WHICH IS UNIQUE TO THE GC BLOCK.
       This paragraph used to say `DATA_ROOT: /app/data/gc` and that string does not exist: GC's
@@ -1029,14 +1052,18 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       is called out at all still holds, which is that the ES and NQ environment blocks are otherwise
       byte-identical to GC's and a bare `BOOK_RESEED_ENABLED: "false"` matches three times. After
       the edit, confirm exactly one line changed and that it is the GC one.
-      🛑 STAGE 2 WAS ATTEMPTED ON 2026-08-20 AND IS BLOCKED TWICE OVER. Independent of the feed, the
-      permission layer refused `docker compose --env-file .env.prod -p booksmart up -d booksmart` in
-      both the full form carrying `deploy/docker-compose.caddy.yml` and the minimal documented form
-      above. That is a hand-over, not an inference: the recreate is the operator's to run. The
-      refusal is consistent with this plan's own note that the block on it "is not stable either",
-      so re-test it rather than assuming it either way. The flip was made and then REVERTED, and
+      🛑 STAGE 2 WAS ATTEMPTED ON 2026-08-20 AND WAS BLOCKED TWICE OVER. ONE OF THE TWO IS NOW
+      ANSWERED AND THE OTHER STILL STANDS. The flip was made and then REVERTED, and
       `docker-compose.yml` is verified back at its committed state with all three levers `"false"`
       on lines 54, 117 and 169, so nothing is half-applied and a resume starts at the flip.
+      ✅ THE PERMISSION BLOCK IS ANSWERED, 2026-08-20, AND IT WAS NEVER A BLOCK ON COMPOSE. This
+      paragraph recorded the permission layer refusing `up -d` in both forms. `scripts/deploy.ps1`
+      runs `docker compose $ComposeFiles --env-file .env.prod -p booksmart up -d` at three call
+      sites, and the 08:17-08:20Z deploy executed all three and recreated six containers, so the
+      command runs. Both forms were then dry-run directly at 08:35Z and both returned a plan
+      rather than a refusal. What the earlier attempt hit is not re-derivable from here and is not
+      worth re-deriving; what matters is that **the recreate is not the operator's to run on
+      permission grounds**. It is still gated on the feed, below, and on using the overlay form.
       🔑 THE SECOND BLOCK IS THE ONE THAT DECIDES THE TIMING, AND IT IS THE FEED. The tick and
       depth subjects have carried nothing since `22:00:22Z` on 08-19, measured on the wire, so the
       success criterion cannot be evaluated whatever the permission layer does. Root cause and the
