@@ -978,3 +978,33 @@ cannot reach a running container. **D289 is held until immediately before the de
 products move at one known moment; every product-side container was recreated today, at 12:25Z and
 13:33Z, so a restart inside the gap is the normal case here and not a hypothetical. Holding it is my
 call and it is reversible in one edit, with the exact values already written out.
+
+---
+
+## 2026-08-20, fourth batch. Step 0.11a is authorised, so the bridge stops asking Rithmic for depth-by-order
+
+*"go ahead and implement, you have my permission"*, given at max effort and answering `OPEN` 3 of
+`docs/heatmap-poc-plan.md` after the operator asked what Step 0.11a is. The question came first and
+was answered on its own; this is the ruling that followed it.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| **The C# half of F14 is built.** The connect loop and the `roll` command stop subscribing depth-by-order, so a bridge restart REMOVES MBO instead of re-adding it | `services/rithmic-bridge/src/Rithmic/RithmicConnection.cs` and `src/Nats/CommandListener.cs`; the arms in `tests/BookSmart.Tests/`; **D316** |
+| **`NormalizedTick` gains `[Key(25)] ConnectionGeneration`**, which is D10 trigger 5's wire mechanism and unblocks 0.8's ninth arm and 0.11's fourth trigger | `services/rithmic-bridge/src/Models/NormalizedTick.cs`, stamped at the single serialize choke point in `src/Nats/NatsPublisher.cs`; **D316** |
+| **The progress log for the step** | `tasks/heatmap-0-11a-2026-08-20.md`, carrying `STATUS`, the red-first shas and the mutation results |
+| **`OPEN` 3 of the plan is closed by this** | `docs/heatmap-poc-plan.md` STATUS block and its `OPEN` list |
+
+⚠️ **One thing came back with the implementation rather than out of the ruling, and it is an
+ordering collision the operator has to settle, because I do not own the job it collides with.**
+Step 0.13 requires the bridge to be deployed **first and alone**, with `rithmic.status` watched to
+`connected=true` before any product container is recreated (`docs/heatmap-poc-plan.md:2011-2015`,
+`:2594-2600`). The deploy that is actually booked is cron one-shot `b6625c32` at 07:11Z on
+2026-08-21, which runs `scripts/deploy.ps1`, and that script builds and recreates every service at
+once: `:511` is `docker compose build` with **no service list** and `:585` is `up -d` with no
+service list. Measured by reading those two lines, not inferred from the script's purpose. So the
+moment the C# lands on `main`, that job ships the bridge and all three products in one `up -d` and
+the ordering property is gone. What I could do alone I have done, and it is written up in **D316**;
+what is left is the operator's because it is an unattended production deploy at a fixed hour owned
+by another session.
