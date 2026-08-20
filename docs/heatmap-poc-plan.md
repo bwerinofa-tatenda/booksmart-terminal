@@ -71,8 +71,11 @@ whatever standing rev 3 gave them.
   is `docs/heatmap-poc-phase-0-gate.md` and every fix that was mine to take is committed. What is
   left in Phase 0 is **0.13 the deploy**, held on host memory and GC RTH, and **0.11a**, which is a
   C# change gated on the operator call in `OPEN` 3.
-- **LAST UPDATED:** 2026-08-20 19:40, at `2a051f1`. The council fixes are the state this write
-  records.
+- **LAST UPDATED:** 2026-08-20, at `85079fd`. The council fixes and the closed gate report are the
+  state this write records. Read what is left as its members rather than as a count, because a
+  remembered "nothing left" is exactly what the council refuted here: **0.13** the deploy, held on
+  host memory and GC RTH; **0.11a**, gated on the operator call in `OPEN` 3; and the three
+  `trader_expert.md` lines, which are written and deliberately unapplied until the deploy window.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -116,7 +119,7 @@ whatever standing rev 3 gave them.
     resolve against `28ac97b`, so quote them with `git show 28ac97b:<path>` rather than by opening
     the working copy, which has moved. **It did not pass under D252**, so the remediation below is
     the response to it rather than an improvement on it.
-  - **The remediation is DONE, four commits, red before green on the behaviour change.**
+  - **The remediation is DONE, seven commits, red before green on the behaviour change.**
     - `540be22` the red arm alone, then `1d25e7f`: `sample_count` removed from the live marker rather
       than repointed, which closes the duplicate and gives the persisted column a NULL boundary.
       **D311.** Carries the `_window_mbo_counts` orphan removal.
@@ -125,6 +128,13 @@ whatever standing rev 3 gave them.
     - `b66d131` deletes `test_f15_markers_omit_mbo_line_when_absent`, which F14 made unable to fail.
     - `2a051f1` the `COPY scripts/ scripts/` the plan promises at `:1538` and `:1553` and the
       `Dockerfile` never had. This was the Codex finding that refuted "no unblocked build work left".
+      It carries a second, unrelated hole found on the way in: `.dockerignore`'s bare `.env` line
+      matched only that exact name, so `.env.prod` and its `.bak` backups were in the build context.
+    - `1d1b99f` this document, which the council found carried four false claims about its own state.
+    - `85079fd` closes `docs/heatmap-poc-phase-0-gate.md`: the eight findings that were coding
+      decisions mapped to the commits above, the six-mutation table, and the two items that are not
+      coding decisions written out unapplied. The mutations ran in a **detached worktree**, so the
+      shared tree was never red while the other session was mid-edit.
 - **NEXT:** **Step 0.13, the deploy, and it is held rather than skipped.** See `OPEN` 1 for the two
   release conditions; one of them needs the operator to free about 1.5 GB of host RAM. Nothing in
   F14 is time-sensitive.
