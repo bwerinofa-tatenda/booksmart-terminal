@@ -263,3 +263,49 @@ def test_process_feed_sets_the_drain_first() -> None:
     assert call.func.attr == "set"
     assert isinstance(call.func.value, ast.Name)
     assert call.func.value.id == "book_drain_live"
+
+
+def test_the_call_site_passes_the_bare_symbol() -> None:
+    """The bridge command takes symbol and exchange apart, so the caller must too.
+
+    `active_instrument` carries the "SYMBOL:EXCHANGE" form whenever
+    RITHMIC_CONTRACT_OVERRIDE is set, which main.py already knows: it derives
+    `active_symbol` from it with a split, and nats_feed splits the same string
+    at all three of its own bridge-command sites. Passing the unsplit value
+    here produced `{"symbol": "GCZ6:COMEX", "exchange": "COMEX"}` on the wire.
+
+    This failed in production on 2026-08-20 and it failed silently, which is
+    the reason it is worth a test at an awkward seam. The bridge logged
+    `rithmic.reseed_market_data` for a symbol Rithmic does not have, cycled
+    nothing, and returned no error; the only visible effect was a
+    `book.reseed_timeout` 30 s later that reads like a slow image. It is also
+    invisible on ES and NQ, which carry no override, so the one product the
+    lever was enabled on is the one product that could show it.
+
+    Read off the AST for the same reason as the drain test above: the call sits
+    in `connect_market_feeds`, a closure inside a `main()` no test constructs,
+    so nothing functional can reach the argument as it is actually bound.
+    """
+    from booksmart import main
+
+    tree = ast.parse(Path(main.__file__).read_text(encoding="utf-8"))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_start_book_reseed"
+    ]
+    assert len(calls) == 1, f"expected one call site, found {len(calls)}"
+
+    bound = {kw.arg: kw.value for kw in calls[0].keywords}
+    symbol = bound.get("symbol")
+    assert symbol is not None, "the call site binds no symbol"
+    assert isinstance(symbol, ast.Name), (
+        f"symbol is bound to {type(symbol).__name__}, expected a plain name"
+    )
+    assert symbol.id == "active_symbol", (
+        f"symbol is bound to {symbol.id!r}; active_instrument carries the "
+        "SYMBOL:EXCHANGE form and produces a command the bridge accepts and "
+        "cannot act on"
+    )
