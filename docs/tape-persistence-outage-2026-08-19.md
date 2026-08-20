@@ -1,7 +1,8 @@
 # The tape has not been persisted for 24 hours, on all three products, and every health signal is green
 
-STATUS: RAISED, NOT DIAGNOSED. Found while answering a trading question, not while looking for it.
-LAST UPDATED: 2026-08-20, 02:00Z.
+STATUS: DIAGNOSED, NOT FIXED. Root cause in section 5. Found while answering a trading question,
+not while looking for it.
+LAST UPDATED: 2026-08-20, 04:40Z.
 OWNER: unassigned. This is an incident, not a schedule item.
 
 RELATED, AND NOT THE SAME THING: `docs/wedge-root-cause-corrected-2026-08-20.md` diagnoses the
@@ -100,23 +101,88 @@ product was working, so what was lost is the record rather than the function.
 it has, the markers are simply retained live state and the reading above holds. If it has not, they
 arrived some other way and this section needs redoing.
 
-## 5. What is NOT established
+## 5. Root cause, established 2026-08-20 04:40Z
 
-- **Whether the feed stopped or only the persistence stopped.** The wedge document records book
-  levels of 2,163 to 2,499 and a heatmap frame buffer filling to its 36,000 cap during this window,
-  which says depth data was flowing into the process. That points at persistence rather than
-  ingestion, but it was measured for a different purpose and it covers depth only, not trades.
-- **Whether the 01:24Z restart caused it.** The correlation is four minutes and is hard to dismiss,
-  but a shared cause is equally consistent with what is here.
-- **Whether this has happened before.** No search for earlier multi-hour gaps in `trades` was run.
-- **Anything about the mechanism.** No log was read on the product containers. `diagnose` has not
-  been run; this document deliberately stops at the observation rather than guessing.
+**A boolean set once at startup, wrong for 60 seconds, held wrong for 24 hours.** The database was
+never broken. The chain is six links and every one of them is in the tree.
 
-## 6. The next command
+**Link 1, the restart.** The 01:24Z VM restart brings the containers back under
+`restart: unless-stopped`, which ignores the compose `depends_on` graph, so the three product
+processes start alongside Postgres rather than after it.
 
-Read the product container logs across the boundary, which is the one thing not yet done:
+**Link 2, the readiness gate times out.** `wait_for_postgres` (`src/booksmart/core/database.py:140`)
+polls for 60 seconds, 61 attempts, then returns `False`. Its own docstring records the measurement
+the budget was sized against: on 2026-08-13 Postgres accepted connections 23.7 s after the
+containers started. This restart followed a memory wedge, so Postgres came up doing crash recovery
+and took longer than a clean start. All three products lost the race, within a second of each other:
 
-    docker compose -p booksmart logs --since 2026-08-19T01:15:00Z --until 2026-08-19T01:35:00Z booksmart
+    01:25:09.055Z  booksmart.core.database  PostgreSQL not ready within 60s (61 attempts)
+    01:25:09.056Z  booksmart.main           PostgreSQL did not become ready, running without database
 
-Start at `--tail 200` if a time filter returns nothing, and check the newest timestamp is near now
-before widening; both traps are recorded in `AGENTS.md`.
+The same pair appears in the ES and NQ containers. The first error out of the gate is
+`CannotConnectNowError('the database system is not yet accepting connections')`, which is Postgres
+saying *not yet*, not *no*.
+
+**Link 3, the fallback fails open and never retries.** `src/booksmart/main.py:2192` logs a warning,
+sets `postgres_ready = False`, and continues into the rest of startup. Nothing re-probes. The flag
+is read at lines 1807, 1822, 2222, 2343 and 2829, all during startup, and there is no path that
+sets it back to `True` in a running process.
+
+**Link 4, the flag deletes the writer.** `_build_recorder_stack` (`main.py:1821-1837`) returns
+`_RecorderStack(None, None, None, None, None)` when `postgres_ready` is false, so `batch_writer`
+is `None` for the life of the process (`main.py:2216-2227`).
+
+**Link 5, the writer's absence is silent by design.** Around twenty-five call sites are shaped
+`if ... batch_writer is None: return` - `_persist_liquidity_marker` at `main.py:1576` is the
+pattern. A missing writer is a normal, expected state on those paths, so every one of them returns
+without logging. That is the whole reason 24 hours passed with nothing in any log.
+
+**Link 6, why the survivors survived, which is why nothing alerted.** `BatchWriter` owns exactly the
+tables that went dry: `recorder/batch_writer.py:83-95` maps `trades`, `bbo_quotes`,
+`delta_metrics`, `session_cvd`, `svi_metrics` and `options_trades`, and the `_persist_*` handlers it
+gates own the event tables in the same list. The three tables that stayed current are on different
+writers that build their sessions lazily per call and so simply reconnected once Postgres was up:
+`minute_bars` through `feeds/bars/repository.py`, `system_metrics` through monitoring, and
+`market_briefs` through the separately initialised `booksmart_data` store.
+
+**So `minute_bars` staying current to 2026-08-20 01:41Z is the proof, not the puzzle.** It is a
+successful write to the same database, from the same process, hours into the outage. Postgres was
+healthy essentially the whole time. What was broken was one process-local boolean that had already
+answered the question and was never going to be asked again.
+
+Section 4b holds and now has a mechanism: the detectors were never disabled, only their writes were,
+which is why the operator's terminal drew a 158-lot follow-through star for 2026-08-19 12:32Z that
+exists in no table.
+
+## 6. What is still NOT established
+
+- **Whether this has happened before.** No search for earlier multi-hour gaps in `trades` has been
+  run. The gate has existed since at least 2026-08-13 and every unclean restart is a chance to hit
+  it, so the prior is not low.
+- **Whether the 19 August tape is recoverable.** `backfill/orchestrator.py:729` reads `TradeModel`,
+  so the backfill path is aware of the table, but nothing has been run and GCZ6 history depth has
+  not been checked.
+- **Whether ES and NQ lost the same tables.** The measurement in section 2 is scoped by table, not
+  by product, for everything except the GC-only rows. The `trades` count of zero after 02:00Z was
+  taken across every instrument, so the answer is probably yes, but it was not asked directly.
+
+## 7. The fix, not applied
+
+Not applied because it changes production startup behaviour on the live path, which is the
+operator's call rather than a coding decision. Three candidates, in preference order:
+
+1. **Fail closed.** Exit non-zero when `wait_for_postgres` times out and let
+   `restart: unless-stopped` retry, which is machinery that already exists and needs no new
+   subsystem. The trade is honest and worth naming: it converts 24 hours of invisible data loss
+   into some minutes of total, visible outage, and during this incident the live product was
+   working, so that is a real cost and not a free win.
+2. **Alarm on the condition, whatever else is decided.** A staleness check on the tape tables that
+   pages when `trades` has taken no row in N minutes during a session. This is worth doing on its
+   own, because `batch_writer is None` has more causes than this one and every one of them is
+   silent.
+3. **Make the flag recoverable.** Re-probe in the background and build the recorder stack when the
+   database appears. Correct, and the largest of the three: the stack is constructed once and
+   captured by around twenty-five closures.
+
+Raising the 60-second budget is not on the list. It moves the cliff rather than removing it, and a
+crash-recovering Postgres has no bounded start time.
