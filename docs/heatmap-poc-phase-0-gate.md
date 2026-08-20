@@ -798,10 +798,21 @@ bind mount and the deployed image still renders the section the lines explain, s
 expired within the hour.** The other session recorded a cron one-shot, job `b6625c32`, that runs
 `scripts/deploy.ps1` at 07:11Z on 2026-08-21 unattended and carries every F14 commit. There is no
 deploy window with a person in it, so holding the edit meant shipping an instruction for a section
-that no longer exists, for as long as it took someone to notice. Applied at `2c5339e` after the
-ordering check ran from inside all three containers; **D312**.
+that no longer exists, for as long as it took someone to notice. Applied at `84ff070`; **D312**.
 
-The general form, since this is the second time on this plan that a sequencing call went stale
-faster than the work it sequenced: **a hold is a bet on who is standing in the window**, and on a
-shared tree that is a fact about another session, not about this one. Re-read it when the other
-session's state changes, not on a schedule.
+⚠️ **The first attempt, `2c5339e`, deleted the bullet, and it was wrong.** I looked for a remaining
+referent in the tree, where F14 has already removed the render, when what decides a live bind mount
+is the **deployed** image: it renders `- MBO events (last interval)` at
+`prompt_builder.py:1671-1675` under `if mbo_counts:`, and `dynamics.py:725-729` always supplies a
+three-key dict, so the guard is truthy at zero and the line renders every time. The deletion
+stripped the caveat off a line the model still sees, live, because `_load_skill` runs per prompt
+build. The golden SIGNAL_SYS hash caught it inside one test run. **The replacement is conditional**,
+*"If any MBO action or event count appears"*, with the caveat preserved word for word, so it is true
+under both images.
+
+Two general forms, and the second is the one worth carrying. **A hold is a bet on who is standing in
+the window**, and on a shared tree that is a fact about another session rather than about this one,
+so re-read it when their state changes. And better than winning that bet: **when a change is only
+hard to sequence because it asserts something that is true on one side of a deploy, the way out is
+usually to stop asserting it.** A conditional needs no window. I reached for the ordering argument
+twice before reaching for that.

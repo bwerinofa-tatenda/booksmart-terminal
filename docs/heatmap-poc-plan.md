@@ -71,12 +71,12 @@ whatever standing rev 3 gave them.
   is `docs/heatmap-poc-phase-0-gate.md` and every fix that was mine to take is committed. What is
   left in Phase 0 is **0.13 the deploy**, now scheduled on another session's cron one-shot at 07:11Z
   on 2026-08-21, and **0.11a**, which is a C# change gated on the operator call in `OPEN` 3.
-- **LAST UPDATED:** 2026-08-20, at `2c5339e`. The council fixes, the closed gate report, and the
+- **LAST UPDATED:** 2026-08-20, at `84ff070`. The council fixes, the closed gate report, and the
   three prompt lines are the state this write records. Read what is left as its members rather than as a
   count, because a remembered "nothing left" is exactly what the council refuted here: **0.13** the
   deploy, whose memory hold cleared and whose hour is booked on a job this session does not own; and
   **0.11a**, gated on the operator call in `OPEN` 3. The three `trader_expert.md` lines have moved
-  off this list, applied at `2c5339e` under **D312**.
+  off this list, applied at `84ff070` under **D312**.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -152,13 +152,21 @@ whatever standing rev 3 gave them.
   job is in that session's memory only.** If it dies before firing, nothing runs and nothing says
   so, and 0.13 goes back to being unscheduled work this plan owns.
 
-  ✅ **The three `trader_expert.md` lines are DONE, at `2c5339e`, and that reverses what this bullet
+  ✅ **The three `trader_expert.md` lines are DONE, at `84ff070`, and that reverses what this bullet
   used to say.** It required them to ship WITH the deploy and not before, which was right while the
-  deploy was a window a person would be standing in. It is not one any more. Nobody is awake at
-  07:11Z to make the edit, so holding it would have shipped an instruction for a prompt section that
-  no longer exists. The ordering check ran first, from inside all three containers rather than off
-  the repo, and the deployed image loads every edited file through the real loader with no
-  unresolved token and no exception. **D312** carries the reasoning and the measurement.
+  deploy was a window a person would be standing in. It is not one any more, and nobody is awake at
+  07:11Z to make the edit.
+
+  ⚠️ **The first attempt at it, `2c5339e`, deleted the bullet and was wrong; read `84ff070` and
+  D312 rather than this paragraph's earlier form.** I checked for a remaining referent in the TREE,
+  where F14 has already removed the render, when the question on a live bind mount is what the
+  **deployed** image does. It still renders `- MBO events (last interval)` at
+  `prompt_builder.py:1671-1675`, under a guard that reads a dict which always carries three keys and
+  is therefore truthy at zero. The golden SIGNAL_SYS hash in
+  `tests/ai/test_prod_orchestrator_unchanged.py` caught it. **The bullet is now conditional**, which
+  removes the ordering problem rather than answering it: *"If any MBO action or event count
+  appears"* is true under the deployed image and true after the rebuild, and the caveat it carries
+  is preserved word for word. **D312** carries the measurement.
 
   0.12's frontend half is `npx tsc --noEmit` then `npx vitest run` (**never `npm run test`**, which is
   watch mode, and **never `npm run build`**, which writes the live caddy mount). Both were re-run after
