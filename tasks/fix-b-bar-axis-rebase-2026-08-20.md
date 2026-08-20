@@ -36,15 +36,16 @@ DONE:
   0037 so the re-upgrade proves the ROWS move, not only the objects. Gates: 10 passed, ruff clean,
   PowerShell PARSE OK, and a 10-mutant pass with no survivors after one real gap was closed
   (`mutate0037.py`, see DECIDED).
-NEXT: commit 4, the frontend red. Move the four test files onto the opening-edge wire while Fix A's
-seams are still in place, so each fails on an assertion:
-`frontend/src/features/chart/barAxis.test.ts` (shift both fixture arrays 60 s back, keep the
-`normalizeMinuteBarRows` import), `useChartHistory.test.tsx:386` (drop the `+ 60`),
-`useChartLocate.test.tsx:96` (`T0 + 60` becomes `T0`), and
-`flow/sessionCvdHistory.test.tsx:395-442` (`steppedWireBarsStub` stops adding 60, and the two cursor
-literals at `:437-441` re-base). Verify with `cd frontend && npx vitest run <those files>`; never a
-bare `npm run build`. Commit 5 then deletes `BAR_WIRE_STAMP_OFFSET_S`, `normalizeMinuteBarRows` and
-`toWireBarEpoch` from `aggregate.ts:83-125` and unwinds the call sites listed under DECIDED.
+- Commit 4, the frontend red, is verified in the working tree: **14 tests fail across 5 files**, each
+  on an axis assertion. The fifth file, `structure/StructureLive.test.tsx`, was not in the plan's
+  list and was found by `rg -l get_bars src --glob "*.test.*"`; it carried the convention as a
+  `const WIRE = 60` used by three fixture builders.
+NEXT: commit 5, the frontend green. Delete `BAR_WIRE_STAMP_OFFSET_S`, `normalizeMinuteBarRows` and
+`toWireBarEpoch` from `frontend/src/features/chart/aggregate.ts:83-125`, then unwind the call sites
+listed under DECIDED: the three hooks import `normalizeBarRows` instead, the three
+`toWireBarEpoch(x)` cursors become `x`, and `sessionCvdHistory.ts:216` drops its hand-rolled
+subtraction. Verify with `cd frontend && npx vitest run` and `npx tsc -b`; **never a bare
+`npm run build`**, which writes straight into the live caddy mount. Commit 6 is the record.
 DECIDED:
 - The first version of the 0037 column guard was **tautological and a mutation caught it**. It
   compared the generated INSERT against the migration's own `_COLUMNS`, so "a column dropped from the

@@ -1,8 +1,8 @@
 /**
  * `useChartLocate` pages backward to reach a `?t=` the buffer does not hold. It is the
- * second `get_bars` consumer, and it crosses the same two axes as `useChartHistory`:
- * the reply's rows are restamped onto the minute they COVER, while the `before` cursor
- * has to go back onto the server's stored closing-edge stamp.
+ * second `get_bars` consumer, and like `useChartHistory` it works on ONE axis: the reply's
+ * rows already carry the minute they cover, and the `before` cursor is a bar stamp on that
+ * same axis. Migration 0037 re-based the stored rows; before it, both halves crossed axes.
  *
  * `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`.
  */
@@ -43,10 +43,10 @@ function makeWrapper(ds: FakeDataSource) {
   );
 }
 
-/** One page of WIRE rows: `time` is the bar's CLOSING edge, so it covers [time-60, time). */
+/** One page of WIRE rows: `time` is the bar's OPENING edge, so it covers [time, time+60). */
 function wireRows(oldestCovered: number, count: number, price = 100) {
   return Array.from({ length: count }, (_, i) => ({
-    time: oldestCovered + i * 60 + 60,
+    time: oldestCovered + i * 60,
     open: price,
     high: price + 1,
     low: price - 1,
@@ -62,7 +62,7 @@ afterEach(() => {
 });
 
 describe('useChartLocate — the wire bar axis', () => {
-  it('restamps a paged row onto the minute it covers, and pages on the wire stamp', async () => {
+  it('keeps a paged row on the minute it covers, and pages on that same stamp', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_bars', { bars: wireRows(T0 - 120 * 60, 60) });
     const controller = makeController();
@@ -89,14 +89,13 @@ describe('useChartLocate — the wire bar axis', () => {
 
     const page = ds.requests.find((r) => r.action === 'get_bars');
     expect(page).toBeDefined();
-    // The buffer's oldest bar was T0 (opening edge); the row the server stores for that
-    // minute is stamped T0 + 60, and paging is STRICTLY BEFORE the cursor. Written as a
-    // literal rather than through `toWireBarEpoch`, so a broken converter cannot agree
-    // with the assertion that is supposed to catch it.
-    expect(page?.params?.before).toBe(T0 + 60);
+    // The buffer's oldest bar is T0 and the server stores that minute at T0, so the cursor
+    // IS T0: paging is strictly before it, which is exactly the bar already held. Written
+    // as a literal so a converter reintroduced on this path cannot agree with the guard
+    // meant to catch it.
+    expect(page?.params?.before).toBe(T0);
 
-    // The oldest row of the page carries wire stamp (T0 - 120*60) + 60 and must land on
-    // the minute it covers.
+    // The oldest row of the page is stamped T0 - 120*60 and stays on that minute.
     expect(controller.oldestRawEpoch()).toBe(T0 - 120 * 60);
   });
 });

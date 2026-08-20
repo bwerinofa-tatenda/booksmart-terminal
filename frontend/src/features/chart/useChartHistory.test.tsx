@@ -122,12 +122,12 @@ const T0 = 1_704_067_200; // 2024-01-01 00:00:00 UTC (60- and 300-aligned)
 const CONTRACT = 'GCQ6';
 
 describe('useChartHistory — the wire bar axis', () => {
-  it('restamps a get_bars row onto the minute it COVERS, not the one it closes', async () => {
-    // `minute_bars.timestamp` is the bar's closing edge, so a row labelled T covers
-    // [T-60, T). The buffer is on the opening edge, which is what the live-tick bucket,
-    // the tf aggregation and the marker snap all assume. If this hook ever went back to
-    // the un-shifted `normalizeBarRows`, every marker would draw one slot left of its
-    // own candle again. `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`.
+  it('keeps a get_bars row on the minute it COVERS', async () => {
+    // `minute_bars.timestamp` is the bar's opening edge since migration 0037, so a row
+    // labelled T covers [T, T+60) - the same axis as the live-tick bucket, the tf
+    // aggregation and the marker snap. If this hook ever shifted the stamp again, every
+    // marker would draw one slot off its own candle.
+    // `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`.
     const { ds, initialCall } = makeDataSource();
     const controller = makeController();
     renderHook(() => useChartHistory(controller, 'gc', '1M', CONTRACT), { wrapper: makeWrapper(ds) });
@@ -141,7 +141,7 @@ describe('useChartHistory — the wire bar axis', () => {
 
     const raw = controller.getRawBars();
     expect(raw).toHaveLength(1);
-    expect(raw[0].time).toBe(T0 - 60);
+    expect(raw[0].time).toBe(T0);
     expect(raw[0]).toMatchObject({ open: 10, high: 12, low: 9, close: 11, volume: 5 });
   });
 });
@@ -379,11 +379,10 @@ describe('useChartHistory — saturated seed pages only on an explicit older-his
       canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, clientX: 100, cancelable: true }));
     });
     expect(scrollBackCalls()).toHaveLength(1);
-    // The cursor crosses axes: the buffer is on the minute's opening edge and the server
-    // pages on the stored closing-edge stamp, so `before` is one minute AHEAD of the
-    // oldest buffered bar. Written as a literal, not as `toWireBarEpoch(...)`, so the
-    // assertion cannot agree with a broken converter.
-    expect(scrollBackCalls()[0].params?.before).toBe((controller.oldestRawEpoch() as number) + 60);
+    // Buffer and server share one axis, so the cursor is the oldest buffered bar itself.
+    // Written as the raw epoch, not through a converter, so a shift reintroduced on this
+    // path cannot agree with the assertion meant to catch it.
+    expect(scrollBackCalls()[0].params?.before).toBe(controller.oldestRawEpoch() as number);
   });
 });
 
@@ -413,7 +412,7 @@ describe('useChartHistory: the control-bar pan buttons page history (U1)', () =>
     // the older-history intent can produce this; the range path cannot see it.
     act(() => controller.panBy(-1));
     expect(scrollBackCalls()).toHaveLength(1);
-    expect(scrollBackCalls()[0].params?.before).toBe((controller.oldestRawEpoch() as number) + 60);
+    expect(scrollBackCalls()[0].params?.before).toBe(controller.oldestRawEpoch() as number);
   });
 
   it('pages through the ordinary range-change path when a pan leaves the live edge', async () => {

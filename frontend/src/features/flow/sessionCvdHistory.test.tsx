@@ -69,17 +69,17 @@ function closesAt(byCursor: Record<number, number>) {
  * session's Δ is then exactly (last minute − first minute) of its own slice, so a Δ that
  * borrowed a neighbouring session's bars would not land on the expected integer.
  *
- * `m` is the minute the bar COVERS; the wire stamps it with its CLOSING edge, so the row
- * carries `m + 1`. Before 2026-08-20 these rows were stamped `m`, which is the wire contract
- * this whole card had wrong: `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`. Every
- * assertion below is written on the minute indices and none of them changed.
+ * `m` is the minute the bar COVERS and the row carries `m`, because migration 0037 re-based
+ * the stored rows onto the opening edge. Every assertion below is written on the minute
+ * indices, so none of them move with the stamp:
+ * `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`.
  */
 function dayBarsStub(params: Record<string, unknown> | undefined) {
   const before = num(params?.before);
   const limit = num(params?.limit);
   const bars: { time: number; open: number; close: number }[] = [];
   for (let m = 0; m < 1440; m += 1) {
-    const time = DAY_START + (m + 1) * 60;
+    const time = DAY_START + m * 60;
     if (time >= before) break;
     bars.push({ time, open: m, close: m });
   }
@@ -383,8 +383,8 @@ describe('useSessionCvdHistory', () => {
     const priorEnd = (d: number) => DAY_START - (d - 1) * DAY;
 
     /**
-     * The same trading day as `dayBarsStub`, stamped the way the wire stamps a minute bar, and
-     * priced as a STEP at ASIA's boundaries rather than as a ramp.
+     * The same trading day as `dayBarsStub`, and priced as a STEP at ASIA's boundaries rather
+     * than as a ramp.
      *
      * The step is the whole point. A ramp cannot detect a uniform shift: `last − first` over a
      * linear series is the same number whichever end the window borrows a minute from, which is
@@ -397,8 +397,7 @@ describe('useSessionCvdHistory', () => {
       const limit = num(params?.limit);
       const bars: { time: number; open: number; close: number; volume: number }[] = [];
       for (let m = 0; m < 1440; m += 1) {
-        const covers = DAY_START + m * 60; // the minute this bar is the record of
-        const time = covers + 60; // the wire stamps its CLOSING edge
+        const time = DAY_START + m * 60; // the minute this bar is the record of, and its stamp
         if (time >= before) break;
         const inAsia = m >= 180 && m < 600; // ASIA is 00:00-07:00Z = minutes 180..599
         const price = inAsia ? 100 + (m - 180) : 0;
@@ -430,14 +429,14 @@ describe('useSessionCvdHistory', () => {
       expect(result.current.prior.map((r) => r.cvd)).toEqual([-72]);
 
       const cursors = barCalls(ds).map((r) => r.params?.before);
-      // The bar covering the session's last minute is STORED at `endS`, and the server pages
-      // strictly before the cursor, so asking for `endS` never returns it. Written as literals
-      // rather than through `toWireBarEpoch`, so a broken converter cannot agree with the
-      // assertion meant to catch it.
-      expect(cursors).toContain(priorEnd(1) + 60);
-      expect(cursors).not.toContain(priorEnd(1));
+      // The bar covering the session's last minute is STORED at `endS - 60`, and the server
+      // pages strictly before the cursor, so the cursor is `endS` itself. Asking for that bar's
+      // own stamp would page it away. Written as literals, so a converter reintroduced on this
+      // path cannot agree with the assertion meant to catch it.
+      expect(cursors).toContain(priorEnd(1));
+      expect(cursors).not.toContain(priorEnd(1) - 60);
       // The day block's cursor is NOT a bar epoch — it is a wall clock already past the newest
-      // stored bar — so it stays as it is and must not collect a second minute.
+      // stored bar — so it keeps its value on either axis.
       expect(cursors).toContain(NOW_S + 60);
     });
   });
