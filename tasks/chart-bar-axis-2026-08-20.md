@@ -10,7 +10,7 @@ DONE:
 - `fc13a33` steps 3 to 5. The shift, the three ingest sites, the `toWireBarEpoch` cursor
   inverse, two new pinning tests, seven mutations killed. `npx tsc -b` clean, eslint clean on
   every changed file, 1547 frontend tests pass, 6004 Python tests pass.
-- `<record>` step 6. **D292** in `docs/work-inventory.md`, carrying the four ruled-out causes,
+- `01291ee` step 6. **D292** in `docs/work-inventory.md`, carrying the four ruled-out causes,
   the two reversed calls, the tautology the mutation pass caught, and Fix B as the removal
   trigger. The diagnosis doc's status line is corrected in the same commit.
 NEXT: nothing. The task is closed. If Fix B is ever taken, D292 is its entry point and the two
