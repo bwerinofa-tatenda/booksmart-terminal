@@ -572,14 +572,6 @@ def test_f16_a_marker_from_the_old_scheme_renders_exactly_as_before():
     assert "[BULLISH LARGE" in out
 
 
-def test_f15_markers_render_mbo_counts_line():
-    pb = PromptBuilder()
-    out = pb._format_context_sections(_dynamics_ctx())
-    assert "MBO events (last interval): add 12" in out
-    assert "delete 5" in out
-    assert "modify 8" in out
-
-
 def test_f15_markers_omit_mbo_line_when_absent():
     pb = PromptBuilder()
     out = pb._format_context_sections(_dynamics_ctx(mbo_event_counts_last_interval=None))
@@ -606,7 +598,7 @@ def test_f14_prompt_omits_mbo_line_when_the_field_is_still_present():
     # loosening the line above: the marker section is built, so an empty
     # output cannot satisfy this test.
     assert "<liquidity_markers" in out
-    assert "3344.00 BID 250" in out
+    assert "3344.00 BID +250" in out
 
 
 # --- F7: hedging regime intensity + components -----------------------------

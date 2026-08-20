@@ -1668,13 +1668,6 @@ Be specific about what data supports your conclusion.
                 dyn_lines.append(
                     f"- Pulling ({len(pulling)} events, {len(at_key)} at key levels): {pull_str}"
                 )
-            mbo_counts = dynamics.get("mbo_event_counts_last_interval")
-            if mbo_counts:
-                dyn_lines.append(
-                    f"- MBO events (last interval): add {mbo_counts.get('add', 0)} | "
-                    f"delete {mbo_counts.get('delete', 0)} | "
-                    f"modify {mbo_counts.get('modify', 0)}"
-                )
             sections.append(
                 '<liquidity_markers freshness="live" dimension="book-liquidity">\n'
                 + "\n".join(dyn_lines)

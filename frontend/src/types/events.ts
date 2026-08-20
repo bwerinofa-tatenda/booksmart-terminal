@@ -188,9 +188,6 @@ export interface LiquidityMarkerEvent {
   pulling_count: number;
   dominant: string;
   implication: string;
-  mbo_add_count: number;
-  mbo_delete_count: number;
-  mbo_modify_count: number;
   size_bucket: string;
   window_seconds: number;
   sample_count: number;

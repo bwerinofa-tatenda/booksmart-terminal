@@ -474,7 +474,7 @@ class LiquidityMarker:
                     size_bucket=size_bucket,
                     signal_horizon=self._marker_horizon,
                     window_seconds=window_seconds,
-                    sample_count=mbo_add + mbo_del + mbo_mod,
+                    sample_count=acc.stacking_count + acc.pulling_count,
                     trade_count=trade_count,
                     traded_volume=traded_volume,
                     marker_state=marker_state,
@@ -722,9 +722,4 @@ class LiquidityMarker:
             **self._last_imbalance,
             "active_stacking": self._filter_recent(self._recent_stacking),
             "active_pulling": self._filter_recent(self._recent_pulling),
-            "mbo_event_counts_last_interval": {
-                "add": self._window_mbo_counts[0],
-                "delete": self._window_mbo_counts[1],
-                "modify": self._window_mbo_counts[2],
-            },
         }
