@@ -112,6 +112,52 @@ def test_stdlib_extra_payload_reaches_the_record(tmp_path, isolated_logging):
     assert record["tracker_trades_seen"] == 9137
 
 
+def test_stdlib_exc_info_renders_the_traceback(tmp_path, isolated_logging):
+    """``exc_info=True`` must put the traceback in the record, not a bare flag.
+
+    Found while diagnosing D299. ``monitoring.db_metric_failed`` fired every 35
+    seconds carrying ``"exc_info": true`` and no traceback anywhere, so a fatal
+    AttributeError read as a warning with no cause and the defect had to be
+    reconstructed from which OTHER log events did not fire. 133 call sites
+    across 31 files in ``src/`` pass ``exc_info=True`` and every one of them
+    rendered this way, because no ``format_exc_info`` sits in front of the JSON
+    renderer.
+    """
+    setup_logging(level="INFO", fmt="json", log_dir=str(tmp_path))
+
+    try:
+        raise ValueError("the stdlib cause")
+    except ValueError:
+        logging.getLogger("booksmart.some.module").warning("stdlib_boom", exc_info=True)
+
+    record = _records(tmp_path, "stdlib_boom")
+    assert "exception" in record, f"no traceback rendered; keys were {sorted(record)}"
+    assert "ValueError: the stdlib cause" in record["exception"]
+    assert "Traceback" in record["exception"]
+    assert record.get("exc_info") is not True
+
+
+def test_structlog_exc_info_renders_the_traceback(tmp_path, isolated_logging):
+    """The native path carries exc_info differently and must render it too.
+
+    ``monitoring.service`` logs through a structlog logger, so this is the arm
+    that actually produced D299's blind warning. Both arms are pinned because
+    ``src/`` uses both.
+    """
+    setup_logging(level="INFO", fmt="json", log_dir=str(tmp_path))
+
+    try:
+        raise KeyError("the native cause")
+    except KeyError:
+        structlog.get_logger("booksmart.native").warning("native_boom", exc_info=True)
+
+    record = _records(tmp_path, "native_boom")
+    assert "exception" in record, f"no traceback rendered; keys were {sorted(record)}"
+    assert "KeyError" in record["exception"]
+    assert "the native cause" in record["exception"]
+    assert record.get("exc_info") is not True
+
+
 def test_records_without_extra_gain_no_logrecord_internals(tmp_path, isolated_logging):
     """Carrying ``extra`` through must not also dump stdlib LogRecord attributes.
 
