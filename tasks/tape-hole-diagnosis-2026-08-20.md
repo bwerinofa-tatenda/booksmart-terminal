@@ -3,7 +3,12 @@
 STATUS: CLOSED. The reported symptom is the standing defect, not a new incident. The one real defect
         the run did find is fixed, gate-green and recorded as **D313**.
 
-LAST UPDATED: 2026-08-20, about 20:20Z.
+LAST UPDATED: 2026-08-20, about 18:20Z. ⚠️ This read `20:20Z` and that was the LOCAL wall clock
+              wearing a `Z`, two hours ahead of the thing every other stamp in this file is measured
+              against. `git log --format=%cI 833b89d` returns `2026-08-20T20:14:16+02:00`, so the
+              commit this line describes was made at 18:14Z. Every other timestamp here came out of
+              psql or a container log and is genuinely UTC; only the hand-written one was wrong,
+              which is the shape to watch for, since a wall-clock reading is the one nothing checks.
 
 **DONE**
 
