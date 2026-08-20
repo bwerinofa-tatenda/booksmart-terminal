@@ -144,8 +144,10 @@ SELECT timeframe, percentile_cont(0.95) WITHIN GROUP (ORDER BY abs(delta))
 FROM delta_metrics WHERE instrument LIKE :root||'%' AND ts > now() - interval '30 days' GROUP BY timeframe;
 
 -- 5  Book stats → spread + L1-size CDFs (re-derive the depth trio from these + depth snapshots)
-SELECT avg(ask_price - bid_price) FROM bbo_quotes
-WHERE instrument LIKE :root||'%' AND ts > now() - interval '30 days';
+--    Corrected 2026-08-20 after running it: the columns are bid/ask, NOT bid_price/ask_price, and
+--    `bid > 0 AND ask > 0` is load-bearing rather than defensive - see the two notes below.
+SELECT avg(ask - bid) FROM bbo_quotes
+WHERE instrument LIKE :root||'%' AND bid > 0 AND ask > 0 AND ts > now() - interval '30 days';
 SELECT percentile_cont(ARRAY[0.5,0.75,0.9,0.99]) WITHIN GROUP (ORDER BY bid_size)
 FROM bbo_quotes WHERE instrument LIKE :root||'%' AND ts > now() - interval '30 days';  -- repeat for ask_size
 
@@ -154,6 +156,12 @@ FROM bbo_quotes WHERE instrument LIKE :root||'%' AND ts > now() - interval '30 d
 SELECT count(*)::float / greatest(count(DISTINCT date_trunc('day', ts)), 1) FROM absorption_events
 WHERE instrument LIKE :root||'%' AND ts > now() - interval '30 days';
 ```
+
+**Two things measurement 5 will get wrong, both found by running it on 2026-08-20.**
+
+**The spread query needs `bid > 0 AND ask > 0`, and without it the mean is not merely noisy, it is meaningless.** `bbo_quotes` carries a small number of one-sided quotes where a side is zero rather than null, so `ask - bid` evaluates to plus or minus the whole price. Measured over six regular sessions on the three reference products: 96 such rows on the S&P out of 11.83M, 38 on the Nasdaq out of 19.28M, 9 on gold out of 2.57M, and each one contributes about 31,000 ticks of the wrong sign. They are roughly one row in 100,000, which is why they never show up as an obviously broken answer, and they are exactly what a bare `avg()` cannot survive. Crossed and locked books are a different question and there were none: `bid > 0 AND ask > 0 AND ask <= bid` returned zero on all three.
+
+**Read the spread in ticks, not in price, and quote the contract you read it on.** A cross-product spread comparison in price units is not a comparison. And a spread figure carried forward across a roll is a figure about two different contracts: gold measured 4.16 ticks on `GCQ6` while it was front month and 3.26 ticks on `GCZ6` after, so the same product answered two different questions six weeks apart. This is the same trap as pooling bar history across a roll, one layer down.
 
 ### 4.2 Killzones are a remap, not a rescale
 
