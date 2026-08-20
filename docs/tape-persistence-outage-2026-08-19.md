@@ -82,6 +82,24 @@ and depending on the join it may silently drop the day or silently treat it as f
 The live product had the same hole. No signal could have fired on tape state during the window
 because no tape state was being computed into anything durable.
 
+## 4b. Evidence that the live path kept working, added 2026-08-20 04:10Z
+
+The operator's terminal, screenshotted at 2026-08-20 02:06Z, draws large-trade bubbles and
+follow-through stars on gold bars from 2026-08-19 around 12:32Z, one of them labelled about 158
+contracts. **Those markers cannot have come from the database.** The history hydrate serves the
+`large_trades` domain from `large_trade_alerts` and `large_trade_fts` from
+`large_trade_followthroughs`, and both tables are dry for that whole day: no alert between 11:00Z
+and 14:00Z on any instrument, and no follow-through anywhere after 00:02:22Z. The only remaining
+source is the live WebSocket stream, held in the browser's own ring.
+
+**So the detectors were running and emitting during the window and only the storage failed.** That
+narrows section 5's first bullet considerably and it also raises the cost of the outage: the live
+product was working, so what was lost is the record rather than the function.
+
+**Not yet checked:** whether that browser tab has been open continuously since before the window. If
+it has, the markers are simply retained live state and the reading above holds. If it has not, they
+arrived some other way and this section needs redoing.
+
 ## 5. What is NOT established
 
 - **Whether the feed stopped or only the persistence stopped.** The wedge document records book
