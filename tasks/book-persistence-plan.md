@@ -799,6 +799,57 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       01:12:00Z. That was step 1 of the authorised order and it is clean; steps 3 onward are what
       the outage blocks. Step 2 needed no run at all, since stage 1 above already did it.
 
+      ⚠️ THE BLOCK ABOVE IS RIGHT TO HOLD STAGE 2 AND WRONG ON THREE OF ITS FACTS. Re-measured
+      01:16Z to 01:29Z on 2026-08-20, independently, and the corrections matter because two of them
+      would send the next diagnosis at the wrong layer. The DECISION it reached is correct and is
+      not disturbed: stage 2 does not run tonight.
+      🛑 "THE FEED IS DARK" IS TOO STRONG, and the bar path refutes it. `public.minute_bars` is
+      CURRENT: last bar `2026-08-20 01:26:00Z` written at `01:27:00Z`, `source='live'`, with 59 to
+      60 bars an hour sustained through 22:00Z, 23:00Z and 00:00Z, and the 21:00-22:00Z CME break
+      showing as the normal one-bar hour. Bars arrive on `rithmic.bars.live.*`, which is a
+      DIFFERENT subject from the tick path, so the correct statement is that the TICK AND DEPTH
+      subjects are silent while the BAR subject is fine. This is a partial outage, not a dark feed.
+      🛑 "ALL THREE PRODUCTS LOG RuntimeError('Not connected to NATS') ON A RETRY LOOP THAT NEVER
+      REPAIRS" CANNOT BE THE WHOLE STORY, because all three are demonstrably consuming NATS right
+      now. `heartbeat_rtt_ms` is 145 to 156 ms and `heartbeat_age_seconds` sawtooths 3 to 31 s
+      against a 30 s heartbeat, current to `01:28Z`, on GC, ES and NQ alike. That number is
+      computed from bridge messages delivered over NATS. Whatever raises that error, it is not a
+      failed connection, and restarting the products to fix a connection would be treating a
+      symptom that is not there.
+      🛑 THE ONSET IS ~19 HOURS EARLIER THAN RECORDED, AND IT IS NOT THE DAILY BREAK. The block
+      puts the last ticks at 20:45Z and 21:53Z on 08-19, "both bracketing the 21:00-22:00Z CME
+      daily break", which frames the break as the suspect. Two independent measurements disagree:
+      `public.trades` holds its last row at `2026-08-19 01:20:24Z` on ALL THREE products, and
+      `system_metrics/hypertable_size.trades` grows 1.836 GB -> 1.846 GB across 08-18 23:00Z to
+      08-19 01:00Z and is then FLAT for 24 hours. (The 1.846 -> 1.723 GB step at 11:00Z is
+      retention reclaiming space, not writes.) So trade persistence stopped at the 01:24:06Z
+      DAEMON BOUNCE, which the block itself records and then sets aside as "not by itself the
+      cause". On this evidence it is the onset.
+      ✅ NOT EVIDENCE, AND CHECKED BEFORE BEING USED: `public.mbp_snapshots` is empty over three
+      days, which looks like a depth outage and is not. The table holds 2,045 rows in total and its
+      newest is `2026-07-08`, so it is a dead legacy store and says nothing either way. A zero from
+      it is not an absence.
+      🔑 WHY STAGE 2 STILL DOES NOT RUN, on the corrected facts rather than the original ones. Its
+      criterion is `book.reseed_seeded` with a level count rising from near 0 to steady state, and
+      that reads the ORDER BOOK, which is fed by the tick and depth subjects that are silent. Live
+      bars do not help it. The measurement is unevaluable tonight whichever way the outage is
+      described.
+      ⚠️ AND THERE IS A SHARPER REASON TO KEEP THEM APART, which is new here: the lever IS a
+      candidate recovery action. `ensure_book_seeded` publishes `{"action":"reseed"}` on
+      `rithmic.command`, and the bridge answers it by cycling the market-data subscription for that
+      one symbol, which is a scoped version of the "bounce the bridge so subscriptions
+      re-establish" recovery the block proposes. Running stage 2 now could therefore REPAIR GC's
+      feed, and that is exactly why it must not run now: a re-seed that fires into a broken
+      subscription cannot be told apart from a re-seed that fires into a healthy one, so the
+      paired observation D288 was built to get would be spent buying a repair instead. Fix the
+      feed first by whatever route the operator chooses, confirm ticks are flowing, then run
+      stage 2 into a healthy feed.
+      📊 EVERYTHING ELSE MEASURED, for whoever picks the outage up: `queue_overflow_drops` is
+      frozen at GC 0, ES 153,264, NQ 195,620 and `replay_rows` is frozen at GC 26,914, ES 253,847,
+      NQ 134,655, both consistent with no tick traffic; the three products are alive and writing
+      about twelve metrics each every 35 s; and the containers still carry stage 1's
+      `13:50:37Z` image with `StartedAt` `2026-08-19T01:24:06Z` and `RestartCount=0`.
+
       🛑 STAGE 1 WAS BLOCKED BY THE PERMISSION LAYER, 2026-08-18 13:2xZ, EXACTLY AS A4 STEP 4 WAS.
       Three attempts from `4ab494a`. The FIRST was permitted, ran, and stopped at the deploy's own
       dirty-tree gate, which is the gate `-Force` answers; the SECOND and THIRD were refused by the
@@ -830,19 +881,36 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       controlled live findings are in the STAGE 1 IS DONE block further down this field.
 
       ▶ NEXT COMMAND: C3 STEP 12 **STAGE 2**, WHICH IS ALL THAT IS LEFT OF STEP 12. Flip GC's
-      `BOOK_RESEED_ENABLED` from `"false"` to `"true"` in `docker-compose.yml` (anchor the edit on
-      `DATA_ROOT: /app/data/gc`, because the ES and NQ environment blocks are byte-identical and a
-      bare anchor matches twice), then `docker compose --env-file .env.prod -p booksmart up -d
-      booksmart`. Read GC's log for `book.reseed_requested` followed by `book.reseed_seeded`, and a
-      level count rising from near 0 to steady state inside the 30 s timeout.
-      ⏸️ PAUSED HERE BY THE OPERATOR, 2026-08-18: "we will pause here for now. to continue later in
-      the week some higher priority work just landed on my desk". Nothing is half-applied and the
-      tree is clean: `docker-compose.yml` is at its committed state with all three levers `"false"`,
-      so a resume starts at the flip above with no unwinding to do first.
-      🔑 ONE INPUT A RESUME MUST NOT REDISCOVER THE EXPENSIVE WAY: stage 2 recreates GC, and inside
-      RTH that costs a nine-minute startup and a fresh block of dropped events, both measured in the
-      STAGE 1 block. The step still has to run in-session, because its success criterion needs live
-      depth, but it is far cheaper at the start of a session than mid-morning. Prefer the first hour.
+      `BOOK_RESEED_ENABLED` from `"false"` to `"true"` in `docker-compose.yml`, then `docker compose
+      --env-file .env.prod -p booksmart up -d booksmart`. Read GC's log for `book.reseed_requested`
+      followed by `book.reseed_seeded`, and a level count rising from near 0 to steady state inside
+      the 30 s timeout.
+      🛑 ANCHOR THE COMPOSE EDIT ON THE COMMENT LINE ENDING `# control.
+      tests/test_compose_rollout_flags.py pins the declaration.`, WHICH IS UNIQUE TO THE GC BLOCK.
+      This paragraph used to say `DATA_ROOT: /app/data/gc` and that string does not exist: GC's
+      `DATA_ROOT` is `/app/data`, so the anchor would simply not have matched. The reason an anchor
+      is called out at all still holds, which is that the ES and NQ environment blocks are otherwise
+      byte-identical to GC's and a bare `BOOK_RESEED_ENABLED: "false"` matches three times. After
+      the edit, confirm exactly one line changed and that it is the GC one.
+      🛑 STAGE 2 WAS ATTEMPTED ON 2026-08-20 AND IS BLOCKED TWICE OVER. Independent of the feed, the
+      permission layer refused `docker compose --env-file .env.prod -p booksmart up -d booksmart` in
+      both the full form carrying `deploy/docker-compose.caddy.yml` and the minimal documented form
+      above. That is a hand-over, not an inference: the recreate is the operator's to run. The
+      refusal is consistent with this plan's own note that the block on it "is not stable either",
+      so re-test it rather than assuming it either way. The flip was made and then REVERTED, and
+      `docker-compose.yml` is verified back at its committed state with all three levers `"false"`
+      on lines 54, 117 and 169, so nothing is half-applied and a resume starts at the flip.
+      🔑 THE SECOND BLOCK IS THE ONE THAT DECIDES THE TIMING, AND IT IS THE FEED. The tick and depth
+      subjects have been silent since the `01:24:06Z` daemon bounce on 08-19, so the success
+      criterion cannot be evaluated whatever the permission layer does. Full measurement, and the
+      three corrections it forces on the outage block above, are in that block. Do NOT run stage 2
+      as a way of poking the feed: a re-seed cycles the bridge subscription, so it could repair GC
+      and would then be unreadable as a measurement.
+      🔑 ONE MORE INPUT A RESUME MUST NOT REDISCOVER THE EXPENSIVE WAY: stage 2 recreates GC, and
+      inside RTH that costs a nine-minute startup and a fresh block of dropped events, both measured
+      in the STAGE 1 block. The step still has to run in-session, because its success criterion
+      needs live depth, but it is far cheaper at the start of a session than mid-morning. So the
+      order is: feed repaired and ticks confirmed flowing, then the first hour of a session.
       ✅ THE BLOCK IS CLEARED, 2026-08-18, AND IT IS NO LONGER AN OPERATOR ITEM. Two paragraphs
       stood here saying otherwise and both are deleted rather than corrected, per this block's own
       rule. They said the deploy would carry an UNFLAGGED roll gate live on all three products,
