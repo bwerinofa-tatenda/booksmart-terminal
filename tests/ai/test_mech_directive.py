@@ -455,6 +455,54 @@ def test_reversal_requires_pt_and_rev():
     assert synth(no_rev).regime != "REVERSAL_BOTTOM"
 
 
+def test_continuation_is_refused_when_the_price_trend_opposes_it():
+    """The GC 2026-08-20 14:00Z shape, and the operator's "emitted as short" report.
+
+    The continuation branch decides on flow terms alone - dominant side,
+    COHERENT agreement, svi state, not-R3 - and reads no price term at all, so
+    an hourly trend running the other way never reaches it. The reversal branch
+    above cannot catch the case either, because rev_count is 0 in both fixtures
+    here, so the cascade falls straight through to continuation and puts a
+    directional bias on a signal the price is contradicting.
+
+    Refusing it must not invent the opposite trade. Neither fixture carries the
+    value area COILING needs, so the fall-through lands on BALANCE, whose bias
+    is NEUTRAL and whose conviction is therefore WAIT. The system stands aside
+    rather than flipping to a side it has no flow evidence for.
+    """
+    short_flow_rising_price = continuation_down()
+    short_flow_rising_price = SynthInputs(
+        **{**short_flow_rising_price.__dict__, "trend_1h": "TRENDING_UP"}
+    )
+    d = synth(short_flow_rising_price)
+    assert d.regime != "CONTINUATION_DOWN"
+    assert d.bias == "NEUTRAL"
+
+    long_flow_falling_price = continuation_up()
+    long_flow_falling_price = SynthInputs(
+        **{**long_flow_falling_price.__dict__, "trend_1h": "TRENDING_DOWN"}
+    )
+    d = synth(long_flow_falling_price)
+    assert d.regime != "CONTINUATION_UP"
+    assert d.bias == "NEUTRAL"
+
+
+def test_continuation_survives_an_absent_price_trend():
+    """The fail-open half, and the mutation it exists to catch.
+
+    "Refuse an opposing trend" and "require an agreeing trend" are the same
+    rule on every fixture that carries a label, and they differ only where
+    there is none. trend_1h and trend_30m are both optional inputs, so the
+    stricter reading would retire continuation on any product whose trend
+    labels are absent, which is a far larger change than the one intended.
+    """
+    unlabelled = continuation_down()
+    unlabelled = SynthInputs(
+        **{**unlabelled.__dict__, "trend_1h": None, "trend_30m": None}
+    )
+    assert synth(unlabelled).regime == "CONTINUATION_DOWN"
+
+
 def test_reversal_precedence_over_continuation():
     # reversal_top carries coherent short flow + DRIFT_SHORT (continuation-eligible)
     # yet reversal is selected first.
@@ -733,6 +781,34 @@ def test_r6_fires_on_inside_value_poc_band_alone():
     # Existing non-firing pin retained: coiling() has svi NEUTRAL + price OUTSIDE
     # the POC band, so neither R6 clause fires.
     assert not any(r.startswith("R6") for r in synth(coiling()).rules_fired)
+
+
+def test_r6_value_arm_stands_down_under_a_labelled_trend():
+    """R6 is named "chop / no-trend", and clause 2 currently ignores the second half.
+
+    Price inside value and within the POC band is the signature of rotation, but
+    only while nothing else says the market is going somewhere. A labelled 1h or
+    30m trend says exactly that, so the clause's own premise is false and it
+    should not veto. This is the quiet-window report: a move that begins from
+    the middle of value is vetoed at the one moment it is worth taking, and R6
+    is WAIT-class, so the veto is total rather than a downgrade.
+
+    Clause 1 is untouched. CHOPPY svi is a direct measurement of chop rather
+    than an inference from position, so it keeps vetoing whatever the trend
+    says, and test_r6_fires_on_choppy_svi pins that. The no-trend premise is
+    likewise still pinned by test_r6_fires_on_inside_value_poc_band_alone,
+    which carries no trend label.
+    """
+    trending_at_poc = continuation_up()
+    trending_at_poc = SynthInputs(
+        **{**trending_at_poc.__dict__, "vah": 2350.0, "val": 2340.0, "poc": 2345.0}
+    )
+
+    d = synth(trending_at_poc)
+
+    assert not any(r.startswith("R6") for r in d.rules_fired)
+    assert d.regime == "CONTINUATION_UP"
+    assert d.conviction != "WAIT"
 
 
 # ── squeeze_watch: arm / carry / supersede / NONE ────────────────────────────
