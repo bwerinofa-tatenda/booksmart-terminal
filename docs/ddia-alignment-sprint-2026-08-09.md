@@ -289,15 +289,15 @@ the change is sized against a number.
 ✅ **HALF BUILT 2026-08-20, and the other half is blocked on a measurement rather than on effort. See
 D296 and `tasks/ddia-154-mbo-sequence-2026-08-20.md`.** What shipped is the detection this section
 asks for: the key is decoded on the MBO path, the last one seen is tracked per instrument, every tick
-is classified, and the counters reach `get_status()` and the log. What did not ship is the last
-clause of the fix shape below, the forced `clear()` and the `ingest_loss_events` row, and the reason
-is a fact this section does not carry: `process_mbo_event` returns immediately once `_has_mbp_source`
-is set (`order_book.py:100-101`), so wherever MBP is present the level view is MBP sourced and MBO
-writes nothing to it. Clearing that book on an MBO gap would discard a good book and leave it to
-rebuild by delta. Two more facts change the shape of the detector itself: the bridge stamps one
-sequence across every tick of a `DepthByOrder` batch, so a repeat is ordinary rather than an anomaly,
-and an absent sequence arrives as literal zero, so it needs a counter of its own or a feed that never
-populates the field reads as a perfect stream.
+is classified, and the counters reach `get_status()`, the log, and `system_metrics`. What did not
+ship is the last clause of the fix shape below, the forced `clear()` and the `ingest_loss_events`
+row, and the reason is a fact this section does not carry: `process_mbo_event` returns immediately
+once `_has_mbp_source` is set (`order_book.py:100-101`), so wherever MBP is present the level view
+is MBP sourced and MBO writes nothing to it. Clearing that book on an MBO gap would discard a good
+book and leave it to rebuild by delta. Two more facts change the shape of the detector itself: the
+bridge stamps one sequence across every tick of a `DepthByOrder` batch, so a repeat is ordinary
+rather than an anomaly, and an absent sequence arrives as literal zero, so it needs a counter of its
+own or a feed that never populates the field reads as a perfect stream.
 
 The bridge parses Rithmic's `sequence_number` and puts it on the wire model
 (`MessageRouter.cs:298, 314`; `NormalizedTick.cs:82` = `[Key(18)]`). Python declares the key at
