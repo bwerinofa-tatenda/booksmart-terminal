@@ -1,10 +1,17 @@
 # The wedge is not a leak: correcting the 2026-08-14 root cause
 
 STATUS: DIAGNOSIS COMPLETE. No fix applied - the fix is a product-behaviour decision, see section 7.
-LAST UPDATED: 2026-08-20, written from a live investigation following `diagnose`.
+LAST UPDATED: 2026-08-20, written from a live investigation following `diagnose`. Section 8 added
+the same day after the operator asked for the timeline control.
 SUPERSEDES: the "unbounded heap growth" reading in `docs/docker-wedge-root-cause-2026-08-14.md`,
-and the "no leak behind the growth" reading in the `.wslconfig` comment of 2026-08-15. Both are
-half right and neither is usable as written.
+the "no leak behind the growth" reading in the `.wslconfig` comment of 2026-08-15, and - see
+section 8 - the "workload is tiny, so outgrows-the-VM is dead" reading of 2026-07-23 that both of
+those were built on top of.
+
+WHICH HEATMAP: `src/booksmart/indicators/liquidity/heatmap.py`, the `LiquidityHeatmap` analytics
+indicator, which is in the repo's first commit and predates every wedge on record. **Not**
+`src/booksmart/heatmap/`, the BKH2 column store, which is still `HEATMAP_STORE_ENABLED=false` and
+has never run in production. Two different things carry the name and only the old one is implicated.
 
 ---
 
@@ -21,7 +28,9 @@ holds raw book: `_clusterer._trend_frames` holds frames already aggregated to 20
 (`clustering.py:588-589`), and `_marker._regime_frames` holds scalars
 (`dynamics.py:146`). The wedge happens
 because three of these plus the fixed stack do not fit, and because the allocator never returns the
-high-water mark to the OS once the buffer has been full.
+high-water mark to the OS once the buffer has been full. Section 8 qualifies "three": one product
+alone was already carrying 4.4 GB in May, so three is what made it fatal rather than what made it
+large.
 
 ## 2. The measurement that settles it
 
@@ -167,7 +176,78 @@ NQ dominates because its `distance_clip_dollars` is 1,250 against GC's 200 and E
 (`config/templates/nq-draft.yaml:57`), so its frames carry the widest band. That number was set from
 ATR and is defensible; it is also why NQ is 5.5 GB and the other two are 3 GB.
 
-## 8. What is NOT established
+## 8. The timeline control: the buffer never changed, the number of copies did
+
+The operator's challenge was the right one and I had not run it: was the stack wedging before this
+buffer existed? Answer: no, and the buffer's sizing has never once been edited.
+
+**The parameters date to the repo's first commit and no commit has moved them.** `git log -S` over
+`src/booksmart/indicators/liquidity/config.py` returns `a8bfc43 2026-07-09 Initial commit` for
+`max_frames` and `frame_interval_ms`. `depth_levels` returns that plus `bef39ef 2026-07-10`, which
+is WP2 transcribing the gold preset into the dataclass defaults at the same value. `heatmap.py`
+itself is in `a8bfc43`. Since this repo was seeded from `booksmart_skeleton`, the code is older
+than its own history here.
+
+**A single product process has carried this footprint since May.** `public.system_metrics`,
+`metric_name='memory_mb'`, daily mean and max for GC alone, months before ES or NQ existed:
+
+| day | GC mean | GC max |
+|---|---|---|
+| 2026-05-21 | 4,145 MB | 4,460 MB |
+| 2026-05-22 | 4,464 MB | 4,474 MB |
+| 2026-07-09 | 3,289 MB | 3,301 MB |
+| 2026-07-10 | 3,304 MB | 3,313 MB |
+
+So "three products do not fit" is the right shape but understates the history. One product was
+already spending half an 8 GB VM.
+
+**What changed on 2026-07-20 is the count.** `a27946b 2026-07-20 deploy: ES/NQ product processes +
+slim Telegram topology on the new supergroup` took the stack from one product process to three.
+ES and NQ first appear in `system_metrics` on 2026-07-19. The first Docker engine wedge diagnosis
+is dated 2026-07-23. Three days.
+
+**And the 2026-07-23 diagnosis rests on a measurement its own day refutes.** That diagnosis
+concluded *"Root cause = Windows-side memory pressure, NOT VM/OOM. Workload is tiny (<1GB total) so
+'outgrows the VM' is dead"*, from a `docker stats` snapshot reading **~770 MB for all 8 containers,
+the 3 app procs ~150 MB each**. The hourly series for the three products on 2026-07-23:
+
+```
+00:00  5,459 MB     08:00  3,747 MB     16:00  5,167 MB
+01:00  5,458 MB     09:00  4,100 MB     17:00  5,685 MB
+02:00  3,016 MB     10:00  4,509 MB     18:00  5,551 MB
+03:00  2,453 MB     11:00  4,870 MB     19:00  5,879 MB
+04:00  3,770 MB     12:00  4,956 MB     20:00  5,988 MB
+05:00  4,297 MB     13:00  5,018 MB     21:00  5,577 MB
+06:00  4,741 MB     14:00  5,133 MB     22:00  1,360 MB
+07:00  5,173 MB     15:00  3,237 MB     23:00  2,367 MB
+```
+
+The lowest hour of that day is 1,360 MB and the day's mean is 4,428 MB, in an 8 GB VM. A 450 MB
+reading for the three of them existed only in the minutes after a restart. **So the founding fact
+of the July root cause was sampled at the bottom of the sawtooth**, exactly as the 2026-08-14
+report was sampled on the rising limb. Same instrument error, one month earlier, opposite end of
+the curve. That is most of the answer to why this took so long to find: every diagnosis of the
+wedge has sampled a process whose memory curve is a two-hour ramp with a restart at the end, and
+the wedge itself is what triggers the restart, so the sampling is not independent of the fault.
+
+**The step at 2026-08-17 confirms section 4's claim by measurement rather than inference.** Sum of
+the three products' daily maxima:
+
+| day | sum of per-product maxima |
+|---|---|
+| 08-10 | 7,919 MB |
+| 08-13 | 6,948 MB |
+| 08-14 | 7,859 MB |
+| 08-17 | **10,307 MB** |
+| 08-18 | **11,290 MB** |
+| 08-19 | 10,799 MB |
+
+The VM went from 8 GB to 11 GB on 2026-08-15. Nothing grew faster afterwards; the processes were
+finally allowed to finish filling a buffer that the old ceiling had been truncating. The peak sat
+just under the VM size before the raise and just under the new VM size after it, which is the
+signature of a working set clipped by its container rather than of a leak.
+
+## 9. What is NOT established
 
 - **The per-frame byte cost is arithmetic, not a measurement.** The object counts are measured, the
   clear is measured, the cgroup totals are measured. The step from "3.11M objects" to "several GB"
@@ -178,3 +258,9 @@ ATR and is defensible; it is also why NQ is 5.5 GB and the other two are 3 GB.
   allocated_blocks profile was not walked sample by sample here, only NQ's.
 - **The 11:58 anomaly from the 08-14 report** is still unexplained and this document does not touch
   it.
+- **The May 2026 GC readings cannot be tied to this repo's git history.** `system_metrics` is the
+  same production database throughout, and the `instrument` column says GC, so a single product
+  process demonstrably ran at 4.1 to 4.5 GB then. But this repo was seeded from `booksmart_skeleton`
+  and its first commit is 2026-07-09, so the configuration that produced those readings lived in
+  the sibling repo and is not readable from here. The claim that survives is the measurement, not
+  an attribution of it to these parameter values.
