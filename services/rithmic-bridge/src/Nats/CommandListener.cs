@@ -145,7 +145,14 @@ public sealed class CommandListener : IAsyncDisposable
                     await _subscriptions.UnsubscribeMarketData(cmd.OldSymbol, cmd.Exchange, ct);
                     await _subscriptions.UnsubscribeDepthByOrder(cmd.OldSymbol, cmd.Exchange, ct);
                     await _subscriptions.SubscribeMarketData(cmd.NewSymbol, cmd.Exchange, ct);
-                    await _subscriptions.SubscribeDepthByOrder(cmd.NewSymbol, cmd.Exchange, ct);
+                    // Same gate as the subscribe case above, and the asymmetry
+                    // between the two was the defect: a roll used to re-open MBO
+                    // on the new contract whether or not the caller had asked for
+                    // it on the old one. The unsubscribe leg above is deliberately
+                    // NOT gated, because dropping a stream the caller no longer
+                    // names is what a roll is for.
+                    if (cmd.DataTypes?.Contains("mbo") == true)
+                        await _subscriptions.SubscribeDepthByOrder(cmd.NewSymbol, cmd.Exchange, ct);
                     _liveBars?.OnRoll(cmd.OldSymbol, cmd.NewSymbol, cmd.Exchange);
                 }
                 break;

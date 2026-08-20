@@ -307,6 +307,13 @@ public sealed class NatsPublisher : IAsyncDisposable
     /// </summary>
     internal void EnqueueTick(string subject, NormalizedTick tick)
     {
+        // Stamp the session here rather than where each tick is built. This is
+        // the one place every published tick passes through on its way to being
+        // serialized, so a publish path added later is stamped by construction
+        // instead of by whoever remembers to. The read loop writes this while the
+        // connect loop advances it, which is why the counter is interlocked.
+        tick.ConnectionGeneration = _metrics.ConnectionGeneration;
+
         byte[] data;
         try
         {

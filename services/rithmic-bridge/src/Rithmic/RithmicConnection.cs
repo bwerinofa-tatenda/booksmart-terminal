@@ -153,9 +153,9 @@ public sealed class RithmicConnection : IAsyncDisposable
     }
 
     /// <summary>
-    /// Open a freshly authenticated session: drop the per-connection state the
-    /// previous one left behind, then re-establish every subscription that should
-    /// exist on this one.
+    /// Open a freshly authenticated session: number it, drop the per-connection
+    /// state the previous one left behind, then re-establish every subscription
+    /// that should exist on this one.
     /// </summary>
     /// <remarks>
     /// Extracted from <see cref="RunAsync"/> so it can be asserted on. Everything
@@ -167,6 +167,13 @@ public sealed class RithmicConnection : IAsyncDisposable
     /// </remarks>
     private async Task BeginSessionAsync(CancellationToken ct)
     {
+        // Number the session before anything can publish on it, so no tick can
+        // carry the previous session's generation. This runs after the login
+        // rather than on socket open: a rejected login opens no session, and
+        // counting it would tell the consumer to discard a book over a gap that
+        // never happened.
+        _metrics.IncrementConnectionGeneration();
+
         // Clear stale subscription state (commands received before login
         // were silently dropped by SendFrameAsync) then re-subscribe.
         _subscriptions.ClearAll();
@@ -175,10 +182,19 @@ public sealed class RithmicConnection : IAsyncDisposable
 
         // Subscribe to configured instruments (seeds the desired sets on
         // first connect).
+        //
+        // Market data only. This loop used to open a depth-by-order subscription
+        // for every configured instrument as well, with nothing consulted about
+        // whether anything wanted it, which is what kept MBO alive after the
+        // consumer stopped asking: a restart re-opened the stream the change was
+        // meant to end. It is DELETED here rather than gated the way the roll
+        // command below it now is, because a configured instrument is a symbol
+        // and an exchange and carries no data_types to consult. MBO is still
+        // reachable, through the subscribe and roll commands, which is where a
+        // caller can say it wants it.
         foreach (var inst in _config.Instruments)
         {
             await _subscriptions.SubscribeMarketData(inst.Symbol, inst.Exchange, ct);
-            await _subscriptions.SubscribeDepthByOrder(inst.Symbol, inst.Exchange, ct);
         }
 
         // Open persistent front-month subscriptions (need_updates=true).
