@@ -225,15 +225,25 @@ async def test_a_failing_flush_pages_the_operator() -> None:
     threshold has ever read it, so this condition stored nothing and said
     nothing. Driven through `_evaluate_thresholds` rather than asserted against
     the rules table, because a rule present in a list is not a rule that fires.
+
+    Three cycles, not two, and the counter climbs through all of them. That is
+    the shape `delta_gt` already has: the first cycle only seeds the previous
+    value, the second records first-seen and returns, and the third is the one
+    that fires. A counter that stopped climbing would clear the state instead,
+    which is correct, because a flush that has started working again is not an
+    alert.
     """
     service, _ = _service(batch_writer=None)
     now = datetime.now(timezone.utc)
 
     await service._evaluate_thresholds({"recorder.write_errors": 0.0}, now)
+    await service._evaluate_thresholds(
+        {"recorder.write_errors": 4.0}, now + timedelta(seconds=30)
+    )
     service._bot.broadcast_monitoring.assert_not_called()
 
     await service._evaluate_thresholds(
-        {"recorder.write_errors": 4.0}, now + timedelta(seconds=30)
+        {"recorder.write_errors": 9.0}, now + timedelta(seconds=60)
     )
 
     service._bot.broadcast_monitoring.assert_called_once()
