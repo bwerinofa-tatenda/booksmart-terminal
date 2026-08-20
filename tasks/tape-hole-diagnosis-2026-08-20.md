@@ -1,9 +1,24 @@
 # The 2026-08-20 tape hole, and what it actually was
 
-STATUS: DIAGNOSED. The reported symptom is the standing defect, not a new incident. One real and
-        previously unrecorded defect came out of the run, and it is being fixed under this file.
+STATUS: CLOSED. The reported symptom is the standing defect, not a new incident. The one real defect
+        the run did find is fixed, gate-green and recorded as **D313**.
 
-LAST UPDATED: 2026-08-20, about 18:00Z.
+LAST UPDATED: 2026-08-20, about 20:20Z.
+
+**DONE**
+
+| Step | Commit | What landed |
+|---|---|---|
+| 1 | `9f01ab5` | This file, with the seven ruled-out hypotheses and the command that killed each |
+| 2 | `ea24fc4` | The red test, committed alone, failing on its own assertion |
+| 3 | `13ef512` | Tape freshness gets its own session; mutation killed, gate green |
+| 4 | this commit | The **D313** row and this block |
+
+Gate at `13ef512`: **6103 passed, 27 skipped**, against a 6102 baseline, the delta being exactly the
+new test. `ruff check src scripts tests` clean.
+
+⚠️ **NOT LIVE.** The fix is Python in the image, so it needs the rebuild and rides the 07:11Z deploy
+on 2026-08-21. Until then the coupling stands.
 
 ## What I thought I had, and why that was wrong
 
