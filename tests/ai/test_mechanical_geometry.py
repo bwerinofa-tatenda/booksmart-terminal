@@ -274,6 +274,39 @@ def test_the_stop_anchors_on_the_raw_level_not_its_front_run_placement():
     assert signal["stop_loss"] != round(1998.20 - GC.stop_buffer_ticks * GC.tick, 2)
 
 
+def test_the_volatility_floor_is_recorded_on_the_payload():
+    """``stop_floor_ticks`` is what makes a widened stop auditable after the fact.
+
+    GC's value edges sit 3 ticks out, so structure would place the stop 5 ticks
+    from entry once the 2-tick buffer is added. A 2.0-point ATR floors that at
+    ``0.5 * 2.0 / 0.10`` = 10 ticks, so the structural candidate is refused and
+    the ATR stop takes it. Without the recorded floor, a reader of the payload
+    cannot tell that outcome from "no structure existed".
+    """
+    orch = _orchestrator(atr=2.0)
+    signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))
+
+    assert signal["stop_floor_ticks"] == 10.0
+    assert signal["stop_source"] == STOP_SOURCE_ATR
+    assert signal["stop_loss"] == 1997.0
+
+
+def test_an_absent_atr_records_a_null_floor_and_still_emits():
+    """The fail-open case, and the only one where a sub-noise stop can ship.
+
+    ``None`` here is not "the floor bound on nothing" — it is "there was no
+    floor", which is the state F6 exists to count. Measured 2026-08-20: 16 of 27
+    live signals carried no ATR at all.
+    """
+    orch = _orchestrator()
+    signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))
+
+    assert signal["stop_floor_ticks"] is None
+    assert signal["atr_points"] is None
+    assert signal["stop_source"] == STOP_SOURCE_STRUCTURE
+    assert signal["stop_loss"] == round(2000.0 - 5 * GC.tick, 2)
+
+
 def test_targets_carry_the_mechanical_source_label():
     orch = _orchestrator()
     signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))
