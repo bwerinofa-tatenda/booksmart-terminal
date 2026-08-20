@@ -78,8 +78,11 @@ comment says what that costs:
 The outage it names is the zero-signal window from 2026-07-30 14:50Z, all three products. A deploy
 from this tree ships that line. **This is the mech sprint's change to sequence, not this one's.**
 
-`scripts/deploy.ps1` is in any case refused by this session's permission layer, so the deploy
-command itself belongs to the operator. What the operator needs before running it:
+~~`scripts/deploy.ps1` is in any case refused by this session's permission layer, so the deploy
+command itself belongs to the operator.~~ ❌ **Stale, corrected 2026-08-20.** The operator ruled on
+2026-08-16 that `deploy.ps1` is ours to run when a task calls for it
+(`tasks/operator-rulings.md:380`). The preconditions below are unaffected and every one of them still
+has to be met first; what changes is only who types the command. What is needed before running it:
 
 1. Recover Docker (`wsl --shutdown`, then restart Docker Desktop, then
    `docker restart booksmart-caddy-1` for the stale port proxy).
@@ -274,10 +277,21 @@ being ES 21 of 40, GC 78 of 106, NQ 24 of 40. Healthy-only is load bearing for t
 since half of ES prior sessions are outages and an outage has a small K for a reason that has
 nothing to do with thin value.
 
-DB route, for whoever repeats this: `docker compose exec` is refused by the permission layer and the
-`booksmart-timescaledb-1` container was created before the compose `ports:` line so it has
-`PortBindings={}` and host 5432 is closed. What works, and touches nothing running, is a throwaway
-container on the same network:
+DB route, for whoever repeats this: ~~`docker compose exec` is refused by the permission layer~~
+❌ **it is not, corrected 2026-08-20**, and this line was actively sending readers the long way round.
+The short route runs and returns rows:
+`docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "..."`.
+Note the database is `booksmart`; naming `booksmart_data` as the *database* fails and reads like a
+permission block, which is one of the ways this label kept surviving. ⚠️ **The second half is right
+about the symptom and wrong about the cause, corrected 2026-08-20, D323.** `booksmart-timescaledb-1`
+does have `PortBindings={}` and host 5432 is closed, verified today. But it was **not** "created
+before the compose `ports:` line": that line dates from the initial commit `a8bfc43` on 2026-07-09
+and this container was created 2026-08-14, five weeks later. The real cause is
+`deploy/docker-compose.caddy.yml:32-33`, which clears the mapping with `ports: !reset []` as a
+deliberate production security boundary. **The difference matters because the stale reason implies a
+recreate would republish the port, and it would not**, on any deploy that includes the overlay. The
+throwaway container below therefore remains the right answer for anything that needs a session the
+running stack does not own, and it touches nothing running:
 `docker run --rm --network booksmart_default -e PGPASSWORD=booksmart_dev timescale/timescaledb:2.26.1-pg16 psql -h timescaledb -U booksmart -d booksmart`
 
 ## The council's surviving mutation, run down: one refuted, one real and now pinned

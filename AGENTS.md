@@ -303,8 +303,8 @@ anything.
   - ⚠️ **A fourth member of that class, measured 2026-08-18: NATS is NOT reachable at
     `localhost:4222`, even though the compose file says it is.** `docker-compose.yml:180-181`
     declares `"4222:4222"`, so every host-run script defaulting to `nats://localhost:4222` looks
-    correct on inspection. The **running** container publishes nothing: it was created on
-    2026-08-12 and predates that block, `docker ps` shows a bare `4222/tcp` with no host binding,
+    correct on inspection. The **running** container publishes nothing: `docker ps` shows a bare
+    `4222/tcp` with no host binding,
     `docker compose port nats 4222` answers `invalid IP:0`, and `Test-NetConnection 127.0.0.1
     -Port 4222` is false. **The failure shape is what makes it expensive**, because the nats client
     retries on `TimeoutError` rather than exiting, so a probe hangs and re-raises the same stack
@@ -313,6 +313,17 @@ anything.
     the image that means `docker compose cp` the file to `/tmp` first, then `exec` it from
     PowerShell. Do not "fix" this by recreating nats: every consumer reconnects, which is a larger
     interruption than whatever you were probing. Worked example and the full measurement: **D279**.
+    ⚠️ **The reason this entry gave was wrong, corrected 2026-08-20 (D323), and the correction is
+    what stops the wrong fix.** It said the container "was created on 2026-08-12 and predates that
+    block", which reads as an accident of container age and implies a recreate would republish the
+    port. It would not. `deploy/docker-compose.caddy.yml:29-33` clears the mapping on **both** nats
+    and timescaledb with `ports: !reset []`, and it is a **deliberate production security boundary**
+    from the P10 security review §6.6, on the rule that caddy is the only exposed service. That
+    overlay is part of the deployed stack (`com.docker.compose.project.config_files` names it), and
+    it landed in `8967953` on 2026-07-15, a month **before** either container was created. So the
+    port is closed by design, on every deploy, and stays closed however many times you recreate.
+    **Do not "fix" it by editing `docker-compose.yml` either**: the base file's `ports:` block is
+    correct and is what local dev without the overlay uses.
 
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
