@@ -1229,7 +1229,8 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
         ET, which is mid-RTH and the peak arrival rate this window exists to avoid; the bullet below
         prices that as history-plant contention multiplied by arrival rate, and the 1.69M dropped
         events were measured at 13:51Z. So the deploy waits for 07:00Z-12:00Z on 2026-08-21, which
-        is what cron job `96188b14` is set to at 07:13Z.
+        is what cron job `b6625c32` is set to at 07:11Z. ⚠️ It replaced `96188b14`, which is
+        deleted; `CronList` returns exactly one job, so there is no second deploy waiting to fire.
       - **The hour, AND THE CONTROL NOW HAS A SECOND POINT THAT NARROWS WHAT IT MEASURES.** The
         STAGE 1 control measured 0 dropped events per product in every hour from 07:00Z to 12:00Z
         and 1.69M across the three at 13:51Z. Stage 2's GC-only recreate ran at 13:33Z, inside the

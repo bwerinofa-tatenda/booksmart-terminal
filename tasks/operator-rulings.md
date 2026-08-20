@@ -963,7 +963,7 @@ redeploy as authorised the moment host headroom allows.
 |---|---|
 | **D291's `seed_delta_hours` 8 to 16 is applied.** It had been parked with "operator's call" because it makes the system more active | `tasks/apply-d289-d291-2026-08-20.md`, which is the progress log; the change itself at `src/booksmart/config.py:541` and the two fallbacks in `src/booksmart/backfill/seeder.py`; D291's row in `docs/work-inventory.md` |
 | **D289's ES and NQ `price_regime` rungs are applied**, parked for the same reason | Same progress log, which carries the full old-to-new table so the edit is mechanical; the change lands in `config/templates/es-draft.yaml` and `nq-draft.yaml` |
-| **The redeploy is authorised on headroom rather than per-occasion.** It stops being a thing to ask about and becomes a precondition to measure | `tasks/book-persistence-plan.md` NEXT, which owns the two numbers; cron job 96188b14 re-measures inside the 07:00Z-12:00Z window |
+| **The redeploy is authorised on headroom rather than per-occasion.** It stops being a thing to ask about and becomes a precondition to measure | `tasks/book-persistence-plan.md` NEXT, which owns the two numbers; cron job `b6625c32` re-measures inside the 07:00Z-12:00Z window, having replaced `96188b14` |
 
 🔴 **A correction belongs in this row rather than in the reply, because it is what set the ordering.**
 I told the operator these two "neither need the deploy" while presenting the choice. Both halves are
