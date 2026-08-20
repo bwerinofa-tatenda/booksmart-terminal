@@ -766,6 +766,39 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       step 5 becomes its own `up -d booksmart-nq` afterwards, at the cost of one NQ recreate.
       ⏸️ THE OPERATOR ASKED TO PAUSE AFTER THE REDEPLOY, so stage 2 and A4 step 5 both wait.
 
+      🛑 STAGE 2 WAS AUTHORISED ON 2026-08-20 AND DID NOT START, BECAUSE THE FEED IS DARK. This is
+      a LIVE PRODUCTION OUTAGE and it is not this plan's work; it is recorded here because it is
+      what stage 2 is waiting on, and because stage 2's success criterion cannot be evaluated
+      without live depth.
+      📊 MEASURED AT 01:17Z, IN THIS ORDER, AND THE ORDER IS THE POINT. GC last tick 16,292 s ago
+      (about 20:45Z on 08-19), ES 11,784 s (about 21:53Z), both bracketing the 21:00-22:00Z CME
+      daily break. All three products log `RuntimeError('Not connected to NATS')` on a 30 s retry
+      loop that never repairs, and monitoring is firing `FEED STALE` at CRITICAL.
+      🔑 IT IS NOT THE PYTHON SIDE, WHICH IS THE FINDING THAT MATTERS, because the obvious move is
+      to restart the three products and that would not fix it. Bridge to Rithmic is ALIVE
+      (`rithmic.heartbeat` every 30 s, rtt about 147 ms, current to 01:17:08Z). NATS is UP and the
+      bridge is CONNECTED to it: `connz` names `rithmic-bridge` and `rithmic-bridge-cmd` among 8
+      connections. And the bridge is carrying NOTHING: two `varz` samples six seconds apart move
+      `in_msgs` by **1**, during an open GC session. So a healthy Rithmic link and a healthy NATS
+      link have no market data between them, and the Python disconnect sits downstream of a feed
+      with nothing to send.
+      ⚠️ NO MECHANISM IS NAMED HERE ON PURPOSE. The bridge log carries heartbeats and no tick
+      lines, and that is NOT evidence it stopped publishing, because ticks are not logged at that
+      level; the 2026-08-18 lesson about an absence carrying a mechanism claim applies directly.
+      What is established is the symptom, its onset window and which layers are healthy.
+      🔭 CONTEXT A DIAGNOSIS SHOULD NOT MISS: the whole stack was bounced by the Docker engine at
+      `01:24:06Z` on 08-19. All eight containers share that start time with `RestartCount=0`, and
+      NATS came back with a NEW server ID, which is the same daemon-restart signature recorded
+      against 13:33Z on 08-18. The products then ran for about 19 hours before going dark, so the
+      bounce is not by itself the cause.
+      ▶ NOT ACTED ON, AND HANDED TO THE OPERATOR. Recovery means bouncing `rithmic-bridge` to force
+      its subscriptions to re-establish and then the three products: the live trading path, inside
+      an open session, at the 9-minutes-per-product startup and queue-overflow cost stage 1
+      measured above. Nothing was restarted and nothing was committed for it.
+      ✅ WHAT DID PASS: the full suite at `d56219a`, **5,984 passed, 27 skipped**, exit 0, started
+      01:12:00Z. That was step 1 of the authorised order and it is clean; steps 3 onward are what
+      the outage blocks. Step 2 needed no run at all, since stage 1 above already did it.
+
       🛑 STAGE 1 WAS BLOCKED BY THE PERMISSION LAYER, 2026-08-18 13:2xZ, EXACTLY AS A4 STEP 4 WAS.
       Three attempts from `4ab494a`. The FIRST was permitted, ran, and stopped at the deploy's own
       dirty-tree gate, which is the gate `-Force` answers; the SECOND and THIRD were refused by the
