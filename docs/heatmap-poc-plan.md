@@ -94,11 +94,13 @@ whatever standing rev 3 gave them.
     - `ecbc90d` Steps 0.6 and 0.6a red, then `b9cba68` Step 0.7 green. The prompt line, the
       `get_summary` emitter, the `sample_count` repoint, and the three contract keys with the TS type
       and both mock producers. Nine mutations across the three commits, all killed.
-  - **Step 0.12, the Python half, PASSED.** `6101 passed, 27 skipped, 12510 warnings in 518.26s`,
+  - **Step 0.12 PASSED, all four gates.** `6101 passed, 27 skipped, 12510 warnings in 518.26s`,
     exit 0, run at HEAD `0182971` on a tree with no dirty Python. That is the number the arithmetic
     predicted before the run, so the claim under test held: `7b05242` +1, `ecbc90d` +2, `b9cba68` -1
     against the `cf56fc2` baseline of `6099 passed, 27 skipped`. `python -m ruff check src scripts
-    tests` returns `All checks passed!`.
+    tests` returns `All checks passed!`. The frontend half is green too, and it matters here because
+    `b9cba68` edited four frontend files: `npx tsc --noEmit` returns silent, and `npx vitest run`
+    returns `138 passed (138)` files and `1549 passed (1549)` tests in 108.53s, exit 0.
   - **Operator ruling 2026-08-20, later: Codex is back and is the council's second leg again.**
     `tasks/operator-rulings.md`, `28ac97b`. It lapses the 2026-08-16 Fable substitution, which
     carried its own expiry condition.
