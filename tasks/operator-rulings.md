@@ -1001,8 +1001,9 @@ ordering collision the operator has to settle, because I do not own the job it c
 Step 0.13 requires the bridge to be deployed **first and alone**, with `rithmic.status` watched to
 `connected=true` before any product container is recreated (`docs/heatmap-poc-plan.md:2011-2015`,
 `:2594-2600`). The deploy that is actually booked is cron one-shot `a91b624f` at 07:11Z on
-2026-08-21 (it was `b6625c32` when this paragraph was written; the job was re-dispatched at 20:20Z
-to carry a third precondition, and the collision below is unchanged by that), which runs
+2026-08-21 (it was `b6625c32` when this paragraph was written; the job was re-dispatched in
+`839ea95`, committed 19:48Z, to carry a third precondition, and the collision below is unchanged by
+that), which runs
 `scripts/deploy.ps1`, and that script builds and recreates every service at
 once: `:511` is `docker compose build` with **no service list** and `:585` is `up -d` with no
 service list. Measured by reading those two lines, not inferred from the script's purpose. So the

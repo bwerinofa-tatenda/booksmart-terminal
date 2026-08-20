@@ -174,10 +174,10 @@ whatever standing rev 3 gave them.
   job is in that session's memory only.** If it dies before firing, nothing runs and nothing says
   so, and 0.13 goes back to being unscheduled work this plan owns.
 
-  ⚠️ **The id moved on 2026-08-20 at 20:20Z and the earlier one is DELETED, so a `CronDelete` on it
-  fails as an unknown id rather than as a job already gone.** This plan named `b6625c32` until
-  `7fe74b3`; the chain is `96188b14` then `b6625c32` then `a91b624f`, recorded by the other session
-  at `839ea95`. 🔑 **The reason it moved is the fact that decides everything below: a session-only
+  ⚠️ **The id moved on 2026-08-20 in `839ea95`, committed 19:48Z, and the earlier one is DELETED, so
+  a `CronDelete` on it fails as an unknown id rather than as a job already gone.** This plan named
+  `b6625c32` until `7fe74b3`; the chain is `96188b14` then `b6625c32` then `a91b624f`, recorded by
+  the other session at `839ea95`. 🔑 **The reason it moved is the fact that decides everything below: a session-only
   cron job holds a FROZEN COPY of its prompt.** Writing a new precondition into the task file does
   not reach a job that is already scheduled, so that session had to delete and recreate to carry a
   DNS check in. The same is true of the ordering below. **Nothing written to any file reaches
@@ -212,8 +212,9 @@ whatever standing rev 3 gave them.
   cancel.
 
   ⏳ **Checked again at 21:05Z on 2026-08-20, roughly ten hours out, and the collision is
-  UNCHANGED.** The job *was* re-dispatched in that interval, at 20:20Z, but for the DNS precondition
-  and not for this: the new prompt runs `scripts/deploy.ps1` bare, exactly as its predecessor did.
+  UNCHANGED.** The job *was* re-dispatched in that interval, in `839ea95` at 19:48Z, but for the DNS
+  precondition and not for this: the new prompt runs `scripts/deploy.ps1` bare, as its predecessor
+  did.
   The operator has not answered. So the recommendation above still stands and still needs one of two
   people, and the state to report is that a re-dispatch has already been proved cheap and has already
   happened once tonight, which strengthens it rather than weakening it.
