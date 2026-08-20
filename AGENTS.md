@@ -442,6 +442,17 @@ docker compose exec booksmart python /app/scripts/<script>.py
 docker compose logs --tail 200 booksmart rithmic-bridge
 
 # Rithmic bridge (.NET 8 + xUnit)
+# NEITHER OF THESE TWO RUNS ON THIS HOST. Measured 2026-08-20: `dotnet --list-sdks`
+# returns EMPTY at exit 0, and only the RUNTIME is installed (Microsoft.NETCore.App
+# 8.0.19 and 8.0.21). The error is "No .NET SDKs were found", which reads like a PATH
+# problem and is not one. Use the SDK image the bridge Dockerfile already names:
+#   docker run --rm -v <repo>:/src -w /src/services/rithmic-bridge \
+#       mcr.microsoft.com/dotnet/sdk:8.0 dotnet test
+# That costs the same order of host memory as a deploy build, so read `Memory\Available
+# MBytes` and the commit limit first and do not start it on a starved host: a build is
+# what bounced the Docker engine mid-RTH on 2026-08-18.
+# Note the test project is NOT in the image build - the Dockerfile copies `src/` alone -
+# so the deploy compiles the bridge and never runs its xUnit suite.
 dotnet build services/rithmic-bridge
 dotnet test services/rithmic-bridge
 
