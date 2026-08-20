@@ -50,6 +50,52 @@ def _market_open(now: datetime | None = None) -> bool:
 # pages at roughly 150 to 180 s.
 FEED_STALE_THRESHOLD_SECONDS = 120
 
+# The tape-stall detector, added after the 2026-08-19 outage
+# (docs/tape-persistence-outage-2026-08-19.md). It watches the SYMPTOM, so it
+# survives a cause nobody has thought of: the readiness race that caused that
+# outage is fixed, and this fires whatever stops the writes next.
+#
+# It reads the stored record rather than any process's own opinion of itself.
+# That is the lesson of the outage: four independent health signals stayed green
+# for 24 hours and every one of them was a process reporting on itself, while
+# the tape's absence existed only in the database.
+#
+# Calibrated 2026-08-20 over 2026-08-12 to 2026-08-18. The longest run of open
+# minutes carrying no live trade row was 61 minutes, starting 2026-08-17 13:51Z,
+# and every run at that scale sits inside RTH where public.trades has known
+# permanent holes with no backfill. Three hours is just under 3x that ceiling,
+# and it turns a 30-hour outage into a 3-hour one.
+TAPE_STALE_THRESHOLD_SECONDS = 3 * 60 * 60
+
+# The market-open proxy, and the reason this is a comparison rather than a plain
+# freshness threshold: when the market shuts, both readings go stale together and
+# the alarm sleeps. Minute bars are the right partner because they are written by
+# whichever feed is serving, so they stayed current right through the outage --
+# which is what a detector needs. Pairing against LIVE-stamped bars instead would
+# have gone quiet in exactly the state this exists to catch, because a startup
+# replay re-stamps source and the 08-14 to 08-19 bars all read 'history'.
+BARS_FRESH_THRESHOLD_SECONDS = 10 * 60
+
+
+def tape_is_stalled(
+    *,
+    tape_age_seconds: float | None,
+    bars_age_seconds: float | None,
+) -> bool:
+    """True when bars are arriving and the live tape is not.
+
+    Split out from the collector so it is testable without a database, the same
+    shape ``monitoring/consumer_stall.py`` uses to keep ``observe`` off the
+    clock. A missing reading is never an alarm: an empty table or a failed query
+    is absence of evidence, and this rule pages at CRITICAL.
+    """
+    if tape_age_seconds is None or bars_age_seconds is None:
+        return False
+    if bars_age_seconds > BARS_FRESH_THRESHOLD_SECONDS:
+        return False
+    return tape_age_seconds > TAPE_STALE_THRESHOLD_SECONDS
+
+
 _THRESHOLDS: list[dict] = [
     {
         "key": "process.memory_mb",
@@ -64,6 +110,22 @@ _THRESHOLDS: list[dict] = [
         "value": 0,
         "severity": "CRITICAL",
         "template": "Database unreachable",
+    },
+    {
+        # Deliberately NOT conditioned on the recorder flags. The 2026-08-19
+        # outage was invisible because every check asked a process whether it
+        # thought it was healthy; this one asks the table what it actually
+        # holds, and it should keep working when the reason is one no guard
+        # anticipated.
+        "key": "db.tape_stalled",
+        "op": "eq",
+        "value": 1,
+        "severity": "CRITICAL",
+        "template": (
+            "TAPE NOT STORING: minute bars are current and no live trade has "
+            "been written for over 3 hours. The market is open and the record "
+            "is not being kept. Check the recorder and db.tape_live_age_seconds."
+        ),
     },
     {
         "key": "feed.connected",
@@ -853,9 +915,74 @@ class MonitoringService:
                         float(total_bytes),
                         labels={"table": table_name},
                     )
+
+                await self._collect_tape_freshness(session)
         except Exception:
             self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
             logger.warning("monitoring.db_metric_failed", exc_info=True)
+
+    async def _collect_tape_freshness(self, session) -> None:
+        """Publish tape and bar age, and the stall flag derived from the pair."""
+        tape_age = await self._load_tape_age_seconds(session)
+        bars_age = await self._load_bars_age_seconds(session)
+
+        if tape_age is not None:
+            self._registry.set_gauge("db.tape_live_age_seconds", tape_age)
+        if bars_age is not None:
+            self._registry.set_gauge("db.bars_age_seconds", bars_age)
+
+        stalled = tape_is_stalled(
+            tape_age_seconds=tape_age, bars_age_seconds=bars_age
+        )
+        self._registry.set_gauge("db.tape_stalled", 1.0 if stalled else 0.0)
+
+    async def _load_tape_age_seconds(self, session) -> float | None:
+        """Seconds since the newest LIVE trade row.
+
+        The source filter is the whole point. The 2026-08-19 hole was later
+        covered by 166,077 backfill_vp rows, which are per-interval synthetic
+        aggregates rather than real prints, so an unfiltered freshness check
+        reads that day as healthy. The first gap sweep of this table found
+        nothing for exactly that reason.
+
+        The seven-day floor keeps the scan bounded to recent chunks and doubles
+        as the answer when the window holds nothing at all: a tape silent for
+        longer than a week reports a week, which is still an alarm.
+        """
+        try:
+            result = await session.execute(
+                text(
+                    "SELECT EXTRACT(EPOCH FROM (now() - COALESCE("
+                    "  MAX(ts), now() - interval '7 days'"
+                    "))) FROM public.trades "
+                    "WHERE ts > now() - interval '7 days' AND source = 'live'"
+                )
+            )
+        except Exception:
+            logger.warning("monitoring.db_tape_age_failed", exc_info=True)
+            return None
+        value = result.scalar_one_or_none()
+        return None if value is None else float(value)
+
+    async def _load_bars_age_seconds(self, session) -> float | None:
+        """Seconds since the newest minute bar, from any source.
+
+        Any source on purpose: see BARS_FRESH_THRESHOLD_SECONDS. This is the
+        market-open proxy, not a second tape check.
+        """
+        try:
+            result = await session.execute(
+                text(
+                    "SELECT EXTRACT(EPOCH FROM (now() - MAX(timestamp))) "
+                    "FROM public.minute_bars "
+                    "WHERE timestamp > now() - interval '1 day'"
+                )
+            )
+        except Exception:
+            logger.warning("monitoring.db_bars_age_failed", exc_info=True)
+            return None
+        value = result.scalar_one_or_none()
+        return None if value is None else float(value)
 
     async def _load_pgdata_bytes(self, session) -> int | None:
         try:

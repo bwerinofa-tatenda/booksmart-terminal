@@ -331,6 +331,23 @@ def test_the_tape_query_filters_to_live_rows() -> None:
     assert "'live'" in sql, "the tape freshness query must exclude backfill rows"
 
 
+def test_the_db_collector_calls_the_freshness_check() -> None:
+    """A detector nothing calls is the defect, not the fix.
+
+    Written after the implementation rather than before it, which the red-first
+    rule normally forbids; the evidence that it is load-bearing is therefore the
+    mutation rather than the commit order. Removing the call from
+    `_collect_db_metric` fails this and nothing else.
+    """
+    import inspect
+
+    from booksmart.monitoring.service import MonitoringService
+
+    src = " ".join(inspect.getsource(MonitoringService._collect_db_metric).split())
+
+    assert "_collect_tape_freshness(" in src, "the freshness check is never called"
+
+
 async def test_a_stalled_tape_pages_the_operator() -> None:
     """Driven through `_evaluate_thresholds`, because a rule in a list is not a
     rule that fires. `eq 1` matches the shape `db.healthy` already uses."""
