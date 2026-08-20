@@ -84,9 +84,19 @@ def test_a_zero_gc_count_is_undefined_rather_than_in_band():
     assert soak_day.classify(5, 0) == "undefined"
 
 
-def test_out_of_band_names_the_product_and_the_detector():
+def test_out_of_band_names_the_product_the_detector_and_the_direction():
+    # Worked by hand off the spec, not off the code. GC is 7/7/2, so the svi and
+    # absorption band is 3.5 to 14 and the sweep band is 1 to 4. ES 9/0/6 is in, low
+    # and HIGH; NQ 1/1/2 is low, low and in. ES sweep being high is the entry a reader
+    # scanning for a starved product misses, and it is the direction that matters,
+    # since a detector firing four times too often is as far out as one that is silent.
     day = soak_day.parse_rates(_PSQL_OUTPUT)["2026-08-20"]
-    assert soak_day.out_of_band(day) == ["ES svi low", "NQ absorption low"]
+    assert soak_day.out_of_band(day) == [
+        "ES svi low",
+        "ES sweep high",
+        "NQ absorption low",
+        "NQ svi low",
+    ]
 
 
 def test_gc_is_the_reference_and_is_never_judged_against_itself():
@@ -105,7 +115,29 @@ def test_the_ledger_row_orders_the_counts_abs_svi_swp():
 def test_the_verdict_is_the_out_of_band_list_when_there_is_one():
     day = soak_day.parse_rates(_PSQL_OUTPUT)["2026-08-20"]
     assert soak_day.ledger_row("1", "2026-08-20", day).endswith(
-        "| OUT: ES svi low, NQ absorption low |"
+        "| OUT: ES svi low, ES sweep high, NQ absorption low, NQ svi low |"
+    )
+
+
+def test_a_day_the_reference_did_not_measure_is_not_countable_rather_than_out():
+    # GC svi fires nothing, so the svi band does not exist and ES and NQ cannot be
+    # scored on it. Calling that OUT blames the two products for a gap in the
+    # reference, and a reader repairing an ES threshold off it would be tuning
+    # against a GC outage.
+    day = soak_day.parse_rates(
+        "\n".join(
+            [
+                "2026-08-21|GCZ6|absorption|6",
+                "2026-08-21|GCZ6|sweep|6",
+                "2026-08-21|ESU6|absorption|6",
+                "2026-08-21|ESU6|sweep|6",
+                "2026-08-21|NQU6|absorption|6",
+                "2026-08-21|NQU6|sweep|6",
+            ]
+        )
+    )["2026-08-21"]
+    assert soak_day.ledger_row("2", "2026-08-21", day).endswith(
+        "| not countable: ES svi undefined, NQ svi undefined |"
     )
 
 
