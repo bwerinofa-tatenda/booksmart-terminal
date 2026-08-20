@@ -916,10 +916,25 @@ class MonitoringService:
                         labels={"table": table_name},
                     )
 
-                await self._collect_tape_freshness(session)
         except Exception:
             self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
             logger.warning("monitoring.db_metric_failed", exc_info=True)
+
+        # Its own session, and outside the block above, on purpose. Every probe
+        # there swallows its own exception and none of them rolls back, so one
+        # invalidated connection leaves the shared session raising
+        # PendingRollbackError for the rest of the cycle. That is not
+        # hypothetical: on 2026-08-20 all three products logged thirteen failed
+        # probes per cycle for five consecutive cycles. Tape freshness is a
+        # CRITICAL alert that must survive a failure no guard anticipated, and
+        # tape_is_stalled treats a missing reading as absence of evidence, so a
+        # poisoned session publishes an affirmative "not stalled" rather than
+        # going absent. A capacity gauge must not be able to do that.
+        try:
+            async with get_pg_session() as session:
+                await self._collect_tape_freshness(session)
+        except Exception:
+            logger.warning("monitoring.db_tape_freshness_failed", exc_info=True)
 
     async def _collect_tape_freshness(self, session) -> None:
         """Publish tape and bar age, and the stall flag derived from the pair."""
