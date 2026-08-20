@@ -356,4 +356,78 @@ describe('useSessionCvdHistory', () => {
       DAY_START + 16 * H,
     );
   });
+
+  /**
+   * The bars this card reads arrive on the WIRE's axis, and the window filters are written for
+   * the chart's. `minute_bars.timestamp` is the bar's CLOSING edge, so the row stamped `startS`
+   * is the record of the PREVIOUS session's last minute and the row covering this session's
+   * last minute is stamped `endS`. Filtering `[startS, endS)` on the raw stamp therefore takes
+   * one minute from the session before and drops this session's own final minute.
+   *
+   * `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`.
+   */
+  describe('the wire bar axis', () => {
+    const barCalls = (ds: FakeDataSource) => ds.requests.filter((r) => r.action === 'get_bars');
+    const NOW_S = Math.floor(Date.parse(NOW_ISO) / 1000);
+    const priorEnd = (d: number) => DAY_START - (d - 1) * DAY;
+
+    /**
+     * The same trading day as `dayBarsStub`, stamped the way the wire stamps a minute bar, and
+     * priced as a STEP at ASIA's boundaries rather than as a ramp.
+     *
+     * The step is the whole point. A ramp cannot detect a uniform shift: `last − first` over a
+     * linear series is the same number whichever end the window borrows a minute from, which is
+     * why the existing `dayBarsStub` assertions read 419 under both axes. Everything outside
+     * ASIA prices at 0 and carries 1000 lots, so a window that reaches one minute early picks
+     * up both a price cliff and a volume spike.
+     */
+    function steppedWireBarsStub(params: Record<string, unknown> | undefined) {
+      const before = num(params?.before);
+      const limit = num(params?.limit);
+      const bars: { time: number; open: number; close: number; volume: number }[] = [];
+      for (let m = 0; m < 1440; m += 1) {
+        const covers = DAY_START + m * 60; // the minute this bar is the record of
+        const time = covers + 60; // the wire stamps its CLOSING edge
+        if (time >= before) break;
+        const inAsia = m >= 180 && m < 600; // ASIA is 00:00-07:00Z = minutes 180..599
+        const price = inAsia ? 100 + (m - 180) : 0;
+        bars.push({ time, open: price, close: price, volume: inAsia ? 1 : 1000 });
+      }
+      return { bars: bars.slice(-limit) };
+    }
+
+    it("a session's Δ and volume come from its OWN minutes, not the minute before it", async () => {
+      const ds = createFakeDataSource();
+      ds.setHistoryReply('session_cvd', closesAt({}));
+      ds.setReply('get_bars', steppedWireBarsStub);
+      const { result } = render(ds);
+      await settle();
+
+      const asia = result.current.today.find((r) => r.name === 'ASIA');
+      // ASIA owns minutes 180..599, priced 100..519 at one lot each. Reaching a minute early
+      // instead opens at the 0 outside the session and closes a minute short: Δ 518, vol 1419.
+      expect(asia?.deltaPts).toBe(419);
+      expect(asia?.volume).toBe(420);
+    });
+
+    it('a prior session is paged on the STORED stamp, so its last minute is fetched at all', async () => {
+      const ds = createFakeDataSource();
+      ds.setHistoryReply('session_cvd', closesAt({ [priorEnd(1)]: -72 }));
+      ds.setReply('get_bars', steppedWireBarsStub);
+      const { result } = render(ds);
+      await settle();
+      expect(result.current.prior.map((r) => r.cvd)).toEqual([-72]);
+
+      const cursors = barCalls(ds).map((r) => r.params?.before);
+      // The bar covering the session's last minute is STORED at `endS`, and the server pages
+      // strictly before the cursor, so asking for `endS` never returns it. Written as literals
+      // rather than through `toWireBarEpoch`, so a broken converter cannot agree with the
+      // assertion meant to catch it.
+      expect(cursors).toContain(priorEnd(1) + 60);
+      expect(cursors).not.toContain(priorEnd(1));
+      // The day block's cursor is NOT a bar epoch — it is a wall clock already past the newest
+      // stored bar — so it stays as it is and must not collect a second minute.
+      expect(cursors).toContain(NOW_S + 60);
+    });
+  });
 });
