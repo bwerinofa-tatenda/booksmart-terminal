@@ -22,6 +22,7 @@ import pytest
 
 from booksmart.config import load_heatmap_config
 from booksmart.core.event_bus import EventBus
+from booksmart.core.models import liquidity_marker_event_to_row_dict
 from booksmart.core.types import BBO, AggregatedLevel, LiquidityMarkerEvent, Side, TradeEvent
 from booksmart.indicators.liquidity.clustering import LiquidityClusterer
 from booksmart.indicators.liquidity.config import HeatmapConfig
@@ -29,6 +30,7 @@ from booksmart.indicators.liquidity.dynamics import LiquidityMarker, _PriceAccum
 from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
 from booksmart.indicators.volume_profile.config import VolumeProfileConfig
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
+from booksmart.websocket.serializers import serialize_liquidity_marker
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -346,14 +348,22 @@ class TestMboActionCounts:
         assert event.mbo_delete_count == 1
         assert event.mbo_modify_count == 1
 
-    async def test_sample_count_counts_markers_on_an_mbp_only_book(self):
-        """F14: sample_count must survive a book that carries no MBO stream.
+    async def test_marker_omits_sample_count_on_an_mbp_only_book(self):
+        """F14: the live marker carries no sample_count at all.
 
         The same harness as the arm above with the three on_mbo_event calls
         removed, which is what the live path looks like once the bridge is
-        no longer asked for MBO. sample_count is persisted by models.py and
-        served to the frontend, so a count derived from MBO does not fail
-        here, it silently reads zero everywhere.
+        no longer asked for MBO. An MBO-derived count on a book with no MBO
+        stream does not raise, it reads zero on every marker forever.
+
+        The first fix repointed the field onto the level-change tally, which
+        made it an exact duplicate of order_count and left the persisted
+        liquidity_dynamics.sample_count changing meaning mid-column with
+        nothing in the row to mark the boundary. Dropping it from the event
+        instead writes NULL for every new row, and a NULL is the boundary.
+        That is the marker_state precedent, three lines up the same
+        normalizer at websocket/history_api.py:371-374. The history API keeps
+        serving the column, because old rows do carry a reading.
         """
         cfg = _small_heatmap_config(
             marker_threshold=10,
@@ -386,7 +396,13 @@ class TestMboActionCounts:
         # dominant is decided by net_impact rather than by these two, so it
         # would read STACKING even if both were zero.
         assert event.stacking_count + event.pulling_count > 0
-        assert event.sample_count == event.stacking_count + event.pulling_count
+        # order_count is the tally that survives. Pinning the identity here is
+        # what stops a duplicate of it being reintroduced under another name.
+        assert event.order_count == event.stacking_count + event.pulling_count
+
+        assert not hasattr(event, "sample_count")
+        assert "sample_count" not in liquidity_marker_event_to_row_dict(event)
+        assert "sample_count" not in serialize_liquidity_marker(event)
 
 
 # ── Phase 5: Resting Depth Ratio Edge Cases ───────────────────────────────────
