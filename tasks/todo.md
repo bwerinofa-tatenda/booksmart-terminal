@@ -46,13 +46,23 @@ stale caller fail loudly instead of corrupting.
 - [ ] Decision row in `docs/work-inventory.md`.
 
 **DONE**
-- nothing committed yet
+- `tests/test_liquidity_frame_retention.py` committed RED and alone. 7 failed, 2 passed. The two
+  that pass are the invariants that must stay green through the change:
+  `test_eviction_leaves_the_state_of_the_surviving_window` (bin-eviction must equal never having
+  seen the evicted frames) and `test_absorption_reads_order_counts_from_the_latest_book`
+  (`current_volume_at_level` 100, `order_count_at_level` 2, `volume_per_order` 50.0,
+  `defender_type` institutional, all of which must not move).
 
 **NEXT**
-- Write the three red tests in `tests/test_liquidity_frame_retention.py` and commit them alone, so
-  the red state is in git history: (a) retained frames carry no raw book, (b) `set_cluster_ticks`
-  clears the window, (c) bin-eviction equals raw-eviction over a full window. Baseline suite was
-  running as `b2vrk45ib` when this was written; confirm it was green before reading any red as mine.
+- Implement stage 1 in `src/booksmart/indicators/liquidity/heatmap.py`: add `_latest_book`, set it
+  on every capture, clear it in both `reset` paths and in `set_cluster_ticks`, and repoint
+  `get_absorption_at_levels:594,605-607` off `latest` and onto it. Then stage 2 in
+  `clustering.py`: `add_frame` returns `(bid_bins, ask_bins)`, `remove_frame` becomes
+  `remove_binned_frame(bid_bins, ask_bins)` with no re-aggregation.
+- Baseline: the full suite errored on `tests/test_tape_persistence_guard.py` with
+  `SyntaxError: unterminated triple-quoted string literal`. That is the OTHER session mid-write,
+  not a real red: the committed version parses clean and the working copy parses clean a minute
+  later. Re-baselined as `b1c7owyu7` excluding it.
 
 **DECIDED**
 - Cold-start on a width change, not a decimated raw ring. The ring would keep raw levels for the
