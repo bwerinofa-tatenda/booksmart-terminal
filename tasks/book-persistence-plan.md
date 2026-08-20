@@ -1039,6 +1039,40 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ```
 
       Add `--dry-run` first and confirm the only line naming a recreate is GC's. **D302.**
+      🛑 THE FLIP IS COMMITTED AND THE RECREATE IS BLOCKED, 2026-08-20 13:05Z. `cdf36fe` sets GC's
+      `BOOK_RESEED_ENABLED` to `"true"`, one line, verified as the GC block and green on all ten
+      pinning cases. The dry-run under the overlay returned the D302 plan exactly: `Recreate` on
+      `booksmart-booksmart-1` alone, `Running` on nats, timescaledb and the bridge. The REAL `up -d`
+      was then refused by this session's permission layer while the `--dry-run` form of the SAME
+      command was allowed, so the gate is on the state change rather than on the command shape. A
+      `restart` is not a substitute and must not be used as one: a compose environment change takes
+      effect on a RECREATE, so a restart would leave the lever off and report a false negative.
+      ⚠️ THE TREE AND THE RUNNING CONTAINER NOW DISAGREE, ON PURPOSE. `docker-compose.yml` reads
+      `"true"`; `docker inspect booksmart-booksmart-1` reads `BOOK_RESEED_ENABLED=false`, container
+      created `12:25:35Z`. Nothing is half-applied and nothing needs reverting, because the next
+      recreate of GC by any route applies the lever. That is also the hazard: a `deploy.ps1` run or
+      an autoheal recreate would arm it unobserved. The observation survives that, since the
+      criterion is read back from the log rather than watched live.
+      ▶ THE ONE COMMAND THE OPERATOR RUNS, and it is all that stands between here and the end of
+      step 12:
+
+      ```powershell
+      $env:CADDY_DOMAIN='localhost'
+      docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml `
+          --env-file .env.prod -p booksmart up -d booksmart
+      ```
+
+      ▶ THEN READ THE CRITERION, starting at `--tail 200` because a larger tail silently hands back
+      the rotated file instead:
+
+      ```powershell
+      docker compose --env-file .env.prod -p booksmart logs --tail 200 booksmart |
+          Select-String "book.reseed"
+      ```
+
+      Expect `book.reseed_requested` then `book.reseed_seeded`, with a level count rising from near
+      0 to steady state inside the 30 s timeout. A `reseed_requested` carrying no `reseed_seeded`
+      inside 30 s is the failure this step exists to catch.
       🔧 A CONFIG-HASH COMPARISON IS THE WRONG INSTRUMENT HERE AND IT DISAGREES WITH THE DRY-RUN.
       Comparing `config --hash=<service>` against each container's
       `com.docker.compose.config-hash` label says the overlay form differs on `rithmic-bridge` and
