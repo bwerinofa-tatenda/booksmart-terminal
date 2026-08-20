@@ -598,6 +598,103 @@ measured on a different and larger population, so read the 3.21 above as this wi
 a correction to it. Whether gold's spread has genuinely narrowed is a separate question and is not
 answered here.
 
+*Answered on 1.17 below, for the gold spread question this entry leaves open, and narrowed on 1.18
+for the reporting question.*
+
+## 1.17 Gold's spread is a property of where the front month sits in its own life, and the five tick figure is what an expiring contract looks like
+
+**Manual:** trader (what it costs to cross, and when), risk (a spread figure quoted without its
+contract). **Evidence:** *measured*, full population, regular session only, n = 6.81M gold quotes
+across the two contracts. **Date:** 2026-08-20.
+
+**Source:** production Timescale, `public.bbo_quotes`, 09:30 to 16:00 New York, weekly means of
+`ask - bid` divided by the 0.10 tick, split by contract, one-sided quotes excluded. This entry
+exists because 1.16 measured gold at 3.21 ticks against 1.11's 5.2 and said in its own words that
+whether gold's spread had genuinely narrowed was a separate question and not answered there. D315.
+
+| week beginning | `GCQ6` | `GCZ6` |
+|---|---:|---:|
+| 2026-07-06 | 4.08 | - |
+| 2026-07-20 | 3.59 | - |
+| 2026-07-27 | 4.84 | - |
+| 2026-08-03 | **5.31** | **3.63** |
+| 2026-08-10 | - | 3.21 |
+| 2026-08-17 | - | 3.09 |
+
+**The week of 2026-08-03 is the whole finding, because both contracts are liquid enough to measure
+in the same sessions.** The outgoing front month quotes 5.31 ticks and the incoming one 3.63, a 46%
+difference between two contracts on the same product in the same hours on the same days. Nothing
+about the market changed between those two numbers. The contract did.
+
+Read the two columns and the mechanism is plain. A front month **widens as it dies**: gold's runs
+4.08, 3.59, 4.84, 5.31 and ends at its widest. The next one **tightens as it matures**: 3.63, 3.21,
+3.09. So a spread reading is a reading about a point in a contract's life as much as about the
+product, and the range across one cycle is about 1.7 times.
+
+**That reproduces 1.11 rather than refuting it.** 5.2 ticks is almost exactly what a gold front
+month quotes in its final weeks, and 5.31 is what the expiring contract measured here. The figure
+was never wrong. It was a figure about an expiring contract, carried forward as though it were a
+figure about gold. The current front month is **3.09 ticks**, and that is the number a derivation
+should use today, with the caveat that it will widen again on the way to December.
+
+**The comparison beside it, over the same six regular sessions (2026-08-11 to 08-18), because the
+shape matters more than the mean.** The S&P is one tick wide on **97.0%** of its quotes, with p50,
+p90, and p99 all exactly 1. The Nasdaq is one tick wide on **3.4%** of its quotes, p50 3, p99 5.
+Gold is one tick wide on **1.9%**, p50 3, p99 5. The two three-tick products get there differently:
+the Nasdaq's mean is 2.62 ticks with a longer tail, gold's is 3.16 with a shorter one. **A trader
+crossing the S&P pays one tick essentially always; on the other two, paying one tick is the rare
+case rather than the normal one.**
+
+Across all 33.7M quotes in that window there was **not one locked or crossed book**, which is worth
+saying because it means the spread distribution has no lower tail to argue about: the minimum is one
+tick and it is reached only on the S&P.
+
+*Not measured and it matters:* one cycle, on one product. Gold rolls quarterly and this is a single
+handover, so whether 1.7 times is the usual amplitude or this handover's amplitude is unknown. The
+equity index products did not roll inside the stored window, so nothing here says their spread
+behaves the same way, and 1.16 already measured that their spread does not behave like gold's in
+level.
+
+## 1.18 Contract age moves top of book by about a third on gold, which is real and is nowhere near enough to explain the S&P doubling
+
+**Manual:** risk (whether a figure derived from the touch can be locked). **Evidence:** *measured*
+for gold, *not measured and it matters* for the S&P. **Date:** 2026-08-20.
+
+**Source:** same query and window as 1.17, on `bid_size` and `ask_size` pooled rather than on the
+spread. D315.
+
+| week beginning | `GCQ6` | `GCZ6` |
+|---|---:|---:|
+| 2026-07-06 | 1.88 | - |
+| 2026-07-20 | 2.00 | - |
+| 2026-07-27 | 1.91 | - |
+| 2026-08-03 | **1.67** | **2.10** |
+| 2026-08-10 | - | 2.20 |
+| 2026-08-17 | - | 2.21 |
+
+Gold's book thins at the touch as its front month expires and builds as the next one matures, the
+same shape as the spread in 1.17 and pointing the same way: the dying contract is thin and wide, the
+maturing one is deep and tight. The **full range across one handover is 1.67 to 2.21, about 32%**.
+
+**That is the number to hold against 1.16, and it settles one of the two candidate explanations
+there.** The S&P's touch rose 133% over five weeks with **no roll at all**, `ESU6` being front month
+throughout. Contract age is a real driver, now measured, and on the only product where a whole cycle
+is visible in the stored window it is worth about a third. It cannot produce four times that on a
+contract that did not change. So maturation is not the explanation, and 1.16's move stands
+unexplained rather than explained away.
+
+**A second correction this measurement forces on the reading of 1.16, and it points the same way.**
+1.16 records gold as flat within 5% over the five weeks, which was the control against a global
+reporting change. Split by contract, gold is not flat: it falls to 1.67 and then climbs to 2.21. The
+flatness is an artefact of averaging across the roll, where a dying contract and a maturing one move
+in opposite directions inside the same weeks. The control still holds, because 32% in opposite
+directions is not 133% in one, but it is a weaker control than it looked.
+
+*Not measured and it matters:* what did move the S&P. The two candidates 1.16 named, a genuine
+thickening and a change in how sizes are reported to us, are both still open, and neither can be
+settled from inside this system. An outside reference for S&P top-of-book depth across July and
+August would settle it in one query and we do not hold one.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
