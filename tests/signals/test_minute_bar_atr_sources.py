@@ -53,12 +53,18 @@ STALE_BY = BUCKET_SECONDS
 def _bucket(end_epoch: int, *, source: str, high: float, low: float, close: float) -> list[Bar]:
     """One whole 15-minute bucket of minute bars carrying ``source``.
 
+    ``end_epoch`` is the instant the bucket ENDS, which is a wall clock rather
+    than a label: minute bars are keyed at the minute they OPEN, so the bucket
+    ending at ``e`` holds the bars keyed ``e - 900`` through ``e - 60`` and the
+    aggregation labels it ``e - 900``. Keying the last bar at ``e`` itself would
+    push it into the NEXT grid bucket and leave this one 14 bars wide.
+
     The extremes sit on the bucket's first minute and the close on its last, so
     the aggregate of the bucket is exactly ``(high, low, close)``.
     """
     out: list[Bar] = []
     for minute in range(BARS_PER_BUCKET):
-        epoch = end_epoch - BUCKET_SECONDS + (minute + 1) * 60
+        epoch = end_epoch - BUCKET_SECONDS + minute * 60
         if minute == 0:
             price = (high + low) / 2
             bar_high, bar_low, bar_close = high, low, price
@@ -210,6 +216,30 @@ def test_staleness_is_measured_on_the_requested_tape():
 
     assert stale_live.atr_points(now_epoch=NOW) is None
     assert tolerant.atr_points(now_epoch=NOW) is not None
+
+
+def test_staleness_counts_the_minute_the_newest_bar_covers():
+    """A bar keyed ``e`` reports tape through ``e + 60``, not through ``e``.
+
+    So a tape whose newest LABEL is 960s behind ``now`` is only 900s behind the
+    market, and a 900s threshold must admit it. Measuring the age from the label
+    alone silently tightens every configured ``staleness_s`` by a minute, which
+    on the shipped 180s setting means the ATR goes dark two minutes after the
+    last bar rather than three.
+
+    The live tape is one whole bucket behind, so it stays on the 900s grid and
+    keeps more than ``ATR_PERIOD + 1`` whole buckets inside the lookback window —
+    the ``None`` in the second arm can only come from the guard, which is the
+    trap the sibling test above documents.
+    """
+    series = _series(["live"] * (ATR_PERIOD + 4), newest_end=NOW - STALE_BY)
+
+    # Newest live bar is keyed NOW - 960 and covers through NOW - 900.
+    at_threshold = MinuteBarATR(series, sources=("live",), staleness_s=900.0)
+    just_past = MinuteBarATR(series, sources=("live",), staleness_s=899.0)
+
+    assert at_threshold.atr_points(now_epoch=NOW) is not None
+    assert just_past.atr_points(now_epoch=NOW) is None
 
 
 def test_empty_sources_is_rejected_rather_than_silently_returning_nothing():

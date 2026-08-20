@@ -42,19 +42,21 @@ class _MinuteBar:
 def _minute_bars(
     specs: list[tuple[float, float, float]],
     *,
-    first_bucket_end: int = BUCKET,
+    first_bucket_start: int = 0,
     bars_per_bucket: int = 15,
 ) -> list[_MinuteBar]:
-    """Expand ``(high, low, close)`` bucket specs into end-of-interval minute bars.
+    """Expand ``(high, low, close)`` bucket specs into opening-edge minute bars.
 
-    The extremes go on the bucket's first minute and the close on its last, so
-    the aggregate of each bucket is exactly its spec.
+    A minute bar is keyed at the minute it covers, so the bucket starting at ``s``
+    holds the bars keyed ``s`` through ``s + 14*60`` and is itself labelled ``s``.
+    The extremes go on the bucket's first minute and the close on its last, so the
+    aggregate of each bucket is exactly its spec.
     """
     out: list[_MinuteBar] = []
     for index, (high, low, close) in enumerate(specs):
-        end = first_bucket_end + index * BUCKET
+        start = first_bucket_start + index * BUCKET
         for minute in range(bars_per_bucket):
-            epoch = end - BUCKET + (minute + 1) * 60
+            epoch = start + minute * 60
             if minute == 0:
                 out.append(_MinuteBar(epoch, high, low, (high + low) / 2))
             elif minute == bars_per_bucket - 1:
@@ -73,12 +75,12 @@ def _flat_specs(count: int, *, high: float, low: float, close: float):
 # aggregation
 
 
-def test_minute_bars_fold_into_end_of_interval_buckets():
+def test_minute_bars_fold_into_opening_edge_buckets():
     bars = _minute_bars([(10.0, 9.0, 9.5), (11.0, 10.0, 10.5)])
     buckets = aggregate_minute_bars(
         bars, bucket_seconds=BUCKET, min_bucket_bars=1, now_epoch=2 * BUCKET
     )
-    assert [b.epoch for b in buckets] == [BUCKET, 2 * BUCKET]
+    assert [b.epoch for b in buckets] == [0, BUCKET]
     assert [(b.high, b.low, b.close) for b in buckets] == [
         (10.0, 9.0, 9.5),
         (11.0, 10.0, 10.5),
@@ -86,7 +88,7 @@ def test_minute_bars_fold_into_end_of_interval_buckets():
 
 
 def test_an_open_bucket_is_excluded():
-    """A bucket whose end label is still in the future is in progress.
+    """A bucket whose span has not fully elapsed is in progress.
 
     Its range is only as wide as the minutes elapsed so far, which would drag
     the average down. ``now_epoch`` one second before the second bucket closes
@@ -96,7 +98,7 @@ def test_an_open_bucket_is_excluded():
     buckets = aggregate_minute_bars(
         bars, bucket_seconds=BUCKET, min_bucket_bars=1, now_epoch=2 * BUCKET - 1
     )
-    assert [b.epoch for b in buckets] == [BUCKET]
+    assert [b.epoch for b in buckets] == [0]
 
 
 def test_a_bucket_below_the_coverage_floor_is_dropped():

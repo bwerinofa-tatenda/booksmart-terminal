@@ -28,6 +28,7 @@ try:  # pragma: no cover - import guard, mirrors tests/feeds/bars/test_rithmic_b
 
     from booksmart.backfill.orchestrator import (
         _expected_minute_markers,
+        _missing_marker_intervals,
         _vp_bars_to_trade_rows,
     )
     from booksmart.feeds.bars.config import BarsSettings
@@ -175,6 +176,51 @@ def test_the_marker_grid_excludes_a_minute_that_has_not_finished() -> None:
     markers = _expected_minute_markers(_utc(T0), _utc(T0 + MINUTE + 30))
 
     assert markers == [_utc(T0)]
+
+
+def test_a_refetch_span_starts_at_the_first_missing_minute_itself() -> None:
+    """A run of missing markers ``[M .. P]`` is the wall-clock span ``[M, P + 60)``.
+
+    Both edges are the point. On the closing-edge axis the same minutes were named
+    ``[M+60 .. P+60]`` and the span was built by subtracting a minute from the
+    first marker; carrying that subtraction forward asks the bridge for a minute
+    that is not missing, and the request window is what the bridge charges for.
+
+    The gap is placed strictly INSIDE the candidate window on purpose. When it
+    starts on the boundary, ``max(candidate_start, ...)`` clamps a one-minute
+    overreach back to the boundary and the error is invisible - which is why this
+    guard was missing and a mutation of the leading edge survived the suite.
+    """
+    missing = [_utc(T0 + 2 * MINUTE), _utc(T0 + 3 * MINUTE)]
+
+    spans = _missing_marker_intervals(
+        missing,
+        candidate_start=_utc(T0),
+        candidate_end=_utc(T0 + 10 * MINUTE),
+    )
+
+    assert spans == [(_utc(T0 + 2 * MINUTE), _utc(T0 + 4 * MINUTE))]
+
+
+def test_a_gap_split_by_a_present_minute_yields_two_spans() -> None:
+    """Two runs either side of one present minute, each on the same edges.
+
+    Without this the leading edge is pinned only on the first run, and the
+    loop body that starts a fresh run is a second, separate place to get it
+    wrong.
+    """
+    missing = [_utc(T0), _utc(T0 + 3 * MINUTE), _utc(T0 + 4 * MINUTE)]
+
+    spans = _missing_marker_intervals(
+        missing,
+        candidate_start=_utc(T0 - 5 * MINUTE),
+        candidate_end=_utc(T0 + 10 * MINUTE),
+    )
+
+    assert spans == [
+        (_utc(T0), _utc(T0 + MINUTE)),
+        (_utc(T0 + 3 * MINUTE), _utc(T0 + 5 * MINUTE)),
+    ]
 
 
 # -- bucketing onto an absolute clock grid -----------------------------------

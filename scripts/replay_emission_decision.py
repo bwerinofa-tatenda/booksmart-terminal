@@ -112,11 +112,20 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) a ON true
 LEFT JOIN LATERAL (
+    -- The bar covering the emission instant. Bars are keyed at the opening edge,
+    -- so that bar's key is date_trunc('minute', generated_at), which is always at
+    -- or before generated_at and always within 60 seconds of it. One minute of
+    -- lookback therefore returns the containing bar whenever it exists, and falls
+    -- back to the one before it only when the emission sits near a boundary.
+    -- The window was 90 seconds while bars were keyed at the CLOSING edge, where
+    -- the containing bar's key ran AHEAD of generated_at and was excluded by the
+    -- upper bound: 60 of those seconds were reaching past a bar this query could
+    -- not see, and only 30 were slack.
     SELECT close, timestamp
     FROM public.minute_bars mb
     WHERE mb.instrument = split_part(s.instrument, ':', 1)
       AND mb.timestamp <= s.generated_at
-      AND mb.timestamp >= s.generated_at - interval '90 seconds'
+      AND mb.timestamp >= s.generated_at - interval '60 seconds'
     ORDER BY mb.timestamp DESC
     LIMIT 1
 ) mb ON true

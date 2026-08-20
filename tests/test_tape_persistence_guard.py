@@ -357,6 +357,40 @@ def test_the_bars_proxy_accepts_any_source() -> None:
     assert "source" not in body, "the market-open proxy must not filter on source"
 
 
+async def test_the_bars_proxy_measures_age_from_the_end_of_the_newest_bar() -> None:
+    """`minute_bars.timestamp` labels the minute a bar OPENS, so the newest bar
+    reports tape through its label plus one interval.
+
+    Measuring from the label alone overstates the age of every bar by 60 s, and
+    `BARS_FRESH_THRESHOLD_SECONDS` gates `tape_is_stalled`, a critical page. The
+    error is in the false-alarm direction: a feed 9 minutes behind would read as
+    10 and page the operator. Before the axis was re-based the subtraction was
+    honest, because the label WAS the instant the bar's tape ended.
+
+    Asserted against the statement the method actually sends rather than against
+    the characters in the file, so extracting the SQL into a constant does not
+    quietly unpin it. Written after the implementation, like
+    `test_the_db_collector_calls_the_freshness_check` below and for the same
+    reason: there is no seam here that can run Postgres date arithmetic, so the
+    evidence that it is load-bearing is the mutation, not the commit order.
+    """
+    sent: list[str] = []
+
+    class _CapturingSession:
+        async def execute(self, statement):
+            sent.append(" ".join(str(statement).split()))
+            return SimpleNamespace(scalar_one_or_none=lambda: 42.0)
+
+    service, _ = _service(batch_writer=None)
+
+    assert await service._load_bars_age_seconds(_CapturingSession()) == 42.0
+    assert len(sent) == 1
+    assert "MAX(timestamp) + interval '60 seconds'" in sent[0], (
+        "the age must be measured from the end of the bar's interval, not from "
+        "the opening-edge label"
+    )
+
+
 def test_the_db_collector_calls_the_freshness_check() -> None:
     """A detector nothing calls is the defect, not the fix.
 

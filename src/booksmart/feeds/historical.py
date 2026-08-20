@@ -13,8 +13,8 @@ import asyncio
 import json
 import logging
 import uuid
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -24,6 +24,14 @@ try:  # pragma: no cover - msgpack is required only in live/Docker
 except ImportError:  # pragma: no cover
     msgpack = None  # type: ignore[assignment]
 
+
+# Bar kinds whose stamp is re-based onto the opening edge on the way out of this
+# module. "daily" is deliberately absent: its period is a session rather than an
+# interval of seconds, both of its consumers key on ``timestamp.date()``
+# (backfill/orchestrator.py, core/roll_gate.py), and the containment evidence in
+# docs/chart-marker-bar-axis-diagnosis-2026-08-20.md measures minute bars only.
+# Shifting a daily bar would be inventing a fact rather than correcting one.
+_OPEN_EDGE_BAR_KINDS = frozenset({"minute", "volume_profile"})
 
 # MessagePack integer keys must match HistoricalBar.cs in the bridge.
 _K_REQUEST_ID = 0
@@ -81,15 +89,10 @@ def to_open_edge(bar: HistoricalBar, period_seconds: int = 60) -> HistoricalBar:
     This is the single conversion point. Apply it at the two places a decoded bar
     enters the system and every consumer downstream reads one axis.
 
-    The caller passes the period because the decoder cannot know it; both callers
-    request one-minute bars today.
-
-    NOTE: the body is deliberately the identity in this commit. It exists so the
-    tests that pin the new axis fail on their assertions rather than on an import
-    error, which is what makes the red state readable in git history. The next
-    commit makes it subtract.
+    The caller passes the period because the decoder cannot know it, and because
+    the shift is one INTERVAL rather than one minute.
     """
-    return bar
+    return replace(bar, timestamp=bar.timestamp - timedelta(seconds=period_seconds))
 
 
 def _decode_bar(raw: bytes) -> HistoricalBar | None:
@@ -169,6 +172,11 @@ class HistoricalBarFetcher:
     ) -> tuple[list[HistoricalBar], dict[str, Any]]:
         """Fetch bars in ``[start_utc, end_utc)``.
 
+        The window is in the bridge's own terms, which are Rithmic's closing-edge
+        labels. The bars that come back are not: a minute or volume-profile bar is
+        re-stamped onto the interval it covers before it is returned, so asking for
+        a window starting at 12:06 yields a bar stamped 12:05. See ``to_open_edge``.
+
         Returns ``(bars, status)`` where ``status`` is the final JSON payload
         published by the bridge (``status`` ∈ ``{"complete", "empty", "error", "timeout"}``).
         ``timeout`` is fabricated locally if the bridge does not respond.
@@ -207,6 +215,13 @@ class HistoricalBarFetcher:
                 bar_kind=bar_kind,
                 bar_period_seconds=bar_period_seconds,
             )
+
+        # The one conversion point for replayed bars. Below this line a
+        # HistoricalBar of a minute-grained kind is stamped at the interval it
+        # covers, which is the axis every other timestamp in the system uses.
+        if bar_kind in _OPEN_EDGE_BAR_KINDS:
+            period = bar_period_seconds or self._bar_period_minutes * 60
+            bars = [to_open_edge(bar, period) for bar in bars]
 
         return bars, status
 

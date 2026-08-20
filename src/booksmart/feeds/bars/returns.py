@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from .series import BarSeries
+from .series import BarSeries, data_age_seconds
 
 
 class BarReturnsProvider:
@@ -40,22 +40,21 @@ class BarReturnsProvider:
         latest = self._series.latest()
         if latest is None:
             return None
-        if now - latest.epoch > self._staleness_s:
+        if data_age_seconds(latest, now) > self._staleness_s:
             return None
         if self._series.coverage(window_seconds, now_epoch=now) < self._min_coverage:
             return None
         floor = now - (now % 60)
-        # End-label semantics: the bar labelled exactly ``floor - W`` covers
-        # ``[floor - W - 60, floor - W]`` and so lies OUTSIDE the window
-        # ``(floor - W, floor]`` that coverage() counts. ``+ 60`` selects the
-        # first bar whose end label is INSIDE that window, keeping anchor
-        # selection consistent with coverage.
-        anchor = self._series.bar_at_or_after(floor - window_seconds + 60)
+        # coverage() counts the closed minutes ``[floor - W, floor)``, so the first
+        # bar inside the window is the one keyed exactly ``floor - W`` and its open
+        # is the displacement origin. Anchor selection is kept identical to the
+        # window coverage is measured over, so the two can never disagree.
+        anchor = self._series.bar_at_or_after(floor - window_seconds)
         if anchor is None:
             return None
         # Span-integrity guard (F3): require the measured span between the anchor
-        # and the latest bar to cover at least ``span_floor`` of the window. Each
-        # end-labelled bar covers the minute ending at its epoch, so the span the
+        # and the latest bar to cover at least ``span_floor`` of the window. The
+        # anchor OPENS its minute and the latest bar CLOSES its own, so the span the
         # endpoints actually measure is ``latest.epoch - anchor.epoch + 60``. This
         # one window-proportional check replaces the former absolute-slot head and
         # tail guards: it scales with window length, so a few missing edge minutes

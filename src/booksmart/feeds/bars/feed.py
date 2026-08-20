@@ -1,11 +1,13 @@
 """Live minute-bar feed driven by the C# bridge's TimeBar stream.
 
 The bridge publishes one finalized ``HistoricalBar`` per minute to
-``rithmic.bars.live.{symbol}.{exchange}`` (request_id="live", ssboe carries
-the Rithmic end-of-interval marker epoch verbatim -- a bar labelled 12:35:00
-covers 12:34:00-12:35:00; see ``series.py`` for the authoritative note). This
-feed mirrors those bars into an in-memory
-``BarSeries`` and — when a repository is supplied — persists each bar once
+``rithmic.bars.live.{symbol}.{exchange}`` (request_id="live"), and its ssboe
+carries Rithmic's end-of-interval marker: the frame labelled 12:35:00 is the
+record of 12:34:00-12:35:00. ``to_open_edge`` re-stamps it onto the minute it
+covers as it arrives, so every epoch this feed puts into the series or the
+database is an opening edge, the same axis a trade ts uses. See ``series.py``
+for the authoritative note. This feed mirrors those bars into an in-memory
+``BarSeries`` and, when a repository is supplied, persists each bar once
 it closes (the arrival of minute ``M`` finalizes every open minute before
 ``M``). Startup seeds the series from the database and heals any tail gap
 via a one-shot ``history_replay`` through ``HistoricalBarFetcher``.
@@ -24,9 +26,9 @@ from typing import Any, Callable
 import nats
 from nats.errors import SlowConsumerError
 
-from ..historical import HistoricalBarFetcher, _decode_bar
+from ..historical import HistoricalBarFetcher, _decode_bar, to_open_edge
 from .config import BarsSettings
-from .series import SOURCE_HISTORY, SOURCE_LIVE, Bar, BarSeries
+from .series import SOURCE_HISTORY, SOURCE_LIVE, Bar, BarSeries, data_age_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -132,9 +134,12 @@ class RithmicBarFeed:
 
     async def _on_bar(self, msg: Any) -> None:
         """Handle one live minute bar: upsert, then persist closed opens."""
-        bar = _decode_bar(msg.data)
-        if bar is None:
+        decoded = _decode_bar(msg.data)
+        if decoded is None:
             return
+        # The one conversion point for live bars: Rithmic's closing-edge label
+        # becomes the minute the bar actually covers, before anything reads it.
+        bar = to_open_edge(decoded)
 
         # Roll guard: ignore any late cross-symbol delivery after a contract
         # swap so a stale frame can never contaminate the active series.
@@ -271,15 +276,23 @@ class RithmicBarFeed:
 
         latest = self.series.latest()
         latest_epoch = latest.epoch if latest is not None else 0
-        # Epochs are Rithmic END-of-interval labels, so the just-closed minute
-        # carries label ``floor(now)``. A healthy feed therefore has
-        # ``latest.epoch == floor(now)`` and gap 0; a positive gap is missing tail.
-        gap = _floor_minute(now) - latest_epoch
+        # Epochs are opening edges, so the newest bar that can exist covers the
+        # minute before this one and carries label ``floor(now) - 60``. A healthy
+        # feed therefore has gap 0; a positive gap is missing tail. Subtracting the
+        # minute here rather than comparing against ``floor(now)`` keeps
+        # ``heal_gap_seconds`` meaning what it says: a constant 60 would make the
+        # configured threshold 60 seconds tighter than the number in the config.
+        gap = _floor_minute(now) - 60 - latest_epoch
         if gap <= self.config.heal_gap_seconds:
             return
         if self._nats is None or not self._nats.is_connected:
             return
 
+        # The replay window stays in the bridge's closing-edge terms, so this is
+        # not the mirror of the line above. ``latest_epoch + 60`` re-requests the
+        # newest held bar and continues from there; the overlap is one bar and the
+        # upsert absorbs it. Being exact here would risk dropping a minute if the
+        # bridge treats its window edge as exclusive.
         start_epoch = latest_epoch + 60 if latest_epoch else now - self.config.lookback_hours * 3600
         start_utc = datetime.fromtimestamp(start_epoch, tz=timezone.utc)
         end_utc = datetime.now(timezone.utc)
@@ -314,6 +327,11 @@ class RithmicBarFeed:
 
         # Persist healed history up to (but not including) the in-progress
         # minute; leave the current minute to flush. Reuses the high-water rule.
+        # ``_persist_closed`` bounds strictly below ``newest_epoch``, and on the
+        # opening-edge axis the in-progress minute is the one labelled
+        # ``floor(now)``, so this bound is now exactly what the sentence above
+        # says. On the closing-edge axis it excluded the just-CLOSED bar instead,
+        # which the next flush then picked up.
         if self.repository is not None and self.config.persist:
             await self._persist_closed(
                 symbol, exchange, newest_epoch=_floor_minute(now), source="history"
@@ -361,7 +379,7 @@ class RithmicBarFeed:
         latest = self.series.latest()
         latest_epoch = latest.epoch if latest is not None else None
         last_bar_age_s = (
-            int(time.time()) - latest_epoch if latest_epoch is not None else None
+            data_age_seconds(latest, int(time.time())) if latest is not None else None
         )
         return {
             "nats_connected": bool(self._nats is not None and self._nats.is_connected),

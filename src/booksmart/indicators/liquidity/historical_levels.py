@@ -174,6 +174,19 @@ def _epoch(dt: datetime) -> int:
     return int(dt.timestamp())
 
 
+def _bar_key_bounds(start: datetime, end: datetime) -> tuple[int, int]:
+    """Inclusive bar-key epochs for the wall-clock span ``[start, end)``.
+
+    A bar is keyed at the opening edge of the minute it covers and
+    ``load_front_month_range`` is inclusive at both ends, so the newest bar wholly
+    inside the span is the one keyed a minute before ``end``. Every window here is
+    a session or killzone boundary, where one foreign minute at either edge is a
+    high or a low from a different session, so the rule is stated once rather than
+    re-derived per call site.
+    """
+    return _epoch(start), _epoch(end) - 60
+
+
 def _product_root(instrument: str) -> str:
     """Derive the product root from a contract symbol via the product registry.
 
@@ -283,7 +296,7 @@ class HistoricalLevelProvider:
             for d in dates:
                 start, end = session_group_window_utc(group, d)
                 bars = await self._repo.load_front_month_range(
-                    self._root, _epoch(start), _epoch(end), sources=_LEVEL_TAPES
+                    self._root, *_bar_key_bounds(start, end), sources=_LEVEL_TAPES
                 )
                 if not bars:
                     continue
@@ -315,7 +328,7 @@ class HistoricalLevelProvider:
         for d in dates:
             start, end = _trading_date_window_utc(d)
             bars = await self._repo.load_front_month_range(
-                self._root, _epoch(start), _epoch(end), sources=_LEVEL_TAPES
+                self._root, *_bar_key_bounds(start, end), sources=_LEVEL_TAPES
             )
             if not bars:
                 continue
@@ -405,7 +418,7 @@ class HistoricalLevelProvider:
         for d in _window_trading_dates(window_start, window_end):
             start, end = _trading_date_window_utc(d)
             bars = await self._repo.load_front_month_range(
-                self._root, _epoch(start), _epoch(end), sources=_LEVEL_TAPES
+                self._root, *_bar_key_bounds(start, end), sources=_LEVEL_TAPES
             )
             if not bars:
                 continue
@@ -455,11 +468,11 @@ def _window_trading_dates(window_start: date, window_end: date) -> list[date]:
     """CME trading dates in ``[window_start, window_end]`` (weekend/holiday-skipped).
 
     Reuses ``recent_trading_dates`` for consistency with the session/daily
-    horizons. The helper's ``now`` is built from the END of ``window_end``'s ET
-    session (``_trading_date_window_utc(window_end)[1]``, just before 17:00 ET on
-    that date) so its ET-date floor lands exactly on ``window_end``; the requested
-    count covers every calendar day in the span, then dates earlier than
-    ``window_start`` are filtered out.
+    horizons. The helper's ``now`` is the END of ``window_end``'s ET session
+    (``_trading_date_window_utc(window_end)[1]``, the 17:00 ET close on that
+    date), and ``recent_trading_dates`` floors it to a plain ET CALENDAR date, so
+    the floor lands on ``window_end``. The requested count covers every calendar
+    day in the span, then dates earlier than ``window_start`` are filtered out.
     """
     if window_end < window_start:
         return []
@@ -478,6 +491,9 @@ def _trading_date_window_utc(d: date) -> tuple[datetime, datetime]:
     afternoon and the next session's 18:00 ET open are both excluded; the end is
     exclusive of the 17:00 ET close. ``load_range`` returns whatever bars exist
     inside the span (gaps are fine).
+
+    This is a wall-clock span, not a pair of bar keys. Turning it into keys is
+    ``_bar_key_bounds``'s job, and the two must not both compensate.
     """
     mh = get_active_product().market_hours
     open_et = datetime.combine(
@@ -485,9 +501,7 @@ def _trading_date_window_utc(d: date) -> tuple[datetime, datetime]:
     )
     close_et = datetime.combine(d, mh.close, tzinfo=ET_TZ)
     start = open_et.astimezone(timezone.utc)
-    # End strictly before the 17:00 ET close so the next 18:00 ET session is
-    # excluded; load_range is end-inclusive on the epoch, so step back one second.
-    end = close_et.astimezone(timezone.utc) - timedelta(seconds=1)
+    end = close_et.astimezone(timezone.utc)
     return start, end
 
 

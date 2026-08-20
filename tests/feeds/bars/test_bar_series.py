@@ -51,8 +51,9 @@ def test_latest_and_bar_at_or_after_ordering() -> None:
 def test_coverage_full_window() -> None:
     series = BarSeries()
     now = 600_000  # minute-aligned
-    # End-of-interval labels: 10 bars covering (now-600, now]
-    for epoch in range(now - 540, now + 60, 60):
+    # Opening-edge keys: 10 bars covering [now-600, now). The bar keyed ``now`` is
+    # the minute being traded right now and is not part of the closed window.
+    for epoch in range(now - 600, now, 60):
         series.upsert(_bar(epoch))
 
     assert series.coverage(600, now_epoch=now) == 1.0
@@ -61,9 +62,10 @@ def test_coverage_full_window() -> None:
 def test_coverage_partial_and_outside_window() -> None:
     series = BarSeries()
     now = 600_000
-    for epoch in (now, now - 60, now - 120, now - 180, now - 240):  # 5 of 10 slots
+    for epoch in (now - 60, now - 120, now - 180, now - 240):
         series.upsert(_bar(epoch))
-    series.upsert(_bar(now - 600))  # exactly at the open boundary: excluded (end label)
+    series.upsert(_bar(now - 600))  # exactly at the open boundary: INCLUDED, 5 of 10
+    series.upsert(_bar(now))  # the in-progress minute: excluded (opening-edge key)
     series.upsert(_bar(now - 6_000))  # far outside
 
     assert series.coverage(600, now_epoch=now) == 0.5
@@ -72,8 +74,9 @@ def test_coverage_partial_and_outside_window() -> None:
 def test_coverage_unaligned_now_floors_to_minute() -> None:
     series = BarSeries()
     now = 600_037  # 37s into the current minute
-    series.upsert(_bar(600_000))
+    # floor(now) is 600_000, so the two closed minutes are 599_880 and 599_940.
     series.upsert(_bar(599_940))
+    series.upsert(_bar(599_880))
 
     assert series.coverage(120, now_epoch=now) == 1.0
 

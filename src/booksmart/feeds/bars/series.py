@@ -1,10 +1,17 @@
 """In-memory minute-bar series for the OHLCV bars suite.
 
-Bars are keyed by their Rithmic ``marker`` epoch, which is the
-**end-of-interval** label: a bar labelled 12:35:00 covers 12:34:00-12:35:00.
-Live template-250 frames and history replay (templates 202/203) both use this
-labelling, so the series stores markers verbatim and consumers do pure epoch
-arithmetic against them.
+Bars are keyed by the **opening edge** of the interval they cover: a bar keyed
+12:34:00 is the record of 12:34:00-12:35:00. This is the same axis as a trade
+``ts``, a live tick and a synthetic ``backfill_vp`` print, so a bar epoch and a
+trade timestamp can be compared directly.
+
+Rithmic itself uses the opposite convention. Live template-250 frames and
+history replay (templates 202/203) both carry the **end-of-interval** marker, so
+the frame labelled 12:35:00 is that same 12:34:00-12:35:00 bar. It is converted
+once, at the boundary, by ``feeds.historical.to_open_edge``, and nothing below
+that boundary sees a Rithmic label. Storing the marker verbatim is what put one
+convention in ``minute_bars`` and the other everywhere else; the containment
+measurement is in ``docs/chart-marker-bar-axis-diagnosis-2026-08-20.md``.
 """
 
 from __future__ import annotations
@@ -21,7 +28,7 @@ SOURCE_HISTORY = "history"
 
 @dataclass(frozen=True)
 class Bar:
-    """One 1-minute OHLCV bar; ``epoch`` is the Rithmic end-of-interval marker.
+    """One 1-minute OHLCV bar; ``epoch`` is the opening edge of the minute it covers.
 
     ``source`` names the tape the bar arrived on, ``SOURCE_LIVE`` or
     ``SOURCE_HISTORY``. It is **required and has no default** on purpose: the
@@ -41,6 +48,22 @@ class Bar:
     ask_volume: int
     num_trades: int
     source: str
+
+
+def data_age_seconds(bar: Bar, now_epoch: int) -> int:
+    """Seconds since the newest tick inside ``bar``.
+
+    A bar keyed ``e`` covers ``[e, e + 60)``, so the freshest thing it can tell
+    you about the tape happened at ``e + 60``. Measuring an age from ``e``
+    itself would make every staleness threshold mean a minute less than the
+    number it is configured with, because the newest bar a healthy feed holds is
+    always the minute before this one.
+
+    Not the same ``+ 60`` as the anchor arithmetic the opening-edge change
+    removed: that one existed only to undo a wrong label, this one is a real
+    property of an interval.
+    """
+    return now_epoch - (bar.epoch + 60)
 
 
 class BarSeries:
@@ -77,8 +100,11 @@ class BarSeries:
     def coverage(self, window_seconds: int, *, now_epoch: int | None = None) -> float:
         """Fraction of minutes in the trailing window that have a bar.
 
-        With end-of-interval labels, bars covering ``[floor(now) - W, floor(now)]``
-        carry epochs in ``(floor(now) - W, floor(now)]``.
+        The window is the ``W`` seconds of CLOSED minutes ending at ``floor(now)``,
+        so on the opening-edge axis its bars carry epochs in
+        ``[floor(now) - W, floor(now))``. The upper bound is exclusive on purpose:
+        the bar keyed ``floor(now)`` is the minute being traded right now, and an
+        in-progress minute is not evidence that the window is covered.
         """
         if window_seconds <= 0:
             return 0.0
@@ -87,7 +113,7 @@ class BarSeries:
             return 0.0
         now = int(time.time()) if now_epoch is None else now_epoch
         floor = now - (now % 60)
-        present = sum(1 for e in self._bars if floor - window_seconds < e <= floor)
+        present = sum(1 for e in self._bars if floor - window_seconds <= e < floor)
         return min(1.0, present / slots)
 
     def bars_between(self, start_epoch: int, end_epoch: int) -> list[Bar]:

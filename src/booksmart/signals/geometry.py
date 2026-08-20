@@ -98,7 +98,8 @@ class _MinuteBar(Protocol):
 
 @dataclass(frozen=True)
 class RangeBar:
-    """One aggregated bucket. ``epoch`` is the bucket's end-of-interval label."""
+    """One aggregated bucket. ``epoch`` is the bucket's opening edge, so the
+    bucket covers ``[epoch, epoch + bucket_seconds)``."""
 
     epoch: int
     high: float
@@ -136,11 +137,12 @@ def aggregate_minute_bars(
     min_bucket_bars: int,
     now_epoch: int,
 ) -> list[RangeBar]:
-    """Fold end-of-interval minute bars into closed ``bucket_seconds`` buckets.
+    """Fold minute bars into closed ``bucket_seconds`` buckets.
 
-    A minute bar labelled ``e`` covers ``(e-60, e]``, so it belongs to the
-    bucket whose end label is ``ceil(e / bucket_seconds) * bucket_seconds``.
-    Only buckets that are CLOSED (end label at or before ``now_epoch``) and
+    A minute bar keyed ``e`` covers ``[e, e+60)``, so it belongs to the bucket
+    whose start label is ``floor(e / bucket_seconds) * bucket_seconds``, and the
+    returned bucket carries that same start label. Only buckets that are CLOSED
+    (their whole span has elapsed, ``start + bucket_seconds <= now_epoch``) and
     carry at least ``min_bucket_bars`` minute bars are returned — an in-progress
     bucket would understate its own range and drag the average down. Ascending
     by bucket label.
@@ -152,20 +154,20 @@ def aggregate_minute_bars(
         epoch = getattr(bar, "epoch", None)
         if not isinstance(epoch, int):
             continue
-        end = math.ceil(epoch / bucket_seconds) * bucket_seconds
-        if end > now_epoch:
+        start = math.floor(epoch / bucket_seconds) * bucket_seconds
+        if start + bucket_seconds > now_epoch:
             continue
-        grouped.setdefault(end, []).append(bar)
+        grouped.setdefault(start, []).append(bar)
 
     out: list[RangeBar] = []
-    for end in sorted(grouped):
-        members = grouped[end]
+    for start in sorted(grouped):
+        members = grouped[start]
         if len(members) < min_bucket_bars:
             continue
         members.sort(key=lambda b: b.epoch)
         out.append(
             RangeBar(
-                epoch=end,
+                epoch=start,
                 high=max(float(b.high) for b in members),
                 low=min(float(b.low) for b in members),
                 close=float(members[-1].close),
@@ -302,7 +304,14 @@ class MinuteBarATR:
             # certify a live tape whose own newest bar is an hour old, and the
             # ATR would then be built from stale prices. ``bars_between``
             # returns ascending, so the last element is the newest of the tape.
-            if now - bars[-1].epoch > self._staleness_s:
+            # A bar keyed ``e`` covers ``[e, e+60)``, so its freshest tick is at
+            # ``e + 60``. Measuring the age from the key itself would make
+            # ``staleness_s`` mean a minute less than it says, because the newest
+            # bar a healthy feed holds is always the minute before this one. The
+            # arithmetic is spelled out rather than imported from
+            # ``feeds.bars.series``: this module reads its series through a
+            # Protocol and has no other dependency on the feed package.
+            if now - (bars[-1].epoch + 60) > self._staleness_s:
                 return None
             return atr_from_minute_bars(
                 bars,

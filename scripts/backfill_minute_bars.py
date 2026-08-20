@@ -605,7 +605,12 @@ async def main(argv=None):
             if not args.dry_run and bars_by_ssboe:
                 bars = [
                     Bar(
-                        epoch=b["ssboe"],
+                        # Rithmic labels a bar at the instant it ENDS; minute_bars
+                        # is keyed on the minute it OPENS, so the stored epoch is
+                        # one interval back. Same shift as
+                        # feeds.historical.to_open_edge, which the live and replay
+                        # paths go through and this script does not.
+                        epoch=ssboe - 60,
                         open=float(b["open"]),
                         high=float(b["high"]),
                         low=float(b["low"]),
@@ -614,10 +619,12 @@ async def main(argv=None):
                         bid_volume=int(b["bid_volume"]),
                         ask_volume=int(b["ask_volume"]),
                         num_trades=int(b["num_trades"]),
+                        source="history",
                     )
                     for ssboe, b in sorted(bars_by_ssboe.items())
-                    # Rithmic markers are END-of-interval labels: a closed bar
-                    # has ssboe <= floor(now); the in-progress bar labels ahead.
+                    # The filter reads the VENDOR label, which is unshifted here:
+                    # a closed bar has ssboe <= floor(now), the in-progress bar
+                    # labels one minute ahead of it.
                     if ssboe <= current_minute
                 ]
                 written = await repo.upsert_many(

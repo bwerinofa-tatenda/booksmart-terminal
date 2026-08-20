@@ -30,9 +30,13 @@ def _bar(
 
 
 def _uniform_series(window_seconds: int, level: float = 100.0) -> BarSeries:
-    """One flat bar per minute (high=low=level) covering (NOW - window, NOW]."""
+    """One flat bar per minute (high=low=level) covering [NOW - window, NOW).
+
+    Epochs are opening edges, so the newest bar a feed can hold at NOW is the one
+    keyed NOW - 60: the minute keyed NOW is still being traded.
+    """
     series = BarSeries()
-    for epoch in range(NOW - window_seconds + 60, NOW + 60, 60):
+    for epoch in range(NOW - window_seconds, NOW, 60):
         series.upsert(_bar(epoch, open_=level, close=level))
     return series
 
@@ -48,9 +52,9 @@ def test_range_captures_wick_beyond_displacement() -> None:
 
 
 def test_anchor_bar_high_low_in_window_population() -> None:
-    """The anchor bar (first in-window, at floor-W+60) is part of the range set."""
+    """The anchor bar (first in-window, at floor-W) is part of the range set."""
     series = _uniform_series(300)
-    series.upsert(_bar(NOW - 240, open_=100.0, high=150.0, low=100.0, close=100.0))
+    series.upsert(_bar(NOW - 300, open_=100.0, high=150.0, low=100.0, close=100.0))
     provider = BarRangeProvider(series)
 
     # 150 (anchor high) - 100 (min low) = 50; excluding the anchor would give 0.
@@ -80,8 +84,8 @@ def test_none_when_stale() -> None:
 def test_none_when_coverage_below_minimum() -> None:
     """Coverage below the coarse 0.25 floor -> None (mirrors returns provider)."""
     series = BarSeries()
-    series.upsert(_bar(NOW, high=101.0, low=99.0, close=100.0))
-    series.upsert(_bar(NOW - 60))
+    series.upsert(_bar(NOW - 60, high=101.0, low=99.0, close=100.0))
+    series.upsert(_bar(NOW - 120))
     provider = BarRangeProvider(series, min_coverage=0.25)
 
     assert provider.get_range(600, now_epoch=NOW) is None  # 2/10 slots = 0.2 < 0.25
@@ -90,9 +94,9 @@ def test_none_when_coverage_below_minimum() -> None:
 def test_none_when_span_below_floor() -> None:
     """A trailing gap shortens the span below 0.75 * W -> None."""
     series = BarSeries()
-    series.upsert(_bar(NOW - 240, open_=100.0))   # slot 1 — anchor
-    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 2
-    series.upsert(_bar(NOW - 120, open_=100.0, high=110.0, low=90.0, close=100.0))  # latest
+    series.upsert(_bar(NOW - 300, open_=100.0))   # slot 1 — anchor
+    series.upsert(_bar(NOW - 240, open_=100.0))   # slot 2
+    series.upsert(_bar(NOW - 180, open_=100.0, high=110.0, low=90.0, close=100.0))  # latest
     provider = BarRangeProvider(series)
 
     assert provider.get_range(300, now_epoch=NOW) is None  # span 180s < 225s
@@ -100,23 +104,23 @@ def test_none_when_span_below_floor() -> None:
 
 def test_accepts_now_epoch_kwarg() -> None:
     series = _uniform_series(300)
-    series.upsert(_bar(NOW, open_=100.0, high=112.0, low=100.0, close=100.0))
+    series.upsert(_bar(NOW - 60, open_=100.0, high=112.0, low=100.0, close=100.0))
     provider = BarRangeProvider(series)
 
     assert provider.get_range(300, now_epoch=NOW) == {"range_points": 12.0}
 
 
-def test_range_spans_provisional_future_bar_matching_returns() -> None:
-    """Returns' endpoint is the global latest bar, which may be a provisional bar
-    whose end label sits ahead of ``floor`` (backfill delivers the in-progress bar
-    — see test_bar_returns_provider.test_future_end_label_is_not_stale). The range
+def test_range_spans_provisional_in_progress_bar_matching_returns() -> None:
+    """Returns' endpoint is the global latest bar, which may be the in-progress
+    minute keyed ``floor`` itself (backfill delivers it — see
+    test_bar_returns_provider.test_the_in_progress_minute_is_not_stale). The range
     must span that bar too, or a ``floor``-capped population would drop the returns
     endpoint and report range < |displacement|, breaking the vol/price invariant."""
     from booksmart.feeds.bars.returns import BarReturnsProvider
 
     series = _uniform_series(300, 100.0)
-    # Provisional next-minute bar ahead of NOW: 115 high, 110 close.
-    series.upsert(_bar(NOW + 60, open_=100.0, high=115.0, low=100.0, close=110.0))
+    # The minute still being traded, keyed NOW: 115 high, 110 close.
+    series.upsert(_bar(NOW, open_=100.0, high=115.0, low=100.0, close=110.0))
 
     range_result = BarRangeProvider(series).get_range(300, now_epoch=NOW)
     returns_result = BarReturnsProvider(series).get_returns(300, now_epoch=NOW)

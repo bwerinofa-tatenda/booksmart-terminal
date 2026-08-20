@@ -200,10 +200,19 @@ def _make_feed(repository=None, fetcher=None, *, persist=True) -> RithmicBarFeed
     return RithmicBarFeed(config, series, repository=repository, fetcher_factory=factory)
 
 
-# Minute-aligned epochs (ssboe = end-of-interval marker). 1_700_000_040 is aligned.
-M1 = 1_700_000_040
-M2 = M1 + 60
-M3 = M2 + 60
+# Two different things, deliberately not one constant.
+#
+# ``SSBOE_n`` is what the bridge puts on the wire: Rithmic's end-of-interval
+# marker. ``M_n`` is the minute that frame covers, which is the key the feed
+# stores it under. They were the same constant while the feed stored the marker
+# verbatim, and that conflation is precisely what made the axis defect invisible
+# to this file: a test that sends X and asserts X cannot tell the two apart.
+SSBOE1 = 1_700_000_040  # minute-aligned
+SSBOE2 = SSBOE1 + 60
+SSBOE3 = SSBOE2 + 60
+M1 = SSBOE1 - 60
+M2 = SSBOE2 - 60
+M3 = SSBOE3 - 60
 
 
 # ── tests ────────────────────────────────────────────────────────────────────
@@ -219,7 +228,7 @@ async def test_live_frame_upserts_series_keyed_by_ssboe():
 
     await nats.deliver_bar(
         "rithmic.bars.live.GCM6.COMEX",
-        _pack_bar(ssboe=M1, close_price=4500.0, bid_volume=30, ask_volume=70),
+        _pack_bar(ssboe=SSBOE1, close_price=4500.0, bid_volume=30, ask_volume=70),
     )
 
     assert len(feed.series) == 1
@@ -240,10 +249,10 @@ async def test_same_epoch_refresh_overwrites_in_progress_bar():
     await feed.subscribe("GCM6", "COMEX")
 
     await nats.deliver_bar(
-        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1, volume=100)
+        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1, volume=100)
     )
     await nats.deliver_bar(
-        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1, volume=250, close_price=4503.0)
+        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1, volume=250, close_price=4503.0)
     )
 
     assert len(feed.series) == 1
@@ -261,11 +270,11 @@ async def test_persist_on_close_finalizes_prior_minute_only():
     await feed.subscribe("GCM6", "COMEX")
 
     # M1 arrives: nothing closed yet (no minute strictly before M1 in series).
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1))
     assert repo.upsert_calls == []
 
     # M2 arrives: M1 is now closed and must be persisted exactly once.
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M2))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE2))
 
     assert len(repo.upsert_calls) == 1
     call = repo.upsert_calls[0]
@@ -277,7 +286,7 @@ async def test_persist_on_close_finalizes_prior_minute_only():
 
     # A refresh of in-progress M2 must not re-persist anything.
     await nats.deliver_bar(
-        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M2, volume=300)
+        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE2, volume=300)
     )
     assert len(repo.upsert_calls) == 1
 
@@ -289,8 +298,8 @@ async def test_flush_to_db_persists_tail_including_in_progress():
     feed._nats = nats
     await feed.subscribe("GCM6", "COMEX")
 
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1))
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M2))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE2))
     # M1 persisted on close of M2; M2 still in-progress.
     assert repo.upsert_calls[-1]["epochs"] == [M1]
 
@@ -318,7 +327,7 @@ async def test_on_instrument_change_flushes_clears_resubscribes_reseeds():
     await feed.subscribe("GCM6", "COMEX")
 
     # An in-progress bar that should be flushed before the swap.
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1))
     old_sub = feed._sub
 
     await feed.on_instrument_change("GCN6", "COMEX")
@@ -391,8 +400,8 @@ async def test_repository_failure_does_not_crash_feed():
     await feed.subscribe("GCM6", "COMEX")
 
     # M1 then M2: persist-on-close will raise inside the repository.
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1))
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M2))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE2))
 
     # Feed survived; bars still landed in the series; high-water not advanced.
     assert len(feed.series) == 2
@@ -441,8 +450,8 @@ async def test_persist_zero_return_holds_high_water_and_retries():
     await feed.subscribe("GCM6", "COMEX")
 
     # M1 then M2: M1 closes, persist attempted but returns 0.
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1))
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M2))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE2))
 
     assert len(repo.upsert_calls) == 1
     assert repo.upsert_calls[0]["epochs"] == [M1]
@@ -451,7 +460,7 @@ async def test_persist_zero_return_holds_high_water_and_retries():
 
     # M3 arrives: M1 AND M2 are now closed and must be retried together
     # (M1 was never marked persisted).
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M3))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE3))
     assert len(repo.upsert_calls) == 2
     assert repo.upsert_calls[1]["epochs"] == [M1, M2]
     assert feed._persisted_through == 0
@@ -471,7 +480,7 @@ async def test_flush_zero_return_does_not_advance_high_water():
     feed._nats = nats
     await feed.subscribe("GCM6", "COMEX")
 
-    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1))
+    await nats.deliver_bar("rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1))
     await feed.flush_to_db()
 
     assert repo.upsert_calls[-1]["epochs"] == [M1]
@@ -493,14 +502,14 @@ async def test_cross_symbol_frame_is_ignored():
     # A frame carrying a different symbol (e.g. a late delivery after a roll)
     # arrives on the active subject; the roll guard must drop it.
     await nats.deliver_bar(
-        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1, symbol="GCN6")
+        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1, symbol="GCN6")
     )
     assert len(feed.series) == 0
     assert feed.bars_received == 0
 
     # A matching-symbol frame is still accepted.
     await nats.deliver_bar(
-        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=M1, symbol="GCM6")
+        "rithmic.bars.live.GCM6.COMEX", _pack_bar(ssboe=SSBOE1, symbol="GCM6")
     )
     assert len(feed.series) == 1
     assert feed.bars_received == 1

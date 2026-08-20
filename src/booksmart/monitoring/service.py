@@ -965,15 +965,21 @@ class MonitoringService:
         return None if value is None else float(value)
 
     async def _load_bars_age_seconds(self, session) -> float | None:
-        """Seconds since the newest minute bar, from any source.
+        """Seconds since the newest minute bar's tape ended, from any source.
 
         Any source on purpose: see BARS_FRESH_THRESHOLD_SECONDS. This is the
         market-open proxy, not a second tape check.
+
+        The interval is added because ``timestamp`` labels the minute a bar
+        OPENS, so the bar keyed ``T`` reports tape through ``T + 60``. Measuring
+        from the label alone would report every fresh bar as a minute older than
+        it is, and BARS_FRESH_THRESHOLD_SECONDS gates a critical alarm.
         """
         try:
             result = await session.execute(
                 text(
-                    "SELECT EXTRACT(EPOCH FROM (now() - MAX(timestamp))) "
+                    "SELECT EXTRACT(EPOCH FROM "
+                    "(now() - (MAX(timestamp) + interval '60 seconds'))) "
                     "FROM public.minute_bars "
                     "WHERE timestamp > now() - interval '1 day'"
                 )

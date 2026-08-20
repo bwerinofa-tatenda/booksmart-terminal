@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from .series import BarSeries
+from .series import BarSeries, data_age_seconds
 
 
 class BarRangeProvider:
@@ -39,23 +39,23 @@ class BarRangeProvider:
         latest = self._series.latest()
         if latest is None:
             return None
-        if now - latest.epoch > self._staleness_s:
+        if data_age_seconds(latest, now) > self._staleness_s:
             return None
         if self._series.coverage(window_seconds, now_epoch=now) < self._min_coverage:
             return None
         floor = now - (now % 60)
-        anchor = self._series.bar_at_or_after(floor - window_seconds + 60)
+        anchor = self._series.bar_at_or_after(floor - window_seconds)
         if anchor is None:
             return None
         if latest.epoch - anchor.epoch + 60 < self._span_floor * window_seconds:
             return None
         # Range over exactly the returns span: anchor bar (its OPEN is the
         # displacement origin) through latest bar (its CLOSE is the endpoint).
-        # ``latest`` may be a provisional bar whose end label sits ahead of
-        # ``floor`` (backfill delivers the in-progress bar — see
-        # BarReturnsProvider), so a ``floor``-capped population would drop the
-        # returns endpoint and could report range < |displacement|. Spanning
-        # [anchor, latest] cannot: both endpoints are inside the bar set.
+        # ``latest`` may be the in-progress minute, keyed ``floor`` (backfill
+        # delivers it — see BarReturnsProvider), so a population capped below
+        # ``floor`` would drop the returns endpoint and could report
+        # range < |displacement|. Spanning [anchor, latest] cannot: both
+        # endpoints are inside the bar set.
         bars = self._series.bars_between(anchor.epoch, latest.epoch)
         hi = max(b.high for b in bars)
         lo = min(b.low for b in bars)

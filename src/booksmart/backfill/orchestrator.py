@@ -360,6 +360,12 @@ class BackfillOrchestrator:
         start_ts: datetime,
         end_ts: datetime,
     ) -> tuple[int, int]:
+        """Coverage rows and minute bars overlapping ``[start_ts, end_ts)``.
+
+        The bar window is half-open on the opening-edge axis: a bar keyed exactly
+        at ``start_ts`` covers ground inside the window and counts, while one keyed
+        at ``end_ts`` covers the minute after it and does not.
+        """
         if end_ts <= start_ts:
             return 0, 0
 
@@ -380,8 +386,8 @@ class BackfillOrchestrator:
                 .select_from(MinuteBarModel)
                 .where(
                     MinuteBarModel.instrument == symbol,
-                    MinuteBarModel.timestamp > start_ts,
-                    MinuteBarModel.timestamp <= end_ts,
+                    MinuteBarModel.timestamp >= start_ts,
+                    MinuteBarModel.timestamp < end_ts,
                 )
             )
 
@@ -879,9 +885,9 @@ class BackfillOrchestrator:
 
         The precise inverse of :meth:`_minute_bar_gaps_from_candidate`: it groups
         consecutive present markers into runs and returns each run as the interval
-        ``[first_marker - 1min, last_marker]`` (markers are END-of-interval labels,
-        so a bar at marker ``M`` covers the minute ``[M - 1min, M]``). Sub-sliver
-        runs shorter than ``_MINUTE_SLIVER_SECONDS`` are dropped to match the gap
+        ``[first_marker, last_marker + 1min]`` (markers are opening edges, so a bar
+        at marker ``M`` covers the minute ``[M, M + 1min]``). Sub-sliver runs
+        shorter than ``_MINUTE_SLIVER_SECONDS`` are dropped to match the gap
         detector's own sliver policy.
         """
         expected_markers = list(_expected_minute_markers(start_ts, end_ts))
@@ -906,10 +912,10 @@ class BackfillOrchestrator:
         previous = present_markers[0]
         for marker in present_markers[1:]:
             if marker - previous > one_minute:
-                spans.append((run_start - one_minute, previous))
+                spans.append((run_start, previous + one_minute))
                 run_start = marker
             previous = marker
-        spans.append((run_start - one_minute, previous))
+        spans.append((run_start, previous + one_minute))
 
         return [
             (span_start, span_end)
@@ -1159,12 +1165,20 @@ def _expected_minute_markers(
     start_ts: datetime,
     end_ts: datetime,
 ) -> list[datetime]:
+    """Every minute bar that should exist in ``[start_ts, end_ts]``, by its key.
+
+    A bar is keyed at the opening edge of the minute it covers, so the grid starts
+    at the minute containing ``start_ts`` and admits a marker only once its whole
+    minute has elapsed by ``end_ts``. A range ending mid-minute yields no marker
+    for that minute, because no bar for it exists yet.
+    """
     if end_ts <= start_ts:
         return []
 
-    marker = start_ts.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    marker = start_ts.replace(second=0, microsecond=0)
+    last = end_ts - timedelta(minutes=1)
     markers: list[datetime] = []
-    while marker <= end_ts:
+    while marker <= last:
         markers.append(marker)
         marker += timedelta(minutes=1)
     return markers
@@ -1176,6 +1190,15 @@ def _missing_marker_intervals(
     candidate_start: datetime,
     candidate_end: datetime,
 ) -> list[tuple[datetime, datetime]]:
+    """Collapse missing markers into the wall-clock spans that have to be refetched.
+
+    The markers are bar keys, on the opening edge; the spans are wall-clock windows
+    handed to the bridge. So a run of missing markers ``[M .. P]`` becomes the span
+    ``[M, P + 60)``, which is the ground those bars actually cover. The span is the
+    same as it was on the closing-edge axis, where the same minutes were named
+    ``[M+60 .. P+60]`` and the span was built as ``[M+60-60, P+60]``; only the
+    arithmetic that reaches it moves.
+    """
     if not missing_markers:
         return []
 
@@ -1186,15 +1209,15 @@ def _missing_marker_intervals(
 
     for marker in missing_markers[1:]:
         if marker - previous > one_minute:
-            interval_start = max(candidate_start, current_start - one_minute)
-            interval_end = min(candidate_end, previous)
+            interval_start = max(candidate_start, current_start)
+            interval_end = min(candidate_end, previous + one_minute)
             if interval_end > interval_start:
                 intervals.append((interval_start, interval_end))
             current_start = marker
         previous = marker
 
-    interval_start = max(candidate_start, current_start - one_minute)
-    interval_end = min(candidate_end, previous)
+    interval_start = max(candidate_start, current_start)
+    interval_end = min(candidate_end, previous + one_minute)
     if interval_end > interval_start:
         intervals.append((interval_start, interval_end))
     return intervals
@@ -1213,7 +1236,10 @@ def _vp_bars_to_trade_rows(
         if not prices:
             continue
 
-        minute_start = bar.timestamp - timedelta(minutes=1)
+        # The fetcher already re-stamped this bar onto the minute it covers, so
+        # there is nothing to subtract here. Doing it again was correct only while
+        # the bar carried Rithmic's closing-edge label.
+        minute_start = bar.timestamp
         minute_epoch = int(minute_start.timestamp())
         for idx, price in enumerate(prices):
             ask_volume = int(ask_volumes[idx]) if idx < len(ask_volumes) else 0

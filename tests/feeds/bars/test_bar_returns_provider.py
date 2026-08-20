@@ -24,9 +24,13 @@ def _bar(epoch: int, open_: float = 100.0, close: float = 100.0) -> Bar:
 
 
 def _full_series(window_seconds: int, first_open: float, last_close: float) -> BarSeries:
-    """One bar per minute with end labels covering (NOW - window, NOW]."""
+    """One bar per minute of the closed window [NOW - window, NOW).
+
+    Epochs are opening edges, so the newest bar a feed can hold at NOW is the one
+    keyed NOW - 60: the minute keyed NOW is still being traded.
+    """
     series = BarSeries()
-    epochs = list(range(NOW - window_seconds + 60, NOW + 60, 60))
+    epochs = list(range(NOW - window_seconds, NOW, 60))
     for i, epoch in enumerate(epochs):
         open_ = first_open if i == 0 else 100.0
         close = last_close if i == len(epochs) - 1 else 100.0
@@ -69,10 +73,10 @@ def test_none_when_stale() -> None:
     assert provider.get_returns(300, now_epoch=NOW + 181) is None
 
 
-def test_future_end_label_is_not_stale() -> None:
-    # Backfill can deliver the in-progress bar whose end label is ahead of now.
+def test_the_in_progress_minute_is_not_stale() -> None:
+    # Backfill can deliver the minute currently being traded, keyed NOW itself.
     series = _full_series(300, 100.0, 102.0)
-    series.upsert(_bar(NOW + 60, close=103.0))
+    series.upsert(_bar(NOW, close=103.0))
     provider = BarReturnsProvider(series)
 
     result = provider.get_returns(300, now_epoch=NOW)
@@ -83,8 +87,8 @@ def test_future_end_label_is_not_stale() -> None:
 def test_none_when_coverage_below_minimum() -> None:
     """Coverage below the coarse 0.25 floor (F3 D3b) -> None."""
     series = BarSeries()
-    series.upsert(_bar(NOW, close=101.0))
-    series.upsert(_bar(NOW - 60))
+    series.upsert(_bar(NOW - 60, close=101.0))
+    series.upsert(_bar(NOW - 120))
     provider = BarReturnsProvider(series, min_coverage=0.25)
 
     assert provider.get_returns(600, now_epoch=NOW) is None  # 2/10 slots = 0.2 < 0.25
@@ -101,9 +105,9 @@ def test_coverage_at_quarter_boundary_is_coarse_floor() -> None:
     not the limiting factor.
     """
     series = BarSeries()
-    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 8
-    series.upsert(_bar(NOW - 60, open_=100.0))    # slot 9
-    series.upsert(_bar(NOW, open_=100.0, close=101.0))  # slot 10
+    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 8
+    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 9
+    series.upsert(_bar(NOW - 60, open_=100.0, close=101.0))  # slot 10
     provider = BarReturnsProvider(series)
 
     assert provider.get_returns(600, now_epoch=NOW) is None  # span 180s < 450s
@@ -120,7 +124,7 @@ def test_eight_hour_window_one_missing_edge_returns_value() -> None:
     spanning window - 60s >> 0.75 * window, and yields a value.
     """
     window = 8 * 3600  # 28_800s, 480 one-minute slots
-    epochs = list(range(NOW - window + 60, NOW + 60, 60))
+    epochs = list(range(NOW - window, NOW, 60))
     series = BarSeries(maxlen=len(epochs))
     for i, epoch in enumerate(epochs):
         if i == 0:
@@ -134,41 +138,43 @@ def test_eight_hour_window_one_missing_edge_returns_value() -> None:
     assert result["returns_points"] == 20.0
 
 
-def test_bar_at_exact_window_start_is_not_anchor() -> None:
-    """The bar labelled exactly NOW-window is an END label OUTSIDE the window.
+def test_bar_before_the_window_is_not_anchor() -> None:
+    """The bar keyed NOW-window-60 covers the minute BEFORE the window.
 
-    With end-of-interval semantics, the window coverage() counts is
-    (floor-W, floor]; the bar at floor-W covers [floor-W-60, floor-W] and lies
-    outside it. The anchor must be the first bar INSIDE the window, at
-    floor-W+60. This test fails if the anchor reverts to ``floor - window``.
+    Epochs are opening edges, so the window coverage() counts is [floor-W, floor)
+    and its first bar is the one keyed exactly floor-W. The neighbour on either
+    side is priced distinctly, so this fails whichever way the anchor drifts.
     """
     series = BarSeries()
     window = 300
-    # Boundary bar (outside window): open 50.0 -> would give points 110-50=60.
-    series.upsert(_bar(NOW - window, open_=50.0))
-    # First in-window bar (correct anchor): open 100.0 -> points 110-100=10.
-    for epoch in range(NOW - window + 60, NOW + 60, 60):
-        close = 110.0 if epoch == NOW else 100.0
-        series.upsert(_bar(epoch, open_=100.0, close=close))
+    # Outside the window: open 50.0 -> would give points 110-50=60.
+    series.upsert(_bar(NOW - window - 60, open_=50.0))
+    # First in-window bar (correct anchor): open 90.0 -> points 110-90=20.
+    # Its successor opens at 100.0 -> anchoring a minute late reads points 10.
+    for epoch in range(NOW - window, NOW, 60):
+        open_ = 90.0 if epoch == NOW - window else 100.0
+        close = 110.0 if epoch == NOW - 60 else 100.0
+        series.upsert(_bar(epoch, open_=open_, close=close))
     provider = BarReturnsProvider(series)
 
     result = provider.get_returns(window, now_epoch=NOW)
-    assert result == {"returns_points": 10.0, "returns_pct": 10.0}
+    assert result == {"returns_points": 20.0, "returns_pct": 22.2222}
 
 
-def test_end_label_semantics_anchor_open() -> None:
-    """Anchor.open is read from the END-labelled bar at floor-W+60.
+def test_open_edge_semantics_anchor_open() -> None:
+    """Anchor.open is read from the bar keyed floor-W.
 
-    This test pins the end-of-interval interpretation of epochs: it fails if
-    epochs are reinterpreted as bar-OPEN labels (which would shift the anchor
-    by one minute and read a different open).
+    This pins the opening-edge interpretation of epochs: it fails if they are
+    reinterpreted as bar-CLOSE labels, which would shift the anchor by a minute
+    and read a different open.
     """
-    series = _full_series(300, first_open=100.0, last_close=107.0)
+    series = _full_series(300, first_open=93.0, last_close=107.0)
     provider = BarReturnsProvider(series)
 
     result = provider.get_returns(300, now_epoch=NOW)
-    # Anchor is the bar at NOW-240 (= floor-300+60), open 100.0; latest close 107.0.
-    assert result == {"returns_points": 7.0, "returns_pct": 7.0}
+    # Anchor is the bar at NOW-300 (= floor-300), open 93.0; latest close 107.0.
+    # Anchoring a minute late reads open 100.0 and reports 7.0.
+    assert result == {"returns_points": 14.0, "returns_pct": 15.0538}
 
 
 def test_zero_anchor_open_guards_pct() -> None:
@@ -187,9 +193,9 @@ def test_short_window_too_short_span_returns_none() -> None:
     are missing, so the provider declines.
     """
     series = BarSeries()
-    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 3 (599_880) — anchor
-    series.upsert(_bar(NOW - 60, open_=100.0))    # slot 4 (599_940)
-    series.upsert(_bar(NOW, open_=100.0, close=110.0))  # slot 5 (600_000)
+    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 3 (599_820) — anchor
+    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 4 (599_880)
+    series.upsert(_bar(NOW - 60, open_=100.0, close=110.0))  # slot 5 (599_940)
     provider = BarReturnsProvider(series)
 
     assert provider.get_returns(300, now_epoch=NOW) is None  # span 180s < 225s
@@ -197,17 +203,17 @@ def test_short_window_too_short_span_returns_none() -> None:
 
 # --- F3 window-proportional span guard --------------------------------------
 
-# 5m window at NOW=600_000 (floor=600_000): window is (599_700, 600_000].
-# Slot end-labels: slot1=599_760, slot2=599_820, slot3=599_880, slot4=599_940,
-# slot5=600_000. Span floor at 0.75 needs span >= 0.75*300 = 225s.
+# 5m window at NOW=600_000 (floor=600_000): window is [599_700, 600_000).
+# Slot opening edges: slot1=599_700, slot2=599_760, slot3=599_820,
+# slot4=599_880, slot5=599_940. Span floor at 0.75 needs span >= 0.75*300 = 225s.
 
 
 def test_span_just_below_floor_returns_none() -> None:
     """Span 180s (slots 3..5) is below 0.75 * 300 = 225s -> None."""
     series = BarSeries()
-    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 3 (599_880) — anchor
-    series.upsert(_bar(NOW - 60, open_=100.0))    # slot 4 (599_940)
-    series.upsert(_bar(NOW, open_=100.0, close=110.0))  # slot 5 (600_000)
+    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 3 (599_820) — anchor
+    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 4 (599_880)
+    series.upsert(_bar(NOW - 60, open_=100.0, close=110.0))  # slot 5 (599_940)
     provider = BarReturnsProvider(series)
 
     assert provider.get_returns(300, now_epoch=NOW) is None
@@ -216,10 +222,10 @@ def test_span_just_below_floor_returns_none() -> None:
 def test_span_at_floor_returns_value() -> None:
     """Span 240s (slots 2..5) meets 0.75 * 300 = 225s -> value."""
     series = BarSeries()
-    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 2 (599_820) — anchor
-    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 3
-    series.upsert(_bar(NOW - 60, open_=100.0))    # slot 4
-    series.upsert(_bar(NOW, open_=100.0, close=104.0))  # slot 5
+    series.upsert(_bar(NOW - 240, open_=100.0))   # slot 2 (599_760) — anchor
+    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 3
+    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 4
+    series.upsert(_bar(NOW - 60, open_=100.0, close=104.0))  # slot 5
     provider = BarReturnsProvider(series)
 
     assert provider.get_returns(300, now_epoch=NOW) == {
@@ -236,9 +242,9 @@ def test_trailing_gap_shortens_span_below_floor_returns_none() -> None:
     span check subsumes the former tail guard.
     """
     series = BarSeries()
-    series.upsert(_bar(NOW - 240, open_=100.0))   # slot 1 (599_760) — anchor
-    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 2 (599_820)
-    series.upsert(_bar(NOW - 120, open_=100.0, close=103.0))  # slot 3 (599_880) — latest
+    series.upsert(_bar(NOW - 300, open_=100.0))   # slot 1 (599_700) — anchor
+    series.upsert(_bar(NOW - 240, open_=100.0))   # slot 2 (599_760)
+    series.upsert(_bar(NOW - 180, open_=100.0, close=103.0))  # slot 3 (599_820) — latest
     provider = BarReturnsProvider(series)
 
     assert provider.get_returns(300, now_epoch=NOW) is None  # span 180s < 225s
@@ -251,10 +257,10 @@ def test_minor_trailing_gap_keeps_span_above_floor_returns_value() -> None:
     slot 1 -> slot 4 = 240s >= 0.75 * 300 = 225s, so the return is reported.
     """
     series = BarSeries()
-    series.upsert(_bar(NOW - 240, open_=100.0))   # slot 1 (anchor)
-    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 2
-    series.upsert(_bar(NOW - 120, open_=100.0))   # slot 3
-    series.upsert(_bar(NOW - 60, open_=100.0, close=102.0))  # slot 4 (latest)
+    series.upsert(_bar(NOW - 300, open_=100.0))   # slot 1 (anchor)
+    series.upsert(_bar(NOW - 240, open_=100.0))   # slot 2
+    series.upsert(_bar(NOW - 180, open_=100.0))   # slot 3
+    series.upsert(_bar(NOW - 120, open_=100.0, close=102.0))  # slot 4 (latest)
     provider = BarReturnsProvider(series)
 
     assert provider.get_returns(300, now_epoch=NOW) == {

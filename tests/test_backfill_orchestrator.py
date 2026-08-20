@@ -525,26 +525,28 @@ async def test_fill_transforms_vp_bars_to_synthetic_trades_and_is_idempotent(mon
         fetcher = _FakeFetcher()
         chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
         chunk_end = datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)
+        # The fetcher hands back opening-edge bars, so 10:00 IS the first minute
+        # of the chunk. Rithmic's own closing-edge labels never get this far.
         minute_bars = [
+            _bar(datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)),
             _bar(datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc)),
-            _bar(datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)),
         ]
         vp_bars = [
             _bar(
-                datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc),
                 profile_prices=[2300.001, 2300.004],
                 profile_bid_volumes=[3, 0],
                 profile_ask_volumes=[5, 7],
                 profile_no_aggressor_volumes=[9, 11],
             ),
             _bar(
-                datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc),
                 profile_prices=[],
                 profile_bid_volumes=[],
                 profile_ask_volumes=[],
             ),
             _bar(
-                datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc),
                 profile_prices=None,
                 profile_bid_volumes=None,
                 profile_ask_volumes=None,
@@ -775,13 +777,13 @@ async def test_fill_repairs_a_hole_whose_leading_edge_carries_live_trades(monkey
 
         vp_bars = [
             _bar(
-                datetime(2026, 6, 15, 10, 5, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 10, 4, tzinfo=timezone.utc),
                 profile_prices=[2300.001],
                 profile_bid_volumes=[3],
                 profile_ask_volumes=[5],
             ),
             _bar(
-                datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 11, 59, tzinfo=timezone.utc),
                 profile_prices=[2301.002],
                 profile_bid_volumes=[7],
                 profile_ask_volumes=[11],
@@ -861,10 +863,10 @@ async def test_fill_writes_only_the_uncovered_window_and_leaves_live_tape_alone(
                 profile_ask_volumes=[5],
             )
             for ts in (
-                datetime(2026, 6, 15, 10, 30, tzinfo=timezone.utc),  # covered
-                datetime(2026, 6, 15, 11, 5, tzinfo=timezone.utc),
-                datetime(2026, 6, 15, 11, 30, tzinfo=timezone.utc),
-                datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 10, 29, tzinfo=timezone.utc),  # covered
+                datetime(2026, 6, 15, 11, 4, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 11, 29, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 11, 59, tzinfo=timezone.utc),
             )
         ]
         fetcher = _FakeFetcher()
@@ -1116,10 +1118,10 @@ async def test_fill_does_not_write_the_minute_the_close_begins(monkeypatch):
                 profile_ask_volumes=[5],
             )
             for ts in (
-                datetime(2026, 6, 15, 20, 59, tzinfo=timezone.utc),  # row 20:58
-                datetime(2026, 6, 15, 21, 1, tzinfo=timezone.utc),  # row 21:00
-                datetime(2026, 6, 15, 21, 30, tzinfo=timezone.utc),  # row 21:29
-                datetime(2026, 6, 15, 22, 30, tzinfo=timezone.utc),  # row 22:29
+                datetime(2026, 6, 15, 20, 58, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 21, 0, tzinfo=timezone.utc),  # the window's end
+                datetime(2026, 6, 15, 21, 29, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 22, 29, tzinfo=timezone.utc),
             )
         ]
         fetcher = _FakeFetcher()
@@ -1490,7 +1492,7 @@ async def test_reconcile_writes_coverage_for_present_unledgered_bars():
     try:
         now = datetime(2026, 6, 15, 12, 20, tzinfo=timezone.utc)
         recorder_started_at = now
-        present = _minute_range(datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc), 10)
+        present = _minute_range(datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc), 10)
         await _insert_minute_bars(session_factory, *present)
 
         orchestrator = _make_orchestrator(
@@ -1530,8 +1532,8 @@ async def test_reconcile_splits_span_around_hole_and_leaves_hole_uncovered():
     engine, session_factory = await _make_session_factory()
     try:
         now = datetime(2026, 6, 15, 12, 20, tzinfo=timezone.utc)
-        first_run = _minute_range(datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc), 3)
-        second_run = _minute_range(datetime(2026, 6, 15, 12, 7, tzinfo=timezone.utc), 3)
+        first_run = _minute_range(datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc), 3)
+        second_run = _minute_range(datetime(2026, 6, 15, 12, 6, tzinfo=timezone.utc), 3)
         await _insert_minute_bars(session_factory, *first_run, *second_run)
 
         orchestrator = _make_orchestrator(
@@ -1559,7 +1561,7 @@ async def test_reconcile_splits_span_around_hole_and_leaves_hole_uncovered():
                 datetime(2026, 6, 15, 12, 9, tzinfo=timezone.utc),
             ),
         ]
-        # The hole (12:04..12:06 markers absent) is not covered by any span.
+        # The hole (12:03..12:05 markers absent) is not covered by any span.
         assert all(
             not (start <= datetime(2026, 6, 15, 12, 5, tzinfo=timezone.utc) <= end)
             for start, end in spans
@@ -1572,7 +1574,7 @@ async def test_reconcile_is_idempotent():
     engine, session_factory = await _make_session_factory()
     try:
         now = datetime(2026, 6, 15, 12, 20, tzinfo=timezone.utc)
-        present = _minute_range(datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc), 10)
+        present = _minute_range(datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc), 10)
         await _insert_minute_bars(session_factory, *present)
 
         orchestrator = _make_orchestrator(
@@ -1665,11 +1667,14 @@ async def test_the_cutover_minute_itself_is_on_the_source_aware_side():
     # the study window plus one. Which side of the boundary that minute falls on
     # decides whether a published number can still be reproduced, so pin it.
     #
-    # A gap anchors its `start_ts` on the last PRESENT marker, so asking whether
+    # A gap anchors its `start_ts` on the first MISSING marker, so asking whether
     # an instant lies inside a gap cannot separate the two cases: the boundary
     # minute reads as covered either way. The anchor itself separates them. Live
     # bars run either side of the cutover, all inside one market window, so the
-    # anchor of the gap that follows them IS the last minute that counted.
+    # anchor of the gap that follows them IS the first minute that stopped
+    # counting. Markers are opening edges, so with `>=` that anchor is the
+    # cutover itself; a `>` predicate would grandfather the cutover minute and
+    # push the anchor a minute later.
     engine, session_factory = await _make_session_factory()
     try:
         now = _HISTORY_SOURCE_CUTOVER + timedelta(minutes=12)
@@ -1693,7 +1698,7 @@ async def test_the_cutover_minute_itself_is_on_the_source_aware_side():
         ]
         assert len(trailing) == 1, [str(gap.start_ts) for gap in trailing]
 
-        assert _as_utc(trailing[0].start_ts) == _HISTORY_SOURCE_CUTOVER - timedelta(minutes=1), (
+        assert _as_utc(trailing[0].start_ts) == _HISTORY_SOURCE_CUTOVER, (
             "the last live minute before the cutover must still count as present, "
             "and the cutover minute itself must not"
         )

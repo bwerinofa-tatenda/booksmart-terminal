@@ -147,7 +147,8 @@ def _window_abs_returns(
 
     A stamp ``t`` is included only when a bar exists at BOTH ``t`` and
     ``t - window_seconds`` — i.e. the full window is spanned by data. Bars sit on
-    exact minute epochs (end-of-interval markers), so the anchor is an exact lookup.
+    exact minute epochs (opening edges), so the anchor is an exact lookup. The
+    axis cancels out of a difference, so this measure is unchanged by it.
     """
     close_by_epoch = dict(bars)
     out: list[tuple[int, float]] = []

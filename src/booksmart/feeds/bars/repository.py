@@ -38,10 +38,13 @@ class AsyncSessionFactory(Protocol):
 
 
 class MinuteBarModel(Base):
-    """One row per (marker timestamp, instrument) one-minute OHLCV bar.
+    """One row per (opening-edge timestamp, instrument) one-minute OHLCV bar.
 
-    ``timestamp`` is the Rithmic end-of-interval marker epoch (see
-    ``series.py``).  The primary key is ``(timestamp, instrument)`` WITHOUT
+    ``timestamp`` is the minute the bar OPENS, so the row keyed ``T`` covers
+    ``[T, T + 60)`` (see ``series.py``).  Rithmic labels its own bars at the
+    closing edge; ``feeds.historical.to_open_edge`` re-stamps them at the decode
+    boundary, so nothing below it carries the vendor's axis.  The primary key is
+    ``(timestamp, instrument)`` WITHOUT
     ``exchange``: the feed is single-active-instrument (one symbol:exchange
     subscription at a time), so ``exchange`` is data, not identity.
     """
@@ -99,7 +102,7 @@ def _source_filter(sources: Collection[str]):
 def _bar_to_row(bar: Bar, *, instrument: str, exchange: str, source: str) -> dict:
     """Convert a :class:`Bar` plus its identifiers into a ``minute_bars`` row dict.
 
-    ``bar.epoch`` is the marker epoch (Rithmic end-of-interval label) in unix
+    ``bar.epoch`` is the opening edge of the minute the bar covers, in unix
     seconds (UTC); it becomes the timezone-aware ``timestamp`` primary-key
     component.  Numeric columns accept the float OHLC values directly.
     """
@@ -184,8 +187,8 @@ class BarRepository:
         *,
         sources: Collection[str],
     ) -> list[Bar]:
-        """Return bars for ``instrument`` with marker epoch (Rithmic end-of-interval
-        label) in [start, end], ascending, restricted to ``sources``.
+        """Return bars for ``instrument`` with opening-edge epoch in [start, end],
+        ascending, restricted to ``sources``.
 
         Tolerates PostgreSQL being unavailable: on any error it logs and returns
         an empty list.
@@ -221,9 +224,9 @@ class BarRepository:
         *,
         sources: Collection[str],
     ) -> list[Bar]:
-        """Return the ``limit`` newest bars for ``instrument`` with marker epoch
-        (Rithmic end-of-interval label) **strictly before** ``before_epoch``,
-        ascending (count-based scroll-back paging, D-H2).
+        """Return the ``limit`` newest bars for ``instrument`` with opening-edge
+        epoch **strictly before** ``before_epoch``, ascending (count-based
+        scroll-back paging, D-H2).
 
         Unlike :meth:`load_range` — a fixed ``[start, end]`` time window — this
         is a COUNT query (``ORDER BY timestamp DESC LIMIT n``, then reversed), so
@@ -269,7 +272,7 @@ class BarRepository:
         """Return bars for the liquid front-month contract of ``root`` in-window.
 
         Among ``minute_bars`` rows whose ``instrument`` starts with ``root``
-        (e.g. ``"GC"``) and whose marker epoch falls in [start, end], the
+        (e.g. ``"GC"``) and whose opening-edge epoch falls in [start, end], the
         front-month is the instrument with the **maximum summed volume** over the
         window (the data-driven liquid contract, mirroring how the recorded data's
         active contract was chosen — NOT the contract calendar). Returns that
@@ -340,8 +343,8 @@ class BarRepository:
     async def latest_epoch(
         self, instrument: str, *, sources: Collection[str]
     ) -> int | None:
-        """Return the marker epoch (Rithmic end-of-interval label) of the newest
-        stored bar for ``instrument`` on ``sources``.
+        """Return the opening-edge epoch of the newest stored bar for
+        ``instrument`` on ``sources``.
 
         Returns ``None`` when there are no rows or PostgreSQL is unavailable.
         """
@@ -369,8 +372,8 @@ class BarRepository:
     async def latest_epoch_for_root(
         self, root: str, before_epoch: int, *, sources: Collection[str]
     ) -> int | None:
-        """Return the marker epoch of the newest stored bar for any contract of
-        ``root`` strictly before ``before_epoch``, on ``sources``.
+        """Return the opening-edge epoch of the newest stored bar for any contract
+        of ``root`` strictly before ``before_epoch``, on ``sources``.
 
         Scans ``minute_bars`` rows whose ``instrument`` starts with ``root``
         (e.g. ``"GC"``) across contract rolls — the anchor for gap-aware
