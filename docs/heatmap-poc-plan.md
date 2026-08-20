@@ -65,8 +65,9 @@ whatever standing rev 3 gave them.
 
 ## STATUS
 
-- **STATUS:** rev 4 written. **Step 0.0 done.** Implementation of Phase 0 proper not started.
-- **LAST UPDATED:** 2026-08-20, at `cf56fc2` plus the uncommitted Step 0.0 edits below.
+- **STATUS:** rev 4 written. **Steps 0.0 and 0.3 through 0.7 done, so F14 is complete.** The Python
+  book is MBP-only end to end and nothing downstream of it still counts MBO.
+- **LAST UPDATED:** 2026-08-20, at `b9cba68`, tree clean of this plan's files.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -81,16 +82,46 @@ whatever standing rev 3 gave them.
     `All checks passed!` at `cf56fc2`, on a tree with no dirty Python. Eleven citations re-verified and
     the six that moved corrected in place; three more found naming the **wrong file** and corrected;
     Step 0.2's verify criterion re-pointed from the superseded 750 ms to the ruled 100 ms.
-- **NEXT:** **Step 0.2 and Step 0.2a, and both are operator calls, so the buildable next step is 0.3.**
-  0.2a touches a live venue on GC (a 0.6 s to 23.6 s dark window) and 0.2 is a 600 s passive probe run
-  inside the container. Neither is a session call. **0.3 through 0.11 are in-tree red-first work that
-  does not depend on either**, so that is what proceeds; 0.2a's "no snapshot" branch is a STOP that
-  gates **Phase 3**, not Phase 0, and 0.2's result can only move D21's threshold, which Phase 2 reads
-  and Phase 0 does not.
+  - **Phase 0 measured against disk** before building it, `8670179`: the seeding half is built and F14
+    was entirely unbuilt, which the step list did not say.
+  - **F14 complete, three commits, red before green each time.**
+    - `7b05242` Step 0.3, the red test alone.
+    - `ed68d9e` Steps 0.4 and 0.5. Four `"mbo"` sites out of `nats_feed.py`; the two decode-path
+      literals stay. Rev 4 named one broken assertion in the integration file and there were five:
+      the other four are `subscribe.call_count == 4`, now 3.
+    - `ecbc90d` Steps 0.6 and 0.6a red, then `b9cba68` Step 0.7 green. The prompt line, the
+      `get_summary` emitter, the `sample_count` repoint, and the three contract keys with the TS type
+      and both mock producers. Nine mutations across the three commits, all killed.
+- **NEXT:** **Step 0.12, the full gate.** `PYTHONPATH=src python -m pytest tests -q` against the 0.0
+  baseline of `6099 passed, 27 skipped` at `cf56fc2`. **The expected number is `6101 passed, 27
+  skipped`**, and that arithmetic is itself the claim under test: `7b05242` adds one test, `ecbc90d`
+  adds two, `b9cba68` deletes one. Any other number is a STOP, not a rounding. Then
+  `python -m ruff check src scripts tests`, and `cd frontend && npx vitest run && npx tsc --noEmit`
+  (**never `npm run test`**, which is watch mode, and **never `npm run build`**, which writes the live
+  caddy mount).
+
+  Then **0.13, the deploy**, which is a session call: `scripts/deploy.ps1` was un-blocked by operator
+  ruling 2026-08-16 and it already orders build, migrate, recreate correctly.
+
+  ⚠️ **Do not go looking for Step 0.8 as the next build.** The measured box below says 0.8 through 0.11
+  are already built bar one arm, and that arm plus 0.11's fourth trigger are the same blocked thing.
+  **Step 0.2 and Step 0.2a remain operator calls and are not on this path.** 0.2a touches a live venue
+  on GC (a 0.6 s to 23.6 s dark window) and 0.2 is a 600 s passive probe run inside the container.
+  0.2a's "no snapshot" branch is a STOP that gates **Phase 3**, not Phase 0, and 0.2's result can only
+  move D21's threshold, which Phase 2 reads and Phase 0 does not.
+
+  After 0.13, Phase 0 closes and **Phase 2 is the next phase with build work**, starting at Step 2.4a,
+  the sampler defect.
 - **DECIDED:** the four operator rulings of 2026-08-14; the R1 *when* answer of 2026-08-20; **D25** in
   §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix; and **not to
   gate rev 4** (see below).
-- **OPEN:** nothing blocking. **The gate question is decided rather than open, and it is mine, so it is
+- **OPEN:** one thing, and it is a record gap rather than a blocker. **`sample_count` on
+  `liquidity_markers` changes meaning at `b9cba68`**: rows written before it count MBO events and rows
+  after it count level changes, and no column distinguishes them. Nothing in `src/` or the frontend
+  branches on the value, so there is no threshold to move and nothing breaks; what it costs is that a
+  query pooling the column across 2026-08-20 pools two different quantities. `created_at` is the
+  discriminator if one is ever needed. Not worth a migration; worth knowing before anyone charts it.
+  **The gate question is decided rather than open, and it is mine, so it is
   recorded as mine.** The PARK note said "Gate rev 4", which was my own instruction and not an operator
   ruling; the operator's ruling of 2026-08-16 closed gating on the persistence plan by name and does not
   reach here; gate 12 died partway on the monthly account spend limit, so a gate is a real budget call.
@@ -1484,8 +1515,8 @@ advertises whether it has been confirmed. Python image only.
 >
 > | Steps | State | Evidence |
 > |---|---|---|
-> | 0.3, 0.4, 0.5 | **NOT built.** F14 has not happened. | All four subscription sites still carry `"mbo"`: `nats_feed.py:487`, `:504`, `:701`, `:961`. Both assertions still read `["trade", "bbo", "mbo", "mbp"]`, at `tests/test_nats_feed_bridge_restart.py:185` and `:222`. |
-> | 0.6, 0.6a, 0.7 | **NOT built.** | The prompt line is live at `prompt_builder.py:1671-1677`; `dynamics.py:725` still emits `mbo_event_counts_last_interval`; `dynamics.py:477` is still `sample_count=mbo_add + mbo_del + mbo_mod`. |
+> | 0.3, 0.4, 0.5 | ~~**NOT built.** F14 has not happened.~~ ✅ **BUILT 2026-08-20**, `7b05242` then `ed68d9e`. | Was: all four subscription sites carried `"mbo"` at `nats_feed.py:487`, `:504`, `:701`, `:961`, and both assertions read `["trade", "bbo", "mbo", "mbp"]` at `tests/test_nats_feed_bridge_restart.py:185` and `:222`. Now `grep -n '"mbo"' src/booksmart/feeds/nats_feed.py` returns only `:1218` and `:1232`, which are the tick decode path. |
+> | 0.6, 0.6a, 0.7 | ~~**NOT built.**~~ ✅ **BUILT 2026-08-20**, `ecbc90d` then `b9cba68`. | Was: the prompt line live at `prompt_builder.py:1671-1677`, `dynamics.py:725` emitting `mbo_event_counts_last_interval`, `dynamics.py:477` reading `sample_count=mbo_add + mbo_del + mbo_mod`. All three gone; `:477` is now `acc.stacking_count + acc.pulling_count`. The three `mbo_*_count` keys are out of the contract, the TS type, and both mock producers. |
 > | 0.8, 0.9 | **BUILT**, 8 of the 9 arms. | `_seeded` and `_unseeded_since` at `feeds/rithmic/order_book.py:79-80`, `is_seeded()` `:209`, `seed_state()` `:213`, `mark_unseeded()` `:232`. Arms in `tests/feeds/rithmic/test_order_book_seeded.py`, which rev 3 named `test_order_book_seeding.py`. |
 > | 0.10, 0.11 | **BUILT for 3 of the 4 triggers**, each pinned by its own arm. | subscribe at `nats_feed.py:512-513`; `_handle_bridge_restart` at `:986-987`; the roll at `main.py._unseed_then_roll`. Pinned in `tests/integration/test_nats_feed_seed_triggers.py`, which drives the production methods rather than calling the hook. The `_last_status` healthy-set check 0.11 says to delete is already absent: `mark_unseeded` has exactly two call sites in `nats_feed.py` and neither is on the status path. |
 > | 0.11a | **NOT built**, and it is what blocks the two missing arms. | `ConnectionGeneration` appears **nowhere** in `services/rithmic-bridge/src/`. |
@@ -1498,8 +1529,10 @@ advertises whether it has been confirmed. Python image only.
 > the book's own internal counter, incremented at `:292` when a snapshot lands, and it is not the
 > bridge's connection generation.
 >
-> **What this makes buildable now: 0.3 through 0.7, in tree, and needing neither a deploy nor a live venue.**
-> 0.2 and 0.2a are operator calls, 0.11a is a bridge rebuild, and 0.12/0.13 are the gate and the deploy.
+> ~~**What this makes buildable now: 0.3 through 0.7, in tree, and needing neither a deploy nor a live venue.**~~
+> ✅ **All of it is built as of 2026-08-20**, so **Phase 0 has no unblocked build work left**: what
+> remains is 0.12 the gate and 0.13 the deploy, with 0.2 and 0.2a operator calls and 0.11a a bridge
+> rebuild. That is the sentence to read before looking for a next step here.
 
 **0.0 (new in rev 3).** Record the baseline and re-verify the citations, before anything is edited.
 Two jobs, both of which rev 2 assumed instead of doing.
