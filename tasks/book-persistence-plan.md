@@ -1215,6 +1215,21 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
         Chrome and the other desktop applications, which total about 1.5 GB here. Stopping the
         product containers stays available and costs almost nothing, but on these numbers it is no
         longer sufficient on its own.
+        ✅ **THE HOST CONSTRAINT HAS CLEARED TOO, RE-MEASURED 2026-08-20 17:33:14Z, AND IT CLEARED
+        BY MORE THAN THE LEVER WAS EVER WORTH.** `Memory\Available MBytes` reads **1,731** against
+        610 at 14:25Z, and committed bytes are **28,861 MB against a 40,198 MB limit**, so commit
+        charge is **71.8%** against 89%. That is roughly 6.8 GB of commit charge released, where the
+        recorded lever was about 1.5 GB, so something larger than Chrome closed and the reading is
+        not a small fluctuation. Both preconditions on memory are therefore satisfied: the VM has
+        about 6.9 GB for the builder and the host is no longer leaning on the pagefile.
+        ⚠️ Measure it again at the moment of the attempt anyway. The 14:25Z, 16:01Z and 16:05Z
+        readings all moved in the wrong direction before this one moved back, so a single good
+        reading two hours old is not a precondition met.
+        🛑 **THE HOUR IS NOW THE ONLY THING HOLDING THE DEPLOY.** At the 17:33Z reading it is 13:33
+        ET, which is mid-RTH and the peak arrival rate this window exists to avoid; the bullet below
+        prices that as history-plant contention multiplied by arrival rate, and the 1.69M dropped
+        events were measured at 13:51Z. So the deploy waits for 07:00Z-12:00Z on 2026-08-21, which
+        is what cron job `96188b14` is set to at 07:13Z.
       - **The hour, AND THE CONTROL NOW HAS A SECOND POINT THAT NARROWS WHAT IT MEASURES.** The
         STAGE 1 control measured 0 dropped events per product in every hour from 07:00Z to 12:00Z
         and 1.69M across the three at 13:51Z. Stage 2's GC-only recreate ran at 13:33Z, inside the
