@@ -3714,7 +3714,24 @@ The two are one rule, because attribution is what makes the diligence bar enforc
 transfers ownership, a bad recommendation costs its author nothing and nothing pushes back on skipping
 the check. And ratifying is not review: the operator agreeing to an order is agreeing to reasoning I
 claimed to have already done, so it adds no second pair of eyes. Recorded as D298 and as a
-project-wide bullet in `AGENTS.md`, which subagents load and memory is not. Related:
+project-wide bullet in `AGENTS.md`, which subagents load and memory is not.
+
+⚠️ **It recurred the same day, in a docstring, which is where this rule is easiest to break.** Writing
+F14's red test in `7b05242` I put in its docstring that ordering `"mbo"` without the NATS subject
+"leaves the bridge doing the Rithmic-side work whose cost F14 exists to remove". I had not opened the
+bridge. Reading it afterwards, `data_types` gates **one of three** call sites for
+`SubscribeDepthByOrder`: `CommandListener.cs:96-97` is gated, and the roll case at `:148` and the
+on-connect loop at `RithmicConnection.cs:123-124` are not. So the sentence was a third true, in a
+file whose whole job is to state what is true, sitting above assertions that were correct. Corrected
+in `863139e`.
+
+**The tell is the same one as above and it is worth naming separately: the claim was about what a
+change TAKES EFFECT ON, in a component I was not editing.** A docstring escapes every gate this repo
+has. Ruff does not read it, the test passes either way, and a reviewer reads it as established
+context rather than as an assertion under test. So the effect-timing pass D298 requires before a
+recommendation applies equally to any sentence about a neighbouring component, wherever it is
+written. If a comment names a file you have not opened this session, open it or cut the sentence.
+Related:
 [[feedback-recommendations-stay-mine]], [[feedback-autonomy-decide-and-record]],
 [[feedback-finish-it-dont-hand-it-back]].
 
