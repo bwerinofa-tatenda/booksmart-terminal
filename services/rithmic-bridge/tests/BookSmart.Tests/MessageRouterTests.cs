@@ -318,6 +318,59 @@ public sealed class MessageRouterTests
         Assert.True(logoutFired);
     }
 
+    // ── Market-data subscribe response (template_id=101) ──────────────────
+    //
+    // rp_code 14 is the plant refusing the request itself on a socket that had
+    // connected, authenticated and stayed up. It is the shape of the 2026-08-19
+    // outage, and the router only logged a warning for it.
+
+    private static ResponseMarketDataUpdate SubscribeResponse(string rpCode)
+    {
+        var resp = new ResponseMarketDataUpdate { TemplateId = 101 };
+        resp.RpCode.Add(rpCode);
+        resp.UserMsg.Add("sub-1");
+        return resp;
+    }
+
+    [Fact]
+    public void Route_MarketDataResponse_RpCode14_FiresOnGatewayUnusable()
+    {
+        string? reason = null;
+        _router.OnGatewayUnusable += r => reason = r;
+
+        _router.Route(101, SubscribeResponse("14").ToByteArray());
+
+        Assert.NotNull(reason);
+        Assert.Contains("14", reason);
+    }
+
+    [Fact]
+    public void Route_MarketDataResponse_Success_DoesNotFireOnGatewayUnusable()
+    {
+        var fired = false;
+        _router.OnGatewayUnusable += _ => fired = true;
+
+        _router.Route(101, SubscribeResponse("0").ToByteArray());
+
+        Assert.False(fired);
+    }
+
+    [Fact]
+    public void Route_MarketDataResponse_SymbolRejection_DoesNotFireOnGatewayUnusable()
+    {
+        // A symbol-level rejection is about the request, not the gateway. D297
+        // closed correcting the subscription state here because the proto carries
+        // no symbol and no exchange, so the rp_code is the only discriminator
+        // available, and condemning a gateway for one bad contract would be a
+        // worse failure than the outage the mechanism exists for.
+        var fired = false;
+        _router.OnGatewayUnusable += _ => fired = true;
+
+        _router.Route(101, SubscribeResponse("1006").ToByteArray());
+
+        Assert.False(fired);
+    }
+
     // ── Unknown template_id ───────────────────────────────────────────────
 
     [Fact]

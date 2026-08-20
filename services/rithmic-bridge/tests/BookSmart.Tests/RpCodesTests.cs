@@ -50,4 +50,15 @@ public sealed class RpCodesTests
     {
         Assert.Equal(expected, RpCodes.IsHistoryPlantBusy(Codes(code)));
     }
+
+    [Theory]
+    [InlineData("14", true)]   // plant refused the request itself
+    [InlineData("140", false)]
+    [InlineData("1", false)]
+    [InlineData("4", false)]
+    [InlineData("1006", false)] // symbol-level rejection, not a plant refusal
+    public void IsUnknownRequest_MatchesWholeElementOnly(string code, bool expected)
+    {
+        Assert.Equal(expected, RpCodes.IsUnknownRequest(Codes(code)));
+    }
 }
