@@ -452,9 +452,13 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         30 s later. Root cause is one argument at one call site, fixed at `60c285e` with the red
         test alone at `9fb6964`, recorded as **D309**. ⚠️ THE FIX IS PYTHON IN THE IMAGE, so step 12
         now closes on a REDEPLOY rather than on a recreate, and the redeploy is deferred on two
-        measured preconditions that NEXT carries: 563 MB of host headroom against the 3.0 GB that
-        failed on 08-18, and the hour, where the stage 1 control puts the cheap window at 07:00Z to
-        12:00Z. The chain still resumes at step 12 and the count of five rows is unchanged.
+        preconditions that NEXT carries and owns the numbers for: host memory, and the hour. ⚠️ Both
+        were RE-MEASURED on 2026-08-20 at 14:25Z and both moved, so read them there rather than from
+        any figure quoted elsewhere: the VM constraint that actually failed the 08-18 build has
+        dissolved, the binding one is now host commit charge, and the hour turns out to price
+        CONTENTION rather than the clock, which makes a one-product recreate cheap in any hour and
+        leaves the window binding only on the three-product move. The chain still resumes at step 12
+        and the count of five rows is unchanged.
         Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
         harvest be read before the turn-on.
         ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
@@ -1124,18 +1128,72 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ▶ THE DEFERRED REDEPLOY, WHICH IS NOW ON THIS PLAN'S CRITICAL PATH RATHER THAN BESIDE IT. It
       carries the D309 fix that step 12 needs, the D307 selector fix, and the other sessions' work
       the operator named. Two preconditions, both measured rather than assumed:
-      - **Host headroom.** 563 MB free of 16,075 MB at 13:31Z, against 3.0 GB when the 08-18 build
-        failed and bounced the engine. The mitigation is the one that worked that day and it is
-        already in the STAGE 1 block: `docker compose stop booksmart booksmart-es booksmart-nq`
-        first, which frees the 6.5 GB of the 7.8 GB peak stack demand, then the normal
-        `deploy.ps1 -Force` line, which brings all three back itself at `:556`.
-      - **The hour.** The STAGE 1 control measured 0 dropped events per product in every hour from
-        07:00Z to 12:00Z and 1.69M across the three at 13:51Z. The cheap window is 07:00Z to 12:00Z,
-        which is 03:00 to 08:00 ET and pre-market. GC trades through it on Globex, so stage 2's
+      - **Host headroom, RE-MEASURED 2026-08-20 14:25Z, AND THE PRECONDITION AS FIRST WRITTEN
+        COMPARED TWO QUANTITIES THAT ARE NOT THE SAME MEASUREMENT.** It read "563 MB free of
+        16,075 MB against 3.0 GB when the 08-18 build failed". The 08-18 build died INSIDE the VM,
+        where an 11 GB cap had to hold a 7,797 MB resident stack and left the builder about 3.2 GB;
+        the 3.0 GB was the host figure standing beside it, not the thing that ran out. The
+        mitigation recorded below frees VM memory, so it answers the VM constraint and not the host
+        one.
+        ✅ THE VM CONSTRAINT IS GONE, AND IT WENT WITHOUT ANYONE ACTING ON IT HERE. `docker stats`
+        totals the eight containers at about 4.1 GiB against the same 11 GB cap, because D290's
+        frames fix is deployed and the three products now run at 252, 577 and 592 MB rather than
+        the 6.5 GB they were. That leaves the builder roughly 6.9 GB, which is more than the failed
+        build ever had. It is also why `docker compose stop booksmart booksmart-es booksmart-nq`
+        now frees only about 1.4 GB and is no longer the lever that decides this.
+        🛑 THE CONSTRAINT MOVED TO THE HOST. `Memory\Available MBytes` is 610, and committed bytes
+        are 35,663 MB against a 39,855 MB limit, so the host sits at 89% of commit charge and is
+        leaning on the pagefile. The build's few GB have to come from there, through `vmmemWSL`.
+        MEASURE BOTH NUMBERS BEFORE THE NEXT ATTEMPT, VM headroom from `docker stats` and host
+        headroom from `Available MBytes` with the commit limit, and do not read either as the
+        other. `FreePhysicalMemory` is the wrong number for this and understates it: it excludes
+        standby, which is reclaimable.
+        ▶ THE LEVER THAT FITS THE NEW CONSTRAINT IS THE OPERATOR'S, and the STAGE 1 block already
+        named it as the cheaper one that touches production not at all: free host RAM by closing
+        Chrome and the other desktop applications, which total about 1.5 GB here. Stopping the
+        product containers stays available and costs almost nothing, but on these numbers it is no
+        longer sufficient on its own.
+      - **The hour, AND THE CONTROL NOW HAS A SECOND POINT THAT NARROWS WHAT IT MEASURES.** The
+        STAGE 1 control measured 0 dropped events per product in every hour from 07:00Z to 12:00Z
+        and 1.69M across the three at 13:51Z. Stage 2's GC-only recreate ran at 13:33Z, inside the
+        expensive hour, and dropped ZERO: `queue_overflow_drops` reads 0 on all three products
+        afterwards, and GC's `seed.complete` took 3.076 s against the roughly nine minutes each
+        product took on 08-18. So the 1.69M is a HISTORY-PLANT CONTENTION cost and not an hour
+        cost. Three replay logins against a one-session plant stretch every startup, and the hour
+        then multiplies that stretched window by the arrival rate. The consequence is narrow and
+        worth having: a ONE-PRODUCT recreate is cheap in any hour, and it is the THREE-product move
+        that needs the window. The redeploy is a three-product move, so 07:00Z to 12:00Z stands for
+        it, which is 03:00 to 08:00 ET and pre-market. GC trades through it on Globex, so stage 2's
         criterion still has live depth to read.
+      - **Row 9b's harvest is not at risk from a mid-window deploy**, checked rather than assumed
+        while deciding the above: no commit since the running image touches `src/booksmart/heatmap/`
+        at all, and the only `main.py` commit that mentions the store is `d92140b`, which adds a
+        boot refusal and changes nothing the sampler writes. So the column-writing code is identical
+        either side of the deploy and a size-and-compression measurement spanning it stays valid.
       🔒 AND THE AUTOHEAL RULE FLIPS FOR THAT RUN, because a build IS in flight: disable
       `BookSmartDockerAutoHeal` for the window and re-enable it in a `finally`, per the STAGE 1
       block. `Get-ScheduledTask -TaskName BookSmartDockerAutoHeal` must read `Ready` afterwards.
+
+      ⏸️ A4 STEP 5 WAS RE-EXAMINED AGAINST THE ZERO-DROP MEASUREMENT AND STAYS HELD, 2026-08-20, ON
+      THE RECORDED GATE RATHER THAN ON THE HOUR. The reading above removes the cost argument for
+      holding it, since step 5 is a one-product recreate of NQ and those are now measured cheap in
+      any hour. The other session's live-only heatmap ruling of the same day was checked and does
+      not touch it either: that ruling defers tier selection, zoom paging and the LOD pyramid on the
+      READER, and `HEATMAP_STORE_ENABLED` appears nowhere in `docs/heatmap-poc-plan.md`. What holds
+      step 5 is **A-D30**, which requires the harvest be read before the turn-on, so row 9a sits
+      behind row 8, and row 8 sits behind step 13's control and step 12's deploy. The chain is
+      linear and the deploy is its single blocker.
+      ✅ THE ONE-VARIABLE CHECK FOR STEP 5 IS ALREADY DONE AND KEEPS, so the step is one edit when
+      its turn comes: NQ's container and `docker-compose.yml:165`, `:169`, `:174` agree on
+      `HEATMAP_STORE_ENABLED=false`, `BOOK_RESEED_ENABLED=false` and `ROLL_GATE_ENABLED=false`, so
+      flipping `:165` alone changes exactly one variable.
+      ⚠️ AND STEP 5 GAINS A COUPLING AT THE NEXT DEPLOY THAT IT DOES NOT HAVE TODAY. `d92140b` makes
+      `heatmap_store_enabled` an input to the recorder boot refusal: `wants_recorder` is
+      `recorder_enabled or heatmap_store_enabled`, and a Postgres that is not ready then refuses the
+      boot instead of dropping the tape silently. That code is not in the running image, so it does
+      not bear on a flip made before the deploy; after the deploy, turning the store on for a
+      product also arms that refusal for that product. It fails safe and it is the intended fix for
+      the 08-19 outage, so this is a note for whoever runs step 5, not an objection to it.
       🛑 THE FLIP IS COMMITTED AND THE RECREATE IS BLOCKED, 2026-08-20 13:05Z. `cdf36fe` sets GC's
       `BOOK_RESEED_ENABLED` to `"true"`, one line, verified as the GC block and green on all ten
       pinning cases. The dry-run under the overlay returned the D302 plan exactly: `Recreate` on
