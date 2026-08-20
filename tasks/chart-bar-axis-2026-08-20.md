@@ -1,22 +1,31 @@
 # Chart bar axis - markers sit one bar left of their candle
 
 STATUS: IN PROGRESS
-LAST UPDATED: 2026-08-20, step 2 (red committed)
+LAST UPDATED: 2026-08-20, steps 3 to 5 (green, mutated, verified)
 DONE:
 - `a302b96` step 1. Diagnosis, plan and the `.gitignore` negation.
-- `<red>` step 2. `frontend/src/features/chart/barAxis.test.ts`, 5 of 6 failing. The seam
+- `18f6ace` step 2. `frontend/src/features/chart/barAxis.test.ts`, 5 of 6 failing. The seam
   `normalizeMinuteBarRows` is added in the same commit as a behaviour-preserving alias of
   `normalizeBarRows`, so the red is an assertion about the defect and not a missing export.
-NEXT: step 3 (GREEN). In `frontend/src/features/chart/aggregate.ts` give `normalizeMinuteBarRows`
-the `BAR_WIRE_STAMP_OFFSET_S = 60` shift, then switch the three minute-path ingest sites to it
-(`useChartHistory.barsFromReply`, `useChartLocate.barsFromReply`, `useStructureLive:379`) and add
-`+ BAR_WIRE_STAMP_OFFSET_S` to `ChartController.oldestRawEpoch`/`newestRawEpoch` so the paging
-cursors stay on the wire axis. Verify with
-`cd frontend && npx vitest run src/features/chart/barAxis.test.ts`.
+- `<green>` steps 3 to 5. The shift, the three ingest sites, the `toWireBarEpoch` cursor
+  inverse, two new pinning tests, seven mutations killed. `npx tsc -b` clean, eslint clean on
+  every changed file, 1547 frontend tests pass, 6004 Python tests pass.
+NEXT: step 6 (RECORD). Allocate the next `Dnnn` by grepping `docs/work-inventory.md` for the
+highest `**Dnnn**`, append the row carrying the ruled-out causes and Fix B as the removal trigger,
+and commit it path-scoped immediately.
 DECIDED:
 - `overlays/format.test.ts:51-64` is CORRECT as written and is NOT touched. The diagnosis doc's
   §6 assumed Fix A would patch `visibleIndexForTs`; the ingest design leaves the snap alone, and
   those assertions are about the snap on an abstract axis. Doc corrected.
+- `oldestRawEpoch`/`newestRawEpoch` return the CHART axis after all, reversing the entry below.
+  Making them return the wire axis would have made them report an epoch no bar in the buffer
+  carries, broken four `ChartController.test.ts` identity assertions that read them as bar times,
+  and narrowed `useOverlayData`'s hydration window by a minute at its left edge. The conversion
+  is instead explicit at the two places that send a cursor to the server, through
+  `toWireBarEpoch`, which is where the axis actually changes.
+- The `StructureLive.test.tsx` fixtures moved onto the wire axis, via a `+ WIRE` in the three
+  row helpers rather than by editing any assertion. Those fixtures are `get_bars` replies and
+  were stamped on the opening edge, which is the same wrong wire contract this task fixes.
 - Fix A (frontend) is applied now. Fix B (re-base stored bars) is NOT applied - it is a production
   data re-base on the live trading path and is the operator's call. Recorded as the removal trigger.
 - Fix A is implemented as ONE conversion at ingest, not as a patch to the marker snap. Reasoning in

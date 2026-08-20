@@ -88,7 +88,15 @@ describe('useStructureLive — session-range bar seed', () => {
       vi.advanceTimersByTime(1100); // the 1s clock recomputes off the buffer
     });
 
-  const bar = (t: number, high: number, low: number) => ({ time: t, high, low, close: high, open: high });
+  /**
+   * A `get_bars` row. `t` is the minute the bar COVERS — its opening edge, which is the
+   * axis every assertion below is written against and the one the live TRADE / PRICE_TICK
+   * buckets land on. The wire stamps a bar with its CLOSING edge, so the row carries
+   * `t + 60`. Before 2026-08-20 these fixtures were stamped `t`, which is the wire
+   * contract the whole chart had wrong: `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`.
+   */
+  const WIRE = 60;
+  const bar = (t: number, high: number, low: number) => ({ time: t + WIRE, high, low, close: high, open: high });
 
   it('seeds hi/lo from get_bars with no live tick at all', async () => {
     const ds = createFakeDataSource();
@@ -168,7 +176,8 @@ describe('useStructureLive — session-range bar seed', () => {
    * shut, which is precisely when the wire's frozen `distance_ticks` is furthest out.
    */
   describe('last price for the DIST derivation', () => {
-    const ohlc = (t: number, close: number) => ({ time: t, high: close, low: close, open: close, close });
+    // `t` is the minute COVERED; the wire stamps the closing edge. See `bar` above.
+    const ohlc = (t: number, close: number) => ({ time: t + WIRE, high: close, low: close, open: close, close });
 
     it('publishes the newest seeded bar close when no tick has ever arrived', async () => {
       const ds = createFakeDataSource();
@@ -228,8 +237,9 @@ describe('useStructureLive — session-range bar seed', () => {
       side,
       trade_id: id,
     });
+    // `t` is the minute COVERED; the wire stamps the closing edge. See `bar` above.
     const volBar = (t: number, high: number, low: number, bidVolume: number, askVolume: number) => ({
-      time: t,
+      time: t + WIRE,
       high,
       low,
       open: high,

@@ -212,7 +212,11 @@ export class ChartController {
     }
   }
 
-  /** Oldest raw 1-min bar epoch (scroll-back cursor — raw wire epoch, D-H2). */
+  /**
+   * Oldest raw 1-min bar epoch, on the CHART's axis — the minute's opening edge (D-H2).
+   * A scroll-back cursor built from it goes through `toWireBarEpoch` first, because the
+   * server pages on the stored closing-edge stamp.
+   */
   oldestRawEpoch(): number | null {
     return this.rawBars.length ? this.rawBars[0].time : null;
   }
@@ -222,7 +226,10 @@ export class ChartController {
     return this.rawBars;
   }
 
-  /** Newest raw 1-min bar epoch (viewport-independent lookback-ceiling anchor). */
+  /**
+   * Newest raw 1-min bar epoch, on the CHART's axis (viewport-independent lookback-ceiling
+   * anchor). Used for spans and for the session anchor, never as a server cursor.
+   */
   newestRawEpoch(): number | null {
     return this.rawBars.length ? this.rawBars[this.rawBars.length - 1].time : null;
   }

@@ -52,10 +52,11 @@ function epoch(iso: string): number {
   return Math.floor(Date.parse(iso) / 1000);
 }
 
-/** The candle a marker actually draws on, via the production snap. */
-function anchoredBar(bars: readonly MinuteBar[], ts: number): MinuteBar | null {
+/** The candle a marker actually draws on, via the production snap. Culled marks throw. */
+function anchoredBar(bars: readonly MinuteBar[], ts: number): MinuteBar {
   const idx = visibleIndexForTs(bars, ts);
-  return idx < 0 ? null : bars[idx];
+  if (idx < 0) throw new Error(`no candle anchored for ${ts} (marker culled)`);
+  return bars[idx];
 }
 
 describe('normalizeMinuteBarRows: wire closing edge -> opening edge', () => {
@@ -81,9 +82,8 @@ describe('a marker anchors to the candle that contains its own print', () => {
     // 4428.0. Wire row 12:32 tops out at 4425.8.
     const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
     const bar = anchoredBar(bars, epoch('2026-08-19T12:32:00Z'));
-    expect(bar).not.toBeNull();
-    expect(bar!.low).toBeLessThanOrEqual(4428.0);
-    expect(bar!.high).toBeGreaterThanOrEqual(4428.0);
+    expect(bar.low).toBeLessThanOrEqual(4428.0);
+    expect(bar.high).toBeGreaterThanOrEqual(4428.0);
   });
 
   it('live print at 13:16:43, 4447.5', () => {
@@ -92,25 +92,23 @@ describe('a marker anchors to the candle that contains its own print', () => {
     // out at 4449.4 and cannot hold it.
     const bars = normalizeMinuteBarRows(LIVE_ROWS);
     const bar = anchoredBar(bars, epoch('2026-08-18T13:16:43Z'));
-    expect(bar).not.toBeNull();
-    expect(bar!.low).toBeLessThanOrEqual(4447.5);
-    expect(bar!.high).toBeGreaterThanOrEqual(4447.5);
+    expect(bar.low).toBeLessThanOrEqual(4447.5);
+    expect(bar.high).toBeGreaterThanOrEqual(4447.5);
   });
 
   it('every large print in the screenshot window lands inside its own candle', () => {
     const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
     for (const p of SCREENSHOT_PRINTS) {
       const bar = anchoredBar(bars, epoch(p.ts));
-      expect(bar, `no candle anchored for ${p.ts}`).not.toBeNull();
-      const inside = p.price >= bar!.low && p.price <= bar!.high;
-      expect(inside, `${p.volume} lots at ${p.price} (${p.ts}) drew on a candle ranged ${bar!.low}-${bar!.high}`).toBe(true);
+      const inside = p.price >= bar.low && p.price <= bar.high;
+      expect(inside, `${p.volume} lots at ${p.price} (${p.ts}) drew on a candle ranged ${bar.low}-${bar.high}`).toBe(true);
     }
   });
 
   it('a print on a minute boundary anchors to the interval it opens, not the one it closes', () => {
     const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
     const bar = anchoredBar(bars, epoch('2026-08-19T12:37:00Z'));
-    expect(bar?.time).toBe(epoch('2026-08-19T12:37:00Z'));
-    expect(bar?.close).toBe(4462.4);
+    expect(bar.time).toBe(epoch('2026-08-19T12:37:00Z'));
+    expect(bar.close).toBe(4462.4);
   });
 });
