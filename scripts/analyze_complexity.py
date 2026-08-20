@@ -122,7 +122,7 @@ def scan(paths: list[Path]) -> list[dict]:
     rows = []
     for path in paths:
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
         except (SyntaxError, UnicodeDecodeError) as exc:
             print(f"  skipped {path}: {exc}", file=sys.stderr)
             continue

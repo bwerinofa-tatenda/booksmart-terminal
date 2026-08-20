@@ -126,7 +126,7 @@ def function_spans(module: Path) -> list[tuple[str, int, int]]:
     Innermost-first ordering makes the owner lookup a simple linear scan: a line
     inside a closure resolves to the closure, not to the function wrapping it.
     """
-    tree = ast.parse(module.read_text(encoding="utf-8"), filename=str(module))
+    tree = ast.parse(module.read_text(encoding="utf-8-sig"), filename=str(module))
     spans: list[tuple[str, int, int]] = []
 
     def visit(node: ast.AST, prefix: str) -> None:
@@ -185,7 +185,7 @@ def main() -> int:
         print("no branch data in the report — was --cov-branch on?")
         return 1
 
-    src = args.module.read_text(encoding="utf-8").splitlines()
+    src = args.module.read_text(encoding="utf-8-sig").splitlines()
     spans = function_spans(args.module)
 
     dark = defaultdict(list)
