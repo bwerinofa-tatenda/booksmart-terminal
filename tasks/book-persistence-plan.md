@@ -1060,21 +1060,38 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `rp_code 14` refusal belonged to SINGAPORE, which the `za,sg,ie,nyc` list reached after Cape
       Town hung up, and not to Rithmic. The vendor question drafted in
       `tasks/feed-dark-2026-08-20.md` should not be sent as written.
-      🛑 STAGE 2 STILL DOES NOT RUN, ON A NEW REASON, AND IT IS THE OTHER SESSION'S OPEN TASK: THE
-      RECORDER IS DEAD AGAIN. Two writers, one database, and only one lands rows. At `12:46:41Z`
-      `public.system_metrics` is 25 s behind, which is the monitoring writer working normally, while
-      `public.bbo_quotes` and `public.trades` are both frozen at `12:39:07Z`, 467 s and not
-      advancing. The GC product log carries no error at any level. That is outage A's signature from
-      `tasks/feed-dark-2026-08-20.md` and the fix is owned by
-      `tasks/tape-persistence-fix-2026-08-20.md` (spec `33ee658`, red test `6308436`). Do not start
-      it here. ⚠️ AND DO NOT RECREATE A PRODUCT TO CLEAR IT: a recreate restores the BatchWriter as
-      a side effect, which is how the 08-20 02:02Z instance repaired itself, so it would destroy the
-      live evidence of a defect somebody is holding open.
-      ⚠️ DO NOT READ A STALE TABLE AS A DARK FEED. This session did, and had to correct it inside
-      one turn: `bbo_quotes` going quiet reads exactly like an outage, and here the tape is arriving
-      at 8 ms. The separating measurement is `feed.last_tick_age_seconds` AGAINST the table
-      frontier; the frontier alone cannot tell a dead writer from a dead feed, which is the same
-      trap that cost the other session a day on 08-19.
+      ✅ THAT BLOCK IS WITHDRAWN, 2026-08-20 13:00Z, AND BOTH OF ITS CLAIMS WERE WRONG. It said the
+      recorder was dead and that an open task owned the fix. `tasks/tape-persistence-fix-2026-08-20.md`
+      reads `STATUS: COMPLETE AND DEPLOYED` as of `07:55Z`, and one of the things it deployed is the
+      instrument that answers this directly: `db.tape_stalled` is `0` on all three products and
+      `db.healthy` is `1`, measured `12:59:20Z`.
+      📊 WHAT THE TAPE IS ACTUALLY DOING. The frontier reading was right; its meaning was not.
+      `recorder.enabled` is 1 everywhere, `write_errors`, `rows_dropped`, `flush_retries` and
+      `ingest_loss_rows` are all 0, and `rows_written` climbs 48,358 to 97,275 on ES across twenty
+      minutes. Counting twice fifteen seconds apart gives `public.bbo_quotes` +2,983 and
+      `public.trades` +239, so rows ARE landing. The per-minute histogram is contiguous from 12:30
+      to 12:44 at 15,000 to 22,000 rows a minute with no holes. The tape is complete and in order.
+      It is only LATE.
+      🔑 THE LAG IS ON THE EVENT CLOCK, NOT IN THE WRITER, which is why every writer-side counter
+      reads clean. `capture.py:510-514` builds `ts` from Rithmic's `ssboe + usecs`, so the column is
+      EXCHANGE time. The recorder is its own NATS subscriber, separate from the feed's, and it is
+      behind UPSTREAM of the batch writer; that is why `recorder.queue_depth_max` sits at 32 while
+      the frontier slides. `db.tape_live_age_seconds` is 698 s on all three and the deployed
+      detector declines to alarm on it.
+      ⚠️ SO THE SEPARATING MEASUREMENT IS NOT THE ONE THIS BLOCK FIRST WROTE DOWN. A stale table
+      reads like a dark feed, and this session called it a dark feed and then a dead writer, wrong
+      both times inside one turn. `feed.last_tick_age_seconds` separates a dark feed from a live one
+      and NOTHING ELSE, because it is measured on RECEIPT: it reads 0.006 s while the same stream is
+      being persisted eleven minutes late. Ask `db.tape_stalled` instead. It is purpose-built, it is
+      deployed, and it carries a threshold that a hand-written `max(ts)` does not.
+      🔑 AND THE COLUMN IS `ts`, NOT `time`. `public.trades` and `public.bbo_quotes` key on `ts`
+      while `public.system_metrics` keys on `time`. The wrong one errors rather than lying, but only
+      after it has cost a round trip.
+      💰 WHAT THE RECREATE COSTS ON TOP OF THE PRICES ALREADY LISTED BELOW: GC's unwritten backlog,
+      about 11.6 minutes of tape at `12:59Z`, is forfeit, because those rows are not in the table and
+      the process holding them is the one being replaced. `minute_bars` is unaffected and reads 65 s
+      fresh. The backlog GROWS through the session, so this cost is smallest early and there is no
+      later moment today at which it is cheaper.
       📉 ONE THING TO WATCH ON THE NEW GATEWAY RATHER THAN ACT ON. NYC's heartbeat baseline is about
       250 ms, consistent with the 234 ms row in `docs/heatmap-feasibility.md` section 27.5, but it
       spiked to 3,165 ms at `12:26:59Z`, 27,058 ms at `12:37:53Z`, 18,401 ms at `12:39:45Z` and
