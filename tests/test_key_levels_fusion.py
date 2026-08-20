@@ -852,6 +852,34 @@ def _book_with(bids: dict[float, int], asks: dict[float, int], mid: float):
     return book
 
 
+def _push_frame(hm, bids: dict[float, int], asks: dict[float, int], mid: float, ts):
+    """Stand in for one on_book_update, minus the rate limiter.
+
+    Writes all three pieces of per-capture state that the real path writes: the
+    clusterer stats, the raw latest book (which only absorption reads), and the
+    binned window entry. The window stopped retaining raw levels because 36,000
+    books per product exhausted the WSL VM, so a hand-injected frame that sets
+    only ``_frames`` leaves absorption looking at nothing.
+    """
+    from booksmart.indicators.liquidity.heatmap import BookSnapshot, DepthFrame
+
+    bid_bins, ask_bins = hm._clusterer.add_frame(bids, asks, ts)
+    hm._order_book = _book_with(bids, asks, mid)
+    hm._latest_book = BookSnapshot(
+        bid_levels=bids,
+        ask_levels=asks,
+        bid_order_counts=dict.fromkeys(bids, 1),
+        ask_order_counts=dict.fromkeys(asks, 1),
+    )
+    hm._frames.append(DepthFrame(
+        timestamp=ts,
+        bid_bins=bid_bins,
+        ask_bins=ask_bins,
+        mid_price=mid,
+        spread=0.10,
+    ))
+
+
 class TestHeatmapEventsAndWiring:
     def _heatmap(self, vp=None, **overrides) -> LiquidityHeatmap:
         defaults = {
@@ -1058,15 +1086,15 @@ class TestHeatmapEventsAndWiring:
             bids = {4480.0: volume}
             if len(hm._frames) == hm._frames.maxlen:
                 old = hm._frames[0]
-                hm._clusterer.remove_frame(old.bid_levels, old.ask_levels)
+                hm._clusterer.remove_binned_frame(old.bid_bins, old.ask_bins)
+            bid_bins, ask_bins = hm._clusterer.add_frame(bids, {}, ts)
             hm._frames.append(DepthFrame(
                 timestamp=ts,
-                bid_levels=bids,
-                ask_levels={},
+                bid_bins=bid_bins,
+                ask_bins=ask_bins,
                 mid_price=mid,
                 spread=0.10,
             ))
-            hm._clusterer.add_frame(bids, {}, ts)
             hm._order_book = _book_with(bids, {}, mid)
 
         for _ in range(10):
@@ -1137,8 +1165,6 @@ class TestHeatmapEventsAndWiring:
         assert list(hm._recent_removed_levels) == []
 
     async def test_swept_grace_ages_by_refresh_not_qualification_reads(self):
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
-
         hm = self._heatmap(
             min_persistence_frames=10,
             absorption_match_grace_refreshes=5,
@@ -1151,15 +1177,7 @@ class TestHeatmapEventsAndWiring:
         ]
 
         def push_frame(bids: dict[float, int], asks: dict[float, int], ts: datetime) -> None:
-            hm._clusterer.add_frame(bids, asks, ts)
-            hm._order_book = _book_with(bids, asks, mid)
-            hm._frames.append(DepthFrame(
-                timestamp=ts,
-                bid_levels=bids,
-                ask_levels=asks,
-                mid_price=mid,
-                spread=0.10,
-            ))
+            _push_frame(hm, bids, asks, mid, ts)
 
         def swept_match() -> dict | None:
             match_levels = hm._clusterer.get_absorption_match_levels(
@@ -1211,8 +1229,6 @@ class TestHeatmapEventsAndWiring:
         assert await hm.get_absorption_at_levels("GCM6", absorption) == []
 
     async def test_swept_first_crossref_reports_swept_and_broken(self):
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
-
         hm = self._heatmap(
             min_persistence_frames=10,
             absorption_match_grace_refreshes=5,
@@ -1221,15 +1237,7 @@ class TestHeatmapEventsAndWiring:
         mid = 4500.0
 
         def push_frame(bids: dict[float, int], asks: dict[float, int], ts: datetime) -> None:
-            hm._clusterer.add_frame(bids, asks, ts)
-            hm._order_book = _book_with(bids, asks, mid)
-            hm._frames.append(DepthFrame(
-                timestamp=ts,
-                bid_levels=bids,
-                ask_levels=asks,
-                mid_price=mid,
-                spread=0.10,
-            ))
+            _push_frame(hm, bids, asks, mid, ts)
 
         for _ in range(10):
             push_frame({4490.0: 40}, {}, _TS)
@@ -1268,17 +1276,9 @@ class TestHeatmapEventsAndWiring:
             "prior_day": None,
         })
         hm = self._heatmap(vp=vp)
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
-        for _ in range(15):
+        for _ in range(14):
             hm._clusterer.add_frame({4490.0: 60}, {4510.1: 70}, _TS)
-        hm._order_book = _book_with({4490.0: 60}, {4510.1: 70}, 4500.0)
-        hm._frames.append(DepthFrame(
-            timestamp=_TS,
-            bid_levels={4490.0: 60},
-            ask_levels={4510.1: 70},
-            mid_price=4500.0,
-            spread=0.10,
-        ))
+        _push_frame(hm, {4490.0: 60}, {4510.1: 70}, 4500.0, _TS)
 
         events = [{"price_level": 4490.0, "timestamp": "t1", "volume": 10, "side": "SELL"}]
         results = asyncio.run(

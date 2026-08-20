@@ -22,16 +22,22 @@ def test_heatmap_reset_clears_frames_and_relabels():
     heatmap = LiquidityHeatmap(bus, HeatmapConfig(), instrument="GCM6")
 
     # Seed state.
-    from booksmart.indicators.liquidity.heatmap import DepthFrame
+    from booksmart.indicators.liquidity.heatmap import BookSnapshot, DepthFrame
 
     heatmap._frames.append(
         DepthFrame(
             timestamp=datetime.now(timezone.utc),
-            bid_levels={3050.0: 10},
-            ask_levels={3050.5: 8},
+            bid_bins={3050.0: 10},
+            ask_bins={3050.5: 8},
             mid_price=3050.25,
             spread=0.5,
         )
+    )
+    heatmap._latest_book = BookSnapshot(
+        bid_levels={3050.0: 10},
+        ask_levels={3050.5: 8},
+        bid_order_counts={3050.0: 1},
+        ask_order_counts={3050.5: 1},
     )
     heatmap._known_key_level_prices.add(3050.0)
     heatmap._known_resting_prices.add(3050.0)
@@ -43,6 +49,7 @@ def test_heatmap_reset_clears_frames_and_relabels():
 
     assert heatmap.instrument == "GCQ6"
     assert len(heatmap._frames) == 0
+    assert heatmap._latest_book is None
     assert heatmap._known_key_level_prices == set()
     assert heatmap._known_resting_prices == set()
     assert heatmap._order_book is None

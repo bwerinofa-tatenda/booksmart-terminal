@@ -127,8 +127,14 @@ class LiquidityClusterer:
         bid_levels: dict[float, int],
         ask_levels: dict[float, int],
         timestamp: datetime,
-    ) -> None:
-        """Incorporate a new frame into bin statistics."""
+    ) -> tuple[dict[float, int], dict[float, int]]:
+        """Incorporate a new frame into bin statistics.
+
+        Returns the binned frame it applied. The caller retains that instead of
+        the raw level maps, and hands it back to ``remove_binned_frame`` on
+        eviction, so the raw book is never kept alive for the length of the ring
+        buffer.
+        """
         self._total_frames += 1
         self._cache_valid = False
 
@@ -163,20 +169,25 @@ class LiquidityClusterer:
                 stats.ask_membership_history.append(0)
 
         self._append_trend_frame((bid_bins, ask_bins))
+        return bid_bins, ask_bins
 
-    def remove_frame(
+    def remove_binned_frame(
         self,
-        bid_levels: dict[float, int],
-        ask_levels: dict[float, int],
+        bid_bins: dict[float, int],
+        ask_bins: dict[float, int],
     ) -> None:
-        """Remove an expired frame when it falls off the ring buffer."""
+        """Remove an expired frame when it falls off the ring buffer.
+
+        Takes the bins ``add_frame`` returned, not raw levels. The two are not
+        interchangeable and the difference is silent: a bin price subtracted
+        from a clusterer on a different grid either misses ``self._bins`` and is
+        skipped, or coincides with a real bin and decrements the wrong one. The
+        parameter name is the guard, so do not add a raw-level path back.
+        """
         self._cache_valid = False
         total_frames_before = self._total_frames
         remove_from_history = total_frames_before <= self._membership_smooth_frames
         self._total_frames = max(0, self._total_frames - 1)
-
-        bid_bins = self._aggregate_to_bins(bid_levels)
-        ask_bins = self._aggregate_to_bins(ask_levels)
 
         for bin_p, vol in bid_bins.items():
             if bin_p not in self._bins:

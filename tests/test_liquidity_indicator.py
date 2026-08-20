@@ -127,7 +127,9 @@ class TestPersistenceCounter:
         cl.add_frame(bids, asks, _now())
 
     def _remove(self, cl: LiquidityClusterer, bids: dict, asks: dict):
-        cl.remove_frame(bids, asks)
+        # remove_binned_frame takes what add_frame returned. These tests keep
+        # naming raw levels, so bin them here exactly as add_frame does.
+        cl.remove_binned_frame(cl._aggregate_to_bins(bids), cl._aggregate_to_bins(asks))
 
     def test_total_frames_stabilises_at_buffer_size(self):
         max_frames = 10
@@ -149,7 +151,7 @@ class TestPersistenceCounter:
 
     def test_total_frames_never_goes_below_zero(self):
         cl = self._make_clusterer(10)
-        cl.remove_frame({3300.0: 50}, {})
+        self._remove(cl, {3300.0: 50}, {})
         assert cl._total_frames == 0
 
     def test_persistence_remains_correct_after_buffer_fills(self):
@@ -968,17 +970,29 @@ class TestAbsorptionBaseline:
         ts = datetime.now(timezone.utc)
         for _ in range(count):
             hm._clusterer.add_frame({3300.0: bid_vol}, {3300.0: ask_vol}, ts)
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
-        hm._frames.append(DepthFrame(
-            timestamp=ts,
-            bid_levels={3300.0: bid_vol},
-            ask_levels={3300.0: ask_vol},
-            mid_price=3300.0,
-            spread=0.10,
-            bid_order_counts={3300.0: 1},
-            ask_order_counts={3300.0: 1},
+        hm._frames.append(self._visible_book(
+            hm, {3300.0: bid_vol}, {3300.0: ask_vol}, {3300.0: 1}, {3300.0: 1}, ts,
         ))
         return ts
+
+    @staticmethod
+    def _visible_book(hm, bids, asks, bid_oc, ask_oc, ts, mid_price=3300.0):
+        """One capture's worth of state: the raw latest book, plus the binned
+        window entry that on_book_update retains.
+
+        These were one object until the frame buffer stopped retaining raw
+        levels, so a hand-injected frame now has to set both. Absorption reads
+        the raw book; everything else reads the window.
+        """
+        from booksmart.indicators.liquidity.heatmap import BookSnapshot, DepthFrame
+        hm._latest_book = BookSnapshot(bids, asks, bid_oc, ask_oc)
+        return DepthFrame(
+            timestamp=ts,
+            bid_bins=hm._clusterer._aggregate_to_bins(bids),
+            ask_bins=hm._clusterer._aggregate_to_bins(asks),
+            mid_price=mid_price,
+            spread=0.10,
+        )
 
     def test_captures_baseline_on_first_call(self):
         hm = self._make_heatmap()
@@ -1016,15 +1030,9 @@ class TestAbsorptionBaseline:
         assert defender_side == "SELL"
 
         # Reduce volume — baseline should NOT change
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
-        hm._frames[-1] = DepthFrame(
-            timestamp=hm._frames[-1].timestamp,
-            bid_levels={3300.0: 20},
-            ask_levels={3300.0: 20},
-            mid_price=3300.0,
-            spread=0.10,
-            bid_order_counts={3300.0: 1},
-            ask_order_counts={3300.0: 1},
+        hm._frames[-1] = self._visible_book(
+            hm, {3300.0: 20}, {3300.0: 20}, {3300.0: 1}, {3300.0: 1},
+            hm._frames[-1].timestamp,
         )
         results = asyncio.run(
             hm.get_absorption_at_levels("GCM5", events)
@@ -1039,18 +1047,11 @@ class TestAbsorptionBaseline:
         hm = self._make_heatmap()
         ts = datetime.now(timezone.utc)
 
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
         for _ in range(15):
             hm._clusterer.add_frame({}, {3301.0: 100}, ts)
-        hm._frames.append(DepthFrame(
-            timestamp=ts,
-            bid_levels={},
-            ask_levels={3301.0: 100},
-            mid_price=3300.0,
-            spread=0.10,
-            bid_order_counts={},
-            ask_order_counts={3301.0: 2},
-        ))
+        hm._frames.append(
+            self._visible_book(hm, {}, {3301.0: 100}, {}, {3301.0: 2}, ts)
+        )
 
         event_ts = ts.isoformat()
         events = [{"price_level": 3301.0, "timestamp": event_ts, "volume": 50, "side": "BUY"}]
@@ -1061,14 +1062,8 @@ class TestAbsorptionBaseline:
 
         flip_ts = ts + timedelta(seconds=1)
         hm._clusterer.add_frame({3301.0: 100}, {}, flip_ts)
-        hm._frames[-1] = DepthFrame(
-            timestamp=flip_ts,
-            bid_levels={3301.0: 100},
-            ask_levels={},
-            mid_price=3300.0,
-            spread=0.10,
-            bid_order_counts={3301.0: 2},
-            ask_order_counts={},
+        hm._frames[-1] = self._visible_book(
+            hm, {3301.0: 100}, {}, {3301.0: 2}, {}, flip_ts,
         )
 
         results = asyncio.run(
@@ -1087,15 +1082,9 @@ class TestAbsorptionBaseline:
             hm.get_absorption_at_levels("GCM5", events)
         )
 
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
-        hm._frames[-1] = DepthFrame(
-            timestamp=ts + timedelta(seconds=1),
-            bid_levels={3300.0: 100},
-            ask_levels={3300.0: 60},
-            mid_price=3300.0,
-            spread=0.10,
-            bid_order_counts={3300.0: 4},
-            ask_order_counts={3300.0: 3},
+        hm._frames[-1] = self._visible_book(
+            hm, {3300.0: 100}, {3300.0: 60}, {3300.0: 4}, {3300.0: 3},
+            ts + timedelta(seconds=1),
         )
         results = asyncio.run(
             hm.get_absorption_at_levels("GCM5", events)
@@ -1206,15 +1195,8 @@ class TestAbsorptionBaselineAge(TestAbsorptionBaseline):
         hm = self._make_heatmap()
         ts = self._populate_frames(hm, bid_vol=100, ask_vol=100)
 
-        from booksmart.indicators.liquidity.heatmap import DepthFrame
-        hm._frames[-1] = DepthFrame(
-            timestamp=ts,
-            bid_levels={3300.0: 20},
-            ask_levels={3300.0: 20},
-            mid_price=3300.0,
-            spread=0.10,
-            bid_order_counts={3300.0: 1},
-            ask_order_counts={3300.0: 1},
+        hm._frames[-1] = self._visible_book(
+            hm, {3300.0: 20}, {3300.0: 20}, {3300.0: 1}, {3300.0: 1}, ts,
         )
         event_ts = (ts - timedelta(seconds=30)).isoformat()
         events = [{"price_level": 3300.0, "timestamp": event_ts, "volume": 50, "side": "BUY"}]

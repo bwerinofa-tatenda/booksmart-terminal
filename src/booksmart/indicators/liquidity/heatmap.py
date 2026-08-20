@@ -34,15 +34,39 @@ _RECENT_REMOVED_LEVELS_TTL_S = 15 * 60.0
 
 @dataclass
 class DepthFrame:
-    """A single point-in-time snapshot of the aggregated order book."""
+    """One retained point of the rolling window.
+
+    Carries the CLUSTERER'S BINS, not the raw book. The window is one hour at
+    10 frames per second, so retaining the raw level maps here meant holding
+    36,000 full-depth books per product; that is what exhausted the WSL VM
+    (docs/wedge-root-cause-corrected-2026-08-20.md). Nothing downstream reads
+    the window at raw resolution: the clusterer bins on the way in, and the one
+    reader that needs raw prices needs only the newest capture, which lives on
+    ``LiquidityHeatmap._latest_book``.
+
+    The bins are on the grid that was current when the frame was captured, so a
+    bucket-width change discards the window rather than replaying it.
+    """
 
     timestamp: datetime
-    bid_levels: dict[float, int]
-    ask_levels: dict[float, int]
+    bid_bins: dict[float, int]
+    ask_bins: dict[float, int]
     mid_price: float
     spread: float
-    bid_order_counts: dict[float, int] | None = None
-    ask_order_counts: dict[float, int] | None = None
+
+
+@dataclass
+class BookSnapshot:
+    """The newest capture at raw price resolution, kept for exactly one frame.
+
+    Only ``get_absorption_at_levels`` reads this, and only ever the latest, so
+    it is a single object rather than a field on every retained frame.
+    """
+
+    bid_levels: dict[float, int]
+    ask_levels: dict[float, int]
+    bid_order_counts: dict[float, int]
+    ask_order_counts: dict[float, int]
 
 
 class LiquidityHeatmap:
@@ -74,6 +98,7 @@ class LiquidityHeatmap:
         self.instrument = instrument
 
         self._frames: deque[DepthFrame] = deque(maxlen=self.config.max_frames)
+        self._latest_book: BookSnapshot | None = None
         self._clusterer = LiquidityClusterer(self.config)
         self._marker = LiquidityMarker(self.config, event_bus)
 
@@ -119,6 +144,7 @@ class LiquidityHeatmap:
         if new_instrument is not None:
             self.instrument = new_instrument
         self._frames.clear()
+        self._latest_book = None
         self._clusterer = LiquidityClusterer(self.config)
         self._marker = LiquidityMarker(self.config, self.event_bus)
         self._last_capture_mono = 0.0
@@ -143,6 +169,7 @@ class LiquidityHeatmap:
         the 8h hourly checkpoints so multi-hour shelves survive the boundary.
         """
         self._frames.clear()
+        self._latest_book = None
         self._clusterer.reset_stats_preserving_checkpoints()
         self._marker.reset_session()
         self._known_key_levels = []
@@ -197,22 +224,29 @@ class LiquidityHeatmap:
         if not bid_levels and not ask_levels:
             return
 
-        frame = DepthFrame(
-            timestamp=timestamp,
+        self._latest_book = BookSnapshot(
             bid_levels=bid_levels,
             ask_levels=ask_levels,
-            mid_price=mid_price,
-            spread=spread,
             bid_order_counts=bid_order_counts,
             ask_order_counts=ask_order_counts,
         )
 
+        # Evict before adding: the clusterer's counts are a window, and adding
+        # first would let the ring overflow past maxlen unrecorded.
         if len(self._frames) == self._frames.maxlen:
             old = self._frames[0]
-            self._clusterer.remove_frame(old.bid_levels, old.ask_levels)
+            self._clusterer.remove_binned_frame(old.bid_bins, old.ask_bins)
 
-        self._frames.append(frame)
-        self._clusterer.add_frame(bid_levels, ask_levels, timestamp)
+        bid_bins, ask_bins = self._clusterer.add_frame(bid_levels, ask_levels, timestamp)
+        self._frames.append(
+            DepthFrame(
+                timestamp=timestamp,
+                bid_bins=bid_bins,
+                ask_bins=ask_bins,
+                mid_price=mid_price,
+                spread=spread,
+            )
+        )
 
         self._frames_since_refresh += 1
         if self._frames_since_refresh >= self._cluster_refresh_every:
@@ -359,13 +393,17 @@ class LiquidityHeatmap:
         # shipped state for every product whose template names no count.
         if self._volume_profile is not None and not self._volume_profile.owns_bin_size:
             self._volume_profile.set_bin_size(new_ticks * self.config.tick_size)
-        rebuilt_clusterer = LiquidityClusterer(self.config)
-        for frame in self._frames:
-            rebuilt_clusterer.add_frame(
-                frame.bid_levels, frame.ask_levels, frame.timestamp,
-            )
-
-        self._clusterer = rebuilt_clusterer
+        # The window is discarded rather than replayed. Retained frames hold
+        # bins on the OLD grid, and feeding those to a clusterer built on the
+        # new one corrupts it silently: a bin price that misses ``_bins`` is
+        # skipped, and one that coincides decrements a bin it never contributed
+        # to. Neither raises and neither logs. So the window cold-starts, and
+        # the cost is bounded by min_persistence_frames rather than by
+        # max_frames: at the shipped 300 frames and 100 ms that is 30 seconds
+        # of capture, not the hour the buffer holds.
+        self._frames.clear()
+        self._latest_book = None
+        self._clusterer = LiquidityClusterer(self.config)
         self._known_key_levels = []
         self._known_key_level_prices = set()
         self._known_resting_prices = set()
@@ -373,12 +411,9 @@ class LiquidityHeatmap:
         self._level_removed_miss_counts = {}
         self._frames_since_refresh = 0
 
-        if self._frames:
-            latest = self._frames[-1]
-            self._refresh_key_levels(latest.mid_price, latest.timestamp)
-
         logger.info(
-            "LiquidityHeatmap key-level bin width updated: %d ticks (%.2f)",
+            "LiquidityHeatmap key-level bin width updated: %d ticks (%.2f); "
+            "window cleared, rebuilding from live capture",
             new_ticks, new_ticks * self.config.tick_size,
         )
         return True
@@ -534,10 +569,13 @@ class LiquidityHeatmap:
         ``defender_type`` are therefore concentration proxies, not true
         per-order measurements.
         """
-        if not self._frames or not absorption_events:
+        if not self._frames or self._latest_book is None or not absorption_events:
             return []
 
         latest = self._frames[-1]
+        # Raw prices, and only the newest capture: the retained window is
+        # binned, which is too coarse to verdict a level held or broken.
+        book = self._latest_book
         captured_at = latest.timestamp or datetime.now(timezone.utc)
         key_levels = self._clusterer.get_absorption_match_levels(
             latest.mid_price,
@@ -581,7 +619,7 @@ class LiquidityHeatmap:
             if ab_key not in self._absorption_baselines:
                 defender_side = self._resolve_absorption_defender_side(ab, best_level)
                 defender_levels = (
-                    latest.bid_levels if defender_side == "BUY" else latest.ask_levels
+                    book.bid_levels if defender_side == "BUY" else book.ask_levels
                 )
                 current_vol = self._side_sum_within_bin(
                     defender_levels, best_level["price_zone"], bin_half
@@ -591,7 +629,7 @@ class LiquidityHeatmap:
                 )
             baseline, baseline_captured_at, defender_side = self._absorption_baselines[ab_key]
 
-            defender_levels = latest.bid_levels if defender_side == "BUY" else latest.ask_levels
+            defender_levels = book.bid_levels if defender_side == "BUY" else book.ask_levels
             current_vol = self._side_sum_within_bin(
                 defender_levels, best_level["price_zone"], bin_half
             )
@@ -602,9 +640,9 @@ class LiquidityHeatmap:
             else:
                 baseline_age_seconds = (baseline_captured_at - event_ts).total_seconds()
 
-            bid_oc = latest.bid_order_counts or {}
-            ask_oc = latest.ask_order_counts or {}
-            defender_order_counts = bid_oc if defender_side == "BUY" else ask_oc
+            defender_order_counts = (
+                book.bid_order_counts if defender_side == "BUY" else book.ask_order_counts
+            )
             order_count_at_level = self._side_sum_within_bin(
                 defender_order_counts, best_level["price_zone"], bin_half
             )
