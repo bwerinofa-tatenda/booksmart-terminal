@@ -13,9 +13,10 @@ ours to change: VP/DP Phase A, then the whole gutter redesign, then VP/DP Phase 
 ---
 
 STATUS: V1 to V6 are DONE and the phase review is applied in full, so PHASE A IS CLOSED except
-        for the three operator items in NEXT, none of which blocks anything downstream.
+        for ONE operator item in NEXT, which blocks nothing downstream. Two of the three closed
+        on 2026-08-20 as D318, on a single query that was labelled blocked and was not.
 
-LAST UPDATED: 2026-08-17.
+LAST UPDATED: 2026-08-20.
 
 DONE (committed, newest first, each line with its sha):
       95e131d  The review's four behaviour defects fixed, turning aa15f2b green. M1: the live
@@ -181,7 +182,31 @@ NEXT: Nothing in Phase A is startable-and-unstarted. The next scheduled work is 
       (the recorder was blind to `y`, `h` and colour, which is why eleven draw-half mutants were
       alive), and m1, m3, m4 and m5 were unpinned guards and false comments.
 
-      🔴 THREE OPERATOR ITEMS CAME OUT OF THIS BLOCK AND NONE IS MINE TO TAKE.
+      ✅ TWO OF THE THREE ARE CLOSED, 2026-08-20, ON ONE QUERY. D318. The probe below was never
+      blocked: it names `docker compose --env-file .env.prod -p booksmart exec -T timescaledb
+      psql`, and `AGENTS.md` re-measured that as RUNNABLE on 2026-08-13, which is a fortnight
+      before this block was written. Running it settles the third item as well, because that one
+      was open only on the strength of this one being blocked.
+
+      📊 The prediction was stated before the query ran. The true step is `cluster_ticks x
+      tick_size` read from the templates: GC `10 x 0.10 = 1.00`, ES `4 x 0.25 = 1.00`, NQ
+      `20 x 0.25 = 5.00` since `95180b6`, and GC 2.00 / ES 4.00 / NQ 15.00 before it. MEASURED
+      over all 80 rows of `public.volume_profile_snapshots`, 2026-06-05 to 2026-08-19: the
+      minimum positive gap between occupied bucket prices equals the true step on EVERY row in
+      BOTH regimes, with the boundary falling exactly on the 08-18 deploy date, and `poc_price`
+      coincides with a bucket price on 80 of 80. So the derived width is the real grid step, which
+      is the whole of what the probe was asked.
+
+      ▶ THE RULING IS ACCEPT THE APPROXIMATION, AND NOTHING CHANGES. The sparse hazard needs a
+      session where no two occupied bins are adjacent; interior holes at multiples of the step do
+      occur, worst cases GC 22x on 2026-08-05 and ES 11x on 2026-08-04, but every one of those
+      sessions still had an adjacent pair somewhere, which is all the derivation needs. ⚠️ Two
+      limits, stated rather than smoothed over: the narrow-bin regime has only TWO sessions of
+      evidence and one of them is the 08-19 outage day, and narrower bins producing fewer holes is
+      counterintuitive with no mechanism claimed for it. The trigger that would reopen this is one
+      sparse session, and the detector is D318's own query re-run.
+
+      🔴 ONE OPERATOR ITEM SURVIVES, and it is the first one below.
       - **M4's design half.** The fix implements VD3 as written: the scale is set by the
         profile's maximum in the window, where §4.2 defines the window as the `vpLookback`
         scope. That makes bar length mean the same thing at every scroll position, which is
@@ -189,21 +214,24 @@ NEXT: Nothing in Phase A is startable-and-unstarted. The next scheduled work is 
         at any zoom but makes the POC bar full length only while the POC is on screen. If you
         want the viewport reading instead it is a one-word change at `profileBand.ts:136`
         (`bins` back to `visible`) plus the test that now pins it.
-      - **A blocked probe.** The review could not check that `poc_price` on the stored
-        snapshots agrees with the prices in `price_buckets`, which would confirm the derived
-        bin width is the real grid step rather than an artifact of which bins happened to be
-        occupied. The command is
-        `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart
-        -d booksmart -c "..."` against `booksmart_data`.
-      - **Sparse profiles, left open by the review and still open.** `deriveBinWidth` takes the
-        MINIMUM positive gap between occupied bins, so on a profile where no two occupied bins
-        are adjacent the derived step is a multiple of the true one and every row is drawn
-        taller than its true price extent, overlapping its neighbours. Nothing cheap fixes it
-        from the frontend, because the true step is `cluster_ticks x tick_size` and the wire
-        does not carry it; the durable fix is to publish the step on the frame, which is a
-        backend change and belongs to a work item, not to this one. It is recorded here rather
-        than fixed because choosing between "publish the step" and "accept the approximation"
-        is a design call, and the measurement that would settle it is the blocked probe above.
+      - ~~**A blocked probe.**~~ ✅ **CLOSED, D318.** It was never blocked, and the answer is yes
+        on all 80 stored sessions: `poc_price` agrees with the prices in `price_buckets` and the
+        derived bin width is the real grid step. ⚠️ Two corrections worth carrying past this item.
+        The table is `public.volume_profile_snapshots`, not `booksmart_data` as written here, so
+        a qualified probe against the named schema would have failed and read as a second block.
+        And "blocked" was a stale premise rather than a measurement: re-test a probe before
+        repeating that it is blocked, because a wrong schema name, an MSYS path rewrite, an
+        unpublished port and a real refusal all look identical in the error text.
+      - ~~**Sparse profiles.**~~ ✅ **CLOSED, D318, by the measurement this item said would settle
+        it.** `deriveBinWidth` takes the MINIMUM positive gap between occupied bins, so on a
+        profile where no two occupied bins are adjacent the derived step would be a multiple of
+        the true one and every row would be drawn taller than its true price extent, overlapping
+        its neighbours. **That has never happened in 80 sessions**, and the two sessions on the
+        current narrow bins are perfectly contiguous. The durable fix, publishing the step on the
+        frame, stays available and is not built: it is a backend change to the live emission path
+        that Phase A deliberately treated at `xhigh`, paid to fix a failure with no instance. The
+        frontend cannot guard it alone, because the wire does not carry the truth, which is the
+        same fact that makes publishing the step the durable fix if it ever fires.
 
       Review posture for Phase A: the per-phase reviewer runs at the END of the frontend block
       (V3 to V6), not per work item, since V4 to V6 are store, popover and draw code with no
