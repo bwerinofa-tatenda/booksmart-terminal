@@ -388,6 +388,10 @@ This measures **level one only**, and puts the Nasdaq's touch at about the same 
 quantities, not a contradiction, but a reader will assume otherwise unless both entries say so. This
 also answers, for level one on the S&P, the session question 1.7 flagged as not measured.
 
+⚠️ **The nine-times ratio and the 17.86 have both moved since. See 1.16**, measured 2026-08-20: the
+S&P's regular-session touch runs about 40 and the ratio to gold about nineteen. The figure above was
+correct when it was taken, and every setting derived from it inherits an input that has moved.
+
 ## 1.11 Gold quotes a five tick spread while showing one contract at the touch
 
 **Manual:** trader. **Evidence:** *measured*, 5.15M quotes. **Date:** 2026-07-30.
@@ -405,6 +409,10 @@ the size available at that price runs out almost immediately.
 *Sits under 1.6*, which measures how often two views of gold's best price disagree but not what that
 price costs to cross. It is also the missing denominator for 1.7 and 1.9, which give resting size
 with no spread beside it.
+
+*1.16 gives the same pair of numbers for all three products* on one narrow window, where gold reads
+3.21 ticks rather than the 5.2 here. Different populations, so treat that as a second reading and
+not as a correction; whether gold's spread has actually narrowed is not answered by either.
 
 ## 1.12 The size of a single price level's change is four times larger on the S&P than on gold
 
@@ -533,6 +541,62 @@ computed from individual orders over that window is empty by construction, not b
 
 *This answers the open question at the end of 1.8, and partly disagrees with both 1.8 and 1.6.* Both
 of those carry a pointer here.
+
+## 1.16 The S&P's touch has roughly doubled since late July while gold's has not moved, so 1.10's nine-times figure is now about nineteen times
+
+**Manual:** trader (what a large order looks like at the touch), risk (whether a figure derived from
+the touch needs re-deriving). **Evidence:** *measured*, five weekly windows, full population,
+n = 17.0M S&P sides in the final week. **Date:** 2026-08-20.
+
+**Source:** production Timescale, `public.bbo_quotes`, regular session only (09:30 to 16:00 New
+York), weekly means of `(bid_size + ask_size) / 2`, front month throughout so no roll is involved.
+D291.
+
+| week beginning | S&P | gold | Nasdaq |
+|---|---:|---:|---:|
+| 2026-07-20 | 21.97 | - | 2.04 |
+| 2026-07-27 | **17.46** | - | 1.81 |
+| 2026-08-03 | 27.04 | 2.10 | 2.04 |
+| 2026-08-10 | 36.17 | 2.20 | 2.32 |
+| 2026-08-17 | **40.63** | 2.21 | 2.43 |
+
+Quote counts per week are stable, 6.7M to 8.6M on the S&P, so this is not a sampling artefact. Over
+the same five weeks gold is flat within 5% and the Nasdaq is up about 19% off its trough, against
+**the S&P up 133%**.
+
+The distribution over the last full week, per side: S&P mean **40.89**, p50 37, p75 55, p90 73, p99
+130, max 1,073. Gold mean 2.20 and Nasdaq mean 2.41, both p50 2, p75 3, p90 4, p99 7. **So the S&P
+now rests about 18.6 times gold's size at the touch and the Nasdaq about 1.1 times it.** The Nasdaq
+keeps a gold-shaped book rather than an S&P-shaped one, which is the part a reader will not guess
+from the two being the equity-index pair.
+
+**The spread beside it is what makes the depth mean something**, and it separates the three the same
+way. Over the same window and session the S&P averages **1.20 ticks** with p50 and p90 both exactly
+1; the Nasdaq 2.67 with p50 3; gold 3.21 with p50 3. The S&P is locked one tick wide with a large
+queue in front of you. The other two are three ticks wide with almost nothing resting. Queue
+position, joining the bid, and how much size has to clear before price moves are three different
+questions on those two structures.
+
+**What follows for a reader.** Any figure derived from the S&P's touch by parity with another
+product is now roughly half what the same derivation gives today. The heatmap wall setting is the
+worked example: `min_cluster_volume: 45` came from gold-touch parity on the July value, `5 x 9.112`,
+and the same derivation on today's ratio gives about 93. That was not a defect when it was taken; it
+is a figure whose input moved. The calibration plans carry a re-derive rule at 20% drift and a 133%
+move fires it.
+
+*Not measured and it matters:* nothing here separates a genuine thickening of the S&P's book from a
+change in how S&P sizes are reported to us. All three products share one bridge and one recorder,
+and gold and the Nasdaq did not move the same way, which argues against a global reporting change
+but not against a per-product one. Settling it needs an outside reference for S&P top-of-book depth
+across July and August, which this system does not hold. Five weeks is also a short series and it
+contains no macro shock.
+
+*Supersedes the ratio in 1.10 and the spread figure in 1.11, and does not supersede either entry.*
+1.10's session finding stands and is the reason this measurement is regular-session only; its 17.86
+was correct on 2026-07-30 and sits inside the trough week here. 1.11's gold spread of 5.2 ticks is
+measured on a different and larger population, so read the 3.21 above as this window rather than as
+a correction to it. Whether gold's spread has genuinely narrowed is a separate question and is not
+answered here.
 
 # 2. Flow and the volume clock
 
