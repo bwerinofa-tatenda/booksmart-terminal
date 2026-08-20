@@ -3870,3 +3870,44 @@ well for a *concurrent* reader, and I read it only after two suite runs.
 
 Related: [[two-sessions-one-working-tree]], [[feedback-log-progress-for-resume]],
 [[feedback-no-claim-without-a-command]], [[feedback-agent-file-ownership]].
+
+## 2026-08-20. I re-ran the instrument that caused a 35-hour outage and got the same seductive answer
+
+`tasks/gc-options-dark-2026-08-20.md` left one question open: is NYC a slow Rithmic head, or is
+every head degraded today, because that decides whether changing the head helps. I answered it by
+probing TCP connect latency to all five heads. NYC came back at 250 to 331 ms and `rprotocol-za` at
+24 to 30 ms, an eightfold gap, in a clean table that ranked ZA first.
+
+That table is worthless, and worse than worthless, because it is **the exact instrument and the
+exact number** behind the outage recorded two days earlier in `tasks/feed-dark-2026-08-20.md`:
+`scripts/probe_gateway_rtt.py` ranked ZA first on a 30 ms TLS handshake, that ranking became the
+head of `RITHMIC_GATEWAYS`, and it cost 35.1 hours of tape. ZA takes the login and then refuses
+market data; SG refuses it with `rp_code 14` on a healthy socket. **Handshake latency and whether a
+head serves your account are independent properties, and on this account they point in opposite
+directions.** The feed-dark file calls that gap the whole incident, in those words.
+
+**Why it was easy to repeat, which is the part worth carrying.** Nothing stopped me. The probe is
+in-tree, it runs read-only, it costs nothing, its output is a tidy ranked table, and its docstring
+warned about none of this - it warned about TCP-versus-TLS reporting and about reading the spread
+rather than absolute numbers, both real, neither the trap. A fast, cheap, safe-looking measurement
+that answers a *neighbouring* question is more dangerous than one that fails, because a failure
+sends you to read; a confident wrong answer does not. I only avoided acting on it by opening the
+feed-dark file for a different reason.
+
+**The shape.** Before running a probe against a question a previous session already worked, read
+what they measured first. Not for the conclusion, for the **instrument**: which measurement they
+used, and what it turned out not to cover. The repo's own diagnosis files are where an instrument's
+blind spot is recorded, and they are cheaper to read than the probe is to misread. And when you find
+such a blind spot, write it into the tool rather than only into the task file, because the next
+person to reach for the tool will not be reading your task file - the docstring now carries it and
+the fallback gateway list no longer leads with ZA.
+
+**Second, smaller.** The gap I measured is geography, not degradation. NYC is ~250 ms from here on a
+good day, and options discovery worked at ~250 ms until 13:26Z that day. A 220 ms transport
+difference cannot produce a rise from 3s to 28s in a single round trip, so the latency is above the
+transport. Check that the size of the effect you measured can actually produce the size of the
+symptom before you offer it as the cause.
+
+Related: [[deploy-verify-the-premise-not-just-the-code]], [[feedback-use-the-existing-instrument]],
+[[feedback-no-claim-without-a-command]], [[feedback-recommendations-stay-mine]],
+[[soak-bridge-gateway-outages-2026-07-23]].
