@@ -204,3 +204,4 @@ docs/archive/*
 # package is a pinned download, so `vale sync` refetches it and it is not ours to
 # review. See docs/style-guide.md.
 .vale/styles/Google/
+!docs/wedge-root-cause-corrected-2026-08-20.md
