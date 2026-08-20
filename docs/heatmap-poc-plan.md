@@ -1475,6 +1475,32 @@ restart alone re-adds MBO rather than removing it, while taking GC and ES dark. 
 Ends with production running unchanged except that the NQ process no longer subscribes MBO, and the book
 advertises whether it has been confirmed. Python image only.
 
+> ### 📐 What Phase 0 already has, measured off disk 2026-08-20 at `48eafdd`
+>
+> Read this before building anything here. **The seeding half of Phase 0 is built and the MBO half is
+> not**, which is not what the step list below implies, and it is the same shape as Phase 1's tombstone
+> one phase earlier: other work landed inside this plan's scope while the plan was parked. Every row is
+> a grep or a file read, not a recollection.
+>
+> | Steps | State | Evidence |
+> |---|---|---|
+> | 0.3, 0.4, 0.5 | **NOT built.** F14 has not happened. | All four subscription sites still carry `"mbo"`: `nats_feed.py:487`, `:504`, `:701`, `:961`. Both assertions still read `["trade", "bbo", "mbo", "mbp"]`, at `tests/test_nats_feed_bridge_restart.py:185` and `:222`. |
+> | 0.6, 0.6a, 0.7 | **NOT built.** | The prompt line is live at `prompt_builder.py:1671-1677`; `dynamics.py:725` still emits `mbo_event_counts_last_interval`; `dynamics.py:477` is still `sample_count=mbo_add + mbo_del + mbo_mod`. |
+> | 0.8, 0.9 | **BUILT**, 8 of the 9 arms. | `_seeded` and `_unseeded_since` at `feeds/rithmic/order_book.py:79-80`, `is_seeded()` `:209`, `seed_state()` `:213`, `mark_unseeded()` `:232`. Arms in `tests/feeds/rithmic/test_order_book_seeded.py`, which rev 3 named `test_order_book_seeding.py`. |
+> | 0.10, 0.11 | **BUILT for 3 of the 4 triggers**, each pinned by its own arm. | subscribe at `nats_feed.py:512-513`; `_handle_bridge_restart` at `:986-987`; the roll at `main.py._unseed_then_roll`. Pinned in `tests/integration/test_nats_feed_seed_triggers.py`, which drives the production methods rather than calling the hook. The `_last_status` healthy-set check 0.11 says to delete is already absent: `mark_unseeded` has exactly two call sites in `nats_feed.py` and neither is on the status path. |
+> | 0.11a | **NOT built**, and it is what blocks the two missing arms. | `ConnectionGeneration` appears **nowhere** in `services/rithmic-bridge/src/`. |
+>
+> 🔑 **The two gaps are one gap.** 0.8's missing ninth arm (a tick with a higher `ConnectionGeneration`
+> unseeds, and a type-3 on that generation re-seeds) and 0.11's missing fourth trigger (the generation
+> comparison where the MBP tick is decoded) are both D10 trigger 5, and trigger 5 has no wire mechanism
+> until 0.11a ships it. **So they are blocked rather than skipped**, and the thing that unblocks them is
+> a C# image rebuild. Do not write either arm against `order_book.py:88`'s `_seed_generation`: that is
+> the book's own internal counter, incremented at `:292` when a snapshot lands, and it is not the
+> bridge's connection generation.
+>
+> **What this makes buildable now: 0.3 through 0.7, in tree, and needing neither a deploy nor a live venue.**
+> 0.2 and 0.2a are operator calls, 0.11a is a bridge rebuild, and 0.12/0.13 are the gate and the deploy.
+
 **0.0 (new in rev 3).** Record the baseline and re-verify the citations, before anything is edited.
 Two jobs, both of which rev 2 assumed instead of doing.
 
@@ -1601,8 +1627,10 @@ which does not exist and would have shadowed it): a new test asserting the publi
 payload has `data_types == ["trade","bbo","mbp"]` and that no subject matching `rithmic.mbo.*` is
 subscribed. Verify: it fails with the list containing `"mbo"`, not with an error.
 
-**0.4** Remove `"mbo"` from `src/booksmart/feeds/nats_feed.py` at **`:346`, `:363`, `:541`, `:801`**, and
-update the comment at `:342-345` which currently explains why MBO is kept. **Update the two existing
+**0.4** Remove `"mbo"` from `src/booksmart/feeds/nats_feed.py` at **`:487`, `:504`, `:701`, `:961`**
+(rev 3 cited `:346`, `:363`, `:541`, `:801`; all four drifted by about 145 lines), and update the
+comment at **`:483-486`** which currently explains why MBO is kept. Leave `:1216` and `:1230` alone:
+those are the tick DECODE path mapping a template id to a name, not a subscription. **Update the two existing
 assertions this breaks in the same file**, `:185` and `:222`, both
 `assert cmds[0]["data_types"] == ["trade", "bbo", "mbo", "mbp"]`. Verify: 0.3 passes; mutate one literal
 back and it fails again.
@@ -1615,7 +1643,7 @@ subscribe payload to an empty list and it fails.
 **0.6** Red first, extending the **existing** `tests/test_prompt_builder_render_fields.py`: build a prompt
 from a dynamics dict that **still carries** `mbo_event_counts_last_interval` and assert `"MBO events"` is
 absent from the output. This is genuinely new. Rev 1 proposed `test_prompt_omits_mbo_event_counts`, which
-is a duplicate of `test_f15_markers_omit_mbo_line_when_absent` at `:515-518`; that test covers the field
+is a duplicate of `test_f15_markers_omit_mbo_line_when_absent` at `:583-586`; that test covers the field
 being *absent from the dict* and is already green, so rev 1's claimed red depended on a detail it omitted.
 The new test covers present-in-dict-but-not-rendered, which is what F14 actually changes. Verify: fails on
 the rendered line.
