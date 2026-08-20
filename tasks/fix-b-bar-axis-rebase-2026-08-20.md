@@ -1,7 +1,8 @@
 # Fix B - re-base `minute_bars` onto the opening edge
 
-STATUS: BUILT, NOT DEPLOYED - all six commits landed; what remains is the dark-window deploy
-LAST UPDATED: 2026-08-20, after commit 6
+STATUS: BUILT AND REHEARSED, NOT DEPLOYED - the migration runs green against a scratch
+TimescaleDB in both directions; what remains is the dark-window deploy
+LAST UPDATED: 2026-08-20, after commit 8
 DONE:
 - Confirmed all 13 backend compensation sites against the files. Every claim from the agent sweep
   held. Two corrections to the plan came out of it, both recorded under DECIDED.
@@ -51,9 +52,29 @@ DONE:
 - `ac1aa8c` commit 6, the record: **D303** in `docs/work-inventory.md`. The same commit sets the
   status block of `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md` and marks its section 5 ruled,
   and closes `tasks/chart-bar-axis-2026-08-20.md` as superseded.
+- **The rehearsal ran, and it FAILED first time.** `scripts/test_migrations_timescale.ps1:325`:
+  *"rebuilt minute_bars carries an index still named for the scratch table (0037)"*. The migration
+  freed two index names on the archive and there are three (see DECIDED). This is the defect the
+  rehearsal exists to catch and reading had not caught it, so step 1 of NEXT below is now struck
+  rather than merely pending.
+- `5aee174` commit 7, the red: `test_0037_hands_every_global_index_name_over_at_the_swap` loops over
+  an `_INDEX_HANDOVER` table of all three names instead of asserting on two, and adds a
+  leftover-scan so nothing may still answer to `minute_bars_new` after the swap;
+  `test_0037_keeps_the_pre_shift_rows_and_downgrade_restores_them` gains the three renames back.
+  `Assert-0037Applied` and `Assert-0037Reverted` gained a `pg_indexes` check on the implicit name in
+  both directions. Two fail red.
+- `03e80eb` commit 8, the green: `0037` frees `minute_bars_timestamp_idx` onto the archive before
+  the swap and renames `minute_bars_new_timestamp_idx` back in afterwards rather than creating one,
+  and `downgrade()` reclaims it. Gates: 10 passed, ruff clean, a **5-mutant pass with no survivors**
+  (`mut0037b.py` in the session scratchpad: drop either rename, drop the downgrade rename, turn the
+  rename-in into a `DROP INDEX`, and move the archive rename to after the swap), and the **rehearsal
+  now PASSES against `timescale/timescaledb:2.26.1-pg16`** including the downgrade round-trip. That
+  image tag is the one `docker inspect booksmart-timescaledb-1` reports, so the rehearsal is a
+  control rather than an approximation.
 NEXT: the deploy, which is no longer an edit. In order, and the order is load-bearing:
-1. Rehearse the migration against a scratch TimescaleDB: `pwsh scripts/test_migrations_timescale.ps1`.
-   It seeds two `GCZ6` rows below `0037` and asserts the ROWS move, not only the objects.
+1. ~~Rehearse the migration against a scratch TimescaleDB.~~ DONE, green after `03e80eb`. Re-run
+   `pwsh scripts/test_migrations_timescale.ps1` if anything under `alembic/` changes before the
+   window. It seeds two `GCZ6` rows below `0037` and asserts the ROWS move, not only the objects.
 2. Take the dedicated dump. `docker compose --env-file .env.prod -p booksmart exec -T timescaledb
    pg_dump -U booksmart -d booksmart -t public.minute_bars -Fc -f /tmp/minute_bars_pre0037.dump`,
    then `docker compose cp` it off the container. **The daily backup does not cover this table**
@@ -73,7 +94,18 @@ DECIDED:
   `minute_bars` after 0010 (`rg "ALTER TABLE minute_bars" alembic/versions src` returns nothing).
   This is the `positive-control` failure shape one level along: the guard was derived from the thing
   it was meant to check.
-- The 12 frontend call sites commit 5 unwinds, from
+- **`minute_bars` carries THREE indexes and only two are written down.** `0010` declares
+  `minute_bars_pkey` and `ix_minute_bars_lookup`; `create_hypertable` then adds a default time index
+  named after the table, `minute_bars_timestamp_idx`, which appears in **no migration at all**.
+  Index names are schema-global and a table rename does not rename its indexes, so a rebuild written
+  by reading `0010` hands over two names and loses the third: the archive walks off with the
+  canonical name, the live table keeps `minute_bars_new_timestamp_idx` forever, and the next
+  migration to name that index finds the wrong table. Nothing fails at the time. Confirmed against
+  production `pg_indexes` before the fix was written.
+  **The general shape, which is the part worth carrying:** the objects a migration must hand over
+  are the ones the DATABASE holds, not the ones the creating migration wrote down. Anything an
+  extension creates implicitly is invisible to a reader of `alembic/versions/` and visible only to
+  the catalogue or to a rehearsal. This is `no-claim-without-a-command` applied to schema.
   `rg "BAR_WIRE_STAMP_OFFSET_S|toWireBarEpoch|normalizeMinuteBarRows" frontend/src`:
   `aggregate.ts:100,113-114,123-124` (the seams themselves), `useChartHistory.ts:21,44,47,180`,
   `useChartLocate.ts:15,22,25,57`, `useStructureLive.ts:34,383`, `sessionCvdHistory.ts:26,216,333`,
@@ -179,7 +211,12 @@ Fix A, which this supersedes and whose seams this deletes: D292, task
 | 3 | migration | `0037` and its rehearsal assertions; `data_coverage` NOT shifted | `cdc3295` |
 | 4 | red | frontend tests moved back onto the opening-edge wire, 5 files | `5819475` |
 | 5 | green | Fix A's three seams deleted, 12 call sites unwound | `0a7d944` |
-| 6 | record | D303, diagnosis doc status, both task files closed | `ac1aa8c` + this |
+| 6 | record | D303, diagnosis doc status, both task files closed | `ac1aa8c` + `38dd011` |
+| 7 | red | the implicit hypertable index, pinned across the rebuild | `5aee174` |
+| 8 | green | `0037` hands all three global index names over | `03e80eb` |
+
+Commits 7 and 8 are the rehearsal's own finding, not a second pass over the same ground. They exist
+because step 1 of NEXT was run before the dark window rather than inside it.
 
 ## Acceptance criterion
 
