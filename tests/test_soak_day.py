@@ -102,7 +102,7 @@ def test_out_of_band_names_the_product_the_detector_and_the_direction():
 def test_gc_is_the_reference_and_is_never_judged_against_itself():
     # GC against GC is 1.0x by construction, so scoring it adds three vacuous passes
     # and, worse, makes a GC-only outage look like two products in band.
-    day = soak_day.parse_rates("2026-08-21|GCZ6|absorption|9")
+    day = soak_day.parse_rates("2026-08-21|GCZ6|absorption|9")["2026-08-21"]
     assert "GC" not in " ".join(soak_day.out_of_band(day))
 
 
