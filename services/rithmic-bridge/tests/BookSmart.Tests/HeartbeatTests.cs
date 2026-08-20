@@ -242,7 +242,14 @@ public sealed class HeartbeatTests
         var mgr = CreateManager();
         mgr.OnHeartbeatTimeout += () => timeoutFired = true;
 
-        mgr.SetInterval(0.1); // send every 0.05s, stale after 0.15s
+        // 0.6 rather than 0.1, measured 2026-08-20: at 0.1 the link goes stale
+        // after 150ms while the pump below nominally runs every 10ms, so a single
+        // scheduling stall past 150ms fires the timeout and reds the suite. That
+        // happened once in ten runs of the bridge test image. 0.6 gives a 900ms
+        // window for the same 10ms pump and the same 1.5s of wall clock, and the
+        // loop still sends five heartbeats that nothing ever answers, which is
+        // the condition the test is actually about.
+        mgr.SetInterval(0.6); // send every 0.3s, stale after 0.9s
         mgr.Start();
 
         var until = DateTime.UtcNow + TimeSpan.FromSeconds(1.5);
