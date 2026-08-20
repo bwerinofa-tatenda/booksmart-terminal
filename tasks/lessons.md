@@ -3902,6 +3902,40 @@ such a blind spot, write it into the tool rather than only into the task file, b
 person to reach for the tool will not be reading your task file - the docstring now carries it and
 the fallback gateway list no longer leads with ZA.
 
+## 2026-08-20. I measured the value and then asserted the mechanism from arithmetic
+
+I found `GC.reference_price` stale at 4185.0 against a measured spot of 4584.40, which is 8.7% low.
+The value half was measured properly: a query against `public.minute_bars`, `source='live'`, output
+pasted. Then I wrote down what it *costs*, and I derived that from arithmetic instead of from code.
+`strike_band_dollars` is 200, so a band centred on 4185 is 3985 to 4385, which excludes a 4584 spot.
+Clean, quantitative, and wrong. It went into a red commit message, a green commit message, and a
+source docstring before I checked it.
+
+The code refuses to do that arithmetic. `_fresh_spot()` returns `None` for a fallback, and the retry
+loop at `nats_options_feed.py:1255-1258` declines to subscribe a fallback-centred band **on
+purpose**, with the guard named in a comment (P9.6 / 9.19). Someone had already thought about
+exactly this and closed it. I found out while writing the decision row, one commit too late.
+
+**The shape, and it is narrower than "no claim without a command".** That rule is about numbers, and
+I obeyed it - the number was measured. The gap is that a **consequence** is a claim too, and a
+consequence computed from two config values is not measured just because both values are. The test
+is whether anything *performs* that computation on that input. One grep for the field name answers
+it, which is what I eventually ran.
+
+**The tell was available and I read past it.** The docstring I was editing said the value is used
+"only if the live BBO has not been received within the wait window". A field that is explicitly the
+not-live path is a field whose consumers are worth enumerating before you say what it reaches. The
+real exposure turned out to be a different one and, in its own way, worse: `_build_snapshot` at
+`:1706` **ships** the fallback spot labelled `"fallback"` rather than withholding it, so a dark chain
+prices every options analytic off it. Weaker than I claimed in one direction, worse in the other,
+which is the usual result of asserting a mechanism you have not opened.
+
+**Second, on repair.** The wrong reason was already in two commit messages on a shared tree, so
+rewriting them was not available and was not the right instinct either. Correct forward: a third
+commit that names the refuted claim, the code that refutes it, and the real one, plus a ⚠️ paragraph
+in the decision row. A correction that only lands in the row leaves git history saying the wrong
+thing to anyone who reads the commit and not the row.
+
 **Second, smaller.** The gap I measured is geography, not degradation. NYC is ~250 ms from here on a
 good day, and options discovery worked at ~250 ms until 13:26Z that day. A 220 ms transport
 difference cannot produce a rise from 3s to 28s in a single round trip, so the latency is above the
