@@ -345,6 +345,8 @@ order by d, instrument, k;
 
 ⚠️ **Read the band off GC's own rows in that output, never off the bracketed numbers in measurement 6.** Those brackets are a pre-computed instance of the 0.5x-to-2x rule against assumed GC rates, and they were already stale once in the direction that would have bought a threshold change for a product that was never out of band. The band for a detector on a day is 0.5x to 2x the GC count for that detector.
 
+▶ **`scripts/soak_day.py` does the whole of the above for one day, and it exists because the two steps between those two queries fail silently (D314).** Run `python scripts/soak_day.py --date 2026-08-21 --day 1` from the repo root on the host once the UTC day closes: it runs the gate, runs the rates query, and prints the row to paste into the table below. It fills an absent detector with **zero**, which the rates query above cannot express because it is three grouped counts unioned together, and it computes each band from GC's own counts in that same output rather than from measurement 6's brackets. It is read-only and writes nothing. Running the two queries by hand stays correct; the script is the thing that does not forget the zero.
+
 | Day | Date | ES abs/svi/swp | NQ abs/svi/swp | GC abs/svi/swp | Verdict |
 |---|---|---|---|---|---|
 | n/a | 2026-08-20 Thu | 5/0/6 | 1/1/2 | 6/7/2 | not countable, partial day |
