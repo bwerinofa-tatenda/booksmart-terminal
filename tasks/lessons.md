@@ -4,6 +4,42 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-20: `git log -N` is not a containment test, and on this tree it will lie to you about your own commits
+
+**What happened.** A session that began on 2026-08-17 was resumed on 2026-08-20. Asked
+whether its work had survived, I ran `git log --oneline -12` and `git reflog -12`. Neither
+listed a single one of the session's seven commits. `git rev-parse --short HEAD origin/main`
+then failed with `fatal: Needed a single revision`, which read as a corrupt ref on top of
+missing commits, and I was one message from reporting lost work to the operator.
+
+Nothing was lost. All seven are on `origin/main`. **180 commits from the other session sit
+between the last of them and `HEAD`**, so a 12-line window cannot reach them; and because
+both sessions write to the same `HEAD` reflog on this shared tree, the reflog windowed them
+out for the same reason. The one command that was right the whole time was
+`git merge-base --is-ancestor <sha> origin/main`, and I had already run it and disbelieved
+it because it disagreed with the listing.
+
+**The `rev-parse` half is a CLI quirk, not a broken ref.** `git rev-parse --short A B` exits
+128 reproducibly; `git rev-parse --short A` and `git rev-parse --short B` each resolve fine.
+Do not read that error as a repo fault.
+
+**How to apply.**
+
+- To answer "is my work still there", use a **containment** test, never a listing:
+  `git merge-base --is-ancestor <sha> origin/main` per commit, and
+  `git log --oneline origin/main..HEAD` for what is unpushed. A truncated log answers a
+  different question (*what are the newest N commits*) and its silence is not evidence.
+- This is the same error class this repo already names for the knowledge graph, one tool
+  over: **a zero from an instrument with a window is not an absence.** Confirm the negative
+  with the instrument that has no window before concluding anything is missing.
+- Date every commit you go looking for. A session here can span days, and
+  `--pretty=format:'%ad %s'` makes "older than the window" visible instantly, where
+  `--oneline` hides it.
+- On a tree two sessions share, expect your commits to be buried, not adjacent. Ordering by
+  recency sorts by *the tree's* activity, not by yours.
+
+---
+
 ## 2026-08-18: A path-scoped commit still sweeps a file the other session is editing
 
 `git commit -- <paths>` is the rule this repo already carries for a shared working tree,
