@@ -69,6 +69,29 @@ class HistoricalBar:
     profile_no_aggressor_volumes: list[int] | None = None
 
 
+def to_open_edge(bar: HistoricalBar, period_seconds: int = 60) -> HistoricalBar:
+    """Re-stamp a Rithmic bar from its closing edge onto the interval it covers.
+
+    Rithmic labels a bar with the instant it ENDS, so the frame carrying
+    ``ssboe`` 12:35:00 is the record of 12:34:00-12:35:00. Every other timestamp
+    in this system is an opening edge: a trade ``ts``, a live tick, a synthetic
+    ``backfill_vp`` print. Storing Rithmic's label verbatim put one convention in
+    ``minute_bars`` and the other everywhere else.
+
+    This is the single conversion point. Apply it at the two places a decoded bar
+    enters the system and every consumer downstream reads one axis.
+
+    The caller passes the period because the decoder cannot know it; both callers
+    request one-minute bars today.
+
+    NOTE: the body is deliberately the identity in this commit. It exists so the
+    tests that pin the new axis fail on their assertions rather than on an import
+    error, which is what makes the red state readable in git history. The next
+    commit makes it subtract.
+    """
+    return bar
+
+
 def _decode_bar(raw: bytes) -> HistoricalBar | None:
     if msgpack is None:
         raise RuntimeError("msgpack is required to decode historical bars")
