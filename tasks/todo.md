@@ -11,6 +11,69 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Cut the LiquidityHeatmap frame buffer: stop retaining raw books
+
+**STATUS:** in progress
+**LAST UPDATED:** 2026-08-20
+
+**Why.** `LiquidityHeatmap._frames` retains 36,000 full-depth order-book snapshots per product, one
+hour at 10 fps, each carrying four `dict[float, int]` maps over a ~2,488-level book on NQ. Three
+copies plus the fixed stack plateau at 11,610 MB against a 10,954 MB WSL VM, and that is the Docker
+wedge. Diagnosis, the measurement and the timeline control:
+`docs/wedge-root-cause-corrected-2026-08-20.md`. Operator authorised the fix 2026-08-20.
+
+**Scope: two stages, one pass.**
+1. Stop retaining `bid_order_counts` / `ask_order_counts` on every frame. One reader
+   (`heatmap.py:605-607`) and it reads `latest` only, so 35,999 of 36,000 copies are dead.
+2. Retain the clusterer's *bins* per frame instead of the raw level maps. `add_frame` and
+   `remove_frame` do exactly one thing with raw levels, which is `_aggregate_to_bins`.
+
+**The hazard that decides the design.** Today `remove_frame` re-aggregates at the *current* bin
+size, so a bucket-width change is safe. Once frames carry bins, `set_cluster_ticks` leaves ~36,000
+old-grid frames feeding the new clusterer's eviction path; `remove_frame` skips unknown bins, so
+every price that coincides on both grids silently decrements the wrong bin's count and sum. No
+exception and no log. So the width change clears the window, and `remove_frame` is renamed to make a
+stale caller fail loudly instead of corrupting.
+
+**Completion criteria**, checked as a list rather than narrated:
+- [ ] Retained frames expose no raw level map and no order-count map.
+- [ ] Eviction from stored bins is identical to today's re-aggregation over the same window.
+- [ ] `set_cluster_ticks` leaves `_frames` empty and the new clusterer at `_total_frames == 0`.
+- [ ] `get_absorption_at_levels` returns unchanged `order_count_at_level`, `vol_per_order`,
+      `defender_type`.
+- [ ] `PYTHONPATH=src python -m pytest tests -q` green; `python -m ruff check src scripts tests` clean.
+- [ ] Each new guard mutated, killed, reverted (`pin-the-defect`).
+- [ ] Decision row in `docs/work-inventory.md`.
+
+**DONE**
+- nothing committed yet
+
+**NEXT**
+- Write the three red tests in `tests/test_liquidity_frame_retention.py` and commit them alone, so
+  the red state is in git history: (a) retained frames carry no raw book, (b) `set_cluster_ticks`
+  clears the window, (c) bin-eviction equals raw-eviction over a full window. Baseline suite was
+  running as `b2vrk45ib` when this was written; confirm it was green before reading any red as mine.
+
+**DECIDED**
+- Cold-start on a width change, not a decimated raw ring. The ring would keep raw levels for the
+  replay, but the delay line would still be old-grid, so it does not avoid the hazard and costs
+  complexity for nothing.
+- `add_frame` keeps its signature and RETURNS the bins it computed, so ~40 test call sites stay
+  untouched. `remove_frame` becomes `remove_binned_frame(bid_bins, ask_bins)`: only 3 test call
+  sites, and the rename is the guard against handing raw levels to a bins parameter.
+- The latest raw book moves off `DepthFrame` onto `LiquidityHeatmap._latest_book` rather than being
+  nulled out on the second-newest frame, so "raw levels exist only for the newest capture" is
+  structural instead of a convention the next reader can quietly break.
+- Not in scope, deliberately: `frame_interval_ms`, `buffer_minutes`, NQ's `distance_clip_dollars`,
+  and the per-bin minute-bucket rewrite. All are doctrine or a separate pass.
+
+**OPEN**
+- `docs/documentation/developer-manual/dm-10-liquidity-analytics.md` contradicts the code in three
+  places on order counts (`:135`, `:172`, `:275`, `:277`) and `clustering.py` has zero occurrences
+  of `order_count`. Manual prose, so it is the operator's call, not this task's.
+- Relief lands only at the next deploy: `src/` Python needs build plus recreate, and the running
+  processes hold their high-water arenas until restarted.
+
 ### The 2026-08-15 standing rulings, and what the Q4 sweep turned up in passing
 
 **STATUS:** closed
