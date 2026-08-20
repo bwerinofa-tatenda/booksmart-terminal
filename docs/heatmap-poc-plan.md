@@ -66,10 +66,13 @@ whatever standing rev 3 gave them.
 ## STATUS
 
 - **STATUS:** rev 4 written. **Steps 0.0 and 0.3 through 0.7 done, so F14 is complete**, and **Step
-  0.12's Python half has passed**. The Python book is MBP-only end to end and nothing downstream of
-  it still counts MBO. **A two-model council is running on Phase 0's close**; see `NEXT`.
-- **LAST UPDATED:** 2026-08-20 18:30, at `28ac97b`. The council dispatch is the state this write
-  records; it is the one kind of state a resume cannot rebuild from the tree.
+  0.12 has passed on all four gates**. The Python book is MBP-only end to end and nothing downstream
+  of it still counts MBO. **The Phase 0 council has RUN and its remediation is applied**; the report
+  is `docs/heatmap-poc-phase-0-gate.md` and every fix that was mine to take is committed. What is
+  left in Phase 0 is **0.13 the deploy**, held on host memory and GC RTH, and **0.11a**, which is a
+  C# change gated on the operator call in `OPEN` 3.
+- **LAST UPDATED:** 2026-08-20 19:40, at `2a051f1`. The council fixes are the state this write
+  records.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -104,33 +107,42 @@ whatever standing rev 3 gave them.
   - **Operator ruling 2026-08-20, later: Codex is back and is the council's second leg again.**
     `tasks/operator-rulings.md`, `28ac97b`. It lapses the 2026-08-16 Fable substitution, which
     carried its own expiry condition.
-- **NEXT:** **The Phase 0 council is DISPATCHED and running. Do not re-dispatch it; read the report
-  first.** Four facts a resume cannot re-derive:
-  - **Report path:** `docs/heatmap-poc-phase-0-gate.md`. Un-ignored at `.gitignore:128`. The one
-    command that shows whether the run left anything behind is `ls -l docs/heatmap-poc-phase-0-gate.md`;
-    an absent file means the whole council was lost and is a re-run, an `in progress` status block
-    means it died mid-flight and the file is the resume point.
-  - **Commit the legs are reading:** `28ac97b`. Their line citations resolve against that revision,
-    so quote them with `git show 28ac97b:<path>` rather than by opening the working copy, which will
-    have moved.
-  - **Scope given:** Phase 0's close. The four F14 commits `7b05242`, `ed68d9e`, `ecbc90d`, `b9cba68`
-    against the `cf56fc2` baseline, plus the composition of F14 with the already-built seeding half
-    and with Part A of `tasks/book-persistence-plan.md`. Both legs got the same prompt text, from
-    `scratchpad/gate-prompt.md`. That path is **session-local and does not survive**, so a resume
-    reads the scope from this bullet rather than looking for the file.
-  - **Shape:** a real two-model council, Opus 5 at `max` plus Codex `gpt-5.6-sol` at `xhigh`, launched
-    together so blindness is a property of the dispatch. The Codex leg's raw output is written to
-    `scratchpad/codex-leg.txt` and its first line is the exact dispatch command, so the tier is
-    checkable from the file rather than from this sentence. **A leg that fails must be named in the
-    verdict; a silently single-leg council is not a council.** D252: "passes" means no blocker and
-    no major.
+  - **The Phase 0 council RAN and its report is on disk.** `docs/heatmap-poc-phase-0-gate.md`,
+    un-ignored at `.gitignore:128`, written at `8f7d3c7`; the Codex leg's raw output is captured
+    verbatim beside it at `docs/heatmap-poc-phase-0-gate-codex-leg.md` (`ac15ff0`) with its dispatch
+    command and session id. A real two-model council, Opus 5 at `max` plus Codex `gpt-5.6-sol` at
+    `xhigh`, launched together so blindness is a property of the dispatch. Both legs returned: 18 and
+    12 raw findings, 12 verified, and eight of the twelve came from one leg alone. Its line citations
+    resolve against `28ac97b`, so quote them with `git show 28ac97b:<path>` rather than by opening
+    the working copy, which has moved. **It did not pass under D252**, so the remediation below is
+    the response to it rather than an improvement on it.
+  - **The remediation is DONE, four commits, red before green on the behaviour change.**
+    - `540be22` the red arm alone, then `1d25e7f`: `sample_count` removed from the live marker rather
+      than repointed, which closes the duplicate and gives the persisted column a NULL boundary.
+      **D311.** Carries the `_window_mbo_counts` orphan removal.
+    - `1f43cae` the `NatsFeed` class docstring, which still named `rithmic.mbo` as a subscribed
+      subject.
+    - `b66d131` deletes `test_f15_markers_omit_mbo_line_when_absent`, which F14 made unable to fail.
+    - `2a051f1` the `COPY scripts/ scripts/` the plan promises at `:1538` and `:1553` and the
+      `Dockerfile` never had. This was the Codex finding that refuted "no unblocked build work left".
+- **NEXT:** **Step 0.13, the deploy, and it is held rather than skipped.** See `OPEN` 1 for the two
+  release conditions; one of them needs the operator to free about 1.5 GB of host RAM. Nothing in
+  F14 is time-sensitive.
 
-  The frontend half of 0.12 is running alongside it: `npx tsc --noEmit` then `npx vitest run`
-  (**never `npm run test`**, which is watch mode, and **never `npm run build`**, which writes the live
-  caddy mount).
+  ⚠️ **`skills/gc/trader_expert.md:766`, `skills/es/trader_expert.md:770` and
+  `skills/nq/trader_expert.md:770` must ship WITH that deploy and not before.**
+  All three still carry the line *"MBO action counts on stack/pull events describe raw order-book
+  activity in the comparison window"*, which is stale since `b9cba68`. `skills/` is a live bind mount,
+  so editing it lands inside the running containers immediately, while the deployed image still
+  emits the field the line describes. Edit it in the same window as the deploy, not ahead of it.
+  Step 0.13 does not currently mention `skills/`; this bullet is the record that it must.
 
-  Then **0.13, the deploy**, which is a session call: `scripts/deploy.ps1` was un-blocked by operator
-  ruling 2026-08-16 and it already orders build, migrate, recreate correctly.
+  0.12's frontend half is `npx tsc --noEmit` then `npx vitest run` (**never `npm run test`**, which is
+  watch mode, and **never `npm run build`**, which writes the live caddy mount). Both were re-run after
+  the council fixes and are clean.
+
+  **0.13 is a session call rather than an operator one:** `scripts/deploy.ps1` was un-blocked by
+  operator ruling 2026-08-16 and it already orders build, migrate, recreate correctly.
 
   ⚠️ **Do not go looking for Step 0.8 as the next build.** The measured box below says 0.8 through 0.11
   are already built bar one arm, and that arm plus 0.11's fourth trigger are the same blocked thing.
@@ -139,12 +151,20 @@ whatever standing rev 3 gave them.
   0.2a's "no snapshot" branch is a STOP that gates **Phase 3**, not Phase 0, and 0.2's result can only
   move D21's threshold, which Phase 2 reads and Phase 0 does not.
 
-  After 0.13, Phase 0 closes and **Phase 2 is the next phase with build work**, starting at Step 2.4a,
-  the sampler defect.
+  ⚠️ **After 0.13, Phase 0 does NOT close.** Corrected by the Phase 0 council 2026-08-20; the sentence
+  here used to read *"After 0.13, Phase 0 closes and Phase 2 is the next phase with build work"*, and
+  the plan body never said that. **Step 0.11a is inside Phase 0**, it is the C# half of the same MBO
+  removal (`:1560`, `:2550`), and it is unbuilt. What 0.13 closes is the **Python** half. Phase 2's
+  Step 2.4a is the next place with *unblocked* build work, which is a different claim and is the one
+  that was meant.
 - **DECIDED:** the four operator rulings of 2026-08-14; the R1 *when* answer of 2026-08-20; **D25** in
-  §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix; and **not to
-  gate rev 4** (see below).
-- **OPEN:** three things, and only the third needs the operator.
+  §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix; **not to
+  gate rev 4** (see below); and **D311**, removing `sample_count` from the live marker rather than
+  repointing it, which reverses my own call of the same day and is the council's strongest finding.
+  A resume does not re-argue any of these.
+- **OPEN:** three things, and only the third needs the operator. **The second is now closed**, kept
+  in place because three of the four sentences it carried were wrong and the corrections are worth
+  more than the tick.
   1. **Step 0.13, the deploy, is held rather than skipped**, on two measurements taken 2026-08-20 at
      18:05 local. `Memory\Available MBytes` is **401**, and AGENTS.md's own rule on the dotnet SDK
      image says not to start a build on a starved host, because a build is what bounced the Docker
@@ -166,13 +186,26 @@ whatever standing rev 3 gave them.
      which is the orphaned-cross-reference failure `AGENTS.md` names. `tasks/book-persistence-plan.md`
      has a deferred redeploy waiting on the same host reading; this is the F14 deploy. **One operator
      action releases both.** If you change this entry, change theirs.
-  2. A record gap rather than a blocker. **`sample_count` on
-     `liquidity_markers` changes meaning at `b9cba68`**: rows written before it count MBO events and
-     rows after it count level changes, and no column distinguishes them. Nothing in `src/` or the
-     frontend branches on the value, so there is no threshold to move and nothing breaks; what it
-     costs is that a query pooling the column across 2026-08-20 pools two different quantities, about
-     two orders apart. `created_at` is the discriminator if one is ever needed. Not worth a migration;
-     worth knowing before anyone charts it.
+  2. ✅ **CLOSED 2026-08-20 by the council fix. Three of the four sentences it used to carry were
+     wrong, which is why it is rewritten rather than ticked.** It read: *"`sample_count` on
+     `liquidity_markers` changes meaning at `b9cba68`"*, then *"`created_at` is the discriminator if
+     one is ever needed. Not worth a migration."*
+
+     - The table is **`liquidity_dynamics`**. `liquidity_markers` is the live event name and the
+       history-API domain; there is no table of that name.
+     - The boundary is the **deploy**, not the commit. No stored row can carry the new meaning until
+       the running image holds the line, and Step 0.13 was still held.
+     - **`created_at` is not available as a discriminator.** `websocket/history_api.py` serves
+       `sample_count` and does not serve `created_at`; the only time field it exposes is
+       `row.timestamp`. A client could not have used it.
+     - "Not worth a migration" was right, and no migration was needed. The writer stopped supplying
+       the key, so the column reads **NULL** on every new row, and the NULL is the discriminator.
+       That is the `marker_state` device already in the same normalizer three lines up.
+
+     It closed at the same time as the duplicate the council found underneath it: repointing the
+     field onto the level tally had made it an exact copy of `order_count`. Removing it from the
+     live event fixed both, and the history API keeps serving the column because old rows do carry
+     readings.
   3. **The operator call, and it is the one thing here that is not mine:** whether the bridge should
      stop asking Rithmic for depth-by-order at all. The box under Phase 0 has the measurement.
      `data_types` gates one of three call sites; the roll case and the on-connect loop are
@@ -691,7 +724,7 @@ one of them turned on a line number.
 |---|---|---|
 | `OrderBook.process_mbo_event` | `feeds/rithmic/order_book.py:90-…` | **Keep the method.** Synthetic and replay feeds emit only `OrderBookEvent`. Deleting it is a STOP condition. Since `ca993d8` it already returns early at `:100-101` on any feed that has an MBP source, so on the live path it is a no-op today. |
 | `heatmap.on_mbo_event` to the three `mbo_*_count` accumulators | `dynamics.py:103-106, 297-306, 355-361, 471-473, 498-500, 725-728` | **Retire the emitted field** `mbo_event_counts_last_interval`. The accumulators stay (synthetic still drives them); the field stops being surfaced. |
-| `LiquidityMarkerEvent.sample_count` | `dynamics.py:477`, `sample_count=mbo_add + mbo_del + mbo_mod` | **Repoint, do not orphan.** After F14 this is a permanent 0 on the live path, persisted by `core/models.py:323` and served to the frontend, which is integrity contract item 3's complaint with a different field name. Replace with `acc.stacking_count + acc.pulling_count`, the count of level observations that actually produced the marker, which is what the increment sites (`dynamics.py:340,342`) and the event construction (`dynamics.py:465-466`) already mean by the name. Metadata only: nothing computes on it. |
+| `LiquidityMarkerEvent.sample_count` | `dynamics.py:477`, `sample_count=mbo_add + mbo_del + mbo_mod` | ~~**Repoint, do not orphan.** Replace with `acc.stacking_count + acc.pulling_count`, the count of level observations that actually produced the marker.~~ ⚠️ **Overruled by the Phase 0 council 2026-08-20: REMOVE the field from the live event.** The repoint was correct that the field is a permanent 0 after F14, and wrong about the replacement: `order_count` is *already* `stacking_count + pulling_count` by construction (`dynamics.py:328`, `if delta == 0: continue`), so the repoint shipped a duplicate of a field already on the wire. Removing it also leaves the persisted column NULL on every new row, which is the only marker of the scheme change the history API can actually serve. |
 | The prompt line | `prompt_builder.py:1671-1677` | **Delete.** The one LLM-visible cost, exactly as §31.6 predicted. |
 | `level_reaction.mbo_delete_at_level` / `mbo_add_at_level` | `level_reaction.py:132-133, 867-868` | Written, **never read anywhere in the repo**. Pre-existing dead accumulators. Leave them (mention, do not delete). |
 | The `liquidity.window_flush` log fields | `dynamics.py:487, 498-500` | **Leave.** They report the accumulators, which still work under synthetic and replay. A zero in a log line is a diagnostic, not a claim on a wire. |
@@ -1563,7 +1596,10 @@ restart alone re-adds MBO rather than removing it, while taking GC and ES dark. 
 ### Phase 0: make the Python book MBP-only and give it an explicit seeding state
 
 Ends with production running unchanged except that the NQ process no longer subscribes MBO, and the book
-advertises whether it has been confirmed. Python image only.
+advertises whether it has been confirmed. ~~Python image only.~~ ⚠️ **Not Python only, corrected by the
+Phase 0 council 2026-08-20.** Step 0.11a is a C# change in the bridge, and `:1560` above says the phase
+removes MBO by *"gating that loop in C#, then rebuilding"*. Rev 3 added 0.11a and left this line alone.
+The Python half can deploy on its own; the phase cannot close on it.
 
 > ### 📐 What Phase 0 already has, measured off disk 2026-08-20 at `48eafdd`
 >
@@ -1608,9 +1644,21 @@ advertises whether it has been confirmed. Python image only.
 > a live MBO stream.
 >
 > ~~**What this makes buildable now: 0.3 through 0.7, in tree, and needing neither a deploy nor a live venue.**~~
-> ✅ **All of it is built as of 2026-08-20**, so **Phase 0 has no unblocked build work left**: what
+> ~~✅ **All of it is built as of 2026-08-20**, so **Phase 0 has no unblocked build work left**: what
 > remains is 0.12 the gate and 0.13 the deploy, with 0.2 and 0.2a operator calls and 0.11a a bridge
-> rebuild. That is the sentence to read before looking for a next step here.
+> rebuild. That is the sentence to read before looking for a next step here.~~
+>
+> ⚠️ **That sentence was false when written, and the way it was false is the useful part.** The Codex
+> leg of the council found unblocked Phase 0 build work it had missed: the `COPY scripts/ scripts/`
+> line this plan promises at `:1538` and `:1553` was never added to the `Dockerfile`, so
+> `docker compose exec booksmart python /app/scripts/...` could not resolve. It had been checked by
+> asking whether **0.11a** was blocked, and 0.11a is genuinely blocked; the rest of the phase was
+> never enumerated. A claim about a whole phase does not survive a check of one step in it.
+>
+> ✅ **Restated, 2026-08-20, after the council fixes.** The `COPY` line is in. What remains in Phase 0
+> is **0.12** the gate, **0.13** the deploy, **0.11a** a C# change blocked on a bridge rebuild and on
+> the operator call in OPEN 3, and **0.2 / 0.2a** operator calls that gate Phases 2 and 3 rather than
+> this one. **Phase 0 does not close on the Python deploy**, because 0.11a is inside it.
 
 **0.0 (new in rev 3).** Record the baseline and re-verify the citations, before anything is edited.
 Two jobs, both of which rev 2 assumed instead of doing.
@@ -1653,7 +1701,7 @@ Two jobs, both of which rev 2 assumed instead of doing.
   |---|---|
   | `OrderBook.process_mbo_event` at `core/order_book.py:51-104`, returning early at `:61-62` | The path is **`src/booksmart/feeds/rithmic/order_book.py`**; there is no `core/order_book.py`. The method is at **`:90`** and the `if self._has_mbp_source: return` is at **`:100-101`**. The claim itself holds. |
   | "`heatmap.py:265,299` already mean by the name" (of `stacking_count` / `pulling_count`) | **Neither identifier appears in `heatmap.py` at all.** The increments are `dynamics.py:340` and `:342`, and the event construction is `dynamics.py:465-466`. The argument for the repoint is unaffected; only its evidence pointer was wrong. |
-  | `sample_count` "persisted by `models.py:302`" | **`core/models.py:323`**, `sample_count=event.sample_count`. |
+  | `sample_count` "persisted by `models.py:302`" | ~~**`core/models.py:323`**, `sample_count=event.sample_count`.~~ ⚠️ **That correction is itself wrong, and it is the exact failure this table was written to name: `:323` is inside `absorption_event_to_row`, a different event.** The marker's mapper is `liquidity_marker_event_to_row_dict`, and it is the only writer of `liquidity_dynamics`. **Cite the function, not a line.** As of the council fix it no longer carries a `sample_count` key at all. |
 
   `level_reaction.py:132-133` and the writes at `:867-868` both hold, inside the cited `:858-868`.
 
@@ -1766,15 +1814,26 @@ is a live-path behaviour change: it changes the value persisted by `models.py` a
 frontend. Shipping it on a mutation against a non-existent test is exactly the S7 violation S7 exists to
 close.
 
-Add an arm to the existing `tests/test_liquidity_indicator.py`, which already carries the harness at
+~~Add an arm to the existing `tests/test_liquidity_indicator.py`, which already carries the harness at
 `:341-343`: drive MBP-only level changes, and assert `event.sample_count == acc.stacking_count +
 acc.pulling_count` and `> 0`, with all three `mbo_*_count` at zero. Verify: it fails, because
-`sample_count` is currently the MBO sum and is 0 on an MBP-only book.
+`sample_count` is currently the MBO sum and is 0 on an MBP-only book.~~
+
+⚠️ **SUPERSEDED 2026-08-20 by the Phase 0 council, and the arm as specified above is the reason it had
+to be.** `dynamics.py:328` is `if delta == 0: continue`, so every path that reaches the accumulator
+increments `order_count` by one and exactly one of `stacking_count` or `pulling_count` by one.
+Therefore `order_count == stacking_count + pulling_count` holds unconditionally, the repoint made
+`sample_count` a second name for a field already on the wire, and **the assertion this step specifies
+is satisfied by that identity for free** - it cannot tell the fix from the defect. Written as
+instructed, it was a green test that could never fail. The replacement arm asks for the field to be
+absent from the event, the persisted row and the live wire, and keeps the same positive control.
+See `docs/heatmap-poc-phase-0-gate.md`.
 
 **0.7** Delete the MBO prompt line in `src/booksmart/ai/prompt_builder.py` (`:1671-1677` at `cf56fc2`; rev 2
 cited `:1612-1618`); stop emitting `mbo_event_counts_last_interval` from `dynamics.py` (`:725-728`);
-**repoint `dynamics.py`'s `sample_count` (`:477`) from `mbo_add + mbo_del + mbo_mod` to
-`acc.stacking_count + acc.pulling_count`** per D1's table; remove the three `mbo_*_count` fields from
+~~**repoint `dynamics.py`'s `sample_count` (`:477`) from `mbo_add + mbo_del + mbo_mod` to
+`acc.stacking_count + acc.pulling_count`** per D1's table~~ **- superseded, see 0.6a above: the field
+is REMOVED from the live event, not repointed**; remove the three `mbo_*_count` fields from
 `frontend/contract/ws_contract.json` (`LIQUIDITY_MARKER` and `liquidity_markers`) and the matching TS
 types. **All four line numbers come from Step 0.0's re-verification, not from this sentence.**
 
@@ -1802,8 +1861,9 @@ columns. Verify: 0.6 and 0.6a pass;
 `PYTHONPATH=src python -m pytest tests/websocket/test_frontend_contract.py tests/test_liquidity_indicator.py -q`
 passes; `cd frontend && npx vitest run && npx tsc --noEmit` clean. ⚠️ **Rev 4 replaces `npm run test`
 here and everywhere: `package.json:11` is `"test": "vitest"`, which is WATCH mode and hangs a gate.**
-`npx vitest run` is the one-shot form. Mutate `sample_count` back to the MBO
-sum and 0.6a's arm fails.
+`npx vitest run` is the one-shot form. ~~Mutate `sample_count` back to the MBO
+sum and 0.6a's arm fails.~~ **The field is gone, so the mutation that pins 0.6a's replacement arm is
+to re-add `sample_count` to `LiquidityMarkerEvent` and to either mapper.**
 
 **0.8** Red first: `tests/feeds/rithmic/test_order_book_seeding.py`, **nine** arms. A new book is not
 seeded; after a type-7 delta still not seeded; after type-3 seeded; after `mark_unseeded()` not seeded;
