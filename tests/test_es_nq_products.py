@@ -42,9 +42,10 @@ _ET = ZoneInfo("America/New_York")
 def test_delta3_gc_reference_price_refreshed():
     """GC reference price is the soak-start 4585.0 refresh (D317).
 
-    Both retired values are pinned as NOT the answer because each was stale by
-    more than the +/-200 strike band the fallback seeds: 3400.0 by ~35% and
-    4185.0 by 8.7%, and at 4185.0 the band 3985..4385 excluded spot outright.
+    Both retired values are pinned as NOT the answer. This field is the spot
+    the options snapshot ships whenever no fresh BBO exists, so a stale value
+    is a wrong spot fed to every options analytic for as long as the chain is
+    dark: 4185.0 was 8.7% under the measured GCZ6 4584.40 on 2026-08-20.
     """
     assert GC.reference_price == 4585.0
     assert GC.reference_price != 4185.0

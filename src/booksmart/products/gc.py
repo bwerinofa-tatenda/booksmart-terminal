@@ -6,9 +6,13 @@ Instrument facts transcribed from current code:
 - ``reference_price=4585.0`` is the options spot fallback (``_SPOT_FALLBACK["GC"]``)
   and the synthetic-feed base. WP8 Δ3 refreshed the stale ``3400.0`` (~23% low) to
   the 2026-07-03 settle of ``4185.0``; D317 refreshed that to the 2026-08-20 tape at
-  soak start, because 4185.0 had gone 8.7% low and the fallback seeds a ±$200 strike
-  band, so it centred on 3985..4385 and excluded spot outright. Spec field, EXCLUDED
-  from the golden config fixture.
+  soak start, because 4185.0 had gone 8.7% low against a measured GCZ6 4584.40.
+  What that costs is the SNAPSHOT, not the subscription: ``_build_snapshot``
+  (``nats_options_feed.py:1706``) labels the spot ``"fallback"`` and ships it, so
+  every options analytic prices against it while no fresh BBO exists. The strike
+  band is unaffected, because ``_fresh_spot()`` returns ``None`` for a fallback and
+  the retry loop refuses to subscribe a fallback-centred band on purpose (P9.6 /
+  9.19, ``:1255-1258``). Spec field, EXCLUDED from the golden config fixture.
 
 ``market_hours`` (WP1b) encodes ``COMEX_GOLD_HOURS`` (18:00→17:00 ET, daily
 break 17:00→18:00, no extra breaks, CME holidays). ``options`` (WP1c) carries the
