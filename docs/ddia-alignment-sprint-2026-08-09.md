@@ -11,7 +11,9 @@ header below has read as a full backlog since 2026-08-09. Per `docs/work-invento
 shipped (`77a4951`), **#153** shipped (`75be2b6`, `272673a`), **#156** shipped (`9c9cb99`,
 `1f0a20b`), **#160** already shipped (`a8f9c68`). ~~**Still open: #154, #155, #157, #158, #159.**~~
 **Corrected again 2026-08-20: #159 is CLOSED, refuted as filed (D295), so four are open and #154 is
-the only one that is both open and ungated.** This
+the only one that is both open and ungated. Later the same day #154's detection half is BUILT
+(`daaa7d0`, `6f48039`, D296) and its action half is blocked on a measurement that needs live MBO
+data, which leaves #155, #157, and #158, all three of them gated.** This
 document's own `:45` carries a correction written after #151 shipped, so the two halves of the file
 have disagreed from the start.
 
@@ -283,6 +285,19 @@ bar-series seed asks for live only. Measure the ATR difference on a real evening
 the change is sized against a number.
 
 ### #154. The exchange sequence number is decoded on the wire and discarded (streaming, medium)
+
+✅ **HALF BUILT 2026-08-20, and the other half is blocked on a measurement rather than on effort. See
+D296 and `tasks/ddia-154-mbo-sequence-2026-08-20.md`.** What shipped is the detection this section
+asks for: the key is decoded on the MBO path, the last one seen is tracked per instrument, every tick
+is classified, and the counters reach `get_status()` and the log. What did not ship is the last
+clause of the fix shape below, the forced `clear()` and the `ingest_loss_events` row, and the reason
+is a fact this section does not carry: `process_mbo_event` returns immediately once `_has_mbp_source`
+is set (`order_book.py:100-101`), so wherever MBP is present the level view is MBP sourced and MBO
+writes nothing to it. Clearing that book on an MBO gap would discard a good book and leave it to
+rebuild by delta. Two more facts change the shape of the detector itself: the bridge stamps one
+sequence across every tick of a `DepthByOrder` batch, so a repeat is ordinary rather than an anomaly,
+and an absent sequence arrives as literal zero, so it needs a counter of its own or a feed that never
+populates the field reads as a perfect stream.
 
 The bridge parses Rithmic's `sequence_number` and puts it on the wire model
 (`MessageRouter.cs:298, 314`; `NormalizedTick.cs:82` = `[Key(18)]`). Python declares the key at
