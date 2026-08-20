@@ -851,12 +851,27 @@ Ordered inside the tier, because the first item changes what the tape looks like
   half: whether Phase 3 builds the store reader, or stays live-only and merely fixes the ingestion seam
   so history is later a source rather than a rework. `AGENTS.md`'s "grow in layers" points at the second,
   and the seam is the half that cannot be deferred. **Gate rev 4, not rev 3.**
-- **The GC roll volume-crossover plan.** Not built at all: no `roll_gate.py`, no `contract_state.py`, no
+- ~~**The GC roll volume-crossover plan.** Not built at all: no `roll_gate.py`, no `contract_state.py`, no
   `rollMarker.ts`, and the migration slot it planned is occupied by something else. Nothing technical
-  blocks it; it is simply unscheduled, and the interim `GCZ6:COMEX` pin is holding the surface. ⚠️ **It
+  blocks it; it is simply unscheduled, and the interim `GCZ6:COMEX` pin is holding the surface.~~ ⚠️ **It
   carries a dated risk rather than an open one: ES and NQ hit the same premature-roll exposure in
-  mid-September.** That is the one item in this tier with a deadline attached, and it should be pulled
-  forward if the frontend chain runs long.
+  mid-September.** ~~That is the one item in this tier with a deadline attached, and it should be pulled
+  forward if the frontend chain runs long.~~
+  ✅ **IT IS BUILT, DEPLOYED AND SWITCHED OFF, AND EVERY CLAUSE STRUCK THROUGH ABOVE IS FALSE.
+  Corrected 2026-08-20, D294.** `src/booksmart/core/roll_gate.py`, `src/booksmart/core/contract_state.py`
+  and `frontend/src/features/chart/overlays/rollMarker.ts` all exist and are tracked; the migration is
+  `0036_active_contract_state.py` and `alembic_version` reads **0036** in production. Sixteen commits on
+  the gate's own files cover phases 1 to 5, ending at `4e4ecfa`, and all of it is an ancestor of the image
+  deployed on 2026-08-18. ⚠️ **The struck-through path is one directory short of the real overlay**, so a
+  check for `rollMarker.ts` comes back empty and reads as confirmation of the wrong thing.
+  ▶ **The mid-September line survives and is the only live part of this bullet, but it names a different
+  action now: ARM, not build.** `ROLL_GATE_ENABLED=false` on all three products, so the gate that closes
+  that exposure is one compose value away, and arming is the operator's under D287. ⚠️ **Arming is not
+  symmetric across the three.** GC still carries `RITHMIC_CONTRACT_OVERRIDE=GCZ6:COMEX`, which D10 gives
+  outright precedence and which `core/contract_state.py:196-203` honours by returning at tier 1 and
+  persisting nothing; `public.active_contract` holds rows for ES and NQ and **none for GC**, which is that
+  mechanism showing up as an absence. So the flag arms exactly the two products the September date is
+  about, and gold stays pinned until the override is separately removed.
 - **The manuals.** Both carry substantial open work, and both have the same hard blocker underneath:
   BookSmart records no trades, so outcome attribution is structurally unavailable and every practice log
   is hand-kept by design.
@@ -943,6 +958,14 @@ _(collected here so they can be answered in one pass)_
 > applies an uncommitted migration to production. **The unblocking condition is one thing:** that session
 > commits or reverts `src/booksmart/core/`, `alembic/versions/0036_active_contract_state.py` and
 > `tests/test_contract_state.py`. Reasoning and the pre-flight are in `tasks/decisions-execution-2026-08-18.md` §2.
+>
+> ✅ **THAT CONDITION IS DISCHARGED, measured 2026-08-20.** All three named paths are committed and the
+> working tree is clean under `src/booksmart/core`, `alembic/versions` and `tests`; `git status --short`
+> carries no untracked migration anywhere. `alembic_version` already reads **0036**, because the
+> 2026-08-18 stage 1 deploy applied it. So a deploy no longer risks shipping an uncommitted migration,
+> and this ⛔ no longer blocks anything. What still gates a deploy is only what always did: it recreates
+> the product containers, which inside a session costs the nine-minute-per-product startup and the queue
+> overflow `tasks/book-persistence-plan.md` measured.
 
 ### D-H. No gate can be run at all, so the contested half is blocked on an account limit. ✅ CLOSED
 
