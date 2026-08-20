@@ -249,3 +249,99 @@ async def test_a_failing_flush_pages_the_operator() -> None:
     service._bot.broadcast_monitoring.assert_called_once()
     text = service._bot.broadcast_monitoring.call_args[0][0].text
     assert "write" in text.lower()
+
+
+# ── The detector: the tape stopped, whatever the reason ──────────────────────
+#
+# The two guards above are aimed at the causes that were FOUND. This one is
+# aimed at the symptom, so it survives a cause nobody has thought of. It reads
+# the stored record rather than any process's own opinion of itself, which is
+# what every green signal during the outage had in common: each was a process
+# reporting on itself, and the tape's absence lived only in the database.
+
+
+def test_a_stalled_tape_is_flagged_while_the_market_is_open() -> None:
+    """The 2026-08-19 outage, at the three-hour mark instead of the thirtieth."""
+    from booksmart.monitoring.service import tape_is_stalled
+
+    assert tape_is_stalled(tape_age_seconds=30 * 3600, bars_age_seconds=60) is True
+
+
+def test_the_measured_healthy_ceiling_is_not_flagged() -> None:
+    """61 minutes is a real, healthy reading, not a hypothetical.
+
+    Measured 2026-08-20 over 2026-08-12 to 2026-08-18: the longest run of open
+    minutes carrying no `source='live'` trade row was 61 minutes, starting
+    2026-08-17 13:51Z, and every run near that length sits inside RTH where
+    `public.trades` has known permanent holes with no backfill. A detector that
+    fires here would fire most days and be muted within a week.
+    """
+    from booksmart.monitoring.service import tape_is_stalled
+
+    assert tape_is_stalled(tape_age_seconds=61 * 60, bars_age_seconds=60) is False
+
+
+def test_a_shut_market_is_not_flagged() -> None:
+    """The weekend, and the CME daily break.
+
+    Bars stop when the market stops, so a stale tape with a stale bar is a shut
+    market rather than a fault. This is the whole reason the detector is a
+    comparison and not a plain freshness threshold.
+    """
+    from booksmart.monitoring.service import tape_is_stalled
+
+    assert tape_is_stalled(tape_age_seconds=30 * 3600, bars_age_seconds=7200) is False
+
+
+def test_the_threshold_clears_the_measured_ceiling_with_room() -> None:
+    """Pins the calibration itself, so a later edit cannot quietly narrow it.
+
+    The number is the finding. Without this a future tightening to "one hour,
+    surely that is safe" reintroduces the false positives the measurement was
+    taken to avoid, and nothing would fail.
+    """
+    from booksmart.monitoring.service import TAPE_STALE_THRESHOLD_SECONDS
+
+    assert TAPE_STALE_THRESHOLD_SECONDS >= 2 * 61 * 60
+
+
+def test_a_missing_reading_does_not_flag() -> None:
+    """An empty table or a failed query is not evidence of an outage."""
+    from booksmart.monitoring.service import tape_is_stalled
+
+    assert tape_is_stalled(tape_age_seconds=None, bars_age_seconds=60) is False
+    assert tape_is_stalled(tape_age_seconds=30 * 3600, bars_age_seconds=None) is False
+
+
+def test_the_tape_query_filters_to_live_rows() -> None:
+    """The backfill masks the hole, so an unfiltered query cannot see it.
+
+    Measured 2026-08-20: the 08-19 window now carries 166,077 `backfill_vp`
+    rows at an average volume of 12.91 against 1.15 for live, because the record
+    was repaired with per-interval aggregates rather than real prints. A
+    freshness check over all sources reads that day as healthy. This is why the
+    first gap sweep of `public.trades` found nothing.
+    """
+    import inspect
+
+    from booksmart.monitoring.service import MonitoringService
+
+    sql = " ".join(inspect.getsource(MonitoringService._load_tape_age_seconds).split())
+
+    assert "'live'" in sql, "the tape freshness query must exclude backfill rows"
+
+
+async def test_a_stalled_tape_pages_the_operator() -> None:
+    """Driven through `_evaluate_thresholds`, because a rule in a list is not a
+    rule that fires. `eq 1` matches the shape `db.healthy` already uses."""
+    service, _ = _service(batch_writer=None)
+    now = datetime.now(timezone.utc)
+
+    await service._evaluate_thresholds({"db.tape_stalled": 1.0}, now)
+    await service._evaluate_thresholds(
+        {"db.tape_stalled": 1.0}, now + timedelta(seconds=200)
+    )
+
+    service._bot.broadcast_monitoring.assert_called_once()
+    text = service._bot.broadcast_monitoring.call_args[0][0].text
+    assert "tape" in text.lower()
