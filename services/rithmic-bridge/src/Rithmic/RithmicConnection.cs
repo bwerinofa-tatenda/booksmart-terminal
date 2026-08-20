@@ -110,30 +110,7 @@ public sealed class RithmicConnection : IAsyncDisposable
             {
                 await ConnectAndAuthenticateAsync(ct);
 
-                // Clear stale subscription state (commands received before login
-                // were silently dropped by SendFrameAsync) then re-subscribe.
-                _subscriptions.ClearAll();
-                _frontMonth.ClearAll();
-                _router.ClearCaches();
-
-                // Subscribe to configured instruments (seeds the desired sets on
-                // first connect).
-                foreach (var inst in _config.Instruments)
-                {
-                    await _subscriptions.SubscribeMarketData(inst.Symbol, inst.Exchange, ct);
-                    await _subscriptions.SubscribeDepthByOrder(inst.Symbol, inst.Exchange, ct);
-                }
-
-                // Open persistent front-month subscriptions (need_updates=true).
-                // Each tracked pair gets one initial 114 response then async 116
-                // pushes whenever Rithmic rolls the front month.
-                await _frontMonth.SubscribeAllAsync(ct);
-
-                // Replay every runtime-commanded futures/MBO subscription (config
-                // ∪ desired) plus any by-underlying option chain (template 105)
-                // that survived ClearAll() so a reconnect never loses a stream.
-                await _subscriptions.ResubscribeFuturesAsync(ct);
-                await _subscriptions.ResubscribeByUnderlyingAsync(ct);
+                await BeginSessionAsync(ct);
 
                 // Only a session that stays connected + authenticated for 60s counts
                 // as stable — then reset the backoff and the gateway preference. A
@@ -173,6 +150,47 @@ public sealed class RithmicConnection : IAsyncDisposable
                 await _reconnectionPolicy.WaitAsync("connection_lost", ct);
             }
         }
+    }
+
+    /// <summary>
+    /// Open a freshly authenticated session: drop the per-connection state the
+    /// previous one left behind, then re-establish every subscription that should
+    /// exist on this one.
+    /// </summary>
+    /// <remarks>
+    /// Extracted from <see cref="RunAsync"/> so it can be asserted on. Everything
+    /// here is otherwise reachable only through a real WebSocket connect and a
+    /// real login, which means the claim that a session opens no depth-by-order
+    /// subscription had nowhere to be tested. Calling it without a socket is safe
+    /// and is what the tests do: SendFrameAsync returns early unless the socket is
+    /// Open, so the calls below record local intent and transmit nothing.
+    /// </remarks>
+    private async Task BeginSessionAsync(CancellationToken ct)
+    {
+        // Clear stale subscription state (commands received before login
+        // were silently dropped by SendFrameAsync) then re-subscribe.
+        _subscriptions.ClearAll();
+        _frontMonth.ClearAll();
+        _router.ClearCaches();
+
+        // Subscribe to configured instruments (seeds the desired sets on
+        // first connect).
+        foreach (var inst in _config.Instruments)
+        {
+            await _subscriptions.SubscribeMarketData(inst.Symbol, inst.Exchange, ct);
+            await _subscriptions.SubscribeDepthByOrder(inst.Symbol, inst.Exchange, ct);
+        }
+
+        // Open persistent front-month subscriptions (need_updates=true).
+        // Each tracked pair gets one initial 114 response then async 116
+        // pushes whenever Rithmic rolls the front month.
+        await _frontMonth.SubscribeAllAsync(ct);
+
+        // Replay every runtime-commanded futures/MBO subscription (config
+        // ∪ desired) plus any by-underlying option chain (template 105)
+        // that survived ClearAll() so a reconnect never loses a stream.
+        await _subscriptions.ResubscribeFuturesAsync(ct);
+        await _subscriptions.ResubscribeByUnderlyingAsync(ct);
     }
 
     /// <summary>

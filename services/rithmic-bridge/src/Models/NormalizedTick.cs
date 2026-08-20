@@ -108,6 +108,22 @@ public sealed class NormalizedTick
     /// <summary>Open interest from the dedicated OpenInterest carrier (0 if absent)</summary>
     [Key(24)]
     public ulong OpenInterest { get; set; }
+
+    // --- Session identity (every tick type) ---
+
+    /// <summary>
+    /// Which authenticated Rithmic session this tick was published on. Advances
+    /// by one per session, so a consumer that seeded its order book on one
+    /// generation can tell that a later tick belongs to a different one and that
+    /// everything it holds is from before a gap it did not see.
+    ///
+    /// Appended as the highest key on purpose. A MessagePackObject keyed by
+    /// integer serialises as an array, and the Python consumer reads it
+    /// positionally through a bounds-checked accessor, so a decoder that predates
+    /// this field ignores the extra element instead of failing on it.
+    /// </summary>
+    [Key(25)]
+    public uint ConnectionGeneration { get; set; }
 }
 
 /// <summary>

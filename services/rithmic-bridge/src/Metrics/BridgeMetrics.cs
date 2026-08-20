@@ -45,6 +45,13 @@ public sealed class BridgeMetrics
     private long _mboBatchedElements;
     private long _natsDroppedTicks;
 
+    // Session identity, not a counter of events, and it lives here because this is
+    // already the one object both RithmicConnection and NatsPublisher hold: the
+    // connection advances it, the publisher stamps it onto every tick. The
+    // alternative was a publisher reference on the connection, which today has
+    // none, for the sake of one integer.
+    private long _connectionGeneration;
+
     public void IncrementTrades() => Interlocked.Increment(ref _tradeCount);
     public void IncrementBbo() => Interlocked.Increment(ref _bboCount);
     public void IncrementMbo() => Interlocked.Increment(ref _mboCount);
@@ -66,6 +73,9 @@ public sealed class BridgeMetrics
     public void IncrementMboBatchedElements(long count) => Interlocked.Add(ref _mboBatchedElements, count);
     public void IncrementNatsDroppedTicks() => Interlocked.Increment(ref _natsDroppedTicks);
 
+    /// <summary>Advance to the next Rithmic session. Called once per login.</summary>
+    public void IncrementConnectionGeneration() => Interlocked.Increment(ref _connectionGeneration);
+
     public long TradeCount => Interlocked.Read(ref _tradeCount);
     public long BboCount => Interlocked.Read(ref _bboCount);
     public long MboCount => Interlocked.Read(ref _mboCount);
@@ -86,6 +96,14 @@ public sealed class BridgeMetrics
     public long LiveBarReconnects => Interlocked.Read(ref _liveBarReconnects);
     public long MboBatchedElements => Interlocked.Read(ref _mboBatchedElements);
     public long NatsDroppedTicks => Interlocked.Read(ref _natsDroppedTicks);
+
+    /// <summary>
+    /// The current session number, read on the read-loop thread for every tick
+    /// while the connect loop writes it from another. Narrowed to uint here
+    /// because that is the wire type on NormalizedTick; the backing field is long
+    /// only so it can use the same Interlocked pair as everything above it.
+    /// </summary>
+    public uint ConnectionGeneration => (uint)Interlocked.Read(ref _connectionGeneration);
 
     /// <summary>State set externally by the connection manager.</summary>
     public string State { get; set; } = "CONNECTING";
