@@ -2875,6 +2875,42 @@ reason no one would look for, because the guards it should have killed are all p
   log is the ground truth, and it answered in one command what an hour of polling `status` never would
   have. Generalise it: prefer a signal produced as a side effect of real work over a signal whose
   production *is* the reporting. Same family as [[feedback-use-the-existing-instrument]].
+
+## 2026-08-20. A gate you imposed on yourself never announces that it lifted
+
+#154's export half was written up as handed over, in D296 and in the spec file, on a real reason:
+persisting the counters needs an edit to `src/booksmart/monitoring/service.py`, and the other session
+on this tree had committed that file hours earlier. Two sessions share one working tree with no
+branches, so that is the collision D283 records the cost of, and the call was correct when it was
+made.
+
+**It stopped being correct within the hour, and nothing said so.** Their work on the path was
+committed and pushed, `git status` showed the file clean, and their last commit there was two hours
+old. The only thing holding a coding decision in the handover bin had gone, and the only trace left
+was my own sentence saying it had not.
+
+**That is the shape worth recognising, because it differs from every other blocked item here.** A
+permission refusal returns an error, so re-running it is obvious and AGENTS.md already requires it. A
+gate on the Rithmic feed has a measurement that answers in one query. A gate you imposed on yourself
+has neither: there is no command that fails, no error text to re-read, and no measurement that
+contradicts you. It is recorded as prose and it stays true-looking forever, and the note is then read
+as evidence for the thing the note is merely a record of.
+
+**How to apply.**
+
+- **Re-check the gate, do not re-read the note.** For every item you carry as blocked, name the
+  command or the observation that would show the block had lifted, and run it before you repeat the
+  block in a report. For a file-ownership gate that is `git status` on the path plus the age of the
+  last commit touching it. Both are one command and neither is expensive.
+- **A handover is a claim with a date, so write the date and the lift condition into it.** The same
+  fix the ledger already takes for a measured constraint. `Handed over because X owns this file` is a
+  fact about one hour; `handed over while X's edits on this path are uncommitted, so check
+  git status -- <path>` is a condition that gets tested.
+- **File ownership is the weakest gate on this list, and it should be the first one you re-test.** A
+  STOP condition, an operator decision, and a dark feed all persist until something substantial
+  changes. Ownership of a clean path expires the moment the other session commits, which happens many
+  times a day. Ranking your blocked items by how fast their gate can lift costs nothing and puts the
+  cheapest one on top.
 - **When the operator states a fact about their own tooling and your measurement disagrees, the
   disagreement is a finding, not a resolution.** I treated a two-day-old statement as stale and my own
   fresh command as decisive. The right move was to record both, name what my probe actually covered,
