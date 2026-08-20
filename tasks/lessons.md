@@ -3631,11 +3631,20 @@ What shipped is a torn file. The image holds 1,305 lines where the tree holds 1,
 919, and not one of the three method bodies that commit added. On the running class,
 `hasattr(MonitoringService, "_collect_tape_freshness")` is False, and so are `_load_tape_age_seconds`
 and `_load_bars_age_seconds`. So every 35 seconds `_collect_db_metric` raises `AttributeError` into a
-bare `except Exception` and logs `monitoring.db_metric_failed`. Nothing publishes `db.pgdata_bytes`,
-`db.hypertable_size.*`, `db.tape_live_age_seconds` or `db.bars_age_seconds`,
-`db.pgdata_growth_gb_per_day` is pinned at 0.0, and `db.tape_stalled` never publishes at all. That
-last one is the CRITICAL alarm the other session built that same morning to catch the exact outage we
-are in, and my deploy silently disabled it on the day it was written.
+bare `except Exception` and logs `monitoring.db_metric_failed`.
+
+The blast radius is narrower than I first wrote here, and correcting it is worth as much as finding
+it. The throw is the last statement inside the `try`, so everything set before it survives:
+`pgdata_bytes` and `hypertable_size.*` carry 66 samples running back to 07:16:06Z in
+`public.system_metrics` and were never lost. What was lost is exactly the three gauges
+`_collect_tape_freshness` publishes, and their first row in the whole table is 07:52:48Z, immediately
+after the repair. One of the three is `db.tape_stalled`, the CRITICAL alarm the other session built
+that same morning to catch the exact outage we are in, so my deploy disabled it on the day it was
+written and it had never once published before the repair. I also claimed
+`pgdata_growth_gb_per_day` was pinned at 0.0 by the handler; it reads 0.0 in the post-repair samples
+too, because the gauge needs two spaced samples after a restart, so that effect is not separable from
+the recreate and the claim is dropped. The lesson inside the lesson is that a blast radius reasoned
+from a `try` block is a hypothesis, and the table settles it in one query.
 
 **Why no existing gate catches this.** The file was syntactically valid at every instant, so a syntax
 check passes. `git status` reported it clean before the build and clean after, so a dirty-tree check

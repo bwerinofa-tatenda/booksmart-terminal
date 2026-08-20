@@ -158,6 +158,32 @@ def test_structlog_exc_info_renders_the_traceback(tmp_path, isolated_logging):
     assert record.get("exc_info") is not True
 
 
+def test_console_handler_also_renders_the_traceback(tmp_path, isolated_logging, capsys):
+    """The stderr arm needs its own pin, and it is the arm ``docker logs`` reads.
+
+    ``_records`` above parses the rotating FILE, which is built by a second
+    ProcessorFormatter. Dropping the exception renderer from the console chain
+    alone leaves both tests above green while ``docker logs`` goes back to
+    printing a bare flag, which is exactly how D299 presented: the production
+    evidence came off stderr, not off the file.
+    """
+    setup_logging(level="INFO", fmt="json", log_dir=str(tmp_path))
+
+    try:
+        raise RuntimeError("the console cause")
+    except RuntimeError:
+        structlog.get_logger("booksmart.console").warning("console_boom", exc_info=True)
+
+    for handler in logging.getLogger().handlers:
+        handler.flush()
+    err = capsys.readouterr().err
+    line = next(line for line in err.splitlines() if "console_boom" in line)
+    record = json.loads(line)
+    assert "exception" in record, f"no traceback on stderr; keys were {sorted(record)}"
+    assert "RuntimeError: the console cause" in record["exception"]
+    assert record.get("exc_info") is not True
+
+
 def test_records_without_extra_gain_no_logrecord_internals(tmp_path, isolated_logging):
     """Carrying ``extra`` through must not also dump stdlib LogRecord attributes.
 

@@ -68,10 +68,27 @@ def setup_logging(
     # (#118). It copies only genuine extras, not LogRecord internals.
     foreign_pre_chain: list = [*shared_processors, structlog.stdlib.ExtraAdder()]
 
+    # format_exc_info replaces the exc_info key with a rendered "exception"
+    # string. Without it JSONRenderer serialises the flag itself, so every
+    # exc_info=True line ships as {"exc_info": true} with the traceback nowhere
+    # at all - 133 call sites across 31 files in src/. That is what let D299
+    # log a fatal AttributeError as a bare warning every 35 seconds.
+    #
+    # It belongs in this chain rather than in shared_processors because both
+    # arms converge here: a stdlib record's exc_info is lifted into the event
+    # dict by ProcessorFormatter itself, which happens after the pre-chain has
+    # already run. And it is applied to the JSON renderer only, because
+    # ConsoleRenderer formats a true-ish exc_info itself and prints it after
+    # the line, which is the better development output.
+    exc_processors: list = (
+        [structlog.processors.format_exc_info] if fmt == "json" else []
+    )
+
     formatter = structlog.stdlib.ProcessorFormatter(
         foreign_pre_chain=foreign_pre_chain,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            *exc_processors,
             renderer,
         ],
     )
@@ -80,11 +97,13 @@ def setup_logging(
     console_handler = logging.StreamHandler(sys.stderr)
     console_handler.setFormatter(formatter)
 
-    # File handler (rotating, JSON format for machine parsing)
+    # File handler (rotating, JSON format for machine parsing). Always JSON, so
+    # it always needs the exception renderer regardless of fmt.
     json_formatter = structlog.stdlib.ProcessorFormatter(
         foreign_pre_chain=foreign_pre_chain,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            structlog.processors.format_exc_info,
             structlog.processors.JSONRenderer(),
         ],
     )
