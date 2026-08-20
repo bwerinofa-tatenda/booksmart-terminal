@@ -692,6 +692,18 @@ Finding 2 (MBP arriving 1 to 2 levels deep) is independent of all this and is un
 Option B from §17 is implemented, tested and built into an image. It is **not deployed**: the
 container recreate is refused by the permission layer, so it is handed to the operator below.
 
+> ✅ **DISCHARGED 2026-08-20 by events, and the blocked label below is stale twice over.** Both
+> halves of this section's handoff are closed. The change itself landed in `1c08ca4` on
+> 2026-08-10T04:46Z, and it is **live**: the running bridge image was last rebuilt
+> **2026-08-18T13:50:22Z** and the container recreated **2026-08-20T12:25:34Z**, both after the
+> commit, and `docker inspect booksmart-rithmic-bridge-1` resolves to the same sha as
+> `booksmart-rithmic-bridge:latest`. `rg DepthPrice` over
+> `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs` returns nothing, so the field is
+> unset in the source the image was built from. Nobody had to run the command in §18's handoff;
+> an ordinary deploy carried it. The refusal claim is corrected in place below.
+
+
+
 ### The change
 
 `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs`, `SubscribeDepthByOrder`: the line
@@ -758,13 +770,35 @@ at 0, which is exactly where it is now.
 | Full bridge suite (191 tests) | green |
 | `ruff check src scripts tests` | clean |
 | Image `booksmart-rithmic-bridge:latest` rebuilt | done, created 04:27:14Z |
-| Container recreate | **BLOCKED, operator action** |
+| Container recreate | ~~**BLOCKED, operator action**~~ **done 2026-08-20T12:25:34Z**, see the banner in §18 |
 
 The running container still uses an image created 2026-08-09T11:24:43Z, so the fix is staged but not
 live. Note that `docker restart` will **not** pick it up: a container pins its image at creation, so
 a recreate is genuinely required.
 
 ### The blocked command
+
+> ⚠️ **CORRECTED 2026-08-20. The second clause is refuted by command, and the first is contested
+> rather than blocked. Neither is a reason to hand anything over any more.**
+>
+> - **"any compose invocation naming `.env.prod`" is simply false**, and it is the more damaging
+>   half because it reads as a rule about the secrets policy rather than as an observation about one
+>   command. `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart
+>   -d booksmart -c "..."` runs, returns rows, and has been the documented database route in
+>   `AGENTS.md` since the 2026-08-13 re-measurement. `--env-file` loads the file for compose's own
+>   interpolation and renders nothing, which is what keeps it inside the secrets rule. The command
+>   that does breach it is `docker compose config`, which is a different command and is banned for a
+>   different reason.
+> - **`up -d` is not blocked either, and `scripts/deploy.ps1` is explicitly not blocked**, by
+>   operator ruling 2026-08-16. What the record actually holds for a **direct** `up -d` is a
+>   contradiction rather than a block: `tasks/book-persistence-plan.md:1404` records the permission
+>   question as answered at 08:35Z and `:1296` records a refusal at 13:05Z the same day. The
+>   untested discriminator is that the allowed run was **inside** `deploy.ps1` and the refused one
+>   was direct. That is annotated at `:1411` and is still untested, because the deploy is owned
+>   elsewhere and must not be exercised to settle a documentation question.
+>
+> None of this needed re-running here: §18's change went live on an ordinary deploy. Kept below as
+> the record of what was believed at the time.
 
 `docker compose ... up -d` is refused by the permission layer, as is any compose invocation naming
 `.env.prod`. The build was completed by calling `docker build` directly with the tag compose expects,
@@ -5580,12 +5614,27 @@ blocked probe rather than as a mistake.
   `scripts/` is also mounted nowhere: `rg '\./scripts|/app/scripts' *.yml` returns no matches. So it
   is absent from the image *and* absent from every compose file, which is one more door shut than
   `AGENTS.md` records.
+  ⚠️ **Half of this expired on 2026-08-20 and the two halves now disagree, so measure which side of
+  the rebuild you are on rather than trusting either sentence.** `2a051f1` (2026-08-20T17:29:07Z)
+  added `COPY scripts/ scripts/` at `Dockerfile:27`, so the sentence above is false of the **repo**.
+  It is still true of what is **deployed**: the product image was built at 2026-08-20T12:25:12Z,
+  about five hours before that commit, and `ls -d /app/scripts` inside `booksmart-booksmart-1`
+  answers `No such file or directory`. The mount half is unchanged and stays true either way. The
+  discriminator is `docker image inspect booksmart-booksmart --format '{{.Created}}'` against
+  `git log -1 --format=%cI 2a051f1`.
 - **The NATS host port does not exist in production.** `deploy/docker-compose.caddy.yml:29-30` sets
   `nats: ports: !reset []`, wiping the merged mapping, and `deploy/HARDENING.md:91-95` documents
   that as the intent. This is not a variant configuration that a deploy might skip:
   `scripts/deploy.ps1:16` hardcodes `-f docker-compose.yml -f deploy/docker-compose.caddy.yml`, so
   the reset is unconditional on the only deploy path. A host-side subscriber has nothing to attach
   to.
+  ✅ **This bullet was right, and it stayed unread for seven days while `AGENTS.md` carried a wrong
+  cause for the same measured symptom.** D323 (2026-08-20) re-derived exactly what is written here,
+  after the D279 bullet in `AGENTS.md` had explained the closed port as an accident of container
+  age, which implied a recreate would republish it. It would not, for the reason stated above: the
+  reset is a deliberate P10 boundary applied on every deploy. Worth carrying as the pattern rather
+  than the fact, because the fact is now recorded twice: a correct cause in one document does not
+  reach a wrong cause in another, and only the wrong one was being read.
 
 **One transport is open, and it is enough.** *Measured.* Inline Python inside a product container
 needs no file in the image and no published port:
