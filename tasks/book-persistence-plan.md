@@ -859,12 +859,42 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       The probe connected on the first attempt, which also proves NATS itself is healthy and
       reachable from inside the product container, so `RuntimeError('Not connected to NATS')` is a
       wedged client inside the Python process rather than a network fault.
-      ▶ SO THE RECOVERY IS TWO RESTARTS IN THIS ORDER, AND IT IS THE OPERATOR'S TO RUN. First
-      `rithmic-bridge`, which is the only thing that re-authenticates the market-data plant and
-      clears `rp_code=14`. Then the three product containers, because each holds a NATS client that
-      cannot publish and so cannot re-issue its own `subscribe` even once the bridge is well. Bridge
-      alone leaves the products mute; products alone re-subscribe into a plant that will reject them
-      again. Confirm with the same 25-second probe before calling it fixed: trade and mbo non-zero.
+      🔴 THE RECOVERY I RECOMMENDED HERE WAS TRIED AND IT DOES NOT WORK. RESTARTS ARE NOT THE FIX,
+      AND THIS PARAGRAPH REPLACES ONE THAT SAID THEY WERE. It read: restart `rithmic-bridge` first
+      because only it re-authenticates the market-data plant, then the three products because each
+      holds a NATS client that cannot publish. Both halves are wrong and the measurements are below.
+      📊 THREE RESTARTS HAVE NOW HAPPENED AND NONE OF THEM RESTORED TICKS. The watchdog got there
+      first, unprompted: `rithmic-bridge` `StartedAt` `02:02:07Z` and GC `BookSmart is LIVE` at
+      `02:04:06Z`, so both halves of the recommendation had ALREADY been carried out before it was
+      written. A wire probe at `02:14Z`, twelve minutes after both, still counted zero on trade,
+      bbo, mbp and mbo. My own restart of the bridge at `02:16:21Z` was therefore the third, and the
+      probe after it counted zero again.
+      🔴 "EACH PRODUCT HOLDS A NATS CLIENT THAT CANNOT PUBLISH" IS RETRACTED. The products handle
+      this correctly and have a purpose-built path for it: GC logs `Bridge restart detected: running
+      bridge started 835.7s after our last subscribe (bridge uptime=5s)` and then `Bridge restart:
+      re-sent 1 instrument subscriptions` at `02:16:26.95Z`, and the bridge logs the three
+      `nats.command_received action=subscribe` for ESU6, NQU6 and GCZ6 in the same second. The
+      `RuntimeError('Not connected to NATS')` I read at 01:37Z came from the window before the
+      02:04Z product restart and does not describe the current state.
+      📊 WHAT RITHMIC ACTUALLY ANSWERS, which is the whole of the fault and is reproducible across
+      restarts. After a clean `login_response rp_code=0` on `rprotocol-sg.rithmic.com`, system
+      `Rithmic Paper Trading`: `dbo_subscription_ok rp_code=0` twice, then `front_month_empty
+      rp_code="14,unknown request" source=subscription` three times and `subscription_error
+      rp_code="14, unknown request"` three times, one per product. So login is accepted,
+      depth-by-order is accepted, and MARKET DATA and FRONT MONTH are refused. The `za` gateway
+      closed the socket without a close handshake on the first attempt and `sg` is the same gateway
+      and system it ran on all day while healthy, so failover is not the difference.
+      🔑 AND IT IS NOT A FLAT REFUSAL, WHICH IS THE ONE CLUE POINTING SOMEWHERE OTHER THAN
+      ENTITLEMENT. `feed.last_tick_age_seconds` reads 784 s at `02:15:35Z` and then 207 s at
+      `02:20:00Z`, so it RESET: ticks arrived at about `02:16:35Z`, in the seconds after the
+      re-subscribe, and then stopped again. A subscription that is rejected outright delivers
+      nothing at all.
+      ▶ SO THIS IS RITHMIC-SIDE AND IT IS HANDED OVER, NOT WORKED AROUND. The product's own alert
+      names the same conclusion in one line: `FEED STALE: no market data for 568s - the link is up
+      but the source is silent; check the Rithmic gateway.` Everything this end can do has been
+      done and measured: NATS is healthy, the products subscribe correctly, the bridge logs in
+      cleanly, bars flow at 60 an hour throughout. A fourth restart is not a diagnosis. Confirm any
+      fix with the 25-second wire probe rather than with a log line: trade and mbo non-zero.
       ⚠️ AND ONE SEPARATE DEFECT FALLS OUT OF THIS, WHICH IS NOT THE OUTAGE AND SHOULD NOT BE FIXED
       BY THE RESTART. `public.trades` stopped at `2026-08-19 01:20:24Z`, at the `01:24:06Z` daemon
       bounce, while the feed itself ran until 20:44Z. That is about nineteen hours in which ticks
@@ -948,12 +978,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       on lines 54, 117 and 169, so nothing is half-applied and a resume starts at the flip.
       🔑 THE SECOND BLOCK IS THE ONE THAT DECIDES THE TIMING, AND IT IS THE FEED. The tick and
       depth subjects have carried nothing since `22:00:22Z` on 08-19, measured on the wire, so the
-      success criterion cannot be evaluated whatever the permission layer does. Root cause, the
-      wire count and the recovery order are in the outage block above; the short form is that the
-      bridge's market-data plant is rejecting subscribes with `rp_code=14, unknown request` while
-      its live-bar plant is fine, so the fix is to restart `rithmic-bridge` FIRST and the three
-      products after it. Do NOT run stage 2 as a way of poking the feed: a re-seed cycles the
-      bridge subscription, so it could repair GC and would then be unreadable as a measurement.
+      success criterion cannot be evaluated whatever the permission layer does. Root cause and the
+      wire counts are in the outage block above; the short form is that Rithmic accepts the login
+      and depth-by-order and refuses `subscribe_market_data` and front month with `rp_code=14,
+      unknown request`, on all three products, reproducibly across three restarts. **It is
+      Rithmic-side and no restart clears it**, so stage 2 waits on the operator's route to the
+      vendor rather than on anything in this tree. Do NOT run stage 2 as a way of poking the feed:
+      a re-seed cycles the bridge subscription, so it could repair GC and would then be unreadable
+      as a measurement.
       🔑 ONE MORE INPUT A RESUME MUST NOT REDISCOVER THE EXPENSIVE WAY: stage 2 recreates GC, and
       inside RTH that costs a nine-minute startup and a fresh block of dropped events, both measured
       in the STAGE 1 block. The step still has to run in-session, because its success criterion
