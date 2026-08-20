@@ -864,3 +864,52 @@ date is the ruling working, not a stale hook.
 closed vocabulary, a semicolon ban that produced comma splices, no tooling that fit, and a pass/fail
 shape written for aircraft maintenance. Google differs on all four, and it ships a maintained linter,
 which is the whole reason it can be enforced where STE could not.
+
+---
+
+## 2026-08-20. A recommendation stays mine, and the heatmap POC is released live-only
+
+**Three rulings across the day, and the first one changes how the other two are recorded**, which is
+why they are in one section rather than three.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| **A recommendation is gated before it is offered, and it stays MINE after the operator takes it.** Verify the property the recommendation turns on, for every item and not only the first; record a ratified recommendation as *operator went with a decision I recommended*, never as the operator's own | **D298** in `docs/work-inventory.md`; the "A recommendation is gated" bullet in `AGENTS.md`; memory `feedback-recommendations-stay-mine` |
+| **R1's *when* half is answered: POC Phase 3 stays LIVE-ONLY and fixes the ingestion seam.** *"stay live-only, just fix the ingestion seam"* | `docs/heatmap-poc-plan.md` rev 4: the status block that replaces the PARK note, the R1 paragraph inside the FOUR OPERATOR RULINGS box, and Phase 3 rewritten around a column source |
+| **Continue with the heatmap work.** *"then continue with the heatmap work"* | `docs/heatmap-poc-plan.md` rev 4 STATUS block. **This is what releases the PARK of 2026-08-15** |
+
+⚠️ **The first ruling is not a style note about how a row is worded, and this section is the first
+place it binds.** The R1 answer is a decision the operator *ratified*, not one they originated: the
+plan's own analysis had already argued for exactly this option, from the `AGENTS.md` design
+principles, at `docs/heatmap-poc-plan.md:160-167`, in the sentence *"the design principles in
+`AGENTS.md` point at the second, because Phase 3's success criteria are live-rendering benchmarks
+(S4, BENCH 4) and a capability should be added on top of something that already works."* So the
+reasoning is mine and any fault in it is mine, and the attribution must survive contact with the
+result. If live-only turns out to have been the wrong call, that is a bad recommendation, not a bad
+ruling.
+
+**What "fix the ingestion seam" costs, measured rather than estimated, because the answer moves the
+scope a long way and rev 3 could not have known it.** The seam is most of the way built already, by
+Part A's own frontend rows, and each of those files says in its own header that the remaining step
+belongs to POC Phase 3:
+
+| built | what it gives the seam |
+|---|---|
+| `frontend/src/features/heatmap/bkh2.ts` | decodes a stored frame to `{header, dense}`; its docstring ends *"computing that offset and calling `texSubImage2D` is POC Phase 3's step, not this one"* |
+| `frontend/src/features/heatmap/fetchHeatmapHistory.ts` | pages the store and returns `HeatmapHistoryColumn[]`, which is `{ts, header, dense}`; *"This module stops at the decoded columns"* |
+| `frontend/src/features/heatmap/joinColumns.ts` | the history/live partition at `t_join`, generic over anything carrying a `ts`, with the same `(from, to]` inequality the server asserts |
+| `src/booksmart/heatmap/repository.py` plus `server.py:1394-1397` | the `get_heatmap_columns` action, already reachable on the wire |
+
+So the ruling does **not** buy a deferral of the reader; the reader exists. It buys a deferral of
+everything the reader is *for*: tier selection from the visible span, paging on zoom, and the LOD
+pyramid. What Phase 3 owes the seam is one thing, that `HeatmapEngine` consumes a **column** rather
+than a socket frame, so the four rows above plug into it later as a source instead of forcing a
+rewrite. That is the stopgap the design principles forbid, and it is the only part that cannot be
+deferred.
+
+📌 **What is NOT released.** The PARK note also said *"Gate rev 4. Do not gate rev 3."* Nothing in
+these three rulings touches that instruction, and the 2026-08-16 ruling that closed gating did so on
+the persistence plan by name. Whether rev 4 goes to a gate is still open and is the operator's, so
+it is `OPEN` in rev 4's status block rather than decided here.
