@@ -51,7 +51,7 @@ services:
       # untested live-subscription change to all three at once. C3 step 12
       # flips ONE product to "true"; step 13 keeps a second at "false" as the
       # control. tests/test_compose_rollout_flags.py pins the declaration.
-      BOOK_RESEED_ENABLED: "false"
+      BOOK_RESEED_ENABLED: "true"
       # The volume-crossover roll gate, staged here for the same reason again.
       # Unlike the line above, the Settings default is False, so omitting this
       # leaves the gate inert rather than arming it; it is written out anyway
