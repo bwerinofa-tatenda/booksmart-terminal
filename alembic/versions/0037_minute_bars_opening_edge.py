@@ -24,9 +24,18 @@ injective, so a fresh table has no collisions by construction. Reading a
 compressed hypertable is transparent, so the ``INSERT ... SELECT`` needs no
 decompress bracket and none of the disk spike that 0024 had to accept.
 
-**Index names are schema-global**, so the old table's primary key and lookup
-index are renamed out of the way before the new table claims those names. Miss
-that and the rebuilt table ends up carrying ``minute_bars_new_pkey`` forever.
+**Index names are schema-global**, so the old table's indexes are renamed out of
+the way before the new table claims those names. Miss one and the rebuilt table
+carries a ``minute_bars_new_*`` name forever, while the archive keeps the
+canonical one and the next migration to name that index finds the wrong table.
+
+There are **three** and only two are written down. 0010 declares the primary key
+and ``ix_minute_bars_lookup``; ``create_hypertable`` then adds a default time
+index named for the table, ``minute_bars_timestamp_idx``, which appears in no
+migration at all. A rebuild written by reading 0010 therefore hands over two
+names and silently loses the third. That is what the first rehearsal run of this
+migration caught, and it is the argument for rehearsing before the dark window
+rather than discovering it inside one.
 
 **Compression is re-established on the new table.** The policy job follows the
 old hypertable through its rename, so without step 9 below the table that is
@@ -122,19 +131,31 @@ def upgrade() -> None:
         f"SELECT {select_list} FROM minute_bars;"
     )
 
-    # 3. Free the global index names before the new table claims them.
+    # 3. Free the global index names before the new table claims them. All THREE
+    #    of them: renaming a table does not rename its indexes, so the archive
+    #    would otherwise keep every canonical name.
     _execute("ALTER TABLE minute_bars RENAME TO minute_bars_pre0037;")
     _execute("ALTER INDEX minute_bars_pkey RENAME TO minute_bars_pre0037_pkey;")
     _execute(
         "ALTER INDEX ix_minute_bars_lookup RENAME TO ix_minute_bars_pre0037_lookup;"
     )
+    _execute(
+        "ALTER INDEX minute_bars_timestamp_idx"
+        " RENAME TO minute_bars_pre0037_timestamp_idx;"
+    )
 
     # 4. Swap in. The primary key is added after the rename so PostgreSQL names it
-    #    `minute_bars_pkey` from the table it now sits on.
+    #    `minute_bars_pkey` from the table it now sits on. The default time index
+    #    is renamed rather than created, because `create_hypertable` already built
+    #    it in step 1 and named it for `minute_bars_new`.
     _execute("ALTER TABLE minute_bars_new RENAME TO minute_bars;")
     _execute("ALTER TABLE minute_bars ADD PRIMARY KEY (timestamp, instrument);")
     _execute(
         "CREATE INDEX ix_minute_bars_lookup ON minute_bars (instrument, timestamp DESC);"
+    )
+    _execute(
+        "ALTER INDEX minute_bars_new_timestamp_idx"
+        " RENAME TO minute_bars_timestamp_idx;"
     )
 
     # 5. Compression, as 0013 set it up and 0016 widened it. The old policy job
@@ -149,9 +170,15 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # The DROP takes the shifted table's own indexes with it, so all three names
+    # are free again by the time the archive reclaims them.
     _execute("DROP TABLE IF EXISTS minute_bars CASCADE;")
     _execute("ALTER TABLE minute_bars_pre0037 RENAME TO minute_bars;")
     _execute("ALTER INDEX minute_bars_pre0037_pkey RENAME TO minute_bars_pkey;")
     _execute(
         "ALTER INDEX ix_minute_bars_pre0037_lookup RENAME TO ix_minute_bars_lookup;"
+    )
+    _execute(
+        "ALTER INDEX minute_bars_pre0037_timestamp_idx"
+        " RENAME TO minute_bars_timestamp_idx;"
     )
