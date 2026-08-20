@@ -331,6 +331,32 @@ def test_the_tape_query_filters_to_live_rows() -> None:
     assert "'live'" in sql, "the tape freshness query must exclude backfill rows"
 
 
+def test_the_bars_proxy_accepts_any_source() -> None:
+    """The inverse of the test above, and it survived nine mutations without it.
+
+    The tape side MUST filter to live rows and the bars side must NOT, which
+    reads like an inconsistency and is the single most load-bearing choice here.
+    Measured 2026-08-20: minute bars carry no `source='live'` row at all between
+    2026-08-14 05:38Z and 2026-08-20 02:06Z, because a startup replay re-stamps
+    that column, so the whole outage window reads 'history'. A proxy filtered to
+    live bars would have gone silent for the entire outage and the detector
+    would have reported nothing, which is the failure it exists to end.
+
+    Asserted against the body with the docstring removed, since this docstring
+    necessarily discusses the very word being excluded.
+    """
+    import inspect
+
+    from booksmart.monitoring.service import MonitoringService
+
+    method = MonitoringService._load_bars_age_seconds
+    body = " ".join(inspect.getsource(method).split())
+    doc = " ".join((method.__doc__ or "").split())
+    body = body.replace(doc, "")
+
+    assert "source" not in body, "the market-open proxy must not filter on source"
+
+
 def test_the_db_collector_calls_the_freshness_check() -> None:
     """A detector nothing calls is the defect, not the fix.
 
