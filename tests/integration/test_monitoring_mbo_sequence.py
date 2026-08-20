@@ -38,6 +38,10 @@ def _make_feed(**overrides):
         "mbo_sequence.backwards": 2,
         "mbo_sequence.missing": 431,
         "mbo_sequence.by_instrument": {"GCZ6": {"gap": 97, "missing": 431}},
+        # Carried because the real status has it, and because it is the tell
+        # for a lost prefix filter: a bool is an int, so a filter that keeps
+        # every numeric value publishes this one under an "unknown" component.
+        "warming_up": False,
     }
     status.update(overrides)
     feed = MagicMock()
@@ -70,13 +74,19 @@ async def test_every_counter_is_published_not_only_the_anomalies():
     svc, registry = _make_service(_make_feed())
 
     await svc._collect_feed_metric()
-    points = _sequence_points(registry)
+    flushed = registry.flush()
+    points = {p.metric_name: p.value for p in flushed if p.component == "mbo_sequence"}
 
     assert set(points) == set(_OUTCOMES)
     assert points["gap"] == 97.0
     assert points["missing"] == 431.0
     assert points["absent"] == 0.0
     assert points["advance"] == 900.0
+
+    # And nothing but the prefixed keys. `MetricsRegistry._split_key` files a
+    # key with no dot under the component "unknown", so anything there means
+    # the prefix stopped selecting and the whole status dict is being exported.
+    assert not [p for p in flushed if p.component == "unknown"]
 
 
 @pytest.mark.asyncio

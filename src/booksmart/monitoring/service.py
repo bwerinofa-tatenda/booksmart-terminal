@@ -661,6 +661,40 @@ class MonitoringService:
                         "feed.queue_overflow_drops",
                         float(status.get("queue_overflow_drops", 0)),
                     )
+                if isinstance(status, dict):
+                    # #154 layer 1, export half. All seven counters go out:
+                    # mbo_sequence.first, .absent, .repeat, .advance, .gap,
+                    # .backwards and .missing. The ordinary outcomes are the
+                    # denominator, so exporting the two anomalies alone would
+                    # give a number with nothing to divide it by; and .repeat
+                    # against .advance is what says whether one sequence still
+                    # covers a whole DepthByOrder batch, which is the fact
+                    # D296 defers the action half on.
+                    #
+                    # The prefix is the gate, which is why this block carries
+                    # no `"mbo_sequence.gap" in status` clause like its
+                    # neighbours above: a feed that decodes no MBO reports no
+                    # such key and the loop publishes nothing, and keying the
+                    # guard on one member of the set would silently drop the
+                    # other six if the feed ever reported a subset.
+                    #
+                    # Iterated rather than enumerated, so the list stays
+                    # maintained in nats_feed alone. The isinstance test is
+                    # load-bearing, not defensive: mbo_sequence.by_instrument
+                    # is a nested dict, float() raises on it, and this block
+                    # sits inside a blanket except that would swallow the
+                    # raise together with every bridge gauge below.
+                    #
+                    # No threshold, for D141's reason at
+                    # feed.queue_overflow_drops above. The base rate is
+                    # unmeasured, which is why the item exists, so an alert
+                    # set today would either sit permanently lit or never fire
+                    # and there is no way to tell which from here.
+                    for key, value in status.items():
+                        if key.startswith("mbo_sequence.") and isinstance(
+                            value, (int, float)
+                        ):
+                            self._registry.set_gauge(key, float(value))
                 if isinstance(status, dict) and "bridge.state" in status:
                     # Bridge-aware feed (NatsFeed)
                     # "connected" only covers the NATS link; the bridge keeps publishing
