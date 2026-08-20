@@ -6,17 +6,32 @@ Raised on the operator report "specialists are dark again, what's causing it
 now?" The proximate cause is measured and arithmetic; the ultimate cause, the
 latency rise itself, is in OPEN.
 
-**LAST UPDATED:** 2026-08-20 17:40Z
+**LAST UPDATED:** 2026-08-20 19:15Z. The recommended re-measurement has been run
+and the fix list is down from three candidates to two, because **option 1 has
+nowhere to go**. Section "Re-measured at 19:13Z" below carries both.
 
-**DONE:** diagnosis only, no code or config touched. Nothing committed but this
-file.
+**DONE:** diagnosis only, no config touched. One code change, and it is to a
+diagnostic rather than to the product: `scripts/probe_gateway_rtt.py` now says in
+its docstring what it cannot answer, because I walked into its trap while working
+this file. See the near-miss below.
 
-**NEXT:** operator decision on the gateway. See "The fix, unapplied" below.
+**NEXT:** nothing tonight. The redeploy already scheduled for **07:11Z on
+2026-08-21** (cron `b6625c32`, `tasks/apply-d289-d291-2026-08-20.md`) recreates
+the bridge, which is candidate 2 at zero extra cost and outside RTH. Read one
+command after it lands:
+
+    docker logs --since 30m booksmart-rithmic-bridge-1 |
+      Select-String "symbol_search_complete|heartbeat_slow"
+
+A non-zero `symbol_search_complete` means the fault was session-local and GC
+options return on the next discovery cycle. A second zero means it is not, and
+the only remaining lever is candidate 3, which is the operator's.
 
 **OPEN:** why Rithmic's response latency rose about eightfold today, from ~3s per
 symbol search to 28s. That is the actual root; everything below it is arithmetic
-that follows once the latency is granted. Not answerable from inside the bridge,
-and it is what decides between the three candidate fixes.
+that follows once the latency is granted. Not answerable from inside the bridge.
+⚠️ **It is no longer what decides between the fixes**, because two of the three
+candidates were decided by other facts: see below.
 
 ---
 
@@ -228,3 +243,89 @@ the structural weakness above rather than anything about today.
 
 **This recommendation is mine, not the operator's.** If it is taken and turns out
 wrong, it was wrong when I wrote it.
+
+---
+
+## Re-measured at 19:13Z, 1.5 hours later, and the link has not recovered
+
+30 minutes of bridge log, container unchanged, read with the OS-level redirect
+rather than a PowerShell pipe:
+
+| event | count in 30 min |
+|---|---|
+| `rithmic.symbol_search_request` | 108 |
+| `rithmic.discovery_timeout` | 108 |
+| **`rithmic.symbol_search_complete`** | **0** |
+| `rithmic.heartbeat_unanswered` | 50 |
+| `rithmic.heartbeat_slow` | 7 |
+| `rithmic.websocket_error` | 1 |
+| `rithmic.reconnecting` | 1 |
+
+Heartbeat round trips, in order: 15,788 / 13,025 / 16,819 / 25,375 / 6,174 /
+27,284 / 26,938 ms. Login still returns `rp_code 0`, gateway still
+`rprotocol-nyc.rithmic.com`. The last discovery timeouts at 19:13:51Z are
+`GCZ6` on `OG4` and `G4W`.
+
+**That is the branch this file predicted.** `symbol_search_complete` absent and
+`rtt_ms` in the twenty-thousands was written above as "the link is the problem
+and option 1 is the move". The first half holds. The second half is wrong, and
+the reason is not in this file.
+
+## Option 1 is dead, not deferred, and the answer was already on disk
+
+The open question above was *"whether NYC is a slow head or every head is
+degraded today, and it decides whether changing the head helps"*. It does not,
+because there is no head to change to. `tasks/feed-dark-2026-08-20.md` settles
+it, measured on 2026-08-18 to 08-20: **`rprotocol-za` accepts the socket, takes
+the login and then refuses market data, and `rprotocol-sg` refuses it with
+`rp_code 14` on a healthy socket.** NYC served the same account, the same system
+and the same three symbols on the first attempt with `gateway_rotations` = 0.
+NYC is the only head measured to serve this account's market data.
+
+🔑 **So the gateway candidate is not an operator decision waiting on a memo, it
+is blocked on a vendor answer:** `docs/work-inventory.md:1971` requires knowing
+which hostnames serve market data for this account before any failover list is
+set again, and it is still open. Until that lands, the gateway list has one entry
+by design and there is nothing to rotate onto. **Candidates 2 and 3 remain.**
+
+## The near-miss, recorded because the instrument is seductive and it is in-tree
+
+Before reading the feed-dark file I probed TCP connect latency to all five heads
+from this host, three samples each:
+
+| head | resolved | connect ms |
+|---|---|---|
+| `rprotocol-nyc` | 38.65.1.119 | 250 / 251 / 331 |
+| **`rprotocol-za`** | 13.245.157.84 | **24 / 29 / 30** |
+| `rprotocol-sg` | 13.212.238.177 | 148 / 148 / 150 |
+| `rprotocol-ie` | 34.254.173.171 | 191 / 192 / 196 |
+| `rprotocol` | 184.105.22.231 | 237 / 238 / 256 |
+
+**That table ranks ZA first on 30 ms and it is the exact instrument that caused
+the 35.1-hour outage**, down to the same number: the feed-dark file records
+`scripts/probe_gateway_rtt.py` ranking ZA first on a 30 ms TLS handshake "while
+proving nothing about whether ZA serves this account", and calls that gap the
+whole incident. Handshake latency and whether a head carries market data are
+independent properties, and on this account they point in opposite directions.
+The probe's docstring did not say so, which is why this was easy to repeat; it
+does now, and its fallback gateway list no longer leads with ZA.
+
+⚠️ **The second reason the table proves nothing here:** the NYC-versus-ZA gap is
+about 220 ms and it is geography, not today's fault. A symbol search went from
+about 3s to 28s, a rise of 25 seconds. 220 ms of network round trip cannot
+produce it in one round trip and the walk is not making a hundred of them, so
+the latency is above the transport rather than in it. NYC was ~250 ms on a good
+day too, and options discovery worked fine at ~250 ms until 13:26Z today.
+
+## Which leaves candidate 2, and it is already scheduled and free
+
+A bridge restart is a gamble on the cause being session-local, and this file
+priced it as "interrupts every consumer mid-RTH". **That price is now zero.** The
+redeploy at 07:11Z on 2026-08-21 recreates every container including the bridge,
+it is inside the 07:00Z-12:00Z window this project measured as the cheap one, and
+it is going to happen for unrelated reasons. So candidate 2 gets taken tomorrow
+morning whether or not anyone decides to take it, and the correct action tonight
+is none. Candidate 3 stays the operator's, and it is only reached if the check in
+NEXT comes back zero a second time.
+
+**This recommendation is mine as well.** Doing nothing is a recommendation.
