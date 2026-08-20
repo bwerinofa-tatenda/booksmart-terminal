@@ -775,9 +775,31 @@ Ordered inside the tier, because the first item changes what the tape looks like
    on until 20:44Z, so about nineteen hours of live ticks were not persisted. That is its own
    diagnosis and it must be measured AFTER the feed is restored, because the restart that fixes the
    feed will also hide it. Recorded in `tasks/book-persistence-plan.md`'s NEXT field.
-2. **Re-measure T5 after it.** T5's filed claim, that ES cannot reach `directional_min_buckets = 5`, is an
+2. ~~**Re-measure T5 after it.** T5's filed claim, that ES cannot reach `directional_min_buckets = 5`, is an
    artifact of T24 and is refuted on a repaired tape. What survives is harder: `warm_up_buckets = 20` is
-   unreachable on ES by construction and NQ never clears it at all, peaking at 17.
+   unreachable on ES by construction and NQ never clears it at all, peaking at 17.~~
+   ✅ **DONE 2026-08-20, D291, AND BOTH HALVES ARE REFUTED ON THE SYSTEM'S OWN INSTRUMENT.** No live feed
+   was needed: the seeder already logs the achieved count as `seed.trade_stats ... svi_buckets=`, so this
+   was measurable off stored history and container logs while the tape was dark. Every seed on record
+   clears `warm_up_buckets = 20` by a wide margin, on all three products: at the 2026-08-18 13:57-14:06Z
+   startup, GC **82**, ES **48**, NQ **70**; at the 08-19 01:25Z restart, GC 74, ES **96**, NQ **98**; and
+   the periodic path logged `svi_reseed.complete instrument=ESU6 buckets=219`. So "unreachable on ES by
+   construction" is false, and "NQ never clears it, peaking at 17" is false by a factor of five.
+   ⚠️ **What survives is a real but different risk, and it is window-dependent rather than structural.**
+   The seed target is `warm_up_buckets * bucket_volume`, so ES asks for 80,000 contracts, NQ 30,000 and GC
+   8,000, drawn from at most `seed_delta_hours` (default 8, and unset in all three containers). Across 131
+   rolling 8-hour windows over 2026-08-11..08-19 the target is met in ES **59%**, NQ **74%**, GC **97%** of
+   them. ES is worst despite being the largest product, because its ask is **0.58** of its own median 8h
+   stored volume against GC's 0.27. Widening the lookback helps and then stops dead: ES 59→78% at 16h and
+   **80.2% at 24h and at every depth beyond**, NQ 74→88% then flat, GC flat at 97% throughout. The plateau
+   is the finding, since the residual failures are windows where the rows are simply absent, which is the
+   persistence defect and the known RTH holes rather than anything seed depth can reach.
+   ▶ **The 8→16h change is measured as affordable and is still HANDED OVER, because it makes the system
+   more active** by bringing SVI into availability sooner on ~19 points more of ES restarts. Cost is not
+   the objection: ES replayed 201,569 rows in **17.6 s**, about 11,400 rows/s, so the 120 s
+   `seed_timeout_seconds` covers roughly 1.37M rows, and a 16h window's p95 is 556k. The tail barely moves
+   (ES p95 443k→556k, +25%) because busy windows already saturate at 8h, while the median doubles
+   (86k→207k) exactly in the quiet windows that fail. D291 carries the numbers.
 3. ~~**T7, T9, T11.** Recalibrate `bucket_volume` against received volume, re-derive
    `regime_pressure_threshold`, and stop the warm-up gate discarding the tracker's graduated
    availability. All three move live thresholds.~~ 🔴 **CORRECTED 2026-08-18. All three were already
