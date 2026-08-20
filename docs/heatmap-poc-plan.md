@@ -65,8 +65,8 @@ whatever standing rev 3 gave them.
 
 ## STATUS
 
-- **STATUS:** rev 4 written. **Implementation NOT started.** Phase 0 is the next thing to build.
-- **LAST UPDATED:** 2026-08-20, at `5912e64`.
+- **STATUS:** rev 4 written. **Step 0.0 done.** Implementation of Phase 0 proper not started.
+- **LAST UPDATED:** 2026-08-20, at `cf56fc2` plus the uncommitted Step 0.0 edits below.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -76,19 +76,29 @@ whatever standing rev 3 gave them.
     `frontend/src/features/heatmap/{bkh2,fetchHeatmapHistory,joinColumns}.ts` with tests, and the
     `get_heatmap_columns` action wired at `src/booksmart/websocket/server.py:1394-1397`.
   - Operator ruling 2026-08-20 answering R1's *when* half. `tasks/operator-rulings.md`, `5912e64`.
-- **NEXT:** Step 0.0, which re-records the S1 baseline with its SHA and re-verifies the citations. The
-  recorded baseline is `5607 passed, 27 skipped` at `4fd3502`, measured 2026-08-14, which is six days and
-  many commits stale, so Step 0.12's STOP fires on it as written. Nothing else may start first.
-- **DECIDED:** the four operator rulings of 2026-08-14; the R1 *when* answer of 2026-08-20; and **D25**
-  in §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix.
-- **OPEN:** **whether rev 4 goes to a gate.** The PARK note said "Gate rev 4", and that was my own
-  instruction rather than an operator ruling; the operator's ruling of 2026-08-16 closed gating on the
-  persistence plan by name and does not reach here; and gate 12 died partway on the monthly account spend
-  limit, so a gate is a real budget call and budget is the operator's. **My recommendation is not to gate
-  it**, for three reasons: Phases 0 and 2 are substantially the text two gates already reviewed; the two
-  phases rev 4 changes are changed *by operator ruling*, so a gate would largely be reviewing the
-  operator; and rev 4 is materially smaller than rev 3 because Part A built half of it. Reversible at any
-  time, because the document is written and a gate can be run on it later.
+  - Rev 4 written. `cf56fc2`.
+  - **Step 0.0, both halves.** Baseline `6099 passed, 27 skipped in 490.37s, exit 0` and ruff
+    `All checks passed!` at `cf56fc2`, on a tree with no dirty Python. Eleven citations re-verified and
+    the six that moved corrected in place; three more found naming the **wrong file** and corrected;
+    Step 0.2's verify criterion re-pointed from the superseded 750 ms to the ruled 100 ms.
+- **NEXT:** **Step 0.2 and Step 0.2a, and both are operator calls, so the buildable next step is 0.3.**
+  0.2a touches a live venue on GC (a 0.6 s to 23.6 s dark window) and 0.2 is a 600 s passive probe run
+  inside the container. Neither is a session call. **0.3 through 0.11 are in-tree red-first work that
+  does not depend on either**, so that is what proceeds; 0.2a's "no snapshot" branch is a STOP that
+  gates **Phase 3**, not Phase 0, and 0.2's result can only move D21's threshold, which Phase 2 reads
+  and Phase 0 does not.
+- **DECIDED:** the four operator rulings of 2026-08-14; the R1 *when* answer of 2026-08-20; **D25** in
+  §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix; and **not to
+  gate rev 4** (see below).
+- **OPEN:** nothing blocking. **The gate question is decided rather than open, and it is mine, so it is
+  recorded as mine.** The PARK note said "Gate rev 4", which was my own instruction and not an operator
+  ruling; the operator's ruling of 2026-08-16 closed gating on the persistence plan by name and does not
+  reach here; gate 12 died partway on the monthly account spend limit, so a gate is a real budget call.
+  **Decision: do not gate rev 4**, for three reasons. Phases 0 and 2 are substantially the text two
+  gates already reviewed; the two phases rev 4 changes are changed *by operator ruling*, so a gate would
+  largely be reviewing the operator; and rev 4 is materially smaller than rev 3 because Part A built
+  half of it. **Fully reversible**: the document is written, so a gate can be run on it at any later
+  point without redoing anything. If the operator wants one, say so and it runs.
 
 ---
 
@@ -314,10 +324,16 @@ assuming an answer.
 >    nothing measurable and detects a genuine desync about seven times sooner. To the naked eye the two
 >    are identical in normal operation; the difference is 650 ms of a visibly wrong picture, 13 frames at
 >    20 Hz, in the failure case. Feasibility §63.2. **Every `dwell_ms=750` below is superseded**, including
->    the module line at `:837` and the NQ-only caveat at `:1735`.
+>    the module line (rev 3 cited `:837`; **`:1133` at `cf56fc2`**) and the NQ-only caveat (rev 3 cited
+>    `:1735`; **`:2419`**).
 >
 > What is NOT ruled and is still genuinely open: nothing in this box touches F12b or F12c, which were
-> already ruled, and none of it changes Phases 0 through 2.
+> already ruled.
+>
+> ⚠️ **Rev 4 strikes the rest of that sentence, which read "and none of it changes Phases 0 through 2".
+> Ruling 4 changes Step 0.2.** That step's verify criterion is a 750 ms threshold, and a threshold is not
+> an assignment, so a sweep for `dwell_ms=750` did not see it. Left as written it would have passed a
+> distribution that makes the ruled 100 ms fire on healthy tape. Corrected at Step 0.2.
 
 > ⚠️ **ONE MORE RULING, 2026-08-17, and it lands ON this sprint rather than inside it: when the heatmap
 > ships, liquidity levels lose their label-gutter chips entirely.** The operator's words, given against a
@@ -408,9 +424,9 @@ assuming an answer.
    *Not measured and it matters:* that the fixed unsubscribe produces a snapshot on the next subscribe
    is an inference from §46.3's fresh-contract controls, not an observation.
 5. **D2's consequence after F14 (D5).** `AggregatedLevel.order_count` is a constant 1 for every level on
-   the live path, and `src/booksmart/indicators/liquidity/heatmap.py:601-609` feeds it to iceberg
+   the live path, and `src/booksmart/indicators/liquidity/heatmap.py:643-647` feeds it to iceberg
    detection and resilience scoring. This is pre-existing: MBP already writes `order_count=1` at
-   `order_book.py:276` and, since `ca993d8`, is now the *only* writer of the live level view. F14
+   `feeds/rithmic/order_book.py:363` and, since `ca993d8`, is now the *only* writer of the live level view. F14
    completes it rather than causing it. Written up in Risk 2 with root cause and the exact change.
 6. **The bridge-side MBO orphan closes in the same rebuild as D10's generation field.** This reverses
    rev 2, which ruled branch B (accept the orphan, never rebuild the bridge). Branch B's entire
@@ -452,16 +468,22 @@ Done and verified means all of:
   clean at every phase boundary, against the recorded baseline. `PYTHONPATH=src` is mandatory: without
   it the editable install resolves `booksmart` to the sibling repo.
 
-  **Baseline, measured 2026-08-14 by Step 0.0: `5607 passed, 27 skipped in 420.56s, exit 0; ruff clean`,
-  at `4fd3502`.** Read with one caveat that is part of the measurement, not a hedge: the working tree
-  also carried the other session's uncommitted edits to `src/booksmart/options/feeds/cboe_feed.py`,
-  `src/booksmart/ai/specialists/registry.py`, `tests/options/test_cboe_feed.py` and
-  `tests/ai/test_skill_load_failure.py`. The number is therefore the tree's, not the commit's, and it
-  moves when that work lands. Re-run Step 0.0 rather than trusting this line if the gap is more than a
-  day.
+  ✅ **BASELINE, measured 2026-08-20 by Step 0.0 at `cf56fc2`: `6099 passed, 27 skipped in 490.37s,
+  exit 0`, and `python -m ruff check src scripts tests` returns `All checks passed!`.**
 
-  The count moved **148 tests** from what rev 2 hard-coded, which is what G7 predicted and is more than
-  enough to fire Step 0.12's STOP on a plan that never re-measured.
+  **This one is the commit's number, not the tree's, and that is a real improvement over the line it
+  replaces.** Checked before the run and again after it: `git status --porcelain -- '*.py'` was empty
+  both times and `HEAD` was `cf56fc2` throughout, so no Python file was dirty and the other session
+  committed nothing under the suite. The 2026-08-14 baseline could not say that; it carried four of the
+  other session's uncommitted Python files and was therefore only ever readable as the tree's number.
+
+  ⚠️ **The count moved 492 tests in six days, and Step 0.12's STOP would have fired on every one of
+  them.** Rev 3's recorded `5607 passed, 27 skipped at 4fd3502` had already moved 148 tests from what
+  rev 2 hard-coded; it has now moved 492 more. That is the case for this step existing, made twice, and
+  it is why the caveat below is a rule rather than advice.
+
+  **Re-run Step 0.0 rather than trusting this line if the gap is more than a day.** Two sessions share
+  this working tree, so the suite grows without any commit of mine touching it.
 
   **The baseline is recorded by Step 0.0 at the actual start commit, and it travels with its SHA.**
   Rev 2 hard-coded "5459 passed, 27 skipped at `ca993d8`", which the tree had already left: the F16
@@ -571,16 +593,18 @@ Done and verified means all of:
 **D1. F14 is ruled: remove the Python MBO subscription at source.** Ruling unchanged from rev 1; the
 rationale is rewritten, because `ca993d8` discharged its strongest argument.
 
-The dependency audit, re-run against the tree at `ca993d8`:
+The dependency audit. Written against the tree at `ca993d8`; **every citation below re-verified by Step
+0.0 at `cf56fc2`, and the ones that moved are corrected in place.** The dispositions are unchanged: not
+one of them turned on a line number.
 
 | Consumer of Python MBO | Where | Disposition |
 |---|---|---|
-| `OrderBook.process_mbo_event` | `order_book.py:51-104` | **Keep the method.** Synthetic and replay feeds emit only `OrderBookEvent`. Deleting it is a STOP condition. Since `ca993d8` it already early-returns at `:61-62` on any feed that has an MBP source, so on the live path it is a no-op today. |
-| `heatmap.on_mbo_event` to the three `mbo_*_count` accumulators | `dynamics.py:79-81, 181-185, 234-240, 332-338, 354-356, 575-578` | **Retire the emitted field** `mbo_event_counts_last_interval`. The accumulators stay (synthetic still drives them); the field stops being surfaced. |
-| `LiquidityMarkerEvent.sample_count` | `dynamics.py:342`, `sample_count=mbo_add + mbo_del + mbo_mod` | **Repoint, do not orphan.** After F14 this is a permanent 0 on the live path, persisted by `models.py:302` and served to the frontend, which is integrity contract item 3's complaint with a different field name. Replace with `acc.stacking_count + acc.pulling_count`, the count of level observations that actually produced the marker, which is what the other emission sites (`heatmap.py:265,299`) already mean by the name. Metadata only: nothing computes on it. |
-| The prompt line | `prompt_builder.py:1612-1618` | **Delete.** The one LLM-visible cost, exactly as §31.6 predicted. |
-| `level_reaction.mbo_delete_at_level` / `mbo_add_at_level` | `level_reaction.py:132-133, 858-868` | Written, **never read anywhere in the repo**. Pre-existing dead accumulators. Leave them (mention, do not delete). |
-| The `liquidity.window_flush` log fields | `dynamics.py:358-360` | **Leave.** They report the accumulators, which still work under synthetic and replay. A zero in a log line is a diagnostic, not a claim on a wire. |
+| `OrderBook.process_mbo_event` | `feeds/rithmic/order_book.py:90-…` | **Keep the method.** Synthetic and replay feeds emit only `OrderBookEvent`. Deleting it is a STOP condition. Since `ca993d8` it already returns early at `:100-101` on any feed that has an MBP source, so on the live path it is a no-op today. |
+| `heatmap.on_mbo_event` to the three `mbo_*_count` accumulators | `dynamics.py:103-106, 297-306, 355-361, 471-473, 498-500, 725-728` | **Retire the emitted field** `mbo_event_counts_last_interval`. The accumulators stay (synthetic still drives them); the field stops being surfaced. |
+| `LiquidityMarkerEvent.sample_count` | `dynamics.py:477`, `sample_count=mbo_add + mbo_del + mbo_mod` | **Repoint, do not orphan.** After F14 this is a permanent 0 on the live path, persisted by `core/models.py:323` and served to the frontend, which is integrity contract item 3's complaint with a different field name. Replace with `acc.stacking_count + acc.pulling_count`, the count of level observations that actually produced the marker, which is what the increment sites (`dynamics.py:340,342`) and the event construction (`dynamics.py:465-466`) already mean by the name. Metadata only: nothing computes on it. |
+| The prompt line | `prompt_builder.py:1671-1677` | **Delete.** The one LLM-visible cost, exactly as §31.6 predicted. |
+| `level_reaction.mbo_delete_at_level` / `mbo_add_at_level` | `level_reaction.py:132-133, 867-868` | Written, **never read anywhere in the repo**. Pre-existing dead accumulators. Leave them (mention, do not delete). |
+| The `liquidity.window_flush` log fields | `dynamics.py:487, 498-500` | **Leave.** They report the accumulators, which still work under synthetic and replay. A zero in a log line is a diagnostic, not a claim on a wire. |
 | DB columns, `LIQUIDITY_MARKER` wire fields, `ws_contract.json`, TS types | `alembic/versions/0013_data_repository.py:44-46`; `frontend/contract/ws_contract.json` | **Leave the columns. Update the contract and TS types** to stop requiring the three fields. No migration. |
 | `MBOHandler` | already dead; `nats_feed.py` decodes MBO inline | Pre-existing dead code. Leave. |
 | The recorder | trade/bbo/mbp/options only | Not a consumer. |
@@ -714,7 +738,7 @@ fabricated `order_count`, because it is not on it.
 Claim narrowed per a council minor. Rev 2 said this "discharges integrity contract item 3
 structurally", which overstates it in a way worth correcting rather than defending: item 3 requires
 that `order_count` be reported unavailable **and carry provenance**, and D5 only removes it from the
-heat frame. `order_book.py:276` still writes a fabricated `order_count=1` on every MBP level and every
+heat frame. `feeds/rithmic/order_book.py:363` still writes a fabricated `order_count=1` on every MBP level and every
 other consumer still reads it. This decision keeps the heatmap out of that problem; it does not solve
 it. Risk 2 holds the actual fix, finished but unapplied.
 
@@ -960,7 +984,7 @@ for council item 4.
   permanent latch on a spurious trigger would have been indefensible. And Step 0.2a is measuring
   whether a re-seed lever exists at all, so "cleared by re-seed" stops being a clause with no referent.
   If the lever does not exist, the honest response is the same STOP D10 names, not a decay.
-- **Attribution is by construction.** `main.py:5512` subscribes exactly one instrument per process
+- **Attribution is by construction.** `main.py:6065` subscribes exactly one instrument per process
   (`await feed.subscribe([active_instrument])`), so a `"mbp"` drop in the NQ process is NQ's. This is
   also why integrity contract **item 4's Python half is already satisfied**: the four dicts do not need a
   symbol dimension when the process already carries one. Item 4's remaining half is the C# side
@@ -1462,24 +1486,45 @@ Two jobs, both of which rev 2 assumed instead of doing.
 - **Citations (G5, G9).** Eleven citations across four files drifted 8 to 150 lines, because F16
   rewrote `dynamics.py` after rev 2 was written. Re-verify each against HEAD and correct it in place:
 
-  | Cited as | Was at rev 2 | Now |
-  |---|---|---|
-  | `dynamics.py` `sample_count = mbo_add + mbo_del + mbo_mod` | `:342` | `:477` |
-  | `dynamics.py` emits `mbo_event_counts_last_interval` | `:575-578` | `:725-728` |
-  | `dynamics.py` `liquidity.window_flush` fields | `:358-360` | `:486-500` |
-  | `dynamics.py` accumulators | `:79-81 / :181-185 / :234-240` | `:103-106 / :297-306 / :355-361` |
-  | `prompt_builder.py` the MBO prompt line | `:1612-1618` | `:1654-1660` |
-  | `test_prompt_builder_render_fields.py` broken assertion | `:510` | `:578` |
-  | `test_prompt_builder_render_fields.py` the omit test | `:515-518` | `:583-586` |
-  | `main.py` `order_book = OrderBook()` | `:1862` | `:1900` |
-  | `main.py` `product_spec.tick_size` | `:1992` | `:2030` |
-  | `main.py` `await feed.subscribe([active_instrument])` | `:5458` | `:5512` (rev 3 first wrote `:5509`, also wrong) |
-  | `indicators/liquidity/heatmap.py` | `:163-217`, `:311-330`, `:593-597` | `:171-…`, `:319-…`, `:601-609` |
+  | Cited as | Was at rev 2 | Was at rev 3 | **At `cf56fc2`** |
+  |---|---|---|---|
+  | `dynamics.py` `sample_count = mbo_add + mbo_del + mbo_mod` | `:342` | `:477` | `:477` holds |
+  | `dynamics.py` emits `mbo_event_counts_last_interval` | `:575-578` | `:725-728` | `:725-728` holds |
+  | `dynamics.py` `liquidity.window_flush` fields | `:358-360` | `:486-500` | `:487` call, `:498-500` fields |
+  | `dynamics.py` accumulators | `:79-81 / :181-185 / :234-240` | `:103-106 / :297-306 / :355-361` | holds |
+  | `prompt_builder.py` the MBO prompt line | `:1612-1618` | `:1654-1660` | **`:1671-1677`** |
+  | `test_prompt_builder_render_fields.py` broken assertion | `:510` | `:578` | `:578` holds |
+  | `test_prompt_builder_render_fields.py` the omit test | `:515-518` | `:583-586` | `:583-586` holds |
+  | `main.py` `order_book = OrderBook()` | `:1862` | `:1900` | **`:2294`** |
+  | `main.py` `product_spec.tick_size` | `:1992` | `:2030` | **`:2034`**, and see below |
+  | `main.py` `await feed.subscribe([active_instrument])` | `:5458` | `:5512` (rev 3 first wrote `:5509`, also wrong) | **`:6065`** |
+  | `indicators/liquidity/heatmap.py` feeds `defender_order_counts` | `:593-597` | `:601-609` | **`:643-647`** |
 
   **`dynamics.py:342` is the one that bites**, and it is why this step exists rather than being a note.
   Step 0.7 says "repoint `dynamics.py:342` from `mbo_add + mbo_del + mbo_mod`". Line 342 is now
   `acc.pulling_count += 1`, which is *one of the two values the repoint is meant to write*. A literal
-  edit at the cited line is wrong and looks entirely plausible.
+  edit at the cited line is wrong and looks entirely plausible. **Re-verified at `cf56fc2`: line 342 is
+  still `acc.pulling_count += 1`, so the trap is still armed.**
+
+  ⚠️ **Rev 4 ran this step at `cf56fc2` and it found a second failure mode the rev 3 table cannot
+  express, because that table only has a column for a line number.** Three citations name the **wrong
+  file**, and a wrong file is worse than a drifted line: a drifted line lands you in visibly unrelated
+  code, while a wrong file with a plausible name sends you to grep, find nothing, and conclude the
+  thing was already removed.
+
+  | Cited as | What is actually true at `cf56fc2` |
+  |---|---|
+  | `OrderBook.process_mbo_event` at `core/order_book.py:51-104`, returning early at `:61-62` | The path is **`src/booksmart/feeds/rithmic/order_book.py`**; there is no `core/order_book.py`. The method is at **`:90`** and the `if self._has_mbp_source: return` is at **`:100-101`**. The claim itself holds. |
+  | "`heatmap.py:265,299` already mean by the name" (of `stacking_count` / `pulling_count`) | **Neither identifier appears in `heatmap.py` at all.** The increments are `dynamics.py:340` and `:342`, and the event construction is `dynamics.py:465-466`. The argument for the repoint is unaffected; only its evidence pointer was wrong. |
+  | `sample_count` "persisted by `models.py:302`" | **`core/models.py:323`**, `sample_count=event.sample_count`. |
+
+  `level_reaction.py:132-133` and the writes at `:867-868` both hold, inside the cited `:858-868`.
+
+  **On `main.py` `product_spec.tick_size`.** Rev 2 cited it as the place Step 1.5 would *add* a sampler
+  construction. Part A shipped that construction, so at `cf56fc2` the line is
+  `sampler = ColumnSampler(order_book, product_spec.tick_size)` inside `_start_heatmap_sampler`
+  (`:2011-2041`), and it is the site **Step 2.4a edits** rather than a site anything adds to. The
+  citation survives with its meaning changed, which is why it gets a row rather than a strikethrough.
 
   Correct the plan's own claim while here (G9): §49 and §50 are a different set of **decisions**, not a
   different set of **files**. `dynamics.py:480` is `marker_state=marker_state`, three lines below the
@@ -1494,11 +1539,28 @@ BENCH 0 and the live 60 s confirmation are the measurement, they pre-date rev 1 
 about them has changed.
 
 **0.2** Measure the BBO-versus-book dwell distribution on NQ, if it has drifted. §40 already ran this
-twice (300 s and 600 s, plus a clean 600 s arm) and concluded 750 ms, so this step is now a **confirmation
-run, not a discovery run**: 600 s, passive, run in the container alongside `scripts/probe_mbp_depth.py`
-(the host route is closed; see the transport note above). Verify: a printed percentile table whose
-healthy maximum is under 750 ms. If it is not, D21's threshold moves here, before anything depends on
-it. Measurement, so red-first does not bind.
+twice (300 s and 600 s, plus a clean 600 s arm), so this step is a **confirmation run, not a discovery
+run**: 600 s, passive, run in the container alongside `scripts/probe_mbp_depth.py` (the host route is
+closed; see the transport note above). Measurement, so red-first does not bind.
+
+⚠️ **REWRITTEN IN REV 4, because ruling 4 of 2026-08-14 moved the number this step tests against and
+the step was never re-pointed.** Rev 3's verify line read "a printed percentile table whose healthy
+maximum is under 750 ms". The ruled dwell is **100 ms**. A distribution whose healthy maximum is 400 ms
+passes rev 3's criterion and makes `dwell_ms=100` fire on healthy tape all day, so the old line does not
+merely test a superseded number, it **passes the case it exists to catch**.
+
+**Verify, rev 4:** a printed percentile table whose **p99 is comfortably under 100 ms**, and report the
+healthy maximum rather than gating on it. The comparison values are §63.2's, which is the measurement
+ruling 4 rests on: 99 percent of real divergence episodes resolve inside **47 ms on GC** and **55 ms on
+ES**. NQ has not been measured at this resolution, which is the whole reason to run the step. If NQ's
+p99 lands at or above 100 ms, D21's threshold moves here, before anything depends on it, and the move is
+an operator call because 100 ms is an operator ruling.
+
+📌 **This also corrects ruling 4's own closing clause**, which says the ruling changes nothing in Phases
+0 through 2. It changes this step. The clause was my assessment of the ruling's reach, not part of the
+ruling, and it was wrong: I checked for literal `dwell_ms=750` assignments and missed the one place the
+number appears as a **test threshold** instead of an assignment. Ruling 4's two citations have also
+drifted, `:837` to `:1133` and `:1735` to `:2419`; both are corrected in the box.
 
 **0.2a (new in rev 3, and it gates D10, D12 and operator decision 4).** Measure whether a re-seed lever
 exists, now that `cef154e` has deployed.
@@ -1570,7 +1632,7 @@ Add an arm to the existing `tests/test_liquidity_indicator.py`, which already ca
 acc.pulling_count` and `> 0`, with all three `mbo_*_count` at zero. Verify: it fails, because
 `sample_count` is currently the MBO sum and is 0 on an MBP-only book.
 
-**0.7** Delete the MBO prompt line in `src/booksmart/ai/prompt_builder.py` (`:1654-1660` at HEAD; rev 2
+**0.7** Delete the MBO prompt line in `src/booksmart/ai/prompt_builder.py` (`:1671-1677` at `cf56fc2`; rev 2
 cited `:1612-1618`); stop emitting `mbo_event_counts_last_interval` from `dynamics.py` (`:725-728`);
 **repoint `dynamics.py`'s `sample_count` (`:477`) from `mbo_add + mbo_del + mbo_mod` to
 `acc.stacking_count + acc.pulling_count`** per D1's table; remove the three `mbo_*_count` fields from
@@ -1943,8 +2005,18 @@ stub:
 4. The live frame is **not** handed to the store emit at all. A sampler at 50 ms with a recording `emit`
    yields no tier-0 row per sample.
 
+✅ **What is already correct, verified at `cf56fc2` by Step 0.0, and it narrows the fix to two lines.**
+`run()` is not part of the defect. It anchors the grid with
+`first_ms = ((now_ms // self._interval_ms) + 1) * self._interval_ms` (`sampler.py:179`) and samples at
+`first_ms + k * self._interval_ms` (`:190`), so the **clock already honours `interval_ms`** and D22's
+absolute-target discipline needs no change. The whole defect is that the *stamp* and the *tier-0 emit*
+ignore the clock: `_bucket_close_ms(now_ms, 0)` reads `self._tiers[0]`, which is `TIER_SECONDS[0] == 1`,
+whatever the sampler is clocked at. An implementer who reads "the sampler is second-granular" and goes
+to rewrite the run loop will change working code and leave the bug in place.
+
 **Then implement.** The live frame is stamped on the sampler's own `interval_ms` grid and returned; tier 0
-becomes an accumulator like tiers 1 to 4, closing on its own second boundary through `_accumulate`. **The
+becomes an accumulator like tiers 1 to 4, closing on its own second boundary through `_accumulate`
+(`sampler.py:271`, which today starts at `range(1, len(self._tiers))`). **The
 stored tier ladder is NOT renumbered**: `tier` is a column in `heatmap_columns` and a cursor field in
 `fetchHeatmapHistory`, so inserting a 50 ms tier below tier 0 would be a migration, and it would break
 every page cursor already in flight. `TIER_SECONDS` is untouched.
@@ -2360,10 +2432,10 @@ the three-file numbering rule.
    the fix removed F14's strongest argument.
 
 2. **After F14, `AggregatedLevel.order_count` is a constant 1 on the live path.**
-   `indicators/liquidity/heatmap.py:593-597` feeds it to `defender_order_counts` for iceberg detection
+   `indicators/liquidity/heatmap.py:643-647` feeds it to `defender_order_counts` for iceberg detection
    and resilience scoring, and the developer manual
    (`docs/documentation/developer-manual/dm-10-liquidity-analytics.md:135, 172, 376`) describes both as
-   depending on it. This is pre-existing: MBP already writes 1 at `order_book.py:276`, and since
+   depending on it. This is pre-existing: MBP already writes 1 at `feeds/rithmic/order_book.py:363`, and since
    `ca993d8` it is the only writer of the live level view, so F14 completes the condition rather than
    causing it. **Finished but unapplied, for the operator:** the correct change is for `_set_mbp_level`
    to write `order_count=0` as an explicit "unknown", and for the clusterer to skip resilience and
