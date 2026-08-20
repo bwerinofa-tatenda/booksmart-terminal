@@ -6525,9 +6525,14 @@ async def main() -> None:
                     "bridge_trade_dropped_presence": feed_status.get(
                         "bridge.trade_dropped_presence"
                     ),
-                    # The three `flagged_*` counters are the loss term: Rithmic set
-                    # LAST_TRADE and the bridge still could not read the print. The
-                    # two `unflagged_*` are frames it never called a print at all.
+                    # The three `flagged_*` counters are an upper bound on the loss
+                    # term: Rithmic set LAST_TRADE and the bridge still could not
+                    # read the print. The two `unflagged_*` are frames it never
+                    # called a print at all. D319 read them live and the bound is
+                    # loose: `flagged_no_data` is dominated by the options
+                    # resubscribe snapshot, a frame per subscribed strike with price
+                    # and size zero for anything that has not traded, which is
+                    # correct to drop. Steady-state loss measured at 0.00%.
                     "bridge_trade_dropped_unflagged_no_data": feed_status.get(
                         "bridge.trade_dropped_unflagged_no_data"
                     ),

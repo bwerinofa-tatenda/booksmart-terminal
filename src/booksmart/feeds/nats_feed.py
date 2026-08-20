@@ -629,7 +629,12 @@ class NatsFeed(BaseFeed):
             "bridge.trade_dropped_presence": bridge_status.get("trade_dropped_presence", 0),
             # #151 split `trade_dropped_invalid`, which aliased "statistic update,
             # right to drop" with "print the bridge could not read". The `flagged_*`
-            # three are the loss term; the `unflagged_*` two are not.
+            # three are an UPPER BOUND on lost tape; the `unflagged_*` two are not.
+            # D319 read them live and the bound is loose: `flagged_no_data` carries
+            # the options resubscribe snapshot, which is a frame per subscribed
+            # strike with price and size zero for anything that has not traded, and
+            # dropping those is correct. Steady-state loss measured at 0.00%. Read
+            # a rise in these as a question, not as a count of lost prints.
             "bridge.trade_dropped_unflagged_no_data": bridge_status.get(
                 "trade_dropped_unflagged_no_data", 0
             ),
