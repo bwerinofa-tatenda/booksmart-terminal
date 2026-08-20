@@ -426,3 +426,117 @@ def test_non_numeric_levels_are_skipped_without_raising():
     )
     assert plan is not None
     assert plan.stop_reference == 997.0
+
+
+# ---------------------------------------------------------------------------
+# The volatility floor (F1)
+#
+# Measured 2026-08-20 over 27 emitted signals reconstructed against T3
+# (tasks/signal-stop-geometry-2026-08-20.md): 74% stopped out, median 7 minutes
+# from emission, and ten of the twenty stop-outs reached T3 afterwards anyway,
+# so the direction was right and the stop could not survive the wait. Stop
+# distance in ATR units separates the two populations - a median of 0.42 for the
+# losses against 0.75 for the wins - so a floor at 0.5 ATR refuses ten of the
+# twenty losing stops and only two of the seven winning ones.
+#
+# A refused candidate is not a refused signal. It falls through to the next
+# structural level and finally to the ATR stop, which clears the floor by
+# construction because ATR_STOP_MULTIPLE is the larger multiple. Refusing a
+# winner's tight stop therefore does not lose the win; it widens it.
+
+# Kept as a literal rather than imported so this module states the floor it
+# means independently of the implementation, and pins it in the last test.
+_FLOOR = 0.5
+
+
+def _nq_floor_case():
+    """The real 190826LON2 geometry: NQ long, structure 2.00 points under entry.
+
+    Emitted 2026-08-19 09:30Z at 29571.00 with a stop of 29569.00, stopped two
+    minutes later, reached T3 at 12:33Z. NQ's median 15-minute true range over
+    the sample is 31.5 points, so that stop was 0.06 ATR.
+    """
+    return _params("NQ"), 29571.0, 29570.0, 31.5
+
+
+def test_a_stop_inside_the_volatility_floor_loses_to_a_further_level():
+    params, entry, near_level, atr = _nq_floor_case()
+    far_level = entry - 40.0
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[near_level, far_level],
+        atr_points=atr,
+    )
+
+    assert plan is not None
+    assert plan.stop_source == STOP_SOURCE_STRUCTURE
+    assert plan.stop_reference == far_level
+    assert abs(entry - plan.stop_loss) >= _FLOOR * atr - 1e-6
+
+
+def test_a_lone_sub_floor_level_falls_through_to_the_atr_stop():
+    params, entry, near_level, atr = _nq_floor_case()
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[near_level],
+        atr_points=atr,
+    )
+
+    assert plan is not None
+    assert plan.stop_source == STOP_SOURCE_ATR
+    assert plan.risk_ticks == pytest.approx(
+        ATR_STOP_MULTIPLE * atr / params.tick, abs=1e-6
+    )
+
+
+def test_the_floor_applies_to_recipe_stops_too():
+    """A guaranteed loss is source-independent: doctrine does not exempt it."""
+    params, entry, near_level, atr = _nq_floor_case()
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        recipe_stops=[near_level],
+        atr_points=atr,
+    )
+
+    assert plan is not None
+    assert plan.stop_source == STOP_SOURCE_ATR
+
+
+def test_the_floor_fails_open_when_no_atr_is_available():
+    """ATR absence is a data-quality state, not a reason to stop emitting."""
+    params, entry, near_level, _atr = _nq_floor_case()
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[near_level],
+        atr_points=None,
+    )
+
+    assert plan is not None
+    assert plan.stop_source == STOP_SOURCE_STRUCTURE
+    assert plan.stop_loss == round(
+        near_level - params.stop_buffer_ticks * params.tick, 2
+    )
+
+
+def test_the_floor_multiple_is_pinned_and_sits_below_the_fallback():
+    """The invariant that keeps a plan producible whenever an ATR exists."""
+    from booksmart.signals.geometry import ATR_STOP_FLOOR_MULTIPLE
+
+    assert ATR_STOP_FLOOR_MULTIPLE == _FLOOR
+    assert ATR_STOP_FLOOR_MULTIPLE < ATR_STOP_MULTIPLE
