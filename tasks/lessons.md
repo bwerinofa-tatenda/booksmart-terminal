@@ -3942,6 +3942,43 @@ difference cannot produce a rise from 3s to 28s in a single round trip, so the l
 transport. Check that the size of the effect you measured can actually produce the size of the
 symptom before you offer it as the cause.
 
+## 2026-08-20. An item recorded in two places closes in one, and the stale copy still reads as work
+
+I nearly re-implemented #151. Its checklist at `tasks/todo.md:778` had five unticked boxes, a root
+cause, and a "blocked probe" line telling me to hand a command to the operator. Nine hundred lines
+lower in the **same file** sits the real record: six ticked steps, a mutation report, and a close on
+2026-08-09 at `5ab596b` and `c185bdd`. The work had shipped eleven days earlier. Everything the
+upper copy asked for was already in the tree, and the counter it wanted split was already split.
+
+**The two copies are not duplicates of each other, which is why neither one looks wrong.** The upper
+one is the *summary* entry in the phase list; the lower one is the *spec* written when the item was
+picked up. Closing the spec is the natural end of the work, and nothing points back. So the failure
+is not carelessness about one file, it is that a close updates the document you were working in and
+the index entry keeps its own state. Same shape as
+[[implementation-order-is-the-entry-point]]: a status sentence goes stale silently while the
+sections under it are kept current one at a time.
+
+**The cheap check, and it is the same one in both directions.** Before starting any checklist,
+`grep` the file for the item's identifier and read *every* hit, not the one you arrived at. `#151`
+returns both blocks in one pass. And when closing an item, run the same grep and close every hit -
+which is what I did here, striking the upper copy rather than deleting it, because each struck box
+names something that was actually measured.
+
+**The compounding factor is the label.** The stale copy carried "Blocked probe: reading the live
+counters needs `docker compose exec`. Hand the command to the operator", which is doubly wrong - the
+exec is not blocked, `AGENTS.md` re-measured that on 2026-08-13, and the instrument
+(`scripts/probe_bridge_ledger.py`) was already committed. A blocked label makes an item look
+*deliberately* parked rather than merely stale, so it is the least likely line in the file to get
+re-tested. That is three stale blocked-probe labels found in one day, after D318's and the MT5
+migration one. Related: [[feedback-use-the-existing-instrument]],
+[[feedback-no-claim-without-a-command]], and the narrower lesson above on blockers decaying.
+
+**What made it recoverable was ignoring the label and running the probe anyway.** That took one
+command and it returned more than the checklist asked for: the identity closes at residual zero, the
+loss term is zero in steady state, and the decode exit has never fired. An item I could have spent a
+day rebuilding was instead finished, in the sense that its two carried-forward questions got their
+answers. Recorded as **D319**.
+
 Related: [[deploy-verify-the-premise-not-just-the-code]], [[feedback-use-the-existing-instrument]],
 [[feedback-no-claim-without-a-command]], [[feedback-recommendations-stay-mine]],
 [[soak-bridge-gateway-outages-2026-07-23]].
