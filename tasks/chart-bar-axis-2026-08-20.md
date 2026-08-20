@@ -1,18 +1,21 @@
 # Chart bar axis - markers sit one bar left of their candle
 
-STATUS: IN PROGRESS
-LAST UPDATED: 2026-08-20, steps 3 to 5 (green, mutated, verified)
+STATUS: DONE
+LAST UPDATED: 2026-08-20, step 6 (recorded as D292); all six steps closed
 DONE:
 - `a302b96` step 1. Diagnosis, plan and the `.gitignore` negation.
 - `18f6ace` step 2. `frontend/src/features/chart/barAxis.test.ts`, 5 of 6 failing. The seam
   `normalizeMinuteBarRows` is added in the same commit as a behaviour-preserving alias of
   `normalizeBarRows`, so the red is an assertion about the defect and not a missing export.
-- `<green>` steps 3 to 5. The shift, the three ingest sites, the `toWireBarEpoch` cursor
+- `fc13a33` steps 3 to 5. The shift, the three ingest sites, the `toWireBarEpoch` cursor
   inverse, two new pinning tests, seven mutations killed. `npx tsc -b` clean, eslint clean on
   every changed file, 1547 frontend tests pass, 6004 Python tests pass.
-NEXT: step 6 (RECORD). Allocate the next `Dnnn` by grepping `docs/work-inventory.md` for the
-highest `**Dnnn**`, append the row carrying the ruled-out causes and Fix B as the removal trigger,
-and commit it path-scoped immediately.
+- `<record>` step 6. **D292** in `docs/work-inventory.md`, carrying the four ruled-out causes,
+  the two reversed calls, the tautology the mutation pass caught, and Fix B as the removal
+  trigger. The diagnosis doc's status line is corrected in the same commit.
+NEXT: nothing. The task is closed. If Fix B is ever taken, D292 is its entry point and the two
+seams to delete are `BAR_WIRE_STAMP_OFFSET_S` and `toWireBarEpoch` in
+`frontend/src/features/chart/aggregate.ts`.
 DECIDED:
 - `overlays/format.test.ts:51-64` is CORRECT as written and is NOT touched. The diagnosis doc's
   §6 assumed Fix A would patch `visibleIndexForTs`; the ingest design leaves the snap alone, and

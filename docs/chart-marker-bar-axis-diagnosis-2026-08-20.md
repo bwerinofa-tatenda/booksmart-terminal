@@ -3,8 +3,10 @@
 **Date:** 2026-08-20
 **Trigger:** operator screenshot `docs/Screenshots/GC/Screenshot 2026-08-20 040643.png` (GC, 1M,
 19 Aug 14:27-14:52 SAST), markers visibly detached from the candlesticks.
-**Status:** root cause MEASURED and confirmed on all three products. Fix NOT applied - the choice
-between the two fixes is an operator call (see "The fork" below).
+**Status:** root cause MEASURED and confirmed on all three products. **Fix A is APPLIED** (`fc13a33`,
+D292), and it is built as a conversion at ingest rather than as the snap patch §5 sketched - see the
+correction at §6. Fix B is NOT applied and is D292's removal trigger; it re-bases stored data on the
+live trading path, so it stays an operator call.
 
 ---
 
