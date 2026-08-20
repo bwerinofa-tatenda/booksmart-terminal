@@ -65,18 +65,20 @@ whatever standing rev 3 gave them.
 
 ## STATUS
 
-- **STATUS:** rev 4 written. **Steps 0.0 and 0.3 through 0.7 done, so F14 is complete**, and **Step
-  0.12 has passed on all four gates**. The Python book is MBP-only end to end and nothing downstream
-  of it still counts MBO. **The Phase 0 council has RUN and its remediation is applied**; the report
+- **STATUS:** rev 4 written. **Steps 0.0 and 0.3 through 0.7 done, so F14 is complete**, **Step
+  0.12 has passed on all four gates**, and **0.11a is BUILT**. The Python book is MBP-only end to end,
+  nothing downstream of it still counts MBO, and as of `b4e7e2e` the bridge no longer asks Rithmic
+  for it either. **The Phase 0 council has RUN and its remediation is applied**; the report
   is `docs/heatmap-poc-phase-0-gate.md` and every fix that was mine to take is committed. What is
-  left in Phase 0 is **0.13 the deploy**, now scheduled on another session's cron one-shot at 07:11Z
-  on 2026-08-21, and **0.11a**, which is a C# change gated on the operator call in `OPEN` 3.
-- **LAST UPDATED:** 2026-08-20, at `84ff070`. The council fixes, the closed gate report, and the
-  three prompt lines are the state this write records. Read what is left as its members rather than as a
-  count, because a remembered "nothing left" is exactly what the council refuted here: **0.13** the
-  deploy, whose memory hold cleared and whose hour is booked on a job this session does not own; and
-  **0.11a**, gated on the operator call in `OPEN` 3. The three `trader_expert.md` lines have moved
-  off this list, applied at `84ff070` under **D312**.
+  left in Phase 0 is **0.13 the deploy**, scheduled on another session's cron one-shot at 07:11Z
+  on 2026-08-21, and 🛑 **that job now ships the bridge and the three products together, which is
+  the ordering 0.13 exists to prevent.** See `NEXT`.
+- **LAST UPDATED:** 2026-08-20, after the 0.11a mutation run, at `b4e7e2e`. Read what is left as its
+  members rather than as a count, because a remembered "nothing left" is exactly what the council
+  refuted here. One member: **0.13** the deploy, whose memory hold cleared, whose hour is booked on a
+  job this session does not own, and whose *ordering* is now contested by 0.11a landing on `main`.
+  The three `trader_expert.md` lines moved off this list at `84ff070` under **D312**; **0.11a**
+  moved off it at `b4e7e2e` under **D316**.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
@@ -136,6 +138,26 @@ whatever standing rev 3 gave them.
       decisions mapped to the commits above, the six-mutation table, and the two items that are not
       coding decisions written out unapplied. The mutations ran in a **detached worktree**, so the
       shared tree was never red while the other session was mid-edit.
+  - **Step 0.11a BUILT, four commits, red before green.** Authorised by the operator ruling of
+    2026-08-20 that closes `OPEN` 3 below; the calls are **D316** and the progress log is
+    `tasks/heatmap-0-11a-2026-08-20.md`.
+    - Baseline first, so the STOP condition on a pre-existing failure is cleared: `Failed: 0,
+      Passed: 238` at `f63d05b`.
+    - `03d9db2` the API surface added **inert**, still 238/238. Deliberate: in a statically typed
+      language a test cannot fail on a value it cannot compile against, so red-before-green splits
+      into three commits here rather than two.
+    - `7ff4db4` then `ad9c532`, the eight arms committed alone in the red state. **7 failed, 239
+      passed.**
+      The control `Roll_WithMboInDataTypes_StillSubscribesDepthByOrder` passed in the red state,
+      which is what makes the three orphan arms mean anything.
+    - `b4e7e2e` green, **246 passed, 0 failed**. The connect loop's `SubscribeDepthByOrder` deleted
+      outright and `roll` gated to match `subscribe`; `[Key(25)] ConnectionGeneration` on
+      `NormalizedTick`, advanced after the login rather than on socket open, and stamped in
+      `NatsPublisher.EnqueueTick`, the one point every published tick passes through.
+    - **Five mutations, all killed, all eight arms load-bearing.** Table in the progress log. The
+      one result worth carrying: `EveryPublishPath_StampsTheGeneration` survives the
+      increment-removed mutant, because the stamp is still copied faithfully and the assertion reads
+      `0 == 0`. It dies to the stamp-removed one. That separation is the design, not a hole.
 - **NEXT:** **Step 0.13, the deploy, and it is now SCHEDULED rather than held.** Both memory
   preconditions cleared on their own between 16:05Z and 17:33Z, measured by the other session at
   `0f13658`: available memory 610 MB to 1,731 MB and commit charge 89% to 71.8%, about 6.8 GB
@@ -151,6 +173,22 @@ whatever standing rev 3 gave them.
   satisfies 0.13's own second condition, since 07:11Z is 03:11 ET and nowhere near GC RTH. ⚠️ **The
   job is in that session's memory only.** If it dies before firing, nothing runs and nothing says
   so, and 0.13 goes back to being unscheduled work this plan owns.
+
+  🛑 **And 0.11a landing on `main` has put that job in conflict with 0.13's ordering, which is the
+  one thing on this list that is not mine to resolve.** `:2011-2015` and `:2594-2600` require the
+  bridge recreated **first and alone**, with `rithmic.status` watched to `connected=true`, before any
+  product container is touched, so a bridge fault is read against an otherwise unchanged stack.
+  `scripts/deploy.ps1` takes **no service list** at either `:511` (`build`) or `:585` (`up -d`). Both
+  facts were true before; what changed at `b4e7e2e` is that there is now a bridge change in the tree
+  for them to collide over, and `b6625c32` will ship it together with all three products in one
+  motion. The job lives in the other session's memory, so this session can neither read it nor
+  cancel it. **The mitigation that was mine is done**: `docs/deploy-notes.md` carries a `BEFORE`
+  bullet with the two-command bridge-first sequence, and `deploy.ps1` prints it through
+  `Show-DeployNotes` before it builds anything, verified by running the parser over the file. That
+  makes the ordering *visible* at deploy time; it does not make it *happen*, because nobody is awake
+  at 07:11Z to read it. The remaining choice is the operator's and it is one of three: let the
+  combined deploy run and accept a bridge fault diagnosed against a stack that moved underneath it,
+  run the bridge by hand beforehand, or have the other session cancel `b6625c32`.
 
   ✅ **The three `trader_expert.md` lines are DONE, at `84ff070`, and that reverses what this bullet
   used to say.** It required them to ship WITH the deploy and not before, which was right while the
@@ -185,17 +223,20 @@ whatever standing rev 3 gave them.
   ⚠️ **After 0.13, Phase 0 does NOT close.** Corrected by the Phase 0 council 2026-08-20; the sentence
   here used to read *"After 0.13, Phase 0 closes and Phase 2 is the next phase with build work"*, and
   the plan body never said that. **Step 0.11a is inside Phase 0**, it is the C# half of the same MBO
-  removal (`:1560`, `:2550`), and it is unbuilt. What 0.13 closes is the **Python** half. Phase 2's
-  Step 2.4a is the next place with *unblocked* build work, which is a different claim and is the one
-  that was meant.
+  removal (`:1560`, `:2550`), and the council found it unbuilt. ✅ **It is built now, at `b4e7e2e`**,
+  which changes what 0.13 has to *carry* rather than what it closes: the deploy now ships the Python
+  half and the C# half in one image, and that is exactly why the ordering warning above matters.
+  Phase 2's Step 2.4a is the next place with *unblocked* build work, which is a different claim and
+  is the one that was meant.
 - **DECIDED:** the four operator rulings of 2026-08-14; the R1 *when* answer of 2026-08-20; **D25** in
   §0.5 below, the wire-format ruling, which is mine and is the coding half of the seam fix; **not to
   gate rev 4** (see below); and **D311**, removing `sample_count` from the live marker rather than
   repointing it, which reverses my own call of the same day and is the council's strongest finding.
   A resume does not re-argue any of these.
-- **OPEN:** three things, and only the third needs the operator. **The second is now closed**, kept
-  in place because three of the four sentences it carried were wrong and the corrections are worth
-  more than the tick.
+- **OPEN:** three things, and **two of them are now closed**. Both are kept in place rather than
+  ticked away: the second because three of the four sentences it carried were wrong and the
+  corrections are worth more than the tick, the third because what replaced it is a different
+  operator question, on ordering rather than on scope.
   1. **Step 0.13, the deploy, is held rather than skipped**, on two measurements taken 2026-08-20 at
      18:05 local. `Memory\Available MBytes` is **401**, and AGENTS.md's own rule on the dotnet SDK
      image says not to start a build on a starved host, because a build is what bounced the Docker
@@ -237,12 +278,21 @@ whatever standing rev 3 gave them.
      field onto the level tally had made it an exact copy of `order_count`. Removing it from the
      live event fixed both, and the history API keeps serving the column because old rows do carry
      readings.
-  3. **The operator call, and it is the one thing here that is not mine:** whether the bridge should
-     stop asking Rithmic for depth-by-order at all. The box under Phase 0 has the measurement.
-     `data_types` gates one of three call sites; the roll case and the on-connect loop are
-     unconditional, so F14 removes the Python decode and leaves the Rithmic stream running. Closing
-     the other two is a C# change and it decides whether MBO data exists for anything later, which
-     §46 and §53 both reason about. **Not a blocker for anything in this plan.**
+  3. ✅ **ANSWERED by the operator on 2026-08-20: yes, the bridge stops asking.** The question was
+     whether the bridge should stop asking Rithmic for depth-by-order at all, given that `data_types`
+     gated one of three call sites while the roll case and the on-connect loop were unconditional, so
+     F14 removed the Python decode and left the Rithmic stream running. Closing the other two was a
+     C# change and it decides whether MBO data exists for anything later, which §46 and §53 both
+     reason about. The ruling is in `tasks/operator-rulings.md` (`1ff9192`), the calls are **D316**,
+     and it is built at `b4e7e2e`. Two things the ruling did **not** touch, both deliberate:
+     `NatsPublisher.PublishMbo` stays, because the bridge must still serve MBO to a caller that asks
+     for it and F14 removes the asking rather than the ability; and `SubscriptionManager`'s reconnect
+     replay of `_desiredMbo` stays ungated, because that set is written only by the two callers just
+     closed, so it empties itself and a second guard on the same fact would only look like one.
+
+     ⚠️ **What replaced it is a different operator question and it is live: the deploy ordering.**
+     It is stated in `NEXT` above rather than duplicated here, and the deploy-notes bullet is the
+     half of it that was mine.
 
   **The gate question is decided rather than open, and it is mine, so it is
   recorded as mine.** The PARK note said "Gate rev 4", which was my own instruction and not an operator
@@ -1645,7 +1695,7 @@ The Python half can deploy on its own; the phase cannot close on it.
 > | 0.6, 0.6a, 0.7 | ~~**NOT built.**~~ ✅ **BUILT 2026-08-20**, `ecbc90d` then `b9cba68`. | Was: the prompt line live at `prompt_builder.py:1671-1677`, `dynamics.py:725` emitting `mbo_event_counts_last_interval`, `dynamics.py:477` reading `sample_count=mbo_add + mbo_del + mbo_mod`. All three gone; `:477` is now `acc.stacking_count + acc.pulling_count`. The three `mbo_*_count` keys are out of the contract, the TS type, and both mock producers. |
 > | 0.8, 0.9 | **BUILT**, 8 of the 9 arms. | `_seeded` and `_unseeded_since` at `feeds/rithmic/order_book.py:79-80`, `is_seeded()` `:209`, `seed_state()` `:213`, `mark_unseeded()` `:232`. Arms in `tests/feeds/rithmic/test_order_book_seeded.py`, which rev 3 named `test_order_book_seeding.py`. |
 > | 0.10, 0.11 | **BUILT for 3 of the 4 triggers**, each pinned by its own arm. | subscribe at `nats_feed.py:512-513`; `_handle_bridge_restart` at `:986-987`; the roll at `main.py._unseed_then_roll`. Pinned in `tests/integration/test_nats_feed_seed_triggers.py`, which drives the production methods rather than calling the hook. The `_last_status` healthy-set check 0.11 says to delete is already absent: `mark_unseeded` has exactly two call sites in `nats_feed.py` and neither is on the status path. |
-> | 0.11a | **NOT built**, and it is what blocks the two missing arms. | `ConnectionGeneration` appears **nowhere** in `services/rithmic-bridge/src/`. |
+> | 0.11a | ~~**NOT built**, and it is what blocks the two missing arms.~~ ✅ **BUILT 2026-08-20**, `03d9db2` then `7ff4db4`, `ad9c532`, `b4e7e2e`. | Was: `ConnectionGeneration` appeared **nowhere** in `services/rithmic-bridge/src/`. Now it is on `NormalizedTick` as `[Key(25)]`, advanced in `RithmicConnection.BeginSessionAsync` and stamped in `NatsPublisher.EnqueueTick`, with eight arms in `tests/BookSmart.Tests/{ConnectionGenerationTests,MboOrphanTests}.cs` and five mutations killed. |
 >
 > 🔑 **The two gaps are one gap.** 0.8's missing ninth arm (a tick with a higher `ConnectionGeneration`
 > unseeds, and a type-3 on that generation re-seeds) and 0.11's missing fourth trigger (the generation
@@ -1654,6 +1704,13 @@ The Python half can deploy on its own; the phase cannot close on it.
 > a C# image rebuild. Do not write either arm against `order_book.py:88`'s `_seed_generation`: that is
 > the book's own internal counter, incremented at `:292` when a snapshot lands, and it is not the
 > bridge's connection generation.
+>
+> ✅ **The mechanism exists as of `b4e7e2e`, so read "blocked" more narrowly now.** Both arms can be
+> WRITTEN against the wire field today, because the Python side decodes `NormalizedTick` positionally
+> with a bounds check (`nats_feed.py:1260`, and `:1229` for the type key itself), so a key the
+> publisher does not send reads as the default rather than raising.
+> What still waits on the rebuild is *live validation*, since no deployed bridge publishes the field
+> yet. They are steps 0.8 and 0.11, not 0.11a, so 0.11a did not build them.
 >
 > ⚠️ **What F14 does NOT do, measured on the bridge source 2026-08-20 after 0.4 shipped, and it is
 > narrower than every F14 sentence in this plan implies.** `data_types` gates **one of three** call
@@ -1949,7 +2006,16 @@ entirely**; it is trigger 5's old home and nothing replaces it there. Verify: 0.
 one per trigger, because rev 2 mutated three of its four arms and left `_handle_bridge_restart`
 unpinned: delete each trigger in turn and confirm exactly its own arm dies.
 
-**0.11a (new in rev 3).** The C# change, per operator decision 7. Two edits in one image:
+**0.11a (new in rev 3).** ✅ **BUILT 2026-08-20 at `b4e7e2e`**, authorised by the operator ruling of
+that date; calls in **D316**, progress log `tasks/heatmap-0-11a-2026-08-20.md`. Suite `246 passed, 0
+failed` from a `238` baseline and a `7 failed` red state, five mutations all killed. Two departures
+from the text below, both recorded rather than silent: the connect loop's `SubscribeDepthByOrder` is
+**deleted rather than gated**, because a configured instrument is a symbol and an exchange and
+carries no `data_types` to consult; and the connect-loop body was extracted into
+`RithmicConnection.BeginSessionAsync` first, because the original block is unreachable from a test
+without a real socket and a real login. The step as written:
+
+The C# change, per operator decision 7. Two edits in one image:
 
 - **`NormalizedTick` gains `[Key(25)] public uint ConnectionGeneration`**, incremented on every Rithmic
   connect and stamped on every published tick. This is D10 trigger 5's mechanism and the reason the
@@ -2619,10 +2685,14 @@ against `metrics.MboActive`, which is **one global boolean over all instruments*
 it reads true whenever ES or GC hold an MBO subscription and can never express the state of NQ alone. The
 success criterion that would have watched branch B could not have watched it.
 
-**What Phase 0 therefore does**, at Step 0.11a, in the same change as the `ConnectionGeneration` field:
+**What Phase 0 therefore does**, at Step 0.11a, in the same change as the `ConnectionGeneration` field.
+✅ **Done at `b4e7e2e`**; the line citations below are as measured before the edit and resolve with
+`git show f63d05b:<path>`:
 
-- Gate `RithmicConnection.cs:101-102`, the connect loop, which today calls `SubscribeDepthByOrder` for
-  every configured instrument with no reference to `data_types`.
+- ~~Gate~~ **Delete** `RithmicConnection.cs:101-102`, the connect loop, which called
+  `SubscribeDepthByOrder` for every configured instrument with no reference to `data_types`. Deleted
+  rather than gated, because a configured instrument is a symbol and an exchange: there is no
+  `data_types` on it to consult, so a gate there could only be a gate on nothing.
 - Gate `CommandListener.cs:119-121`, the `roll` case, which calls `UnsubscribeDepthByOrder(old)` then
   `SubscribeDepthByOrder(new)` with no check, so every front-month roll re-adds MBO even if the connect
   loop were fixed alone.
