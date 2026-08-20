@@ -3698,3 +3698,52 @@ counts match comments, and names are not identity. Prefer asking the running obj
 contains. And whichever you write, run it, on a system you already know the answer for, before it
 goes into a procedure. Related: [[feedback-no-claim-without-a-command]],
 [[feedback-use-the-existing-instrument]], [[feedback-recommendations-stay-mine]].
+
+## 2026-08-20. On a shared tree, own a red suite with a WORKTREE, not with `git status`
+
+The STOP condition says to pause when *a test was already failing before your changes started*, so
+acting on a red suite needs an ownership answer first. Two sessions share this tree with no
+branches, and every instrument I reached for except one gave a different answer each time I asked.
+
+What the run actually looked like, closing the feed-dark task:
+
+| Time | Instrument | Answer |
+|---|---|---|
+| 08:35Z | full suite | 18 failed, 6024 passed |
+| 08:40Z | `git status --short -- src/` | six dirty `src/` files, all theirs |
+| 08:52Z | same four files in isolation | **15** failed, 42 passed |
+| 08:58Z | full suite again | 15 failed, 6027 passed |
+| 09:00Z | `git status --short -- src/` | **clean**, no dirty `src/` at all |
+| 09:02Z | `git status --short -- src/` | six dirty `src/` files again |
+
+Nothing was flaky. The other session was working: reverting, re-applying, and landing `c140041`
+and then `6cb9911` while my suite ran. **Three of the eighteen "failures" never existed anywhere;
+they were an artifact of comparing a tail-truncated capture against a tree that had moved.** Chasing
+them is what cost the time, and I nearly wrote up a phantom.
+
+**The one instrument that holds still is a detached worktree at my own last commit.**
+
+```powershell
+git worktree add --detach <scratchpad>\wt-<sha> a6cd313   # my last commit before theirs
+Push-Location <scratchpad>\wt-<sha>; $env:PYTHONPATH="src"
+python -m pytest <the failing files> -q --tb=no
+```
+
+51 passed, against 15 failed at HEAD. That is a complete ownership answer, it took two minutes, and
+it touches no file the other session owns. Note `git stash` is forbidden here for exactly the reason
+that makes it tempting: it would answer the same question by mutating the tree they are working in.
+
+**The rule.** A red suite on this tree is not evidence about your own work until you have run the
+failing tests at a commit you control. `git status`, the failure count and the commit titles are all
+*hypotheses* about ownership; the worktree is the *measurement*. Remove the worktree afterwards, and
+`git worktree list` at the end, because a scratch worktree is an orphan your change created and
+therefore yours to clean up.
+
+**And read the other session's task file before theorising about their code.**
+`tasks/fix-b-bar-axis-rebase-2026-08-20.md` said `STATUS: IN PROGRESS - commit 1 (red) landed,
+commit 2 (green) next` in its third line. That is the whole explanation, written down, for free, by
+the people who caused it. The progress-log rule exists so a cold reader can resume; it works just as
+well for a *concurrent* reader, and I read it only after two suite runs.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-log-progress-for-resume]],
+[[feedback-no-claim-without-a-command]], [[feedback-agent-file-ownership]].
