@@ -530,16 +530,27 @@ session's reach, and the first two block the first real run.
       The two blockers below were real, and both turned out to be blockers on a task that did not
       need doing. Left recorded because they will recur.
 
-      First, `docker compose exec timescaledb psql` and a host-side asyncpg connection are both
-      refused by this session's permission layer. Second: **the running database container publishes
-      no port to the host.** `alembic upgrade head` from the host fails with
-      `ConnectionRefusedError [WinError 1225]`, and the cause is not the URL.
+      ~~First, `docker compose exec timescaledb psql` and a host-side asyncpg connection are both
+      refused by this session's permission layer.~~ ❌ **The exec is not refused, corrected
+      2026-08-20.** It runs in the documented form and returns rows;
+      `AGENTS.md` re-measured that on 2026-08-13. Second: **the running database container publishes
+      no port to the host.** ✅ **That half is still true**, verified 2026-08-20:
+      `Test-NetConnection 127.0.0.1 -Port 5432` is false, so `alembic upgrade head` from the host
+      still fails with `ConnectionRefusedError [WinError 1225]`, and the cause is still not the URL.
 
-      `docker-compose.yml:198` declares `ports: - "5432:5432"`, but
+      ~~`docker-compose.yml:198` declares `ports: - "5432:5432"`, but
       `docker inspect booksmart-timescaledb-1` reports `PortBindings={}`. The container was
       **created 2026-07-27**; the compose file last changed 2026-08-05. It has been restarted since,
-      not recreated, and a restart does not apply a port mapping. This is the inverse of the
-      config-ships-on-restart premise in `AGENTS.md`: config does, but ports need the recreate.
+      not recreated, and a restart does not apply a port mapping.~~ ❌ **Right symptom, wrong cause,
+      corrected 2026-08-20 (D323), and this prediction has since been tested.** The container HAS
+      been recreated, on 2026-08-14, and `PortBindings` is still `{}`. Ports are cleared on purpose
+      by `deploy/docker-compose.caddy.yml:32-33` (`ports: !reset []`), a security boundary from the
+      P10 review on the rule that caddy is the only exposed service, and that overlay is part of
+      every deploy. So the port is closed by design and a recreate will never open it. **This is the
+      third write-up of this symptom and the third different wrong reason**, after the container-age
+      explanations in `AGENTS.md` and `tasks/va-trigger-state-2026-08-05.md:277`; all three measured
+      the symptom correctly and none checked the overlay. The `AGENTS.md` sentence this paragraph
+      ends on is unaffected: config on the two live bind mounts really does ship without a recreate.
 
       So the host route needs `docker compose -p booksmart up -d timescaledb`, which **recreates the
       production database container**. That is a live outage on the shared spine, so it is a
@@ -3281,8 +3292,11 @@ Gates: C# `Total tests: 195, Passed: 195` (191 baseline plus 4). Python `5428 pa
 work.
 
 **Not deployed.** Both are code, so both need an image rebuild: the bridge image for A and the
-product image for B. `scripts/deploy.ps1` is refused by the permission layer, so that step is the
-operator's.
+product image for B. ~~`scripts/deploy.ps1` is refused by the permission layer, so that step is the
+operator's.~~ ❌ **Stale, corrected 2026-08-20.** The operator lifted that refusal on 2026-08-16
+(`tasks/operator-rulings.md:380`). The work is still undeployed, which is a scheduling fact rather
+than a permission one: the next deploy is owned by a cron dispatched for 07:11Z on 2026-08-21, and it
+carries these rebuilds with everything else queued behind it.
 
 ### What the three fixes do together
 

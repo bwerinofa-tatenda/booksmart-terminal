@@ -1409,6 +1409,18 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       rather than a refusal. What the earlier attempt hit is not re-derivable from here and is not
       worth re-deriving; what matters is that **the recreate is not the operator's to run on
       permission grounds**. It is still gated on the feed, below, and on using the overlay form.
+      ⚠️ THIS PARAGRAPH IS CONTRADICTED BY A LATER MEASUREMENT IN THIS SAME FILE, AND THE LATER ONE
+      IS THE REFUSAL. Noted 2026-08-20 during the stale-label sweep, without re-running anything.
+      The block at `:1296` is stamped `13:05Z`, four and a half hours after the `08:35Z` evidence
+      here, and it records a real `up -d` refused while the `--dry-run` form of the same command was
+      allowed. So "answered" is not safe to rely on as it stands. 🔑 THE DISCRIMINATOR NOBODY HAS
+      TESTED, and it reconciles both entries without either being wrong: every allowed real `up -d`
+      cited here ran INSIDE `scripts/deploy.ps1` during the 08:17-08:20Z deploy, while the refused
+      one at `:1296` was issued DIRECTLY. A gate that distinguishes those two is consistent with
+      every observation on both sides, including `:1301`'s own reading that the gate is on the state
+      change rather than the command shape. Whoever needs this answered should test that one
+      variable rather than re-running the direct form and recording a fourth data point of the same
+      kind. Nothing here changes the feed gate below, which is the binding one either way.
       🔑 THE SECOND BLOCK IS THE ONE THAT DECIDES THE TIMING, AND IT IS THE FEED. The tick and
       depth subjects have carried nothing since `22:00:22Z` on 08-19, measured on the wire, so the
       success criterion cannot be evaluated whatever the permission layer does. Root cause and the
