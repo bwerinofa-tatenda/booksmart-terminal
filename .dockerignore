@@ -9,4 +9,13 @@ tests
 logs
 .pytest_cache
 *.egg-info
+# Bare `.env` matches only that exact name here, the same trap .gitignore
+# records: .env.prod and its .bak backups hold the live tokens and were in the
+# build context. .env.example stays, so it is not matched by these.
 .env
+.env.bak*
+.env.staging*
+.env.prod*
+# Local scratch and eval residue; matches the .gitignore rule of the same name.
+# Only reachable since the Dockerfile started copying scripts/.
+scripts/_*

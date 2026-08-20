@@ -21,6 +21,11 @@ COPY config/ config/
 # Install the package
 RUN pip install --no-cache-dir -e .
 
+# Operational scripts, so `docker compose exec booksmart python /app/scripts/...`
+# resolves. Last, and after the install, so editing one does not invalidate the
+# layer above it. Local scratch under scripts/_* is excluded in .dockerignore.
+COPY scripts/ scripts/
+
 EXPOSE 8765
 
 CMD ["python", "-m", "booksmart"]
