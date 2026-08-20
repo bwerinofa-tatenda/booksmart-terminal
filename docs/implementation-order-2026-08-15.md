@@ -757,10 +757,24 @@ on a document.** Neither the released nor the contested verdict moved under the 
 
 Ordered inside the tier, because the first item changes what the tape looks like to every study after it:
 
-1. **T24 Layer 1, exclusive gap bounds.** `backfill/orchestrator.py:646-667` asks `ts BETWEEN :start_ts
+1. ~~**T24 Layer 1, exclusive gap bounds.** `backfill/orchestrator.py:646-667` asks `ts BETWEEN :start_ts
    AND :end_ts` over a gap whose two endpoints are themselves trade rows, so every gap is discarded,
    including the 73.9% that contain nothing at all. Diagnosed, red test written and verified out of tree,
-   unapplied because it starts writing synthetic rows into `public.trades`. That is decision D-D.
+   unapplied because it starts writing synthetic rows into `public.trades`. That is decision D-D.~~
+   ✅ **APPLIED AND IN TREE, corrected 2026-08-20.** D-D closed on 2026-08-15 and the code landed;
+   this entry went on describing it as unapplied for five days, which is the same failure mode §1 of
+   this document warns about. The existence test is gone and the site has MOVED: it is now
+   `_uncovered_trade_windows` at `src/booksmart/backfill/orchestrator.py:690-750`, whose own docstring
+   names the change and the ruling (*"This replaces an existence test that answered a different
+   question from the one its own docstring claimed (T24 Layer 1, ruled D231)"*). Coverage is decided
+   by CONTIGUITY against `_TRADE_COVERAGE_TOLERANCE` with the closed market removed structurally by
+   `_market_open_windows`, not by a `BETWEEN`. ⚠️ **Do not cite `:646-667` for this defect any more**,
+   and do not schedule this item; what is left of it is D-D's two carried conditions, which belong to
+   whoever runs the first widened backfill. ⚠️ **One thing that IS still open and is not this item:**
+   `public.trades` stopped taking rows at the `2026-08-19 01:24:06Z` daemon bounce while the feed ran
+   on until 20:44Z, so about nineteen hours of live ticks were not persisted. That is its own
+   diagnosis and it must be measured AFTER the feed is restored, because the restart that fixes the
+   feed will also hide it. Recorded in `tasks/book-persistence-plan.md`'s NEXT field.
 2. **Re-measure T5 after it.** T5's filed claim, that ES cannot reach `directional_min_buckets = 5`, is an
    artifact of T24 and is refuted on a repaired tape. What survives is harder: `warm_up_buckets = 20` is
    unreachable on ES by construction and NQ never clears it at all, peaking at 17.
@@ -899,7 +913,21 @@ _(collected here so they can be answered in one pass)_
 > commits or reverts `src/booksmart/core/`, `alembic/versions/0036_active_contract_state.py` and
 > `tests/test_contract_state.py`. Reasoning and the pre-flight are in `tasks/decisions-execution-2026-08-18.md` §2.
 
-### D-H. No gate can be run at all, so the contested half is blocked on an account limit. 🛑 OPEN
+### D-H. No gate can be run at all, so the contested half is blocked on an account limit. ✅ CLOSED
+
+✅ **CLOSED 2026-08-16 BY THE RULING THAT REMOVED THE QUESTION, and the 🛑 OPEN marker this heading
+carried until 2026-08-20 was stale for four days.** `tasks/operator-rulings.md:343` records it:
+*"after the fixes for this rev are in we are starting implementation. these extra reviews are adding
+little value to hardly consequential aspects of the plan and EATING"* the budget. Gating on
+`tasks/book-persistence-plan.md` is closed and A3 to A7 are released, as a deliberate override of
+A-D33 rather than as a discharged gate; that plan's own STATUS block is the authority for the
+override and what it rests on. So the three options below are all moot: the operator did not pick
+one of them, they removed the requirement the options were serving.
+
+⚠️ **Read the rest of this entry as history.** It is kept because the measurement in it is still
+true and still useful (there was, and may still be, no working gate instrument on this machine), and
+because option 3 is the one the ruling effectively took, so its stated risk is the risk actually
+carried. It is not a live decision and nothing waits on it.
 
 **Opened 2026-08-15, by gate 9 dying mid-review.** This is not a question about the plan. Every
 instrument that could run the releasing gate is unavailable, measured rather than assumed:
@@ -1058,6 +1086,14 @@ separately costs three cycles for one answer.
    same answer**, so the flag goes on all three products; application (env edit plus recreate of the
    three product containers) is operator-only and the snippet lives in
    `tasks/standaside-fix-plan-2026-08-17.md` F5.
+   ✅ **APPLIED AND VERIFIED IN PRODUCTION, 2026-08-20.** `docker inspect` on all three product
+   containers returns `AI_VALUE_REJECT_ENABLED=true`, so this item is closed in fact and not only in
+   ruling, and the sentence above describing application as outstanding is history. ⚠️ **Two things
+   that read as current and are now false, so do not act on either:** this document's tier 2 note
+   that the flag is *"confirmed genuinely absent from all three containers"*, which was measured on
+   2026-08-15 and has been overtaken; and the same claim carried in memory as
+   `value-reject-disabled-kills-vp-edge`, which is deleted. `RECIPE_VP_EDGE` can fire, so an empty
+   recipe menu on ES or NQ needs a different explanation now.
 3. **An ES/NQ observe soak window.** Not a switch so much as a block of operator time, and it is what
    moves both draft templates off `calibrated: null`.
 
