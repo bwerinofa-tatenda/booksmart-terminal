@@ -963,7 +963,7 @@ redeploy as authorised the moment host headroom allows.
 |---|---|
 | **D291's `seed_delta_hours` 8 to 16 is applied.** It had been parked with "operator's call" because it makes the system more active | `tasks/apply-d289-d291-2026-08-20.md`, which is the progress log; the change itself at `src/booksmart/config.py:541` and the two fallbacks in `src/booksmart/backfill/seeder.py`; D291's row in `docs/work-inventory.md` |
 | **D289's ES and NQ `price_regime` rungs are applied**, parked for the same reason | Same progress log, which carries the full old-to-new table so the edit is mechanical; the change lands in `config/templates/es-draft.yaml` and `nq-draft.yaml` |
-| **The redeploy is authorised on headroom rather than per-occasion.** It stops being a thing to ask about and becomes a precondition to measure | `tasks/book-persistence-plan.md` NEXT, which owns the two numbers; cron job `b6625c32` re-measures inside the 07:00Z-12:00Z window, having replaced `96188b14` |
+| **The redeploy is authorised on headroom rather than per-occasion.** It stops being a thing to ask about and becomes a precondition to measure | `tasks/book-persistence-plan.md` NEXT, which owns the memory numbers; cron job `a91b624f` re-measures inside the 07:00Z-12:00Z window, having replaced `b6625c32` which replaced `96188b14`. ⚠️ There are now **three** preconditions rather than two: DNS was added on 2026-08-20, and the third one lives in `tasks/apply-d289-d291-2026-08-20.md` |
 
 🔴 **A correction belongs in this row rather than in the reply, because it is what set the ordering.**
 I told the operator these two "neither need the deploy" while presenting the choice. Both halves are
@@ -1000,8 +1000,10 @@ was answered on its own; this is the ruling that followed it.
 ordering collision the operator has to settle, because I do not own the job it collides with.**
 Step 0.13 requires the bridge to be deployed **first and alone**, with `rithmic.status` watched to
 `connected=true` before any product container is recreated (`docs/heatmap-poc-plan.md:2011-2015`,
-`:2594-2600`). The deploy that is actually booked is cron one-shot `b6625c32` at 07:11Z on
-2026-08-21, which runs `scripts/deploy.ps1`, and that script builds and recreates every service at
+`:2594-2600`). The deploy that is actually booked is cron one-shot `a91b624f` at 07:11Z on
+2026-08-21 (it was `b6625c32` when this paragraph was written; the job was re-dispatched at 20:20Z
+to carry a third precondition, and the collision below is unchanged by that), which runs
+`scripts/deploy.ps1`, and that script builds and recreates every service at
 once: `:511` is `docker compose build` with **no service list** and `:585` is `up -d` with no
 service list. Measured by reading those two lines, not inferred from the script's purpose. So the
 moment the C# lands on `main`, that job ships the bridge and all three products in one `up -d` and

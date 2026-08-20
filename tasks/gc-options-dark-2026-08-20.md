@@ -16,7 +16,8 @@ its docstring what it cannot answer, because I walked into its trap while workin
 this file. See the near-miss below.
 
 **NEXT:** nothing tonight. The redeploy already scheduled for **07:11Z on
-2026-08-21** (cron `b6625c32`, `tasks/apply-d289-d291-2026-08-20.md`) recreates
+2026-08-21** (cron `a91b624f`, which replaced `b6625c32` when a third deploy
+precondition was added; `tasks/apply-d289-d291-2026-08-20.md`) recreates
 the bridge, which is candidate 2 at zero extra cost and outside RTH. Read one
 command after it lands:
 

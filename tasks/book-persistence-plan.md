@@ -1244,8 +1244,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
         ET, which is mid-RTH and the peak arrival rate this window exists to avoid; the bullet below
         prices that as history-plant contention multiplied by arrival rate, and the 1.69M dropped
         events were measured at 13:51Z. So the deploy waits for 07:00Z-12:00Z on 2026-08-21, which
-        is what cron job `b6625c32` is set to at 07:11Z. ⚠️ It replaced `96188b14`, which is
-        deleted; `CronList` returns exactly one job, so there is no second deploy waiting to fire.
+        is what cron job **`a91b624f`** is set to at 07:11Z. ⚠️ It replaced `b6625c32`, which
+        replaced `96188b14`; both are deleted, and `CronList` returns exactly one deploy job, so
+        there is no second one waiting to fire. 🔑 **The id moved because a session-only job holds a
+        FROZEN COPY of its prompt**, so the third precondition added to
+        `tasks/apply-d289-d291-2026-08-20.md` at 19:50Z (this host's DNS resolver is intermittent and
+        both `npm ci` and the compose build pull over the network) could only reach the runner by
+        deleting the job and recreating it. Writing a new precondition into a task file does not
+        amend a job already scheduled. Anything added after this needs the same delete-and-recreate.
       - **The hour, AND THE CONTROL NOW HAS A SECOND POINT THAT NARROWS WHAT IT MEASURES.** The
         STAGE 1 control measured 0 dropped events per product in every hour from 07:00Z to 12:00Z
         and 1.69M across the three at 13:51Z. Stage 2's GC-only recreate ran at 13:33Z, inside the
