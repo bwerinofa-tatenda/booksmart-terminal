@@ -56,14 +56,21 @@ That is bounded by the time since the deploy and is healed from Rithmic by the
 ordinary minute-bar gap backfill, which is why the archive is worth more than
 those rows.
 
-**Not measured, and it matters:** the live row and chunk counts. The probe
-needs a production psql session, which was blocked from the session that wrote
-this. It changes nothing about the statements below, only the ability to state
-the size of the copy up front::
+**Measured on production at 2026-08-20 11:45Z**, which is what the copy moves:
+374,169 rows over 28 chunks, 25 of them compressed, 25 MB in total, spanning
+2026-02-12 19:59Z to 2026-08-20 11:45Z across five instruments (GCQ6 99,149,
+ESU6 90,772, NQU6 88,905, GCM6 76,609, GCZ6 18,734).
+
+The table is small, so the rebuild takes seconds and the dark window is not
+sized by the copy. What the window is for is the writer: ESU6, NQU6 and GCZ6
+all carried a row stamped at the minute of the probe, so a feed left running
+would append on the old axis behind the ``INSERT ... SELECT`` and those rows
+would survive the swap one minute out of place, with nothing to distinguish
+them afterwards. Re-run the probe before the window::
 
     docker compose -p booksmart exec -T timescaledb psql -U booksmart -d booksmart \\
       -c "SELECT count(*), min(timestamp), max(timestamp), count(DISTINCT instrument) FROM minute_bars;" \\
-      -c "SELECT chunk_name, is_compressed FROM timescaledb_information.chunks WHERE hypertable_name='minute_bars' ORDER BY 1;"
+      -c "SELECT count(*), count(*) FILTER (WHERE is_compressed) FROM timescaledb_information.chunks WHERE hypertable_name='minute_bars';"
 
 ``data_coverage`` is deliberately NOT touched. Its ``minute_bar`` rows are
 wall-clock spans, not copies of a bar label: ``CoverageTracker`` never sees a

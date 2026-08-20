@@ -174,8 +174,24 @@ DECIDED:
   injective, so a fresh table has no PK collisions by construction, and reading a compressed
   hypertable is transparent so no decompress bracket is needed.
 OPEN:
-- The measured row and chunk counts, blocked on the operator running the psql probe. Only blocks the
-  migration docstring (commit 3), not commits 1, 2, 4 or 5.
+- ~~The measured row and chunk counts, blocked on the operator running the psql probe.~~ **CLOSED.
+  The probe was not blocked. It was re-tested rather than repeated as blocked, exactly as `AGENTS.md`
+  requires, and it returns rows from PowerShell on the first try.** Measured 2026-08-20 11:45Z:
+  **374,169 rows over 28 chunks, 25 of them compressed, 25 MB total**, spanning 2026-02-12 19:59Z to
+  2026-08-20 11:45Z across five instruments (GCQ6 99,149, ESU6 90,772, NQU6 88,905, GCM6 76,609,
+  GCZ6 18,734). Written into the migration docstring.
+  **Two things follow that change how the window is planned.** The copy is seconds, not minutes, so
+  the window is not sized by the rebuild. And ESU6, NQU6 and GCZ6 all carried a row stamped at the
+  probe's own minute, so despite the tape being dark for live trades since 2026-08-19 01:20Z (D297)
+  the history path is still writing `minute_bars` right now. The writer race is real and step 3 is
+  not a formality.
+- **The deploy is HELD, and the hold is measured rather than assumed.** D297 holds deploys while the
+  other session is writing this tree, and it is: `39c97a9`, `7001629`, `c13743d`, `c0448ee` and
+  `a4cc5ba` landed between 13:25 and 13:43 local, interleaved with this session's own commits, and
+  the working tree still carries eight of their modified files plus an untracked
+  `frontend/src/test/must.ts`. `deploy.ps1` builds the frontend from the working tree, so deploying
+  now would ship their in-progress test edits to the public TLS edge. Release condition: their tree
+  is clean, or they say go.
 - Correction to section 8 of the plan, which called the heal loop the sharpest failure mode. It is
   not. `heal_gap_seconds` defaults to **120** (`feeds/bars/config.py`), so the constant 60-second
   phantom gap an unfixed `feed.py:277` would report does not clear the threshold and no replay
