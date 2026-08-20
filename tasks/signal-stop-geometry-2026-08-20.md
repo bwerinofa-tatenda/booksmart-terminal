@@ -10,9 +10,8 @@ a product decision, not a coding one).
 
 **NEXT:** operator decision on the stop floor. See "The fix, unapplied".
 
-**OPEN:** the directional bias is a second, separable defect and is NOT diagnosed
-here. GC took 10 SHORT signals into a rally for an average of -61 points, NQ took
-11 LONG for -72. That is its own investigation.
+**OPEN:** none here. The directional bias named in the first version of this
+block is now diagnosed in `tasks/direction-bias-2026-08-20.md`.
 
 ---
 
