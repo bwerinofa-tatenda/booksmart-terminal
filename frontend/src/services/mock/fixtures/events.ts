@@ -271,7 +271,6 @@ function buildLiquidityMarker(product: ProductId, rng: Rng): Record<string, unkn
     implication: pick(rng, ['SUPPORT', 'RESISTANCE', 'NEUTRAL'] as const),
     size_bucket: pick(rng, ['SMALL', 'MEDIUM', 'LARGE'] as const),
     window_seconds: 60,
-    sample_count: randInt(rng, 5, 200),
   };
 }
 

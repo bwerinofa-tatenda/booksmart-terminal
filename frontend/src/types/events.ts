@@ -190,7 +190,8 @@ export interface LiquidityMarkerEvent {
   implication: string;
   size_bucket: string;
   window_seconds: number;
-  sample_count: number;
+  // No sample_count. The live marker stopped carrying one when F14 took MBO
+  // off this book; history rows keep the field, because old rows have one.
 }
 
 export interface LiquidityKeyLevelEvent {

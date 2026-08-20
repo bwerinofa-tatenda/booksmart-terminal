@@ -267,7 +267,6 @@ def serialize_liquidity_marker(event: LiquidityMarkerEvent) -> dict:
         "mbo_modify_count": event.mbo_modify_count,
         "size_bucket": event.size_bucket,
         "window_seconds": event.window_seconds,
-        "sample_count": event.sample_count,
     }
 
 

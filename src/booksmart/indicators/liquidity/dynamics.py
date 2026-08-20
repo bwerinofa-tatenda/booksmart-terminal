@@ -103,7 +103,6 @@ class LiquidityMarker:
         self._mbo_add_count: int = 0
         self._mbo_delete_count: int = 0
         self._mbo_modify_count: int = 0
-        self._window_mbo_counts: tuple[int, int, int] = (0, 0, 0)
 
         self._comparison_window_seconds = float(config.comparison_window_seconds)
         self._sub_comparison_seconds = float(config.sub_comparison_seconds)
@@ -355,7 +354,6 @@ class LiquidityMarker:
         mbo_add = self._mbo_add_count
         mbo_del = self._mbo_delete_count
         mbo_mod = self._mbo_modify_count
-        self._window_mbo_counts = (mbo_add, mbo_del, mbo_mod)
         self._mbo_add_count = 0
         self._mbo_delete_count = 0
         self._mbo_modify_count = 0
@@ -474,7 +472,6 @@ class LiquidityMarker:
                     size_bucket=size_bucket,
                     signal_horizon=self._marker_horizon,
                     window_seconds=window_seconds,
-                    sample_count=acc.stacking_count + acc.pulling_count,
                     trade_count=trade_count,
                     traded_volume=traded_volume,
                     marker_state=marker_state,
@@ -684,7 +681,6 @@ class LiquidityMarker:
         self._mbo_add_count = 0
         self._mbo_delete_count = 0
         self._mbo_modify_count = 0
-        self._window_mbo_counts = (0, 0, 0)
         self._regime_frames.clear()
         self._current_regime = "UNKNOWN"
         self._regime_confidence = 0.0

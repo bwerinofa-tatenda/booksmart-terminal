@@ -485,7 +485,10 @@ class LiquidityMarkerEvent:
     size_bucket: str = "MEDIUM"
     signal_horizon: SignalHorizon = SignalHorizon.SESSION
     window_seconds: float = 60.0
-    sample_count: int = 0
+    # There is deliberately no sample_count here. It counted MBO events, which
+    # F14 stopped delivering to this book, and repointing it onto the level
+    # changes only duplicated order_count. The persisted column stays, so its
+    # NULL on every new row is what tells the two schemes apart in a query.
     trade_count: int = 0
     """Prints at this price inside the window, snapped to the tick grid.
 

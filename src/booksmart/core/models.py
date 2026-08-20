@@ -195,6 +195,12 @@ class LiquidityDynamicsModel(Base):
     size_bucket = Column(Text)
     signal_horizon = Column(Text)
     window_seconds = Column(Numeric(8, 2))
+    # Retired, and left in place because old rows carry readings. It held
+    # mbo_add + mbo_delete + mbo_modify for the window until F14 stopped
+    # delivering MBO to this book, at which point it could only read zero.
+    # A NULL here marks a row written after that, which is what lets a query
+    # split the two schemes; the writer stopped supplying the key rather than
+    # sending a second copy of order_count. Same device as marker_state.
     sample_count = Column(Integer)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
@@ -625,7 +631,9 @@ def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:
         "size_bucket": event.size_bucket,
         "signal_horizon": event.signal_horizon.value,
         "window_seconds": event.window_seconds,
-        "sample_count": event.sample_count,
+        # sample_count is deliberately absent, so the column reads NULL on
+        # every row this writes. See LiquidityDynamicsModel.sample_count for
+        # what the NULL means.
     }
 
 

@@ -136,7 +136,6 @@ def _marker_event() -> LiquidityMarkerEvent:
         size_bucket="LARGE",
         signal_horizon=SignalHorizon.SESSION,
         window_seconds=60.0,
-        sample_count=9,
     )
 
 
@@ -464,8 +463,9 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "near_max_ticks": 37,
                             "size_bucket": "LARGE",
                             "signal_horizon": "SESSION",
+                            # No sample_count key: the column is left NULL so a
+                            # query can tell this scheme from the MBO tally.
                             "window_seconds": 60.0,
-                            "sample_count": 9,
                         },
                     )
                 ],

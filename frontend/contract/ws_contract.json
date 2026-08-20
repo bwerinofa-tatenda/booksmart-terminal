@@ -10,7 +10,7 @@
     "SVI_ALERT": ["instrument", "timestamp", "flow_regime", "previous_regime", "signed_pressure_short", "persistence_lag1", "message", "window_seconds"],
     "ABSORPTION": ["price_level", "volume", "side", "timestamp", "time_window_ms", "aggressor_trades", "detection_method", "threshold_used", "price_impact", "volume_delta_ratio", "measurement_windows_minutes"],
     "SWEEP": ["price_level", "volume", "side", "timestamp", "time_window_ms", "aggressor_trades", "detection_method", "threshold_used", "price_impact", "volume_delta_ratio"],
-    "LIQUIDITY_MARKER": ["event_type", "side", "price_level", "timestamp", "volume_delta", "volume_before", "volume_after", "at_key_level", "bucket_start", "bucket_end", "order_count", "stacking_count", "pulling_count", "dominant", "implication", "size_bucket", "window_seconds", "sample_count"],
+    "LIQUIDITY_MARKER": ["event_type", "side", "price_level", "timestamp", "volume_delta", "volume_before", "volume_after", "at_key_level", "bucket_start", "bucket_end", "order_count", "stacking_count", "pulling_count", "dominant", "implication", "size_bucket", "window_seconds"],
     "LIQUIDITY_KEY_LEVEL": ["price_zone", "zone_width_ticks", "avg_volume", "role", "event_type", "persistence_pct", "distance_ticks"],
     "ECONOMIC_CALENDAR": ["event_date", "event_time", "country", "event_name", "impact", "actual", "forecast", "previous"],
     "HEDGING_PRESSURE": ["score", "direction", "regime", "regime_intensity", "call_wall_strike", "put_wall_strike", "narrative", "timestamp"],
