@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Retest the record's stale blocked labels, and finish what they parked
 
-**STATUS:** IN PROGRESS. Nine steps committed and pushed. Non-deploy-blocked by design.
+**STATUS:** IN PROGRESS. Twelve steps committed and pushed. Non-deploy-blocked by design.
 **LAST UPDATED:** 2026-08-20
 
 **Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
@@ -46,11 +46,27 @@ unrun measurement, or an entire sprint waiting on nothing. **Eight such labels f
       the "whenever the tape is quiet" reading. My prediction was wrong by a factor of four.
 - [x] `98c0fa6` — ruling 9 closed in all five places it was written, plus a fifth stale `deploy.ps1`
       refusal, plus the lesson on a predicate that cannot distinguish the cases it is prescribed for.
+- [x] `81f5e9a`, opening this task tree so the run of decision rows has somewhere to hang.
+- [x] `32758f8` — **D323. A stale MECHANISM rather than a stale label**, which is the harder kind
+      because it never announces itself. `AGENTS.md` explained the closed NATS port by container age;
+      the container postdates the block it supposedly predates by a month. Ports are cleared on
+      purpose by `deploy/docker-compose.caddy.yml:29-33`, a P10 security boundary, on every deploy.
+      The wrong reason invites a recreate that would cost every consumer a reconnect and change
+      nothing. Found by re-testing a sentence I had just ticked as still standing.
+- [x] `514421e` — four more expired refusals retested, including a **third** write-up of the closed
+      port carrying a **third** different wrong cause, whose "a recreate would apply it" prediction
+      has since been tested and refuted. Plus the inverse shape: the persistence plan declares a
+      permission block answered at 08:35Z and records the same command refused at 13:05Z. Annotated
+      with the one untested discriminator rather than re-run, since the deploy is cron-owned.
 
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
 1. Continue the sweep: `grep -rn "blocked\|refused by the permission layer" tasks/ docs/` and retest
-   each hit rather than trusting it. Every one tested so far has expired.
-2. The probe that answered D322 is at
+   each hit rather than trusting it. Every one tested so far has expired. **Widen it to stale
+   mechanisms, not only stale labels** (D323): a recorded *cause* decays exactly as a recorded
+   *refusal* does, and nothing about it looks parked.
+2. Remaining untested hits are in untracked `docs/` reports, chiefly
+   `docs/heatmap-feasibility.md:693,769,5574`.
+3. The probe that answered D322 is at
    `<scratchpad>/probe_absorption_presence.py`; it needs the container, since `scripts/` is not in
    the deployed image: `Get-Content <file> -Raw | docker compose -p booksmart exec -T booksmart
    python -`.

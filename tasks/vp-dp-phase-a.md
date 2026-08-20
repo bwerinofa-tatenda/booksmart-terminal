@@ -216,7 +216,14 @@ NEXT: Nothing in Phase A is startable-and-unstarted. The next scheduled work is 
         (`bins` back to `visible`) plus the test that now pins it.
       - ~~**A blocked probe.**~~ ✅ **CLOSED, D318.** It was never blocked, and the answer is yes
         on all 80 stored sessions: `poc_price` agrees with the prices in `price_buckets` and the
-        derived bin width is the real grid step. ⚠️ Two corrections worth carrying past this item.
+        derived bin width is the real grid step. ✅ **RE-CONFIRMED 2026-08-20 on all 83 now stored,
+        and strengthened**: `poc_price` is not merely on the grid, it is the **highest-volume**
+        bucket, 83 of 83, split ESU6 23, GCQ6 26, GCZ6 12, NQU6 22, with no exception on any
+        instrument. 🔑 **This item had a second copy that was still open**, in
+        `docs/vp-dp-phase-a-frontend-review.md`'s "what I could not check" section, which is why it
+        was re-run
+        at all; that copy is now struck. Same shape as #151: closing the spec leaves the index entry
+        holding its own state. ⚠️ Two corrections worth carrying past this item.
         The table is `public.volume_profile_snapshots`, not `booksmart_data` as written here, so
         a qualified probe against the named schema would have failed and read as a second block.
         And "blocked" was a stale premise rather than a measurement: re-test a probe before
