@@ -3393,3 +3393,44 @@ writers). A rule written about a command is blind to every other route to the sa
 
 Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
 [[feedback-log-progress-for-resume]].
+
+---
+
+## 2026-08-20. A liveness signal only covers the connection that answers it, and two clocks measuring different things are not a disagreement
+
+Two mistakes in one diagnosis, half an hour apart, and they are the same mistake seen from
+opposite ends: I let a measurement stand for something adjacent to what it actually measured.
+
+**The refuted correction.** The other session recorded the tick feed as last alive at 20:45Z and
+21:53Z on 08-19. I measured `public.trades`, found its last row at `01:20:24Z` that morning and the
+trades hypertable flat from the 01:00Z hour, and wrote up their figure as wrong by nineteen hours.
+Both numbers were right. Mine measured trade PERSISTENCE and theirs measured the FEED, and the
+products' own staleness clock settles it in one line: `slot DECLINED reason=feed_stale age=16552s`
+at 01:20Z puts the last tick at 20:44Z, inside a minute of what they wrote. The nineteen-hour
+difference I was calling their error was itself a real and separate defect, which I would have
+found immediately if I had asked why two clocks differed instead of which one was broken.
+
+**The observation that was true and pointed the wrong way.** I then measured a live bridge
+heartbeat, rtt changing sample to sample so demonstrably not a frozen last value, plus live bars at
+sixty an hour, and concluded the bridge was healthy and should not be bounced. The bridge log says
+otherwise: the Rithmic connection dropped at `20:33:39Z` on a heartbeat timeout, the LIVE-BAR plant
+re-authenticated at `21:05Z` and the MARKET-DATA plant did not, and every subscribe since comes
+back `rp_code=14, unknown request`. The heartbeat I was reading is answered by the plant that
+recovered. A component holding several connections has several liveness states, and a green signal
+covers exactly the one that emits it.
+
+**Why:** both errors survive the "no claim without a command" rule, because in both cases the
+command ran and returned true output. What failed is the step after it, where a number gets
+attached to a proposition slightly wider than the number supports. A stale-capture trap or a wrong
+database name announces itself as an error; this does not, and it reads as a well-evidenced finding
+right up to the point where something else contradicts it.
+
+**How to apply.** Before writing up a measurement as a refutation of someone else's, say out loud
+what each of the two measures and confirm it is the same thing; if they differ, the gap is a third
+finding, not a verdict on either. And before reading any liveness signal as component health, ask
+which connection or subsystem answers it and whether the component has more than one, then confirm
+the specific path you care about carries traffic rather than inferring it. Here the settling
+measurement was a twenty-five second read-only subscription that counted messages per subject and
+returned zero on trade, bbo, mbp and mbo; it cost nothing and it should have come first. Related:
+[[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
+[[feedback-use-the-existing-instrument]].

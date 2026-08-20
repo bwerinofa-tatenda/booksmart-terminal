@@ -799,10 +799,13 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       01:12:00Z. That was step 1 of the authorised order and it is clean; steps 3 onward are what
       the outage blocks. Step 2 needed no run at all, since stage 1 above already did it.
 
-      ⚠️ THE BLOCK ABOVE IS RIGHT TO HOLD STAGE 2 AND WRONG ON THREE OF ITS FACTS. Re-measured
-      01:16Z to 01:29Z on 2026-08-20, independently, and the corrections matter because two of them
-      would send the next diagnosis at the wrong layer. The DECISION it reached is correct and is
-      not disturbed: stage 2 does not run tonight.
+      ⚠️ THE BLOCK ABOVE IS RIGHT TO HOLD STAGE 2, RIGHT ABOUT THE RECOVERY, AND LOOSE IN TWO OF
+      ITS FACTS. Re-measured 01:16Z to 01:45Z on 2026-08-20, in two passes, and the second pass
+      RETRACTS one of the first pass's three corrections and reverses what the other two imply.
+      Read the whole sequence rather than the headline of any one paragraph: this field records a
+      correction that was itself wrong, on purpose, because the wrong version is the one a reader
+      would otherwise reconstruct from the same two measurements. The DECISION the block reached is
+      correct throughout and is never disturbed: stage 2 does not run tonight.
       🛑 "THE FEED IS DARK" IS TOO STRONG, and the bar path refutes it. `public.minute_bars` is
       CURRENT: last bar `2026-08-20 01:26:00Z` written at `01:27:00Z`, `source='live'`, with 59 to
       60 bars an hour sustained through 22:00Z, 23:00Z and 00:00Z, and the 21:00-22:00Z CME break
@@ -816,15 +819,58 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       computed from bridge messages delivered over NATS. Whatever raises that error, it is not a
       failed connection, and restarting the products to fix a connection would be treating a
       symptom that is not there.
-      🛑 THE ONSET IS ~19 HOURS EARLIER THAN RECORDED, AND IT IS NOT THE DAILY BREAK. The block
-      puts the last ticks at 20:45Z and 21:53Z on 08-19, "both bracketing the 21:00-22:00Z CME
-      daily break", which frames the break as the suspect. Two independent measurements disagree:
-      `public.trades` holds its last row at `2026-08-19 01:20:24Z` on ALL THREE products, and
-      `system_metrics/hypertable_size.trades` grows 1.836 GB -> 1.846 GB across 08-18 23:00Z to
-      08-19 01:00Z and is then FLAT for 24 hours. (The 1.846 -> 1.723 GB step at 11:00Z is
-      retention reclaiming space, not writes.) So trade persistence stopped at the 01:24:06Z
-      DAEMON BOUNCE, which the block itself records and then sets aside as "not by itself the
-      cause". On this evidence it is the onset.
+      🔴 MY THIRD CORRECTION WAS WRONG AND IS RETRACTED, 01:45Z. It said the onset was about 19
+      hours earlier than recorded and was not the daily break, on the ground that `public.trades`
+      holds its last row at `2026-08-19 01:20:24Z` on all three products and
+      `system_metrics/hypertable_size.trades` is flat from the 08-19 01:00Z hour. Those two numbers
+      are real and they measure TRADE PERSISTENCE, which is not the feed. The block's 20:45Z and
+      21:53Z are the FEED, they come from the products' own staleness clock, and they are right:
+      GC's log carries `slot DECLINED reason=feed_stale age=16552s` at 01:20Z, which puts its last
+      tick at 20:44Z on 08-19 within a minute of the block's figure. I compared two different
+      clocks and read the difference as an error in the other one. The trades freeze at 01:24Z is a
+      SEPARATE fact and is not the feed onset.
+      🔑 SO THE OTHER SESSION'S CALL WAS RIGHT AND SO WAS ITS RECOVERY, AND MY FIRST TWO
+      CORRECTIONS ARE TRUE OBSERVATIONS THAT POINT AT THE WRONG CONCLUSION. Both stand as
+      measurements: the bar subject really is alive, and the heartbeat really is live. Neither means
+      the bridge is healthy, because the bridge holds SEPARATE PLANT CONNECTIONS and only some of
+      them recovered. Read the bridge's own log rather than the heartbeat.
+      📊 ROOT CAUSE, from `docker logs --since 10h booksmart-rithmic-bridge-1`, 171 non-heartbeat
+      lines in ten hours and the sequence is unambiguous. `20:33:39Z` `rithmic.heartbeat_timeout`
+      with `silent_seconds=117.77` against a 90,000 ms threshold, then `rithmic.reconnect_triggered
+      reason=heartbeat_timeout`. `20:39:55Z` both `RithmicConnection` and `LiveBarClient` fail to
+      reconnect with `TaskCanceledException` out of `ClientWebSocket.ConnectAsync`. `20:44:05Z`
+      `HistoryPlantBusyException: live-bar HISTORY_PLANT busy: rp_code=[13, permission denied]`,
+      which is the one-session plant limit this repo already knows about. `21:05:05Z` the BAR path
+      alone recovers: `live_bar_logged_in`, `live_bar_resubscribe count=2`, two
+      `live_bar_subscription_ack rp_code=0`. `22:00:21Z` ES sends `subscribe` for `trade, bbo, mbo,
+      mbp`; `subscribe_depth_by_order` is acknowledged `rp_code=0` but the market-data subscribe
+      comes back `rithmic.subscription_error rp_code="14, unknown request"`. **That is the LAST
+      non-heartbeat line in ten hours.** Since 22:00:22Z the bridge has emitted nothing but
+      `rithmic.heartbeat` at about 147 ms.
+      🔑 WHICH EXPLAINS EVERY OBSERVATION AT ONCE, INCLUDING MINE. The live-bar plant re-authenticated
+      and the market-data plant did not, so bars flow and ticks and depth do not; and the heartbeat
+      that looks like health is answered by the plant that recovered, which is why the bridge never
+      re-triggers a reconnect and has sat idle for three and a half hours believing it is fine.
+      `rp_code=14, unknown request` is the tell: the bridge is subscribing against a handle Rithmic
+      no longer recognises, and nothing short of re-authenticating clears that.
+      📊 CONFIRMED FROM THE WIRE, not inferred. A read-only 25-second subscription to `rithmic.>`
+      run inside the compose network from GC's own container counted `rithmic.status` 5 and
+      `rithmic.bars.live.ESU6.CME` 3, and **zero on trade, bbo, mbp and mbo**, with the market open.
+      The probe connected on the first attempt, which also proves NATS itself is healthy and
+      reachable from inside the product container, so `RuntimeError('Not connected to NATS')` is a
+      wedged client inside the Python process rather than a network fault.
+      ▶ SO THE RECOVERY IS TWO RESTARTS IN THIS ORDER, AND IT IS THE OPERATOR'S TO RUN. First
+      `rithmic-bridge`, which is the only thing that re-authenticates the market-data plant and
+      clears `rp_code=14`. Then the three product containers, because each holds a NATS client that
+      cannot publish and so cannot re-issue its own `subscribe` even once the bridge is well. Bridge
+      alone leaves the products mute; products alone re-subscribe into a plant that will reject them
+      again. Confirm with the same 25-second probe before calling it fixed: trade and mbo non-zero.
+      ⚠️ AND ONE SEPARATE DEFECT FALLS OUT OF THIS, WHICH IS NOT THE OUTAGE AND SHOULD NOT BE FIXED
+      BY THE RESTART. `public.trades` stopped at `2026-08-19 01:20:24Z`, at the `01:24:06Z` daemon
+      bounce, while the feed itself ran until 20:44Z. That is about nineteen hours in which ticks
+      were arriving by the products' own staleness clock and were not being persisted. The restart
+      will hide it by making everything write again, so it wants measuring after the feed is back:
+      confirm `public.trades` resumes, and if it does, the gap is its own diagnosis.
       ✅ NOT EVIDENCE, AND CHECKED BEFORE BEING USED: `public.mbp_snapshots` is empty over three
       days, which looks like a depth outage and is not. The table holds 2,045 rows in total and its
       newest is `2026-07-08`, so it is a dead legacy store and says nothing either way. A zero from
@@ -900,12 +946,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       so re-test it rather than assuming it either way. The flip was made and then REVERTED, and
       `docker-compose.yml` is verified back at its committed state with all three levers `"false"`
       on lines 54, 117 and 169, so nothing is half-applied and a resume starts at the flip.
-      🔑 THE SECOND BLOCK IS THE ONE THAT DECIDES THE TIMING, AND IT IS THE FEED. The tick and depth
-      subjects have been silent since the `01:24:06Z` daemon bounce on 08-19, so the success
-      criterion cannot be evaluated whatever the permission layer does. Full measurement, and the
-      three corrections it forces on the outage block above, are in that block. Do NOT run stage 2
-      as a way of poking the feed: a re-seed cycles the bridge subscription, so it could repair GC
-      and would then be unreadable as a measurement.
+      🔑 THE SECOND BLOCK IS THE ONE THAT DECIDES THE TIMING, AND IT IS THE FEED. The tick and
+      depth subjects have carried nothing since `22:00:22Z` on 08-19, measured on the wire, so the
+      success criterion cannot be evaluated whatever the permission layer does. Root cause, the
+      wire count and the recovery order are in the outage block above; the short form is that the
+      bridge's market-data plant is rejecting subscribes with `rp_code=14, unknown request` while
+      its live-bar plant is fine, so the fix is to restart `rithmic-bridge` FIRST and the three
+      products after it. Do NOT run stage 2 as a way of poking the feed: a re-seed cycles the
+      bridge subscription, so it could repair GC and would then be unreadable as a measurement.
       🔑 ONE MORE INPUT A RESUME MUST NOT REDISCOVER THE EXPENSIVE WAY: stage 2 recreates GC, and
       inside RTH that costs a nine-minute startup and a fresh block of dropped events, both measured
       in the STAGE 1 block. The step still has to run in-session, because its success criterion
