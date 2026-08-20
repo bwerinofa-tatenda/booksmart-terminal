@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Cut the LiquidityHeatmap frame buffer: stop retaining raw books
 
-**STATUS:** COMPLETE. Implemented, verified, committed and pushed. Not deployed.
+**STATUS:** COMPLETE and DEPLOYED. Not yet validated in production, see VALIDATION.
 **LAST UPDATED:** 2026-08-20
 
 **Why.** `LiquidityHeatmap._frames` retains 36,000 full-depth order-book snapshots per product, one
@@ -76,10 +76,42 @@ stale caller fail loudly instead of corrupting.
   the attribution rule below predicted.
 - Pushed. `git push` returned `2b99917..6aedcfc  main -> main`.
 
+**VALIDATION, and the correction that produced this section**
+
+I reported this as "not deployed" and the operator refuted it. It shipped the same day, carried out
+by the other session's builds rather than by a deploy of mine, which is why I did not see it:
+
+- `069242a` committed 05:21:47 SAST. `git merge-base --is-ancestor` puts it inside all three of
+  today's builds: `9927821` 09:32:44, `8df5563` 09:51:27, `d16db6c` 10:17:21. The running containers
+  were created 10:17:31 on `d16db6c-dirty`.
+- Confirmed against the running container rather than against git alone:
+  `docker exec booksmart-booksmart-1 grep -c` returns `remove_binned_frame` 2 in `clustering.py`,
+  `_latest_book` 8 and `bid_bins` 4 in `heatmap.py`.
+
+⚠️ **DEPLOYED IS NOT VALIDATED, and the gap is this task's own instrument error turning up a fourth
+time.** `docker stats` reads GC 168.1 / ES 262.6 / NQ 166.5 MiB, 597 MiB where the model says 12,706,
+and the VM sits at 1,396 MB used with swap at 90 of 4,096. Read alone that looks like a 21x win.
+It is not evidence of anything: `feed.last_tick_age_seconds` and `db.tape_stalled` are both firing
+CRITICAL, the last tick was 08:18:58Z, and the containers started 08:17:31Z. So the feed delivered
+about 90 seconds of data and went silent, and `_frames` has had nothing to fill with for three hours.
+An empty ring says nothing about what a full one retains. The three refuted root causes all sampled
+a system that was not at steady state; this would be the same mistake with the sign flipped.
+
+**The measurement that would validate it:** per-container memory at plateau after one CONTINUOUS hour
+of live tape, because `max_frames=36000` at `frame_interval_ms=100` is exactly one hour of fill.
+Predicted plateau for the three product containers is roughly 310 MB of frame buffer plus the fixed
+process, against 11,610 MB measured before. Until that reading exists, 41x is a bench number.
+
 **NEXT**
-- Nothing. The task is closed. The follow-on, which is a SEPARATE task and not this one: per-container
-  `mem_limit` only becomes available once this ships, because it cannot contain an 11.6 GB plateau in
-  a 10.9 GB VM. Deploying is the operator's trigger, not a step here.
+- Not this task's to fix, and named because it blocks the validation: the feed has been dark since
+  08:18:58Z on all three products. The bridge is alive and heartbeating at ~147 ms rtt, and its log
+  carries `HistoryPlantBusyException: live-bar HISTORY_PLANT busy: rp_code=[13, permission denied]`
+  with a reconnect ladder at 08:18. That is the shape of the known one-session HISTORY_PLANT
+  eviction. The other session owns this: `e0685e6` added the alarm that is firing, `d8b6ab2` is D300,
+  and `eb75710` records why the tape is dark.
+- Then take the plateau reading above and write it into D290, replacing the bench figure.
+- Follow-on, a SEPARATE task: per-container `mem_limit` only becomes available once this is
+  validated, because it cannot contain an 11.6 GB plateau in a 10.9 GB VM.
 
 **BASELINE, and both baselines were themselves torn, which is the thing to know on a resume**
 - `b2vrk45ib` (before any of my src edits): 5 failed, 5979 passed. All 5 in the other session's
@@ -113,8 +145,7 @@ stale caller fail loudly instead of corrupting.
 - `docs/documentation/developer-manual/dm-10-liquidity-analytics.md` contradicts the code in three
   places on order counts (`:135`, `:172`, `:275`, `:277`) and `clustering.py` has zero occurrences
   of `order_count`. Manual prose, so it is the operator's call, not this task's.
-- Relief lands only at the next deploy: `src/` Python needs build plus recreate, and the running
-  processes hold their high-water arenas until restarted.
+- ~~Relief lands only at the next deploy.~~ Spent: it deployed the same day. See VALIDATION above.
 - `docs/indicator-suites-reference.md` was corrected on disk and is UNTRACKED, because `.gitignore:84`
   is `docs/*` with no `!docs/indicator-suites-reference.md` exception. So that correction exists in
   the working tree and in no commit, and the other session's tree does not have it. Adding a ~90KB
