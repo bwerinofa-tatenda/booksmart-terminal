@@ -14,6 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 import booksmart.core.runtime_flags as runtime_flags
 from booksmart.backfill.seeder import ReplaySeeder
+from booksmart.config import Settings
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import (
     BBOEvent,
@@ -1339,5 +1340,74 @@ async def test_an_empty_replay_warns_and_a_populated_one_does_not(caplog):
         with caplog.at_level(logging.WARNING, logger="booksmart.backfill.seeder"):
             await seeder.seed(NOW)
         assert not [r for r in caplog.records if "seed.no_trades_replayed" in r.getMessage()]
+    finally:
+        await engine.dispose()
+
+
+async def test_default_seed_window_reaches_back_sixteen_hours():
+    """A default-configured seeder replays 16 hours of delta, not 8.
+
+    D291 measured the 8-hour window meeting its SVI bucket target in 58.8
+    percent of ES windows and 74.0 percent of NQ ones, and 16 hours moving
+    those to 77.9 and 87.8 before the curve flattens at about 24. The number
+    under test is the declared default of ``Settings.seed_delta_hours``,
+    because D291 also measured the field unset in all three containers, so
+    the default is what production resolves to.
+
+    It is read off the field rather than written in as a literal for two
+    reasons: a literal would make the test agree with itself, and reading
+    ``Settings()`` instead would let a developer's .env decide the verdict.
+
+    The one-hour row is the positive control. It sits inside both windows, so
+    a run counting one trade has a working replay and a short window, while a
+    run counting zero has a broken query. Without it the two failures are
+    indistinguishable.
+    """
+    engine, session_factory = await _make_session_factory()
+    try:
+        await _insert_trade_rows(
+            session_factory,
+            [
+                {
+                    "ts": NOW - timedelta(hours=12),
+                    "instrument": INSTRUMENT,
+                    "price": 2299.5,
+                    "volume": 40,
+                    "side": 2,
+                    "aggressor_raw": 2,
+                    "trade_id": "window-12h",
+                    "source": "live",
+                },
+                {
+                    "ts": NOW - timedelta(hours=1),
+                    "instrument": INSTRUMENT,
+                    "price": 2300.5,
+                    "volume": 40,
+                    "side": 1,
+                    "aggressor_raw": 1,
+                    "trade_id": "window-1h",
+                    "source": "live",
+                },
+            ],
+        )
+
+        declared_default = Settings.model_fields["seed_delta_hours"].default
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(
+                active_instrument=f"{INSTRUMENT}:COMEX",
+                seed_delta_hours=declared_default,
+            ),
+        )
+
+        summary = await seeder.seed(NOW)
+
+        assert summary["delta_trades"] == 2, (
+            "the 12-hour-old trade fell outside the seed window; "
+            f"Settings.seed_delta_hours defaults to {declared_default}"
+        )
     finally:
         await engine.dispose()
