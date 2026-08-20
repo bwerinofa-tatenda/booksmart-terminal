@@ -15,8 +15,19 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   floors to their measured p95 (ES 5m 1750 -> 684, NQ 600 -> 324, all seven
   buckets each); D263 retires the 12-50 alerts/day band for large trades with
   every threshold value unchanged. Suite green at 5805 passed / 27 skipped.
-  ONE OPEN CONSEQUENCE, MEASURED NOT ASSUMED: the products are in a SPLIT
-  STATE on the floors. The three containers started 17:26:39Z and the two
+  ✅ THIS PLAN IS COMPLETE, 2026-08-17 22:40Z. Nothing in it is open. What is
+  left is not this plan's and not mine: D262's acceptance test needs a session
+  of tape that does not exist yet (baseline and query are below), the .env.prod
+  rotation is the operator's, and C2/D-G costs a live product's feed.
+  THREE THINGS CLOSED TODAY THAT THIS PLAN DID NOT SCHEDULE, recorded here
+  because they were done in its session and a reader of this file is the one
+  who will wonder: C1 step 4's verify was run and m4 discharged (0ef1234);
+  A4 step 4 was found already met by this plan's own deploy and marked so
+  (5c27b23), with the overclaim that it released step 5 corrected immediately
+  after (ac4149d, A-D30 gates step 5 on C2); and the stale START HERE banner in
+  docs/implementation-order-2026-08-15.md was deleted rather than re-pointed.
+  [CLOSED 18:11Z, see DONE below.] ONE OPEN CONSEQUENCE, MEASURED NOT ASSUMED:
+  the products WERE in a SPLIT STATE on the floors. The three containers started 17:26:39Z and the two
   templates were written 17:31:09Z and 17:31:11Z, so the running processes
   still hold the OLD floors in the module-level dicts that
   configure_reward_floors mutates at boot, while config/ being a bind mount
@@ -25,8 +36,8 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   (GC gc-default 200/400/500/600/800/1600/1600 unchanged, ES es-draft
   684/953/1148/1589/2237/5365/5948, NQ nq-draft 324/469/583/812/1189/2203/
   2734), which is the AGENTS.md ordering check passing: a restart cannot
-  crash-loop on these files. So the remaining action is a restart of the three
-  product services to close the split, and nothing else.
+  crash-loop on these files. The remaining action WAS a restart of the three
+  product services, and it was run at 18:11Z.
   DONE 18:11Z, OPERATOR PERMISSION GIVEN. The three products restarted at
   18:10:59 / 18:11:08 / 18:11:14, all after the 17:31 template mtimes, and
   the split is closed. Verified three ways: the production-path probe now
@@ -84,10 +95,23 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   it, against the same count before. D262's whole claim is that the leg read
   flat because its floor was unreachable, so a BALANCED-vs-directional split
   that does not move is the ruling failing to do what it was granted for.
+  ⏹ EVERYTHING FROM HERE TO "LAST UPDATED" IS THE GATE-2 NARRATIVE AS IT WAS
+  WRITTEN FORWARD IN TIME, AND IT IS SUPERSEDED. Live state is the paragraphs
+  ABOVE this line; the reusable measurements (the restart record, the probe
+  trap, the D262 baseline) are up there too and are not history. Each paragraph
+  below now carries its own [CLOSED]/[SUPERSEDED]/[DONE] tag, because every one
+  of them was true when written and false within hours, and a cold reader going
+  top-down met four such sentences before meeting the lines that falsify them.
+  Same defect class as the persistence plan's G11-A, found in my own spec on
+  2026-08-17 22:40Z. Kept rather than deleted: the reasoning is worth reading,
+  the tense is what was wrong.
   Fable PASS (2b71baa, 5 minors) + Opus NEEDS-FIXES (79b81e9, 1 blocker +
   6 majors + 7 minors) = the gate fails, because a PASS is no blocker and no
-  major (D252) over BOTH legs. F1 DOES NOT DEPLOY until the list is empty.
-  THE BLOCKER IS A1-5 AND ITS FIX IS NOT WHERE IT LOOKS. F1 still turns an R3
+  major (D252) over BOTH legs. [SUPERSEDED: the list WAS emptied and F1 IS
+  deployed, 17:26Z. "F1 does not deploy until the list is empty" was the rule
+  while the list had entries; it is not a live hold.]
+  [CLOSED: red 928c83c, fix 53eee1c, three mutants killed.] THE BLOCKER WAS
+  A1-5 AND ITS FIX WAS NOT WHERE IT LOOKED. F1 turned an R3
   WAIT into a directional REVERSAL, proven to EMIT on the live mech path with an
   EMPTY rules_fired. It gets there through r3_raw's third source
   (inputs.svi_pressure_price_divergence, a ctx input, not a leg state), and past
@@ -101,8 +125,9 @@ STATUS: GATE 2 IS IN, BOTH LEGS, NEEDS-FIXES. THE BLOCKER IS CLOSED (red
   one-word probe showed the limit was TRANSIENT and both were resumed against
   base 34e409c. The hold on the five Fable minors is now RELEASED (no leg is
   reading the tree).
-  THE ONE THING A COLD READER WILL GET WRONG: the ruled skill prose is NOT in
-  skills/ and must not be put there on its own. That directory is a live bind
+  [DONE at b0958d3, prose and deploy in ONE operation exactly as this required.]
+  THE ONE THING A COLD READER WOULD HAVE GOT WRONG: the ruled skill prose was
+  NOT yet in skills/ and had to not be put there on its own. That directory is a live bind
   mount, so the edit publishes F1's doctrine to every new process while the
   deployed image still behaves pre-F1. Prose and deploy.ps1 are ONE operation.
   What B1 was: "bias is NEUTRAL" is the WRONG
