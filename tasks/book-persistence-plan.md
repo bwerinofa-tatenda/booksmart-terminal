@@ -901,6 +901,24 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       were arriving by the products' own staleness clock and were not being persisted. The restart
       will hide it by making everything write again, so it wants measuring after the feed is back:
       confirm `public.trades` resumes, and if it does, the gap is its own diagnosis.
+      📊 SHARPENED 2026-08-20, and the sharpening is what makes it a defect rather than a gap. The
+      staleness clock is PROCESS-LOCAL and the process in question started at the `01:24:06Z`
+      bounce and ran until the `02:04Z` restart, so its last-tick reading of 20:44Z is a tick that
+      arrived INSIDE that process's own lifetime. The last `public.trades` row, `01:20:24Z`,
+      predates the process entirely. So that process received ticks for nineteen hours and wrote
+      **zero** rows, which is not a gap in coverage, it is a writer that never started.
+      ✅ THE ONE HALF OF THIS THAT COULD BE CHECKED WITHOUT TICKS IS CHECKED, AND IT DOES NOT
+      EXPLAIN IT. `RECORDER_ENABLED` is absent from all three containers, so `recorder_enabled`
+      falls to its `True` default at `config.py:533` and the recorder is wired at `main.py:1842`
+      and `:1847`. A disabled recorder is therefore ruled out, and so is an env override. Do not
+      re-check the flag; start from why an enabled recorder wrote nothing.
+      🔑 THE CANDIDATE TO TEST FIRST, from the heap census rather than from reading the code: the
+      process holds `recorder._nc` and `feed._nc` as SEPARATE NATS clients. Two clients means two
+      independent connection outcomes at startup, and the bar feed demonstrably had a working one
+      throughout. So the hypothesis with the most behind it is that the recorder's client failed to
+      connect at the `01:24:06Z` startup and retried without ever repairing, silently, while
+      everything sharing the other client carried on. That is a hypothesis and not a finding: it
+      needs the feed back, then `public.trades` watched for its first row.
       ✅ NOT EVIDENCE, AND CHECKED BEFORE BEING USED: `public.mbp_snapshots` is empty over three
       days, which looks like a depth outage and is not. The table holds 2,045 rows in total and its
       newest is `2026-07-08`, so it is a dead legacy store and says nothing either way. A zero from
