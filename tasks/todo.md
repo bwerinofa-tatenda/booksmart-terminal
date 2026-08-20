@@ -13,14 +13,22 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Retest the record's stale blocked labels, and finish what they parked
 
-**STATUS:** IN PROGRESS. Twelve steps committed and pushed. Non-deploy-blocked by design.
-**LAST UPDATED:** 2026-08-20
+**STATUS:** IN PROGRESS, and the *labelled* half is now closed. Fifteen steps committed. Every
+`refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
+struck in place, annotated with their correction, or correct as history. What stays open is the
+widened form from D323, stale **mechanisms** rather than stale labels, which has no finite hit list
+to work through. Non-deploy-blocked by design.
+**LAST UPDATED:** 2026-08-20 (UTC; the commits carry +02:00 stamps and so read 08-21 locally)
 
 **Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
 rather than a task: items carrying a "blocked probe" label whose refusal had expired, sometimes years
 of session-time earlier. A blocked label reads as *deliberately parked* rather than stale, so it is
 the least likely line in a file to get re-tested, and the item behind it can be finished work, an
-unrun measurement, or an entire sprint waiting on nothing. **Eight such labels found in two days.**
+unrun measurement, or an entire sprint waiting on nothing. **Eight such labels found in two days, and
+eleven more in the closing batch.** The last of the eleven was one I had written myself earlier the
+same day, which is the sharpest thing the sweep turned up: a correction decays as fast as the claim
+it corrects, and mine was wrong within hours because I proposed a new mechanism instead of reading
+the one already on the page.
 
 **DONE**, each with its sha:
 - [x] `8dbc058` — D319. T1's open term answered: the bridge's eight-way frame identity closes at
@@ -58,14 +66,36 @@ unrun measurement, or an entire sprint waiting on nothing. **Eight such labels f
       has since been tested and refuted. Plus the inverse shape: the persistence plan declares a
       permission block answered at 08:35Z and records the same command refused at 13:05Z. Annotated
       with the one untested discriminator rather than re-run, since the deploy is cron-owned.
+- [x] `d3b5d50` — the phase A frontend review's own open probe closed in the review itself. It had
+      stayed open one extra day because I read a tracked file as untracked and told the operator
+      there was nothing to commit.
+- [x] `9b6a0b0` — `docs/heatmap-feasibility.md`. §18 had been waiting on an operator command since
+      2026-08-10 and nobody ever needed to run it: `1c08ca4` shipped on an ordinary deploy, and the
+      running bridge resolves to the same sha as `:latest`. §51's `scripts/` bullet expired five
+      hours after the image that reads it was built, so both halves are now true of different things.
+- [x] `3b063a6`, `39ae60d` — **D325. Two different gates, collapsed into one tick.** The 2026-08-16
+      ruling removed `deploy.ps1` from this repo's blocked list; the Claude Code classifier is a
+      separate mechanism it does not reach, and the refusal is **unstable**, measured at three
+      attempts from one commit where the first ran and the next two were refused. Six sites
+      corrected. ❌ **It also refutes my own hypothesis from earlier the same day**, the
+      inside-`deploy.ps1`-versus-direct discriminator, using evidence that was already in the file I
+      was annotating.
 
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
 1. Continue the sweep: `grep -rn "blocked\|refused by the permission layer" tasks/ docs/` and retest
    each hit rather than trusting it. Every one tested so far has expired. **Widen it to stale
    mechanisms, not only stale labels** (D323): a recorded *cause* decays exactly as a recorded
    *refusal* does, and nothing about it looks parked.
-2. Remaining untested hits are in untracked `docs/` reports, chiefly
-   `docs/heatmap-feasibility.md:693,769,5574`.
+2. ~~Remaining untested hits are in untracked `docs/` reports, chiefly
+   `docs/heatmap-feasibility.md:693,769,5574`.~~ ✅ **Done, and the sentence was wrong in exactly the
+   way this sweep exists to correct: that file is TRACKED.** All three hits are corrected in
+   `9b6a0b0`, and the further hits the re-run surfaced are corrected in `3b063a6` and `39ae60d`.
+   `git grep -n "refused by the permission layer" -- tasks/ docs/ AGENTS.md` now returns seven
+   lines and **every one is either struck in place, annotated with its correction, or correct as
+   history** (`tasks/operator-rulings.md:393` and `AGENTS.md:271` are the two histories). The two
+   genuinely untracked reports, `docs/conditioner-sweep-report.md` and
+   `docs/mech-dimension-feasibility.md`, are marked up in place with the decision row as the durable
+   copy, per the DECIDED entry below.
 3. The probe that answered D322 is at
    `<scratchpad>/probe_absorption_presence.py`; it needs the container, since `scripts/` is not in
    the deployed image: `Get-Content <file> -Raw | docker compose -p booksmart exec -T booksmart
