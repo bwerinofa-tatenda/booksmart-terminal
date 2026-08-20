@@ -14,7 +14,12 @@ There is no leak. The three product processes hold a working set that is legitim
 the WSL VM, and it is dominated by one structure: `LiquidityHeatmap._frames`, a deque of 36,000
 full-depth order-book snapshots per product, which is one hour of book at 10 frames per second.
 The buffer fills in about two hours of live tape, holds flat for the rest of the session, and is
-cleared at the daily break. It accounts for **72% of NQ's live Python objects**. The wedge happens
+cleared at the daily break along with the rest of the heatmap subtree, which together account for
+**72% of NQ's live Python objects**. `_frames` is the only one of the five heatmap buffers that
+holds raw book: `_clusterer._trend_frames` holds frames already aggregated to 20-tick bins,
+`_trend_older_frames` and `_trend_recent_frames` hold references to those same objects
+(`clustering.py:588-589`), and `_marker._regime_frames` holds scalars
+(`dynamics.py:146`). The wedge happens
 because three of these plus the fixed stack do not fit, and because the allocator never returns the
 high-water mark to the OS once the buffer has been full.
 
@@ -34,8 +39,8 @@ NQ, `process.heap_census` from the container log, 140 samples over the 24 hours 
 | 08-20T00:19 | 1,118,062 | +282 | 0 | 0 |
 | 08-20T01:00 | 1,119,592 | +1,530 | 0 | 0 |
 
-Read the last three rows first. The session break at 21:00Z clears `_frames`, and 3.11 million
-objects go with it, out of 4.35 million held. **After the clear the process is flat**: about 4,800
+Read the last three rows first. The session break at 21:00Z clears the heatmap buffers, and 3.11
+million objects go with them, out of 4.35 million held. **After the clear the process is flat**: about 4,800
 objects gained in four hours, which is not a leak by any reading. The rise between 01:25 and 03:29
 is the buffer filling, not memory escaping.
 
@@ -116,27 +121,47 @@ buffer was cleared at 21:35Z and the swap is absorbing the rest.
 
 ## 7. What the buffer is actually for, and the options
 
-The only place `_frames` is iterated in full is `heatmap.py:363`, rebuilding the clusterer when
-`cluster_ticks` changes - which happens when an operator types a bucket width into the Telegram
-key-levels thread. Every other use is `len(self._frames)` or `self._frames[-1]`. The clusterer
-maintains its own statistics incrementally through `add_frame` / `remove_frame`, so the live
-analytics never read the history.
+`_frames` has three readers and they want different things:
 
-So the system retains one hour of full-depth book per product, at 10 fps, in RAM, to support a rare
-manual replay. **This is a decision about what the liquidity analytics are allowed to see, so it is
-the operator's, not mine.** The options, cheapest first:
+- **`self._frames[0]` on eviction** (`heatmap.py:210-212`), which hands the aging-out frame to
+  `clusterer.remove_frame` so the rolling window can subtract it. This is load-bearing: the deque
+  **is** the clusterer's delay line, so it cannot simply be deleted. It reads `bid_levels` and
+  `ask_levels` only.
+- **`self._frames[-1]` and `len(self._frames)`**, everywhere else.
+- **A full iteration at `heatmap.py:363`**, rebuilding the clusterer when `cluster_ticks` changes,
+  which happens when an operator types a bucket width into the Telegram key-levels thread. It also
+  reads `bid_levels` and `ask_levels` only.
 
-1. **Cut `frame_interval_ms` from 100 to 250 or 500.** Retains the same hour at 2 to 4 fps. Costs
-   `_frames` 60 to 75% of its footprint and changes the clusterer's sample density, which moves
-   persistence percentages. Reversible in a template.
-2. **Cut `buffer_minutes` from 60.** Straight linear reduction, and the honest question is what the
-   hour was chosen for; nothing reads more than the last frame except the rebuild.
-3. **Drop `bid_order_counts` / `ask_order_counts` from the retained frame.** Half the dicts per
-   frame. They are read by the marker at capture time; check whether the rebuild path needs them.
-4. **Keep the buffer and stop retaining raw frames for the rebuild** - snapshot what the clusterer
-   would need instead. Largest change, best end state.
-5. **Do nothing and raise the VM again.** The plateau is 11.6 GB on a 16 GB host, so this takes the
-   last of the host's headroom and the original `.wslconfig` rationale is what it spends.
+`clusterer.add_frame` aggregates to bins and keeps running statistics (`clustering.py:135-143`); it
+retains no reference to the level dicts. So `_frames` is their sole owner.
+
+**Option 1 is not a tradeoff and should be taken regardless of the rest.** `bid_order_counts` and
+`ask_order_counts` are read at exactly one site, `heatmap.py:605-607`, and only off `latest`. No
+other reader exists in `src/`. So 35,999 of the 36,000 retained copies are never read, and they are
+half the dicts on every frame. Dropping them from everything but the newest frame is about half of
+`_frames` at zero behaviour change.
+
+The rest are genuine tradeoffs, and they decide what the liquidity analytics are allowed to see,
+which makes them the operator's:
+
+2. **Cut `frame_interval_ms` from 100 to 250.** Same hour at 4 fps. Roughly 60% off what is left.
+   Not free: `min_persistence_frames` (300) and `membership_smooth_frames` (10) are counted in
+   frames, so both need rescaling or the persistence thresholds move from 30 s to 75 s.
+   `_cluster_refresh_every` self-adjusts and needs nothing.
+3. **Cut `buffer_minutes` from 60.** Linear. The hour is the clusterer's whole lookback, so this
+   shortens what counts as a persistent level. A doctrine change, not a sizing one.
+4. **Retain binned frames instead of raw ones.** Store what `_aggregate_to_bins` produces rather
+   than the raw level maps, which at `cluster_ticks = 20` is roughly 20x smaller. Best end state.
+   It costs the rebuild at `:363`, which re-bins from raw levels at a new width; a bucket-width
+   change would restart the window rather than replay it.
+5. **Do nothing and raise the VM again.** The plateau is 11.6 GB on a 16 GB host, so this spends
+   the last of the headroom the original `.wslconfig` rationale exists to protect.
+
+**Per-container `mem_limit` still does not contain this, and the corrected diagnosis does not
+rescue it.** The 08-14 report rejected it because no limit could both protect the VM and let NQ
+live. That objection survives the correction for a different reason: the plateau is now known and
+is 11,610 MB against a 10,954 MB VM, so limits sized above each product's real working set still do
+not fit. Containment becomes available only after the footprint is cut.
 
 NQ dominates because its `distance_clip_dollars` is 1,250 against GC's 200 and ES's 175
 (`config/templates/nq-draft.yaml:57`), so its frames carry the widest band. That number was set from
