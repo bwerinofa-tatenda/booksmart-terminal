@@ -586,6 +586,29 @@ def test_f15_markers_omit_mbo_line_when_absent():
     assert "MBO events" not in out
 
 
+def test_f14_prompt_omits_mbo_line_when_the_field_is_still_present():
+    """F14: the renderer drops the line even when the dict still carries it.
+
+    The test above covers the field being absent from the dict, and it is
+    green today, so it cannot show this change. The case F14 changes is the
+    other one: a dynamics dict that still has the key, which is what a
+    synthetic or replay feed produces, and what any dict written before the
+    emitter was removed still holds. Rendering the counts from either of
+    those puts a number in front of the model that no longer describes the
+    live book.
+    """
+    pb = PromptBuilder()
+    out = pb._format_context_sections(
+        _dynamics_ctx(mbo_event_counts_last_interval={"add": 12, "delete": 5, "modify": 8})
+    )
+    assert "MBO events" not in out
+    # The positive control comes from the same render rather than from
+    # loosening the line above: the marker section is built, so an empty
+    # output cannot satisfy this test.
+    assert "<liquidity_markers" in out
+    assert "3344.00 BID 250" in out
+
+
 # --- F7: hedging regime intensity + components -----------------------------
 
 

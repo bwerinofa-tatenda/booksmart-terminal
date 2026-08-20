@@ -346,6 +346,48 @@ class TestMboActionCounts:
         assert event.mbo_delete_count == 1
         assert event.mbo_modify_count == 1
 
+    async def test_sample_count_counts_markers_on_an_mbp_only_book(self):
+        """F14: sample_count must survive a book that carries no MBO stream.
+
+        The same harness as the arm above with the three on_mbo_event calls
+        removed, which is what the live path looks like once the bridge is
+        no longer asked for MBO. sample_count is persisted by models.py and
+        served to the frontend, so a count derived from MBO does not fail
+        here, it silently reads zero everywhere.
+        """
+        cfg = _small_heatmap_config(
+            marker_threshold=10,
+            comparison_window_seconds=0.2,
+            sub_comparison_seconds=0.1,
+            frame_interval_ms=100,
+        )
+        bus = EventBus()
+        emitted: list[LiquidityMarkerEvent] = []
+        bus.subscribe(LiquidityMarkerEvent, emitted.append)
+        dyn = LiquidityMarker(cfg, bus)
+
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[0.0, 0.1, 0.2],
+        ):
+            dyn.on_frame({3295.0: 100}, {}, 3300.0, _now(), [], "GC")
+            dyn.on_frame({3295.0: 125}, {}, 3300.0, _now(), [], "GC")
+            dyn.on_frame({3295.0: 125}, {}, 3300.0, _now(), [], "GC")
+        await asyncio.sleep(0)
+
+        assert emitted
+        event = emitted[-1]
+        assert event.mbo_add_count == 0
+        assert event.mbo_delete_count == 0
+        assert event.mbo_modify_count == 0
+        # The positive control is the marker itself, and it is what separates
+        # a lost count from an empty window: this book DID produce level
+        # changes, so the sum below is not zero for want of anything to count.
+        # dominant is decided by net_impact rather than by these two, so it
+        # would read STACKING even if both were zero.
+        assert event.stacking_count + event.pulling_count > 0
+        assert event.sample_count == event.stacking_count + event.pulling_count
+
 
 # ── Phase 5: Resting Depth Ratio Edge Cases ───────────────────────────────────
 
