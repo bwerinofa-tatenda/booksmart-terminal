@@ -5,24 +5,30 @@ progress log for it.
 
 ## STATUS
 
-- **STATUS:** layer 1 built, tested, and committed. Not deployed
+- **STATUS:** layer 1 complete, both halves. Tested, committed, and not deployed
 - **LAST UPDATED:** 2026-08-20
 - **DONE:**
   - `daaa7d0` the ten tests, committed on their own so the red state is in history. They errored on
     `AttributeError: module 'booksmart.feeds.nats_feed' has no attribute
     'reset_mbo_sequence_tracking'`
-  - the implementation in `src/booksmart/feeds/nats_feed.py`: the tracking block at `:129-238`, the
-    `_record_mbo_sequence` call in `_deserialize_tick`'s MBO branch at `:1316`, and
+  - `6f48039` the implementation in `src/booksmart/feeds/nats_feed.py`: the tracking block at
+    `:129-238`, the `_record_mbo_sequence` call in `_deserialize_tick`'s MBO branch at `:1316`, and
     `**_mbo_sequence_totals()` in `get_status()` at `:610`
   - green: 6014 passed, 27 skipped. `ruff check src scripts tests` clean
   - `pin-the-defect`: 15 mutations applied, all 15 killed, file restored and re-run green. The set
     covers every branch of `_record_mbo_sequence`, both keying decisions, both halves of the status
     payload, all three ways to break the log cadence, and the call site itself
-- **NEXT:** nothing on layer 1. The two things that follow it both belong to somebody else:
-  1. the operator decides whether to deploy an instrument while the feed is dark, since a deploy
-     recreates the containers and there is no live MBO to instrument until Rithmic returns
-  2. the `set_gauge` calls in `src/booksmart/monitoring/service.py` belong to the other session on
-     this tree; see the handover section below
+  - `3e77c77` the record: D296 in `docs/work-inventory.md`, the sprint section, and the Phase 12 row
+  - `a5a71e4` the guard that pins the wire constants the tests restate, and the lesson behind it
+  - `91d25b4` the three export tests, committed on their own. One of the three was red, on an empty
+    published set against the seven expected; the other two are guards that hold either way
+  - `f145842` the export in `src/booksmart/monitoring/service.py:664-690`, and the fourth assertion
+    added to the first test to close the one real survivor of its mutation pass. Seven of eight
+    mutants killed; the survivor drops the trailing dot from the key prefix, which no other status
+    key distinguishes, so it is equivalent rather than unguarded. Green: 6018 passed, 27 skipped
+- **NEXT:** nothing. Layer 1 is finished, and the one thing that follows it is the operator's:
+  whether to deploy an instrument while the feed is dark, since a deploy recreates the containers
+  and there is no live MBO to instrument until Rithmic returns
 - **DECIDED:** see the decisions section; four calls are already taken and should not be re-argued
 - **OPEN:** whether Rithmic populates `sequence_number` at all on this account. Not answerable while
   the market data plant refuses, which is the whole reason layer 1 is an instrument rather than a fix
@@ -84,12 +90,37 @@ source, and the docstring at `:91-98` already states that the simulator case is 
   the numbers for anything that reads the feed's status. The feed's status method is `get_status()`;
   there is no `get_stats()`, and a test written against one fails on `AttributeError`.
 
-## Handover, and why it is not mine to apply
+## The export, and why it stopped being a handover
 
 Persisting the counters to `system_metrics` needs a `set_gauge` call in
-`src/booksmart/monitoring/service.py`, beside the existing `bridge.mbo_count` at `:694-697`. That
-file was last committed today by the other session on this working tree (`9c9b82d`), so it is not
-mine to edit. The exact addition is one call per counter against `status.get("mbo_sequence.<name>")`.
+`src/booksmart/monitoring/service.py`, which enumerates its gauges one by one rather than iterating
+the feed's status, so a new status key reaches nothing until a line is added for it. This section
+first said the file was not mine to edit, because the other session on this tree had committed it
+hours earlier (`9c9b82d`). That was the right reading at the time and the wrong one to keep: their
+work there was committed and pushed, the path was clean in the working tree, and file ownership was
+the only thing holding the item in the handover bin. Ownership had resolved, so the work came back
+to me and was done. The mitigation for a shared tree is procedural rather than abstention: check
+`git diff` on the path immediately before committing, and commit path-scoped.
+
+Three decisions inside it, none of them re-openable without a reason:
+
+- **D5. All seven counters are exported, not the two anomalies.** `first`, `absent`, `repeat`,
+  `advance`, `gap`, and `backwards` are exclusive over MBO ticks, so their sum is comparable against
+  `bridge.mbo_count`, and a shortfall there is loss between the bridge and this process, which is a
+  different channel from the sequence gaps themselves. `missing` counts lost sequence numbers rather
+  than ticks and sits outside that sum. Exporting `gap` alone would give a number with nothing to
+  divide it by, and `repeat` against `advance` is the ratio that says whether one sequence still
+  covers a whole `DepthByOrder` batch, which is the fact D1 defers the action half on.
+- **D6. The keys are selected by prefix, not listed.** The list already exists, in
+  `_MBO_SEQUENCE_OUTCOMES`. A second copy in the monitoring service would be a hand-maintained
+  mirror that drifts silently. The type test in the same condition is load-bearing rather than
+  defensive: `mbo_sequence.by_instrument` is a nested dict, `float()` raises on it, and the block
+  sits inside a blanket `except Exception: pass` that would swallow the raise along with every
+  bridge gauge declared below it.
+- **D7. No alert threshold.** Same call D141 took on `feed.queue_overflow_drops` three lines above,
+  for the same reason: the base rate is unmeasured, which is the whole reason the item exists, so an
+  alert set today would either sit permanently lit or never fire and there is no way to tell which
+  from here. The gauges are the input to that decision, not a substitute for it.
 
 ## Success criteria
 
@@ -105,7 +136,10 @@ mine to edit. The exact addition is one call per counter against `status.get("mb
 7. `PYTHONPATH=src python -m pytest tests -q` green and `python -m ruff check src scripts tests`
    clean, both with output shown.
 8. Every guard mutated, killed and reverted per `pin-the-defect`.
+9. The counters reach `system_metrics`, so the question can be answered from production rather than
+   only from a test. This is criterion 5 finished rather than a second reading of it: a status
+   method nothing samples is still a number that never leaves the process.
 
-All eight met on 2026-08-20. Criterion 3 shipped seven counters rather than six: `missing` is the
+All nine met on 2026-08-20. Criterion 3 shipped seven counters rather than six: `missing` is the
 width the gaps swallowed and is carried alongside the six outcomes, because one gap of five hundred
 and five hundred gaps of one are different failures and a single number cannot tell them apart.
