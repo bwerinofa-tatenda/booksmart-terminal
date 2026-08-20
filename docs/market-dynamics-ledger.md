@@ -2201,6 +2201,10 @@ that whole minute**. A bar may only fill a minute nothing else covered.
 *Sits beside 3.14 and 3.16*, which measure what the trade record misses. This is the same asymmetry
 seen from the merge side, and it is what lets the bar record repair the tape without corrupting it.
 
+*Read with 3.24*, which measures which of the two columns is the buying side. This entry establishes
+that the split can be trusted; it never says which half is which, and the natural reading of the
+column names is the wrong one.
+
 ## 3.21 An individual option prints every few minutes at best, and the options tape repeats itself
 
 **Manual:** trader. **Evidence:** *measured*, with a *mechanism* for the cause. **Date:** 2026-07-29
@@ -2276,6 +2280,36 @@ like a complete one.
 *The same shape as 3.14 and 3.16, by a different mechanism.* Those holes come from flush loss; this
 comes from a session-scoped accumulator with no backfill path. It is also why the S&P and Nasdaq
 bucket counts in 7.2 cannot be trusted.
+
+## 3.24 The bid and ask volume columns of a minute bar are named the opposite way round from how they behave, so a bar delta computed the obvious way has the sign backwards
+
+**Manual:** both. **Evidence:** *measured*, 18,104 gold bars across two independent feeds, plus a
+930-bar directional test. **Date:** 2026-08-20.
+
+**Source:** the minute-bar record for the December gold contract, 2026-07-01 onward. Correlation of
+(ask volume minus bid volume) against the bar's own close-minus-open, computed separately for the two
+writers that fill the table: **-0.492 on 6,057 replayed bars and -0.503 on 12,047 live bars.**
+
+The name of each column says which side of the spread the volume traded at. Read that way, volume
+traded **at the bid** is a seller hitting a resting buyer, so a bar full of bid volume should be a bar
+that falls. **It is the other way round.** Restricted to bars that moved at least three dollars, so
+that the mechanical link between aggression and price cannot be swamped by noise: **84.6% of the 492
+rising bars carried more bid volume than ask volume, against 9.6% of the 438 falling bars.** The
+separation is total and it points the wrong way for the names.
+
+**So the buying side is the column called bid volume, and a delta has to be computed as bid minus
+ask.** The obvious formula, ask minus bid, returns the correct magnitude with the sign inverted, which
+is the worst kind of error to carry into a study: it reads as a real signal, it survives every
+sanity check on size, and it turns every conclusion about which side was aggressive into its
+opposite.
+
+**The naming is the data vendor's, not ours.** Both columns are carried through from the feed
+untouched, and the two writers that fill the table agree with each other to within one point of
+correlation, so this is one consistent convention rather than a fault at one end. Whether the vendor
+documents it this way was not established, and it does not change how the numbers have to be read.
+
+*Read with 3.20*, which establishes that the split is complete and can be trusted. Completeness and
+polarity are separate questions and 3.20 only answers the first.
 
 # 4. Open
 
