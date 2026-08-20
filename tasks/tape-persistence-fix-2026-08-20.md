@@ -1,7 +1,7 @@
 # Fix the tape-persistence outage: fail closed, and make the writer's absence visible
 
-STATUS: IN PROGRESS
-LAST UPDATED: 2026-08-20, 05:10Z
+STATUS: COMPLETE IN TREE, NOT DEPLOYED
+LAST UPDATED: 2026-08-20, 06:25Z
 
 Written as its own spec rather than into `tasks/todo.md` because two sessions share this working
 tree with no branches and `todo.md` is the shared file. This is the task's own spec file, which is
@@ -12,13 +12,36 @@ this file is the work, not the diagnosis.
 
 ## DONE
 
-- (nothing yet)
+- `44e049a` diagnosis written into `docs/tape-persistence-outage-2026-08-19.md` section 5.
+- `33ee658` this spec.
+- `6308436` eleven tests, red, committed alone. Each failed for the reason it names: the guard
+  function absent, `main()` not calling it, the `recorder.enabled` key absent, no threshold reading
+  `recorder.write_errors`.
+- `d92140b` the boot guard. `main._require_postgres_for_recorder`, called at `main.py:2202`.
+- `9c9b82d` the monitoring half. `recorder.enabled` published unconditionally and outside the `try`,
+  plus the first threshold on `recorder.write_errors`.
+- `f1962d6` decision row, renumbered to **D293**. It was allocated as D292 and the other session
+  committed a chart row under the same number in the same file, sweeping this row into their commit
+  `01291ee`; the number moved rather than the content. This is the shared-counter race `AGENTS.md`
+  warns about, hit live.
+- Eleven mutants, applied, killed and reverted individually, tree verified clean after each. Two
+  aimed at the positive controls. One (moving the gauge inside the `try`) killed the wrong test, so
+  a ninth was written to pin the outside-the-`try` placement on its own.
+- Gates: `python -m ruff check src scripts tests` clean; `PYTHONPATH=src python -m pytest tests -q`
+  gives 5997 passed, 27 skipped in 540 s. The 7 failures in `tests/test_liquidity_frame_retention.py`
+  are the other session's deliberate red commit `894c136` against `indicators/liquidity/heatmap.py`,
+  which this change does not import.
 
 ## NEXT
 
-Write the red tests for both fixes and commit them on their own, before any implementation:
+Nothing in this task. The change is code rather than a bind mount, so it reaches production only on
+the image rebuild, and running that is the operator's call to make now rather than a step here:
 
-    PYTHONPATH=src python -m pytest tests/test_tape_persistence_guard.py -q
+    powershell -File scripts/deploy.ps1
+
+Read section 7 of the incident document before running it. A product whose Postgres is slow to
+recover now crash-loops instead of booting degraded, which is the intended behaviour and will look
+like a regression to anyone who has not read that section.
 
 ## DECIDED
 

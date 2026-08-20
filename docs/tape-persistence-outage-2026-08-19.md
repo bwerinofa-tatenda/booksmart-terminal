@@ -1,8 +1,8 @@
 # The tape has not been persisted for 24 hours, on all three products, and every health signal is green
 
-STATUS: DIAGNOSED, NOT FIXED. Root cause in section 5. Found while answering a trading question,
-not while looking for it.
-LAST UPDATED: 2026-08-20, 04:40Z.
+STATUS: FIXED IN TREE, NOT DEPLOYED. Root cause in section 5, the fix in section 7. Found while
+answering a trading question, not while looking for it.
+LAST UPDATED: 2026-08-20, 06:20Z.
 OWNER: unassigned. This is an incident, not a schedule item.
 
 RELATED, AND NOT THE SAME THING: `docs/wedge-root-cause-corrected-2026-08-20.md` diagnoses the
@@ -166,23 +166,57 @@ exists in no table.
   by product, for everything except the GC-only rows. The `trades` count of zero after 02:00Z was
   taken across every instrument, so the answer is probably yes, but it was not asked directly.
 
-## 7. The fix, not applied
+## 7. The fix, applied in tree on 2026-08-20
 
-Not applied because it changes production startup behaviour on the live path, which is the
-operator's call rather than a coding decision. Three candidates, in preference order:
+Decision row **D293**. Work spec and the options that were rejected:
+`tasks/tape-persistence-fix-2026-08-20.md`. Commits: diagnosis `44e049a`, spec `33ee658`, red
+`6308436`, green `d92140b` and `9c9b82d`.
 
-1. **Fail closed.** Exit non-zero when `wait_for_postgres` times out and let
-   `restart: unless-stopped` retry, which is machinery that already exists and needs no new
-   subsystem. The trade is honest and worth naming: it converts 24 hours of invisible data loss
-   into some minutes of total, visible outage, and during this incident the live product was
-   working, so that is a real cost and not a free win.
-2. **Alarm on the condition, whatever else is decided.** A staleness check on the tape tables that
-   pages when `trades` has taken no row in N minutes during a session. This is worth doing on its
-   own, because `batch_writer is None` has more causes than this one and every one of them is
-   silent.
-3. **Make the flag recoverable.** Re-probe in the background and build the recorder stack when the
-   database appears. Correct, and the largest of the three: the stack is constructed once and
-   captured by around twenty-five closures.
+**Half one, the root cause: the boot is refused rather than degraded.**
+`main._require_postgres_for_recorder` is called at `main.py:2202`, immediately after the readiness
+block that decides `postgres_ready`, and raises `RuntimeError` when the product is configured to
+record and the database is not there. `restart: unless-stopped` is already a retry loop with
+exponential backoff, so the recovery needs no new subsystem, and a restarting container is a signal
+an operator can see. The condition is the recorder stack's own predicate minus `postgres_ready`, so
+`FEED_MODE=synthetic python -m booksmart` still boots with no database and so does a product with
+the recorder deliberately off.
 
-Raising the 60-second budget is not on the list. It moves the cliff rather than removing it, and a
-crash-recovering Postgres has no bounded start time.
+**This reverses a considered call, which is why it has a row.**
+`tasks/d220-postgres-not-ready-on-autoheal-2026-08-13.md:154` chose the 60 s ceiling so that "a
+genuinely dead database delays the degraded boot by a minute rather than blocking it". That was
+right about the failure it was written for and wrong about this one.
+
+**The trade, stated rather than buried.** This converts invisible data loss into visible total
+outage. Telegram delivery and the WebSocket feed go down with the process, and during this incident
+both were working. It is still the right way round, because a system that looks alive and stores
+nothing is worse than one that is plainly down.
+
+**Half two, the reason nothing alerted.** `_collect_recorder_metric` returned at its own
+`batch_writer is None` gate, so with no writer every `recorder.*` series stopped **existing** rather
+than going to zero. Nothing can chart an absent series and no threshold can read one. The gauge
+`recorder.enabled` is now published on every path and outside the method's `try`, because a writer
+whose attributes raise is exactly the state worth recording. `recorder.write_errors` also gains the
+first threshold ever to read it, `delta_gt 0` at CRITICAL, which covers the half the boot guard
+cannot see: the writer alive and every flush failing.
+
+**Deliberately not done, so it is not mistaken for an oversight:** no threshold on
+`recorder.enabled`. `RECORDER_ENABLED=false` is a legitimate configuration and this seam cannot tell
+deliberate-off from failure without plumbing settings through the `MonitoringService` constructor.
+The guard removes the failure case, so the gauge is kept as the record and the page is left to the
+unambiguous condition.
+
+**Rejected, with the reason.** Raising the 60 s budget moves the cliff rather than removing it,
+because a crash-recovering Postgres has no bounded start time. Making `postgres_ready` recoverable
+at runtime is correct and much the largest of the three: the stack is built once and captured by
+around twenty-five closures, so it would have to be re-wired through all of them.
+
+**Verification.** Eleven tests in `tests/test_tape_persistence_guard.py`, committed red on their own
+first. Eleven mutants applied, killed and reverted, two of them aimed at the positive controls
+because a control no mutation reaches can itself be the defect. Ruff clean; 5997 passed, 27 skipped
+on the full suite, with seven unrelated failures in `tests/test_liquidity_frame_retention.py` that
+are the other session's deliberate red commit `894c136`.
+
+**Not deployed.** This is code, not a bind mount, so it needs the image rebuild. Read the paragraph
+above about the trade before running it: a product whose Postgres is slow to recover will now
+crash-loop rather than boot degraded, and to anyone who has not read this document that will look
+like a regression.
