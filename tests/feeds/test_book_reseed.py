@@ -109,7 +109,16 @@ async def test_wait_starts_only_after_drain_goes_live() -> None:
 
     assert len(nats.published) == 1
     published_at = nats.published[0][2]
-    assert published_at - live_at >= WAIT_S
+    # The loop is allowed to fire a timer up to its own clock resolution early:
+    # BaseEventLoop._run_once compares against `self.time() + _clock_resolution`.
+    # On the ProactorEventLoop that is 15.625 ms against this 50 ms wait, and
+    # measured here `asyncio.sleep(0.05)` came back short 28 times in 300, worst
+    # case by 4.0 ms. Asserting the nominal wait made this flake at about that
+    # rate. Subtracting the resolution keeps the pin: the mutant that sleeps
+    # before awaiting the drain publishes within a millisecond of the set, which
+    # is nowhere near this bar.
+    loop_slack = asyncio.get_running_loop()._clock_resolution
+    assert published_at - live_at >= WAIT_S - loop_slack
 
 
 async def test_no_reseed_when_book_seeded_within_wait() -> None:
