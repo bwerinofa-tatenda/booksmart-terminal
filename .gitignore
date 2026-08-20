@@ -126,6 +126,7 @@ docs/*
 !docs/heatmap-poc-plan-gate-design-completeness.md
 !docs/heatmap-poc-plan-council-2-review.md
 !docs/heatmap-poc-phase-0-gate.md
+!docs/heatmap-poc-phase-0-gate-codex-leg.md
 !docs/heatmap-scaleref-probe-2026-08-14.md
 !docs/rth-open-bar-outage-2026-08-14.md
 !docs/autoheal-detection-latency-2026-08-14.md
