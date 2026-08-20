@@ -122,6 +122,33 @@ function Assert-Docker {
     }
 }
 
+function Assert-CaddyDomain {
+    # CADDY_DOMAIN is deliberately absent from $EnvFile and has to come from the shell.
+    # deploy/docker-compose.caddy.yml uses the ${CADDY_DOMAIN:?...} error-if-unset form,
+    # and $ComposeFiles carries that overlay on EVERY compose call this script makes, so
+    # unset or empty aborts the whole command on both paths.
+    #
+    # Checked here rather than left to compose, because of WHERE compose aborts. On the
+    # deploy path that is after the SPA build, which throws minutes of work away but is
+    # otherwise safe. On the rollback path it is after :latest has been retagged and the
+    # SPA has been swapped, so the abort leaves a half-applied rollback - new images
+    # tagged, old containers still running - and it does that during an incident, which
+    # is the only time a rollback runs.
+    #
+    # docs/deploy-notes.md carries this warning and Show-DeployNotes prints it as early
+    # as any line can, but a precondition on this process's own environment cannot be
+    # delivered by this process. Hence a check that names its own remedy.
+    if (-not $env:CADDY_DOMAIN) {
+        Write-Host "ERROR: CADDY_DOMAIN is not set in this shell."
+        Write-Host "  It is deliberately not in $EnvFile, so it has to be exported before launching."
+        Write-Host "  Local form:  `$env:CADDY_DOMAIN='localhost'"
+        Write-Host "  The live value is whatever the running edge already uses:"
+        Write-Host "    (docker inspect booksmart-caddy-1 | ConvertFrom-Json).Config.Env |"
+        Write-Host "        Where-Object { `$_ -like 'CADDY_DOMAIN=*' }"
+        exit 1
+    }
+}
+
 function Read-EnvFile {
     param([string]$Path)
 
@@ -381,6 +408,7 @@ function Recreate-Caddy {
 
 if ($Rollback) {
     Show-DeployNotes -Section "BEFORE"
+    Assert-CaddyDomain
     Assert-Docker
 
     # EVERY rollback image must exist before any retagging, so a partial set never
@@ -423,6 +451,7 @@ if ($Rollback) {
 # Notes first, before any gate can exit: an operator who is about to be stopped by the
 # dirty-tree or preflight gate still needs to have read the standing notes.
 Show-DeployNotes -Section "BEFORE"
+Assert-CaddyDomain
 Assert-ProdAIRoute
 Assert-Docker
 
