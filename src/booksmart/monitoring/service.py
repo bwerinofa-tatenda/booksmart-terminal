@@ -173,6 +173,28 @@ _THRESHOLDS: list[dict] = [
         "template": "Event-loop lag sustained: {value:.0f}ms",
     },
     {
+        # The half of "the tape is not being stored" that the boot guard in
+        # main._require_postgres_for_recorder cannot see: the writer is alive
+        # and every flush is failing. The counter has been collected since
+        # before the 2026-08-19 outage and no rule has ever read it, so this
+        # condition stored nothing and said nothing.
+        #
+        # Read it against recorder.flush_retries, which counts the batches a
+        # retry saved: a rising pair says the database is unhealthy and the
+        # retry is holding, and a rise here with a flat retry count says the
+        # retry is not the right remedy.
+        "key": "recorder.write_errors",
+        "op": "delta_gt",
+        "value": 0,
+        "severity": "CRITICAL",
+        "template": (
+            "Recorder write failing: {value:.0f} flush errors total. Rows are "
+            "being produced and not stored. Check DB health and the recorder "
+            "queue before the queue cap turns this into ingest loss."
+        ),
+        "sustain": 0,
+    },
+    {
         "key": "recorder.rows_dropped",
         "op": "delta_gt",
         "value": 0,
@@ -698,6 +720,17 @@ class MonitoringService:
             pass  # Don't let options metric collection crash the cycle
 
     def _collect_recorder_metric(self) -> None:
+        # Published first, on every path, and outside the try below. The
+        # 2026-08-19 tape outage was invisible for 24 hours because of the two
+        # lines that used to start this method: with no writer it returned at
+        # the gate, so every recorder series stopped EXISTING rather than going
+        # to zero. Nothing can chart an absent series and no threshold can read
+        # one, so the only signal was silence. Outside the try for the same
+        # reason one line further in: the body ends in a bare except, and a
+        # writer whose attributes raise is exactly the state worth recording.
+        self._registry.set_gauge(
+            "recorder.enabled", 0.0 if self._batch_writer is None else 1.0
+        )
         if self._batch_writer is None:
             return
         try:
