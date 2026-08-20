@@ -132,13 +132,26 @@ line persists with the market open, it is real.
 
 ## Blocked probes
 
-Named rather than substituted with inference, both refused by the permission layer:
+❌ **NEITHER OF THESE IS BLOCKED, AND THE SECOND ONE MATTERS. Re-measured 2026-08-20.** Both were
+named honestly on 2026-08-05 rather than substituted with inference, which was right; the label then
+outlived the refusal it described and nothing re-tested it. `AGENTS.md` re-measured production DB
+reads as **runnable** on 2026-08-13, a fortnight ago, in the same entry that explains why a refusal
+and a wrong database name look identical from the error text.
 
-- `docker compose exec booksmart python -m alembic current`, which is the only direct read of the live
-  DB revision. Local heads resolve to a single `0028` and the sprint added no migration, and every
-  product service started clean with no INSERT failures, which is consistent with the chain being
-  applied but is not the same as reading it.
-- Production DB reads generally, which is also what still blocks ruling 9 (`context_payload` capture).
+- ~~`docker compose exec booksmart python -m alembic current`~~ ✅ **RUNS, and it answers `0037
+  (head)`.** The reasoning under it is superseded rather than wrong: local heads resolved to a single
+  `0028` when this was written, and the chain has moved nine revisions since. The inference offered
+  in its place ("consistent with the chain being applied but not the same as reading it") was
+  correct and unnecessary.
+- ~~Production DB reads generally~~ ✅ **RUN.** The documented form is
+  `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d
+  booksmart -c "..."`. Note the database is `booksmart`; a probe naming `booksmart_data` as the
+  database fails and reads as a permission block, which is one of the ways this label survived.
+  🔑 **The consequence is the reason this correction is worth making at all: this line is what still
+  parks ruling 9 (`context_payload` capture, dark on all three products since 2026-07-30 14:50Z),
+  which ruling 12 elevated to the top of the queue.** It has therefore been sitting behind a
+  non-blocker for a fortnight. Picked up on 2026-08-20; see `tasks/va-trigger-state-2026-08-05.md`
+  ruling 9 for the SQL and the scope.
 
 ## Probe trap: how to verify the participation gate without getting a false answer
 

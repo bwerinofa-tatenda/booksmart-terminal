@@ -4211,7 +4211,12 @@ to a 1 MiB incoming cap, which the A5 test must raise.
   `_dispatch_history_action` (`:1279`) with `BadRequestError` and `_UnknownAction` handled.
 - Latest alembic revision is `0034_svi_composition_buy_pct.py`, so the new one is `0035`.
   `alembic upgrade head` is not run by the application; it lives in `scripts/setup_db.py` and
-  `scripts/deploy.ps1`, and `deploy.ps1` is a blocked probe.
+  `scripts/deploy.ps1`. ⚠️ **The clause that used to end this line, "and `deploy.ps1` is a blocked
+  probe", is FALSE and was already false when this survey was written.** The operator ruled on
+  2026-08-16 (`tasks/operator-rulings.md:380`, verbatim *"remove the blocked probe in agents to
+  deploy"*) that running the deploy is mine when a task calls for it, and `:1086` of this same file
+  says so. Two statements of the same fact disagreed inside one plan, which is how a released item
+  keeps reading as gated. Corrected 2026-08-20 in the sweep that produced D318 and D319.
 - `core/models.py:389-396` (`MbpSnapshotModel`) is the style to match: composite primary key on `ts`
   plus identifiers, no surrogate id. `alembic/versions/0016_retention_honesty_compression.py` is the
   precedent for a compression policy.
