@@ -1594,6 +1594,49 @@ measured p95), and this entry is evidence for taking it, not a substitute for it
 *Caveat on the comparison itself*: the SVI leg was degraded on more panels than the delta leg (316
 non-degraded rows against 463), so the two columns are not drawn from an identical panel set.
 
+## 2.32 A large buy with follow-through is a fifteen-minute edge on gold at best, its median outcome is a dollar, and it is gone by half an hour
+
+**Manual:** both. **Evidence:** *measured*, 35 events against a 55,831-minute control. **Date:**
+2026-08-20, over gold tape from 2026-06-15 to 2026-08-18, both front months.
+
+**Source:** the recorded follow-through events on the buy side, joined to the minute-bar record, with
+forward moves taken only where the bar exactly N minutes later exists, so that an overnight gap
+cannot enter the sample. The control is every minute in the same window under the same construction.
+
+| horizon | after the trigger | control | t |
+|---|---|---|---|
+| 5 minutes | **+4.04** | +0.01 | 2.22 |
+| 15 minutes | **+3.88** | +0.03 | 1.73 |
+| 30 minutes | +0.58 | +0.08 | - |
+
+**Three things in that table matter more than the headline.**
+
+**First, it decays to nothing.** By thirty minutes the average is +0.58 dollars and the share of
+events that are simply up has fallen to **42.9%, which is below the control's 44.5%.** Whatever the
+trigger knows, it knows it for about a quarter of an hour and then it stops knowing it. A trader
+holding for the afternoon on this is holding on nothing.
+
+**Second, the average is not the typical event. The median fifteen-minute outcome is +1.00 dollars
+against a mean of +3.88.** So the distribution is carried by a minority of large moves and the
+ordinary trigger goes almost nowhere. Anyone who reads the mean as what to expect will be
+disappointed on most trades and will not understand why.
+
+**Third, and this is what decides whether it is tradeable: you have to sit through a drawdown of
+about the same size as the prize.** Worst move against the position inside fifteen minutes averages
+**-4.81 dollars with a median of -3.40**, against a median gain of a dollar. The favourable
+excursion does beat the adverse one **71.4%** of the time and averages **+11.78**, so there is a
+real asymmetry there for someone who can hold through it. But a stop tight enough to make the
+median trade worthwhile is tighter than the median drawdown, which means it gets hit first.
+
+**So it is not a trade on its own.** It is a timing input that says the next quarter hour leans one
+way, and it needs either a second dimension to size against or a stop wide enough that the 1:1
+between median gain and median drawdown stops mattering.
+
+*The sample is small and it should be treated that way.* Thirty-five events, t of 2.22 at the
+strongest horizon and 1.73 at the next. That is one marginal result, not a confirmed one, and it
+is exactly the size where a screen's margin sits near its own error. Re-measure before anything is
+built on it.
+
 ---
 
 # 3. Data and history, for anyone designing a study
