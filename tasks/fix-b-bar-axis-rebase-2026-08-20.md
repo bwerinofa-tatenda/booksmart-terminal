@@ -15,6 +15,13 @@ DONE:
   the history-side conversion had no coverage. The heal test drives a STUB fetcher, so it would pass
   against a fetcher that returned Rithmic's label untouched. That is the half the migration rests on.
   Two fail red, the daily one passes as a control.
+- `<red1c>` commit 1c: three tests for `BarReturnsProvider` and `BarRangeProvider`. Neither is in
+  the plan's compensation list and both are on the live signal path. Each picks a window anchor from
+  a wall clock (`floor - W + 60`, an axis compensation that has to come out) and judges staleness
+  from a bar epoch (`now - epoch`, which has to gain the minute instead, or every configured
+  `staleness_s` silently means 60 seconds less). Their own test files do NOT catch the flip: those
+  fixtures build a series and read it back on the same axis, so a uniform shift cancels. Red at
+  10.0 for 20.0, 0.0 for 50.0, and None for a value.
 NEXT: commit 2, the green one. Make `to_open_edge` subtract `period_seconds`; call it at the two
 decode consumers (`feeds/bars/feed.py:135` live, `HistoricalBarFetcher.fetch_minute_bars` history);
 remove the 13 backend compensations listed in section 2 of the plan; fix the three docstrings that

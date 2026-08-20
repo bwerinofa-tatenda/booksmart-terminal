@@ -32,6 +32,8 @@ try:  # pragma: no cover - import guard, mirrors tests/feeds/bars/test_rithmic_b
     )
     from booksmart.feeds.bars.config import BarsSettings
     from booksmart.feeds.bars.feed import RithmicBarFeed
+    from booksmart.feeds.bars.range_provider import BarRangeProvider
+    from booksmart.feeds.bars.returns import BarReturnsProvider
     from booksmart.feeds.bars.series import Bar, BarSeries
     from booksmart.feeds.historical import HistoricalBar, HistoricalBarFetcher, to_open_edge
     from booksmart.signals.geometry import aggregate_minute_bars
@@ -488,6 +490,119 @@ async def test_a_replayed_volume_profile_bar_is_shifted_too() -> None:
     bars = await _replay(bar_kind="volume_profile", ssboe=marker)
 
     assert [b.timestamp for b in bars] == [_utc(marker - MINUTE)]
+
+
+# -- the two window providers on the live signal path -------------------------
+#
+# ``BarReturnsProvider`` and ``BarRangeProvider`` both pick a window anchor from
+# a wall clock and judge feed staleness against one, so both move with the axis.
+# Neither is in the compensation list this change started from, and neither of
+# their own test files notices the flip: those fixtures build a series and read
+# it back on the same axis, so a uniform shift cancels. The three properties
+# below compare a bar against something that is NOT a bar, which is the only
+# comparison the two conventions disagree about.
+
+
+def _priced(epoch: int, *, open_: float, high: float, low: float, close: float) -> Bar:
+    return Bar(
+        epoch=epoch,
+        open=open_,
+        high=high,
+        low=low,
+        close=close,
+        volume=10,
+        bid_volume=5,
+        ask_volume=5,
+        num_trades=3,
+        source="live",
+    )
+
+
+def _window_series(*, floor: int, window: int, first_open: float, last_close: float) -> BarSeries:
+    """One bar per minute of ``[floor - window, floor)``, the closed window.
+
+    The bar one minute EARLIER is included too, priced distinctly, so an anchor
+    that drifts either way reads a different open and the assertion catches it.
+    """
+    series = BarSeries()
+    series.upsert(_priced(floor - window - MINUTE, open_=50.0, high=50.0, low=50.0, close=50.0))
+    epochs = list(range(floor - window, floor, MINUTE))
+    for i, epoch in enumerate(epochs):
+        open_ = first_open if i == 0 else 100.0
+        close = last_close if i == len(epochs) - 1 else 100.0
+        series.upsert(
+            _priced(
+                epoch,
+                open_=open_,
+                high=max(open_, close),
+                low=min(open_, close),
+                close=close,
+            )
+        )
+    return series
+
+
+def test_the_returns_window_anchors_on_the_first_minute_it_covers() -> None:
+    """A 5-minute window at 12:10 opens at the bar stamped 12:05.
+
+    ``coverage`` counts the minutes ``[floor - W, floor)``, so the first bar
+    inside the window is the one stamped exactly ``floor - W`` and its open is the
+    displacement origin. On the old axis that bar's END label was ``floor - W``,
+    which put it outside the window, and the anchor was ``floor - W + 60``. Left
+    unchanged the provider now reads the SECOND minute's open and reports the move
+    over four minutes as if it were five.
+    """
+    floor = T0 + 10 * MINUTE
+    series = _window_series(floor=floor, window=5 * MINUTE, first_open=90.0, last_close=110.0)
+
+    result = BarReturnsProvider(series).get_returns(5 * MINUTE, now_epoch=floor)
+
+    # 110 close minus the 12:05 open of 90. Anchoring a minute late reads 100 and
+    # reports 10.0; anchoring a minute early reads 50 and reports 60.0.
+    assert result == {"returns_points": 20.0, "returns_pct": 22.2222}
+
+
+def test_the_range_population_starts_at_the_first_minute_of_the_window() -> None:
+    """The anchor bar's own high and low belong to the range.
+
+    Same anchor, read as a population bound rather than as a price. The range and
+    the returns must span the same bars or ``range >= |displacement|`` stops being
+    guaranteed, which is the invariant the vol/price divergence rests on.
+    """
+    floor = T0 + 10 * MINUTE
+    series = BarSeries()
+    for epoch in range(floor - 5 * MINUTE, floor, MINUTE):
+        series.upsert(_priced(epoch, open_=100.0, high=100.0, low=100.0, close=100.0))
+    # The first minute of the window carries the only wick in it.
+    series.upsert(_priced(floor - 5 * MINUTE, open_=100.0, high=150.0, low=100.0, close=100.0))
+
+    result = BarRangeProvider(series).get_range(5 * MINUTE, now_epoch=floor)
+
+    # Dropping the first minute leaves a flat population and a range of 0.0.
+    assert result == {"range_points": 50.0}
+
+
+def test_staleness_is_measured_from_the_end_of_the_bar_it_reads() -> None:
+    """A bar stamped 12:00 carries tape up to 12:01, so at 12:04 it is 180s old.
+
+    The threshold is a statement about the tape, not about a label. On the opening
+    edge the newest bar of a healthy feed is stamped one minute back, so measuring
+    from the stamp itself would make every configured ``staleness_s`` mean sixty
+    seconds less than it says - the same silent tightening the heal gap has, on
+    the path that decides whether a returns or range window is reported at all.
+    """
+    window = 3600
+    newest = T0
+    series = BarSeries()
+    for epoch in range(newest - 56 * MINUTE, newest + MINUTE, MINUTE):
+        series.upsert(_priced(epoch, open_=100.0, high=100.0, low=100.0, close=104.0))
+    provider = BarReturnsProvider(series, staleness_s=180.0)
+
+    # 12:04:00 exactly: the bar's tape ended at 12:01, so it is 180s old, which is
+    # the tolerance and not past it. Measuring from the stamp reads 240 and declines.
+    assert provider.get_returns(window, now_epoch=newest + MINUTE + 180) is not None
+    # One second later it is past the tolerance and the window is withheld.
+    assert provider.get_returns(window, now_epoch=newest + MINUTE + 181) is None
 
 
 async def test_a_replayed_daily_bar_is_left_alone() -> None:
