@@ -1,6 +1,16 @@
 # BookSmart
 
-Trading intelligence platform for futures: real-time orderflow analysis, options analytics, and AI-generated signals delivered to Telegram. Symbol-agnostic. Each product's instrument facts, analysis policy, and session delivery live in a **ProductSpec / AnalysisTemplate / SessionProfile** config triad. `BOOKSMART_PROFILE` selects the profile at startup. Startup aborts loudly if it is unset.
+**Market intelligence platform for futures.** It gives any market participant the orderflow and hedging tools that normally take a quant team, an engineering team, and an exchange data budget to build.
+
+Reading a market properly, meaning who is absorbing size, where the icebergs are, and where the market's own hedging demand is building, is not secret knowledge. It is a build. What is scarce is the team that writes that stack, runs it against a live exchange feed, and keeps it alive, which is why it mostly lives inside hedge funds. BookSmart is that build: done once, delivered as a product. It runs the stack continuously across gold and the indices, and it publishes conclusions rather than charts, because the value is in the read and not in the raw data. If you are trading it, the conclusion is an entry. If you are carrying exposure, it is where the market's hedging demand is going to bite.
+
+One boundary, stated up front. What the platform reads is *the market's* hedging pressure: dealer gamma, the call and put walls, zero gamma, open-interest shift. It does not hold your book and it does not size your hedge.
+
+**The model never produces a number.** Every input a model sees is deterministic, computed by the indicator stack, and its only job is to interpret that state in words a human can act on. Above it, a mechanical directive derived by explicit, testable rules is canonical, and a downgrade-only veto pass can override the model's conclusion. People size positions off this output, so being confidently wrong is the failure mode that actually costs money. Most of the engineering here is guardrails and evaluation rather than prompting.
+
+### How it is put together
+
+Symbol-agnostic. Each product's instrument facts, analysis policy, and session delivery live in a **ProductSpec / AnalysisTemplate / SessionProfile** config triad. `BOOKSMART_PROFILE` selects the profile at startup. Startup aborts loudly if it is unset.
 
 **Three products run as three separate processes over one shared spine.** A single TimescaleDB, NATS, and C# Rithmic bridge serve `booksmart` (GC), `booksmart-es`, and `booksmart-nq`, each loading its own profile and its own Telegram bot. GC runs `mode: live` with `emission_decision: enforce`. ES and NQ run `mode: observe` with `emission_decision: shadow`, so they compute and record everything but broadcast nothing. Promoting a product is a profile edit, not a code change.
 
@@ -22,7 +32,8 @@ Trading intelligence platform for futures: real-time orderflow analysis, options
 
 ## What It Does
 
-- **Orderflow analysis**: Rithmic MBO/MBP feed → absorption & sweep detection, hybrid buy/sell program detection (threshold + BOCPD), multi-timeframe delta (5m to 8h), liquidity heatmap, large-trade follow-through, volume profile, SVI (flow toxicity)
+- **Orderflow analysis**: Rithmic MBO/MBP feed → absorption & sweep detection, liquidity heatmap with stacking/pulling markers and level clustering, multi-timeframe delta (5m to 8h), large-trade follow-through with meta-order clustering and an HHI concentration read, volume profile, SVI (flow toxicity)
+- **Iceberg stack**: `src/booksmart/indicators/iceberg/` carries a full detect → estimate → predict chain with its own evaluation pass. It is **in-tree but not wired into `main.py`**, so it does not run in production yet
 - **Options analytics**: GEX, gamma walls, zero-gamma level, hedging pressure (live Rithmic via NATS for GC, delayed CBOE index chains for ES/NQ)
 - **Unusual Options Activity (UOA)**: volume-spike detection with rolling ADV baseline. Signals carry a severity and a directional bias
 - **AI signals**: 6 per-indicator AI specialists fan out → deterministic fusion → a single fused bias brief feeds both the market brief (macro) and a fixed-cadence signal loop (micro) that generates trade entries with bias, confirmation, and invalidation. A downgrade-only signal veto pass runs after it
@@ -243,7 +254,7 @@ These inputs update live runtime state only. They do not rewrite `.env`.
   * A Telegram alert is posted before a fallback brief, for example: `MARKET BRIEF ALERT ... Primary deepseek (deepseek-v4-pro) unavailable after 3 attempts. Switched to claude (claude-opus-4-6).`
 * **Where it appears**: the same prefixed content is:
   * Persisted in PostgreSQL (`market_briefs` table)
-  * Broadcast to Telegram ➜ **Market Briefs** topic (thread id configured via `TELEGRAM_BRIEFS_THREAD_ID`)
+  * Broadcast to Telegram ➜ that product's **Briefs** topic (thread id owned by the profile, under `session_profile.delivery.threads.briefs`)
   * Published as `MarketBriefEvent` (WebSocket/front-end later)
 
 ---
@@ -353,7 +364,7 @@ C# rithmic-bridge (Docker) ──── Rithmic WSS/Protobuf ──── CME / 
         ▼
    nats:4222 (Docker)
         │
-        ├─ rithmic.trade.GCM6.COMEX ──→ NatsFeed ──→ TradeHandler ──→ BuySellProgram / DeltaTracker / SVI / LargeTrades / VolumeProfile
+        ├─ rithmic.trade.GCM6.COMEX ──→ NatsFeed ──→ TradeHandler ──→ DeltaTracker / SVI / LargeTradeTracker (+ MetaOrderClusterer) / VolumeProfile
         ├─ rithmic.bbo.GCM6.COMEX   ──→ NatsFeed ──→ OrderBook    ──→ AbsorptionDetector (+ sweeps) / LiquidityHeatmap
         ├─ rithmic.mbo.GCM6.COMEX   ──→ NatsFeed ──→ MBOHandler   ──→ LiquidityMarker
         └─ rithmic.mbp.GCM6.COMEX   ──→ NatsFeed ──→ OrderBook    ──→ Aggregated depth snapshots
