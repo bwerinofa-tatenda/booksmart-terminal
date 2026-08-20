@@ -925,6 +925,15 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       distinguishes a live bar repo from a dead batch writer and prints both. It logs at `info`
       and nobody watches it, which is the whole of the gap. So their fix candidate 2, an alarm on
       the condition, is a threshold on an existing signal rather than a new detector.
+      ▶ AND THE FIX IS NOW OWNED, BY THE OTHER SESSION, SO NOTHING HERE SHOULD START IT. Recorded
+      2026-08-20 03:2xZ because a cold reader of the paragraphs above would otherwise read this
+      defect as unclaimed and go and fix it twice. Their spec is `33ee658` and the red test is
+      committed alone at `6308436` (`tests/test_tape_persistence_guard.py`), which is fix candidate
+      1, failing closed. They are carrying the heatmap frame-retention cut in the same working tree
+      (`e02a0b3`, `894c136`, D290), so `src/booksmart/main.py`, `monitoring/service.py` and
+      `indicators/liquidity/` are all live under their edits. Do not touch those paths, and keep
+      every commit here path-scoped; a whole-tree `add` from this session would sweep their
+      in-progress work into a commit that describes something else.
       ✅ AND IT IS ALREADY REPAIRED, WITHOUT ANYONE FIXING IT, WHICH IS ITS OWN HAZARD. The
       watchdog restarted all three products at `02:02:16Z` with Postgres long since healthy, so
       the race was won this time: GC logs `PostgreSQL connected` and `Live capture recorder
