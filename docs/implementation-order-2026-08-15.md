@@ -1219,8 +1219,13 @@ separately costs three cycles for one answer.
    that read as current and are now false, so do not act on either:** this document's tier 2 note
    that the flag is *"confirmed genuinely absent from all three containers"*, which was measured on
    2026-08-15 and has been overtaken; and the same claim carried in memory as
-   `value-reject-disabled-kills-vp-edge`, which is deleted. `RECIPE_VP_EDGE` can fire, so an empty
-   recipe menu on ES or NQ needs a different explanation now.
+   `value-reject-disabled-kills-vp-edge`. 🔴 **That memory was CORRECTED IN PLACE, not deleted, and
+   this line said deleted until 2026-08-20.** It still exists under the same name, now leading with
+   the reversal, because the consequence chain under the headline is the half worth keeping:
+   `VALUE_REJECT` feeds `RECIPE_VP_EDGE`, which is the only recipe in `_reaction_recipe` with no
+   tier-A gate, and tier A essentially never occurs. That is why the flag was load-bearing and it is
+   still why. `RECIPE_VP_EDGE` can fire, so an empty recipe menu on ES or NQ needs a different
+   explanation now.
 3. **An ES/NQ observe soak window.** Not a switch so much as a block of operator time, and it is what
    moves both draft templates off `calibrated: null`. ✅ **RULED YES 2026-08-18 AND RUNNING SINCE
    2026-08-20**, per the block at the head of this section.
