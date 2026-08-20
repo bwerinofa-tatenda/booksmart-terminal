@@ -2309,6 +2309,10 @@ seen from the merge side, and it is what lets the bar record repair the tape wit
 that the split can be trusted; it never says which half is which, and the natural reading of the
 column names is the wrong one.
 
+*Read with 3.26*, which measures the same question one level down, on the tick record rather than the
+bar record, and finds it answered differently by product: gold's tick tape carries no aggressor on
+about one print in twenty, so gold's tick delta is part inference where its bar delta is not.
+
 ## 3.21 An individual option prints every few minutes at best, and the options tape repeats itself
 
 **Manual:** trader. **Evidence:** *measured*, with a *mechanism* for the cause. **Date:** 2026-07-29
@@ -2452,6 +2456,52 @@ a point marker on the last bar whose label is at or before the marker's timestam
 one of them one bar to the left of the bar that actually contains it. **Anything that maps a
 timestamp onto a bar has to add a minute first**, and the failure is silent in both directions: the
 study looked significant and the chart looks plausible.
+
+## 3.26 Gold's tape omits the aggressor on about one print in twenty and the CME index products never do, so gold's tick delta is part inference and theirs is not
+
+**Manual:** both. **Evidence:** *measured*, 30 days of live tape across five contracts.
+**Date:** 2026-08-20.
+
+**Source:** `docs/work-inventory.md` D295.
+
+Every trade the recorder writes carries two side fields: `aggressor_raw`, which is what the exchange
+put on the wire, and `side`, which is what the system will use. When the wire value is absent the
+system derives one with a tick rule, and `aggressor_raw` keeps the zero, so the share of the tape
+that is derived rather than reported is directly countable. Over 30 days of `source='live'`:
+
+| Contract | Live trades | No wire aggressor | Share derived |
+|---|---|---|---|
+| ESU6 | 8,150,402 | 10 | 0.000% |
+| NQU6 | 5,124,395 | 13 | 0.000% |
+| GCZ6 | 767,065 | 34,914 | **4.55%** |
+| GCQ6 | 297,908 | 21,666 | **7.27%** |
+
+**The split is by venue, not by activity.** The two CME index products report the aggressor on
+essentially every print; COMEX gold leaves it off on roughly one print in twenty, and on the older
+contract closer to one in fourteen. So anything computed from signed tick volume on gold is a
+blend of measurement and inference, while the same figure on the S&P and the Nasdaq is measurement
+throughout. That reaches cumulative delta, the signed-volume imbalance buckets, and the buy and sell
+halves of the volume profile.
+
+**The derived half is not biased in direction, which is the part worth knowing before deciding
+whether to care.** On GCZ6 the derived prints are 49.47% buy by count and 49.29% by lots, against
+49.65% and 49.57% for the reported ones. On GCQ6 the derived population runs 52.17% buy against
+49.21%, a three-point gap on the smaller sample. The tick rule is not pushing gold's delta one way.
+
+**They are, however, systematically smaller prints:** 1.04 lots on GCZ6 and 1.10 on GCQ6, against
+1.15 and 1.18 for the reported ones. The prints the exchange leaves unlabelled are the small ones,
+which is worth holding onto, because a statistic weighted by size sees less inference than a
+statistic weighted by count.
+
+*Not measured and it matters:* whether the derived side is **correct**. Everything above measures how
+often the rule runs and whether its output is skewed, and neither answers whether it agrees with what
+the exchange would have said. The tape carries no ground truth for the prints in question, by
+definition, so settling it needs a second source for the same window.
+
+*Read with 3.20*, which establishes that the buy and sell split of a minute bar is complete. The two
+together say something useful about which record to prefer on gold: the bar split is reported, the
+tick split is one part in twenty derived, so a bar-derived delta is the cleaner measurement on gold
+in a way it is not on the index products, where both are reported.
 
 # 4. Open
 

@@ -9,7 +9,9 @@ inventory holds only the item and its slot.
 header below has read as a full backlog since 2026-08-09. Per `docs/work-inventory.md:957-967`:
 **#150** already shipped (`49004b6`), **#151** shipped (`5ab596b`, `c185bdd`, `accc1fd`), **#152**
 shipped (`77a4951`), **#153** shipped (`75be2b6`, `272673a`), **#156** shipped (`9c9cb99`,
-`1f0a20b`), **#160** already shipped (`a8f9c68`). **Still open: #154, #155, #157, #158, #159.** This
+`1f0a20b`), **#160** already shipped (`a8f9c68`). ~~**Still open: #154, #155, #157, #158, #159.**~~
+**Corrected again 2026-08-20: #159 is CLOSED, refuted as filed (D295), so four are open and #154 is
+the only one that is both open and ungated.** This
 document's own `:45` carries a correction written after #151 shipped, so the two halves of the file
 have disagreed from the start.
 
@@ -387,7 +389,34 @@ lock-contention and error path.
 
 ### #159. Cross-subject ordering can flip an inferred aggressor (streaming, new)
 
-The bridge preserves wire order across all four tick types through one channel drained by one task
+✅ **CLOSED 2026-08-20. REFUTED AS FILED on all three claims, and deliberately not re-filed smaller.
+The full record with every line reference is D295 in `docs/work-inventory.md`; the short form is
+here so this section is not read as live.**
+
+- ❌ **The aggressor flip cannot fire.** `_infer_trade_side_from_context` reads the cached quote only
+  at `nats_feed.py:1280-1285`, and that branch needs `last_trade_price` to be `None`, or the price to
+  equal the last trade price with `last_trade_side` also `None`. Both fields are set on every trade
+  at `:1019-1020` and reset nowhere in `src/`, so from the second trade of a process's life onward
+  the tick rule at `:1272-1278` returns first. A late quote has nothing to flip.
+- ❌ **MBO and MBP do not mutate one `OrderBook` from two tasks.** Both are enqueued to a single
+  `asyncio.Queue` (`:219`, `:1022`) drained by one `stream()` consumer (`:434`). Separately, the
+  collision this claim describes is already guarded: `process_mbo_event` returns at
+  `order_book.py:100-101` once `_has_mbp_source` is set at `:257-258`, and the docstring at `:91-98`
+  names the hazard in the same words this item uses.
+- ✅ **The four subscriptions are real** (`:375-383`, and `nats/aio/subscription.py:88` and `:215`
+  give each its own queue and task), so wire order is not preserved into `_event_queue`. The
+  callback holds no `await` between reading the inference context and writing it back, so nothing
+  interleaves inside it, and with the level view single-sourced the residue is bounded rather than
+  permanent.
+
+📊 **The measurement this item needed and never took is the inference rate.** `public.trades` carries
+the computed `side` beside the wire `aggressor_raw` (`recorder/capture.py:368-377`). Over 30 days of
+`source='live'`: **ES 10 of 8,150,402 and NQ 13 of 5,124,395, both 0.000%; GCZ6 34,914 of 767,065
+(4.55%) and GCQ6 21,666 of 297,908 (7.27%)**. The path is dead on the CME index products and
+load-bearing on gold, and the inferred population carries no directional skew worth the name. That
+belongs in the market-dynamics ledger rather than in a defect item, and it is filed there.
+
+~~The bridge preserves wire order across all four tick types through one channel drained by one task~~
 (`NatsPublisher.cs:131, 156, 169, 175, 308`). Python then opens **four separate subscriptions**
 (`nats_feed.py:319-326`), and nats-py runs one independent `_wait_for_msgs` task per subscription, so
 trade-versus-BBO arrival order is not guaranteed.
