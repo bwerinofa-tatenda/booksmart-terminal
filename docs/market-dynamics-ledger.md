@@ -1594,48 +1594,45 @@ measured p95), and this entry is evidence for taking it, not a substitute for it
 *Caveat on the comparison itself*: the SVI leg was degraded on more panels than the delta leg (316
 non-degraded rows against 463), so the two columns are not drawn from an identical panel set.
 
-## 2.32 A large buy with follow-through is a fifteen-minute edge on gold at best, its median outcome is a dollar, and it is gone by half an hour
+## 2.32 A large buy with follow-through has no measurable edge on gold once you enter where a trader could actually enter
 
-**Manual:** both. **Evidence:** *measured*, 35 events against a 55,831-minute control. **Date:**
+**Manual:** both. **Evidence:** *measured*, 35 events against a 58,037-minute control. **Date:**
 2026-08-20, over gold tape from 2026-06-15 to 2026-08-18, both front months.
 
 **Source:** the recorded follow-through events on the buy side, joined to the minute-bar record, with
 forward moves taken only where the bar exactly N minutes later exists, so that an overnight gap
 cannot enter the sample. The control is every minute in the same window under the same construction.
+Entry is the close of the bar that **contains** the print, which is `date_trunc('minute')` of the
+trigger **plus one minute**, because the bar label is the bar's close and not its open. See 3.25.
 
-| horizon | after the trigger | control | t |
-|---|---|---|---|
-| 5 minutes | **+4.04** | +0.01 | 2.22 |
-| 15 minutes | **+3.88** | +0.03 | 1.73 |
-| 30 minutes | +0.58 | +0.08 | - |
+| horizon | after the trigger | control |
+|---|---|---|
+| 5 minutes | +0.45 | +0.01 |
+| 15 minutes | **-0.62** | +0.03 |
+| 30 minutes | **-3.52** | +0.09 |
 
-**Three things in that table matter more than the headline.**
+Median at fifteen minutes is **-2.50 dollars against the control's -0.10**, and the share of events
+simply up is **37.1% against 45.9%**. The t statistic at fifteen minutes is **-0.55**, so on this
+sample the negative drift is not significant either. **The honest reading is that there is nothing
+here**, with a hint of paying up at the top of an impulse that thirty-five events cannot establish.
 
-**First, it decays to nothing.** By thirty minutes the average is +0.58 dollars and the share of
-events that are simply up has fallen to **42.9%, which is below the control's 44.5%.** Whatever the
-trigger knows, it knows it for about a quarter of an hour and then it stops knowing it. A trader
-holding for the afternoon on this is holding on nothing.
+**This entry originally reported a large positive edge and that number was wrong. It is worth
+recording why, because the error is easy to repeat and it inflated the result by a factor of six.**
+The first pass entered at the close of the bar the trigger's timestamp truncates to. Under a bar
+label that means the bar's close, that bar **ends one minute before the print happens**, so the
+measurement bought a minute of the future and then collected the print's own impulse as if it were
+a forecast. It returned +4.04 dollars at five minutes and +3.88 at fifteen, with a t of 2.22, and
+every one of those numbers is an artefact. **A look-ahead of a single bar was enough to manufacture
+a significant-looking result out of a signal that has none.**
 
-**Second, the average is not the typical event. The median fifteen-minute outcome is +1.00 dollars
-against a mean of +3.88.** So the distribution is carried by a minority of large moves and the
-ordinary trigger goes almost nowhere. Anyone who reads the mean as what to expect will be
-disappointed on most trades and will not understand why.
+**The general lesson is the one to carry, not the gold number.** Any study that enters on a bar
+close has to prove that the event it is keyed to had already finished when that bar closed. The
+check is cheap: the entry bar's window must strictly precede nothing that the signal depends on. A
+signal that looks strong at the shortest horizon and decays fast is the exact shape a look-ahead of
+one bar produces, so treat that shape as a reason to re-derive the alignment rather than as a
+finding about decay.
 
-**Third, and this is what decides whether it is tradeable: you have to sit through a drawdown of
-about the same size as the prize.** Worst move against the position inside fifteen minutes averages
-**-4.81 dollars with a median of -3.40**, against a median gain of a dollar. The favourable
-excursion does beat the adverse one **71.4%** of the time and averages **+11.78**, so there is a
-real asymmetry there for someone who can hold through it. But a stop tight enough to make the
-median trade worthwhile is tighter than the median drawdown, which means it gets hit first.
-
-**So it is not a trade on its own.** It is a timing input that says the next quarter hour leans one
-way, and it needs either a second dimension to size against or a stop wide enough that the 1:1
-between median gain and median drawdown stops mattering.
-
-*The sample is small and it should be treated that way.* Thirty-five events, t of 2.22 at the
-strongest horizon and 1.73 at the next. That is one marginal result, not a confirmed one, and it
-is exactly the size where a screen's margin sits near its own error. Re-measure before anything is
-built on it.
+*Read with 3.25*, which establishes the bar-label convention this correction turns on.
 
 ---
 
@@ -2353,6 +2350,44 @@ documents it this way was not established, and it does not change how the number
 
 *Read with 3.20*, which establishes that the split is complete and can be trusted. Completeness and
 polarity are separate questions and 3.20 only answers the first.
+
+## 3.25 A minute bar is labelled with the time it CLOSED, so the bar named 12:33 holds the trades that happened between 12:32 and 12:33
+
+**Manual:** both. **Evidence:** *measured*, 226 dense minutes rebuilt from the raw trade record, plus
+961 large prints checked by price containment. **Date:** 2026-08-20.
+
+**Source:** gold, 2026-08-18 18:00Z to 2026-08-19 01:00Z. Every minute carrying at least thirty
+trades was rebuilt independently from the tick record and compared with the stored bar carrying the
+same label and with the bar carrying the label one minute later.
+
+| the rebuilt minute matches | share |
+|---|---|
+| the bar with the SAME label | **0.4%** |
+| the bar labelled ONE MINUTE LATER | **100.0%** |
+
+Average volume difference against the same-label bar is **-8.7 contracts**; against the next label it
+is **0.0, exactly**. The independent check on large prints agrees and is just as clean: a print's
+price falls inside the same-label bar's high-low range **40.2%** of the time and inside the next
+label's range **100.0%** of the time, over 961 prints.
+
+**So the label is the close.** The bar named 12:33 covers clock time 12:32:00 to 12:33:00. The
+obvious reading, that a bar is named for the minute it began, is wrong here and it is wrong by
+exactly one bar.
+
+**One thing that argues the other way and should not be trusted.** The row's creation time sits
+about sixty seconds after its label, which is the pattern a start-labelled bar written on completion
+would produce. It is a delivery lag on a close-labelled bar instead. **The tick comparison settles
+it and the creation time does not**, because the first is a direct measurement of which trades are
+in the bar and the second is an inference about when a writer ran. Where a timing convention is in
+question, rebuild the bar from the ticks; do not reason from write times.
+
+**Two errors this has already caused, both on 2026-08-20.** A study of large prints entered on the
+bar the print's timestamp truncates to, which is the bar ending one minute *before* the print, and
+manufactured a six-fold overstatement out of one bar of look-ahead; that is 2.32. And the chart draws
+a point marker on the last bar whose label is at or before the marker's timestamp, which places every
+one of them one bar to the left of the bar that actually contains it. **Anything that maps a
+timestamp onto a bar has to add a minute first**, and the failure is silent in both directions: the
+study looked significant and the chart looks plausible.
 
 # 4. Open
 
