@@ -374,9 +374,35 @@ def _golden_ctx() -> dict:
 #     redefined to carry both widths rather than a second token being added, so
 #     nothing new reaches the skills mount that the deployed image cannot fill;
 #     the 08-13 note above is the record of what the other ordering costs.
+# Re-pinned 2026-08-20 (F14, D312: the MBO bullet becomes CONDITIONAL rather than
+# being deleted). SIGNAL_SYS alone moves:
+#   * SIGNAL_SYS only. trader_expert.md told the model that "MBO action counts on
+#     stack/pull events describe raw order-book activity in the comparison
+#     window". F14 removes the render that fed it, and b9cba68 had already made
+#     the description wrong by counting level changes rather than MBO events. The
+#     bullet now opens "If any MBO action or event count appears", and the
+#     parenthetical caveat is preserved word for word. Byte-identical across
+#     gc/es/nq.
+#   * BOTH USR hashes UNCHANGED and BRIEF_SYS too, and this time they were hashed
+#     BY HAND rather than inferred from a green run. The failing SYS assert
+#     short-circuits the USR assert on the line below it, so a moved USR would
+#     have been invisible in the same failure. A USR move here would mean a skill
+#     edit reached a user-prompt surface; a BRIEF_SYS move would mean it reached
+#     market_macro.md.
+#   * This edit does NOT ship with the image rebuild, which departs from the three
+#     notes above it, and the departure is the point rather than an oversight.
+#     The deploy is a cron one-shot at 07:11Z with nobody standing in the window,
+#     so an edit held for that window is an edit nobody makes. Deleting the bullet
+#     outright was the first attempt and it failed in the direction the 08-13 note
+#     names: the DEPLOYED builder renders "- MBO events (last interval)" at
+#     prompt_builder.py:1671-1675 under `if mbo_counts:`, and the dict that guard
+#     reads always carries three keys, so it is truthy at zero and the line
+#     renders unconditionally. Deleting the bullet would have stripped the caveat
+#     off a line the model still sees. A CONDITIONAL bullet is true under both
+#     images, so it needs no ordering at all.
 _GOLDEN_BRIEF_SYS = "6418d523fa97f7c50c31d0eb7485f1680aec549e28429d8baf4b3f0c70bfd959"
 _GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
-_GOLDEN_SIGNAL_SYS = "5910da291378666e40f4a524c3c3ee63582fb31c2e5f6a704c1217552f094b98"
+_GOLDEN_SIGNAL_SYS = "927e54f7c22a7eafe9b1b0c56a81b137eb626441d9b563421825137d3a631538"
 _GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
 
 

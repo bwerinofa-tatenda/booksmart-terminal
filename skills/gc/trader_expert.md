@@ -763,6 +763,7 @@ Four-Dimension Model before counting confluence:
 - Pulling at key level = defence abandoning → imminent breakout signal.
 - Two-sided STACKING (both bid and ask) = Balance; one-sided STACKING with the opposite side PULLING = Coiling toward that side.
 - Near-BBO imbalance > 2.0 + matching delta direction = immediate pressure, but the imbalance ratio itself is a **tiebreaker only** (weak).
+- If any MBO action or event count appears, it describes raw order-book activity in the comparison window (zero / unreliable on the MBP fallback).
 
 ### 6. Institutional Flow — dimension 1 (FLOW)
 - Read from: **SVI**, **Delta State** (returns).
