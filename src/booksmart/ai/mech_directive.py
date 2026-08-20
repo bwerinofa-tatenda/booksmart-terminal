@@ -598,9 +598,18 @@ def synthesize_directive(
             r5 = True
 
     # R6 chop / no-trend.
+    #
+    # Clause 1 measures chop directly, so it vetoes whatever the trend says.
+    # Clause 2 infers it from position, and position alone is the signature of
+    # rotation only while nothing else says the market is going somewhere. A
+    # labelled 1h or 30m trend says exactly that, which makes the clause's own
+    # second premise false, so F2 stands it down when ``pt`` is set. R6 is
+    # WAIT-class rather than a downgrade, so before F2 a move beginning from the
+    # middle of value was refused outright at the one moment it was worth taking.
     r6 = _fstate(svi) == "CHOPPY"
     if (
         not r6
+        and pt is None
         and vah is not None
         and val is not None
         and price is not None
@@ -851,12 +860,30 @@ def _select_regime(
             return "REVERSAL_BOTTOM"
 
     # 2. continuation (R7 blocks CONTINUATION_* per §1.2 R7).
+    #
+    # The trend terms are the price vote, and F2 added them. Every other
+    # condition here is a flow term, so before F2 a COHERENT short flow under a
+    # rising hourly trend returned CONTINUATION_DOWN and put a SHORT bias on the
+    # card with nothing in the branch able to see the price disagreeing. The
+    # reversal branch above does read ``pt``, but only for a candidate, which
+    # needs rev_count >= 1, so a flow-only disagreement reaches neither.
+    #
+    # Refusing is not the same as taking the other side. The cascade falls
+    # through to coiling and then BALANCE, whose bias is NEUTRAL and whose
+    # conviction is therefore WAIT, so this stands the system aside rather than
+    # flipping it to a direction no flow leg voted for.
+    #
+    # The test is non-opposition rather than agreement, and the difference only
+    # shows where ``pt`` is None. Both trend inputs are optional, so requiring
+    # agreement would retire continuation entirely wherever the labels are
+    # absent, which is a far larger change than this one.
     if not r7:
         if (
             dominant == "LONG"
             and flow_agreement == "COHERENT"
             and svi_state in {"TRENDING_LONG", "DRIFT_LONG"}
             and not r3_raw
+            and pt not in _TREND_DOWN
         ):
             return "CONTINUATION_UP"
         if (
@@ -864,6 +891,7 @@ def _select_regime(
             and flow_agreement == "COHERENT"
             and svi_state in {"TRENDING_SHORT", "DRIFT_SHORT"}
             and not r3_raw
+            and pt not in _TREND_UP
         ):
             return "CONTINUATION_DOWN"
 

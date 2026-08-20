@@ -756,6 +756,27 @@ def test_r6_fires_on_choppy_svi():
     assert any(r.startswith("R6") for r in d.rules_fired)
 
 
+def test_r6_choppy_arm_survives_a_labelled_trend():
+    """The boundary of the F2 exemption, and it was unpinned until F2 added this.
+
+    Clause 2 stands down under a labelled trend because it only ever inferred
+    chop from where price was sitting. Clause 1 is a direct measurement of the
+    tape, so a trend label does not contradict it: a market can be trending on
+    the hour and chopping now, and that is precisely when standing aside is
+    right. Extending the exemption to both arms passed the whole file before
+    this test existed, because every CHOPPY fixture happened to carry no trend.
+    """
+    choppy_in_a_trend = balance_r6_chop()
+    choppy_in_a_trend = SynthInputs(
+        **{**choppy_in_a_trend.__dict__, "trend_1h": "TRENDING_UP"}
+    )
+
+    d = synth(choppy_in_a_trend)
+
+    assert any(r.startswith("R6") for r in d.rules_fired)
+    assert d.conviction == "WAIT"
+
+
 def test_r6_fires_on_inside_value_poc_band_alone():
     # Clause 2: svi NOT choppy, but price sits inside value within the POC band
     # (val ≤ price ≤ vah AND |price − poc| ≤ 0.25·(vah − val)) → R6 fires ALONE.

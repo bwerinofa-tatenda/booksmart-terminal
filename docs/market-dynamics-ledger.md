@@ -3312,3 +3312,39 @@ had a seven-bar stop - so stop width is the dominant measured factor rather than
 direction defect recorded the same day is the other. Nothing here measures what the stop-out rate
 would have been at a wider stop, because that counterfactual is not in the tape: it is inferred
 from how far price later travelled, which assumes the trade would still have been taken and held.
+
+## 7.9 The hour with the heaviest selling was the hour gold rose the most, and it began the rally rather than ending it
+
+**Manual:** trader. **Evidence:** *measured*, on two hours of one product. **Date:** 2026-08-20.
+
+**Source:** aggressor-signed volume aggregated by hour from `public.trades` filtered to
+`source='live'`, against hourly open and close from `public.minute_bars`. GC, 2026-08-20, New York
+session.
+
+| hour, UTC | aggressor delta | what price did over the hour |
+|---|---|---|
+| 14:00Z | **-1147** | 4535.8 up to 4572.0 |
+| 15:00Z | -415 | up into the session high at 4597.1 |
+
+Gold ran from 4529 to 4597 across that afternoon, and the two hours carrying the heaviest aggressive
+selling of the day are the two hours it did most of the running.
+
+**The mechanism is absorption.** Aggressor-signed delta counts who crossed the spread, not who won
+the exchange. A resting bid that absorbs 1,147 contracts of aggressive selling without giving ground
+has taken the other side of every one of those prints, and the seller is the one who has to buy them
+back. So a large delta pushing against a price that will not move is evidence about **which side is
+trapped**, and it points the opposite way to the sign on the number.
+
+**What follows for a reader.** Delta is a measure of aggression, not of outcome, and it is only a
+directional read while price agrees with it. Where delta and price disagree over the same window,
+the disagreement is itself the observation and it names the side being absorbed; treating the sign
+alone as the direction turns the start of a rally into a short. The practical test is cheap, because
+both terms are already on the screen: before taking delta as a direction, check that price over the
+same window went the way delta says.
+
+*Not measured and it matters:* this is two hours, on one product, on one day, so it is an existence
+proof rather than a base rate. Nothing here measures how often a large opposing delta precedes
+continuation instead of reversal, which is the number that would decide how much weight the
+disagreement deserves. The 68-point rally is measured; attributing it to absorption **at those
+specific hours** is a mechanism claim, not a measured one, and the resting-bid account is not the
+only one that fits - a seller simply running out of size produces the same two columns.
