@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Cut the LiquidityHeatmap frame buffer: stop retaining raw books
 
-**STATUS:** in progress
+**STATUS:** implemented and committed; final full-suite read outstanding
 **LAST UPDATED:** 2026-08-20
 
 **Why.** `LiquidityHeatmap._frames` retains 36,000 full-depth order-book snapshots per product, one
@@ -46,23 +46,46 @@ stale caller fail loudly instead of corrupting.
 - [ ] Decision row in `docs/work-inventory.md`.
 
 **DONE**
-- `tests/test_liquidity_frame_retention.py` committed RED and alone. 7 failed, 2 passed. The two
-  that pass are the invariants that must stay green through the change:
-  `test_eviction_leaves_the_state_of_the_surviving_window` (bin-eviction must equal never having
-  seen the evicted frames) and `test_absorption_reads_order_counts_from_the_latest_book`
-  (`current_volume_at_level` 100, `order_count_at_level` 2, `volume_per_order` 50.0,
-  `defender_type` institutional, all of which must not move).
+- `894c136` red tests, committed alone. 7 failed, 2 passed. The two that passed are the invariants
+  that had to stay green through the change: `test_eviction_leaves_the_state_of_the_surviving_window`
+  and `test_absorption_reads_order_counts_from_the_latest_book` (`current_volume_at_level` 100,
+  `order_count_at_level` 2, `volume_per_order` 50.0, `defender_type` institutional).
+- `069242a` stages 1 and 2 together, plus the 11 `DepthFrame` call sites and the 3 `remove_frame`
+  call sites in `test_liquidity_indicator.py`, `test_key_levels_fusion.py`, `test_indicator_reset.py`.
+  All 9 retention tests green; the four affected files run 139 passed. Ruff clean on `src scripts tests`.
+- `52fe9da` D290 in `docs/work-inventory.md`. Note the number: D289 was taken by the other session
+  between the spec being written and the row being appended, so this is D290, not D289.
+- Mutation pass done, 8 applied, 8 killed, all reverted, no residue in the tree: eviction side-swap,
+  both `set_cluster_ticks` clears, latest-book-follows-every-capture, `reset` clear, `add_frame`
+  return order, absorption defender side, absorption order-count read.
+- Measurement taken, which closes the "arithmetic, not a measurement" caveat in
+  `docs/wedge-root-cause-corrected-2026-08-20.md` section 9. tracemalloc, both frame shapes built
+  from the same synthetic book at each product's real `cluster_ticks`, scaled to 36,000 frames:
+  GC 2,547 -> 85 MB (30x), ES 5,079 -> 160 MB (32x), NQ 5,079 -> 66 MB (77x). Three products
+  12,706 -> 310 MB, 41x. The modelled old total is near the 11,610 MB measured off the cgroups,
+  which is the check that the model is not fantasy.
 
 **NEXT**
-- Implement stage 1 in `src/booksmart/indicators/liquidity/heatmap.py`: add `_latest_book`, set it
-  on every capture, clear it in both `reset` paths and in `set_cluster_ticks`, and repoint
-  `get_absorption_at_levels:594,605-607` off `latest` and onto it. Then stage 2 in
-  `clustering.py`: `add_frame` returns `(bid_bins, ask_bins)`, `remove_frame` becomes
-  `remove_binned_frame(bid_bins, ask_bins)` with no re-aggregation.
-- Baseline: the full suite errored on `tests/test_tape_persistence_guard.py` with
-  `SyntaxError: unterminated triple-quoted string literal`. That is the OTHER session mid-write,
-  not a real red: the committed version parses clean and the working copy parses clean a minute
-  later. Re-baselined as `b1c7owyu7` excluding it.
+- Read the final full-suite run, launched as `bbflzb91b` against `069242a` with no edits underneath
+  it, and compare its failures against the two torn baselines below. Command to re-run:
+  `PYTHONPATH=src python -m pytest tests -q`.
+- Then write the measurement into `docs/wedge-root-cause-corrected-2026-08-20.md` section 9,
+  replacing the caveat rather than appending to it.
+
+**BASELINE, and both baselines were themselves torn, which is the thing to know on a resume**
+- `b2vrk45ib` (before any of my src edits): 5 failed, 5979 passed. All 5 in the other session's
+  `main.py` wiring: `tests/heatmap/test_store_wiring.py` x2, `test_roll_broadcast.py`,
+  `test_roll_gate_scheduling.py`, `websocket/test_heatmap_history_action.py`. None under
+  `indicators/liquidity/`.
+- `b1c7owyu7` (also before my src edits): 1 failed, 5983 passed, and a DIFFERENT failure,
+  `tests/feeds/test_book_reseed.py::test_wait_starts_only_after_drain_goes_live`. The other
+  session committed `d92140b` and `9c9b82d` while both runs were reading the tree.
+- An earlier attempt errored at collection on `tests/test_tape_persistence_guard.py`,
+  `SyntaxError: unterminated triple-quoted string literal`. Also the other session mid-write: the
+  committed version parses clean, and the working copy parsed clean a minute later.
+- So the failure set moves between runs for reasons that are not this task. Attribute a red to this
+  work only if it is under `indicators/liquidity/` or names `DepthFrame`, `_latest_book`,
+  `remove_binned_frame` or `add_frame`.
 
 **DECIDED**
 - Cold-start on a width change, not a decimated raw ring. The ring would keep raw levels for the

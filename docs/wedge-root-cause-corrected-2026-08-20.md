@@ -249,11 +249,20 @@ signature of a working set clipped by its container rather than of a leak.
 
 ## 9. What is NOT established
 
-- **The per-frame byte cost is arithmetic, not a measurement.** The object counts are measured, the
-  clear is measured, the cgroup totals are measured. The step from "3.11M objects" to "several GB"
-  is inference from dict sizing. A `tracemalloc` snapshot around the 21:00Z clear would close it,
-  and the 08-14 report's objection to `tracemalloc` - that it allocates in proportion to the heap -
-  applies less now that the plateau is known and the sample can be taken just after a clear.
+- ✅ **CLOSED 2026-08-20. The per-frame byte cost was arithmetic; it is now measured.** The caveat
+  here said the step from "3.11M objects" to "several GB" was inference from dict sizing, and that a
+  `tracemalloc` snapshot would close it. Taken, not around the 21:00Z clear but the better way: both
+  frame shapes built from the same synthetic book, at each product's real `cluster_ticks` and
+  `tick_size` from `config/templates/*.yaml`, measured with `tracemalloc` and scaled to the full
+  36,000-frame buffer. **GC 2,547 to 85 MB, ES 5,079 to 160 MB, NQ 5,079 to 66 MB; three products
+  12,706 MB to 310 MB.** The old total lands near the 11,610 MB measured off the cgroups at
+  2026-08-20T01:40Z, which is the check that the model is not fantasy, and it settles the section 1
+  question of whether the buffer is most of the footprint or only part of it: it is nearly all of it.
+  **One thing the measurement corrected: NQ's advantage is its BIN WIDTH, not its clip.** The buffer
+  compresses by `cluster_ticks`, and NQ's is 60 against GC's 20, so NQ gains 77x where GC gains 30x
+  even though NQ's `distance_clip_dollars` of 1,250 is what makes its raw book the largest. The fix
+  is `069242a`, decision D290; the numbers above are what it removes at the next deploy, not what has
+  already been removed from the running processes.
 - **Whether GC and ES have a second consumer.** Their `_frames` is the same 36,000, but their
   allocated_blocks profile was not walked sample by sample here, only NQ's.
 - **The 11:58 anomaly from the 08-14 report** is still unexplained and this document does not touch
