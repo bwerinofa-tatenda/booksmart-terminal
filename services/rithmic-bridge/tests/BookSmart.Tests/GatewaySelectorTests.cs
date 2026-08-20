@@ -5,9 +5,10 @@ namespace BookSmart.Tests;
 
 /// <summary>
 /// Tests for GatewaySelector failover: 3 consecutive transport failures rotate,
-/// auth failures never rotate, per-gateway cooldown is honored, and a stable
+/// auth failures never rotate, a plant refusal condemns the gateway outright and
+/// rotates on the first report, per-gateway cooldown is honored, and a stable
 /// session resets the preference to the primary without bypassing the primary's
-/// own cooldown.
+/// own cooldown or its quarantine.
 /// </summary>
 public sealed class GatewaySelectorTests
 {
@@ -156,6 +157,150 @@ public sealed class GatewaySelectorTests
         sel.ReportTransportFailure();
         Assert.Equal("gwB", sel.Current);
         Assert.Equal(1, sel.Rotations); // Without the reset this failure is the 3rd, and rotates to gwC.
+    }
+
+    [Fact]
+    public void GatewayUnusable_RotatesImmediately()
+    {
+        // A plant refusal (rp_code 14, "unknown request") arrives on a socket that
+        // connected, authenticated and then stayed up, so neither of the existing
+        // two categories sees it: ReportTransportFailure is never called because
+        // nothing dropped, and ReportAuthFailure is never called because the login
+        // succeeded. Waiting for three strikes is wrong here as well. The refusal
+        // is deterministic, so attempts two and three return the same answer and
+        // the only thing the wait buys is more dark tape.
+        var sel = new GatewaySelector(new[] { "gwA", "gwB" });
+        Assert.Equal("gwA", sel.Current);
+
+        sel.ReportGatewayUnusable("rp_code 14, unknown request");
+
+        Assert.Equal("gwB", sel.Current);
+        Assert.Equal(1, sel.Rotations);
+        Assert.Equal("rp_code 14, unknown request", sel.LastError);
+    }
+
+    [Fact]
+    public void GatewayUnusable_QuarantineOutlivesTheCooldown()
+    {
+        // The cooldown is zero here, so nothing but the quarantine can keep the
+        // selector off gwA. An entitlement refusal does not heal in five minutes,
+        // and a cooldown that expires invites exactly the rotate-away-rotate-back
+        // cycling that D305 records.
+        var sel = new GatewaySelector(new[] { "gwA", "gwB" }, cooldown: TimeSpan.Zero);
+
+        sel.ReportGatewayUnusable("rp_code 14");
+        Assert.Equal("gwB", sel.Current);
+
+        // Three transport failures on gwB would otherwise rotate back to gwA.
+        sel.ReportTransportFailure();
+        sel.ReportTransportFailure();
+        sel.ReportTransportFailure();
+
+        Assert.Equal("gwB", sel.Current);
+        Assert.Equal(1, sel.Rotations);
+    }
+
+    [Fact]
+    public void StableSession_DoesNotReturnToAQuarantinedPrimary()
+    {
+        // ReportStableSession resets the preference to the head of the list. With
+        // a zero cooldown the existing cooling-down guard cannot fire, so the
+        // quarantine has to hold that reset on its own. Otherwise sixty seconds of
+        // a healthy socket on gwB sends the next reconnect straight back to the
+        // gateway that refuses to serve market data, which is the same shape as
+        // the D5 cooldown bypass one category over.
+        var sel = new GatewaySelector(new[] { "gwA", "gwB" }, cooldown: TimeSpan.Zero);
+
+        sel.ReportGatewayUnusable("rp_code 14");
+        Assert.Equal("gwB", sel.Current);
+
+        sel.ReportStableSession();
+
+        Assert.Equal("gwB", sel.Current);
+    }
+
+    [Fact]
+    public void GatewayUnusable_WhenEveryGatewayIsQuarantined_StaysPut()
+    {
+        // The quarantine bounds the whole mechanism: each gateway is condemned at
+        // most once, so a list of N rotates at most N-1 times however many
+        // refusals arrive. Without that bound a reconnect-and-resubscribe loop
+        // against a plant that refuses everything is a rotation storm, and the
+        // bridge spends the outage walking the list instead of retrying.
+        var sel = new GatewaySelector(new[] { "gwA", "gwB" }, cooldown: TimeSpan.Zero);
+
+        sel.ReportGatewayUnusable("rp_code 14");
+        Assert.Equal("gwB", sel.Current);
+        Assert.Equal(1, sel.Rotations);
+
+        sel.ReportGatewayUnusable("rp_code 14");
+        sel.ReportGatewayUnusable("rp_code 14");
+
+        Assert.Equal("gwB", sel.Current);
+        Assert.Equal(1, sel.Rotations);
+    }
+
+    [Fact]
+    public void GatewayUnusable_ClearsTheTransportStreak()
+    {
+        // The streak counts failures on the gateway being left, so carrying it
+        // across a rotation makes the first transport failure on the new gateway
+        // the third, and the selector leaves a gateway it has not actually tried.
+        var sel = new GatewaySelector(
+            new[] { "gwA", "gwB", "gwC" }, cooldown: TimeSpan.Zero);
+
+        sel.ReportTransportFailure();
+        sel.ReportTransportFailure(); // Streak stands at 2, one short of rotating.
+        sel.ReportGatewayUnusable("rp_code 14"); // Rotate to gwB, and clear the 2.
+        Assert.Equal("gwB", sel.Current);
+        Assert.Equal(1, sel.Rotations);
+
+        sel.ReportTransportFailure();
+
+        Assert.Equal("gwB", sel.Current);
+        Assert.Equal(1, sel.Rotations); // Without the clear this failure is the 3rd.
+    }
+
+    [Fact]
+    public void TransportRotation_SkipsAQuarantinedGateway()
+    {
+        // A transport rotation walks the list in order, so a quarantine that is
+        // recorded but not consulted puts the selector straight back on the
+        // condemned gateway. The cooldown is zero here so that the quarantine is
+        // the only thing that can keep gwA out of the walk.
+        var sel = new GatewaySelector(
+            new[] { "gwA", "gwB", "gwC" }, cooldown: TimeSpan.Zero);
+
+        sel.ReportGatewayUnusable("rp_code 14"); // gwA condemned, now on gwB.
+        Assert.Equal("gwB", sel.Current);
+
+        sel.ReportTransportFailure();
+        sel.ReportTransportFailure();
+        sel.ReportTransportFailure(); // gwB -> gwC.
+        Assert.Equal("gwC", sel.Current);
+
+        sel.ReportTransportFailure();
+        sel.ReportTransportFailure();
+        sel.ReportTransportFailure(); // Next in list order is gwA, which is condemned.
+
+        Assert.Equal("gwB", sel.Current);
+        Assert.Equal(3, sel.Rotations);
+    }
+
+    [Fact]
+    public void SingleGateway_UnusableNeverRotates()
+    {
+        // This is the shape production runs today: RITHMIC_GATEWAYS holds one
+        // entry, so the whole mechanism ships inert and the bridge keeps retrying
+        // the only address it has. Current still has to answer, because there is
+        // nowhere else to send the connection.
+        var sel = new GatewaySelector(new[] { "gwA" });
+
+        for (var i = 0; i < 5; i++)
+            sel.ReportGatewayUnusable("rp_code 14");
+
+        Assert.Equal("gwA", sel.Current);
+        Assert.Equal(0, sel.Rotations);
     }
 
     [Fact]
