@@ -11,6 +11,65 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Retest the record's stale blocked labels, and finish what they parked
+
+**STATUS:** IN PROGRESS. Nine steps committed and pushed. Non-deploy-blocked by design.
+**LAST UPDATED:** 2026-08-20
+
+**Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
+rather than a task: items carrying a "blocked probe" label whose refusal had expired, sometimes years
+of session-time earlier. A blocked label reads as *deliberately parked* rather than stale, so it is
+the least likely line in a file to get re-tested, and the item behind it can be finished work, an
+unrun measurement, or an entire sprint waiting on nothing. **Eight such labels found in two days.**
+
+**DONE**, each with its sha:
+- [x] `8dbc058` — D319. T1's open term answered: the bridge's eight-way frame identity closes at
+      residual 0, steady-state loss 0.00%, `flagged_no_data` proven to be the options resubscribe
+      snapshot by four-for-four pairing, decode exit never fired.
+- [x] `a0d81c7` — the two `flagged_*` comments corrected in `nats_feed.py` and `main.py`, which had
+      called an upper bound a count of lost prints.
+- [x] `f86f5dd` — `tasks/todo.md`: #151's stale duplicate checklist struck, the partition table
+      annotated with measurements, both carried-forward items closed.
+- [x] `3f13ec2`, the lesson that an item recorded in two places closes in one.
+- [x] `80d43dd` — three stale blocked labels retested and corrected in place (`alembic current`,
+      production DB reads, `deploy.ps1`).
+- [x] `48e7e38` — **D320. Rulings 9 and 12 discharged.** `context_payload` capture never broke. The
+      outage was real, ran 2026-07-30 15:00Z to 2026-08-04 06:00Z, and recovered on its own 16 days
+      ago. The prescribed `count()` test could not have detected it in either direction, because the
+      column is `bytea` and a stub is 141 bytes. Root cause: 761 rows, 100% `PIPELINE_ERROR` at
+      `NO_CURRENT_SPECIALIST_BIAS`. `AI_SPECIALIST_ENABLED` refuted by control.
+- [x] `7ed74e4` — **D321. The conditioner sweep's item 0 is void and the A-series is unblocked.**
+      1,304 / 1,312 / 1,313 real payloads on ES / GC / NQ over 15 days, all post-spec, against the
+      911 / 1,043 / 1,059 that sweep had. Recorded, deliberately not run.
+- [x] `caac511` — **D322 and ledger 2.33.** The feasibility study's `UNVERIFIED` answered with the
+      newly unblocked data: BOOK-LIQUIDITY abstains 90.9% / 90.5% / 97.6% of the time, which inverts
+      the "whenever the tape is quiet" reading. My prediction was wrong by a factor of four.
+- [x] `98c0fa6` — ruling 9 closed in all five places it was written, plus a fifth stale `deploy.ps1`
+      refusal, plus the lesson on a predicate that cannot distinguish the cases it is prescribed for.
+
+**NEXT**, for a cold reader. No agent is running and nothing is dispatched.
+1. Continue the sweep: `grep -rn "blocked\|refused by the permission layer" tasks/ docs/` and retest
+   each hit rather than trusting it. Every one tested so far has expired.
+2. The probe that answered D322 is at
+   `<scratchpad>/probe_absorption_presence.py`; it needs the container, since `scripts/` is not in
+   the deployed image: `Get-Content <file> -Raw | docker compose -p booksmart exec -T booksmart
+   python -`.
+
+**DECIDED**, so a resume does not re-argue these:
+- The A-series is unblocked but **not run here**. Lifting a blocker is a record correction; running
+  the sprint is a sprint, and its items 0b to 5 are untouched and still real.
+- What Phase 2 should do about a dimension that abstains 90% of the time is a **design call whose
+  product is prose**, so it goes back to the operator rather than being taken here.
+- `docs/conditioner-sweep-report.md` and `docs/mech-dimension-feasibility.md` are **untracked**
+  (`docs/` is gitignored, no `!docs/` line), so their corrections are marked up in place and the
+  durable copy of each is the decision row.
+
+**OPEN**
+- Both untracked reports above hold substantive measurements that no clone would carry. Tracking
+  them is an operator call, since they are large files this session did not author.
+
+**DO NOT TOUCH THE DEPLOY.** Cron `a91b624f` fires 07:11Z on 2026-08-21 and owns it.
+
 ### Cut the LiquidityHeatmap frame buffer: stop retaining raw books
 
 **STATUS:** COMPLETE and DEPLOYED. Not yet validated in production, see VALIDATION.
