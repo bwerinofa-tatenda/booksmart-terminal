@@ -1778,6 +1778,52 @@ def _resolve_options_provider(
     return env_provider
 
 
+def _require_postgres_for_recorder(settings, *, postgres_ready: bool) -> None:
+    """Refuse the boot rather than run tape-blind, superseding D220's fallback.
+
+    D220 sized ``wait_for_postgres`` at 60 s and chose to carry on when the wait
+    lost, so that "a genuinely dead database delays the degraded boot by a
+    minute rather than blocking it". The 2026-08-19 outage is what that costs.
+    The wait lost by a few seconds after an auto-heal restart, ``postgres_ready``
+    stayed False for the life of the process because nothing re-probes it,
+    ``_build_recorder_stack`` below returned an empty stack, and the roughly
+    twenty-five ``batch_writer is None`` gates downstream then dropped the whole
+    tape for 24 hours in silence, on all three products, while every health
+    signal stayed green. Full record in
+    ``docs/tape-persistence-outage-2026-08-19.md``.
+
+    So the ceiling ends the process instead. ``restart: unless-stopped`` is
+    already a retry loop with exponential backoff, which is the recovery this
+    would otherwise have to build, and a container restarting is something an
+    operator can see. The trade is deliberate and it is not free: this turns
+    invisible data loss into visible total outage, and the live delivery path
+    goes down with it.
+
+    The condition is the recorder stack's own, minus ``postgres_ready``, so a
+    synthetic run and a deliberately disabled recorder both still boot.
+    """
+    from .config import FeedMode
+
+    heatmap_store_enabled = bool(getattr(settings, "heatmap_store_enabled", False))
+    wants_recorder = settings.feed_mode == FeedMode.NATS and (
+        settings.recorder_enabled or heatmap_store_enabled
+    )
+    if postgres_ready or not wants_recorder:
+        return
+
+    raise RuntimeError(
+        "Refusing to start the recorder with no database. "
+        "postgres_ready=False after wait_for_postgres, "
+        f"feed_mode={settings.feed_mode}, "
+        f"recorder_enabled={settings.recorder_enabled}, "
+        f"heatmap_store_enabled={heatmap_store_enabled}. "
+        "Booting on would drop the entire tape silently, which is the "
+        "2026-08-19 outage (docs/tape-persistence-outage-2026-08-19.md). "
+        "Postgres is most likely still in crash recovery; the container "
+        "restart policy will retry."
+    )
+
+
 class _RecorderStack(NamedTuple):
     """One ``BatchWriter``, three names, plus what hangs off it (A-D28).
 
@@ -2198,6 +2244,12 @@ async def main() -> None:
             )
     except Exception:
         logger.warning("PostgreSQL not available — running without database")
+
+    # Placed here rather than at the construction site 30 lines down, because
+    # the decision belongs to the readiness check it reads. Everything above is
+    # still allowed to degrade; what is not allowed is reaching the recorder
+    # with the flag false. See the guard's docstring for what that cost.
+    _require_postgres_for_recorder(settings, postgres_ready=postgres_ready)
 
     try:
         await init_booksmart_data(settings.database_url)
