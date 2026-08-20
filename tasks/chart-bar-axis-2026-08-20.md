@@ -1,19 +1,33 @@
 # Chart bar axis - markers sit one bar left of their candle
 
-STATUS: IN PROGRESS - phase 2, reopened
-LAST UPDATED: 2026-08-20, phase 2 step 2 (green committed)
+STATUS: DONE - both phases closed
+LAST UPDATED: 2026-08-20, phase 2 step 5 (verified and recorded)
 PHASE 2 DONE:
 - `0f10b3b` step 1, red. Both new tests fail for the predicted reason: ASIA reads 518/1419
   against its own minutes' 419/420, and the prior page asks `endS` rather than `endS + 60`.
-- `<green2>` step 2, green. The restamp in `parseBars`, `toWireBarEpoch` on the prior cursor,
+- `5d64f3b` step 2, green. The restamp in `parseBars`, `toWireBarEpoch` on the prior cursor,
   a comment pinning the day cursor as a wall clock, and `dayBarsStub` moved onto the wire axis.
   One existing assertion moved with it and the move is a correction: the live session now reads
   65 rather than 66, because the old opening-edge stub served a row for the IN-PROGRESS minute,
   which no server holds.
-PHASE 2 NEXT: step 3, mutate. Four mutants, each applied with `sed` and reverted with
-`git checkout --` (safe only because green is committed first): the `parseBars` restamp to
-identity, its sign flipped, the prior cursor back to `win.endS`, and the day cursor to
-`nowS + 120`. Then step 4, the gate.
+- step 3, mutate. Four mutants applied and all four killed, against a baseline of 21 passing:
+  the `parseBars` restamp to identity (2 failed), its sign flipped (2 failed), the prior cursor
+  back to `win.endS` (1 failed), the day cursor to `nowS + 120` (2 failed). File restored
+  byte-identical afterwards.
+- `c7726b5` step 4, gate. `viz/booksmart-atlas.html` excluded by exact path; the gate prints
+  CLEAN, and the control holds - a probe `client/` line added to `viz/verify.mjs` beside it
+  still FAILS the gate, so the exclusion is one file and not the directory.
+- step 5, verify, and record. `npx tsc -b` clean, eslint clean on all three changed files,
+  `npx vitest run` 1549 of 1549 across 138 files (up 2, the two new ones), `ruff` clean,
+  `PYTHONPATH=src python -m pytest tests -q` green. D292 extended with the whole of phase 2.
+PHASE 2 NEXT: nothing. Closed.
+
+⚠️ **The D292 extension is committed inside `cfcd2d5`, which is the OTHER session's commit.** It
+was written into the working tree and swallowed before this session could commit it path-scoped;
+the text is intact and identical in HEAD and in the tree, verified phrase by phrase. Nothing is
+lost and nothing is being rewritten, because rewriting a shared tree's history to reattribute one
+line is worse than the mis-attribution. It is recorded here because a later reader looking for
+D292's phase 2 in this task's own commits will not find it.
 
 Phase 1 (steps 1 to 6 below) is CLOSED and recorded as D292. Phase 2 exists because a
 completeness sweep of the fix found a FOURTH `get_bars` consumer that phase 1 missed, and a
@@ -31,8 +45,23 @@ DONE:
   trigger. The diagnosis doc's status line is corrected in the same commit.
 NEXT: nothing. The task is closed. If Fix B is ever taken, D292 is its entry point and the two
 seams to delete are `BAR_WIRE_STAMP_OFFSET_S` and `toWireBarEpoch` in
-`frontend/src/features/chart/aggregate.ts`.
+`frontend/src/features/chart/aggregate.ts`. After phase 2 they have SIX call sites, not four:
+the three chart ingest sites, the two `get_bars` cursors, and the restamp inside
+`sessionCvdHistory.parseBars`. `rg "BAR_WIRE_STAMP_OFFSET_S|toWireBarEpoch" frontend/src` is the
+list; Fix B deletes all of them together with `history_api.py:1119`.
 DECIDED:
+- `parseBars` keeps its own loop rather than being routed through `normalizeMinuteBarRows`. Its
+  row shape drops high/low and keeps `volume` nullable on purpose, so a bar missing its volume
+  voids the sum without costing the row its Δ. Sharing the chart normaliser would have changed
+  that documented behaviour to buy one line.
+- The day cursor at `sessionCvdHistory:286` stays the literal `nowS + 60` and is NOT wrapped in
+  `toWireBarEpoch`. It is a wall clock, not a bar epoch, and it already clears the newest stored
+  bar; converting it would ask for a minute that does not exist. A guard pins the literal, so the
+  next reader's instinct to make it consistent fails a test rather than shipping.
+- `services/mock/bars.ts` is CORRECT and is not touched. Measured, not read: its newest bar is
+  stamped `floor(now/60)*60`, which is what a closing-edge server returns for the last COMPLETED
+  minute, and `getLargeTrades` stamps marks on the wall clock independently of the bar series.
+- `history_api.py:1119` is handed to Fix B rather than fixed here. Reasoning at section 5.4.
 - `overlays/format.test.ts:51-64` is CORRECT as written and is NOT touched. The diagnosis doc's
   §6 assumed Fix A would patch `visibleIndexForTs`; the ingest design leaves the snap alone, and
   those assertions are about the snap on an abstract axis. Doc corrected.
