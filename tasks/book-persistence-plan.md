@@ -445,6 +445,16 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         done: its stage 1, the code deploy, landed 2026-08-18 and only stage 2, the GC flip,
         is outstanding. The chain resumes at stage 2, which NEXT carries. Row 9a reads as
         independent and is not; its
+        🛑 STAGE 2 HAS NOW RUN, 2026-08-20, AND ITS CRITERION FAILED, SO STEP 12 IS STILL OPEN AND
+        THE SENTENCE ABOVE IS SUPERSEDED RATHER THAN WRONG. GC was recreated at 13:33:32Z with the
+        lever armed and it worked as wired; the re-seed command it sent named `GCZ6:COMEX` as its
+        symbol, which Rithmic does not hold, so nothing was cycled and `book.reseed_timeout` came
+        30 s later. Root cause is one argument at one call site, fixed at `60c285e` with the red
+        test alone at `9fb6964`, recorded as **D309**. ⚠️ THE FIX IS PYTHON IN THE IMAGE, so step 12
+        now closes on a REDEPLOY rather than on a recreate, and the redeploy is deferred on two
+        measured preconditions that NEXT carries: 563 MB of host headroom against the 3.0 GB that
+        failed on 08-18, and the hour, where the stage 1 control puts the cheap window at 07:00Z to
+        12:00Z. The chain still resumes at step 12 and the count of five rows is unchanged.
         Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
         harvest be read before the turn-on.
         ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
@@ -1068,13 +1078,64 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       to h2c, received 500` and bounced the Docker engine mid-RTH ran with **3.0 GB** free, so the
       host is now in a worse state than the known failure condition. Building into that would very
       likely take production down a second time. The full redeploy is therefore deferred, not
-      skipped, and it is carried as its own item in the OPEN field.
+      skipped, and it is MINE rather than the operator's, per the 2026-08-16 ruling that
+      `deploy.ps1` is no longer a blocked probe. It is carried as its own NEXT item below, with the
+      window and the mitigation that are already measured.
       🔒 AUTOHEAL WAS LEFT ENABLED, DELIBERATELY, and its state was confirmed `Ready` first, which
       is also the check the STAGE 1 block tells a resume to run before anything else. The 08-18 run
       disabled it because a BUILD was in flight and its recovery is `wsl --shutdown`, which
       mid-build kills the build and the VM together. No build ran here, and autoheal restarts caddy
       only, so the reason to disable it was absent and suppressing recovery for eleven seconds would
       have been the worse trade.
+
+      🛑 THE CRITERION FAILED, AND STEP 12 IS THEREFORE NOT DONE. `book.reseed_requested ... level_count=244`
+      at `13:36:57Z`, then `book.reseed_timeout timeout_s=30.0 level_count=259` at `13:37:27Z`. That is
+      the exact shape this step exists to catch, written into the field above as "a
+      `reseed_requested` carrying no `reseed_seeded` inside 30 s is the failure this step exists to
+      catch". The lever worked, the wiring worked, and the command was wrong.
+      🔑 ROOT CAUSE, FOUND IN ONE PROBE ON THE BRIDGE SIDE, and neither side logged an error.
+      `nats.command_received` carries `{"action": "reseed", "symbol": "GCZ6:COMEX", "exchange":
+      "COMEX", "delay_ms": 500}` and `rithmic.reseed_market_data` then reports
+      `symbol="GCZ6:COMEX" exchange="COMEX" update_bits=7`. Two lines earlier the same log has
+      `rithmic.history_plant_logged_in symbol="GCZ6" exchange="COMEX"`, which is the real
+      subscription. So the re-seed cycled a symbol Rithmic does not hold, nothing was cycled, and no
+      image was ever sent. `main.py` was binding `symbol=active_instrument`, which carries the
+      `SYMBOL:EXCHANGE` form under a contract override; `active_symbol` is the split value that
+      exists for this and that every other reader uses. **D309**, fixed at `60c285e`, red first at
+      `9fb6964`.
+      ⚠️ ONLY GC COULD EVER HAVE SHOWN THIS, which is worth keeping because it cuts both ways.
+      `RITHMIC_CONTRACT_OVERRIDE` is set on GC alone, so ES and NQ have no exchange to leak and
+      would have passed this step while carrying the same defect. Choosing GC for stage 2 is what
+      surfaced it; a stage 2 run on either other product would have returned a clean
+      `book.reseed_seeded` and shipped the bug to the remaining two under step 13.
+      🛑 THE FIX IS NOT LIVE AND STAGE 2 CANNOT CLOSE UNTIL IT IS. It is Python inside the image, so
+      it needs a rebuild, which is the deferred redeploy below. Until then the lever stays armed and
+      times out once per GC start. That was left armed on purpose: the cost is one command the
+      bridge no-ops plus one warning, and the book behaves exactly as it did before the lever, so
+      disarming it would buy a second recreate for nothing.
+      ▶ WHAT CLOSES STEP 12, and it is now one action rather than two: run the redeploy, then read
+      the same criterion off GC's log after it comes back. The recreate is inside the deploy, so
+      stage 2 needs no separate recreate of its own any more.
+      ❌ ONE THING FOUND AND DELIBERATELY NOT FIXED, recorded in D309 rather than done here: the
+      bridge accepts a re-seed for a symbol it does not hold and logs success. That is what made a
+      wrong address indistinguishable from a slow image. Fixing it is a C# change plus an xUnit red
+      test plus a rebuild, so it belongs to whoever next opens the bridge.
+
+      ▶ THE DEFERRED REDEPLOY, WHICH IS NOW ON THIS PLAN'S CRITICAL PATH RATHER THAN BESIDE IT. It
+      carries the D309 fix that step 12 needs, the D307 selector fix, and the other sessions' work
+      the operator named. Two preconditions, both measured rather than assumed:
+      - **Host headroom.** 563 MB free of 16,075 MB at 13:31Z, against 3.0 GB when the 08-18 build
+        failed and bounced the engine. The mitigation is the one that worked that day and it is
+        already in the STAGE 1 block: `docker compose stop booksmart booksmart-es booksmart-nq`
+        first, which frees the 6.5 GB of the 7.8 GB peak stack demand, then the normal
+        `deploy.ps1 -Force` line, which brings all three back itself at `:556`.
+      - **The hour.** The STAGE 1 control measured 0 dropped events per product in every hour from
+        07:00Z to 12:00Z and 1.69M across the three at 13:51Z. The cheap window is 07:00Z to 12:00Z,
+        which is 03:00 to 08:00 ET and pre-market. GC trades through it on Globex, so stage 2's
+        criterion still has live depth to read.
+      🔒 AND THE AUTOHEAL RULE FLIPS FOR THAT RUN, because a build IS in flight: disable
+      `BookSmartDockerAutoHeal` for the window and re-enable it in a `finally`, per the STAGE 1
+      block. `Get-ScheduledTask -TaskName BookSmartDockerAutoHeal` must read `Ready` afterwards.
       🛑 THE FLIP IS COMMITTED AND THE RECREATE IS BLOCKED, 2026-08-20 13:05Z. `cdf36fe` sets GC's
       `BOOK_RESEED_ENABLED` to `"true"`, one line, verified as the GC block and green on all ten
       pinning cases. The dry-run under the overlay returned the D302 plan exactly: `Recreate` on
