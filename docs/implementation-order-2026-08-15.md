@@ -775,6 +775,33 @@ Ordered inside the tier, because the first item changes what the tape looks like
    on until 20:44Z, so about nineteen hours of live ticks were not persisted. That is its own
    diagnosis and it must be measured AFTER the feed is restored, because the restart that fixes the
    feed will also hide it. Recorded in `tasks/book-persistence-plan.md`'s NEXT field.
+   ✅ **MEASURED 2026-08-20, ON THE CONDITION IT NAMES, ONCE THE FEED CAME BACK. See D310.** The
+   paragraph above stands; what it asked about is answered, and the answer is worse than the
+   question. 🛑 **THE HOLE IS NOW FILLED WITH SYNTHETIC ROWS, so that window reads as tape to
+   anything that does not filter on `source`.** Measured on GCZ6 for 2026-08-19 02:00Z to 20:00Z:
+   **36,901 rows, all `source='backfill_vp'`, none carrying `aggressor_raw`, all with a
+   `vp:`-prefixed `trade_id`, across a complete 1,080 distinct minutes.** `backfill/orchestrator.py`
+   calls them "VP-derived synthetic trades" at `:632` and leaves the aggressor NULL at `:1255-1256`
+   "rather than fabricating one". They are a reconstruction from volume-profile bars, not recovered
+   ticks, so **D305's "35.1 hours of live tape, unrecoverable" stands.** ⚠️ **The reconstruction
+   looks BETTER than tape, which is what defeats the obvious checks**: real `public.trades` carries
+   permanent RTH holes and this window has complete minute coverage, so a gap detector and a
+   row-count check both pass it, while the missing aggressor makes any signed-flow, delta, or SVI
+   study over it meaningless. `backfill/seeder.py:38` already pools the two as
+   `_TRADE_SOURCES = ("live", "backfill_vp")`. ▶ **So the item closes as a FILTER for hand-written
+   studies: `source='live'` over 2026-08-19, unless minute-resolution volume is all you need.**
+   ✅ **The two in-tree readers are audited and both are correct.** `monitoring/service.py:958`
+   filters `source = 'live'`, which is right because a synthetic backfill must never mask a dead
+   live tape; the seeder pools both deliberately, and that is sound because
+   `orchestrator.py:1245-1272` preserves the bar's bid and ask volume split so signed volume
+   survives at minute resolution, and the seeder buckets by cumulative volume rather than by time.
+   **What does not survive is sub-minute timing** (every row in a minute shares `ts = minute_start`)
+   **and the aggressor flag**, so trade-level sequencing and aggressor studies are out of bounds
+   over that window. 📌 D291's pending `seed_delta_hours` 8→16 widening raises the chance a seed
+   window reaches a synthetic stretch, which its ruling should be taken with. ✅ Live persistence
+   itself is healthy: live rows resume in the
+   12:00Z hour of 08-20 and the 14:00Z hour is entirely live. The empty 21:00Z hour on 08-19 is the
+   CME settlement break, not a hole.
 2. ~~**Re-measure T5 after it.** T5's filed claim, that ES cannot reach `directional_min_buckets = 5`, is an
    artifact of T24 and is refuted on a repaired tape. What survives is harder: `warm_up_buckets = 20` is
    unreachable on ES by construction and NQ never clears it at all, peaking at 17.~~
