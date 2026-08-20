@@ -341,9 +341,18 @@ a row, and nothing uses `caplog`), `_OFFSET_TOLERANCE_SECONDS = 3600`, `ingest_f
 `opening = entries[-1]`, and the account filter on `load_deals_for_positions`. Also `_deal_row`
 hardcodes one `time_msc` on every fixture row, so that column is exercised nowhere.
 
-**Blocked probe, for the operator.** Neither leg could read the live database, so "0029 has never
-been applied" is structurally sound but unconfirmed. Run before the next `alembic upgrade head`:
-`select version_num from alembic_version` plus a `journal_deals` existence check.
+~~**Blocked probe, for the operator.**~~ ✅ **RUN 2026-08-20, AND IT REFUTES THE CLAIM IT WAS
+MEANT TO CONFIRM. 0029 HAS BEEN APPLIED.** `alembic_version` reads **0037**, which is the repo
+head, and all three journal tables exist in `booksmart_data` with their columns in place and no
+rows: `journal_deals` (27 columns), `journal_positions` (22), `journal_symbol_map` (4), all at
+**0 rows**. So the structurally sound reasoning that "0029 has never been applied" was wrong, and
+the reason it survived is that it was never tested: the probe was labelled blocked and the live
+database read is not blocked here. Same stale premise as VP/DP Phase A's, closed the same day as
+D318. **What this changes for the journal work:** the schema is already live, so nothing waits on
+a migration; what is missing is rows, which is the export the plan says it has never been run
+against. `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart
+-d booksmart` is the command, and the database is `booksmart` while the tables are qualified
+`booksmart_data.*`.
 
 **Open questions that one real export answers:** whether ACG books commission as its own deal, the
 sign convention of `DEAL_FEE`, whether swap is posted as a separate balance deal, and whether the
@@ -766,21 +775,33 @@ above. **Deploy:** image rebuild, no migration.
 `invalid`. That bucket therefore holds "correct to drop" and "real print lost" with no way to tell
 them apart, and it is **42.1 %** of everything the vendor sends.
 
-- [ ] **Zero-code check first: does the identity close?** Confirm
-      `frames_received == dropped_presence + dropped_invalid + trade_count + options_trade_count`.
-      D167's reading leaves **167,863 unaccounted** (12.2 %), probably options through the same
-      handler. **If it does not close there is a fourth exit nobody has found**, which is a larger
-      finding than the split and it re-plans this item.
-      **Blocked probe:** reading the live counters needs `docker compose exec`. Hand the command to
-      the operator; do not substitute inference.
-- [ ] **Red test.** Craft a frame set covering every exit, including the no-presence-field case.
-      Assert the counters sum to `frames_received` and that the no-presence-field frame lands in its
-      **own** counter, not in `invalid`. Fails today because that counter does not exist.
-- [ ] Split the counter into at minimum: no presence field and no price or size; presence set with
-      price missing or non-positive; presence set with size missing or non-positive.
-- [ ] **Mutation.** Route one condition to the wrong counter. The sum still holds, so the test must
-      fail on the per-condition assertion or it is not load-bearing.
-- [ ] Then read it live and answer T1.
+✅ **THIS CHECKLIST IS A STALE DUPLICATE. #151 SHIPPED ON 2026-08-09 AND ITS LAST OPEN LINE CLOSED
+ON 2026-08-20.** The live record is the Phase 12 block further down this file, which carries the
+spec, the six ticked steps and the close at `5ab596b` / `c185bdd` / `accc1fd`. Read that one. The
+five boxes below are struck rather than deleted, because each one names a thing that was measured.
+
+- [x] ~~**Zero-code check first: does the identity close?**~~ ✅ **It closes, and the identity is
+      EIGHT-way rather than the four named here.** `frames_received` **875,770** against the sum of
+      the eight exits **875,770**, residual **0**, measured 2026-08-20 21:06:15Z. So the "fourth exit
+      nobody has found" branch does not fire, and D167's 167,863 unaccounted was
+      `options_trade_count`, exactly as guessed. ⚠️ **The "blocked probe" line was wrong and it had
+      been wrong for a week.** `docker compose exec` is not blocked here, `AGENTS.md` re-measured it
+      as runnable on 2026-08-13, and the instrument already existed:
+      `scripts/probe_bridge_ledger.py`, which already implements the eight-way form. Nothing was
+      handed to the operator and nothing needed to be. This is the second such label found today,
+      after D318's.
+- [x] ~~**Red test.**~~ Done at Phase 12 step 2, in `MessageRouterTests.cs`, driven through the real
+      `Route(150, ...)` path and shown red for the stated reason.
+- [x] ~~Split the counter~~ Done at step 3, and into **five** conditions rather than the three asked
+      for here, because three do not partition. `BridgeMetrics.cs:64-69`.
+- [x] ~~**Mutation.**~~ Done at step 5, applied, killed, reverted, reported.
+- [x] ~~Then read it live and answer T1.~~ ✅ **READ LIVE 2026-08-20 AND T1'S OPEN TERM IS ANSWERED:
+      THE STEADY-STATE LOSS IS 0.00%.** Full measurement in **D319**. In short: over 176,304 frames
+      from 20:00Z to 21:06:15Z, futures prints 66.33%, options prints 2.24%, presence drops 31.44%,
+      and **all five loss-candidate counters add zero**. `flagged_no_data`'s cumulative 161,185 is
+      not a rate; it arrives in 15 discrete bursts that pair one-to-one with
+      `rithmic.options_resubscribe` in the bridge log, and it stopped when discovery stopped
+      completing. `flagged_no_price` and `flagged_no_size` are exactly zero across the whole 8.7 h.
 
 **Success criterion (check).** The identity closes to zero, and a 24 h live reading attributes the
 invalid bucket across its constituent conditions with no residual.
@@ -2287,9 +2308,9 @@ LAST_TRADE is set. That is the split that decides "correct to drop" versus "loss
 |---|---|---|
 | `trade_dropped_unflagged_no_data` | no presence field, neither price nor size usable | almost certainly a statistic update, correct to drop |
 | `trade_dropped_unflagged_partial` | no presence field, exactly one of price/size usable | ambiguous, the vendor never said it was a print |
-| `trade_dropped_flagged_no_price` | LAST_TRADE set, price missing or non-positive | **loss**, and it names the field to fix |
-| `trade_dropped_flagged_no_size` | LAST_TRADE set, size missing or non-positive | **loss** |
-| `trade_dropped_flagged_no_data` | LAST_TRADE set, neither usable | **loss** |
+| `trade_dropped_flagged_no_price` | LAST_TRADE set, price missing or non-positive | **loss**, and it names the field to fix. Measured **0** over 8.7 h (D319) |
+| `trade_dropped_flagged_no_size` | LAST_TRADE set, size missing or non-positive | **loss**. Measured **0** over 8.7 h (D319) |
+| `trade_dropped_flagged_no_data` | LAST_TRADE set, neither usable | ⚠️ **NOT loss, measured.** D319: this is the options resubscribe snapshot, a frame per subscribed strike with price and size zero for anything that has not traded. Correct to drop |
 
 **Deliberate divergence from the sprint doc, recorded.** It asks for three conditions "at minimum":
 (a) no presence field and no price or size, (b) presence bit set and price bad, (c) presence bit set
@@ -2336,18 +2357,48 @@ Step 3's retirement confirmed by sweep: no `RecordTradeDroppedInvalid` survives 
 
 Two things this did NOT settle, both carried forward rather than closed:
 
-1. **The `flagged_*` counters are an upper bound on lost tape, not a measurement.** The frames are
-   crafted, so what is proven is that the eight exits partition the received frames and that the
-   labels are applied consistently. The reading of "no presence field" as "statistic update" is a
-   claim about Rithmic that only the live counters can settle. The deploy note carries the check.
+1. ✅ **CLOSED 2026-08-20, and the bound turned out to be loose. Recorded as D319.** This said the
+   `flagged_*` counters are an upper bound on lost tape rather than a measurement, because the test
+   frames are crafted and only the live counters could settle whether the labels are right about
+   Rithmic. They are read now. **The steady-state loss term is 0.00%**: over 176,304 frames from
+   20:00Z to 21:06:15Z all five loss-candidate counters add exactly zero, while futures prints take
+   66.33%, options prints 2.24% and presence drops 31.44%, residual 0. The cumulative 161,185 in
+   `flagged_no_data` is not a rate but **15 discrete bursts** with the counter exactly flat between
+   them, and each burst in the window where the two logs overlap pairs **one to one** with
+   `rithmic.options_resubscribe` in the bridge log: Rithmic replays a frame per subscribed strike on
+   resubscription with price and size zero for anything that has not traded, which the bridge is
+   right to drop. The bursts stopped when GC discovery stopped completing, which confirms it from
+   the other side. `flagged_no_price` and `flagged_no_size` are **exactly zero over the whole 8.7 h**,
+   so there has never been a partial-print loss on this process. The two Python comments calling the
+   three counters "the loss term" are corrected in the same change.
 2. **The identity speaks only for frames that decoded.** `catch (InvalidProtocolBufferException)` at
    `MessageRouter.cs:139` sits upstream of `RecordTradeFrameReceived`, so a frame that never decoded
    is real tape loss that is invisible to this identity by construction. It surfaces only as
    `rithmic.decode_error` in the log. If T1's missing tape is not in `flagged_*`, look there next.
+   ✅ **CLOSED 2026-08-20 the same hour, and it is empty. Recorded as D319.** Item 1 closed at 0.00%,
+   which left the decode exit as the only remaining candidate inside the bridge, so it was counted
+   rather than left as a named next step. **`rithmic.decode_error` appears 0 times** across the
+   bridge log's full 6,996 lines, 12:25:51Z to 21:13:27Z, which is the entire life of the process
+   (the container's own `StartedAt` is 12:25:50.599Z). The string is real and reachable:
+   `MessageRouter.cs:148` logs it at Error level inside the `InvalidProtocolBufferException` catch.
+   The control holds too, since the same grep over the same log returns **1,795**
+   `rithmic.discovery_timeout` and 729 `rithmic.heartbeat_unanswered`, so the instrument is not
+   silently matching nothing. 🔑 **So the bridge is not losing tape anywhere.** Every frame Rithmic
+   sent decoded, was counted on entry, and left through one of the eight accounted exits, with the
+   loss-candidate exits at zero in steady state. Whatever explains T1's 25 to 31% `minute_bars`
+   shortfall is **downstream of the bridge** (the NATS consumer, the recorder, the batch writer) or
+   is not a shortfall at all, since a frame was never the same unit as a contract. T1 re-plans on
+   that, and it should not re-open either of these two items.
 
 **Standing hazard for this item.** The frames are crafted, so the test proves the partition is total
 and correctly labelled. It cannot prove the *labels are right about Rithmic*; that "no presence
 field" really is a statistic update. Only the live counters answer that, and only after this ships.
+✅ **They have shipped and they are read, D319.** The "no presence field" label is untestable on live
+data for a reason worth writing down: `unflagged_no_data` and `unflagged_partial` are both **exactly
+zero over 8.7 hours**, so Rithmic never once sent a trade frame without presence bits. The label is
+therefore correct and unexercised rather than correct and confirmed. What the live read did settle
+is the label this block never doubted: `flagged_no_data`, which the table above called **loss**, is
+the options resubscribe snapshot and is correct to drop.
 
 ---
 
