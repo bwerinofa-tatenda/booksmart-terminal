@@ -81,50 +81,6 @@ export function normalizeBarRows(rows: unknown): MinuteBar[] {
 }
 
 /**
- * Seconds to subtract from a wire minute-bar stamp to get the bar's OPENING edge.
- *
- * `minute_bars.timestamp` is the bar's CLOSING edge: the row labelled 12:38 covers the
- * window [12:37, 12:38). Both bar writers do this — `feeds/bars/feed.py:149` and
- * `backfill/orchestrator.py:584` store the plant's stamp unchanged — and it is the only
- * timestamp in the system on that axis. A trade's `ts`, a live tick and the synthetic
- * backfill print at `orchestrator.py:1216` are all opening-edge.
- *
- * The chart is written throughout for the opening edge: live ticks bucket to
- * `floor(ts/60)·60` (`ChartController.applyToBuffer`), `aggregateBars` stamps the bucket
- * START, and `visibleIndexForTs` snaps a marker to the greatest bar whose time is <= ts.
- * So the conversion happens once, here, and the rest of the pipeline is left alone.
- *
- * Measurement: 13.9M live prints across GC, ES and NQ land inside the bar labelled M+1
- * in 99.3 to 99.6 percent of cases. `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`.
- */
-export const BAR_WIRE_STAMP_OFFSET_S = 60;
-
-/**
- * The MINUTE-bar ingest seam. Every `get_bars` reply enters the chart through this and
- * nothing else, so the wire's closing-edge convention is dealt with in exactly one place.
- *
- * Kept separate from `normalizeBarRows`, which the `daily_bars` path also uses: a daily row
- * is keyed on its trade DATE (`history_api._date_epoch`), not on a bar-close instant, so it
- * is not on this axis and must not be shifted.
- *
- * A uniform shift preserves both the ascending order and the dedup identity, so nothing
- * downstream of `normalizeBarRows` changes behaviour.
- */
-export function normalizeMinuteBarRows(rows: unknown): MinuteBar[] {
-  return normalizeBarRows(rows).map((b) => ({ ...b, time: b.time - BAR_WIRE_STAMP_OFFSET_S }));
-}
-
-/**
- * The inverse, for a `get_bars` scroll-back cursor. The server pages on the STORED stamp
- * ("the newest rows STRICTLY BEFORE `before`", `websocket/server.py:1354-1364`), so a cursor
- * taken from the chart's axis has to go back onto the wire's or every page seam loses the
- * oldest minute.
- */
-export function toWireBarEpoch(chartEpoch: number): number {
-  return chartEpoch + BAR_WIRE_STAMP_OFFSET_S;
-}
-
-/**
  * Aggregate ascending 1-min bars into `tfSeconds` buckets (bucket = `floor(time /
  * tf) · tf`; bar time = bucket start). o = first open, h/l = extremes, c = last
  * close, v/bid/ask = sums. Boundary-deduped by construction (one bar per bucket).

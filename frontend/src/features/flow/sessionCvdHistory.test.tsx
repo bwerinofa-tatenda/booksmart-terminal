@@ -304,9 +304,9 @@ describe('useSessionCvdHistory', () => {
     //
     // The live session reads 65 rather than the 66 this asserted before 2026-08-20, and the
     // one it lost is a minute no server ever had. 14:06:00Z is minute 1026 of the trading day
-    // and it is still IN PROGRESS: the newest bar that exists covers minute 1025 and is
-    // stamped 14:06. Stamping the stub on the opening edge is what let it serve a row for the
-    // running minute, so the old 66 was measuring against an impossible fixture.
+    // and it is still IN PROGRESS, so the newest bar that can exist covers minute 1025. The
+    // day cursor is now `nowS` rather than `nowS + 60`, which is what stops the stub serving
+    // a row for the running minute; the old 66 was measuring against an impossible fixture.
     expect(result.current.today.map((r) => r.deltaPts)).toEqual([179, 419, 359, 65]);
   });
 
@@ -435,9 +435,11 @@ describe('useSessionCvdHistory', () => {
       // path cannot agree with the assertion meant to catch it.
       expect(cursors).toContain(priorEnd(1));
       expect(cursors).not.toContain(priorEnd(1) - 60);
-      // The day block's cursor is NOT a bar epoch — it is a wall clock already past the newest
-      // stored bar — so it keeps its value on either axis.
-      expect(cursors).toContain(NOW_S + 60);
+      // The day block's cursor is a wall clock, and on this axis the newest bar that can exist
+      // is stamped a minute behind it, so the clock itself reaches every complete minute. The
+      // old `NOW_S + 60` was the closing-edge compensation and must not come back.
+      expect(cursors).toContain(NOW_S);
+      expect(cursors).not.toContain(NOW_S + 60);
     });
   });
 });

@@ -1,7 +1,7 @@
 # Fix B - re-base `minute_bars` onto the opening edge
 
-STATUS: IN PROGRESS - commits 1 to 3 landed, commit 4 (frontend red) next
-LAST UPDATED: 2026-08-20, after commit 3
+STATUS: IN PROGRESS - commits 1 to 5 landed, commit 6 (the record) next
+LAST UPDATED: 2026-08-20, after commit 5
 DONE:
 - Confirmed all 13 backend compensation sites against the files. Every claim from the agent sweep
   held. Two corrections to the plan came out of it, both recorded under DECIDED.
@@ -36,16 +36,27 @@ DONE:
   0037 so the re-upgrade proves the ROWS move, not only the objects. Gates: 10 passed, ruff clean,
   PowerShell PARSE OK, and a 10-mutant pass with no survivors after one real gap was closed
   (`mutate0037.py`, see DECIDED).
-- Commit 4, the frontend red, is verified in the working tree: **14 tests fail across 5 files**, each
-  on an axis assertion. The fifth file, `structure/StructureLive.test.tsx`, was not in the plan's
-  list and was found by `rg -l get_bars src --glob "*.test.*"`; it carried the convention as a
-  `const WIRE = 60` used by three fixture builders.
-NEXT: commit 5, the frontend green. Delete `BAR_WIRE_STAMP_OFFSET_S`, `normalizeMinuteBarRows` and
-`toWireBarEpoch` from `frontend/src/features/chart/aggregate.ts:83-125`, then unwind the call sites
-listed under DECIDED: the three hooks import `normalizeBarRows` instead, the three
-`toWireBarEpoch(x)` cursors become `x`, and `sessionCvdHistory.ts:216` drops its hand-rolled
-subtraction. Verify with `cd frontend && npx vitest run` and `npx tsc -b`; **never a bare
-`npm run build`**, which writes straight into the live caddy mount. Commit 6 is the record.
+- `5819475` commit 4, the frontend red: **14 tests fail across 5 files**, each on an axis assertion.
+  The fifth file, `structure/StructureLive.test.tsx`, was not in the plan's list and was found by
+  `rg -l get_bars src --glob "*.test.*"`; it carried the convention as a `const WIRE = 60` used by
+  three fixture builders.
+- Commit 5, the frontend green. Fix A is reverted whole: `BAR_WIRE_STAMP_OFFSET_S`,
+  `normalizeMinuteBarRows` and `toWireBarEpoch` are deleted from `aggregate.ts`, the three hooks read
+  `normalizeBarRows`, all four cursors are the chart epoch unchanged, and `sessionCvdHistory.ts`
+  drops both its hand-rolled subtraction and its day-cursor `+ 60` (see DECIDED - that last one
+  reverses what this file recorded before commit 4). Gates: **1549 passed across 138 files**,
+  `npx tsc -b` clean, eslint clean on the eight changed files, and an **8-mutant pass with no
+  survivors** covering both ingest seams, all four cursors, the CVD row parse and the shared
+  normalizer.
+NEXT: commit 6, the record. Allocate the next `Dnnn` in `docs/work-inventory.md` (grep the highest
+`**Dnnn**` there, take the next, and commit the append path-scoped immediately) carrying the six
+findings listed under DECIDED plus the four mutation survivors that revealed unpinned guards. Then
+set the status line in `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`, close this file and
+`tasks/todo.md`. After that the work is a DEPLOY, not an edit: rehearse `0037` with
+`scripts/test_migrations_timescale.ps1` against a scratch TimescaleDB, take a dedicated
+`pg_dump -t public.minute_bars` (the daily backup EXCLUDES this table), stop the three product feeds,
+run `scripts/deploy.ps1`, re-run the containment query from the diagnosis doc `:61-76` and confirm
+the 99.4% column has moved from `M+1` to `M`, then release the feeds.
 DECIDED:
 - The first version of the 0037 column guard was **tautological and a mutation caught it**. It
   compared the generated INSERT against the migration's own `_COLUMNS`, so "a column dropped from the
@@ -61,6 +72,19 @@ DECIDED:
   and the two comments at `ChartController.ts:217` and `sessionCvdHistory.ts:291-293`.
   `sessionCvdHistory.ts:297`'s `nowS + 60` **keeps its value**: it is a wall clock past the newest
   stored bar, not a bar epoch, and its comment changes rather than its arithmetic.
+- **That last sentence was wrong and commit 5 reverses it. The `+ 60` on the day cursor comes out.**
+  Being a wall clock rather than a bar epoch is why it did not have to move, and that is not the same
+  as why it was there. It was there because the newest stored bar used to be stamped at the current
+  minute's CLOSING edge, so a cursor of `nowS` would page it away and the extra minute was the
+  compensation. On the new axis the newest bar that can exist covers the last COMPLETE minute and is
+  stamped at or before `nowS - 60`, so `nowS` reaches it and the extra minute buys a bar that never
+  exists. `expected` at `:307` already counts complete minutes only, so the old cursor was returning
+  one row MORE than the coverage floor believed was available.
+  **The test found this, not the reading.** `dayBarsStub` serves any minute below the cursor, so with
+  `nowS + 60` it served the running minute 1026 and the live session's Δ read 66 rather than 65. That
+  is a fixture no server could produce. The distinction worth keeping: *does this value have to
+  change* and *does this value still have a reason to exist* are different questions, and only the
+  first one was asked before commit 4.
 - `data_coverage` is **NOT migrated**, reversing section 3 of the plan, which called for a -60s
   `UPDATE` on the `minute_bar` rows. Three independent reasons, any one sufficient. (1)
   `CoverageTracker` never sees a minute bar: `capture.py` records coverage for `trade` (`:295`),

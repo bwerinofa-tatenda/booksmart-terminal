@@ -16,7 +16,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { normalizeMinuteBarRows } from './aggregate';
+import { normalizeBarRows } from './aggregate';
 import { visibleIndexForTs } from './overlays/format';
 import type { MinuteBar } from './engine/types';
 
@@ -63,9 +63,9 @@ function anchoredBar(bars: readonly MinuteBar[], ts: number): MinuteBar {
   return bars[idx];
 }
 
-describe('normalizeMinuteBarRows: the wire stamp is the chart stamp', () => {
+describe('normalizeBarRows: the wire stamp is the chart stamp', () => {
   it('keeps a bar on the opening edge of the interval it covers', () => {
-    const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
+    const bars = normalizeBarRows(SCREENSHOT_ROWS);
     // The row carrying the 12:32-12:33 interval arrives labelled 12:32 and stays there.
     const b = bars.find((x) => x.close === 4428.6);
     expect(b).toBeDefined();
@@ -73,7 +73,7 @@ describe('normalizeMinuteBarRows: the wire stamp is the chart stamp', () => {
   });
 
   it('preserves OHLCV, count and ascending order', () => {
-    const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
+    const bars = normalizeBarRows(SCREENSHOT_ROWS);
     expect(bars).toHaveLength(SCREENSHOT_ROWS.length);
     expect(bars.map((b) => b.time)).toEqual([...bars.map((b) => b.time)].sort((a, b) => a - b));
     expect(bars[0]).toMatchObject({ open: 4424.8, high: 4425.1, low: 4423.0, close: 4424.1, volume: 73 });
@@ -84,7 +84,7 @@ describe('a marker anchors to the candle that contains its own print', () => {
   it('backfill print at 12:32:00, 4428.0', () => {
     // Only the candle covering [12:32, 12:33) - the row labelled 12:32, ranged 4424.9-4429.4 -
     // can hold 4428.0. The row before it tops out at 4425.8.
-    const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
+    const bars = normalizeBarRows(SCREENSHOT_ROWS);
     const bar = anchoredBar(bars, epoch('2026-08-19T12:32:00Z'));
     expect(bar.low).toBeLessThanOrEqual(4428.0);
     expect(bar.high).toBeGreaterThanOrEqual(4428.0);
@@ -94,7 +94,7 @@ describe('a marker anchors to the candle that contains its own print', () => {
     // A true sub-minute stamp, so this cannot be dismissed as a backfill artefact. The print
     // belongs to [13:16, 13:17) - the row labelled 13:16, ranged 4445.2-4451.1. The row before
     // it bottoms out at 4449.4 and cannot hold it.
-    const bars = normalizeMinuteBarRows(LIVE_ROWS);
+    const bars = normalizeBarRows(LIVE_ROWS);
     const bar = anchoredBar(bars, epoch('2026-08-18T13:16:43Z'));
     // The ROW is identified as well as the price contained, and that is what makes this test
     // load-bearing. The next row is ranged 4444.5-4447.6 and holds 4447.5 as well, so a
@@ -106,7 +106,7 @@ describe('a marker anchors to the candle that contains its own print', () => {
   });
 
   it('every large print in the screenshot window lands inside its own candle', () => {
-    const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
+    const bars = normalizeBarRows(SCREENSHOT_ROWS);
     for (const p of SCREENSHOT_PRINTS) {
       const bar = anchoredBar(bars, epoch(p.ts));
       const inside = p.price >= bar.low && p.price <= bar.high;
@@ -115,7 +115,7 @@ describe('a marker anchors to the candle that contains its own print', () => {
   });
 
   it('a print on a minute boundary anchors to the interval it opens, not the one it closes', () => {
-    const bars = normalizeMinuteBarRows(SCREENSHOT_ROWS);
+    const bars = normalizeBarRows(SCREENSHOT_ROWS);
     const bar = anchoredBar(bars, epoch('2026-08-19T12:37:00Z'));
     expect(bar.time).toBe(epoch('2026-08-19T12:37:00Z'));
     expect(bar.close).toBe(4462.4);

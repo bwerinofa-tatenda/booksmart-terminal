@@ -12,17 +12,17 @@ import { useEffect } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { useToast } from '../../components/toastContext';
 import type { ProductId } from '../../products/registry';
-import { normalizeMinuteBarRows, toWireBarEpoch } from './aggregate';
+import { normalizeBarRows } from './aggregate';
 import type { ChartController } from './ChartController';
 
 const MAX_LOCATE_PAGES = 5;
 const LOCATE_PAGE_LIMIT = 1500;
 
-/** `get_bars` rows, restamped from the wire's closing edge onto the chart's opening edge. */
-function barsFromReply(reply: unknown): ReturnType<typeof normalizeMinuteBarRows> {
+/** `get_bars` rows. The wire stamps a bar at its opening edge, which is the chart's own axis. */
+function barsFromReply(reply: unknown): ReturnType<typeof normalizeBarRows> {
   if (typeof reply !== 'object' || reply === null) return [];
   const r = reply as { bars?: unknown; rows?: unknown };
-  return normalizeMinuteBarRows(r.bars ?? r.rows);
+  return normalizeBarRows(r.bars ?? r.rows);
 }
 
 export function useChartLocate(
@@ -53,8 +53,8 @@ export function useChartLocate(
         if (cursor === null) break;
         let reply: unknown;
         try {
-          // `before` is on the server's STORED (closing-edge) stamp, not the chart's axis.
-          reply = await ds.request(product, 'get_bars', { before: toWireBarEpoch(cursor), limit: LOCATE_PAGE_LIMIT });
+          // The server pages on the STORED stamp, which is this same axis.
+          reply = await ds.request(product, 'get_bars', { before: cursor, limit: LOCATE_PAGE_LIMIT });
         } catch {
           break;
         }

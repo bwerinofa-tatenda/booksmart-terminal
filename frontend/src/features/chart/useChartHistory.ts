@@ -18,7 +18,7 @@ import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
 import { onEachConnect, runWhenConnected as whenConnected } from '../../services/datasource/connectionGate';
 import type { ChartTf, VisibleRange } from './engine/types';
-import { normalizeMinuteBarRows, toWireBarEpoch } from './aggregate';
+import { normalizeBarRows } from './aggregate';
 import type { ChartController } from './ChartController';
 
 const HISTORY_INITIAL_HOURS = 24;
@@ -40,11 +40,11 @@ interface DetectorState {
   cooldownUntil: number;
 }
 
-/** `get_bars` rows, restamped from the wire's closing edge onto the chart's opening edge. */
-function barsFromReply(reply: unknown): ReturnType<typeof normalizeMinuteBarRows> {
+/** `get_bars` rows. The wire stamps a bar at its opening edge, which is the chart's own axis. */
+function barsFromReply(reply: unknown): ReturnType<typeof normalizeBarRows> {
   if (typeof reply !== 'object' || reply === null) return [];
   const r = reply as { bars?: unknown; rows?: unknown };
-  return normalizeMinuteBarRows(r.bars ?? r.rows);
+  return normalizeBarRows(r.bars ?? r.rows);
 }
 
 export function useChartHistory(
@@ -177,7 +177,7 @@ export function useChartHistory(
       }
       void ds
         .request(product, 'get_bars', {
-          before: toWireBarEpoch(cursor), // server pages on the STORED (closing-edge) stamp
+          before: cursor, // the server pages on the STORED stamp, which is this same axis
           limit: SCROLLBACK_LIMIT,
           instrument: contract,
         })

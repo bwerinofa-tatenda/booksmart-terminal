@@ -31,7 +31,7 @@ import { normalizeHistoryRows } from '../../lib/historyRow';
 import { createViewCache, registerViewCacheReset } from '../../lib/viewCache';
 import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
 import { parseHvns, parsePriorDay } from '../../types/guards';
-import { normalizeMinuteBarRows, toEpochSeconds } from '../chart/aggregate';
+import { normalizeBarRows, toEpochSeconds } from '../chart/aggregate';
 import type { Hvn, PriorDay } from '../../types/events';
 import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
@@ -376,11 +376,10 @@ export function useStructureLive(
         .request(product, 'get_bars', { limit: SESSION_BAR_LIMIT })
         .then((reply) => {
           if (aborted || !isObject(reply)) return;
-          // Restamped onto the minute's OPENING edge, so a seeded minute and the live
-          // trade stream's `floor(ts/60)·60` bucket share one key. On the wire's
-          // closing-edge stamp they were one minute apart, so the widen below could
-          // never find the live minute and the DIST seed at :406 always beat it.
-          const bars = normalizeMinuteBarRows(reply.bars ?? reply.rows);
+          // A stored bar is stamped at the minute's OPENING edge, so a seeded minute and
+          // the live trade stream's `floor(ts/60)·60` bucket share one key and the widen
+          // below can find the live minute.
+          const bars = normalizeBarRows(reply.bars ?? reply.rows);
           const buffer = buffersFor(product);
           const buf = buffer.minutes;
           for (const b of bars) {

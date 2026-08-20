@@ -213,9 +213,8 @@ export class ChartController {
   }
 
   /**
-   * Oldest raw 1-min bar epoch, on the CHART's axis — the minute's opening edge (D-H2).
-   * A scroll-back cursor built from it goes through `toWireBarEpoch` first, because the
-   * server pages on the stored closing-edge stamp.
+   * Oldest raw 1-min bar epoch — the minute's opening edge, which is also the stamp the
+   * server stores and pages on, so a scroll-back cursor built from it is used unchanged.
    */
   oldestRawEpoch(): number | null {
     return this.rawBars.length ? this.rawBars[0].time : null;
