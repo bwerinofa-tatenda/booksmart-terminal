@@ -1,0 +1,241 @@
+"""The tape outage of 2026-08-19, pinned at both ends.
+
+`docs/tape-persistence-outage-2026-08-19.md` has the diagnosis. In one sentence:
+`wait_for_postgres` lost a 60 s race after an auto-heal restart, `main()` failed
+open, and `postgres_ready=False` then held for 24 hours with no retry, which
+deleted the `BatchWriter` and silenced roughly twenty-five persistence gates
+that are all written to return quietly when the writer is absent.
+
+Two guards, and they are aimed at different halves:
+
+* `_require_postgres_for_recorder` refuses the boot. This is the root cause and
+  it reverses a considered call in D220, whose 60 s ceiling was chosen so that
+  "a genuinely dead database delays the degraded boot by a minute rather than
+  blocking it".
+* `recorder.enabled` is published whatever the writer is. The reason nothing
+  alerted for a day is that `_collect_recorder_metric` returns at its `None`
+  gate, so every recorder series stopped existing rather than going to zero,
+  and no threshold can fire on a series that is absent.
+
+The call-site test at the end is the one this file would be useless without.
+`tests/heatmap/test_store_wiring.py` records the measurement behind that: a
+helper extracted for testability pins the helper, and the call site stays
+unpinned. A guard nothing calls is exactly the shape of the defect.
+"""
+
+from __future__ import annotations
+
+import inspect
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+
+from booksmart.config import FeedMode
+
+
+def _settings(
+    *,
+    feed_mode=FeedMode.NATS,
+    recorder_enabled: bool = True,
+    heatmap_store_enabled: bool = False,
+):
+    """Only the three fields the guard reads, so a fourth read shows as an error."""
+    return SimpleNamespace(
+        feed_mode=feed_mode,
+        recorder_enabled=recorder_enabled,
+        heatmap_store_enabled=heatmap_store_enabled,
+    )
+
+
+# ── The guard itself ─────────────────────────────────────────────────────────
+
+
+def test_boot_is_refused_when_the_recorder_is_on_and_postgres_is_not_ready() -> None:
+    """The 2026-08-19 case exactly: NATS, recorder on, readiness gate lost."""
+    from booksmart import main
+
+    with pytest.raises(RuntimeError):
+        main._require_postgres_for_recorder(_settings(), postgres_ready=False)
+
+
+def test_boot_is_refused_when_only_the_heatmap_store_is_on() -> None:
+    """The condition is the recorder stack's, not `recorder_enabled` alone.
+
+    `_build_recorder_stack` builds one writer for both flags, so a heatmap-only
+    product loses its column store on the same failure and must not boot either.
+    """
+    from booksmart import main
+
+    with pytest.raises(RuntimeError):
+        main._require_postgres_for_recorder(
+            _settings(recorder_enabled=False, heatmap_store_enabled=True),
+            postgres_ready=False,
+        )
+
+
+def test_the_refusal_names_the_cause_and_the_two_flags() -> None:
+    """An operator meets this as a crash-loop, so the message is the diagnosis.
+
+    Without it the only signal is a container restarting, which is precisely as
+    uninformative as the silence this whole change exists to remove.
+    """
+    from booksmart import main
+
+    with pytest.raises(RuntimeError) as excinfo:
+        main._require_postgres_for_recorder(_settings(), postgres_ready=False)
+
+    message = str(excinfo.value)
+    assert "postgres_ready" in message
+    assert "recorder" in message.lower()
+
+
+def test_a_ready_database_boots() -> None:
+    """The positive control, and it is the arm no mutation reaches.
+
+    Built from the SAME settings as the refusing case, differing only in the
+    flag under test. A control assembled by loosening the input until the guard
+    admits it would make green mean "test and bug agree".
+    """
+    from booksmart import main
+
+    main._require_postgres_for_recorder(_settings(), postgres_ready=True)
+
+
+def test_a_synthetic_run_without_a_database_still_boots() -> None:
+    """`FEED_MODE=synthetic python -m booksmart` is documented in AGENTS.md.
+
+    The recorder stack requires NATS mode, so in synthetic mode there is no tape
+    to lose and no reason to refuse. Failing closed on every mode would break a
+    local run that needs no database at all.
+    """
+    from booksmart import main
+
+    main._require_postgres_for_recorder(
+        _settings(feed_mode=FeedMode.SYNTHETIC), postgres_ready=False
+    )
+
+
+def test_a_deliberately_disabled_recorder_still_boots() -> None:
+    """Both flags off means nothing was going to be stored anyway."""
+    from booksmart import main
+
+    main._require_postgres_for_recorder(
+        _settings(recorder_enabled=False, heatmap_store_enabled=False),
+        postgres_ready=False,
+    )
+
+
+def test_main_calls_the_guard_before_it_builds_the_recorder_stack() -> None:
+    """The fact that lives only as a line inside `main()`, which no test can call.
+
+    Two separate claims, and the ORDER is the second one: a guard called after
+    the stack was built still refuses the boot, but it refuses it later than the
+    readiness decision it belongs to, and every mutation that moves it further
+    down the six thousand lines gets quietly harder to reason about. Source is
+    the instrument left, with precedent in
+    `tests/heatmap/test_store_wiring.py::test_main_hands_monitoring_the_writer_object`.
+    """
+    from booksmart import main
+
+    src = " ".join(inspect.getsource(main.main).split())
+
+    assert "_require_postgres_for_recorder(" in src, "the guard is never called"
+    assert src.index("_require_postgres_for_recorder(") < src.index(
+        "_build_recorder_stack("
+    )
+
+
+# ── The gauge that has to exist in order to be zero ──────────────────────────
+
+
+def _service(*, batch_writer):
+    from booksmart.monitoring.registry import MetricsRegistry
+    from booksmart.monitoring.service import MonitoringService
+
+    registry = MetricsRegistry()
+    service = MonitoringService(
+        bot=AsyncMock(), registry=registry, batch_writer=batch_writer
+    )
+    return service, registry
+
+
+def test_recorder_enabled_is_zero_when_there_is_no_writer() -> None:
+    """The 24-hour silence, in one assertion.
+
+    Today `_collect_recorder_metric` returns at its `None` gate and publishes
+    nothing, so `system_metrics` carries no row saying the recorder was off. A
+    vanished series is not a zero: nothing can chart it and no rule can read it.
+    """
+    service, registry = _service(batch_writer=None)
+
+    service._collect_recorder_metric()
+
+    assert registry._gauges["recorder.enabled"][0] == 0.0
+
+
+def test_recorder_enabled_is_one_when_the_writer_is_present() -> None:
+    """The other arm, so a hardcoded 0.0 does not pass the test above."""
+    writer = SimpleNamespace(
+        rows_written=1,
+        rows_dropped=0,
+        write_errors=0,
+        ingest_loss_rows=0,
+        flush_retries=0,
+        queue_depth_max=0,
+        last_flush_ms=0.0,
+        last_flush_ms_by_table={},
+    )
+    service, registry = _service(batch_writer=writer)
+
+    service._collect_recorder_metric()
+
+    assert registry._gauges["recorder.enabled"][0] == 1.0
+
+
+def test_the_gauge_is_published_before_anything_that_can_raise() -> None:
+    """A writer whose attributes explode must not take the gauge down with it.
+
+    `_collect_recorder_metric` wraps its body in a bare `except: pass`, so a
+    gauge published inside that block is lost on exactly the degraded writer an
+    operator most needs to see. This is the same failure as the `None` gate, one
+    line further in.
+    """
+
+    class _Exploding:
+        @property
+        def rows_written(self):
+            raise RuntimeError("writer is degraded")
+
+    service, registry = _service(batch_writer=_Exploding())
+
+    service._collect_recorder_metric()
+
+    assert registry._gauges["recorder.enabled"][0] == 1.0
+
+
+# ── The page for the half the guard does not cover ───────────────────────────
+
+
+async def test_a_failing_flush_pages_the_operator() -> None:
+    """Writer alive, every flush failing. Fix A cannot see this one.
+
+    `recorder.write_errors` has been collected since before the outage and no
+    threshold has ever read it, so this condition stored nothing and said
+    nothing. Driven through `_evaluate_thresholds` rather than asserted against
+    the rules table, because a rule present in a list is not a rule that fires.
+    """
+    service, _ = _service(batch_writer=None)
+    now = datetime.now(timezone.utc)
+
+    await service._evaluate_thresholds({"recorder.write_errors": 0.0}, now)
+    service._bot.broadcast_monitoring.assert_not_called()
+
+    await service._evaluate_thresholds(
+        {"recorder.write_errors": 4.0}, now + timedelta(seconds=30)
+    )
+
+    service._bot.broadcast_monitoring.assert_called_once()
+    text = service._bot.broadcast_monitoring.call_args[0][0].text
+    assert "write" in text.lower()
