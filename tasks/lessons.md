@@ -4,6 +4,46 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-20: I proposed a new mechanism instead of reading the one already on the page, and my correction was wrong within hours
+
+**What happened.** Correcting a stale "blocked" label, I found a document contradicting itself: a
+permission block recorded as answered at 08:35Z and refused at 13:05Z the same day. I wrote an
+annotation naming the untested discriminator as **inside `scripts/deploy.ps1` versus issued
+directly**, on the ground that every allowed run cited there had gone through the script. It read
+well, it reconciled both entries, and it was wrong. Four hundred lines earlier the same file records
+three attempts at `deploy.ps1` itself from one commit: the first ran, then the second and the third
+were refused. If the wrapper were what permits, invoking the wrapper could not be refused.
+The file had also already named the real shape, calling it an **unstable refusal**, in a sentence I
+had not read yet.
+
+**Two things went wrong and only one of them is about being wrong.**
+
+- **I built a hypothesis from the evidence in front of me rather than from the evidence in the
+  file.** I was editing that document. The refuting passage was in it. The cost of `git grep` on the
+  same file before writing a "nobody has tested this" claim is one command.
+- **The correction inherited the collapse it was correcting.** The operator ruling I was applying
+  removed `deploy.ps1` from this repo's blocked list, which is a fact about a **rule**. The Claude
+  Code classifier is a **separate gate** the ruling does not reach. Writing "not blocked" without
+  that distinction sets up the mirror-image error: an agent reads the tick, hits a denial, and
+  concludes the ruling was reversed.
+
+**How to apply.**
+
+- **Before writing "nobody has tested X", grep the file you are writing it in.** A contradiction
+  visible in one document is usually resolved in that same document.
+- **When a page already names a mechanism, adopt it or refute it. Do not add a third.** The prior
+  reading is evidence; a new one that merely also fits is not an improvement on it.
+- **"Not blocked by the rule" and "will be permitted on this attempt" are different claims.** Say
+  which one you are making. Treat a refusal as a **retryable event** and record the attempt count,
+  because a single denial is not evidence that a command is blocked.
+- **A correction decays as fast as the claim it corrects.** Date it, name what it turns on, and
+  expect it to be re-tested. Mine lasted about four hours.
+
+Recorded as **D325**. The rule that a source is direction rather than a command applies to my own
+prior annotations too: they are direction, not settled fact.
+
+---
+
 ## 2026-08-20: `git log -N` is not a containment test, and on this tree it will lie to you about your own commits
 
 **What happened.** A session that began on 2026-08-17 was resumed on 2026-08-20. Asked
