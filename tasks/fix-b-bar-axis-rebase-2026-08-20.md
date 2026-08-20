@@ -1,7 +1,7 @@
 # Fix B - re-base `minute_bars` onto the opening edge
 
-STATUS: IN PROGRESS - commits 1 to 5 landed, commit 6 (the record) next
-LAST UPDATED: 2026-08-20, after commit 5
+STATUS: BUILT, NOT DEPLOYED - all six commits landed; what remains is the dark-window deploy
+LAST UPDATED: 2026-08-20, after commit 6
 DONE:
 - Confirmed all 13 backend compensation sites against the files. Every claim from the agent sweep
   held. Two corrections to the plan came out of it, both recorded under DECIDED.
@@ -48,15 +48,23 @@ DONE:
   `npx tsc -b` clean, eslint clean on the eight changed files, and an **8-mutant pass with no
   survivors** covering both ingest seams, all four cursors, the CVD row parse and the shared
   normalizer.
-NEXT: commit 6, the record. Allocate the next `Dnnn` in `docs/work-inventory.md` (grep the highest
-`**Dnnn**` there, take the next, and commit the append path-scoped immediately) carrying the six
-findings listed under DECIDED plus the four mutation survivors that revealed unpinned guards. Then
-set the status line in `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md`, close this file and
-`tasks/todo.md`. After that the work is a DEPLOY, not an edit: rehearse `0037` with
-`scripts/test_migrations_timescale.ps1` against a scratch TimescaleDB, take a dedicated
-`pg_dump -t public.minute_bars` (the daily backup EXCLUDES this table), stop the three product feeds,
-run `scripts/deploy.ps1`, re-run the containment query from the diagnosis doc `:61-76` and confirm
-the 99.4% column has moved from `M+1` to `M`, then release the feeds.
+- `ac1aa8c` commit 6, the record: **D303** in `docs/work-inventory.md`. The same commit sets the
+  status block of `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md` and marks its section 5 ruled,
+  and closes `tasks/chart-bar-axis-2026-08-20.md` as superseded.
+NEXT: the deploy, which is no longer an edit. In order, and the order is load-bearing:
+1. Rehearse the migration against a scratch TimescaleDB: `pwsh scripts/test_migrations_timescale.ps1`.
+   It seeds two `GCZ6` rows below `0037` and asserts the ROWS move, not only the objects.
+2. Take the dedicated dump. `docker compose --env-file .env.prod -p booksmart exec -T timescaledb
+   pg_dump -U booksmart -d booksmart -t public.minute_bars -Fc -f /tmp/minute_bars_pre0037.dump`,
+   then `docker compose cp` it off the container. **The daily backup does not cover this table**
+   (`scripts/pg_backup.ps1:86` passes `-T public.minute_bars`), so this is not belt-and-braces.
+3. Stop the three product feeds. Zero writer race is the whole point of the dark window.
+4. `scripts/deploy.ps1`. It builds, migrates from the freshly built image, then recreates; that
+   ordering is the script's own and must not be taken apart.
+5. Re-run the containment query at `docs/chart-marker-bar-axis-diagnosis-2026-08-20.md:61-76`. The
+   99.4% column must move from `M+1` to `M`. This is the acceptance criterion.
+6. Release the feeds.
+Rollback if step 5 fails: `0037`'s `downgrade()` swaps `minute_bars_pre0037` back, and it is exact.
 DECIDED:
 - The first version of the 0037 column guard was **tautological and a mutation caught it**. It
   compared the generated INSERT against the migration's own `_COLUMNS`, so "a column dropped from the
@@ -164,12 +172,14 @@ Fix A, which this supersedes and whose seams this deletes: D292, task
 
 | # | Commit | Content | sha |
 |---|---|---|---|
-| 1 | red | backend tests pinning the opening-edge convention | |
-| 2 | green | `to_open_edge` + its two call sites + 13 backend compensations removed | |
-| 3 | migration | `0037`, its rehearsal assertion, and the `data_coverage` shift | |
-| 4 | red | frontend tests moved back onto the opening-edge wire | |
-| 5 | green | Fix A's two seams deleted, 9 call sites unwound | |
-| 6 | record | `Dnnn`, diagnosis doc status, both task files closed | |
+| 1 | red | backend tests pinning the opening-edge convention | `c140041` |
+| 1b | red | three more, driving the REAL fetcher over a fake NATS | `6cb9911` |
+| 1c | red | `BarReturnsProvider` and `BarRangeProvider`, not in the plan | `e76fee0` |
+| 2 | green | `to_open_edge` + its two call sites + 22 compensations removed | `29f6091` |
+| 3 | migration | `0037` and its rehearsal assertions; `data_coverage` NOT shifted | `cdc3295` |
+| 4 | red | frontend tests moved back onto the opening-edge wire, 5 files | `5819475` |
+| 5 | green | Fix A's three seams deleted, 12 call sites unwound | `0a7d944` |
+| 6 | record | D303, diagnosis doc status, both task files closed | `ac1aa8c` + this |
 
 ## Acceptance criterion
 

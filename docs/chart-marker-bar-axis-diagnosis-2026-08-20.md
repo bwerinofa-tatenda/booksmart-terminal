@@ -3,10 +3,18 @@
 **Date:** 2026-08-20
 **Trigger:** operator screenshot `docs/Screenshots/GC/Screenshot 2026-08-20 040643.png` (GC, 1M,
 19 Aug 14:27-14:52 SAST), markers visibly detached from the candlesticks.
-**Status:** root cause MEASURED and confirmed on all three products. **Fix A is APPLIED** (`fc13a33`,
-D292), and it is built as a conversion at ingest rather than as the snap patch §5 sketched - see the
-correction at §6. Fix B is NOT applied and is D292's removal trigger; it re-bases stored data on the
-live trading path, so it stays an operator call.
+**Status:** root cause MEASURED and confirmed on all three products. **Fix B is BUILT and NOT
+DEPLOYED** (D303, commits `c140041` through `0a7d944`): the write path now stamps the opening edge,
+migration `0037` re-bases the stored rows, and Fix A is reverted whole, so the tree no longer carries
+the conversion at all. Fix A shipped first as `fc13a33` (D292) and this is its recorded removal
+trigger.
+
+The remaining step is a DEPLOY, and code and data must land together - there is no honest
+intermediate state where one is on the opening edge and the other is on the closing edge. Rehearse
+`0037` with `scripts/test_migrations_timescale.ps1` against a scratch TimescaleDB, take a dedicated
+`pg_dump -t public.minute_bars` (the daily backup EXCLUDES this table), stop the three product feeds,
+run `scripts/deploy.ps1`, then re-run the containment query at §3.2 below. **That query is the
+acceptance criterion**: the 99.4% column must move from `M+1` to `M`.
 
 ---
 
@@ -127,7 +135,13 @@ Both follow from the axis mismatch and neither is what the operator reported.
    start, so a 5M bar labelled `12:35` actually spans `(12:34, 12:39]`. The marker displacement is
    uniform at 1M and varies within the bucket at 5M and above.
 
-## 5. The fork - this needs an operator ruling
+## 5. The fork - RULED, both branches taken in order
+
+**Resolved 2026-08-20.** The operator took Fix A first (D292, `fc13a33`) and then Fix B (D303),
+which is what the removal trigger asked for: the stopgap shipped so the markers were right the same
+day, and the source was corrected afterwards without the chart ever being wrong in between. Fix A is
+now removed from the tree. The section is kept as written because the reasoning either branch turned
+on is what the record needs, not the choice.
 
 ### Fix A - correct the marker snap (frontend only)
 

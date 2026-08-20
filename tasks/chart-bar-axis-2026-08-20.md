@@ -1,7 +1,15 @@
 # Chart bar axis - markers sit one bar left of their candle
 
-STATUS: DONE - both phases closed
-LAST UPDATED: 2026-08-20, phase 2 step 5 (verified and recorded)
+STATUS: DONE - both phases closed, and SUPERSEDED: Fix A is out of the tree
+LAST UPDATED: 2026-08-20, after Fix B commit 6
+
+SUPERSEDED by D303 (`tasks/fix-b-bar-axis-rebase-2026-08-20.md`), which is this work's own recorded
+removal trigger and fired the same day. Migration `0037` re-bases the stored rows onto the opening
+edge, so the conversion this task added at the frontend ingest boundary became a shift in the wrong
+direction and was deleted whole in `0a7d944`. Nothing below is live code any more. It is kept
+because the measurements and the mutation results are what Fix B was built on, and because one
+number carried straight across: the live session's Δ reads **65** under both fixes, for the same
+reason in each - the stub must not serve a bar for the minute now in progress.
 PHASE 2 DONE:
 - `0f10b3b` step 1, red. Both new tests fail for the predicted reason: ASIA reads 518/1419
   against its own minutes' 419/420, and the prior page asks `endS` rather than `endS + 60`.
