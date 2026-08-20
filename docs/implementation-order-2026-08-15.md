@@ -943,6 +943,13 @@ _(collected here so they can be answered in one pass)_
 > it was flagged urgent on 2026-08-13 and deprioritised on 2026-08-20 once the repo was confirmed to
 > have no path to it. No deploy can perform it either way.
 >
+> ✅ **THAT GATE IS DISCHARGED AND THE SOAK CLOCK STARTED 2026-08-20. The "answered no" below is
+> superseded on the same day it was written.** The tape came back at 12:26:06Z after the gateway
+> rollback in **D305**, and the gate query run at 12:38:05Z shows `live_trades` and `bbo_quotes` both
+> advancing within two minutes of the clock on all three products. Earliest close **2026-08-28**, on the
+> two-Fridays leg of the hard floor. The depth gap in measurement 5 is untouched by this and is still
+> the operator's ruling. Record: `docs/es-calibration-plan.md` section 8.
+>
 > ⚠️ **And D-B's remaining item, the ES/NQ soak window, now has a start gate that is not a decision.**
 > Asked on 2026-08-20 and answered no, on a measurement rather than a preference: three of the soak's
 > six measurements are live-only and live tick and depth persistence has been dark since
