@@ -1795,6 +1795,47 @@ finding about decay.
 
 *Read with 3.25*, which establishes the bar-label convention this correction turns on.
 
+## 2.33 Absorption at a level is a rare event, not a quiet-tape exception, so a dimension keyed to it is silent about nine times in ten
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-20 (D322).
+
+**Source:** `docs/work-inventory.md` D322. Measured over every live context payload the three
+products stored between 2026-08-04 and 2026-08-20, 3,929 slots in total, decompressed and counted
+key by key.
+
+The absorption block is handed to the classifier on **every** slot, and it is **empty on most of
+them**. How often it carries anything at all:
+
+| product | absorption non-empty | absorption **at a level** non-empty |
+|---|---:|---:|
+| S&P (ESU6) | 188 of 1,304, **14.4%** | 119, **9.1%** |
+| gold (GCZ6) | 284 of 1,312, **21.6%** | 124, **9.5%** |
+| Nasdaq (NQU6) | 138 of 1,313, **10.5%** | 31, **2.4%** |
+
+So absorption occurs somewhere on one slot in five at best and one in ten at worst, and absorption
+occurring **at a level the trader already has on the chart** is rarer still: about one slot in eleven
+on the S&P and gold, and about one in forty on the Nasdaq.
+
+**Two filters in series, and the second is the surprising one.** The level-keyed block is populated
+only when the raw absorption block is non-empty, which the counts confirm exactly (188, 284 and 138
+in both columns). But being populated is not the same as carrying a row: of the slots where it is
+present, only **63% on the S&P, 44% on gold and 22% on the Nasdaq** hold anything. Gold produces the
+most raw absorption of the three and converts the least of it into level-keyed absorption.
+
+⚠️ **The phrasing this refutes is "whenever the tape is quiet".** That reading treats the empty case
+as the exception and the populated case as normal. It is the other way round on all three products,
+by a wide margin, and it is not a quiet-hour effect: these are the slots the system chose to evaluate
+in the first place. Anything that treats absorption as a routinely available input is designing
+around the minority case.
+
+*Read with 2.22*, which finds the same shape one level up: two flow legs agree on about one cycle in
+forty, and the usual reason is that one leg is simply absent rather than disagreeing. Absence, not
+disagreement, is the common failure of a multi-input reading.
+
+*Read with 1.13*, which measures that most stack and pull happens at a level the trader already has
+on the chart and that gold produces most of it. That is the book-side event; this is how much of it
+survives into the slot record as a usable input, and the answer is a small fraction.
+
 ---
 
 # 3. Data and history, for anyone designing a study
