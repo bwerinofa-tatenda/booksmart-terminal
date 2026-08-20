@@ -308,9 +308,12 @@ class NatsFeed(BaseFeed):
     """Market data feed consuming NormalizedTick messages from NATS.
 
     The C# rithmic-bridge sidecar publishes MessagePack-encoded ticks to NATS
-    subjects: rithmic.trade.{sym}.{exchange}, rithmic.bbo.{sym}.{exchange},
-    rithmic.mbo.{sym}.{exchange}. This feed subscribes and converts them to
-    the standard TradeEvent/BBOEvent/OrderBookEvent types.
+    subjects. This feed subscribes to three per instrument,
+    rithmic.trade.{sym}.{exchange}, rithmic.bbo.{sym}.{exchange} and
+    rithmic.mbp.{sym}.{exchange}, and converts them to the standard
+    TradeEvent/BBOEvent/OrderBookSnapshot types.
+
+    rithmic.mbo is deliberately not among them; see the note in subscribe().
     """
 
     def __init__(
