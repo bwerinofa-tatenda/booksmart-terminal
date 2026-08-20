@@ -3982,3 +3982,40 @@ answers. Recorded as **D319**.
 Related: [[deploy-verify-the-premise-not-just-the-code]], [[feedback-use-the-existing-instrument]],
 [[feedback-no-claim-without-a-command]], [[feedback-recommendations-stay-mine]],
 [[soak-bridge-gateway-outages-2026-07-23]].
+
+## 2026-08-20. A prescribed probe insisted on distinguishing two cases, using a predicate that cannot
+
+Ruling 12 elevated `context_payload` capture to the top of the queue and wrote the command to settle
+it: count `signal_attempts` rows per product over seven days, and count the same restricted to rows
+whose payload is **not null**. Then the sentence that makes it a real probe: *"what matters is that
+both halves are run, because the null-payload count alone cannot tell the two cases apart."*
+
+That reasoning is correct and it is applied one level too high. The column is `bytea`. A stub payload
+is 141 bytes, which is not null, so **`count(context_payload)` reads a stub as healthy** and only a
+NULL fails it. Payloads were never null on any day, including every day of the outage. Both prescribed
+branches - *rows exist and payloads are null* and *no rows exist* - are false, and neither can be
+false in an informative way. The probe could not have detected the thing it was prescribed for, in
+either direction, and it would have returned a clean bill on the darkest day.
+
+**The test that catches this, and it is the ruling's own sentence turned on its own predicate:** ask
+what two states the predicate has to separate, then construct the value that sits in the middle. Here
+that value is a short non-null blob, and asking "what does `count()` say about a 141-byte payload"
+takes one sentence. `length()` separates them; so does `context_payload_size_bytes`, which is an
+integer column **two positions away in the same row** and was never reached for.
+
+**The reason it survived a fortnight is the second half.** A blocked label parked the item before the
+predicate was ever exercised, so nothing ran and nothing could disagree. A probe that never runs is
+never wrong. This is the same trap as [[feedback-no-claim-without-a-command]]'s "a check whose PASS is
+empty output fails silently", one layer down: there the pass condition cannot produce a hit, here the
+predicate cannot produce a distinction. Both look like a passing check.
+
+**A second claim shape from the same investigation, worth its own line.** The conditioner sweep
+measured the outage correctly, with the right predicate, and then wrote *"none will accumulate until
+payload capture is restored."* Its window ended 2026-08-03; capture recovered 2026-08-04 06:00Z. The
+measurement was sound and the forward projection was the only part that broke, because **a frozen
+window is precisely the instrument that cannot see whether accumulation resumes.** Treat any "and
+none will" clause as a separate claim from the measurement it is attached to, needing its own
+re-check with a date on it. Recorded as **D320**, **D321**, and **D322**.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[feedback-use-the-existing-instrument]],
+[[deploy-verify-the-premise-not-just-the-code]], [[positive-control-can-be-the-defect]].

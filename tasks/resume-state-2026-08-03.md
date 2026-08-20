@@ -136,10 +136,15 @@ banked even if the workflow died):
   **#149** (2026-08-04, operator-scheduled THIS SESSION, sequenced after S1 B/C commits —
   construction.py is S1-B-owned until then). Still to file at the seam: (b) offline follow-up —
   recompute ES/NQ under a true bar-count M1 guard + fixed M3 split (report §7 item 0b).
-- OPERATOR DECISION surfaced by S2 (report §4.1): `context_payload` capture died on ALL THREE
+- ~~OPERATOR DECISION surfaced by S2 (report §4.1): `context_payload` capture died on ALL THREE
   products at the 51ce0ab mech cutover (2026-07-30 14:50 UTC) — corpus frozen at 10 days, A4
   blocked, A5 forward measurement impossible until capture is restored. Is payload-dark under
-  mech mode intended?
+  mech mode intended?~~ ✅ **NO DECISION IS NEEDED. Closed 2026-08-20 by D320 and D321.** Capture is
+  not mode-dependent and was never turned off: the outage ran 2026-07-30 15:00Z to 2026-08-04
+  06:00Z, recovered on its own, and 15 days of post-spec context have accumulated since (ES 1,304 /
+  GC 1,312 / NQ 1,313 real payloads). The corpus is not frozen, A4 is not blocked, and A5's forward
+  measurement is possible. The `51ce0ab` attribution is refuted by control: `AI_SPECIALIST_ENABLED`
+  is `false` in all three containers today while capture is healthy.
 - Wedged codex PID 33292: harmless leftover, ignore.
 
 ## Key paths

@@ -442,20 +442,27 @@ fade names the field. Three pins, red first, all killed by the single mutation
 3. **Does Q1's anchor redefinition govern target sourcing and the H7 void segment?** RULED and
    CLOSED by ruling 2 above: no to both, and `1221716` names `entry_reference` apart from the
    anchor so neither can move with it again.
-4. **`context_payload` capture is dark** on all three products since the 2026-07-30 14:50Z mech
-   cutover. Blocks A4 and any forward measurement. Not caused by this build.
+4. ~~**`context_payload` capture is dark** on all three products since the 2026-07-30 14:50Z mech
+   cutover. Blocks A4 and any forward measurement.~~ ✅ **CLOSED 2026-08-20 by D320 and D321.** The
+   outage was real and bounded, 2026-07-30 15:00Z to 2026-08-04 06:00Z, and it recovered on its own.
+   Capture has been healthy for 15 days and A4 is unblocked. The last clause was correct throughout:
+   not caused by this build.
 
 ## Resuming
 
 Verify first, in this order: `git log --oneline -5`, `git status --porcelain src/ tests/`, then
 `PYTHONPATH=src python -m pytest -q -p no:randomly` (PYTHONPATH is mandatory; an editable install
-points at the sibling `booksmart` repo). Do not deploy: container lifecycle and `scripts/deploy.ps1`
-are refused by the permission layer and belong to the operator.
+points at the sibling `booksmart` repo). ~~Do not deploy: container lifecycle and
+`scripts/deploy.ps1` are refused by the permission layer and belong to the operator.~~ ❌ **The
+refusal is stale, and this is the fifth copy of that label found on 2026-08-20.** The operator ruled
+on 2026-08-16 that `deploy.ps1` is ours to run when a task calls for it. What has not changed is
+everything the script's own ordering protects, so do not take it apart.
 
-Item 2 (the reach collision) and item 4 (`context_payload` dark) stay open and are the operator's,
-not findings: item 2 is pinned deliberately and fixing it needs either a doctrine change or a
-re-opened ruling, and item 4 predates this build and blocks A4's forward measurement whatever the
-council said.
+~~Item 2 (the reach collision) and item 4 (`context_payload` dark) stay open and are the operator's,
+not findings~~ ⚠️ **Item 4 is closed, see above.** Item 2 stands exactly as written: it is pinned
+deliberately and fixing it needs either a doctrine change or a re-opened ruling. Item 4's clause,
+that it blocks A4's forward measurement whatever the council said, was true when written and is not
+any more.
 
 ## Council verdict, 2026-08-05: FIX FIRST, DO NOT DEPLOY
 
@@ -670,6 +677,12 @@ pre-deploy sizing available, and it needs the operator to run it.
 Consequence for item 4: `context_payload` capture being dark since 2026-07-30 14:50Z stops being
 only "blocks A4". It is now the prerequisite for measuring the guard forward, since no history can
 measure it backward.
+
+✅ **The prerequisite is met, 2026-08-20. D320 and D321.** Capture recovered on 2026-08-04 06:00Z and
+15 days of forward context now exist, so the guard can be measured forward on live rows. This
+paragraph was the sharpest statement of why the item mattered, and it is the reason lifting the
+blocker is worth more than closing a ticket: the measurement it was waiting for is now merely
+unscheduled rather than impossible.
 
 
 ## Ruling 3's condition discharged: eviction and selection re-measured at the fixed state
@@ -979,6 +992,30 @@ principles forbid.
 
 ### Ruling 9: item 4, `context_payload` capture dark since 2026-07-30 14:50Z. HANDED BACK, ELEVATED.
 
+✅ **DISCHARGED 2026-08-20. The capture never broke, and the outage it describes ended 16 days ago.
+D320.** Everything below stands as written and is left in place, because the reasoning was sound at
+the time and only its premise turned out to be wrong. Two things refute it:
+
+- **The probe was never blocked.** Production DB reads run, and have run since the `AGENTS.md`
+  re-measurement of 2026-08-13. The label is corrected in
+  `tasks/deploy-health-sweep-2026-08-05.md`, which is the copy that parked this item.
+- **The prescribed test could not have answered the question in either direction.**
+  `context_payload` is `bytea`, not `jsonb`, so `count(context_payload)` counts a 141-byte stub as
+  healthy and only a NULL fails it. Payloads were never null. The predicate that works is
+  `length(context_payload)`.
+
+Measured with it, the outage is real, bounded and closed: daily mean length ran **5,518** on
+2026-07-30, **141** for four days, then **5,631** on 08-04 and healthy every day since. Both edges pin
+to the hour, onset **2026-07-30 15:00Z** and recovery **2026-08-04 06:00Z**, a span of 4 d 15 h.
+
+🔑 **And the capture site is not the fault.** All 761 stub rows are `PIPELINE_ERROR` at
+`NO_CURRENT_SPECIALIST_BIAS`, none `NO_SIGNAL`, none `EMITTED`; the same error class appears 239
+times in the healthy era. The site faithfully recorded what it was handed. Payload length is a proxy
+for that error class rather than an independent capture-health signal, which is why the "if the
+payloads are null, the capture site is the fault" branch below never fires. `AI_SPECIALIST_ENABLED`
+was my leading hypothesis and the control killed it: the flag is `false` in all three containers
+right now, while capture is healthy.
+
 Ruled a prerequisite, not a nice-to-have, and NOT attempted in this sprint.
 
 Ruling 3's condition can only be discharged forward, because it cannot be discharged backward: there
@@ -987,14 +1024,23 @@ is no fade history and no excursion history in production. The build is undeploy
 harness in `tasks/fuzz_eviction.py` is the only measurement that exists, and its own limits are
 stated where its numbers are.
 
-Restoring `context_payload` capture is a production diagnosis. Production DB reads via
+~~Restoring `context_payload` capture is a production diagnosis. Production DB reads via
 `docker compose exec psql` are refused by the permission layer here, so the first command of that
-diagnosis is one only the operator can run. Attempting it by inference would be exactly the
-substitution the no-claim-without-a-command rule exists to stop.
+diagnosis is one only the operator can run.~~ ❌ **The refusal is the part that was wrong.** The
+command runs, in the documented form
+`docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart
+-c "..."`, and the whole diagnosis above was run from this session on 2026-08-20. The instinct in the
+next sentence was right and is what makes the error legible now: attempting it by inference would be
+exactly the substitution the no-claim-without-a-command rule exists to stop.
 
 What the operator needs to know: until capture is restored, the retrace floor and the maturity gate
 ship measured only against a synthetic corpus and their live effect cannot be observed. Both fail
 closed, so the risk of shipping unmeasured is fewer signals, not worse ones.
+
+✅ **That constraint is lifted.** Capture has been healthy since 2026-08-04 06:00Z, so the live
+evidence this paragraph was waiting for exists and can be queried now. The floors are still
+unreviewed on it, which is a measurement someone has to run rather than a blocker anyone is waiting
+on.
 
 ## Rulings 10 to 12: the second delegated set, 2026-08-05
 
@@ -1087,9 +1133,17 @@ ruling. A quoted finding is a claim with an expiry date.
 
 ### Ruling 12: ruling 9 stands as written. HANDED BACK, and it is now the top of the queue.
 
-Nothing has changed the substance: restoring `context_payload` capture is a production diagnosis
+✅ **DISCHARGED 2026-08-20 with ruling 9. D320.** This ruling re-affirmed ruling 9 on the same
+premise, so it inherited the same two errors and elevated them: it re-stated the refusal that was not
+a refusal, and it prescribed the `count(context_payload)` test that a `bytea` column cannot answer.
+🔑 **The lesson worth keeping is the elevation itself.** Re-affirming an item without re-testing its
+blocker is what moved a non-blocker to the top of the queue and held it there for a fortnight; the
+re-affirmation read as a second opinion when it was the same opinion.
+
+~~Nothing has changed the substance: restoring `context_payload` capture is a production diagnosis
 whose first command is a production DB read, and those are refused by the permission layer in this
-session. It is an operator action, not a deferral this session can discharge.
+session. It is an operator action, not a deferral this session can discharge.~~ The read runs, and
+this session discharged it.
 
 What the delegation does change is its rank. Ruling 3's condition can only be discharged forward, so
 every measurement this sprint's floors would need in order to be reviewed on live evidence is
@@ -1100,9 +1154,17 @@ But "fewer" cannot be quantified until capture is back, and the participation fl
 estimate (3.71% / 3.21% / 2.14% of allowed minutes removed on ES / GC / NQ) is a replay number that
 has never been checked against production.
 
-The first command of that diagnosis, for the operator to run, is a count of recent
+~~The first command of that diagnosis, for the operator to run, is a count of recent
 `booksmart_data.signal_attempts` rows per product over the last seven days, and the same count
 restricted to rows whose `context_payload` is not null. If rows exist and the payloads are null, the
 capture site is the fault. If no rows exist, the attempts never reached the writer and the diagnosis
-starts a layer earlier. The exact SQL is in the ruling 9 section above; what matters is that both
-halves are run, because the null-payload count alone cannot tell the two cases apart.
+starts a layer earlier.~~ ❌ **Run 2026-08-20, and it returns ESU6 676/676, GCZ6 680/680, NQU6
+677/677 non-null, most recent 20:50Z.** Both prescribed branches are false, which is the tell that
+the test was wrong rather than the system healthy: `context_payload` is `bytea`, so a stub is
+non-null and neither branch can see it. Replace the predicate with `length(context_payload)` and the
+whole history resolves, as above.
+
+The sentence that follows survives the correction and is worth keeping. What matters is that both
+halves are run, because the null-payload count alone cannot tell the two cases apart. The same
+argument one level down is what should have been applied to the predicate: a count that cannot
+distinguish an empty payload from a full one cannot tell those two cases apart either.

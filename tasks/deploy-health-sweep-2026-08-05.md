@@ -150,8 +150,13 @@ and a wrong database name look identical from the error text.
   🔑 **The consequence is the reason this correction is worth making at all: this line is what still
   parks ruling 9 (`context_payload` capture, dark on all three products since 2026-07-30 14:50Z),
   which ruling 12 elevated to the top of the queue.** It has therefore been sitting behind a
-  non-blocker for a fortnight. Picked up on 2026-08-20; see `tasks/va-trigger-state-2026-08-05.md`
-  ruling 9 for the SQL and the scope.
+  non-blocker for a fortnight. **Picked up and DISCHARGED the same day, 2026-08-20, as D320**, and
+  the outcome is worth stating here rather than only in the ruling: the capture never broke, the
+  outage was real but ran 2026-07-30 15:00Z to 2026-08-04 06:00Z and self-resolved 16 days ago, and
+  the 761 stub rows are all `PIPELINE_ERROR` at `NO_CURRENT_SPECIALIST_BIAS`, which is the capture
+  site recording faithfully rather than failing. Ruling 9's own test could not have found any of
+  that, because `context_payload` is `bytea` and it prescribed `count()`, which reads a 141-byte
+  stub as healthy. Full record in `tasks/va-trigger-state-2026-08-05.md` ruling 9, and in D320.
 
 ## Probe trap: how to verify the participation gate without getting a false answer
 
