@@ -1,14 +1,27 @@
 # Why emitted signals get stopped out - diagnosis
 
-**STATUS:** ROOT CAUSE ESTABLISHED AND LOCATED IN CODE. FIX NOT APPLIED (bin 2:
-the change alters the live emission path and the stop a trader acts on, which is
-a product decision, not a coding one).
+**STATUS:** ROOT CAUSE ESTABLISHED, AND THE FIX IS NOW APPLIED IN THE REPO,
+NOT DEPLOYED. The operator released bin 2 on 2026-08-20 ("continue to
+implement"), so the recommended option 1 below is built as F1. It ships with F2
+and F3a in one deploy.
 
-**LAST UPDATED:** 2026-08-20 19:30Z
+**LAST UPDATED:** 2026-08-20 22:25Z
 
-**DONE:** measurement only, no code touched. This file is the artifact.
+**DONE:** measurement (this file), then the fix. Red test alone at **984cad5**
+(4 failed, 35 passed), implementation in `signals/geometry.py` and
+`ai/orchestrator.py`. Full suite 6120 passed / 27 skipped, ruff clean, six
+mutations applied and all six killed. Recorded as **D324**.
 
-**NEXT:** operator decision on the stop floor. See "The fix, unapplied".
+**NEXT:** F2, per `tasks/fix-plan-2026-08-20.md`. Nothing further is owed here.
+
+⚠️ **One number in this file was calibrated on a PROXY and the production value
+differs.** The ATR figures below come from 15-minute bucket ranges I computed
+over stored bars, because at the time I believed `atr_points` was not persisted.
+It is (`orchestrator.py:4316`). Against the real persisted ATR, 9 of the 11
+signals that carried one had a stop under the floor, and **16 of the 27 carried
+no ATR at all**, so the floor fails open on 59% of signals. That limit is F6 in
+the fix plan. The proxy-based calibration of k=0.5 still stands; what changes is
+the claimed coverage.
 
 **OPEN:** none here. The directional bias named in the first version of this
 block is now diagnosed in `tasks/direction-bias-2026-08-20.md`.
@@ -207,6 +220,14 @@ product decision rather than a coding one, and it sits on the live emission path
 **Recommended: option 1**, with the floor expressed in ATR rather than ticks so
 it travels across products, and with a red test first that pins
 `190826LON2`'s 2.00-point NQ stop as unemittable.
+
+✅ **BUILT 2026-08-20 as F1, at `ATR_STOP_FLOOR_MULTIPLE = 0.5` rather than the
+"roughly 1.0 to 1.5" this section proposed.** That range was written before any
+ATR was measured, and measurement refuted it: live stops run 0.57-0.76 ATR, so a
+floor at 1.0 refuses essentially every structural stop and retires structural
+stops as a category instead of flooring them. By outcome the two populations
+separate at 0.42 (stopped) against 0.75 (T3 win), and 0.5 sits between them.
+Full reasoning in **D324**.
 
 **This recommendation is mine, not the operator's.** If it is taken and turns out
 wrong, it was wrong when I wrote it.

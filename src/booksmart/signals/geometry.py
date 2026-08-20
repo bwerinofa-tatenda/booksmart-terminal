@@ -73,6 +73,25 @@ ATR_MIN_BUCKET_BARS = 12
 # correctly across GC/ES/NQ.
 ATR_STOP_MULTIPLE = 1.5
 
+# Minimum stop distance any candidate must clear, in ATR multiples, and per
+# product for the same reason as above: the ATR already carries the product.
+#
+# Measured 2026-08-20 over 27 emitted signals reconstructed against T3
+# (tasks/signal-stop-geometry-2026-08-20.md). 74% stopped out, at a median of 7
+# minutes from emission, and ten of the twenty stop-outs went on to reach T3
+# anyway - the direction was right and the stop could not survive the wait. Stop
+# distance in ATR units separates the populations: median 0.42 for the losses
+# against 0.75 for the wins. A floor of 0.5 sits between them, refusing ten of
+# the twenty losing stops and two of the seven winning ones.
+#
+# Two properties make the floor safe to apply before the priority ladder. It can
+# never leave a plan unproducible while an ATR exists, because it is strictly
+# below ATR_STOP_MULTIPLE and so the ATR candidate always clears it. And
+# refusing a candidate does not refuse the signal - the walk falls through to
+# the next structural level and then to the ATR stop - so a winner whose tight
+# stop is refused is widened rather than lost.
+ATR_STOP_FLOOR_MULTIPLE = 0.5
+
 # Target ladder, in R (multiples of the ACTUAL stop distance).
 TARGET_R_MULTIPLES: tuple[float, ...] = (1.0, 2.0, 3.0)
 
@@ -115,6 +134,12 @@ class TradePlan:
     could serve the tier's cap and the plan carries the highest-priority stop
     instead. It is a flag, not a refusal — see the module docstring for why.
     ``cap_ticks`` is the cap that was applied, or ``None`` for an uncapped tier.
+
+    ``floor_ticks`` is the volatility floor every candidate had to clear, or
+    ``None`` when no ATR was available and the floor failed open. It is recorded
+    so a plan can be audited against the stop it did NOT take, and so the
+    fail-open case is legible rather than indistinguishable from a floor that
+    happened to bind on nothing.
     """
 
     stop_loss: float
@@ -125,6 +150,7 @@ class TradePlan:
     atr_points: float | None
     cap_ticks: int | None = None
     cap_exceeded: bool = False
+    floor_ticks: float | None = None
 
 
 # ── averaged true range ──────────────────────────────────────────────────────
@@ -372,7 +398,9 @@ def _stop_candidates(
 
     Within 1 and 2 the nearest to entry comes first, so a caller walking the
     list and taking the first entry that serves the cap gets the tightest stop
-    that still sits beyond real structure.
+    that still sits beyond real structure. ``plan_trade_geometry`` drops
+    candidates under ``ATR_STOP_FLOOR_MULTIPLE`` ATRs before that walk, so
+    "tightest" means tightest among stops wide enough to survive the noise.
     """
     out: list[tuple[str, float, float | None]] = []
 
@@ -439,10 +467,13 @@ def plan_trade_geometry(
 ) -> TradePlan | None:
     """The mechanical plan for one directional signal, or ``None``.
 
-    ``None`` means **no directional signal**, and it now has exactly one cause:
-    no stop source could be placed beyond real structure at least one tick from
-    entry. A tier-cap breach is NOT a cause — it is recorded on the returned
-    plan as ``cap_exceeded`` (module docstring for the measurement behind that).
+    ``None`` means **no directional signal**, and it has one cause: no stop
+    source could be placed beyond real structure at least one tick from entry
+    AND clear of the volatility floor. A tier-cap breach is NOT a cause — it is
+    recorded on the returned plan as ``cap_exceeded`` (module docstring for the
+    measurement behind that). Neither is the floor on its own: whenever an ATR
+    exists the ATR candidate clears it by construction, so the floor can only
+    change WHICH stop is chosen, never whether one is.
 
     Selection is two-pass over the same priority ladder: the highest-priority
     candidate that serves the cap wins, and only if none does is the
@@ -453,7 +484,9 @@ def plan_trade_geometry(
     The cap is still never satisfied by widening a stop, and never by tightening
     one inside the structure it is anchored to: a 5-tick GC stop invented to fit
     the cap sits inside a single minute bar's average range and would be a
-    guaranteed loss, which is worse than either alternative.
+    guaranteed loss, which is worse than either alternative. That hazard is no
+    longer only documented — ``ATR_STOP_FLOOR_MULTIPLE`` refuses a candidate
+    that arrives at the same place because structure genuinely sits that close.
     """
     if direction not in ("LONG", "SHORT"):
         return None
@@ -466,6 +499,14 @@ def plan_trade_geometry(
     entry_price = round(entry_price, 2)
     cap = tier_cap_ticks(tier, params)
 
+    # The volatility floor, in ticks, or ``None`` when no ATR is available. An
+    # absent ATR is a data-quality state rather than a reason to stop emitting,
+    # so the floor fails open and the pre-floor behaviour stands.
+    atr = _finite(atr_points)
+    floor_ticks: float | None = None
+    if atr is not None and atr > 0:
+        floor_ticks = ATR_STOP_FLOOR_MULTIPLE * atr / params.tick
+
     # Ticks are measured on the ROUNDED prices — the same two values that get
     # persisted and that construction._assess_construction re-measures. A
     # sub-tick stop is unemittable (``emission._geometry_fails`` rejects
@@ -477,6 +518,8 @@ def plan_trade_geometry(
         stop = round(raw_stop, 2)
         risk_ticks = abs(entry_price - stop) / params.tick
         if risk_ticks < 1.0 - _EPS:
+            continue
+        if floor_ticks is not None and risk_ticks < floor_ticks - _EPS:
             continue
         viable.append((source, stop, reference, risk_ticks))
 
@@ -500,7 +543,8 @@ def plan_trade_geometry(
         stop_source=source,
         stop_reference=reference,
         risk_ticks=risk_ticks,
-        atr_points=_finite(atr_points),
+        atr_points=atr,
         cap_ticks=cap,
         cap_exceeded=cap_exceeded,
+        floor_ticks=floor_ticks,
     )

@@ -3266,3 +3266,49 @@ the window holds no macro shock, so the upper tail is unconstrained; GC's 4.787%
 single session. Nothing here separates RTH from the overnight, and the profile is the whole
 session, so a product whose range is built overnight and one that builds it in the cash session
 read identically.
+
+## 7.8 A stop under half the instrument's own ATR is a coin flip the direction cannot win
+
+**Manual:** trader and risk. **Evidence:** *measured*, on a small sample. **Date:** 2026-08-20.
+
+**Source:** `booksmart_data.signals` joined forward against `public.minute_bars`, production. Every
+signal emitted in the ten days to 2026-08-20, n=27, walked minute by minute from `generated_at` to
+whichever came first: the stop, or T3. Scored against **T3**, never T1, at the operator's
+instruction that T1 "is always so close it shouldn't count for much". Bars pool the `live` and
+`history` writers, which is conservative in the direction of finding FEWER stop-outs.
+
+Twenty of the twenty-seven were stopped out, 74.1%, at a median of **seven minutes** from emission,
+eleven of them inside five minutes. Stop distance expressed in the instrument's own ATR separates
+the two populations:
+
+| outcome | n | median stop, in ATR | under 0.50 ATR | median stop, in 1-minute bars |
+|---|---|---|---|---|
+| **stopped** | 20 | **0.42** | 10 of 20 | 2.52 |
+| **reached T3** | 7 | **0.75** | 2 of 7 | 3.49 |
+
+**Ten of the twenty stop-outs reached T3 anyway**, inside the same eight-hour window. The trade was
+right and the stop was not survivable. The clearest instance is five NQ longs emitted between 09:10
+and 10:00Z on 2026-08-19: every one stopped within one to four minutes, and every one reached T3
+around 12:30Z, about two and a half hours after it was emitted. The stop that would have survived was between
+five and thirty-two times the stop used.
+
+**The mechanism is that the stop is pinned to structure while the entry chases price**, so the
+distance is whatever the gap happens to be at the moment of emission rather than a property of the
+instrument. Four consecutive NQ signals carried the same stop price at four different entries, and
+the distance collapsed from 10.50 points to 2.00 as entry drifted toward the anchor.
+
+**What follows for a reader.** Half an ATR is the point below which the distribution of one-minute
+noise, not the direction of the trade, decides the outcome. A stop quoted in ticks, or anchored to
+a level without asking how far that level currently sits, carries no information about whether it
+can survive the next ten minutes. The same fact in the other direction is the more useful one: when
+a stop must be tight because the level is close, the honest response is to widen to the volatility
+and accept the worse reward-to-risk, or to pass, but not to keep the tight stop and advertise the
+better ratio.
+
+*Not measured and it matters:* 27 signals over ten days is a small sample, and it is not evenly
+spread across products (GC 11, NQ 14, ES 2), so the ES column is decorative. The separation is real
+and in the predicted direction but it is **not total** - two winners had tight stops and one loser
+had a seven-bar stop - so stop width is the dominant measured factor rather than the only one; the
+direction defect recorded the same day is the other. Nothing here measures what the stop-out rate
+would have been at a wider stop, because that counterfactual is not in the tape: it is inferred
+from how far price later travelled, which assumes the trade would still have been taken and held.
