@@ -548,9 +548,18 @@ comparison starts filling from the next brief cycle.
 
 **What this does to the tier.** Row 1's *lead time* argument collapses, since the mech rows are
 already four weeks deep; what survives is that the comparison column starts empty and needs its own
-accumulation. Rows 2 and 3 stand exactly as written, and `AI_VALUE_REJECT_ENABLED` is confirmed
-genuinely absent from all three containers. **Tier 2 stays where it is**, and the reasoning is now
+accumulation. ~~Rows 2 and 3 stand exactly as written, and `AI_VALUE_REJECT_ENABLED` is confirmed
+genuinely absent from all three containers.~~ **Tier 2 stays where it is**, and the reasoning is now
 better rather than worse: one of its three switches turns out to be nearly free.
+
+✅ **ALL THREE ROWS ARE NOW CLOSED, and this tier is done. Swept 2026-08-20.** Row 1's surviving half
+died with the live-only ruling, which took `mech_shadow` off the table and with it M1's instrument.
+Row 2 is `true` in all three containers, measured by `docker inspect`, so the struck sentence above
+is the exact opposite of what is running and must not be acted on: `RECIPE_VP_EDGE` **can** fire, and
+an empty recipe menu on ES or NQ now needs a different explanation. Row 3's clock started 2026-08-20
+and its first countable day is 2026-08-21. **The tier's whole argument was lead time, and the lead
+time is now being served**, so what tier 5 waits on is the soak's five days rather than a decision.
+See D-B, which is closed.
 
 ~~Note the stale reason attached to the first row: `mech-sprint-implementation-plan.md:622-626` says the
 gate is an image dating from 2026-07-31. The rebuild happened on 2026-08-14. What actually remains is the
@@ -969,18 +978,25 @@ _(collected here so they can be answered in one pass)_
 > | | Question | Answer needed |
 > |---|---|---|
 > | **D-H** | **No gate can be run.** Raise the monthly spend limit, wait for the reset, or release A3 to A7 on the evidence in hand? | raise / wait / release |
-> | **D-B** | ~~Set `AI_BRIEF_MODE=mech_shadow`, set `AI_VALUE_REJECT_ENABLED=true` on ES and NQ, and~~ open an ES/NQ soak window? **Items 1 and 2 are now both closed AND applied**: item 1 withdrawn by the live-only ruling (no shadow legs), item 2 ruled yes on 2026-08-17 and extended to GC (`tasks/operator-rulings.md`, both 08-17 sections), then **written to `.env.prod` and live in all three containers on 2026-08-18**, which it had not been for a day. Only the soak window remains. | yes / no, item 3 only |
+> | ~~**D-B**~~ | ✅ **ALL THREE ITEMS CLOSED, 2026-08-20. Nothing here is a question any more.** Item 1 withdrawn by the live-only ruling (no shadow legs). Item 2 ruled yes on 2026-08-17, extended to GC (`tasks/operator-rulings.md`, both 08-17 sections), written to `.env.prod` and live in all three containers on 2026-08-18. Item 3, the soak window, was ruled yes on 2026-08-18 (`tasks/decisions-execution-2026-08-18.md` §4) and its start gate then passed at 12:38:05Z on 2026-08-20, so **the clock is running** and the first countable day is 2026-08-21. | answered |
 > | ~~**D-G**~~ | ✅ **DISCHARGED 2026-08-18. Authorised, run five times, and it passes.** C2 returns a fresh image, so C3 steps 10 to 14 and A4 step 5 unblock subject to A-D30 — but only with a non-zero delay between the two frames. Zero delay is 0 for 2 and non-zero is 3 for 3, with the threshold bounded inside (0, 100] ms. **D279**, and the full measurement is in the D-G section below. | answered |
 > | **D-E** | 🔽 **DEPRIORITISED 2026-08-20.** Rotate the iVolatility credential at the vendor. The operator's premise that the repo does not use it is confirmed by grep and pinned by two negative tests, so nothing in tree can reach an unrotated key. Still open, no longer urgent. | you, at iVolatility, unhurried |
 >
-> **D-H and D-B gate scheduled work; D-G did too and no longer does.** D-B is
-> tier 2, and tier 5 cannot start until tier 2 has produced data, so a no or a silence stalls the
-> calibration half of this order and nothing else. It stays with you because every item in it makes the
-> system **more active**, which is the one category this project flags rather than ships, and that flag is
-> expressly kept above the autonomy ruling. D-G sat inside tier 4, which is why it was easy to miss: row
-> 1 is startable today and C2 was a STOP three steps in. D-E gates nothing here and is a security item;
-> it was flagged urgent on 2026-08-13 and deprioritised on 2026-08-20 once the repo was confirmed to
-> have no path to it. No deploy can perform it either way.
+> ✅ **NOTHING IN THIS SECTION GATES SCHEDULED WORK ANY MORE, 2026-08-20. The four lines are down to
+> one, and that one is deprioritised.** D-H closed, D-G discharged, D-B closed on its last item when
+> the soak clock started. **Only D-E is open**, it gates nothing in this document, and no deploy can
+> perform it. So a reader arriving here should not wait on an answer before scheduling: what holds the
+> remaining tiers is the deploy in `tasks/apply-d289-d291-2026-08-20.md` and the soak's own five days,
+> neither of which is a question.
+>
+> The paragraph this replaces read *"D-H and D-B gate scheduled work"*, which was true when it was
+> written and is the shape §1 warns about: a status sentence goes stale silently while the sections
+> under it are kept current one at a time. Its surviving reasoning is worth keeping, so: **D-B stayed
+> with the operator because every item in it makes the system more active**, which is the one category
+> this project flags rather than ships and which is expressly kept above the autonomy ruling. **D-G sat
+> inside tier 4, which is why it was easy to miss**: row 1 was startable while C2 was a STOP three
+> steps in. **D-E is a security item**, flagged urgent on 2026-08-13 and deprioritised on 2026-08-20
+> once the repo was confirmed to have no path to the credential.
 >
 > ✅ **THAT GATE IS DISCHARGED AND THE SOAK CLOCK STARTED 2026-08-20. The "answered no" below is
 > superseded on the same day it was written.** The tape came back at 12:26:06Z after the gateway
@@ -1153,7 +1169,18 @@ isolated red. It does not gate work that touches no migration.
 
 ### D-B. The three tier 2 switches, and they are one decision taken three times
 
-**Status 2026-08-17: two of the three are closed and only item 3 is still a question.** Item 1 is
+✅ **CLOSED 2026-08-20 when the last item stopped being a question.** Item 3, the ES/NQ soak window,
+was ruled yes on 2026-08-18 (`tasks/decisions-execution-2026-08-18.md` §4, *"starting the first full
+session after T24 Layer 1 is live"*), and its start gate then passed at 12:38:05Z on 2026-08-20 with
+`live_trades` and `bbo_quotes` both advancing on all three products. **The clock starts on
+2026-08-20**, the first countable day is **2026-08-21** because the outage left 08-20 a partial
+session, and the earliest close is **2026-08-28** on the two-Fridays leg of the hard floor. The
+ledger that makes that close a binary check is `docs/es-calibration-plan.md` §8, one row per day
+from `python scripts/soak_day.py --date <d> --day <n>`. ⚠️ **A clean streak does not close the whole
+of measurement 5**: the `mbp_snapshots` depth gap is a separate operator ruling and is untouched by
+any amount of live tape.
+
+~~**Status 2026-08-17: two of the three are closed and only item 3 is still a question.**~~ Item 1 is
 WITHDRAWN by the live-only ruling (no shadow legs, `tasks/operator-rulings.md` first 08-17 section),
 which takes M1's instrument with it; item 2 is RULED YES and extended to GC, so
 `AI_VALUE_REJECT_ENABLED=true` goes on all three products (snippet and restart costs in
@@ -1195,7 +1222,8 @@ separately costs three cycles for one answer.
    `value-reject-disabled-kills-vp-edge`, which is deleted. `RECIPE_VP_EDGE` can fire, so an empty
    recipe menu on ES or NQ needs a different explanation now.
 3. **An ES/NQ observe soak window.** Not a switch so much as a block of operator time, and it is what
-   moves both draft templates off `calibrated: null`.
+   moves both draft templates off `calibrated: null`. ✅ **RULED YES 2026-08-18 AND RUNNING SINCE
+   2026-08-20**, per the block at the head of this section.
 
 **Recommendation: yes to all three, and soon, but 1 and 2 want a stated observation window rather than an
 open-ended on.** The asymmetry is worth naming: 1 and 2 change what reaches the live menu, while 3 only
