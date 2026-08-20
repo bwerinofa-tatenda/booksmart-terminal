@@ -153,10 +153,21 @@ The `_frames` deque has a maximum length of `HeatmapConfig.max_frames` (default 
 ```python
 if len(self._frames) == self._frames.maxlen:
     old = self._frames[0]
-    self._clusterer.remove_frame(old.bid_levels, old.ask_levels, ...)
+    self._clusterer.remove_binned_frame(old.bid_bins, old.ask_bins)
 ```
 
 This is important: the clusterer does not poll the deque — it maintains its own running sums. Without this explicit eviction call, the clusterer would accumulate stats indefinitely, and persistence percentages would become increasingly diluted and meaningless.
+
+### What a retained frame holds, and why it is not the book
+
+A `DepthFrame` carries the clusterer's **bins**, not the raw level maps. It used to carry four raw `dict[float, int]` maps, and at 36,000 frames per product that is what exhausted the WSL VM: three product processes reached 11,610 MB against a 10,954 MB VM. Decision D290, 2026-08-20.
+
+The change was available because nothing downstream ever read the window at raw resolution. The clusterer bins on the way in, so eviction was re-aggregating exactly what entry had already computed. `add_frame()` now returns the bins it applied, the heatmap retains those, and `remove_binned_frame()` takes them back. The raw book survives for exactly one capture, on `LiquidityHeatmap._latest_book`, which is all `get_absorption_at_levels()` ever looked at.
+
+Two consequences that are easy to trip over:
+
+- `remove_binned_frame()` is a rename, not a signature tweak. Handing it raw levels fails **silently**: a price that misses `_bins` is skipped by the `continue`, and one that coincides with a real bin decrements a bin it never contributed to. Nothing raises and nothing logs.
+- `set_cluster_ticks()` therefore **clears** the window rather than replaying it. Retained bins are on the old grid, so a replay would be that silent corruption 36,000 times. The cold start is bounded by `min_persistence_frames` (300 frames, so ~30 seconds at 100ms), and it fails closed: no key levels means no nearest level and no stop-hunt key. `persistence_pct` is inflated inside that window, exactly as it already was after every `reset()` and every CME daily boundary.
 
 ### Cluster refresh cadence
 
@@ -274,7 +285,7 @@ Rather than storing frames and recomputing, `LiquidityClusterer` maintains `_bin
 - `bid_max` / `ask_max` — peak volume seen in any single frame
 - `bid_order_count_sum` / `ask_order_count_sum` — cumulative order counts (MBO-derived)
 
-`add_frame()` increments these counters. `remove_frame()` decrements them when an old frame is evicted from the ring buffer. Empty bins (both counts == 0) are pruned to keep the dict lean.
+`add_frame()` increments these counters. `remove_binned_frame()` decrements them when an old frame is evicted from the ring buffer. Empty bins (both counts == 0) are pruned to keep the dict lean.
 
 The update complexity per frame is O(active_levels) — approximately O(20) for the default 20-level depth capture — regardless of how many total frames have been processed.
 
@@ -298,7 +309,7 @@ score = avg_vol * persistence * recency_weight
 
 The `recency_weight` amplifies high-persistence bins because persistence itself correlates with recency (a zone that appeared only in old frames will have lower count). The formula effectively squares persistence for the most stable levels.
 
-A result cache (`_cached_levels`, `_cache_valid`) avoids rerunning this filter on every ContextEngine poll. The cache is invalidated on every `add_frame()` or `remove_frame()` call. Distance fields are always recalculated on top of cached levels because mid-price changes between calls.
+A result cache (`_cached_levels`, `_cache_valid`) avoids rerunning this filter on every ContextEngine poll. The cache is invalidated on every `add_frame()` or `remove_binned_frame()` call. Distance fields are always recalculated on top of cached levels because mid-price changes between calls.
 
 ### Design Decision
 
@@ -309,13 +320,13 @@ An alternative would have been a time-decaying exponential average per bin (no f
 ### Assumptions
 
 - Prices from the order book are tick-aligned. Floating-point imprecision is handled by `_round_to_bin()`, but only up to the 6-decimal precision of the `round()` call.
-- `remove_frame()` is always called with the exact bid/ask dict that was passed to `add_frame()` for the departing frame. If the heatmap passes a different representation (e.g., a copy with different float values), the decrement may not cancel the increment, leaving corrupted stats. The heatmap handles this correctly by passing `old.bid_levels` directly, but this is a brittle contract.
+- `remove_binned_frame()` is always called with the exact bins `add_frame()` returned for the departing frame. If a caller passes a different representation (raw levels, or bins computed at a different width), the decrement does not cancel the increment, leaving corrupted stats. This was the "brittle contract" noted here before D290; the parameter name is now the guard, and it is the only one available, since a wrong-grid price either misses `_bins` or silently decrements the wrong bin.
 
 ### Warnings & Constraints
 
 - `_compute_trend()` requires at least 100 frames in `_trend_frames` before returning a non-`"stable"` result. Before that threshold, all levels are tagged `trend="stable"` regardless of actual volume dynamics. This warm-up period is approximately 10 seconds at 100ms cadence.
 - `_total_frames` is never reset. If the instrument switches (e.g., a contract roll) and a new `LiquidityClusterer` instance is not created, the persistence percentages become diluted because old frames from the previous contract's price range are still counted in `_total_frames`. Contract rolls should trigger a full heatmap re-instantiation.
-- Bin pruning only happens in `remove_frame()` (frame eviction). A bin that accumulates volume and then goes quiet will not be pruned until its frame ages out of the 60-minute window. During that period it may appear as a key level with decreasing persistence but still above the 0.30 threshold.
+- Bin pruning only happens in `remove_binned_frame()` (frame eviction). A bin that accumulates volume and then goes quiet stays unpruned until its frame ages out of the 60-minute window. During that period it may appear as a key level with decreasing persistence that is still over the 0.30 threshold.
 
 ### Scalability
 
