@@ -725,10 +725,73 @@ that prompt line was **already false before F14** and is not this change's defec
 ---
 
 **A note on the prose gate, so a reader does not take the remaining Vale alerts as an oversight.**
-`python scripts/vale_changed.py` returns eight alerts on this file that are deliberately left.
-**Seven sit inside leg A's own report**, at lines 38, 43, 116, 125, 216, 290 and 430. A leg's report
+A whole-file `vale` run returns eight alerts here that are deliberately left. Name the instrument
+carefully: the forward-only gate `python scripts/vale_changed.py` returns **none** of them once this
+file is committed, because it only reads changed lines, so the eight below are quoted from the
+whole-file run and are not reproducible through the gate.
+**Seven sit inside leg A's own report**, at lines 38, 43, 116, 125, 216, 290, and 430. A leg's report
 is a record of what a reviewer produced, and editing it to satisfy a style rule would compromise the
 thing this file exists to preserve. **The eighth, at line 477, is my own heading**, and it is a
 false positive: `Google.Headings` masks code spans to asterisks and then reads the proper noun
 "Codex" as a capitalization error. Every alert in the consolidation that was real has been fixed,
-which was three of them, all Oxford commas and one range. Leg B's raw output produced no alerts.
+which was three of them. Leg B's raw output produced no alerts.
+
+---
+
+## Remediation, applied 2026-08-20
+
+Written after the fixes, and it closes the gate rather than annotating it. Every item the council
+raised that was a coding decision is here with the commit that carries it. The two that are not
+coding decisions are at the bottom, unapplied, and finished.
+
+| Finding | Severity | Applied at | What changed |
+|---|---|---|---|
+| `sample_count` is an exact duplicate of `order_count` | major | `540be22` red, `1d25e7f` green | Removed from `LiquidityMarkerEvent`, the row mapper, the serializer, `ws_contract.json` `LIQUIDITY_MARKER`, the TS type, and the live mock. **D311.** |
+| The persisted column changes meaning with no discriminator | major | same commit | The writer stops supplying the key, so `liquidity_dynamics.sample_count` is NULL on every new row. No migration. History keeps serving the column. |
+| The red arm asserts an identity that holds by construction | major | `540be22` | Replaced by an arm that asks for absence from the event, the row and the wire, keeping the same positive control. |
+| `_window_mbo_counts` orphaned by `b9cba68` | minor | `1d25e7f` | Written in two places, read in none. Removed with the change that orphaned it. |
+| `Dockerfile` never gained `COPY scripts/ scripts/` | blocker | `2a051f1` | Added after the editable install so a script edit does not invalidate that layer. `.dockerignore` gains `scripts/_*`. |
+| `NatsFeed` docstring still names `rithmic.mbo` | minor | `1f43cae` | Corrected to the three subjects actually subscribed, and to `OrderBookSnapshot`. |
+| `test_f15_markers_omit_mbo_line_when_absent` cannot fail | minor | `b66d131` | Deleted. F14 removed the emitter, so both branches render nothing and the arm had no positive control. |
+| Four false claims in the plan | major | `1d1b99f` | Phase 0 closeability, "Python image only", "no unblocked build work left", and OPEN 2's table name, boundary, and discriminator. Steps 0.6a, 0.7 and 0.12's mutation clause rewritten to the removal. |
+
+### Mutation testing: six applied, six killed
+
+Run in a **detached worktree** at `1d1b99f`, not in the shared working tree, because two sessions
+write here and the other one was mid-edit. Each mutation was reverted before the next.
+
+| # | Mutation | Killed by |
+|---|---|---|
+| 1 | re-add `sample_count: int = 0` to `LiquidityMarkerEvent` | `assert not hasattr(event, "sample_count")` |
+| 2 | `liquidity_marker_event_to_row_dict` emits `"sample_count": 0` | the row-dict assertion |
+| 3 | `serialize_liquidity_marker` emits `"sample_count": 0` | the wire assertion |
+| 4 | `acc.order_count += 1` becomes `+= 2` | the identity assertion, `assert 2 == (1 + 0)` |
+| 5 | `ws_contract.json` re-lists the field the serializer dropped | `test_every_event_serializer_emits_contract_fields[LIQUIDITY_MARKER]` |
+| 6 | the TS live mock re-adds it and the contract does not | `contract.test.ts` exact-key equality on `LIQUIDITY_MARKER` |
+
+Mutations 2 and 3 write a **literal** rather than reading the field, deliberately: with the dataclass
+field re-added, the `hasattr` assertion fires first and masks both. A literal isolates each mapper.
+Mutations 5 and 6 are the same pairing seen from opposite sides, and they are what stops the contract
+and its two producers drifting apart in either direction.
+
+### Gates after the fixes
+
+`6102 passed, 27 skipped in 526.26s`, exit 0. The delta against Step 0.12's `6101` is fully
+accounted: minus the deleted F15 arm, plus two the **other session** added to
+`tests/test_replay_seeder.py`, whose collection went 18 to 20. That session also had uncommitted
+work in `src/booksmart/backfill/seeder.py` and `src/booksmart/config.py` during the run, so the
+total is not a clean measurement of this change alone; the affected suites were run separately and
+returned `397 passed`. `python -m ruff check src scripts tests` returns `All checks passed!`.
+`npx tsc --noEmit` silent. `npx vitest run` returns `138 passed (138)` files and
+`1549 passed (1549)` tests. `python scripts/vale_changed.py` returns nothing on any file this
+remediation touched.
+
+### Finished but unapplied, and why
+
+- **The three `trader_expert.md` prompt lines** (`skills/gc/…:766`, `skills/es/…:770`,
+  `skills/nq/…:770`) still describe MBO action counts. The edit is one line per file and it is
+  written down. It is **not applied yet because `skills/` is a live bind mount**: an `Edit` lands
+  inside the running containers immediately, while the deployed image still emits the field the line
+  describes, so applying it now would make the prompt wrong in the other direction until 0.13 runs.
+  It ships in the same window as the deploy. Recorded in the plan's `NEXT`.
+- **Step 0.11a and the bridge-side MBO closure** remain the operator's call, unchanged by this gate.
