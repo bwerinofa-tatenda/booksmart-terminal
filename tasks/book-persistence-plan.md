@@ -1177,6 +1177,21 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       closing Chrome and the other desktop applications. VM headroom is NOT binding, at about
       4.4 GiB of 10.7 GiB. Do not start either the deploy build or the SDK-image test run on this
       reading; a build on a starved host is what bounced the Docker engine mid-RTH on 2026-08-18.
+      ✅ THE MEMORY PRECONDITION HAS CLEARED, RE-MEASURED 2026-08-20 19:40Z, AND THE HOUR HAS NOT.
+      Same instruments as the readings above, which is the point of quoting them: `\Memory\Available
+      MBytes` **1,117** and `\Memory\% Committed Bytes In Use` **72.8%**, against 395 MB / 91% at
+      16:05Z. Commit charge is 18 points below the level that failed the 08-18 build, so the
+      constraint the paragraph above calls binding is no longer binding. **Do not read that as a
+      green light tonight.** The second precondition is the HOUR and it is untouched: this reading is
+      15:40 New York, mid-RTH, and the measured cost of a three-product recreate in that hour is
+      GC 116,318 / ES 649,962 / NQ 921,489 dropped events against zero in every hour from 07:00Z to
+      12:00Z. The deploy is already booked into that window and owns itself; nothing here changes it.
+      🔑 WHAT DOES CHANGE is the OTHER thing this precondition gates. The SDK-image `dotnet test`
+      run costs memory and not market data, so it is now available where the paragraph above says it
+      is not, which unblocks red-before-green for the C# log fix. ⚠️ **It is still not this session's
+      to take**, on ownership rather than on headroom: the other session is committing inside
+      `services/rithmic-bridge` right now (`03d9db2`, `7ff4db4`, `ad9c532` within the hour). Check
+      `git log --oneline -5 -- services/rithmic-bridge` before assuming the fix is still outstanding.
       ⚠️ ONE OWNERSHIP FACT A RESUME MUST CHECK FIRST, because it can invalidate all of the above.
       The other session is live in this exact path. `7b05242 test(feed): pin the mbo-free subscribe
       command` landed at 14:30Z, five minutes before this was written, and
