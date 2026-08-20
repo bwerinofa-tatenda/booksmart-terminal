@@ -370,12 +370,24 @@ distribution.
 - **One behaviour probe executed:** the KEY LEVELS master toggle case in M5, which printed
   `PROBE vol bars with kl=false: 3`.
 
-**What I could not check.** One production probe was refused by the permission layer, so its question
-is recorded rather than answered: `docker compose --env-file .env.prod -p booksmart exec -T
+~~**What I could not check.** One production probe was refused by the permission layer, so its
+question is recorded rather than answered: `docker compose --env-file .env.prod -p booksmart exec -T
 timescaledb psql ...` comparing `poc_price` against the stored `price_buckets` prices, which would
 have measured finding 10 of the refuted list against the database rather than against the producer
-code. The producer argument is strong enough that I do not think it needs the query, but the query is
-the direct evidence and it is the operator's to run.
+code.~~ ✅ **RUN AND ANSWERED. It was never refused, and the producer argument holds.** Closed first
+as **D318** on 80 stored sessions, and re-confirmed 2026-08-20 on all **83** now stored: `poc_price`
+lands exactly on a stored bucket price and is the highest-volume bucket, **83 of 83, on every one of
+ESU6, GCQ6, GCZ6 and NQU6** with no exception. ⚠️ **Two traps this item walked into**, both worth
+carrying: the table is `public.volume_profile_snapshots`, so a probe qualifying it as `booksmart_data`
+fails and reads as a second refusal; and this is the **second copy** of an item already closed
+elsewhere, since `tasks/vp-dp-phase-a.md:217` carries the D318 close. The closing sentence below was
+right: the producer argument did not need the query, and the query agrees with it.
+
+**The direct evidence, recorded so it re-runs rather than being re-argued.** Per instrument, rows /
+`poc_price` on grid / `poc_price` is the max-volume bucket: **ESU6 23/23/23, GCQ6 26/26/26, GCZ6
+12/12/12, NQU6 22/22/22.** One observation that is not part of this finding and is not a defect:
+`jsonb_array_length(price_buckets)` runs as low as **2** on ES and **3** on GCZ6 and NQU6, so very
+thin stored profiles exist. That is the truncation ledger 3.23 describes, not a POC problem.
 
 ## Trace to request, run as its own pass
 
