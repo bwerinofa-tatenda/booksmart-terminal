@@ -3434,3 +3434,32 @@ measurement was a twenty-five second read-only subscription that counted message
 returned zero on trade, bbo, mbp and mbo; it cost nothing and it should have come first. Related:
 [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
 [[feedback-use-the-existing-instrument]].
+
+## 2026-08-20. Two tables that stop together share a writer before they share a source
+
+I retracted a correct finding on an inference that felt like measurement. `public.trades` with
+`source='live'` ends at `2026-08-19 01:20:24.322888Z` and `public.bbo_quotes` ends at
+`2026-08-19 01:20:25.320489Z`. One second apart. I read that as one upstream event, concluded there
+had been no ticks to persist, and retracted a "writer that never started" finding that was right.
+
+**The inference is invalid because both tables are written by the same object.** `BatchWriter` owns
+`trades`, `bbo_quotes`, `delta_metrics`, `session_cvd`, `svi_metrics` and `options_trades` at
+`recorder/batch_writer.py:83-95`. Six tables stopping in the same second is therefore exactly what
+one writer dying looks like, and it is also what one feed stopping looks like, and the timestamps
+cannot tell them apart. Co-stopping is evidence of a shared dependency, and which dependency is a
+separate question that has to be asked separately. The other session answered it from the code and
+got a six-link chain; I answered it from two timestamps and got the wrong sign.
+
+**The discriminator was cheap and available the whole time.** `minute_bars` stayed current from the
+same process throughout, which proves the database and the process were both fine, so the shared
+dependency that died was neither. And GC logged the condition by name every hour:
+`Data coverage audit skipped: dependencies unavailable bar_repo=True batch_writer=False`. One
+`Select-String` for `batch_writer` over the container log would have settled it in one command.
+
+**The second half is about the retraction itself.** A retraction arrives feeling like rigour, which
+is precisely why it gets less scrutiny than the claim it replaces: it is doing the virtuous thing.
+Mine was published to four files before anything tested it. Hold a correction to the standard you
+would hold the original claim to, and if the original had a mechanism and the correction has only a
+coincidence of timestamps, the correction is the weaker of the two. Related:
+[[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
+[[deploy-verify-the-premise-not-just-the-code]].

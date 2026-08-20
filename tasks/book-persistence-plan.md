@@ -901,22 +901,45 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       were arriving by the products' own staleness clock and were not being persisted. The restart
       will hide it by making everything write again, so it wants measuring after the feed is back:
       confirm `public.trades` resumes, and if it does, the gap is its own diagnosis.
-      🔴 RETRACTED 2026-08-20 02:40Z, AND THE WHOLE OF THIS SEPARATE DEFECT DISSOLVES WITH IT. It
-      was sharpened earlier the same day into "a writer that never started", on the reasoning that
-      the staleness clock is process-local and its 20:44Z reading therefore sat inside a process
-      the last stored row predates. That reasoning is void, because `public.trades` carries a
-      `source` column that nobody had read and it answers the question outright. Split by it:
-      `source='live'` ends at `2026-08-19 01:20:24.322888Z`, and `public.bbo_quotes` ends at
-      `2026-08-19 01:20:25.320489Z`. One second apart. Live tick persistence and the book stopped
-      in the SAME event, which is the outage above and not a second fault. There was never a
-      nineteen-hour window in which ticks arrived and went unpersisted; there were no ticks to
-      persist. Do not go looking for a recorder that failed to start.
-      🔻 WHAT THE RETRACTED SHARPENING GOT WRONG, kept because the shape recurs: a last-tick
-      reading and a last-stored-row timestamp were treated as two readings of one quantity. They
-      are not, and two clocks measuring different things is not a disagreement to be reconciled.
-      Reconciling them anyway is what manufactured the defect, and it is why it read as a finding
-      rather than as an artefact. The check that would have caught it is one `group by source`.
-      ⚠️ AND THE REAL FINDING IS THE OPPOSITE OF A DEFECT: BACKFILL IS MASKING THE OUTAGE, WHICH
+      🔴 RETRACTED, THEN THE RETRACTION ITSELF RETRACTED, BOTH ON 2026-08-20, AND THE ORIGINAL
+      READING ABOVE IS THE CORRECT ONE. The middle step said the defect dissolved, on the reasoning
+      that `source='live'` in `public.trades` ends at `2026-08-19 01:20:24.322888Z` and
+      `public.bbo_quotes` ends at `2026-08-19 01:20:25.320489Z`, one second apart, therefore one
+      event upstream, therefore no ticks to write. **The inference is invalid and the reason is
+      worth more than the finding: those two tables share a WRITER.** `BatchWriter` owns `trades`,
+      `bbo_quotes`, `delta_metrics`, `session_cvd`, `svi_metrics` and `options_trades`
+      (`recorder/batch_writer.py:83-95`), so all six stopping together is evidence of one writer
+      dying, not of one feed stopping. Co-stopping tables discriminate a shared writer from a
+      shared source only if you first check whether they HAVE a shared writer.
+      ✅ ROOT CAUSE ESTABLISHED BY THE OTHER SESSION, `44e049a`, and it is a full six-link chain in
+      `docs/tape-persistence-outage-2026-08-19.md` section 5. In short: the `01:24Z` restart raced
+      Postgres through a crash recovery, `wait_for_postgres` (`core/database.py:140`) spent its
+      60 s budget and returned `False`, `main.py:2192` set `postgres_ready = False` and nothing
+      ever re-probes it, `_build_recorder_stack` therefore returned an empty stack so
+      `batch_writer` was `None` for the life of that process, and about twenty-five call sites are
+      shaped `if batch_writer is None: return` and so said nothing for a day.
+      🔑 AND ONE LINE OF EVIDENCE THIS SESSION ADDS, BECAUSE IT CHANGES WHAT AN ALARM WOULD COST.
+      Their link 5 is that nothing logged. Something did, hourly, and it names the condition
+      exactly: at `2026-08-20T02:00:00.024550Z` GC logged `Data coverage audit skipped:
+      dependencies unavailable bar_repo=True batch_writer=False`. The data-coverage audit already
+      distinguishes a live bar repo from a dead batch writer and prints both. It logs at `info`
+      and nobody watches it, which is the whole of the gap. So their fix candidate 2, an alarm on
+      the condition, is a threshold on an existing signal rather than a new detector.
+      ✅ AND IT IS ALREADY REPAIRED, WITHOUT ANYONE FIXING IT, WHICH IS ITS OWN HAZARD. The
+      watchdog restarted all three products at `02:02:16Z` with Postgres long since healthy, so
+      the race was won this time: GC logs `PostgreSQL connected` and `Live capture recorder
+      configured` at `02:02:20Z`, `Recorder NATS connected` at `02:02:42Z`, and every heap census
+      from `02:04Z` to `02:45Z` carries `batch_writer._loop._scheduled` as a live object. Do not
+      restart anything to fix persistence; it is already fixed, and a restart now would only cost
+      tape. The hazard is that the defect is fully latent again and every unclean restart re-rolls
+      the same dice, which is why the fix in their section 7 still matters.
+      🔻 SO THE WINDOW SPLITS IN TWO AND THEY HAVE DIFFERENT CAUSES. `2026-08-19 01:20Z` to
+      `2026-08-20 02:02Z`, about 24.7 hours: ticks were arriving and the writer was dead, and that
+      data is gone unless backfilled. `02:02Z` to now: the writer is alive and the WIRE is dark,
+      which is the Rithmic market-data outage diagnosed above and is a different fault entirely.
+      Reading either window's evidence into the other is what produced both wrong turns here.
+      ⚠️ AND ONE FINDING FROM THE WRONG TURN SURVIVES INTACT, BECAUSE IT WAS A MEASUREMENT RATHER
+      THAN AN INFERENCE: BACKFILL IS MASKING THE OUTAGE, WHICH
       IS WHY A BARE FRONTIER QUERY SAYS THE TAPE IS FINE. `source='backfill_vp'` has since filled
       forward to `2026-08-20 02:02:00Z`, 20,666 rows over six hours across all three products, so
       `max(ts)` on `public.trades` reads about three minutes stale while live tape has been dark
@@ -925,7 +948,8 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `source`, or reads the book instead. This is the same masking the 2026-07-23 ES/NQ soak ran
       into, and it is now the reason the observe soak cannot start. Recorded where it binds, in
       `docs/es-calibration-plan.md` section 8 under the start gate.
-      ✅ THE `RECORDER_ENABLED` MEASUREMENT STANDS, though what it was ruling out is now moot. The
+      ✅ THE `RECORDER_ENABLED` MEASUREMENT STANDS AND IS BACK IN SCOPE, since the writer really
+      was absent and the flag really was a candidate for why. It is ruled out, correctly. The
       variable is absent from all three containers, so `recorder_enabled` falls to its `True`
       default at `config.py:533` and the recorder is wired at `main.py:1842` and `:1847`. Recorded
       so nobody re-runs it.
