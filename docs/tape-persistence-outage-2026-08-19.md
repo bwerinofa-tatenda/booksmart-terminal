@@ -156,9 +156,9 @@ exists in no table.
 
 ## 6. What is still NOT established
 
-- **Whether this has happened before.** No search for earlier multi-hour gaps in `trades` has been
-  run. The gate has existed since at least 2026-08-13 and every unclean restart is a chance to hit
-  it, so the prior is not low.
+- ~~**Whether this has happened before.**~~ **ANSWERED 2026-08-20, in section 8. It has not: this
+  is the only occurrence of the signature.** The prior was reasonable and the measurement refuted
+  it.
 - **Whether the 19 August tape is recoverable.** `backfill/orchestrator.py:729` reads `TradeModel`,
   so the backfill path is aware of the table, but nothing has been run and GCZ6 history depth has
   not been checked.
@@ -220,3 +220,102 @@ are the other session's deliberate red commit `894c136`.
 above about the trade before running it: a product whose Postgres is slow to recover will now
 crash-loop rather than boot degraded, and to anyone who has not read this document that will look
 like a regression.
+
+## 8. Has it bitten before? No, and the first answer was wrong
+
+Asked by the operator on 2026-08-20, measured the same day over the whole life of `public.trades`.
+Decision row **D300**.
+
+### The sweep
+
+An hourly gap sweep filtered to `source='live'`, from 2026-06-18 to 2026-08-20, returns **29 windows
+of three hours or more**. Seven run Friday evening to Sunday and are the ordinary weekend. That
+leaves 22 weekday windows in which no live trade was stored, the largest being 198 hours from
+2026-06-30 and 106 hours from 2026-07-13.
+
+**The filter is not optional.** The same sweep across all sources finds far less, because 166,077
+`backfill_vp` rows now cover these windows at an average volume of 12.91 against 1.15 for live.
+Those rows are per-interval synthetic aggregates rather than real prints, so they repair the record
+and hide the hole at the same time. The first gap sweep of this table found nothing for exactly
+this reason.
+
+### The control that overturned the first reading
+
+All 22 windows carry full `minute_bars` coverage, which is the signature of this outage: bars
+current, tape dry. Read that way the answer is "22 times, 642 hours", and that reading is **wrong**.
+
+Bars can be written retroactively by the history-plant gap-filler, so their presence proves nothing
+about whether anything was running at the time. The discriminator is **write lag**,
+`created_at - timestamp`:
+
+| window | bars | avg lag | p90 lag | written within 5 min |
+|---|---|---|---|---|
+| 2026-08-19, 30 h | 5,162 | 10.9 min | 1.0 min | **5,057** |
+| 2026-06-30, 198 h | 25,176 | 11,375 min | 19,850 min | 0 |
+| 2026-07-13, 106 h | 10,792 | 2,108 min | 3,940 min | 8 |
+| 2026-07-31, 64 h | 2,712 | 807 min | 1,268 min | 0 |
+| 2026-08-11, 16 h | 2,695 | 361 min | 646 min | 26 |
+| 2026-08-06, 3 h | 540 | 136 min | 208 min | 0 |
+
+**2026-08-19 is the only window whose bars were written in real time.** There the process was
+demonstrably up, receiving market data and storing it minute by minute, while the tape went
+nowhere. Everywhere else nothing was writing bars as they happened and the record was repaired days
+or weeks later, which is a different failure: the process was down, or the feed was dark.
+
+The measurement is self-validating on its own instrument. The 19 August backfill ran at 02:03Z and
+did not reset `created_at` on the rows that already existed, which is why 5,057 bars still read as
+sub-five-minute writes. So the lag column is measuring what it claims to.
+
+**Age exonerates nothing, and this is worth stating because it is the obvious wrong shortcut.**
+`postgres_ready` dates to the initial commit `a8bfc43` of 2026-07-09, not to D220. What `e3700f6`
+added on 2026-08-13 was the 60 second wait in front of it, which made the race *less* likely rather
+than more. Every June and July restart could have hit this. The write-lag control is what rules
+them out, not the calendar.
+
+### What the sweep found that is not this outage
+
+Those 21 other windows hold roughly **612 hours of dead live tape across 63 days**, on top of this
+incident. That is a data-quality fact rather than a bug report, and it is invisible to any gap query
+that does not filter on source. Anything studying the stored tape across June and July is studying a
+record with about 25 days missing from it.
+
+## 9. The detector
+
+Aimed at the **symptom**, so it survives a cause nobody has thought of. Both fixes in section 7
+close causes that were found; this one fires whatever stops the writes next.
+
+It reads the **stored record** rather than any process's own opinion of itself. That is the lesson
+of section 3: four independent health signals stayed green for 24 hours and every one of them was a
+process reporting on itself, while the tape's absence existed only in the database.
+
+**The rule.** `db.tape_stalled` goes to 1.0 when minute bars are fresh and the newest live trade row
+is more than three hours old, and a CRITICAL threshold pages on it. Two supporting gauges,
+`db.tape_live_age_seconds` and `db.bars_age_seconds`, are published as the record.
+
+**Why a comparison rather than a plain freshness threshold.** Bars and tape go stale together when
+the market shuts, so the alarm sleeps through weekends and the CME daily break without needing a
+calendar, a holiday table or the existing `_market_open` helper.
+
+**Calibration, measured rather than chosen.** The longest run of open minutes carrying no live trade
+row between 2026-08-12 and 2026-08-18 is **61 minutes**, starting 2026-08-17 13:51Z, and every run
+at that scale sits inside RTH where `public.trades` has known permanent holes with no backfill.
+Three hours is just under three times that ceiling, and it turns a 30-hour outage into a 3-hour one.
+
+**Two asymmetric choices, and the asymmetry is the point.** The tape side must filter to
+`source='live'` or the backfill hides the hole. The bars side must **not** filter, because a startup
+replay re-stamps that column: no live-stamped bar exists between 2026-08-14 05:38Z and 2026-08-20
+02:06Z, so a live-filtered proxy would have gone silent for the entire outage it exists to catch.
+Both are pinned by tests. The second one survived nine mutations before a test was written for it.
+
+**Verification.** Nine tests, seven committed red on their own first; the two source-inspection
+tests were written after the code and say so in their own docstrings, with the mutation as their
+evidence. Nine mutants applied, killed and reverted. Ruff clean, 6027 passed and 27 skipped on the
+full suite.
+
+**Live in production and confirmed against the real outage**, not inferred:
+`db.tape_live_age_seconds` 110,008 s against `db.bars_age_seconds` 112 s, and `db.tape_stalled` 1.0
+on GC, ES and NQ from 07:52Z on 2026-08-20.
+
+**Known limit, stated rather than left to be found.** The detector cannot see the other failure mode
+in section 8, because a process that is down publishes no gauge at all. That case belongs to the
+existing per-product heartbeat watchdog, and this does not replace it.
