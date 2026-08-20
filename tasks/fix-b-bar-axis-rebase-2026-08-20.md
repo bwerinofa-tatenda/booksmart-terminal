@@ -5,10 +5,16 @@ LAST UPDATED: 2026-08-20, after commit 1
 DONE:
 - Confirmed all 13 backend compensation sites against the files. Every claim from the agent sweep
   held. Two corrections to the plan came out of it, both recorded under DECIDED.
-- `<red1>` commit 1: `tests/test_bar_open_edge.py` (12 tests) plus `to_open_edge` added to
+- `c140041` commit 1: `tests/test_bar_open_edge.py` (12 tests) plus `to_open_edge` added to
   `src/booksmart/feeds/historical.py` as the identity. 11 of 12 fail, each on its own assertion.
   `tests/feeds tests/test_backfill_orchestrator.py tests/test_minute_bars_migration.py` = 210 passed,
   so the addition is inert. Ruff clean.
+- `<red1b>` commit 1b: three more tests driving the REAL `HistoricalBarFetcher` over a fake NATS.
+  Found while writing the green change: `fetch_minute_bars` serves three bar kinds, and neither
+  `tests/feeds/test_historical_fetcher.py` nor the heal test asserts on `bar.timestamp` at all, so
+  the history-side conversion had no coverage. The heal test drives a STUB fetcher, so it would pass
+  against a fetcher that returned Rithmic's label untouched. That is the half the migration rests on.
+  Two fail red, the daily one passes as a control.
 NEXT: commit 2, the green one. Make `to_open_edge` subtract `period_seconds`; call it at the two
 decode consumers (`feeds/bars/feed.py:135` live, `HistoricalBarFetcher.fetch_minute_bars` history);
 remove the 13 backend compensations listed in section 2 of the plan; fix the three docstrings that

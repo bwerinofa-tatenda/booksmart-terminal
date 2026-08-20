@@ -33,7 +33,7 @@ try:  # pragma: no cover - import guard, mirrors tests/feeds/bars/test_rithmic_b
     from booksmart.feeds.bars.config import BarsSettings
     from booksmart.feeds.bars.feed import RithmicBarFeed
     from booksmart.feeds.bars.series import Bar, BarSeries
-    from booksmart.feeds.historical import HistoricalBar, to_open_edge
+    from booksmart.feeds.historical import HistoricalBar, HistoricalBarFetcher, to_open_edge
     from booksmart.signals.geometry import aggregate_minute_bars
 
     HAS_DEPS = True
@@ -391,3 +391,118 @@ def test_volume_profile_prints_inherit_the_bar_stamp_unchanged() -> None:
 
     assert {row["ts"] for row in rows} == {covers}
     assert all(f":{int(covers.timestamp())}:" in row["trade_id"] for row in rows)
+
+
+# -- the replay path, which is the half the migration rests on ----------------
+#
+# The heal and backfill tests elsewhere drive a STUB fetcher, so they never
+# exercise the conversion; they would pass against a fetcher that returned
+# Rithmic's label untouched. The stored history is what the migration shifts, so
+# the real object is driven here.
+
+
+class _ReplayNats:
+    """Enough NATS to run one ``history_replay`` handshake."""
+
+    is_connected = True
+
+    def __init__(self) -> None:
+        self._handlers: dict[str, Any] = {}
+        self.published: list[tuple[str, bytes]] = []
+
+    async def subscribe(self, subject: str, *, cb):
+        self._handlers[subject] = cb
+
+        class _Sub:
+            async def unsubscribe(_self) -> None:
+                self._handlers.pop(subject, None)
+
+        return _Sub()
+
+    async def publish(self, subject: str, data: bytes) -> None:
+        self.published.append((subject, data))
+
+    async def deliver(self, subject: str, payload: bytes) -> None:
+        cb = self._handlers.get(subject)
+        if cb is not None:
+            await cb(_FakeMessage(payload))
+
+
+async def _replay(*, bar_kind: str, ssboe: int) -> list[HistoricalBar]:
+    """Run one replay that returns a single bar stamped ``ssboe``."""
+    import asyncio
+    import json
+
+    nats = _ReplayNats()
+    fetcher = HistoricalBarFetcher(nats)
+    task = asyncio.create_task(
+        fetcher.fetch_minute_bars(
+            symbol="GCZ6",
+            exchange="COMEX",
+            start_utc=_utc(T0),
+            end_utc=_utc(T0 + 3600),
+            timeout_s=2.0,
+            bar_kind=bar_kind,
+        )
+    )
+    for _ in range(200):
+        if nats.published:
+            break
+        await asyncio.sleep(0.01)
+    assert nats.published, "fetcher must publish a history_replay command"
+    request_id = json.loads(nats.published[0][1].decode())["request_id"]
+
+    await nats.deliver(
+        "rithmic.history.bars.GCZ6.COMEX",
+        msgpack.packb(
+            [request_id, "GCZ6", "COMEX", ssboe, 0,
+             4499.0, 4500.5, 4498.5, 4500.0, 100, 30, 70, 5],
+            use_bin_type=True,
+        ),
+    )
+    await nats.deliver(
+        "rithmic.history.status",
+        json.dumps(
+            {"request_id": request_id, "status": "complete", "bar_count": 1, "error": None}
+        ).encode(),
+    )
+    bars, _status = await asyncio.wait_for(task, timeout=2.0)
+    return bars
+
+
+async def test_a_replayed_minute_bar_comes_back_on_the_opening_edge() -> None:
+    """The replay is asked in Rithmic's terms and answers in ours."""
+    marker = T0 + 35 * MINUTE
+
+    bars = await _replay(bar_kind="minute", ssboe=marker)
+
+    assert [b.timestamp for b in bars] == [_utc(marker - MINUTE)]
+
+
+async def test_a_replayed_volume_profile_bar_is_shifted_too() -> None:
+    """Volume-profile bars are minute bars carrying a per-price profile, and
+    ``_vp_bars_to_trade_rows`` now trusts their stamp, so they must arrive on the
+    same axis as any other minute bar."""
+    marker = T0 + 35 * MINUTE
+
+    bars = await _replay(bar_kind="volume_profile", ssboe=marker)
+
+    assert [b.timestamp for b in bars] == [_utc(marker - MINUTE)]
+
+
+async def test_a_replayed_daily_bar_is_left_alone() -> None:
+    """A daily bar is NOT shifted, and this is the guard that says so out loud.
+
+    ``fetch_minute_bars`` serves three kinds. Its period is one session rather
+    than an interval of seconds, both consumers key on ``timestamp.date()``
+    (``backfill.orchestrator.maintain_daily_bars`` and ``core.roll_gate``), and
+    the containment measurement behind this whole change covers minute bars only.
+    A blanket 60-second shift here would move a bar onto the wrong trade date on
+    the days the stamp sits within a minute of midnight, and would be inventing a
+    fact rather than correcting one.
+    """
+    marker = T0 + 35 * MINUTE
+
+    bars = await _replay(bar_kind="daily", ssboe=marker)
+
+    assert [b.timestamp for b in bars] == [_utc(marker)]
