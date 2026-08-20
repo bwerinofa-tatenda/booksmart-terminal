@@ -1720,8 +1720,20 @@ the correct warning for the state it describes and the ordering rule it enforces
 
 ### 🔒 The deploy gate, two items. ⚠️ CORRECTED 2026-08-15: it is TWO rebuilds, not one
 
-`scripts/deploy.ps1` is refused by the permission layer, so this is an operator action. Both items
-are finished work, not pending work.
+~~`scripts/deploy.ps1` is refused by the permission layer, so this is an operator action.~~ Both
+items are finished work, not pending work.
+
+⚠️ **CORRECTED 2026-08-20. The refusal expired on 2026-08-16 and the handoff clause with it.** The
+operator ruled that day that `deploy.ps1` is not blocked and that deploying is an action a session
+runs when a task calls for it; `tasks/operator-rulings.md:385-393` is the record, and the
+blocked-probe list in `AGENTS.md` was corrected to match. That reaches the rule and not the Claude
+Code classifier, which is a separate gate and still denies it on some attempts and not others; see
+`AGENTS.md`'s `deploy.ps1` entry. So this section's "operator action" was
+already wrong when the gate closed the day before, and would have stayed wrong for anything that
+inherited it. What does **not** change is everything the ruling left standing: the STOP conditions,
+the ordering check on the `config/` and `skills/` bind mounts and on `scripts/docker_autoheal.ps1`,
+and `deploy.ps1`'s own internal build-then-migrate-then-recreate order. Nothing here is re-run,
+because the gate above is discharged on measurement and the deploy is owned elsewhere.
 
 **The rebuild this section was waiting for HAS shipped.** Measured 2026-08-15: the image was built
 `2026-08-14T22:21:35Z` and the containers created `22:22:10Z`, off `7111821`, and

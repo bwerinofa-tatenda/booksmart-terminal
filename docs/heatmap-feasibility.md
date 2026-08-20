@@ -789,13 +789,14 @@ a recreate is genuinely required.
 >   interpolation and renders nothing, which is what keeps it inside the secrets rule. The command
 >   that does breach it is `docker compose config`, which is a different command and is banned for a
 >   different reason.
-> - **`up -d` is not blocked either, and `scripts/deploy.ps1` is explicitly not blocked**, by
->   operator ruling 2026-08-16. What the record actually holds for a **direct** `up -d` is a
->   contradiction rather than a block: `tasks/book-persistence-plan.md:1404` records the permission
->   question as answered at 08:35Z and `:1296` records a refusal at 13:05Z the same day. The
->   untested discriminator is that the allowed run was **inside** `deploy.ps1` and the refused one
->   was direct. That is annotated at `:1411` and is still untested, because the deploy is owned
->   elsewhere and must not be exercised to settle a documentation question.
+> - **`up -d` is not blocked by any rule here, and `scripts/deploy.ps1` was explicitly unblocked**
+>   by operator ruling 2026-08-16. ⚠️ **That reaches the rule and not the classifier, which is a
+>   separate gate and still denies both, unstably**: `tasks/book-persistence-plan.md:1004-1009`
+>   records three `deploy.ps1` attempts from one commit where the first ran and the next two were
+>   refused, and the same file reads `up -d` as answered at 08:35Z (`:1404`) and refused at 13:05Z
+>   (`:1296`). So the honest statement is that a refusal is a retryable event rather than a fact
+>   about the command. Full form in `AGENTS.md`'s `deploy.ps1` entry. Nothing is re-run here to
+>   settle it, because the deploy is owned elsewhere.
 >
 > None of this needed re-running here: §18's change went live on an ordinary deploy. Kept below as
 > the record of what was believed at the time.

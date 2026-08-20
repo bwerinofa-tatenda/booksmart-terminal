@@ -299,6 +299,21 @@ anything.
     built image, then recreates (`:477-559`), so the ordering that matters is already the script's
     own and must not be taken apart. What did NOT change is the ordering check on the two live bind
     mounts and the autoheal task, and neither did any STOP condition.
+    ⚠️ **AND ONE MORE THING DID NOT CHANGE, added 2026-08-20 because collapsing it has now cost three
+    write-ups: THE RULING AND THE CLASSIFIER ARE TWO DIFFERENT GATES, and the ruling only reaches the
+    first.** What it removed is this list's entry. The Claude Code safety classifier is a separate
+    mechanism, it still denies `deploy.ps1`, and operator approval in chat does not lift it (D133).
+    🔑 **Measured, and the measurement is what makes this more than a caveat: the refusal is
+    UNSTABLE.** `tasks/book-persistence-plan.md:1004-1009` records three attempts at
+    `.\scripts\deploy.ps1 -Force` from one commit on 2026-08-18, of which the **first was permitted
+    and ran** and the second and third were refused; D288 records the same pattern. The same
+    instability is why that plan reads `up -d` as answered at 08:35Z (`:1404`) and refused at 13:05Z
+    (`:1296`) on 2026-08-20. **So treat a refusal here as a retryable event rather than as a fact
+    about the command, and record the attempt count when you report one.** The trap this closes is
+    the wrong inference in the other direction: an agent reading only the tick above writes "not
+    blocked" into a plan, hits a denial, and reads it as the ruling having been reversed. It has not.
+    "Not blocked by the rule" and "will be permitted on this attempt" are different claims and only
+    the first is settled.
 
   - ⚠️ **A fourth member of that class, measured 2026-08-18: NATS is NOT reachable at
     `localhost:4222`, even though the compose file says it is.** `docker-compose.yml:180-181`

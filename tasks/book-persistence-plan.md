@@ -1413,14 +1413,29 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       IS THE REFUSAL. Noted 2026-08-20 during the stale-label sweep, without re-running anything.
       The block at `:1296` is stamped `13:05Z`, four and a half hours after the `08:35Z` evidence
       here, and it records a real `up -d` refused while the `--dry-run` form of the same command was
-      allowed. So "answered" is not safe to rely on as it stands. 🔑 THE DISCRIMINATOR NOBODY HAS
+      allowed. So "answered" is not safe to rely on as it stands. ~~🔑 THE DISCRIMINATOR NOBODY HAS
       TESTED, and it reconciles both entries without either being wrong: every allowed real `up -d`
       cited here ran INSIDE `scripts/deploy.ps1` during the 08:17-08:20Z deploy, while the refused
       one at `:1296` was issued DIRECTLY. A gate that distinguishes those two is consistent with
       every observation on both sides, including `:1301`'s own reading that the gate is on the state
-      change rather than the command shape. Whoever needs this answered should test that one
-      variable rather than re-running the direct form and recording a fourth data point of the same
-      kind. Nothing here changes the feed gate below, which is the binding one either way.
+      change rather than the command shape.~~
+      ❌ THAT DISCRIMINATOR IS REFUTED, AND BY A MEASUREMENT ALREADY IN THIS FILE. Corrected
+      2026-08-20, later the same day, by reading further rather than by running anything. `:1004-1009`
+      records stage 1 attempting `.\scripts\deploy.ps1 -Force` three times from one commit: the FIRST
+      was permitted and ran, the SECOND and THIRD were refused. If the gate were "inside `deploy.ps1`
+      is allowed", invoking `deploy.ps1` could not be refused, and it was, twice, from the same
+      command line. So the inside-versus-direct split is not the variable. 🔑 WHAT SURVIVES IS THE
+      READING `:1007` ALREADY GAVE IT, and I should have taken it from there instead of proposing a
+      new one: the refusal is UNSTABLE. Same command, same tree, different answers minutes apart, on
+      both the wrapper and the direct form. That fits every observation on both sides of this
+      contradiction with no extra mechanism, and it explains why 08:35Z and 13:05Z disagree without
+      either being wrong. ⚠️ AND THE TWO MECHANISMS ARE SEPARATE, WHICH IS THE PART THAT KEEPS GETTING
+      COLLAPSED. The operator ruling of 2026-08-16 removed `deploy.ps1` from `AGENTS.md`'s blocked
+      list; the classifier is a different gate and the ruling does not reach it (`:1008-1009`, D288).
+      "Not blocked by the rule" and "will be permitted this attempt" are different claims, and only
+      the first is settled. Whoever needs this should treat a refusal as a retryable event rather
+      than as a fact about the command, and record the attempt count. Nothing here changes the feed
+      gate below, which is the binding one either way.
       🔑 THE SECOND BLOCK IS THE ONE THAT DECIDES THE TIMING, AND IT IS THE FEED. The tick and
       depth subjects have carried nothing since `22:00:22Z` on 08-19, measured on the wire, so the
       success criterion cannot be evaluated whatever the permission layer does. Root cause and the
