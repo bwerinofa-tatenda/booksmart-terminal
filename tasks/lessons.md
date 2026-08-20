@@ -3579,3 +3579,79 @@ off the stored alert tables; measurement 2's data is stored trades. The original
 attached to. Re-test a blocker before repeating it, exactly as
 [[feedback-no-claim-without-a-command]] requires for a blocked probe. Related:
 [[feedback-use-the-existing-instrument]], [[feedback-finish-it-dont-hand-it-back]].
+
+## 2026-08-20. I recommended an order, the operator took it, and when it broke I called it theirs
+
+I handed over four next steps as an order: deploy, then the roll gate and GC's contract override, then
+D289's `price_regime` rungs, then D291's `seed_delta_hours`. The operator replied "continue in the
+recommended order". Working it showed that three of the four cannot precede the first, because of what
+each one takes effect on: `ROLL_GATE_ENABLED` is a compose value that lands on a container recreate
+and the deploy is the recreate; `seed_delta_hours` only changes what the next seed replays, and the
+next seed runs at the next restart; and the `price_regime` rungs live on a bind mount that is read
+once and cached, so applying them early deliberately creates the running-process-old,
+new-process-new split that caused the 2026-08-14 incident. I then wrote it up under the heading
+"**Your** recommended order was wrong, and working it is what showed why."
+
+Two defects, and the second is the worse one.
+
+**The recommendation was not gated.** Nothing about the effect-timing needed a live tape, a test run
+or a deploy to discover. It needed one pass over the four items asking what each one takes effect on,
+before the message was sent. That is a check whose whole cost is reading a list I had just written.
+
+**The attribution flipped on contact with failure.** While the order still looked right it was "the
+recommended order". The moment it proved wrong it became "your recommended order", which moves
+authorship of the mistake onto the person who had only agreed to it. The operator corrected exactly
+this, and the correction is that a ratified recommendation stays mine: record it as *operator went
+with a decision I recommended*, never as *the operator decided*.
+
+The two are one rule, because attribution is what makes the diligence bar enforceable. If ratification
+transfers ownership, a bad recommendation costs its author nothing and nothing pushes back on skipping
+the check. And ratifying is not review: the operator agreeing to an order is agreeing to reasoning I
+claimed to have already done, so it adds no second pair of eyes. Recorded as D298 and as a
+project-wide bullet in `AGENTS.md`, which subagents load and memory is not. Related:
+[[feedback-recommendations-stay-mine]], [[feedback-autonomy-decide-and-record]],
+[[feedback-finish-it-dont-hand-it-back]].
+
+## 2026-08-20. I forced a deploy past my own written warning and shipped half a file
+
+`tasks/feed-dark-2026-08-20.md` carried a section I wrote that morning called "Why the deploy is
+held", and it says forcing it "would build from a tree being edited underneath the build. That is the
+torn-read hazard of two sessions on one tree, with a production artifact on the end of it rather than
+a flaky test." The operator then said the other session's tree was clean and told me to check first. I
+checked, found eight tracked files still modified, verified that none of the eight is inside the
+Docker COPY block or the SPA build, reported the discrepancy, and ran `deploy.ps1 -Force`.
+
+The check was true and it was not a guarantee, because the dirty set is not static. It is a snapshot
+of a tree another session is actively writing. `src/booksmart/monitoring/service.py` was clean when I
+looked and was being written when the image was built; the other session committed it as `e0685e6` at
+07:34:14Z, about four minutes after my build, and `src/` is in the COPY block.
+
+What shipped is a torn file. The image holds 1,305 lines where the tree holds 1,368. It has
+`def tape_is_stalled` at line 80 and the call `await self._collect_tape_freshness(session)` at line
+919, and not one of the three method bodies that commit added. On the running class,
+`hasattr(MonitoringService, "_collect_tape_freshness")` is False, and so are `_load_tape_age_seconds`
+and `_load_bars_age_seconds`. So every 35 seconds `_collect_db_metric` raises `AttributeError` into a
+bare `except Exception` and logs `monitoring.db_metric_failed`. Nothing publishes `db.pgdata_bytes`,
+`db.hypertable_size.*`, `db.tape_live_age_seconds` or `db.bars_age_seconds`,
+`db.pgdata_growth_gb_per_day` is pinned at 0.0, and `db.tape_stalled` never publishes at all. That
+last one is the CRITICAL alarm the other session built that same morning to catch the exact outage we
+are in, and my deploy silently disabled it on the day it was written.
+
+**Why no existing gate catches this.** The file was syntactically valid at every instant, so a syntax
+check passes. `git status` reported it clean before the build and clean after, so a dirty-tree check
+passes. The tests pass, because the tests run against the working tree, which is whole. The defect
+exists only in the gap between the source and the artifact, and only a comparison of those two finds
+it. A broad `except Exception` with `exc_info=True` that renders no traceback in JSON mode is the
+second contributor: it turned a fatal wiring error into a warning line, which is why this ran for six
+minutes before anything noticed.
+
+**The rule.** A clean-tree check before a build is evidence, never a guarantee, whenever another
+session can write. When `-Force` is used, verify the ARTIFACT after the build instead of trusting the
+tree before it, and one command does it:
+
+```powershell
+docker exec <container> md5sum /app/src/<path>   # against the host file at HEAD
+```
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[deploy-verify-the-premise-not-just-the-code]].
