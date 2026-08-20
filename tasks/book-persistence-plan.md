@@ -1120,10 +1120,65 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ▶ WHAT CLOSES STEP 12, and it is now one action rather than two: run the redeploy, then read
       the same criterion off GC's log after it comes back. The recreate is inside the deploy, so
       stage 2 needs no separate recreate of its own any more.
-      ❌ ONE THING FOUND AND DELIBERATELY NOT FIXED, recorded in D309 rather than done here: the
-      bridge accepts a re-seed for a symbol it does not hold and logs success. That is what made a
-      wrong address indistinguishable from a slow image. Fixing it is a C# change plus an xUnit red
-      test plus a rebuild, so it belongs to whoever next opens the bridge.
+      ❌ ONE THING FOUND AND NOT APPLIED, AND THIS PARAGRAPH REPLACES ONE THAT SAID IT "BELONGS TO
+      WHOEVER NEXT OPENS THE BRIDGE". That was a referral, which is the residue shape the 2026-08-15
+      ruling forbids; what follows is the finished change, unapplied, with the reason it is unapplied
+      measured rather than asserted. The defect: the bridge accepts a re-seed for a symbol it does
+      not hold and logs success, which is what made a wrong address indistinguishable from a slow
+      image.
+      🔑 THE FIX IS NOT A REJECTION, AND THAT MATTERS, because the obvious change would break a
+      working path. The degenerate-to-subscribe behaviour is deliberate, documented at
+      `services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs:232-233`, and pinned by
+      `Reseed_OnUnknownSymbol_SendsOnlySubscribe` (`SubscriptionManagerTests.cs:640`), whose own
+      docstring records why: it is the leg C2's probe fires first on a symbol it has never
+      subscribed. Refusing an unknown symbol would delete that and break C2. **The defect is that
+      BOTH paths log the identical `rithmic.reseed_market_data` success line at Information**, so
+      nothing on the wire or in the log separates "I re-seeded and the image is slow" from "I
+      re-seeded a symbol you do not hold". It is an observability defect, so the fix is one
+      `if/else` around the closing log call at `:266-267`:
+      the `wasActive` arm keeps `rithmic.reseed_market_data` at Information, and the `else` arm logs
+      `rithmic.reseed_no_active_subscription` at **Warning**, carrying the same four fields. Nothing
+      else in the method moves, the subscribe still goes out, and C2's path is unchanged.
+      🧪 THE TEST THAT PINS IT needs a sink rather than the capturing `sendFrame` the suite drives
+      everything else through, because the claim is about a log rather than about a frame. `_log` is
+      `Log.ForContext<SubscriptionManager>()` (`SubscriptionManager.cs:28`), a Serilog GLOBAL
+      captured into a `readonly` field at construction, so the collecting sink must be installed into
+      `Log.Logger` BEFORE the manager is built. That is a new fixture shape for this suite and is why
+      it wants its own test class rather than another `[Fact]` in `SubscriptionManagerTests`, whose
+      constructor already builds the manager. Two arms, and the second is the one that fails today:
+      an active symbol logs `rithmic.reseed_market_data`, and an unknown symbol logs
+      `rithmic.reseed_no_active_subscription` at Warning and does NOT log the success event.
+      🛑 WHY IT IS UNAPPLIED, AND IT IS A TOOLCHAIN FACT RATHER THAN A PREFERENCE: THERE IS NO .NET
+      SDK ON THIS HOST. `dotnet --list-sdks` returns EMPTY at exit 0, and `dotnet --list-runtimes`
+      carries `Microsoft.NETCore.App` 8.0.19 and 8.0.21 only. So `dotnet build services/rithmic-bridge`
+      and `dotnet test services/rithmic-bridge`, both of which AGENTS.md's command block instructs an
+      agent to run, cannot run here at all. Red-before-green is therefore unavailable for any C#
+      change from this session, and an unverified edit is not a thing to hand a deploy.
+      🔻 AND THE BLAST RADIUS IS ASYMMETRIC, WHICH IS WHAT MAKES THE HOLD NARROW RATHER THAN TOTAL.
+      `services/rithmic-bridge/Dockerfile:5-10` copies `src/` alone and runs `dotnet publish`; the
+      test project is never copied and no xUnit test runs in the image build. So a TEST-file change
+      cannot break the deploy and cannot be verified here either, while a `src/` change IS compiled
+      by the deploy, which means a compile error aborts the run. The deploy is this plan's single
+      blocker and its window is scarce, so spending it on an uncompilable edit to buy a log
+      improvement is the wrong trade. This is bin 2 under the finish-it rule: the decision is one
+      word, not a sprint.
+      ▶ THE VERIFICATION ROUTE EXISTS AND SHARES THIS PLAN'S OWN PRECONDITION, which is the useful
+      half. The SDK is reachable without installing one, by building in the image the Dockerfile
+      already names:
+      `docker run --rm -v <repo>:/src -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`
+      That is a compile plus a suite run, so it costs the same order of host memory as the deploy
+      build that failed on 2026-08-18, and the host is at 509 MB available and 90% of commit charge
+      as of 14:31Z, which is WORSE than that failure condition. So it waits on host headroom, the
+      same precondition the redeploy waits on, and the two schedule together rather than separately.
+      ⚠️ ONE OWNERSHIP FACT A RESUME MUST CHECK FIRST, because it can invalidate all of the above.
+      The other session is live in this exact path. `7b05242 test(feed): pin the mbo-free subscribe
+      command` landed at 14:30Z, five minutes before this was written, and
+      `src/booksmart/feeds/nats_feed.py`, `tests/integration/test_nats_feed.py` and
+      `tests/test_nats_feed_bridge_restart.py` are all modified and uncommitted in the shared tree.
+      Five recent commits touch `services/rithmic-bridge` (`329b14f`, `8f95b77`, `7d3b613`,
+      `ae1bba9`, `521bce4`), all of them the plant-refusal work for the feed outage. Read
+      `git log --oneline -5 -- services/rithmic-bridge` and their task file before touching
+      `SubscriptionManager.cs`; they may have taken this already.
 
       ▶ THE DEFERRED REDEPLOY, WHICH IS NOW ON THIS PLAN'S CRITICAL PATH RATHER THAN BESIDE IT. It
       carries the D309 fix that step 12 needs, the D307 selector fix, and the other sessions' work
