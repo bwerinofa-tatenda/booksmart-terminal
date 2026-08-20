@@ -27,6 +27,26 @@ def _first_non_empty(*values: str) -> str:
     return ""
 
 
+def _chain_cache_dir():
+    """Directory the feed persists each discovered options chain into.
+
+    Returns ``None`` on any failure to resolve it, which disables chain reuse
+    and leaves the feed behaving exactly as it did before. Loading settings
+    reads the environment, so it can fail in a way feed construction should
+    not: a missing cache is a lost convenience, a raise here is a dark
+    options dimension.
+    """
+    try:
+        from ...config import load_config
+
+        directory = load_config().options_chains_dir
+        directory.mkdir(parents=True, exist_ok=True)
+        return directory
+    except Exception as exc:
+        logger.warning("Options chain cache disabled, could not resolve directory: %s", exc)
+        return None
+
+
 def create_options_feed(
     provider: str | None = None,
     config: "OptionsConfig | None" = None,
@@ -91,6 +111,7 @@ def _create_nats_options_feed(config: "OptionsConfig | None" = None) -> BaseOpti
         feed = NatsOptionsFeed(
             config=rithmic_config,
             nats_url=nats_url,
+            chain_cache_dir=_chain_cache_dir(),
         )
         logger.info(
             "NatsOptionsFeed created: underlying=%s, exchange=%s, nats=%s",
@@ -233,6 +254,7 @@ def create_uoa_tap_feed(
         spot_fallback=spot_fallback,
         calendar=calendar,
         market_hours=market_hours,
+        chain_cache_dir=_chain_cache_dir(),
         # D236: nothing consumes this feed's snapshot queue, because the feed is
         # never handed to OptionsEngine (see the docstring above), so building a
         # snapshot per debounced BBO only fills a bounded queue and discards it.

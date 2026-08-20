@@ -601,9 +601,19 @@ class Settings(BaseSettings):
         """Directory for application logs."""
         return Path(self.data_root) / "logs"
 
+    @property
+    def options_chains_dir(self) -> Path:
+        """Directory holding the last options chain each contract discovered.
+
+        Lives under the data root rather than in the repo because it is state
+        the running system produces, and because the data root is already the
+        mounted volume that survives a container recreate.
+        """
+        return Path(self.data_root) / "options_chains"
+
     def ensure_data_dirs(self) -> None:
         """Create all data subdirectories if they don't exist."""
-        for subdir in [self.recordings_dir, self.logs_dir]:
+        for subdir in [self.recordings_dir, self.logs_dir, self.options_chains_dir]:
             subdir.mkdir(parents=True, exist_ok=True)
 
 

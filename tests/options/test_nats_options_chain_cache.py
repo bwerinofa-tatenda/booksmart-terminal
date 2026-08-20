@@ -159,6 +159,52 @@ async def test_no_cache_directory_disables_the_feature_entirely(tmp_path, monkey
     assert list(tmp_path.iterdir()) == []
 
 
+async def test_a_recovered_discovery_stops_reporting_the_cache(tmp_path, monkeypatch):
+    """Recovery has to clear the flag, and mutation testing is what found this.
+
+    The degraded status above is only worth having if it goes away. A feed that
+    served a cache on a bad night and then got a first-hand answer an hour later
+    is healthy, and reporting it as degraded anyway is the failure that teaches
+    an operator to ignore the field. Pinned because the mutation that deleted
+    the clearing line passed the whole set.
+    """
+    _write_cache(tmp_path, age_days=2.0)
+    _no_reply_arrives(monkeypatch)
+    feed = _feed(tmp_path, None)
+    await feed._discover_listed_options("GCZ6", "COMEX", 4574.5)
+    assert feed._cached_chain_age_days is not None
+
+    feed._shared_nc = _FakeNats(_INSTRUMENTS)
+    assert await feed._discover_listed_options("GCZ6", "COMEX", 4574.5) == _INSTRUMENTS
+
+    assert feed._cached_chain_age_days is None
+
+
+async def test_an_empty_cached_chain_is_not_an_answer(tmp_path, monkeypatch):
+    """An empty file is the same as no file, and must not claim to be a chain.
+
+    Serving it would return the same ``[]`` the caller already handles, but
+    would ALSO set the age, so the status line would report a cache in use
+    while the options dimension was dark. That is worse than the darkness.
+    """
+    (tmp_path / "GCZ6_COMEX.json").write_text(
+        json.dumps(
+            {
+                "saved_at": datetime.now(timezone.utc).isoformat(),
+                "contract": "GCZ6",
+                "exchange": "COMEX",
+                "instruments": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    _no_reply_arrives(monkeypatch)
+    feed = _feed(tmp_path, None)
+
+    assert await feed._discover_listed_options("GCZ6", "COMEX", 4574.5) == []
+    assert feed._cached_chain_age_days is None
+
+
 async def test_serving_a_cached_chain_reports_degraded_rather_than_healthy(
     tmp_path, monkeypatch
 ):

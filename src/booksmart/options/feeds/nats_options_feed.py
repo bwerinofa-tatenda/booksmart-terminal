@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 from datetime import date, datetime, timezone
+from pathlib import Path
 from typing import AsyncIterator, Awaitable, Callable
 
 import msgpack
@@ -65,6 +67,23 @@ _UNSUPPORTED_SYMBOLS_CAP = 512
 _OPTIONS_PENDING_MSGS_LIMIT = 500_000
 _OPTIONS_PENDING_BYTES_LIMIT = 128 * 1024 * 1024  # 128 MiB
 
+# How long the bridge gets to answer one list_options command. It runs every
+# search sequentially - 2 monthly CONTAINS plus one narrow search per weekly
+# product - so the walk is long by construction. Measured 2026-08-20 at the
+# COMEX reopen, a HEALTHY walk spent at most 140.7s of this, about 6% of
+# margin, on a gateway whose heartbeat RTT was a normal 251-357 ms. So a
+# timeout here is the expected outcome of a slow night rather than the
+# signature of an outage, which is what makes the cache below worth having.
+# A module constant rather than a literal so a test can collapse it.
+_DISCOVERY_TIMEOUT_SECONDS = 150.0
+
+# Oldest persisted chain still worth serving. The cap is not about expiry,
+# which _filter_discovered_options already handles on every reuse by dropping
+# any root whose DTE has gone negative against today. It is about the strike
+# band: spot drifts, and a chain discovered around a spot far from today's
+# brackets the wrong strikes even where every root in it is still listed.
+_CHAIN_CACHE_MAX_AGE_DAYS = 7.0
+
 
 class NatsOptionsFeed(BaseOptionsFeed):
     """Options feed consuming option BBO from NATS (via C# rithmic-bridge).
@@ -88,8 +107,17 @@ class NatsOptionsFeed(BaseOptionsFeed):
         calendar=None,
         market_hours=None,
         trade_only: bool = False,
+        chain_cache_dir: Path | None = None,
     ) -> None:
         self._config = config or RithmicOptionsConfig()
+        # Where a successful discovery is persisted so a later timeout has
+        # something to serve. ``None`` disables the whole mechanism, which is
+        # what bare construction and the tests get, so nothing about the
+        # pre-F3a behaviour changes unless a directory is wired in.
+        self._chain_cache_dir = chain_cache_dir
+        # Age in days of the chain currently in use, when it came off disk;
+        # ``None`` means the bridge answered and the chain is first-hand.
+        self._cached_chain_age_days: float | None = None
         self._shared_nc = shared_nats_client
         self._own_nc: NatsClient | None = None
         self._nats_url = nats_url or "nats://nats:4222"
@@ -467,6 +495,16 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # because the spot is stale/fallback — report degraded, not healthy.
         if self._spot_degraded_reason:
             return False, self._spot_degraded_reason
+
+        # Quoting off a chain the bridge never re-confirmed. Same class of
+        # state as the spot check above — the feed works, but not fully — so
+        # it gets the same treatment rather than a silent pass, and the age is
+        # in the message because a chain hours old and one six days old are
+        # very different things to a reader.
+        if self._cached_chain_age_days is not None:
+            return False, (
+                f"Serving cached options chain, {self._cached_chain_age_days:.1f} days old"
+            )
 
         return True, ""
 
@@ -1071,6 +1109,81 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 codes.append(code)
         return codes
 
+    def _chain_cache_path(self, contract: str, exchange: str) -> Path | None:
+        """Where this contract's chain is persisted, or None when disabled.
+
+        Keyed by contract AND exchange rather than by product, which makes the
+        roll hazard structural instead of a check somebody has to remember:
+        GCZ6's options are not GCG7's, so after a roll the new contract simply
+        finds no file rather than being handed the old one to reject.
+        """
+        if self._chain_cache_dir is None:
+            return None
+        return Path(self._chain_cache_dir) / f"{contract}_{exchange}.json"
+
+    def _persist_chain(self, contract: str, exchange: str, instruments: list[dict]) -> None:
+        """Save a first-hand chain so a later timeout has something to serve.
+
+        Written to a temporary file and renamed, because a discovery can be in
+        flight while another process reads, and a half-written JSON file would
+        be indistinguishable from a corrupt one. Any failure is logged and
+        swallowed: persistence is a convenience for the NEXT discovery and must
+        never be able to fail the one that succeeded.
+        """
+        path = self._chain_cache_path(contract, exchange)
+        if path is None or not instruments:
+            return
+        payload = {
+            "saved_at": datetime.now(timezone.utc).isoformat(),
+            "contract": contract,
+            "exchange": exchange,
+            "instruments": instruments,
+        }
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(payload), encoding="utf-8")
+            os.replace(tmp, path)
+        except Exception as exc:
+            logger.warning("Could not persist options chain for %s %s: %s", contract, exchange, exc)
+
+    def _load_cached_chain(self, contract: str, exchange: str) -> list[dict] | None:
+        """Return the persisted chain for this contract, or None to refuse it.
+
+        Refuses on four grounds, all of which read as "no cache" to the caller:
+        the feature is off, no file exists, the file does not parse, or it is
+        older than the age cap. On success it records the age, which is what
+        makes the reuse visible in current_options_status rather than silent.
+        """
+        path = self._chain_cache_path(contract, exchange)
+        if path is None or not path.exists():
+            return None
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            saved_at = datetime.fromisoformat(payload["saved_at"])
+            instruments = payload["instruments"]
+        except Exception as exc:
+            logger.warning("Unreadable options chain cache at %s: %s", path, exc)
+            return None
+
+        if saved_at.tzinfo is None:
+            saved_at = saved_at.replace(tzinfo=timezone.utc)
+        age_days = (datetime.now(timezone.utc) - saved_at).total_seconds() / 86400.0
+        if age_days > _CHAIN_CACHE_MAX_AGE_DAYS:
+            logger.warning(
+                "Refusing options chain cache for %s %s: %.1f days old, cap is %.1f",
+                contract,
+                exchange,
+                age_days,
+                _CHAIN_CACHE_MAX_AGE_DAYS,
+            )
+            return None
+        if not instruments:
+            return None
+
+        self._cached_chain_age_days = age_days
+        return instruments
+
     async def _discover_listed_options(
         self,
         contract: str,
@@ -1132,15 +1245,39 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 # (25 by default), ~70-110s measured live. 35s was enough for
                 # the monthly-only burst but times out the weekly one, which
                 # would blank the whole chain on every fresh subscribe.
-                instruments = await asyncio.wait_for(reply_future, timeout=150.0)
+                instruments = await asyncio.wait_for(
+                    reply_future, timeout=_DISCOVERY_TIMEOUT_SECONDS
+                )
             except asyncio.TimeoutError:
                 logger.warning(
-                    "Options discovery timed out after 150s for %s %s",
+                    "Options discovery timed out after %.0fs for %s %s",
+                    _DISCOVERY_TIMEOUT_SECONDS,
                     contract,
                     exchange,
                 )
-                return []
+                # Serve the last chain the bridge did confirm, if one is
+                # recent enough. Nothing downstream trusts it: the caller's
+                # _filter_discovered_options re-applies the strike band
+                # against the CURRENT spot and drops any root whose DTE has
+                # gone negative, both computed at call time, so a stale file
+                # cannot leak an expired option into a subscription. Returning
+                # [] here takes the whole options dimension dark instead.
+                cached = self._load_cached_chain(contract, exchange)
+                if cached is None:
+                    return []
+                logger.warning(
+                    "Serving cached options chain for %s %s: %d instruments, %.1f days old",
+                    contract,
+                    exchange,
+                    len(cached),
+                    self._cached_chain_age_days or 0.0,
+                )
+                self._populate_expiry_map(cached)
+                return cached
 
+            # First-hand answer, so any earlier reuse stops being the story.
+            self._cached_chain_age_days = None
+            self._persist_chain(contract, exchange, instruments)
             self._populate_expiry_map(instruments)
             return instruments
         finally:
