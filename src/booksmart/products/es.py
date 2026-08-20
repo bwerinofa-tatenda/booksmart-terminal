@@ -2,8 +2,9 @@
 
 Instrument facts transcribed from ``docs/es-calibration-plan.md`` §2:
 ``tick_size=0.25``, ``tick_value=12.50`` (0.25 × $50/pt), ``contract_multiplier=50``,
-``price_decimals=2``, ``unit_label="index points"``, ``reference_price=7550.0``
-(ESU26 ≈ 7,557 on 2026-07-03 — flagged approximate, refreshed at soak start).
+``price_decimals=2``, ``unit_label="index points"``, ``reference_price=7675.0``
+(ESU6 7674.00 on 2026-08-20, the soak-start refresh this draft flagged, D317;
+the seeded 7550.0 was the 2026-07-03 approximation).
 
 ``calendar`` is the quarterly H/M/U/Z third-Friday :class:`EquityIndexContractCalendar`
 (cash-settled). ``market_hours`` is the CME equity Globex session (18:00→17:00 ET,
@@ -64,7 +65,7 @@ ES = ProductSpec(
     contract_multiplier=50,  # $ per index point
     price_decimals=2,
     unit_label="index points",
-    reference_price=7550.0,  # ESU26 ≈ 7,557 on 2026-07-03 (approximate — refresh at soak)
+    reference_price=7675.0,  # D317: ESU6 7674.00 on 2026-08-20 (soak-start refresh)
     calendar=_ES_CALENDAR,
     # CME equity Globex: opens 18:00 ET (Sun), closes 17:00 ET (Fri), daily break
     # 17:00→18:00 ET, plus the 16:15–16:30 ET equity-futures halt every trading day.

@@ -2,8 +2,9 @@
 
 Instrument facts transcribed from ``docs/nq-calibration-plan.md`` §2:
 ``tick_size=0.25``, ``tick_value=5.00`` (0.25 × $20/pt), ``contract_multiplier=20``,
-``price_decimals=2``, ``unit_label="index points"``, ``reference_price=29950.0``
-(NQU26 ≈ 29,950 on 2026-07-03 — flagged approximate, refreshed at soak start).
+``price_decimals=2``, ``unit_label="index points"``, ``reference_price=29300.0``
+(NQU6 29294.25 on 2026-08-20, the soak-start refresh this draft flagged, D317;
+the seeded 29950.0 was the 2026-07-03 approximation).
 
 ``calendar`` is the quarterly H/M/U/Z third-Friday :class:`EquityIndexContractCalendar`
 (cash-settled). ``market_hours`` is the CME equity Globex session plus the 16:15–16:30
@@ -62,7 +63,7 @@ NQ = ProductSpec(
     contract_multiplier=20,  # $ per index point
     price_decimals=2,
     unit_label="index points",
-    reference_price=29950.0,  # NQU26 ≈ 29,950 on 2026-07-03 (approximate — refresh at soak)
+    reference_price=29300.0,  # D317: NQU6 29294.25 on 2026-08-20 (soak-start refresh)
     calendar=_NQ_CALENDAR,
     # CME equity Globex: opens 18:00 ET (Sun), closes 17:00 ET (Fri), daily break
     # 17:00→18:00 ET, plus the 16:15–16:30 ET equity-futures halt every trading day.
