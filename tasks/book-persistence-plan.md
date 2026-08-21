@@ -697,6 +697,48 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       nothing in the data suggests the loop self-heals before the close at about 21:00Z. The 30
       minute floor cannot be met by a loop with a 21 minute period; **the loop has to STOP, not
       slow down**, and the watch will say so either way.
+      ✅ **SO THE GATE WAS REDESIGNED TO RIDE THE CYCLE RATHER THAN WAIT FOR IT, AND ARM 1 RAN AT
+      14:50:01Z.** Waiting for 30 quiet minutes was never going to arrive. The reconnect takes 3 to
+      4 seconds and recovers on `attempt=1`, so the safe slot is EARLY in a cycle, where the runway
+      to the next drop is longest. PRE-4 now requires the last drop to have logged
+      `rithmic.connected`, to be at least 1.5 minutes old (past `session_stable_backoff_reset` at
+      connect+60s) and at most 10 minutes old. It passed at 4.1 minutes into the cycle.
+      📊 **ROOT CAUSE OF THE LOOP, MEASURED, AND IT IS NOT OURS.** Every drop is preceded by
+      `rithmic.heartbeat_unanswered` and then
+      `rithmic.websocket_error System.Net.WebSockets.WebSocketException (0x80004005): The remote
+      party closed the ...`, followed by `reason=connection_lost`. **Rithmic stops answering
+      heartbeats and then closes the socket.** The gateway is `rprotocol-nyc.rithmic.com`, system
+      `Rithmic Paper Trading`, which is the correct head per standing instruction. ❌ Ruled out and
+      not to be re-measured: VM compute (8 CPUs, 2 to 3 used), VM memory (4.7 of 10.7 GiB), and now
+      **host memory**, which is tight at 2,018 MB free of 16,075 and 72.4% commit but shows only 36
+      to 53 hard faults/sec, two orders below thrashing and nowhere near a 21 s stall. The bridge is
+      behaving correctly throughout: it detects a dead peer and recovers in seconds.
+      ▶ **RESULT OF THE RUN: ungraceful stop CONFIRMED, `reseed_lines=0`, NQ healthy.** No
+      `unsubscribe` after t0, so the stop was genuinely ungraceful and the run is informative by the
+      corrected tell. NQ restarted at `14:50:01.522Z` and logged `BookSmart is LIVE` at `14:53:16Z`.
+      🔴 **THE VALIDITY CHECK FIRST REPORTED VOID AND THAT WAS MY BUG, NOT A VOID RUN.** It counted
+      every `rithmic.reconnecting` in the window and found four, at 14:52:40, :47, :51 and :56.
+      **All four carry `reason=live_bar_connection_lost`, which is the BAR subsystem and not the
+      market-data connection**, and only the latter earns a snapshot that fills the book. They are
+      the expected consequence of killing a product container: GC's 08:57:26Z kill produced the same
+      pair at 08:57:48 and 08:57:59, and this one cleared at `live_bar_session_stable_backoff_reset`
+      14:54:04Z. The market-data connection did NOT drop between 14:45:55Z and 15:07-ish. **So the
+      run is VALID.** Same error shape as D350 and D352: matching a resemblance, `reconnecting`,
+      instead of the identity, `reason=connection_lost`. The script now splits the two counters.
+      🛑 **BUT ARM 1's SUBSTANTIVE HALF IS NOT OBSERVABLE AS DESIGNED, AND THIS IS A REAL FINDING
+      RATHER THAN A FAILED RUN.** The criterion is "the level count stays near 0". **With the lever
+      OFF, nothing logs a level count at all.** GC's `level_count=118` came from
+      `book.reseed_requested`, which reports the pre-seed depth and only fires when the lever is ON.
+      A grep of 1,500 NQ lines returns no `level_count`, no `bid_levels`, no `near_mid`; the only
+      book-adjacent event is `liquidity.window_flush`, which counts UPDATES and not DEPTH. So the
+      run establishes the lever did not fire and cannot establish what the book did.
+      🔑 **THE FIX IS THAT ARM 2 PRODUCES ARM 1's MISSING NUMBER FOR FREE**, which is how GC got
+      both from one restart: with the lever ON, an ungraceful stop logs `book.reseed_requested`
+      carrying the PRE-seed depth, which is exactly arm 1's end state, and `book.reseed_seeded`
+      carrying the post-seed depth, which is arm 2's criterion AND step 14's NQ D7 geometry. **One
+      run, three readings.** ⚠️ Arm 2 needs `BOOK_RESEED_ENABLED=true` on NQ, which is a compose or
+      `.env.prod` change plus a recreate, so it is NOT the same cheap action as arm 1 and the
+      operator's granted permission does not obviously reach it. That is the next decision.
       ⚠️ **THE FIRST ATTEMPT AT THIS WATCH FAILED SILENTLY AND THE FAILURE IS WORTH THE LINE.** It
       was armed through the `Monitor` tool, which runs its script under Bash, and Bash on this host
       had stopped returning output entirely - a bare `echo` produced nothing. The monitor therefore
