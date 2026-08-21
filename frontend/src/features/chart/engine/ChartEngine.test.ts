@@ -2100,8 +2100,13 @@ describe('ChartEngine: the value-area lines cross the band (V8)', () => {
 });
 
 /**
- * G6 of `docs/chart-gutter-redesign-plan.md` (`:658-684`) — the resting-size band leaves
- * the plot for its own ruled column.
+ * G6 of `docs/chart-gutter-redesign-plan.md` (`:698-732` at `0de3030`) — the resting-size
+ * band leaves the plot for its own ruled column.
+ *
+ * The range was `:658-684` and was exact at `a2e6d53`; the plan has grown since, so it is
+ * repointed and pinned. Pin the revision on a line range and it stops rotting: `git show
+ * 0de3030:docs/chart-gutter-redesign-plan.md` resolves it whatever the file does next, and
+ * `grep -n '^### G6\.'` finds it if the pin is ever dropped.
  *
  * `restingBand.test.ts` owns the geometry, the scale and the colour split. What is left
  * here is the wiring, which is the part that changes behaviour: the blocks used to be

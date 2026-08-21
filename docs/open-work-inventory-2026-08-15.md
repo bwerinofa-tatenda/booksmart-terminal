@@ -110,19 +110,44 @@ not the heatmap").
 1. `gutter-contention.html:796` still labels the chosen design "Build D" while `:589` says Option F is
    final.
 2. `gutter-contention.html:1105-1173` still draws a two-tone buy/sell bar, which F12c supersedes.
-3. The "before, only VAH and VAL were dashed" premise at `heatmap-architecture-decisions.md:1658` and
-   `:1672` is refuted by `frontend/src/features/chart/overlays/levelsOverlay.ts:105`, which passes an
-   empty array, so every key level line is solid today. `chart-gutter-redesign-plan.md:129` §2.5 has the
-   correction.
-4. **GD10, the POC filled chip.** `:1715` and `:1729` genuinely contradict each other on whether the
-   filled treatment goes to the gutter chip or the band tag. `chart-gutter-redesign-plan.md:385` §5.6
-   resolves it by interpretation (band tag) and flags at `:884` that the other reading is one CSS rule.
-   **Unresolved by ruling.**
-5. F12b's two alternative resting-bar placements (`:706-718`) are **RECORDED, not RULED**; the 90 px band
-   is what to build.
-6. `vp-dp-sprint-plan.md:601` cites `ChartEngine.ts:47` for `GUT = 136`; the constant is at `:46`.
-7. **G12 is DELETED** (tombstone `chart-gutter-redesign-plan.md:767-788`), so the gutter plan has **13**
-   items, not 14. Do not size it off the G14 label.
+3. The "before, only VAH and VAL were dashed" premise at ~~`heatmap-architecture-decisions.md:1658`~~
+   **`:1682`** and ~~`:1672`~~ **`:1696`** is refuted by
+   ~~`frontend/src/features/chart/overlays/levelsOverlay.ts:105`~~
+   **`frontend/src/features/chart/engine/levelsOverlay.ts:105`** which passed an
+   empty array, so every key level line was solid then. ⚠️ **That directory was FALSE ON ARRIVAL,
+   not drift.** `git ls-tree 6aa2484` puts the file under `engine/` and there has never been an
+   `overlays/` copy; the line number was exact.
+   ~~`chart-gutter-redesign-plan.md:129`~~ **`:137`** §2.5 has the
+   correction. ⚠️ **The premise is closed rather than open: G13 shipped on 2026-08-17 and the trio is
+   dashed in production now** (`levelsOverlay.ts:96`, `const dash = l.va ? [4, 4] : []`).
+4. **GD10, the POC filled chip.** ~~`:1715`~~ **`:1739`** and ~~`:1729`~~ **`:1753`** genuinely
+   contradict each other on whether the
+   filled treatment goes to the gutter chip or the band tag. ~~`chart-gutter-redesign-plan.md:385`~~
+   **`:423`** §5.6
+   resolves it by interpretation (band tag) and flags at ~~`:884`~~ **`:936`** that the other reading
+   is one CSS rule. **Unresolved by ruling.**
+5. F12b's two alternative resting-bar placements (~~`:706-718`~~ **`:730-742`**) are **RECORDED, not
+   RULED**; the 90 px band is what to build.
+6. ~~`vp-dp-sprint-plan.md:601` cites `ChartEngine.ts:47` for `GUT = 136`; the constant is at `:46`.~~
+   **MOOT. The sentence is at `vp-dp-sprint-plan.md:691` now, and `GUT` no longer exists in
+   `ChartEngine.ts` at all**: G4 replaced it with `bands()`, so the engine reads `b.chrome` at
+   `ChartEngine.ts:919`. The off-by-one correction has nothing left to correct.
+7. **G12 is DELETED** (tombstone ~~`chart-gutter-redesign-plan.md:767-788`~~ **`:817-838`**), so the
+   gutter plan has **13** items, not 14. Do not size it off the G14 label.
+
+⚠️ **Every LINE NUMBER struck above is DRIFT rather than a wrong citation, and each was confirmed
+against the revision that wrote it rather than assumed. The one directory struck is the opposite
+case and is labelled where it sits. Repointed and dated 2026-08-21 by D338.** At `6aa2484`,
+this document's own last commit, `chart-gutter-redesign-plan.md:129` was §2.5's heading, `:385` was
+§5.6's, `:767-788` was the G12 tombstone and `vp-dp-sprint-plan.md:601` carried the `GUT` sentence
+word for word. All four landed exactly. The plans then grew: the gutter plan from 988 lines to 1,045
+and `heatmap-architecture-decisions.md` by the 24 lines that move every anchor in items 3 and 4.
+🔑 **So the anchors are pinned this time.** All of the above resolve against `0de3030` for the gutter
+plan and against HEAD of 2026-08-21 for the other two; `git show <rev>:<file>` reads them back
+whatever those documents do next. An unpinned line number in a register is a claim with a shelf life,
+and this block is the worked example: six of them expired inside six days without one word of the
+prose around them becoming wrong. Item 2's `gutter-contention.html:1105-1173` is the control. It is
+still exact, because that artifact is a byte copy deliberately left unedited since `4d02114`.
 
 ## Q3. Items held ONLY by the implementation hold (row 95), now lifted
 

@@ -327,16 +327,21 @@ the one already on the page.
    ✅ **`docs/chart-gutter-redesign-plan.md` was the next target and is now DONE, D338**, entry
    above. It cited `docs/vp-dp-sprint-plan.md` only without line numbers, so the `b29421e` class of
    breakage did not reach it.
-   ⚠️ **It owes ONE thing back, and it is the same debt in the other direction.**
-   `frontend/src/features/chart/engine/ChartEngine.test.ts:2103` cites this plan's G6 at `:658-684`.
-   That was **exact** when written, confirmed with `git show a2e6d53:docs/chart-gutter-redesign-plan.md`,
-   and the plan has since grown from 990 lines to 1,039, so G6 is `:692-729` today and D338's own
-   edits push it further. Repoint it **against the D338 commit**, and pin the revision so it stops
-   rotting rather than repointing it bare. One command finds the new range:
-   `grep -n '^### G6\.' docs/chart-gutter-redesign-plan.md`.
-   **Next sweep target after that:** pick a document with a live surface that no session has touched
-   this week. Rank candidates by `git log -1 --format='%cI' -- <file>` and prefer one that makes
-   checkable claims about the tree over one that is a dated record.
+   ✅ **The debt back is PAID in the same pass.** `git grep -n "chart-gutter-redesign-plan\.md:"`
+   found nine citations into the plan, seven of them line-anchored, and **all seven are repointed
+   and pinned against `0de3030`**. Each was confirmed against the revision that wrote it rather than
+   assumed to have drifted: G6's `:658-684` was exact at `a2e6d53`, `:407` was exact at `6e0f4be`,
+   and `:129`, `:385`, `:767-788` plus `vp-dp-sprint-plan.md:601` were all exact at `6aa2484`. Pure
+   drift, six days of it, none of the prose around any of them wrong. Only my own `+6` was mine.
+   🛑 **One was NOT drift, and the check is what separated it.**
+   `docs/open-work-inventory-2026-08-15.md` puts `levelsOverlay.ts` under `overlays/`;
+   `git ls-tree 6aa2484` puts it under `engine/` and there has never been an `overlays/` copy. False
+   on arrival, with an exact line number sitting beside it, which is what made it read as fine.
+   **Next sweep target:** `docs/open-work-inventory-2026-08-15.md` itself. Its Q2 block is corrected
+   above, but that block alone held six expired anchors and one false path out of seven checked, and
+   the rest of the document has not been read against the tree. Rank any other candidate by
+   `git log -1 --format='%cI' -- <file>` and prefer one that makes checkable claims about the tree
+   over one that is a dated record.
    🔑 **Do NOT run `check_doc_paths.py` on either of them as the first move.** D335 measured 269
    alerts and zero findings on a plan document: naming a file that does not exist yet is what a
    plan is for, so both its verdicts are noise there. Both of D335's real findings came from

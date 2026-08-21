@@ -297,7 +297,10 @@ and `levelsOverlay.ts`'s `!levels.vpBand.mark`.
 **R7. POC, VAH and VAL leave the label gutter unconditionally.** Ruling 6. `levelsOverlay.ts:277`
 becomes `if (l.va) return;`, with no reference to the band at all. The state where the trio is drawn
 and named nowhere is reachable and accepted; it is recorded at
-`docs/chart-gutter-redesign-plan.md:407` and it takes two deliberate settings to reach.
+~~`docs/chart-gutter-redesign-plan.md:407`~~ `docs/chart-gutter-redesign-plan.md:413` at `0de3030`
+and it takes two deliberate settings to reach. (Repointed 2026-08-21 by D338. It was `:407` and
+exact at `6e0f4be`; the plan has grown since, so this is drift and the pin is what stops it
+recurring.)
 
 **R8. A hide toggle for the band's name tags.** Ruling 4's second half. A new
 `keyLevelsGear.vpTags`, optional and defaulting to true for the same reason `vpProfileBand` is.

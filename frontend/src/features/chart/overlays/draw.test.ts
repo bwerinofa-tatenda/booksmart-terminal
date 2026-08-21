@@ -1131,7 +1131,8 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     // Ruling 6 of 2026-08-18: the trio leaves the label gutter unconditionally, so the
     // exclusion no longer reads the band at all. That makes a state where the three lines
     // are drawn and named nowhere reachable, and it is accepted rather than guarded
-    // (`docs/chart-gutter-redesign-plan.md:407`): it takes two deliberate settings, and the
+    // (`docs/chart-gutter-redesign-plan.md:413` at `0de3030`, was `:407` at `6e0f4be`):
+    // it takes two deliberate settings, and the
     // alternative is the column silently refilling behind the operator's own choice.
     const { chips, texts } = run(null);
     expect(chips.map((c) => c.d)).toEqual(['PDL']);

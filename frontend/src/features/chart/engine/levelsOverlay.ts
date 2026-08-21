@@ -271,7 +271,8 @@ export function drawLevelLines(dc: DrawContext): void {
   // the names could never disappear from the pane entirely. The marker is gone with ruling
   // 4, and the ruling took the other condition with it: the state where the trio is drawn
   // and named nowhere is reachable, accepted, and takes two deliberate settings to reach
-  // (`docs/chart-gutter-redesign-plan.md:407`). The alternative is worse than the state it
+  // (`docs/chart-gutter-redesign-plan.md:413` at `0de3030`; it was `:407` and exact at
+  // `6e0f4be`, and the plan has grown since). The alternative is worse than the state it
   // guards against, because the column silently refills behind the operator's own choice.
   if (ov.kl)
     levels.kl.forEach((l) => {

@@ -157,11 +157,18 @@ A user who hides key levels silently loses 105 px of chart to nothing.
 on the *narrow* arm is accepted: G5 to G9 fill the axis, resting and label bands, and the
 plan's risk section explicitly accepts a red golden gate across them. The profile column is
 different, because **nothing in this plan fills it**. The plan deletes G12
-(`docs/chart-gutter-redesign-plan.md:769-789`) and hands `profileBand.ts` entirely to VP/DP
+(~~`docs/chart-gutter-redesign-plan.md:769-789`~~ `:817-837` at `0de3030`) and hands
+`profileBand.ts` entirely to VP/DP
 V5, V6 and V9, with the band rect becoming a layout parameter at **V7, which is Phase B**,
 under the ruled order "VP/DP Phase A, then this whole plan, then VP/DP Phase B"
-(`plan:963`, `:973`). So the blank column and the overlapping profile survive G14, this
+(~~`plan:963`, `:973`~~ `plan:1018`, `:1028` at `0de3030`). So the blank column and the
+overlapping profile survive G14, this
 plan's full-gate close with browser checks.
+
+⚠️ **Both anchors repointed and pinned 2026-08-21 by D338. Drift, not miscitation, and it was
+checked rather than assumed:** `git show 5113673:docs/chart-gutter-redesign-plan.md` puts G12 at
+`:769` and the Order row at `:963` on the day this review was written, so all three landed exactly.
+The plan has grown from 990 lines to 1,045 since. The pins are what stop this recurring.
 
 The plan's GD2 rationale states the invariant this breaks, in as many words
 (`plan:273`): *"That is the 'grow in layers' rule in `AGENTS.md` holding in both
