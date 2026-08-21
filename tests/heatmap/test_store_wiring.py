@@ -227,12 +227,14 @@ class _SamplerDouble:
         self.extra_flags = extra_flags
         self.emit = None
         self.live = None
+        self.live_wanted = None
         self.ran = False
         _SamplerDouble.instances.append(self)
 
-    async def run(self, emit=None, *, live=None) -> None:
+    async def run(self, emit=None, *, live=None, live_wanted=None) -> None:
         self.emit = emit
         self.live = live
+        self.live_wanted = live_wanted
         self.ran = True
         if live is not None:
             live(_LIVE_FRAME)
@@ -318,11 +320,15 @@ def _live_settings(*, interval_ms=None, live_enabled=None):
 
 
 class _WsServerDouble:
-    def __init__(self) -> None:
+    def __init__(self, *, subscribed: bool = True) -> None:
         self.frames: list[bytes] = []
+        self.subscribed = subscribed
 
     def broadcast_heat_column(self, frame: bytes) -> None:
         self.frames.append(frame)
+
+    def has_heat_subscribers(self) -> bool:
+        return self.subscribed
 
 
 async def test_sampler_starts_live_only_with_no_writer(sampler_double) -> None:
@@ -449,7 +455,34 @@ async def test_no_live_callable_when_live_is_disabled(sampler_double) -> None:
     await task
 
     assert sampler_double.instances[0].live is None
+    assert sampler_double.instances[0].live_wanted is None
     assert ws_server.frames == []
+
+
+async def test_the_cost_gate_is_the_servers_own_subscriber_check(sampler_double) -> None:
+    """B2. The predicate has to be bound to THIS server, not merely truthy.
+
+    Asserted on identity through ``__self__``/``__func__`` rather than on the
+    predicate's return value, the way the extra_flags arm above already does
+    it. A helper passing ``lambda: True``, or passing some other server's
+    method, satisfies every behavioural assertion in this file and reinstates
+    the ungated 20 Hz book walk that B2 is about.
+    """
+    from booksmart import main
+
+    ws_server = _WsServerDouble()
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=None,
+        settings=_live_settings(interval_ms=50, live_enabled=True),
+        ws_server=ws_server,
+    )
+    await task
+
+    gate = sampler_double.instances[0].live_wanted
+    assert gate.__self__ is ws_server
+    assert gate.__func__ is type(ws_server).has_heat_subscribers
 
 
 def test_the_two_settings_bind_to_their_env_names(monkeypatch, tmp_path) -> None:
@@ -547,7 +580,7 @@ class _DyingSampler:
     def __init__(self, order_book, tick_size, interval_ms=1000, *, extra_flags=None) -> None:
         pass
 
-    async def run(self, emit=None, *, live=None) -> None:
+    async def run(self, emit=None, *, live=None, live_wanted=None) -> None:
         raise RuntimeError("sampler died at 09:31")
 
 

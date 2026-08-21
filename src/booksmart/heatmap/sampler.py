@@ -191,8 +191,14 @@ class ColumnSampler:
         runs with ``emit`` None while every other product runs with ``live``
         None.
 
-        ``live_wanted`` is the S7 stub for council blocker B2 and is accepted
-        and ignored here.
+        ``live_wanted`` moves D23's cost gate to where the plan's deploy-order
+        argument already assumed it was. That argument at
+        ``docs/heatmap-poc-plan.md:2585-2587`` calls a Python image with no
+        subscriber "inert"; D23's real gate is at ``broadcast_heat_column`` and
+        skips only the per-client fan-out, so the book walk happened either
+        way. Council blocker B2. It gates the WIRE arm alone: ``emit`` is a
+        separate setting under D345 and keeps sampling whatever the wire wants,
+        which is what GC and ES run on.
         """
         period = self._interval_ms / 1000.0
         now_mono = self._monotonic()
@@ -211,10 +217,21 @@ class ColumnSampler:
             elif delay < -period:
                 k = math.floor((self._monotonic() - t0) / period)
                 continue
-            frame = self.sample(first_ms + k * self._interval_ms, emit=emit)
+            # The slot is taken and the grid advanced BEFORE the gate below,
+            # so a skipped slot cannot also skip the increment. That shape is
+            # not defensive: with the increment under the gate's continue, the
+            # loop spins on the same already-elapsed target and never awaits.
+            slot_ms = first_ms + k * self._interval_ms
+            k += 1
+            # B2. Asked per slot rather than captured once, because a
+            # subscriber can arrive and leave while this loop runs. The grid
+            # advanced above, so the sampler resumes on the same absolute clock
+            # rather than re-anchoring to whenever somebody connected.
+            if emit is None and live_wanted is not None and not live_wanted():
+                continue
+            frame = self.sample(slot_ms, emit=emit)
             if live is not None:
                 live(frame)
-            k += 1
 
     # -- internals -------------------------------------------------------
 

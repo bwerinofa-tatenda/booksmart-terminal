@@ -2072,14 +2072,19 @@ def _start_column_sampler(
             # stamping rows with the expired contract after the book had moved.
             _heatmap_emit(heatmap_writer, provider.get_symbol())(frame, ts_ms, tier)
 
-    # D23, at the flag rather than at the frame. One sampler serves both paths,
-    # so the book walk happens either way and the only work left to skip is the
-    # per-client fan-out.
+    # D23, at the flag AND at the loop. This used to gate only the flag, and
+    # said so: "one sampler serves both paths, so the book walk happens either
+    # way and the only work left to skip is the per-client fan-out". That is
+    # what made the plan's deploy-order argument false, because it calls a
+    # Python image with no subscriber inert, and at 50 ms the walk was twenty a
+    # second buying zero delivered frames. Council blocker B2.
     live = None
+    live_wanted = None
     if live_enabled and ws_server is not None:
         live = ws_server.broadcast_heat_column
+        live_wanted = ws_server.has_heat_subscribers
 
-    task = asyncio.create_task(sampler.run(emit, live=live))
+    task = asyncio.create_task(sampler.run(emit, live=live, live_wanted=live_wanted))
     if done_callback is not None:
         task.add_done_callback(done_callback)
     return task
