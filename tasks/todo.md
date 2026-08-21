@@ -13,12 +13,13 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Retest the record's stale blocked labels, and finish what they parked
 
-**STATUS:** IN PROGRESS, and the *labelled* half is now closed. Fifteen steps committed. Every
+**STATUS:** IN PROGRESS, and the *labelled* half is closed. Seventeen steps committed. Every
 `refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
-struck in place, annotated with their correction, or correct as history. What stays open is the
-widened form from D323, stale **mechanisms** rather than stale labels, which has no finite hit list
-to work through. Non-deploy-blocked by design.
-**LAST UPDATED:** 2026-08-20 (UTC; the commits carry +02:00 stamps and so read 08-21 locally)
+struck in place, annotated with their correction, or correct as history. The widened form from D323,
+stale **mechanisms** rather than stale labels, is now running by bounded target rather than by grep,
+because it has no finite hit list. Two targets are done, `AGENTS.md` and `.claude/agents/`.
+Non-deploy-blocked by design.
+**LAST UPDATED:** 2026-08-21
 
 **Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
 rather than a task: items carrying a "blocked probe" label whose refusal had expired, sometimes years
@@ -80,12 +81,29 @@ the one already on the page.
       corrected. ❌ **It also refutes my own hypothesis from earlier the same day**, the
       inside-`deploy.ps1`-versus-direct discriminator, using evidence that was already in the file I
       was annotating.
+- [x] `82f94d3` — **D329. `AGENTS.md` swept claim by claim, and two of its claims were FALSE ON
+      ARRIVAL rather than expired.** `RITHMIC_ROOT_SYMBOL` is at `.env.example:71`, and
+      `tests/conftest.py` has three fixtures rather than one. `git log -S` puts each claim and its
+      own counter-evidence in the same commit, `a8bfc43`, and the sibling repo carries both halves
+      too, so inheritance is refuted as well. **That is a third category** beside the stale label and
+      the stale mechanism, and the hardest to catch, because nothing changed since it was written.
+      Also: the graphify paragraph's manifest figure contradicts the dated snapshot beside it, and
+      nine line anchors had drifted from 18 lines out to 642 while five others were exact.
+- [x] `fb967a6` — **D330. Tier C reaches `.claude/agents/` only four times in nine.** Vale cannot
+      parse five of the definitions, all three engineering reviewers among them, because an unquoted
+      `description:` carrying a colon is invalid YAML. Recorded, deliberately not fixed: the fix is
+      an untested frontmatter edit to five dispatched agents, bought for word choice on internal
+      files. The gate was checked rather than assumed and fails loudly.
 
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
-1. Continue the sweep: `grep -rn "blocked\|refused by the permission layer" tasks/ docs/` and retest
-   each hit rather than trusting it. Every one tested so far has expired. **Widen it to stale
-   mechanisms, not only stale labels** (D323): a recorded *cause* decays exactly as a recorded
-   *refusal* does, and nothing about it looks parked.
+1. Continue the widened sweep for stale **mechanisms** (D323): a recorded *cause* decays exactly as a
+   recorded *refusal* does, and nothing about it looks parked. There is no finite grep for this half,
+   so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329) and `.claude/agents/`
+   (D330).** Next targets in leverage order: `tasks/lessons.md`, which every session is told to read
+   at start; `docs/implementation-order-2026-08-15.md`, the entry point; then the sprint documents
+   that own a live surface. The method that worked is in D329: take a document that makes checkable
+   claims, test each against the tree rather than asking whether it looks old, and **run the control
+   on your own instrument** as well as on the claim.
 2. ~~Remaining untested hits are in untracked `docs/` reports, chiefly
    `docs/heatmap-feasibility.md:693,769,5574`.~~ ✅ **Done, and the sentence was wrong in exactly the
    way this sweep exists to correct: that file is TRACKED.** All three hits are corrected in
