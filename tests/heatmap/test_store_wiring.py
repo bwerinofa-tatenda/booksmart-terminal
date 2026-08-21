@@ -185,6 +185,11 @@ def test_sampler_not_started_when_store_disabled() -> None:
     assert task is None
 
 
+_LIVE_FRAME = encode_column(
+    epoch_ms=1_750_000_000_050, mid_tick=20_000, levels=[(0, 20_000, 7)], tier=0
+)
+
+
 class _SamplerDouble:
     """Stands in for ``ColumnSampler`` and records how it was CONSTRUCTED.
 
@@ -197,14 +202,23 @@ class _SamplerDouble:
 
     instances: list["_SamplerDouble"] = []
 
-    def __init__(self, order_book, tick_size) -> None:
+    def __init__(self, order_book, tick_size, interval_ms=1000) -> None:
         self.order_book = order_book
         self.tick_size = tick_size
+        self.interval_ms = interval_ms
         self.emit = None
+        self.live = None
+        self.ran = False
         _SamplerDouble.instances.append(self)
 
-    async def run(self, emit) -> None:
+    async def run(self, emit=None, *, live=None) -> None:
         self.emit = emit
+        self.live = live
+        self.ran = True
+        if live is not None:
+            live(_LIVE_FRAME)
+        if emit is None:
+            return
         # One frame through the real emit path, so the assertions downstream
         # are about a row that actually arrived rather than about a call.
         emit(encode_column(epoch_ms=0, mid_tick=20_000, levels=[], tier=2), 1_700_000_000_000, 2)
@@ -262,11 +276,188 @@ async def test_started_sampler_runs_and_carries_both_of_its_live_arguments(
     assert rows[0][1]["instrument"] == "GCZ6"
 
 
+# ---------------------------------------------------------------------------
+# Phase 2 step 2.4a, second half: the two settings D345 splits the seam on.
+#
+# HEATMAP_SAMPLE_INTERVAL_MS is the cadence and HEATMAP_LIVE_ENABLED is the
+# audience, and they are two settings rather than one because folding them
+# would make the POC's 50 ms NQ tail silently change what the STORE writes as
+# well. D23's cost argument lands on the flag rather than on the frame: with a
+# single sampler the book walk precedes any per-client work, so the only place
+# left to not pay it is the sampler's start.
+# ---------------------------------------------------------------------------
+
+
+def _live_settings(*, interval_ms=None, live_enabled=None):
+    """Only what the sampler helper reads, so a new read shows up as an error."""
+    fields = {}
+    if interval_ms is not None:
+        fields["heatmap_sample_interval_ms"] = interval_ms
+    if live_enabled is not None:
+        fields["heatmap_live_enabled"] = live_enabled
+    return SimpleNamespace(**fields)
+
+
+class _WsServerDouble:
+    def __init__(self) -> None:
+        self.frames: list[bytes] = []
+
+    def broadcast_heat_column(self, frame: bytes) -> None:
+        self.frames.append(frame)
+
+
+async def test_sampler_starts_live_only_with_no_writer(sampler_double) -> None:
+    """A-D20's gate widens: no writer is no longer no sampler.
+
+    The POC runs the 50 ms tail on one product with the column store off, so a
+    helper that returns None whenever heatmap_writer is None makes the whole of
+    Phase 2 unreachable. The store arm is unchanged and still has its own test.
+    """
+    from booksmart import main
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=None,
+        settings=_live_settings(live_enabled=True),
+        ws_server=_WsServerDouble(),
+    )
+
+    assert task is not None
+    await task
+    assert sampler_double.instances[0].ran
+
+
+async def test_no_store_emit_when_there_is_no_writer(sampler_double) -> None:
+    """Live-only must not build a store callback around a writer that is None.
+
+    Without this the helper passes an emit closure that calls ``writer.add`` on
+    None at the first sample, a second into the run rather than at startup.
+    """
+    from booksmart import main
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=None,
+        settings=_live_settings(live_enabled=True),
+        ws_server=_WsServerDouble(),
+    )
+    await task
+
+    assert sampler_double.instances[0].emit is None
+
+
+async def test_the_sample_interval_setting_reaches_the_sampler(sampler_double) -> None:
+    """The cadence is a setting, not the constructor default.
+
+    A helper that keeps constructing ``ColumnSampler(book, tick_size)`` ships a
+    1 Hz tail whatever the setting says, and every other assertion here passes.
+    """
+    from booksmart import main
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=SimpleNamespace(add=lambda table, row: None),
+        settings=_live_settings(interval_ms=50, live_enabled=True),
+        ws_server=_WsServerDouble(),
+    )
+    await task
+
+    assert sampler_double.instances[0].interval_ms == 50
+
+
+async def test_the_default_interval_is_one_second(sampler_double) -> None:
+    """Positive control, and it is the deployed value rather than a loosening.
+
+    Every product except the POC one runs at 1000 ms, so a helper that reads
+    the setting must still land on 1000 when nothing sets it. Read off
+    ``Settings`` rather than written as a literal, so the two cannot drift.
+    """
+    from booksmart import main
+    from booksmart.config import Settings
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=SimpleNamespace(add=lambda table, row: None),
+    )
+    await task
+
+    assert Settings.model_fields["heatmap_sample_interval_ms"].default == 1000
+    assert sampler_double.instances[0].interval_ms == 1000
+
+
+async def test_the_live_frame_reaches_the_server(sampler_double) -> None:
+    """The fan-out is the whole point of the step, asserted on the FRAME.
+
+    Not on ``live is not None``: a helper that passes some other callable, or
+    that passes the store emit by mistake, satisfies that and puts nothing on
+    the wire.
+    """
+    from booksmart import main
+
+    ws_server = _WsServerDouble()
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=None,
+        settings=_live_settings(interval_ms=50, live_enabled=True),
+        ws_server=ws_server,
+    )
+    await task
+
+    assert ws_server.frames == [_LIVE_FRAME]
+
+
+async def test_no_live_callable_when_live_is_disabled(sampler_double) -> None:
+    """D23 at the flag. Live off means run() is handed nothing to fan out to.
+
+    The topic filter would still reject the column, but that rejection happens
+    after the per-client work; this is the short circuit one layer earlier.
+    """
+    from booksmart import main
+
+    ws_server = _WsServerDouble()
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=SimpleNamespace(add=lambda table, row: None),
+        settings=_live_settings(live_enabled=False),
+        ws_server=ws_server,
+    )
+    await task
+
+    assert sampler_double.instances[0].live is None
+    assert ws_server.frames == []
+
+
+def test_the_two_settings_bind_to_their_env_names(monkeypatch, tmp_path) -> None:
+    """The names are the contract with .env.prod, so bind them, do not read them.
+
+    A field whose env var never binds is the silent half of a setting: the
+    deploy sets HEATMAP_LIVE_ENABLED, the container carries it, and the field
+    stays False. Settings has no env_prefix, so the name is the field upcased,
+    which is also how HEATMAP_STORE_ENABLED already works.
+    """
+    from booksmart.config import Settings
+
+    monkeypatch.chdir(tmp_path)  # keep the repo's own .env out of it
+    monkeypatch.setenv("HEATMAP_SAMPLE_INTERVAL_MS", "50")
+    monkeypatch.setenv("HEATMAP_LIVE_ENABLED", "true")
+
+    settings = Settings()
+
+    assert settings.heatmap_sample_interval_ms == 50
+    assert settings.heatmap_live_enabled is True
+
+
 class _DyingSampler:
-    def __init__(self, order_book, tick_size) -> None:
+    def __init__(self, order_book, tick_size, interval_ms=1000) -> None:
         pass
 
-    async def run(self, emit) -> None:
+    async def run(self, emit=None, *, live=None) -> None:
         raise RuntimeError("sampler died at 09:31")
 
 

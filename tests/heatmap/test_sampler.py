@@ -632,6 +632,79 @@ def test_one_hertz_tier_zero_is_unchanged() -> None:
     assert tier0[0][0].levels[(0, 100)] == 5
 
 
+async def test_run_hands_the_live_frame_to_the_live_callback() -> None:
+    """Arm 7. The two grids leave run() through two different callables.
+
+    Phase 2 needs the 50 ms frame on the wire and the 1 s roll-up in the table,
+    and sample() already returns one and emits the other. What run() did with
+    the return value was DISCARD it, so there was no way out of the clock loop
+    for the live half at all. D345 refuses a second sampler on the same book,
+    which makes this callback the only seam left.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    live: list[bytes] = []
+    stored: list[tuple[bytes, int, int]] = []
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 5:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+
+    with pytest.raises(_StopRun):
+        await sampler.run(
+            lambda f, ts, t: stored.append((f, ts, t)), live=live.append
+        )
+
+    # Five samples on the 50 ms grid, each stamped at the close of the interval
+    # it ends, which is the A-D26 convention the 1 Hz path already uses.
+    assert [decode_column(f).epoch_ms for f in live] == [
+        1_750_000_000_050 + k * 50 for k in range(5)
+    ]
+    # And none of them reached the store: 250 ms closes no tier-0 bucket.
+    assert stored == []
+
+
+async def test_run_feeds_live_with_no_store_emit_at_all() -> None:
+    """Arm 8. Live-only is a supported mode, so ``emit`` has to be optional.
+
+    D345 turns the store and the wire on with two separate settings, because
+    cadence and audience are different questions. The POC runs the 50 ms tail
+    on NQ with the store off, and a required ``emit`` makes that unreachable.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    live: list[bytes] = []
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 2:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=live.append)
+
+    assert len(live) == 2
+
+
 def test_the_live_frame_is_never_handed_to_the_store_emit() -> None:
     """Arm 4. A 50 ms sampler yields no tier-0 row per sample."""
     book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
