@@ -9,21 +9,34 @@
  *                                                    right-anchored here
  *
  * ONE bar per row, whose full length is the row's unsigned volume, with the delta drawn
- * coincident inside it at `|delta|` from the same right edge. That leaves a coloured tip
- * against the axis and the grey volume remainder continuing left. It replaces the 65/40
- * two-sub-band arrangement of `docs/vp-dp-sprint-plan.md` §4.3 and its zero rule, which is
- * why `VOL_W`, `DELTA_W`, `DELTA_HALF_MAX` and `zeroRuleX` are gone: the bar takes the
- * whole ruled 105.
+ * coincident inside it at `|delta| * DELTA_SCALE` from the same right edge. That leaves a
+ * coloured tip against the axis and the grey volume remainder continuing left. It replaces
+ * the 65/40 two-sub-band arrangement of `docs/vp-dp-sprint-plan.md` §4.3 and its zero rule,
+ * which is why `VOL_W`, `DELTA_W`, `DELTA_HALF_MAX` and `zeroRuleX` are gone: the bar takes
+ * the whole ruled 105.
  *
  * The three rules that are decisions rather than arithmetic, each with the reason it
  * cannot be changed without changing the decision:
  *
- * - **VD3, one shared scale.** Both profiles use `0.9 * PROFILE_W / maxVolume`, taken over
- *   the whole profile rather than over the bins that survive the price cull, so the
- *   scale does not move when the pane is panned or zoomed. The delta is a share of the
- *   very bar it is drawn in, so normalising it by its own maximum would make that share a
- *   lie and would draw a balanced session as a large lean. The cost is accepted: a
- *   genuinely balanced session draws a thin tip on every row, which is the true reading.
+ * - **VD3, one shared scale, times a constant on the delta.** Both profiles use
+ *   `0.9 * PROFILE_W / maxVolume`, taken over the whole profile rather than over the bins
+ *   that survive the price cull, so the scale does not move when the pane is panned or
+ *   zoomed. The delta is a share of the very bar it is drawn in, so normalising it by its own
+ *   maximum would make that share a lie and would draw a balanced session as a large lean.
+ *
+ *   That still stands. What no longer stands is the sentence that used to close this bullet,
+ *   "the cost is accepted: a genuinely balanced session draws a thin tip on every row, which
+ *   is the true reading". True, and unreadable. Measured on 2026-08-21 over 21 days of
+ *   `public.volume_profile_snapshots`, per-bin `|buy - sell| / volume` has a median of 0.047
+ *   (ESU6), 0.071 (GCZ6) and 0.048 (NQU6), so the typical tip is 5 to 7 per cent of its own
+ *   bar, which on an ordinary row is one or two pixels. The operator asked for it to be
+ *   legible; `DELTA_SCALE` is the answer and D342 is the decision.
+ *
+ *   A constant is not the thing VD3 forbids, and the difference is the whole reason this is
+ *   an amendment rather than a reversal. Own-maximum normalisation is per window and destroys
+ *   the ratio between rows: the largest tip fills its bar whatever the session did. A constant
+ *   preserves every ratio, so the profile still says which rows leaned hardest and by how much
+ *   relative to each other. What it gives up is the top of the range, where the clamp binds.
  * - **The sign is in the colour, and in nothing else.** VD4 used to put it in the
  *   geometry, growing right from a zero rule for positive and left for negative. With
  *   `|delta|` drawn from one edge there is nowhere structural left for it, so `bull`
@@ -50,6 +63,9 @@
  *   from `strong`, so the draw half resolves the theme at draw time (D25: tokens are
  *   never cached). The study's `--heat-*`, `--bid` and `--ask` do not exist here; they map
  *   at close to an identity onto `acc`, `bull` and `bear`, and its `--plot-2` onto `bg3`.
+ *   That last mapping is now unused: D341 puts the band's ground and its tag backings on the
+ *   chart's own `bg`, so this module names no `bg3` anywhere. It is left in the list because
+ *   it is a statement about the study's palette, which has not moved.
  *
  * The proportions (0.74 of the row in the reserved column and 0.66 in the plot, 0.88 for
  * the POC row on both, 0.9 of the band with a 2 % floor under it, the tag 5 px in from the
@@ -73,6 +89,13 @@ const BAR_FILL = 0.9;
  *  silhouette. The floor is on the VOLUME bar only; see `deltaW` below for why the tip
  *  does not get one. */
 const BAR_MIN = 0.02 * PROFILE_W;
+/** The delta tip's own multiplier on the shared scale (D342, operator 2026-08-21). See the
+ *  VD3 bullet above for why a constant is not the rescaling VD3 forbids, and `deltaW` below
+ *  for what it costs. Three, because the measured median tip is 5 to 7 per cent of its bar and
+ *  3x puts that at 14 to 21 per cent while leaving only 3.4 to 5.8 per cent of bins against the
+ *  clamp. The saturation threshold is `1 / DELTA_SCALE` by construction, so raising this
+ *  trades legibility at the median for resolution at the top of the range. */
+const DELTA_SCALE = 3;
 /** Bar height as a share of the row extent. Per ARM, which is the study's own split:
  *  `.pbar` is 66 % (`:357`) and `.profile.gutter .pbar` overrides to 74 % (`:360`), and
  *  the study gives its overlay variant the classes `rows profile` and never `gutter`
@@ -213,16 +236,23 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
     if (bin.delta === 0) continue; // no direction to draw it in
     // Clamped to the bar it is drawn inside. That is not defensive coding for an impossible
     // payload, it is what "coincident inside it" means: a tip longer than its own bar is
-    // not an overlay. The producer's invariant makes it inert in practice, since
-    // `parseVpBins` takes `volume` from the wire rather than from `buy + sell` precisely so
-    // an unclassified print is not drawn short (`vpProfile.ts:110-113`), which gives
-    // `|buy - sell| <= buy + sell <= volume` in the right direction.
+    // not an overlay.
+    //
+    // The clamp used to be inert in practice, because the producer's invariant already gave
+    // `|buy - sell| <= buy + sell <= volume` in the right direction: `parseVpBins` takes
+    // `volume` from the wire rather than from `buy + sell` precisely so an unclassified print
+    // is not drawn short (`vpProfile.ts:110-113`). With `DELTA_SCALE` it is live, and it is
+    // where the multiplier's whole cost sits: a row at or past `1 / DELTA_SCALE` imbalance
+    // saturates, so two rows that leaned differently draw the same. Priced before it was
+    // taken, at 3.4 per cent of bins (ESU6), 5.8 (GCZ6) and 3.7 (NQU6) over 21 days; a row
+    // that far one-sided reading as a full bar is close to the truth anyway.
     //
     // And NO floor here, unlike `volW` above. Ruling 1 draws the tip at `|delta|`, so a
     // minimum would read a near-balanced row as a lean, which is the one thing the tip
-    // exists to say. The floor above cannot invert the pair either: it only ever grows the
-    // bar, and `|delta| <= volume` already held.
-    const deltaW = Math.min(volW, Math.abs(bin.delta) * perContract);
+    // exists to say. `DELTA_SCALE` is not a floor by another route: it is proportional, so a
+    // tip at 0.3 per cent of the maximum is still sub-pixel after it. The bar's floor above
+    // cannot invert the pair either, since it only ever grows the bar.
+    const deltaW = Math.min(volW, Math.abs(bin.delta) * perContract * DELTA_SCALE);
     const positive = bin.delta > 0;
     bars.push({
       x: right - deltaW,
@@ -279,13 +309,22 @@ export function drawProfileBand(dc: DrawContext): ProfileTag[] {
   const alpha = b.profileInline ? INLINE_ALPHA : 1;
   const band = { x: right - PROFILE_W, y: padT, w: PROFILE_W, h: H - padB - padT };
 
-  // The study's ground (`.profile.gutter { background: var(--plot-2) }`, `:359`), on the
-  // reserved arm only: its overlay variant sets `background: transparent` (`:1112`),
-  // because there the band sits over the candles and a ground would hide them. Painted
-  // before the bars and before the empty-profile return, since the column is reserved
-  // whether or not a bin is visible in the window.
+  // The ground, on the reserved arm only: the study's overlay variant sets `background:
+  // transparent` (`:1112`), because there the band sits over the candles and a ground would
+  // hide them, and it would wipe the grid besides, since this pass runs before both. Painted
+  // before the bars and before the empty-profile return, since the column is reserved whether
+  // or not a bin is visible in the window.
+  //
+  // `bg` and NOT the study's `--plot-2`, which is this repo's `bg3` and is what stood here
+  // until the operator asked on 2026-08-21 for the column to match the chart (D341). That is
+  // the whole of the change: the study makes its band a panel of its own, distinct from the
+  // plot beside it, and the operator's reading is that the profile is part of the chart rather
+  // than a panel next to it. Painting `bg` explicitly rather than dropping the fill is
+  // deliberate. The pixels are identical today, since the canvas is cleared to transparent
+  // over `.main { background: var(--bg0) }` (`shell.css:80`), but an empty branch would
+  // record neither the decision nor the reason the OTHER arm still must not paint.
   if (!b.profileInline) {
-    x.fillStyle = C.bg3;
+    x.fillStyle = C.bg;
     x.fillRect(band.x, band.y, band.w, band.h);
   }
 
@@ -335,8 +374,11 @@ const TAG_SEP = 1;
  * in something already painted.
  *
  * Solid backing and no outline is F12b revision 4. Ruling 3 sets the three colours: POC in
- * the accent and the other two in the plot ink, at full strength, on a `bg3` backing. That
- * is the study's `.ptag` (`:367-376`) exactly, and it withdraws VD13's departure, which put
+ * the accent and the other two in the plot ink, at full strength, on a backing that matches
+ * the ground under it, which is `bg` on both arms since D341 moved the column onto the chart's
+ * own background. That is the study's `.ptag` (`:367-376`) except for the backing colour,
+ * which the study names as `--plot-2` because there the band IS a panel of its own. It
+ * withdraws VD13's departure, which put
  * the pair on `mid` and coloured them by support-against-resistance. The lines underneath
  * now stroke in the same two colours, so the tag reads as that line's own name rather than
  * as a second axis. The study's 0.55 and 0.95 are NOT applied here: it sets those on the
@@ -372,21 +414,23 @@ export function drawProfileTags(dc: DrawContext, tags: readonly ProfileTag[]): P
   }
 
   for (const t of placed) {
-    // Per ARM, and the two colours are one rule rather than two (D273, taking the review's
-    // M3). The backing exists to punch the hole the dashed line reads through; being SEEN
-    // is not its job. On the reserved arm the band's own ground is `bg3`, so a `bg3`
-    // backing is invisible as a box and does exactly that. That is ruling 3 followed
-    // literally, and it is why `6e0f4be` moved this off `C.bg`: against that ground the
-    // canvas colour read as a hole punched in the column.
-    // The in-plot arm has no ground, since the study sets its overlay variant transparent,
-    // so there is nothing for a hole to be punched IN and the same colour stops matching
-    // anything: it becomes a lighter chip floating over the candles. What the name sits on
-    // there is the plot, so the equivalent of matching the ground is `bg`.
-    // The study cannot settle this either way, which is why it is a decision and not a
-    // defect: it guards its whole tag block with `if (!overlay)`
-    // (`docs/gutter-contention.html:1150`), so its overlay variant draws no tag at all and
-    // names no colour for one. Drawing tags on both arms is ours, so this is ours.
-    x.fillStyle = dc.bands.profileInline ? C.bg : C.bg3;
+    // The rule is D273's and is unchanged: the backing takes the colour of whatever ground it
+    // sits on. The backing exists to punch the hole the dashed line reads through, and being
+    // SEEN is not its job, so matching the ground is what makes it invisible as a box while
+    // still doing that job.
+    //
+    // What changed is the input, not the rule. D273 wrote this as a ternary because the two
+    // arms had two grounds: `bg3` in the reserved column, and nothing (so the pane's `bg`) in
+    // the plot, since the study sets its overlay variant transparent. D341 puts the column on
+    // `bg` as well, so one ground serves both arms and the ternary collapses to its own
+    // answer. Leaving it would invert the tags: a `bg3` plate on a `bg` column is exactly the
+    // lighter chip floating over the plot that D273 rejected for the other arm.
+    //
+    // The study cannot settle any of this, which is why it is a decision and not a defect: it
+    // guards its whole tag block with `if (!overlay)` (`docs/gutter-contention.html:1150`), so
+    // its overlay variant draws no tag at all and names no colour for one. Drawing tags on
+    // both arms is ours, so this is ours.
+    x.fillStyle = C.bg;
     x.fillRect(t.x, t.y - tagH / 2, x.measureText(t.text).width + TAG_PAD_X * 2, tagH);
     x.fillStyle = t.kind === 'poc' ? C.acc : C.ink;
     x.fillText(t.text, t.x + TAG_PAD_X, t.y + 3);

@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Three chart changes: band ground, delta scale, label text size
 
-**STATUS:** IN PROGRESS
+**STATUS:** DONE
 **LAST UPDATED:** 2026-08-21
 
 **The request**, operator, verbatim: *"1. I want the background color of the VP/DP section to match
@@ -52,26 +52,46 @@ the text in the rest of the chart, if main text is large, it must be medium or s
   its bar is not an overlay. Its cost after the change is that a row past one-third imbalance
   saturates to the full bar, and the measurement above prices that cost at under 6 per cent of bins.
 - **The labels column is the canvas scale shifted down one step**, with the descriptor 1 px under
-  the price: 7/6.5, 7.5/7, 8.5/7.5, 9.5/8.5, 11/10 across xs..xl. That satisfies the request
-  exactly rather than approximately, since at `l` (canvas 11) the column renders at 9.5, which **is**
-  `FS_MAP.m`. A flat subtraction was rejected: at `xs` it lands under 6.5 px.
+  the price. That satisfies the request exactly rather than approximately, since at `l` (canvas 11)
+  the column renders at 9.5, which **is** `FS_MAP.m`. A flat subtraction was rejected: at `xs` it
+  lands under 6.5 px. ⚠️ **Amended during implementation**, and the amendment is recorded rather than
+  applied silently: this bullet first read `7/6.5, 7.5/7, 8.5/7.5, 9.5/8.5, 11/10`, which is 0.5 px
+  under on the two bottom steps and 1 px under on the other three. Shipped as a uniform `p - 1`,
+  giving `7/6, 7.5/6.5, 8.5/7.5, 9.5/8.5, 11/10`, because a rule that changes its own offset halfway
+  up the ladder cannot be held by a test as a rule, and the mixed form was an artefact of writing the
+  pairs out by hand rather than a decision about legibility. The `xs` descriptor lands at 6 px, which
+  is the floor the half-step at `xs` was chosen to protect.
 - **`bg` on the reserved arm, not "paint nothing".** Identical pixels today, but the arm split has to
   stay legible: the in-plot arm must NOT paint, or it wipes the grid under the candles.
 
 **DONE**, each with its sha:
-- [ ] nothing committed yet.
+- [x] `52bacfb` - this plan.
+- [x] `771467b` - the red commit. Eight cases failing, each for the reason it states, committed on
+      its own so the red state is in git history.
+- [x] `<green>` - the three changes, `docs/work-inventory.md` D341/D342/D343, the ledger entry, and
+      this block.
 
-**NEXT:** the red commit. Update the five pinning tests to the new expected behaviour and commit them
-failing, before any source edit:
-- `profileBand.test.ts:155-160` (`|delta| * perContract` exactly, and tip < bar), `:209-232` (the
-  one-shared-scale case), `:103-108` (the no-floor case).
-- `ChartEngine.test.ts:1905`, `:1940`, `:1955` (the ground token, `--bg3` -> `--bg0`; `:1955` needs a
-  width filter as well, since tag backings are `bg` fillRects too once the arms collapse).
-- `draw.test.ts:1084-1102`, whose entire premise is the two-arm colour split.
-- A NEW case pinning request 3 as a rule rather than as five numbers: for each of the five steps,
-  `.lvl .p` parsed out of `chart.css` must be strictly less than `FS_MAP[step]`.
+**Verification**, run from `frontend/` with absolute paths, never a bare `npm run build`:
+- `npx tsc -b` exit 0; `npx eslint` clean on the five touched files.
+- `npx vitest run src/features/chart src/theme` - **35 files, 524 passed**. Deliberately not the full
+  suite: the other session has `optionsHistory.test.tsx` and `lastSession.test.ts` modified in the
+  working tree, and a full run reads them mid-edit.
+- **Five mutations, five killed**, each failing only its intended cases: drop `* DELTA_SCALE` (2 of
+  19 in `profileBand.test.ts`); ground back to `C.bg3` (3 across two files); tag backing back to
+  `C.bg3` (2 in `draw.test.ts`); `l` price 9.5 -> 12 (all 3 label cases); `l` descriptor 8.5 -> 9.5
+  (**exactly 1**, which is what proves the hierarchy clause is pinned separately).
+- `npx prettier --check` fails on all six touched files and is **not a gate here**: prettier is not
+  in `package.json` at all, so `npx` installs it fresh and checks against its own defaults. eslint is
+  the gate and it is clean.
 
-**OPEN:** none.
+**NEXT:** nothing on this task. The next unit of work is the widened stale-mechanism sweep, whose
+next target is `docs/open-work-inventory-2026-08-15.md` itself - its Q2 block alone held six expired
+anchors and one false path out of seven checked, and the rest has not been read against the tree.
+
+**OPEN:** none. ⚠️ One consequence is recorded rather than open: the profile column no longer has an
+edge of its own, because `bands.ts` strokes no divider and the `bg3` fill was the only thing
+separating it from the plot. That is what was asked for. A later request for a visible seam is a new
+stroke, not a revert of D341.
 
 ---
 

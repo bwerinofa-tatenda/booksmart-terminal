@@ -3348,3 +3348,44 @@ continuation instead of reversal, which is the number that would decide how much
 disagreement deserves. The 68-point rally is measured; attributing it to absorption **at those
 specific hours** is a mechanism claim, not a measured one, and the resting-bid account is not the
 only one that fits - a seller simply running out of size produces the same two columns.
+
+## 7.10 A price level is far more two-sided than a session is: the typical bin keeps five to seven per cent of the volume that traded through it
+
+**Manual:** trader. **Evidence:** *measured*, three products, 21 days. **Date:** 2026-08-21.
+
+**Source:** `public.volume_profile_snapshots`, per bin, `abs(buy_volume - sell_volume) / volume` over
+the 21 days to 2026-08-21. The quantity is the share of a level's own traded volume that survives as
+net imbalance, so it is bounded at 0 and 1 by construction and is directly comparable across products
+and across price.
+
+| product | median | p90 | share of bins at or past 1/3 |
+|---|---|---|---|
+| ESU6 | 0.047 | 0.170 | 3.4% |
+| GCZ6 | **0.071** | **0.239** | **5.8%** |
+| NQU6 | 0.048 | 0.187 | 3.7% |
+
+Half of all price levels keep under five per cent of what traded through them. Nine in ten keep under
+a quarter. A level that is genuinely one-sided, meaning a third or more of its volume is net, is a
+**one-in-twenty event on gold and a one-in-thirty event on the two index products**.
+
+**Gold is the outlier in both columns and by roughly the same factor.** Its median imbalance is about
+half again the index products' and its p90 is about a third higher, which is consistent with 3.26 in
+this ledger: gold's tape is thinner and its prints are larger, so a single participant moves a level's
+net further than the same participant would on ES or NQ.
+
+**What follows for a reader.** The lean visible at a price is small next to the trade that happened
+there, and that is the normal state rather than a quiet-tape exception. Two consequences. First, a
+level that *is* one-sided is rare enough to be worth reading as information rather than as noise, and
+the threshold for "one-sided" is much lower than intuition suggests: a fifth of a level's volume as
+net is already past the ninetieth percentile. Second, any display that draws the imbalance on the same
+axis as the volume is drawing a quantity that is typically a twentieth of its neighbour, which is why
+the delta profile needed a constant multiplier to be legible at all (D342). The multiplier is a
+drawing decision and changes nothing about the measurement.
+
+*Not measured and it matters:* this is the distribution over bins pooled across sessions, so it says
+nothing about whether the one-sided bins cluster inside a session or scatter through it, and nothing
+about whether a one-sided level predicts anything at all. Whether a bin past the ninetieth percentile
+is followed by continuation, rejection, or neither is the question a trader would actually want
+answered, and no part of this touches it. One artefact was found and excluded rather than averaged
+in: GCQ6 returns a median of 0.861 over 18 bins, which is the residue of a contract that had already
+rolled away, not a gold session behaving differently.

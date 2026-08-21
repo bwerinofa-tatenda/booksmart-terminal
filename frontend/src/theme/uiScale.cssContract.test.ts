@@ -35,11 +35,12 @@ const EXEMPT: string[] = [
 
   // The chart-text ladder, which `uiScale.ts:10` puts on a separate path (`data-chtext`).
   // These DOM chips are one half of a pair whose other half is drawn on the canvas:
-  // `ChartEngine.ts:779` reads `data-chtext` and sizes canvas text from `FS_MAP`
-  // (`types.ts:259`) at 7.5 / 8.5 / 9.5 / 11 / 12.5 px, while `.lvl .p` runs
-  // 8 / 9 / 10 / 11.5 / 13 across those same five steps. In rem the DOM half would scale with
+  // `ChartEngine` reads `data-chtext` and sizes canvas text from `FS_MAP` at
+  // 7.5 / 8.5 / 9.5 / 11 / 12.5 px, while `.lvl .p` runs 7 / 7.5 / 8.5 / 9.5 / 11 across those
+  // same five steps and `.lvl .d` one pixel under that. In rem the DOM half would scale with
   // the UI setting while its canvas twin stayed pinned, and the gutter labels would drift off
-  // the price rows they name.
+  // the price rows they name. The relationship between the two ladders is a rule, not five
+  // numbers, and the describe block at the foot of this file is where it is held.
   'features/chart/chart.css :: .lvl .p',
   'features/chart/chart.css :: .lvl .d',
   "features/chart/chart.css :: :root[data-chtext='xs'] .lvl .p",

@@ -113,42 +113,60 @@
   flex-direction: column;
   min-width: 0;
 }
+/* The labels column is ALWAYS smaller than the rest of the chart's text (operator,
+   2026-08-21, D343). Two clauses, both mechanical: the price line takes the size of the next
+   step DOWN the `FS_MAP` ladder that sizes the canvas (`engine/types.ts`, 7.5 / 8.5 / 9.5 /
+   11 / 12.5), and at `xs`, where there is no next step, it goes half a pixel under; the
+   descriptor is one pixel under the price. So at `l` the column renders at 9.5, which IS
+   `FS_MAP.m`, and "if main text is large, it must be medium" is satisfied exactly.
+
+   These five pairs ran 8 / 9 / 10 / 11.5 / 13 and 7 / 7.5 / 8.5 / 10 / 11.5, which put the
+   PRICE above the canvas at every one of the five steps: the labels band was the largest text
+   on the chart. `theme/uiScale.cssContract.test.ts` now holds the rule against `FS_MAP`
+   itself, because the two ladders live in different files and neither one mentions the other.
+
+   The descriptor moves with the price rather than staying put. It already cleared the canvas
+   at every step, so dropping only the price would have collapsed the two onto one size and
+   taken the chip's hierarchy with it. */
 .lvl .p {
-  font-size: 10px;
+  font-size: 8.5px;
   font-weight: 600;
 }
 /* No `color` of its own since GD7: the descriptor inherits the class colour, which is the
    whole of the class's colour channel now that the border plate is gone. */
 .lvl .d {
-  font-size: 8.5px;
+  font-size: 7.5px;
   letter-spacing: 0.03em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* `xs` is the one step with no rung below it, so the price takes the canvas size minus half a
+   pixel rather than the next step down. Half, not one, because a whole pixel here lands the
+   descriptor at 5.5px, which is under the point where this face stays legible at all. */
 :root[data-chtext='xs'] .lvl .p {
-  font-size: 8px;
-}
-:root[data-chtext='xs'] .lvl .d {
   font-size: 7px;
 }
-:root[data-chtext='s'] .lvl .p {
-  font-size: 9px;
+:root[data-chtext='xs'] .lvl .d {
+  font-size: 6px;
 }
-:root[data-chtext='s'] .lvl .d {
+:root[data-chtext='s'] .lvl .p {
   font-size: 7.5px;
 }
+:root[data-chtext='s'] .lvl .d {
+  font-size: 6.5px;
+}
 :root[data-chtext='l'] .lvl .p {
-  font-size: 11.5px;
+  font-size: 9.5px;
 }
 :root[data-chtext='l'] .lvl .d {
-  font-size: 10px;
+  font-size: 8.5px;
 }
 :root[data-chtext='xl'] .lvl .p {
-  font-size: 13px;
+  font-size: 11px;
 }
 :root[data-chtext='xl'] .lvl .d {
-  font-size: 11.5px;
+  font-size: 10px;
 }
 /* GD7: the class colour is the TEXT colour now, not a border. Section 2.6 measured that
    the 3px border was the only colour channel the chip had, so "remove the outline, keep
