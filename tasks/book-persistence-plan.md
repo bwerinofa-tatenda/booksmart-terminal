@@ -651,6 +651,39 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
+      ▶ CURRENT STATE, 2026-08-21 ABOUT 14:15Z, AND THIS PARAGRAPH IS THE ONE TO READ FIRST. The
+      chronological log below is history; this is where the chain stands now.
+      🔻 **NOTHING IS RUNNING. No subagent, no gate, no background job, and no scheduled task of
+      mine is outstanding**, so there is no report path to recover and nothing was dispatched this
+      turn. The one cron job this plan owns, `a91b624f`, already fired: it is the 07:11Z deploy that
+      closed step 12.
+      ▶ **THE SINGLE NEXT ACTION is step 13's arm 1 on NQ, and it is HELD until the 07:00Z-12:00Z
+      window on 2026-08-22.** The command pair is unchanged and is exactly:
+      `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal`, then
+      `docker kill booksmart-booksmart-nq-1`, then `docker start booksmart-booksmart-nq-1`, with a
+      `finally` that runs `Enable-ScheduledTask -TaskName BookSmartDockerAutoHeal`. The explicit
+      start is load-bearing, because `restart: unless-stopped` does not revive a killed container.
+      ⚠️ **WHY IT IS HELD, and the reason is NOT the one I first gave.** I held it at 13:54Z on the
+      hour, quoting 921,489 dropped events, and that is a THREE-PRODUCT figure which does not apply
+      to a one-product kill; the control at the hour bullet refutes it, and both the step-13 note and
+      **D350** now carry the correction. The ground that survives is the SIGKILL buffer loss, which
+      is worst inside the cash session and is a bounded cost rather than a block, plus the softening
+      of arm 1's level-count criterion under heavy flow. **A reader who wants to run it inside RTH is
+      not violating a gate**; they are paying tape for a day of latency, and the hard criterion
+      (no `book.reseed_*` line at all) holds either way.
+      🔑 **AND THE CHAIN DOES NOT ACCELERATE BY RUNNING IT TODAY, WHICH IS WHAT DECIDED IT.** Rows 9a
+      and 9b sit behind the other session's phase-2 deploy, and their STATUS now reads "council
+      REJECTED on the opus leg with 2 blockers ... the deploy is now blocked on FIXES", with the
+      codex leg still running. So step 13 and row 8 could both close today and the critical path
+      would not move.
+      📍 **ATTEMPT COUNTS, unchanged this turn because no attempt was made: GC three with one
+      permitted, NQ three with none.** Per D288 that is an unstable refusal and the next session
+      retries rather than re-deriving the block. Preconditions are all verified and re-confirmed at
+      13:54Z: `BOOK_RESEED_ENABLED=false` live in `booksmart-booksmart-nq-1`, the container `running`
+      with `RestartCount 0`, and `BookSmartDockerAutoHeal` at `Ready`.
+      ⛔ Do NOT substitute ES for NQ, and do NOT substitute an in-container `kill -9 1`. Both are
+      ruled out at step 13 with their reasons.
+
       ✅ D-G IS ANSWERED AND C2 IS RUN, 2026-08-18. IT PASSES, AND THE PASS IS CONDITIONAL: the
       lever works only with a NON-ZERO delay between the two frames. Five runs, positive control
       5 of 5, `delay_ms` 0 failing 2 of 2, 100 ms and 500 ms passing 3 of 3. The threshold is
@@ -1300,7 +1333,28 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       where a three-product recreate measured zero dropped events on all three, and GC is the
       thinnest of the three overnight. A SIGKILL drops whatever the feed queue and the batch writer
       hold, which is the window the stored-trade frontier already lags by; recovery is one
-      `docker start`. Read the criterion off `docker logs --since 5m booksmart-booksmart-1`:
+      `docker start`.
+      🔴 **THE FIRST SENTENCE OF THAT PARAGRAPH IS NOT A REASON TO WAIT, AND IT COST ME A WRONG CALL
+      ON 2026-08-21 AT 13:54Z.** Reading it against a step-13 attempt, I priced an NQ kill at the
+      three-product figure (**921,489**), concluded the hour blocked it, and said so before reaching
+      the control at the hour bullet below. **That control refutes it directly**: stage 2's GC-only
+      recreate ran at 13:33Z, INSIDE the expensive hour, and dropped ZERO on all three products. The
+      1.69M is history-plant CONTENTION, so a ONE-PRODUCT move is cheap in any hour and only the
+      three-product move needs the window. Step 13 is a one-product move. **The dropped-event
+      argument therefore does not apply to it at all**, and quoting a three-product number against a
+      one-product action is the specific error the hour bullet warns about when it says to read the
+      numbers there "rather than from any figure quoted elsewhere".
+      🔑 **WHAT DOES STILL FAVOUR THE WINDOW FOR THIS STEP IS THE SIGKILL, AND IT IS THE SENTENCE
+      RIGHT AFTER, NOT THE FIRST ONE.** The buffer loss is independent of contention: it is whatever
+      the feed queue and the batch writer hold at the instant of the signal, and the stored-trade
+      frontier lags most inside the cash session, so the same kill destroys more tape at 13:54Z than
+      at 08:00Z. That is a real cost and a bounded one, not a block. **Arm 1 adds a second and
+      softer reason:** its corroborating criterion is "the level count stays near 0", and a book
+      rebuilding passively through NQ's cash open fills fast (§64 put a passive GC book at 192.3
+      in-band levels), so heavy flow can push that count up for a reason that has nothing to do with
+      the lever. ✅ Arm 1's DECIDING criterion is unaffected either way, because it is the absence of
+      any `book.reseed_*` line at all, which `test_disabled_publishes_nothing` pins and which no
+      arrival rate can forge. So RTH degrades the soft half of arm 1 and none of the hard half. Read the criterion off `docker logs --since 5m booksmart-booksmart-1`:
       `book.reseed_requested` carrying `symbol=GCZ6` **bare** rather than `GCZ6:COMEX`, followed by
       `book.reseed_seeded` inside 30 s, closes the live half and confirms D309 on the wire; a
       `book.reseed_timeout` re-opens it.
@@ -1518,12 +1572,41 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       other session's heatmap work DOES touch step 5, and the 08-20 reading that it does not is
       history rather than a live clearance. The failure shape is the one `AGENTS.md` names: a
       premise about a document that another session owns, recorded once and never re-read.
-      🔑 ROW 9a THEREFORE HAS A SECOND GATE, AND "THE DEPLOY IS ITS SINGLE BLOCKER" IS NO LONGER
-      TRUE. The producer is committed but is NOT in the running image, and that plan's STATUS block
-      reads "IN PROGRESS, step 2.8 ... deploy not started". Flipping `docker-compose.yml:165` ahead
-      of their deploy would arm a flag whose producer is not live, which is the edit-ahead-of-image
-      shape of the 2026-08-14 incident rather than a fresh hazard. Read their STATUS before step 5,
+      🔴 THE PARAGRAPH ABOVE NAMES THE WRONG FLAG, AND THE ERROR IS MINE. CORRECTED 2026-08-21,
+      ABOUT TWO HOURS AFTER IT WAS PUSHED AND BEFORE ANYTHING WAS BUILT ON IT. Step 2.4b did NOT build
+      `HEATMAP_STORE_ENABLED`'s producer. It built `FLAG_DIVERGED`'s, and both the step heading
+      ("D21's flag had no producer") and its commit `05a5ac5c` ("feat(heatmap): give the DIVERGED
+      flag a producer") say so in as many words. I read "D21's flag" as the flag this row cares
+      about because both were flags with no producer, and that resemblance is the whole of the
+      mistake. What survives from it: `HEATMAP_STORE_ENABLED` really is at `:2405` and `:2496` now,
+      so the 08-20 "appears nowhere" premise really had expired.
+      ✅ AND THE STORE FLAG'S PRODUCER IS LIVE TODAY, measured inside the running container rather
+      than inferred from commit dates, which is what `diagnose` Phase 2 asks for: `docker exec
+      booksmart-booksmart-1 grep -c` returns **1** for `heatmap.store_inert` and **2** for
+      `recorder_enabled or heatmap_store_enabled` in `/app/src/booksmart/main.py`, while
+      `BboDivergenceMonitor` returns **0** across `/app/src` and there is no `divergence.py` in
+      `indicators/liquidity/`. The image was built `2026-08-21T07:28:43Z`; `d92140ba` landed
+      `2026-08-20T03:21Z` and is in it, `05a5ac5c` landed `09:18:37Z` today and is not. **So the
+      edit-ahead-of-image objection is WITHDRAWN. Flipping the flag would arm a path that works.**
+      🔑 ROW 9a STILL HAS A SECOND GATE AND "THE DEPLOY IS ITS SINGLE BLOCKER" IS STILL NOT TRUE,
+      but the reason is DATA CONTINUITY rather than a dead producer, and that reason binds row 9b
+      harder than it binds 9a. Their POC rollout sets `HEATMAP_SAMPLE_INTERVAL_MS=50` and
+      `HEATMAP_LIVE_ENABLED=true` for **NQ only** (`tasks/heatmap-phase-2-2026-08-21.md:246-247`),
+      and 2.4a moved the stamp, the tier-0 close and the divisor while 2.4b adds `FLAG_DIVERGED` to
+      the frame itself. Turning the store on before that lands writes frames whose sampling interval
+      is the old one and whose `FLAG_DIVERGED` can never be set, and their deploy then changes both
+      underneath a table that is already filling. **Row 9b's harvest is a 24-hour size and
+      compression ratio, so a sample that straddles two frame vintages does not measure either.**
+      That is a worse failure than a dead flag, because it produces a number rather than a silence.
+      ⏳ AND THE GAP IS NOW OPEN-ENDED RATHER THAN SHORT. Their STATUS reads "council REJECTED on the
+      opus leg with 2 blockers ... **The deploy is now blocked on FIXES, not merely on the gate**",
+      with the codex leg still running and a plan amendment owed. Read their STATUS before step 5,
       not this file's alone.
+      ⚠️ NQ IS NOW CONTENDED BY THREE THINGS AND ONLY ONE OF THEM CAN HOLD IT AT A TIME: step 13's
+      two arms want it ungracefully killed, their POC rollout wants it for
+      `HEATMAP_LIVE_ENABLED`, and row 9a wants one product for the store. Step 13 has the oldest
+      claim and the narrowest window, so it goes first; row 9a should take **ES or GC** when its
+      turn comes, which also keeps the store's first product off the one carrying their POC.
       ✅ THE ONE-VARIABLE CHECK FOR STEP 5 IS ALREADY DONE AND KEEPS, so the step is one edit when
       its turn comes: NQ's container and `docker-compose.yml:165`, `:169`, `:174` agree on
       `HEATMAP_STORE_ENABLED=false`, `BOOK_RESEED_ENABLED=false` and `ROLL_GATE_ENABLED=false`, so
@@ -1535,6 +1618,19 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       not bear on a flip made before the deploy; after the deploy, turning the store on for a
       product also arms that refusal for that product. It fails safe and it is the intended fix for
       the 08-19 outage, so this is a note for whoever runs step 5, not an objection to it.
+      🔀 THAT PARAGRAPH'S TENSE EXPIRED AND THE COUPLING IS LIVE NOW, re-measured 2026-08-21 by the
+      same in-container grep as above, which returns **2** for `recorder_enabled or
+      heatmap_store_enabled`. "The next deploy" was the 07:28:43Z one and it has already happened.
+      **So the coupling does bear on a flip made today**: turning the store on for a product arms
+      that product's recorder boot refusal immediately, with no further deploy in front of it. The
+      substance is unchanged and still not an objection, because it fails safe; what changes is that
+      whoever runs step 5 gets it on the first recreate rather than on some later one.
+      🔑 THE PATTERN BOTH OF THESE SHARE IS WORTH MORE THAN EITHER FIX: a note written as "not in the
+      image yet" or "at the next deploy" is a claim with an expiry date, and **the deploy that
+      expires it is usually somebody else's**. Neither line was wrong when written. Both were false
+      within a day, and nothing in this file would have flagged either, because the event that
+      falsified them is a build this plan never asked for. Prefer "as of <sha>, measured <how>" over
+      a tense, and re-measure any image claim on the day you act on it.
       🛑 THE FLIP IS COMMITTED AND THE RECREATE IS BLOCKED, 2026-08-20 13:05Z. `cdf36fe` sets GC's
       `BOOK_RESEED_ENABLED` to `"true"`, one line, verified as the GC block and green on all ten
       pinning cases. The dry-run under the overlay returned the D302 plan exactly: `Recreate` on
