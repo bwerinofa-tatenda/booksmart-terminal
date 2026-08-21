@@ -7,8 +7,10 @@
   red-first and mutation-pinned. **The re-review then found nine more**, consolidated from both legs
   in NEXT below: 1 deploy blocker, 4 majors, 3 minors, plus a scope decision the operator has now
   ruled. Two of the majors are defects THIS fix set introduced. **N5** and **N8** are still carried
-  and still not code. **Items 3, 4, 5 and 8 are closed**; 1, 2, 6, 7 and 9 remain.
-- **LAST UPDATED:** 2026-08-21, re-review items 3, 4, 5 and 8 closed and mutation-pinned
+  and still not code. **Items 2 to 9 are all closed and mutation-pinned. Item 1 is the only code
+  left**, and it is the scope ruling: the frontend `HEAT_COLUMN` subscription.
+- **LAST UPDATED:** 2026-08-21, re-review items 2, 6, 7 and 9 closed and mutation-pinned. The
+  deploy blocker is cleared
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -252,6 +254,40 @@
     second is the `None` guard, which is invisible to every other arm because they all wire a
     monitor: dropping it makes every skipped slot count as a failed slot and spends N4's one
     traceback on a `TypeError`. **Five mutants, five killed** after both.
+  - `80be27b6` **item 6 red (opus F3).** Three arms in `test_store_wiring.py` behind a new
+    `real_sampler` fixture, which stubs only `get_active_instrument_provider` and leaves the real
+    `ColumnSampler` in place. The existing `sampler_double` would have made all three vacuous:
+    N1/N2's validation is what has to run for the containment to have anything to contain.
+  - `019915c3` **item 6 green.** The `try` goes around the `ColumnSampler(...)` construction inside
+    `_start_column_sampler`, **not at the call site the leg asked for**. The call site is inside
+    `main()`, six thousand lines that no test can enter, so a guard there is unpinnable and this
+    same fix set had already ruled once that an unpinnable guard rots. The helper already owns the
+    "the heatmap does not start" decision and already returns `None` for it, and `_stop_sampler`
+    already accepts `None`. **Four mutants, four killed**; the fifth was skipped because
+    `except Exception:` matches 64 times in `main.py`, and it is equivalent anyway since only
+    N1/N2's `ValueError` can reach that site.
+  - `6094fb7f` **item 7 (opus F4).** Docstring only, no test, no mutation: there is no behaviour to
+    pin. The superseded sentence is quoted rather than deleted, so the next reader sees what the
+    model used to be and why B2 refuted it.
+  - `bb0d727a` **item 9 red (opus F6).** Three arms: the cumulative count, the re-log bound at
+    2,500 slots, and the shutdown report.
+  - `5ab92006` **item 9 green.** `failed_slots` public and cumulative, a local `consecutive` streak
+    that clears on recovery, a re-log every 1,200 consecutive failures, and A-D32's report restored
+    in `run()`'s own `finally` rather than threaded through `main()` into `_stop_sampler`.
+  - `5b076275` **the tape strengthening mutation forced.** Two mutants survived, both the same
+    fault: every slot in my tape failed, so the cumulative total and the open streak were the same
+    number and nothing could tell which one the code reported. This is the positive-control trap in
+    its sharpest form. A mixed tape (3 failures out of 5, streak 1) and a whole-message equality
+    assertion separate them. **Seven mutants, seven killed** after it.
+  - `fb7b61e8` **item 2 red (opus F2), the deploy blocker.** Three arms in
+    `tests/test_compose_rollout_flags.py`: the pairing, the control, and the format. Red on the
+    control, `no product service declares HEATMAP_LIVE_ENABLED`.
+  - `8f7f6604` **item 2 green.** Both settings in `booksmart-nq`'s own `environment:` block. The
+    `.env.prod` write the plan called for is removed entirely rather than mitigated, and a redacted
+    grep of that file returns five commented `HEATMAP` lines and neither setting, so nothing was
+    ever staged there and no D305 detonation is pending. **Six mutants, six killed**, the mutants
+    being edits to the compose file rather than to Python, because that file is what the guards
+    read.
   - **D356** allocated for the five council minors whose fix departs from what the review literally
     asked: N1/N2's placement in the sampler rather than on the Settings field, N6 being
     producer-side and conditional rather than unconditional across two functions, N6's condition
@@ -443,14 +479,14 @@
   | # | source | severity | what |
   | --- | --- | --- | --- |
   | 1 | codex BLOCKER 1 | **scope, RULED** | no production frontend `HEAT_COLUMN` consumer. **Operator went with my recommendation: pull the subscription into Phase 2.** D357 |
-  | 2 | opus F2 | **blocker** | move `HEATMAP_LIVE_ENABLED` and `HEATMAP_SAMPLE_INTERVAL_MS` into `booksmart-nq`'s own `environment:` block, next to `HEATMAP_STORE_ENABLED` at `docker-compose.yml:165`. **This removes the `.env.prod` write entirely** |
+  | 2 | opus F2 | **blocker** | ✅ **DONE** `fb7b61e8` red, `8f7f6604` green. Both settings in `booksmart-nq`'s own `environment:` block, next to `HEATMAP_STORE_ENABLED`. **The `.env.prod` write is removed entirely**, and a redacted grep confirms nothing was ever staged there, so the D305 hazard is absent rather than mitigated |
   | 3 | codex MAJOR 1 | **major** | ✅ **DONE** `98addeca` red, `35808b82` green. Per-tier isolation in `_accumulate`. **Operator went with my recommendation.** Regression test must DECODE frame contents |
   | 4 | codex MAJOR 2 | **major** | ✅ **DONE** `29ab90f9`. No arm moved `live_wanted` false to true, so a capture-once mutant survived 392 tests |
   | 5 | opus F1 | **major, now ESCALATED** | ✅ **DONE** `f3eb4600` red, `d6fa09ca` green, `76ede394` + `9643ae53` the two mutation-found pins. The divergence monitor froze across a subscriber gap. The leg priced this as dormant *because nothing subscribes until Step 3.5*; **item 1 removes that mitigation in this same fix set**, so it lands live and is fixed here |
-  | 6 | opus F3 | **major** | catch the N1/N2 `ValueError` at the call site, `capture_recorder`-shaped, so a config typo costs the heatmap and not the product |
-  | 7 | opus F4 | minor | rewrite the stale `broadcast_heat_column` docstring |
+  | 6 | opus F3 | **major** | ✅ **DONE** `80be27b6` red, `019915c3` green. Contained inside `_start_column_sampler` rather than at the call site, which is the one departure from what the leg literally asked and is recorded as such: the call site is inside `main()`, which no test can call, so a guard there is unpinnable |
+  | 7 | opus F4 | minor | ✅ **DONE** `6094fb7f`. Docstring rewritten with the superseded sentence quoted rather than deleted |
   | 8 | opus F5 | minor | ✅ **DONE**, folded into item 3 at `35808b82`. The two dead `emit is not None` guards |
-  | 9 | opus F6 | minor | bound N4's silence, expose `failed_slots`, give A-D32 something to report again |
+  | 9 | opus F6 | minor | ✅ **DONE** `bb0d727a` red, `5ab92006` green, `5b076275` the tape strengthening that mutation forced. Cumulative `failed_slots`, a streak that re-logs on a bound, and A-D32's report restored in `run()`'s own `finally` |
 
   🔑 **Item 5 is the one a careless merge loses, and it is worth naming.** The opus leg downgraded
   F1 from blocker to major on a measured reachability argument, and that argument is correct at the
