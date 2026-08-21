@@ -645,15 +645,7 @@ class WebSocketServer:
         except Exception:
             logger.exception("Error handling WebSocket client: %s", client_addr)
         finally:
-            self._clients.discard(websocket)
-            self._client_formats.pop(websocket, None)
-            self._client_hot.pop(websocket, None)
-            self._client_control.pop(websocket, None)
-            self._client_replay.pop(websocket, None)
-            self._client_heat.pop(websocket, None)
-            self._client_heat_evictions.pop(websocket, None)
-            self._client_wakeups.pop(websocket, None)
-            self._client_topics.pop(websocket, None)
+            self._forget_client(websocket)
             drain_task = self._client_drain_tasks.pop(websocket, None)
             if drain_task is not None:
                 drain_task.cancel()
@@ -865,6 +857,23 @@ class WebSocketServer:
             hot=event_type in WebSocketServer._HOT_EVENT_TYPES,
             message=message,
         )
+
+    def _forget_client(self, websocket: WebSocketServerProtocol) -> None:
+        """Drop every per-client map for a departing connection.
+
+        The drain task is NOT dropped here: cancelling it has to be awaited,
+        and this runs synchronously so a broadcast cannot observe a
+        half-dismantled client.
+        """
+        self._clients.discard(websocket)
+        self._client_formats.pop(websocket, None)
+        self._client_hot.pop(websocket, None)
+        self._client_control.pop(websocket, None)
+        self._client_replay.pop(websocket, None)
+        self._client_heat.pop(websocket, None)
+        self._client_heat_evictions.pop(websocket, None)
+        self._client_wakeups.pop(websocket, None)
+        self._client_topics.pop(websocket, None)
 
     def _topics_allow(self, websocket: WebSocketServerProtocol, event_type: str) -> bool:
         """Frontend v2 topic filter (plan §4.2). No subscribe ever received →

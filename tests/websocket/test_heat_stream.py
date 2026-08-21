@@ -147,6 +147,51 @@ async def test_a_lone_unsubscribed_client_does_not_open_the_gate() -> None:
     assert server.has_heat_subscribers()
 
 
+async def test_a_departing_client_stops_subscribing_before_it_loses_its_mailbox() -> None:
+    """N7. The heat branch carries ``if websocket not in self._client_heat: return``
+    and that guard is unreachable, so its mutant survives.
+
+    Mutation run of 2026-08-21, whole heat suite: deleting the guard changed
+    nothing. It cannot fire from ``broadcast_heat_column`` because teardown runs
+    with no await in it and ``_enqueue_for_client`` never awaits, so the window
+    where a client still holds the topic but has lost the mailbox is real and
+    unobservable. An unpinned guard reads as protection and is not.
+
+    Deleting it makes correctness rest on the teardown staying await-free, which
+    is a coupling to a distant function that nothing states or checks. So this
+    pins the property that makes the deletion safe on its own terms: at the
+    instant the mailbox is dropped, this client is no longer counted as a heat
+    subscriber. Order the pops the other way and there is a point inside the
+    teardown where ``has_heat_subscribers`` is True and the mailbox is already
+    gone, which is precisely the KeyError the guard was catching, and it would
+    take the column stream down for every OTHER client with it.
+
+    Observed from inside ``_client_heat.pop`` because that is the only vantage
+    point that can see the intermediate state at all.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN"])
+
+    subscribed_at_mailbox_drop: list[bool] = []
+
+    class _Watched(dict):
+        def pop(self, key, *args):
+            subscribed_at_mailbox_drop.append(server.has_heat_subscribers())
+            return super().pop(key, *args)
+
+    server._client_heat = _Watched(server._client_heat)
+
+    server._forget_client(websocket)
+
+    assert subscribed_at_mailbox_drop == [False], (
+        "the mailbox was dropped while this client still counted as a heat "
+        "subscriber, so a broadcast landing in that window would KeyError"
+    )
+    assert websocket not in server._client_topics
+    assert websocket not in server._client_heat
+
+
 async def test_heat_topic_is_registered() -> None:
     """An unregistered topic name rejects the WHOLE subscribe request.
 
