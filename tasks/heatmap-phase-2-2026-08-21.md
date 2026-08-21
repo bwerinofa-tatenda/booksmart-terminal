@@ -22,6 +22,12 @@
     subscribes to a topic the server does not serve; this order is inert on the half-landed state
     because D23 gates the loop on a subscriber.
   - `scripts/deploy.ps1` is the only thing allowed to produce a `frontend/dist` here.
+  - **The gate for this phase is a two-model COUNCIL, and it runs at step 2.8 BEFORE the deploy.**
+    Operator question 2026-08-21. Phase 2 ends with two irreversible production actions on two
+    clocks, a Python image on the live emission path and a `deploy.ps1` frontend deploy to the
+    public TLS edge, so it clears the high-blast-radius bar that reserves the council. A gate that
+    runs after the deploy is a post-mortem. Phase 3 is frontend only with no image rebuild, so it
+    gets `opus-phase-reviewer` at xhigh instead; the whole-plan close gets a council again.
 - **OPEN:**
   - Whether `permessage-deflate` is worth paying at 20 Hz. Measured at 2.8, not assumed
     (rev 3's "compresses hard" reasoning inverts under BKH2, which has no zero run).

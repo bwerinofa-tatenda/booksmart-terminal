@@ -195,9 +195,14 @@ def _build_options_status_payload(connected: bool, message: str = "") -> dict[st
 class _QueuedOutboundMessage:
     event_type: str
     hot: bool
-    message: str
+    # Every event on this server is a JSON string except the heat column, which
+    # is a BKH2 frame the sampler already encoded. Bytes ride the queue as-is
+    # and are relayed unwrapped by _send_to_client.
+    message: str | bytes
 
     def to_json(self) -> str:
+        if isinstance(self.message, bytes):
+            raise TypeError("binary payload has no JSON form")
         return self.message
 
 
@@ -637,10 +642,20 @@ class WebSocketServer:
         return msgpack.packb(json.loads(json_message), use_bin_type=True)
 
     async def _send_to_client(
-        self, websocket: WebSocketServerProtocol, json_message: str
+        self, websocket: WebSocketServerProtocol, json_message: str | bytes
     ) -> None:
         """Send a JSON-serialized message to one client, transcoding to
-        MessagePack when that client negotiated the binary subprotocol."""
+        MessagePack when that client negotiated the binary subprotocol.
+
+        A payload that is already bytes is a pre-encoded binary frame (the heat
+        column) and is relayed untouched on both subprotocols. Transcoding it
+        would wrap the frame in MessagePack and the client's decoder would fail
+        on the magic; the binary path would not even reach the send, because
+        json.loads raises UnicodeDecodeError on non-UTF-8 bytes.
+        """
+        if isinstance(json_message, bytes):
+            await websocket.send(json_message)
+            return
         fmt = self._client_formats.get(websocket, "json")
         if fmt == "binary":
             await websocket.send(self._encode_binary(json_message))
@@ -814,7 +829,7 @@ class WebSocketServer:
 
     @staticmethod
     def _make_outbound_message(
-        event_type: str, message: str
+        event_type: str, message: str | bytes
     ) -> _QueuedOutboundMessage:
         return _QueuedOutboundMessage(
             event_type=event_type,
@@ -1000,14 +1015,15 @@ class WebSocketServer:
         except Exception:
             logger.exception("Error serializing/broadcasting event: %s", type(event).__name__)
 
-    async def _broadcast(self, message: str, *, event_type: str) -> None:
+    async def _broadcast(self, message: str | bytes, *, event_type: str) -> None:
         """Broadcast a message to all connected clients.
 
         Messages are queued per-client so the publish path never awaits a
         websocket send for hot events.
 
         Args:
-            message: The JSON message to broadcast.
+            message: The JSON message to broadcast, or a pre-encoded binary
+                frame, which is relayed unwrapped.
         """
         if not self._clients:
             return
