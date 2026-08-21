@@ -4578,3 +4578,40 @@ find-and-replace into a no-op that still passed its own `count == 1` assertion.
 
 Related: [[feedback-read-not-shell-for-files]], [[two-sessions-one-working-tree]],
 [[feedback-no-claim-without-a-command]], [[ctime-is-worthless-after-an-edit]].
+
+## 2026-08-22 - A guard added while fixing a review finding still needs its own red commit
+
+Found by the codex leg of the heatmap Phase 2 final council, as FINAL-N2, and it is a defect in
+my process rather than in the code. `98addeca` correctly committed the red test for per-tier
+failure isolation on its own, first. Then the green commit `35808b82` shipped the fix **and a
+second test**, `test_two_failing_tiers_surface_the_first_failure_and_not_the_last`, which guards
+the `first_failure is None` selection the fix introduced. That second guard has no red of its
+own.
+
+**Why it happened, and it is not laziness.** The red I wrote was against the *finding*: one tier
+failing must not cost the others their slot. Writing the fix then surfaced a second question the
+finding never asked, which is what happens when *two* tiers fail, and I answered it in code and
+wrote the test in the same breath. That is exactly the sequence red-first exists to prevent. The
+finding is not the requirement; it is one example of the requirement, and the rest of the
+requirement shows up while you are in the implementation, which is the worst possible place to
+discover it if you then write the test from there.
+
+**Why a follow-up commit cannot repair it, which is the uncomfortable part.** Mutation testing
+proves a guard is load-bearing and this one is: the mutation was applied and killed. What it
+cannot prove is that the test was written against the requirement rather than derived from the
+implementation, and that distinction is the whole point of red-first. It is carried by the commit
+ORDER and by nothing else, so once the order is wrong there is no forward fix. Rewriting the
+sequence is worse than the defect it repairs.
+
+**So the rule is: when a fix makes you reach for a new test, stop. Ask whether that test has a
+red.** If it does not, the fix is not finished, it is two changes wearing one commit. Split
+it: commit the new red on its own, then the fix. The cost is one extra commit and it is paid
+while you are already in the file.
+
+**And record the exception where the gate can see it**, rather than letting it pass as green.
+This one is FINAL-N2 in `docs/heatmap-poc-phase-2-final-codex.md` and in
+`tasks/heatmap-phase-2-2026-08-21.md`. A history defect that nobody wrote down is
+indistinguishable from a history that was correct.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[new-guard-unpins-the-old-guard]],
+[[positive-control-can-be-the-defect]].
