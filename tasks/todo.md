@@ -103,7 +103,7 @@ the one already on the page.
       one command. Its `moved` verdict is behind `--strict` because a gate nobody runs catches
       nothing: 45 unresolved on `AGENTS.md` strict against 6 plain, and all 6 are correct.
 
-- [x] `<pending-2>` — **D334. `docs/implementation-order-2026-08-15.md`: its bolded headline fact had
+- [x] `0f002f8` + `a03207c` + `bbec94a` — **D334. `docs/implementation-order-2026-08-15.md`: its bolded headline fact had
       inverted, and a hazard it warns about had already fired.** "There is no deploy lag" is now 25
       code-path commits behind the running image. `:130` said the image carries neither
       `core/roll_gate.py` nor `feeds/book_reseed.py`; it carries both, shipped by the 08-20 rebuild,
