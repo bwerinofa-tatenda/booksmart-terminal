@@ -404,3 +404,71 @@ class TestOptionsFeedConnectionCallbacks:
         with caplog.at_level("WARNING"):
             await feed._on_error(RuntimeError("kaboom"))
         assert "NatsOptionsFeed NATS error: kaboom" in caplog.text
+
+
+class TestTradeOnlyTapDropsTheQuoteBit:
+    """A tap that reads prints must not ask the bridge for quotes.
+
+    Template 105 subscribes a whole chain per underlying and expiration, so the
+    update bits are the only lever that changes the traffic; the strike band is
+    a Python-side filter downstream of the bottleneck and moves nothing.
+    Measured 2026-08-21 over 90s on the live stream: 745,552 option BBO messages
+    against 74 option trades.
+
+    2049 is LAST_TRADE | OPEN_INTEREST. Open interest is kept on purpose -
+    session_volume / open_interest is the core UOA ratio - and the exchange
+    aggressor rides on the trade itself, so side classification is untouched.
+    """
+
+    @staticmethod
+    def _subscribe_commands(nc) -> list[dict]:
+        import json
+
+        return [
+            cmd
+            for call in nc.publish.call_args_list
+            if call.args and call.args[0] == "rithmic.command"
+            for cmd in [json.loads(call.args[1].decode())]
+            if cmd.get("action") == "subscribe_options_underlying"
+        ]
+
+    async def _chain_commands(self, monkeypatch, *, trade_only: bool) -> list[dict]:
+        feed = NatsOptionsFeed(config=RithmicOptionsConfig(), trade_only=trade_only)
+        feed._connected = True
+        nc = MagicMock()
+        nc.is_connected = True
+        nc.subscribe = AsyncMock(return_value=MagicMock())
+        nc.publish = AsyncMock()
+        feed._own_nc = nc
+
+        async def fake_discover(contract, exchange, spot):
+            return [{"symbol": "OGM6 C3060"}]
+
+        monkeypatch.setattr(feed, "_discover_listed_options", fake_discover)
+        monkeypatch.setattr(
+            feed, "_filter_discovered_options", lambda discovered, spot: ["OGM6 C3060"]
+        )
+        feed._expiry_by_root["OGM6"] = datetime(2026, 6, 26, tzinfo=timezone.utc)
+
+        await feed._do_subscribe_chain("GC", 3060.0)
+        return self._subscribe_commands(nc)
+
+    async def test_a_trade_only_tap_asks_for_trades_and_open_interest(self, monkeypatch):
+        commands = await self._chain_commands(monkeypatch, trade_only=True)
+
+        assert commands, "the chain must have published a subscribe"
+        for cmd in commands:
+            assert cmd["update_bits"] == 2049
+
+    async def test_a_quoted_feed_sends_no_override(self, monkeypatch):
+        """The control, and it is the arm that matters on a rollback.
+
+        GC's analytics feed is not a tap and needs the quotes for greeks and
+        GEX. Sending no field at all is also what lets an OLDER bridge keep
+        working, since it resolves the same default it hardcodes today.
+        """
+        commands = await self._chain_commands(monkeypatch, trade_only=False)
+
+        assert commands, "the chain must have published a subscribe"
+        for cmd in commands:
+            assert "update_bits" not in cmd
