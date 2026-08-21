@@ -9,12 +9,14 @@
   carried rather than closed, both deliberately: N5 is a measurement that belongs in the container
   with 2.9 BENCH 3, and N8 is a deploy-time precondition written into DECIDED and **widened under
   D363 after it was found blind to the one path that could reach production**. **2.8 part 1 is
-  closed and fully green.** What is left is the deploy and then BENCH 3. **The deploy is CLEAR**:
-  D363's second reading, which called it blocked by another session's just-landed migration, is
-  corrected below, because their own plan says that work rides the next deploy.
-- **LAST UPDATED:** 2026-08-22, item 1 closed with 17 of 17 mutants killed; D361, D362, and D363
-  allocated; the plan amended; the gate re-run green at 6320 passed; D363's deploy block corrected
-  to CLEAR
+  closed and fully green.** What is left is the final council, the deploy, and then BENCH 3. **The
+  deploy is CLEAR of D363**, whose second reading called it blocked by another session's
+  just-landed migration and is corrected below, because their own plan says that work rides the
+  next deploy. **It now waits only on the council**, dispatched 2026-08-22 on `2f44f7e6`, both legs
+  running, because item 1's browser consumer is the largest part of the fix set and no leg has
+  reviewed it at any severity.
+- **LAST UPDATED:** 2026-08-22, D363's deploy block corrected to CLEAR in all four places, and the
+  final council dispatched on `2f44f7e6` with both report paths un-ignored
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -332,13 +334,68 @@
     Exposing the registry was considered and declined: the `import.meta.env.DEV` form is false in
     the deployed build and would not help at all, and the unconditional form adds a global to
     production for a POC read.
-- **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 3 is BLOCKED and the blocker is not
-  mine.** Every code finding from both council legs is closed and there is nothing left to write in
-  this phase. The gate was re-run in full because the old table was measured at `83f70338` and
-  eight commits landed after it, four of them code: `fb7b61e8` and `8f7f6604` for item 2,
-  `5a6061f2` and `1ed55c8c` for item 1. **The re-run is `6320 passed, 27 skipped, 0 failed`** with
-  ruff, vitest, typecheck, the legacy-client gate, eslint, and Vale all green on the same tree
-  state. The old table stays below the new one as history.
+- **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is RUNNING; part 3,
+  the deploy, waits on it.** Every code finding from both council legs is closed and there is
+  nothing left to write in this phase. The gate was re-run in full because the old table was
+  measured at `83f70338` and eight commits landed after it, four of them code: `fb7b61e8` and
+  `8f7f6604` for item 2, `5a6061f2` and `1ed55c8c` for item 1. **The re-run is `6320 passed,
+  27 skipped, 0 failed`** with ruff, vitest, typecheck, the legacy-client gate, eslint, and Vale
+  all green on the same tree state. The old table stays below the new one as history.
+
+  ### FINAL COUNCIL DISPATCHED 2026-08-22, both legs, and this block is the resume record
+
+  **Why a third council rather than a deploy.** DECIDED below says the gate for this phase is a
+  two-model council that runs at 2.8 **before** the deploy. Two councils have run, but both
+  reviewed states that predate the largest part of what now ships: **1,419 insertions across 15
+  paths, of which item 1's browser consumer is entirely unreviewed at any severity.** That is the
+  code that reaches the public TLS edge, and it exists because the operator went with my
+  recommendation to widen the phase (D357), so it was written after the last leg reported.
+  Deploying it unreviewed would make the council a post-mortem, which is the exact thing DECIDED
+  rules out. **This is the last round**: if it returns only minors they are fixed and the deploy
+  runs, with no fourth leg, because a council on every fix set regresses without end.
+
+  | fact | value |
+  | --- | --- |
+  | **revision under review** | `2f44f7e6dcdc8c28ddc4b9b578c9f6bd6838411b` |
+  | **scope** | 17 commits `0f1ae357..2f44f7e6`, restricted to 15 paths, listed in the brief |
+  | **opus report path** | `docs/heatmap-poc-phase-2-final-opus.md` |
+  | **codex report path** | `docs/heatmap-poc-phase-2-final-codex.md` |
+  | **did either leave anything behind** | `ls docs/heatmap-poc-phase-2-final-*.md` |
+
+  Both paths are un-ignored in `.gitignore`, so a written report is tracked rather than invisible.
+  **An empty `ls` means a leg died before writing, which is an incident to raise and not a step to
+  skip.**
+
+  **The brief is one file, shared by both legs and identical for each**, at
+  `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\fadb8423-e90e-478b-a77e-527b181752b8\scratchpad\final_brief.md`.
+  Session scratch, so it does not survive a resume; its substance is this block plus the seven
+  questions, which are the live-path risk, closure of the 22 prior findings audited against the
+  code rather than the log, new defects and unpinned guards, the new frontend consumer, the compose
+  change under D345, whether the new tests are load-bearing, and whether the deploy may proceed in
+  the stated order.
+
+  **Handles, which live in session-scoped storage a resume does not inherit.**
+  - **Opus leg**, `opus-reviewer`, agent id `a93087743b9e77dfc`, resumable with `SendMessage` while
+    this session lives. Told to WRITE the report before returning and to return a short summary
+    only.
+  - **Codex leg**, background command `bp50iydc8`, stdout at
+    `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\a8f88299-d24c-4771-815a-9f6242779bcf\tasks\bp50iydc8.output`.
+    Command: `codex exec -C <repo> -s read-only -m gpt-5.6-sol -c model_reasoning_effort=xhigh -o
+    <report path>` with the brief on stdin, which is the recipe that worked for the re-review after
+    the first council's leg lost its report to a read-only sandbox.
+
+  ⚠️ **The brief carries the exclusion the shared tree makes necessary.** The other session landed
+  `7a568b2c`, `c25e7d23`, `8d4a1e3e`, `199048af`, migration `0038` and everything under
+  `indicators/`, `options/`, `core/` and `recorder/` inside the same range. None of it is in scope,
+  `7a568b2c` also touches `main.py` so that file is reviewed on its heatmap hunks alone, and
+  anything they find in that work goes in a separate OUT OF SCOPE section that does not move the
+  verdict.
+
+  ⚠️ **The opus leg has Bash on a tree another session is committing to.** It was told to work in a
+  detached worktree at `2f44f7e6`, to remove it, and to confirm the main tree's
+  `git diff -- src frontend/src docker-compose.yml` is unchanged before returning. **Run that
+  yourself before the deploy** and revert any mutant with `git checkout -- <path>` on that path
+  alone, never a bare `git checkout .` and never `git stash`.
 
   ✅ **The deploy is NOT blocked, and this reverses my own second reading of D363.** The row was
   written against an untracked `alembic/versions/0038_refill_episodes.py` chaining onto the tracked
