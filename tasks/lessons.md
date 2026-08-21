@@ -4528,3 +4528,53 @@ indistinguishable from success in every log and metric available.
 
 Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
 [[new-guard-unpins-the-old-guard]], [[cache-next-to-a-guard-is-a-guard]].
+
+---
+
+## 2026-08-21 - Never edit a file through Python's `write_text`
+
+Self-caught, same day, on `docs/work-inventory.md`. Two separate defects came out of one habit,
+and the second one hid the first for a full commit.
+
+**Defect one, the line endings.** `Path.write_text(s)` opens in text mode with `newline=None`,
+so on Windows every `\n` in the string is translated to `\r\n` on the way out. A one-row append
+to a 2764-line document therefore came back as a whole-file rewrite: `90a41713` records 2925
+insertions against 2814 deletions for a change that altered one line. On a tree two sessions
+share with no branches, that is a merge hazard rather than a cosmetic complaint, and nothing
+warns about it.
+
+**Defect two, the escape.** The same call wrote a Windows path out of a non-raw string, so the
+`\r` in `\rithmic-bridge` became a literal CR byte inside the recorded `docker run` command.
+The command was uncopyable from the moment it was written, and it is the command a later
+session is meant to reach for. It survived review because a bare CR is invisible in every
+rendered view of the file - the terminal, the diff and the markdown all swallow it.
+
+**The two are connected, and that is the part worth keeping.** `core.autocrlf` is `true` here
+and it normalised the three other files touched in the same commit, which made this one look
+like an unexplainable exception. It is not: git refuses eol conversion on a file that holds a
+**bare CR** (`stats.cr != stats.crlf` in `convert.c`), so defect two is precisely what disabled
+the safety net that would have absorbed defect one. Removing the CR fixed both at once.
+
+**The probe, which is free and answers it in one command.** Hash the real bytes and a CRLF copy
+of them through the path's own checkin filter, and see whether they agree:
+
+```
+git hash-object --path <file> --stdin < lf-version
+git hash-object --path <file> --stdin < crlf-version
+```
+
+Equal hashes mean autocrlf will absorb an ending flip on that file. Unequal means it will not,
+and the flip lands in the object store. Do NOT test this with a synthetic three-line file: a
+small clean sample normalises on the same path where the real content does not, so the probe
+has to run on the actual bytes.
+
+**So: use the `Edit` tool.** It preserves endings exactly - measured in the same session, a
+53-line edit to two files produced a 53-line diff - and it arms the staleness detector, which
+fired correctly here the moment my own byte surgery moved the file underneath my last `Read`.
+When byte-level surgery genuinely is needed, use `write_bytes`, which does no translation, and
+build the search strings with `bytes([92])` and `bytes([13])` rather than backslash literals:
+the shell layer between here and Python collapses `\\` to `\`, which silently turned a
+find-and-replace into a no-op that still passed its own `count == 1` assertion.
+
+Related: [[feedback-read-not-shell-for-files]], [[two-sessions-one-working-tree]],
+[[feedback-no-claim-without-a-command]], [[ctime-is-worthless-after-an-edit]].
