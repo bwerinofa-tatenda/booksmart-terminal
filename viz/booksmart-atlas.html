@@ -526,11 +526,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
      "built":"src/booksmart/news/calendar.py reads the Forex Factory XML feed with a page scrape behind it; store.py keeps items in booksmart_data.news_items. Fetch and dedup state persists to a JSON file in the data directory.",
      "files":["src/booksmart/news/calendar.py","src/booksmart/news/store.py"],"cond":[]},
 
-    {"id":"svi","key":"V","name":"Flow toxicity","group":"read","s":4.75,"l":-0.1,"layers":3,"kind":"ind",
-     "does":"Measures how one-sided the buying and selling is — whether the flow crossing the book is informed or noise. It is the single most load-bearing reading in the system, and most signals fail or pass on it.",
-     "built":"src/booksmart/indicators/svi/tracker.py. Named for signed volume imbalance: trades are bucketed by volume and the imbalance of each bucket is tracked, along with persistence, run length, flip rate and the divergence between pressure and price. The Telegram thread and the dashboard panel both still carry the legacy name VPIN; there is no vpin directory.",
+    {"id":"svi","key":"V","name":"Signed imbalance","group":"read","s":4.75,"l":-0.1,"layers":3,"kind":"ind",
+     "does":"Measures how one-sided the buying and selling is, and which way it leans. It is the single most load-bearing reading in the system, and most signals fail or pass on it.",
+     "built":"src/booksmart/indicators/svi/tracker.py. Signed volume imbalance: trades are bucketed by volume, each bucket's (buy - sell) / total is tracked, and the window mean of that is the pressure, alongside persistence, run length, flip rate and the divergence between pressure and price. The Telegram thread still carries the legacy name VPIN; there is no vpin directory.",
      "files":["src/booksmart/indicators/svi/tracker.py"],
-     "cond":[{"l":"note","t":"The warm-up gate is no longer a hardcoded constant, so tuning the product template does move it. What still does not move is seeding depth, which is clamped by a separate window."}]},
+     "cond":[{"l":"note","t":"The warm-up gate is no longer a hardcoded constant, so tuning the product template does move it. What still does not move is seeding depth, which is clamped by a separate window."},
+       {"l":"warn","t":"This is not VPIN and it is not flow toxicity, whatever the developer manual and the older drawings call it. VPIN takes the absolute value of each bucket's imbalance before averaging, so it is unsigned and cannot say which way the market leans. Here the sign is kept. The two disagree most where this indicator is most confident: buckets that alternate hard between buying and selling read as maximally toxic under VPIN and as a flat zero here, which is the CHOPPY regime, meaning stand aside."}]},
 
     {"id":"delta","key":"D","name":"Cumulative delta","group":"read","s":4.75,"l":1.0,"layers":2,"kind":"ind",
      "does":"Keeps a running total of aggressive buying minus aggressive selling, so a divergence between price and that total becomes visible.",
@@ -582,7 +583,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
     {"id":"runtime","key":"MN","name":"Runtime loop","group":"spine","s":4.05,"l":1.55,"layers":5,"kind":"proc",
      "does":"The process everything else hangs off. It opens the feeds, constructs every indicator, and runs the loop that hands each incoming print to each of them. When you want to know what actually calls what, this is where you look.",
-     "built":"src/booksmart/main.py. The stream loop passes each trade straight into the large-trade, absorption, delta, volume-profile, flow-toxicity, level-reaction and heatmap objects by direct call. It also starts the socket server, monitoring and the scheduler.",
+     "built":"src/booksmart/main.py. The stream loop passes each trade straight into the large-trade, absorption, delta, volume-profile, signed-imbalance, level-reaction and heatmap objects by direct call. It also starts the socket server, monitoring and the scheduler.",
      "files":["src/booksmart/main.py"],
      "cond":[{"l":"note","t":"Direct calls in, events out. The indicators are fed by ordinary method calls and publish their results on the event bus, which is the opposite of what most readers assume. A diagnosis that goes looking for indicator input on the bus will find nothing there."},
        {"l":"warn","t":"The hand-drawn architecture diagram in the repo shows the bus feeding the indicators, and several of its component pages give the trigger as an event-bus subscription. The code disagrees. Where the two conflict, the loop in main.py is what runs."},
@@ -590,13 +591,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
     {"id":"ctx","key":"S","name":"Context engine","group":"judge","s":6.9,"l":1.9,"layers":3,"kind":"proc",
      "does":"The moment the separate readings become one description of the market. Everything downstream — the prompt, the specialists, the rules — reads this, not the indicators.",
-     "built":"src/booksmart/ai/context_engine.py. It pulls rather than listens: it calls each indicator's own accessor in turn — the delta state, the recent absorption events, the flow-toxicity reading, the liquidity markers of the last ten minutes, the current killzone, the latest option snapshot and hedging pressure — and assembles one dictionary from the answers.",
+     "built":"src/booksmart/ai/context_engine.py. It pulls rather than listens: it calls each indicator's own accessor in turn — the delta state, the recent absorption events, the signed-imbalance reading, the liquidity markers of the last ten minutes, the current killzone, the latest option snapshot and hedging pressure — and assembles one dictionary from the answers.",
      "files":["src/booksmart/ai/context_engine.py"],
      "cond":[{"l":"note","t":"So an indicator is read twice by two different mechanisms: pulled by name here at signal time, and separately published onto the event bus for the socket and the recorder. The two paths can disagree about what the current reading is, because they are sampled at different moments."}]},
 
     {"id":"bus","key":"EB","name":"Event bus","group":"spine","s":6.9,"l":4.55,"layers":2,"kind":"proc",
      "does":"The in-process notice board. Indicators publish what they found; the socket server, the persistence writer and the Telegram bot subscribe. It is keyed by message class rather than by a topic string, so subscribing means naming a type, not a name.",
-     "built":"src/booksmart/core/event_bus.py, a lightweight async pub/sub. Around twenty classes cross it — flow-toxicity updates and alerts, delta, absorption, sweep, liquidity markers and regimes, level reactions, large trades and their follow-through, unusual options activity, hedging pressure, signals created and updated, regime transitions. The drawing shows three of the eight indicator publishers; all eight go through here.",
+     "built":"src/booksmart/core/event_bus.py, a lightweight async pub/sub. Around twenty classes cross it — signed-imbalance updates and alerts, delta, absorption, sweep, liquidity markers and regimes, level reactions, large trades and their follow-through, unusual options activity, hedging pressure, signals created and updated, regime transitions. The drawing shows three of the eight indicator publishers; all eight go through here.",
      "files":["src/booksmart/core/event_bus.py","src/booksmart/core/types.py"],
      "cond":[{"l":"note","t":"Some classes are published and nobody subscribes. The order-book event has no bus subscriber and the options update is published unsubscribed. Publishing is not evidence that anything is listening."}]},
 
@@ -670,7 +671,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
     {"id":"telegram","key":"M","name":"Telegram","group":"out","s":13.0,"l":0.55,"layers":3,"kind":"out",
      "does":"How the signal actually reaches you. One supergroup with a topic thread per subject. Three of those threads also accept input back — large trades, liquidity and key levels — which changes the running system's state.",
-     "built":"src/booksmart/telegram/. One supergroup, a thread per subject: monitoring, unusual options activity and briefs on the low numbers, signals on 4, then a block from 1033 to 1050 for programs, flow toxicity, liquidity, large trades, delta, spoofing, hedging and absorption. Thread IDs come from TELEGRAM_*_THREAD_ID variables; formatters.py owns the message text.",
+     "built":"src/booksmart/telegram/. One supergroup, a thread per subject: monitoring, unusual options activity and briefs on the low numbers, signals on 4, then a block from 1033 to 1050 for programs, signed volume imbalance, liquidity, large trades, delta, spoofing, hedging and absorption. Thread IDs come from TELEGRAM_*_THREAD_ID variables; formatters.py owns the message text.",
      "files":["src/booksmart/telegram/formatters.py"],
      "cond":[{"l":"note","t":"Inbound edits from those three threads mutate in-memory state and are never written back to the environment file, so they are lost on restart. That is by design, not a defect."}]},
 
@@ -788,7 +789,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     {"a":"runtime","b":"conc","label":"on_trade","rate":0.6,"soft":true},
     {"a":"bars","b":"runtime","label":"bar series","rate":0.15,"soft":true},
     {"a":"svi","b":"ctx","label":"reading","rate":0.8,
-     "samples":[{"t":"Flow toxicity reading","p":"{\n  \"signed_pressure\": 0.31,\n  \"regime\": \"ELEVATED\",\n  \"gate\": 0.145,\n  \"bars_seen\": 44\n}"}]},
+     "samples":[{"t":"Signed imbalance reading","p":"{\n  \"signed_pressure_short\": 0.31,\n  \"flow_regime\": \"TRENDING_LONG\",\n  \"gate\": 0.145,\n  \"buckets_completed\": 44\n}"}]},
     {"a":"delta","b":"ctx","label":"reading","rate":0.6},
     {"a":"liq","b":"ctx","label":"reading","rate":0.6},
     {"a":"vp","b":"ctx","label":"reading","rate":0.5},
@@ -797,7 +798,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     {"a":"large","b":"ctx","label":"reading","rate":0.4,"soft":true},
     {"a":"conc","b":"ctx","label":"reading","rate":0.4,"soft":true},
     {"a":"svi","b":"bus","label":"publish","rate":0.5,
-     "samples":[{"t":"Published on the bus","p":"SVIUpdate(\n  instrument=\"GCZ6\",\n  signed_pressure=0.31,\n  regime=\"ELEVATED\",\n  buckets_completed=44\n)\n\nSubscribing means naming this class,\nnot a topic string."}]},
+     "samples":[{"t":"Published on the bus","p":"SVIUpdate(\n  instrument=\"GCZ6\",\n  signed_pressure_short=0.31,\n  flow_regime=\"TRENDING_LONG\",\n  buckets_completed=44\n)\n\nSubscribing means naming this class,\nnot a topic string."}]},
     {"a":"delta","b":"bus","label":"publish","rate":0.4,"soft":true},
     {"a":"liq","b":"bus","label":"publish","rate":0.4,"soft":true},
     {"a":"absorb","b":"bus","label":"publish","rate":0.3,"soft":true},
@@ -812,7 +813,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     {"a":"liq","b":"hmap","label":"depth frame","rate":0.5,"soft":true},
     {"a":"orch","b":"ctx","label":"conducts","rate":0.25,"soft":true},
     {"a":"ctx","b":"prompt","label":"context","rate":0.5,
-     "samples":[{"t":"Market snapshot","p":"instrument: GCZ6\nsession: NY_AM\nlast: 3412.70\nsvi: 0.31 ELEVATED\ndelta: +2,140\nvalue_area: 3402.10–3418.90\nbook: bid-heavy 2.1x"}]},
+     "samples":[{"t":"Market snapshot","p":"instrument: GCZ6\nsession: NY_AM\nlast: 3412.70\nsvi: 0.31 TRENDING_LONG\ndelta: +2,140\nvalue_area: 3402.10–3418.90\nbook: bid-heavy 2.1x"}]},
     {"a":"skills","b":"prompt","label":"skill text","rate":0.2,"soft":true},
     {"a":"profiles","b":"prompt","label":"template","rate":0.2,"soft":true},
     {"a":"prompt","b":"spec","label":"system prompt","rate":0.4,
@@ -826,7 +827,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
      "samples":[{"t":"Directive","p":"{\n  \"direction\": \"LONG\",\n  \"tier\": \"MEDIUM\",\n  \"rules_passed\": [1,2,4,7],\n  \"rules_failed\": []\n}"}]},
     {"a":"fusion","b":"signals","label":"direct","rate":0.1,"soft":true},
     {"a":"signals","b":"telegram","label":"signal card","rate":0.12,
-     "samples":[{"t":"Signal card","p":"GOLD · LONG · MEDIUM\nentry 3412.70\nstop  3406.20   (6.5 pts)\ntgt   3425.40\nwhy: flow toxicity elevated into\n     a bid-heavy book at value low"}]},
+     "samples":[{"t":"Signal card","p":"GOLD · LONG · MEDIUM\nentry 3412.70\nstop  3406.20   (6.5 pts)\ntgt   3425.40\nwhy: sustained buy imbalance into\n     a bid-heavy book at value low"}]},
     {"a":"orch","b":"bus","label":"signal created","rate":0.12,"soft":true},
     {"a":"bus","b":"ws","label":"subscribe","rate":0.7},
     {"a":"bus","b":"recorder","label":"subscribe","rate":0.5,"soft":true},
@@ -855,13 +856,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     {"n":"bridge","t":"The bridge translates it","p":"{\n  \"symbol\": \"GCZ6\",\n  \"exchange\": \"COMEX\",\n  \"price\": 3412.70,\n  \"size\": 3,\n  \"aggressor\": \"buy\",\n  \"ts\": \"2026-08-19T13:31:02.418Z\"\n}","note":"MessageRouter.cs dispatched it and the C# side published it to rithmic.trade.GCZ6.COMEX. This is the boundary: everything before it is Rithmic's shape, everything after it is ours."},
     {"n":"feeds","t":"The feed types it","p":"Trade(\n  instrument=\"GCZ6\",\n  price=3412.70,\n  size=3,\n  side=BUY,\n  ts=…\n)","note":"Off the message bus and into a typed object. This is the last point at which the print is still just data in transit."},
     {"n":"runtime","t":"The loop hands it out","p":"async for event in feed.stream():\n    large.on_trade(event)\n    absorption.on_trade(event)\n    delta.on_trade(event)\n    volume_profile.on_trade(event)\n    svi.on_trade(event)\n    …","note":"Ordinary method calls, in order, in the same task. This is the hop most readers get wrong: the indicators are not subscribers, and looking for their input on the event bus finds nothing. What crosses the bus is what they produce."},
-    {"n":"svi","t":"Flow toxicity moves","p":"signed_pressure  0.28 → 0.31\nregime           ELEVATED\ngate             0.145","note":"Three lots is not much on its own. It matters because of what it does to the running imbalance, and because the imbalance is over the gate for this product."},
-    {"n":"ctx","t":"The readings become one picture","p":"instrument: GCZ6\nsession: NY_AM\nlast: 3412.70\nsvi: 0.31 ELEVATED\ndelta: +2,140\nvalue_area: 3402.10–3418.90\nbook: bid-heavy 2.1x","note":"Eight separate measurements, one description. Everything downstream reads this, not the indicators."},
+    {"n":"svi","t":"The imbalance moves","p":"signed_pressure  0.28 → 0.31\nflow_regime      TRENDING_LONG\ngate             0.145","note":"Three lots is not much on its own. It matters because of what it does to the running imbalance, and because the imbalance is over the gate for this product."},
+    {"n":"ctx","t":"The readings become one picture","p":"instrument: GCZ6\nsession: NY_AM\nlast: 3412.70\nsvi: 0.31 TRENDING_LONG\ndelta: +2,140\nvalue_area: 3402.10–3418.90\nbook: bid-heavy 2.1x","note":"Eight separate measurements, one description. Everything downstream reads this, not the indicators."},
     {"n":"prompt","t":"A prompt is built","p":"83,461 characters\n= gc/trader_expert.md\n+ gc/market_macro.md\n+ gc/options_flow.md\n+ the snapshot above","note":"Per product. The gold template names gold's skill files; the same code would build a different prompt for the Nasdaq."},
     {"n":"spec","t":"The specialists answer","p":"{\n  \"specialist\": \"svi\",\n  \"state\": \"PRESSURE_LONG\",\n  \"confidence\": 0.62,\n  \"degraded\": false\n}","note":"Each one answers a narrow question in a fixed shape. Note degraded: a specialist that could not answer and a specialist that answered 'balanced' look the same without it."},
     {"n":"fusion","t":"The rules decide","p":"rules_passed: [1, 2, 4, 7]\nrules_failed: []\ndirection:    LONG\ntier:         MEDIUM","note":"This is the step that usually ends in wait — about 96% of the time, and by veto rather than for want of input."},
     {"n":"signals","t":"The construction is chosen","p":"entry 3412.70\nstop  3406.20   (6.5 pts)\ntgt   3425.40\nrecipe: value-low reclaim","note":"Every candidate the menu offered carried a required stop, and those were read whether or not the candidate was chosen."},
-    {"n":"telegram","t":"It reaches your phone","p":"GOLD · LONG · MEDIUM\nentry 3412.70\nstop  3406.20\ntgt   3425.40\nwhy: flow toxicity elevated into\n     a bid-heavy book at value low","note":"About four seconds after the print, and the same state has already gone out on the socket to the dashboard."}
+    {"n":"telegram","t":"It reaches your phone","p":"GOLD · LONG · MEDIUM\nentry 3412.70\nstop  3406.20\ntgt   3425.40\nwhy: sustained buy imbalance into\n     a bid-heavy book at value low","note":"About four seconds after the print, and the same state has already gone out on the socket to the dashboard."}
   ]
 }
 </script>

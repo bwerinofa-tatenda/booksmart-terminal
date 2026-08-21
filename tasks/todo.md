@@ -35,14 +35,29 @@ files an agent reads first, and it inverts how `signed_pressure_short` must be r
 `dm-11-vpin-calculator.md` and the user-guide entries as they stand by decision.
 
 **DONE**, each with its sha:
-- [ ] pending
+- [x] `6a47172` — this plan.
+- [x] `f4e130f` — the four prose sites. `README.md`'s feature list, `AGENTS.md`'s naming gotcha
+      (which also named a frontend `VPINMonitor` panel that left with the `client/` tree, and now
+      records the `docs/documentation/` carve-out so nobody sweeps or cites it),
+      `scripts/test_pipeline_routing.py:83`'s brief fixture, and
+      `docs/market-dynamics-ledger.md:1720`'s table header, which labelled a `flow_regime` column
+      as flow-toxicity two lines under prose that already said "signed-volume series".
+- [x] `viz/booksmart-atlas.html` — node display name, four body mentions, the Telegram thread
+      list, and a `warn` condition that states the `abs()` difference. **The samples were the
+      worse half:** four of them carried `regime: "ELEVATED"`, which is VPIN's alert level and is
+      not a member of `FLOW_REGIMES` at all, plus `signed_pressure` and `regime` as field names
+      where `SVIUpdate` has `signed_pressure_short` and `flow_regime`. Data block re-parsed as
+      JSON after the edit; second script block passes `node --check`.
 
-**NEXT:** apply the six edits in order (`README.md`, `AGENTS.md`,
-`scripts/test_pipeline_routing.py`, `docs/market-dynamics-ledger.md`, `viz/booksmart-atlas.html`,
-`BookSmart Architecture.drawio`), then verify with
+**NEXT:** `BookSmart Architecture.drawio`. It carries a whole diagram page named `VPIN`
+documenting a `VPINCalculator` / `VPINConfig` / `VPINUpdate` / `VPINAlert` that no longer exist,
+a `VPINMetricModel` with `vpin NUMERIC(5,4) NOT NULL` (the unsigned column migration 0004 dropped),
+and a `VPINMonitor` frontend panel. Rewrite against `SVITracker`, `SVIConfig`, the real `SVIUpdate`
+/ `SVIAlert` field lists and the `svi_metrics` columns from
+`alembic/versions/0004_replace_vpin_with_svi.py:26-46`. Then verify:
 `rg -i "toxic|vpin" --glob '!docs/documentation/**'`, `python -m pytest tests -q`,
-`python -m ruff check src scripts tests` and `python scripts/vale_changed.py`. None of the six is a
-live bind mount, a scheduled-task script or an image-config path, so there is no ordering
+`python -m ruff check src scripts tests`, `python scripts/vale_changed.py`. None of these files is
+a live bind mount, a scheduled-task script or an image-config path, so there is no ordering
 constraint and nothing here is a deploy.
 
 **DECIDED:**
