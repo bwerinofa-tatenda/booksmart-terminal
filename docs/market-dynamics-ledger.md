@@ -779,6 +779,40 @@ near-versus-far split on its own. It says nothing about whether any reading was 
 about how often each occurs. The 54,928 older rows that carry no reading are history from before
 the classifier shipped; they are not a sixth state.
 
+## 1.21 Loading precedes the move, and the shakeout is an optional stage, not a required one
+
+**Manual:** trader. **Evidence:** *mechanism*, operator-stated doctrine ratified into the
+signal-redesign workspace; the base rates are *not measured and it matters*, below. **Source:**
+operator, signal-redesign conversation 2026-08-21; the three attached interpretations were the
+desk's recommendation and the operator went with them. **Date:** 2026-08-21.
+
+Before a significant move, participants load: sometimes over hours, sometimes over minutes. Two
+modes. Aggressive loading is a string of large same-side prints with follow-through, arriving out
+of a quiet regime. Passive loading is one side absorbing at a level while price stays put:
+aggression keeps hitting it and keeps failing. In both modes the loading side is the direction of
+the coming move.
+
+Sometimes a fake move intervenes between the loading and the move: a fast push against the
+eventual direction into nearby resting liquidity, to take the stops sitting there. Sometimes it
+does not happen at all, so no reading may require it as a stage.
+
+Three interpretations attach, recommended by the desk and taken by the operator:
+
+- A sweep against the loaded direction that RECLAIMS upgrades the loaded bias rather than
+  contradicting it: the stops that would have been fuel against the move are cleared, and the
+  campaigner likely filled at better prices.
+- A sweep that extends and gets ACCEPTED beyond the level refutes the loading read, and the
+  refutation is immediate: the loaded bias is cut, not decayed.
+- Large prints in trend arriving at a heavy resting level are a question, not a setup, and the
+  level's outcome answers it. Broken with a real sweep is continuation, with the far stacks
+  beyond as targets. Repeatedly held with the aggression absorbed is reversal risk.
+
+*Not measured and it matters:* the base rate. How often genuine loading precedes a trend versus
+precedes nothing is unknown, and the aggressive-loading signature is shared by a losing whale
+exiting, spread legs, and roll flow. How often the shakeout intervenes between loading and move
+is also unknown. Both numbers are the point of the log-first phase: episodes persist with no
+influence on emission until the lift is measured.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
