@@ -1311,6 +1311,37 @@ def test_a_failing_tier_does_not_cost_the_other_tiers_their_slot() -> None:
     assert failed_calls == clean_calls + 1, "one extra call, which is tier 0's retry"
 
 
+def test_two_failing_tiers_surface_the_first_failure_and_not_the_last() -> None:
+    """The other half of MAJOR 1's fix, and the reason it is a guard at all.
+
+    Isolating the tiers means more than one of them can fail in a single slot,
+    and only one exception can leave ``_accumulate``. It is the FIRST, so the
+    traceback N4 logs names the tier that failed first rather than whichever
+    happened to be last in the ladder.
+
+    Without an arm here ``if first_failure is None`` is a condition no test can
+    tell from ``first_failure = exc``, and an unpinnable guard is a guard that
+    rots. The two exceptions carry different messages so the assert reads the
+    identity rather than the type.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, interval_ms=1000)
+
+    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+        # Slot 0 closes tier 0 alone, so drive to a slot where several tiers
+        # close together and fail two of them. TIER_SECONDS is (1, 4, ...), so
+        # now_ms = 3000 closes tier 0 and tier 1 in the same call.
+        if tier in (0, 1):
+            raise RuntimeError(f"tier {tier} store failed")
+
+    for now_ms in (0, 1000, 2000):
+        with pytest.raises(RuntimeError):
+            sampler.sample(now_ms, emit=emit)
+
+    with pytest.raises(RuntimeError, match="tier 0 store failed"):
+        sampler.sample(3000, emit=emit)
+
+
 async def test_a_slot_that_fails_every_time_logs_once_and_not_per_slot(caplog) -> None:
     """N4's second half, and it is the reason the containment carries a counter.
 

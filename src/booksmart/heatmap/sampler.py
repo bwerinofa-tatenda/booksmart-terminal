@@ -391,44 +391,74 @@ class ColumnSampler:
 
     def _accumulate(self, now_ms, keyed, mid_tick, flags, state, emit) -> None:
         epoch_s = now_ms // 1000
+        first_failure: Exception | None = None
         for tier in range(len(self._tiers)):
-            period = self._tiers[tier]
-            bucket = epoch_s // period
-            tier_state = self._states[tier]
-            if tier_state.bucket != bucket:
-                # An open bucket we have moved past still emits, at ITS OWN ts,
-                # short: A-D5's source_count and PARTIAL exist precisely so a
-                # bucket that lost its closing second is reported rather than
-                # thrown away. What must be absent is a bucket that got no
-                # source at all (A-D3), and that is the sources == 0 guard: it
-                # never had a frame to emit, so the missed bucket has no ts in
-                # the output rather than a shifted one.
-                if tier_state.sources > 0 and emit is not None:
+            # Re-review codex MAJOR 1. The tiers share one loop but they do not
+            # share one fate. An emit that raises for tier 0 used to leave this
+            # loop, so tiers 1 to 4 never ingested the slot and went out short
+            # by one source with PARTIAL set - and N4's containment upstream
+            # then swallowed the traceback, so nothing anywhere said so.
+            #
+            # The failing tier keeps its PENDING ROW rather than losing it: the
+            # raise skips the reset below it, so the tier is still holding that
+            # bucket on the next slot, and the rollover branch above re-emits
+            # it at its own close. That is the retry, and it is why the whole
+            # tier body is inside the try rather than the emit alone - ingesting
+            # this slot into a bucket whose row has not been banked yet would
+            # mix two buckets into one row, which is worse than dropping it.
+            try:
+                period = self._tiers[tier]
+                bucket = epoch_s // period
+                tier_state = self._states[tier]
+                if tier_state.bucket != bucket:
+                    # An open bucket we have moved past still emits, at ITS OWN
+                    # ts, short: A-D5's source_count and PARTIAL exist precisely
+                    # so a bucket that lost its closing second is reported
+                    # rather than thrown away. What must be absent is a bucket
+                    # that got no source at all (A-D3), and that is the
+                    # sources == 0 guard: it never had a frame to emit, so the
+                    # missed bucket has no ts in the output rather than a
+                    # shifted one.
+                    if tier_state.sources > 0:
+                        emit(
+                            self._pack_tier(tier_state, tier, period),
+                            (tier_state.bucket + 1) * period * 1000,
+                            tier,
+                        )
+                    tier_state.reset(bucket)
+
+                for key, size in keyed.items():
+                    tier_state.levels[key] = tier_state.levels.get(key, 0) + size
+                tier_state.sources += 1
+                tier_state.flags |= flags & _MONOTONE_FLAGS
+                tier_state.seen_states.append(state)
+                if mid_tick is not None:
+                    # A-D25: the LAST contributing source's mid, not a mean. A
+                    # mean of mids is a price that never traded.
+                    tier_state.mid_tick = mid_tick
+
+                # The bucket closes on its last SAMPLE, not on its last second.
+                # The old test was (epoch_s + 1) % period == 0, which asks the
+                # same question once per second and so fired on all twenty
+                # samples of a 50 ms second. Identical arithmetic at 1000 ms
+                # for every tier.
+                if (now_ms % (period * 1000)) + self._interval_ms >= period * 1000:
                     emit(
                         self._pack_tier(tier_state, tier, period),
-                        (tier_state.bucket + 1) * period * 1000,
+                        (bucket + 1) * period * 1000,
                         tier,
                     )
-                tier_state.reset(bucket)
+                    tier_state.reset(bucket + 1)
+            except Exception as exc:  # noqa: PERF203
+                if first_failure is None:
+                    first_failure = exc
 
-            for key, size in keyed.items():
-                tier_state.levels[key] = tier_state.levels.get(key, 0) + size
-            tier_state.sources += 1
-            tier_state.flags |= flags & _MONOTONE_FLAGS
-            tier_state.seen_states.append(state)
-            if mid_tick is not None:
-                # A-D25: the LAST contributing source's mid, not a mean. A mean
-                # of mids is a price that never traded.
-                tier_state.mid_tick = mid_tick
-
-            # The bucket closes on its last SAMPLE, not on its last second. The
-            # old test was (epoch_s + 1) % period == 0, which asks the same
-            # question once per second and so fired on all twenty samples of a
-            # 50 ms second. Identical arithmetic at 1000 ms for every tier.
-            if (now_ms % (period * 1000)) + self._interval_ms >= period * 1000:
-                if emit is not None:
-                    emit(self._pack_tier(tier_state, tier, period), (bucket + 1) * period * 1000, tier)
-                tier_state.reset(bucket + 1)
+        if first_failure is not None:
+            # Re-raised, so run()'s N4 containment still logs the traceback and
+            # counts the slot. Swallowing it here would buy tier isolation at
+            # the price of making the failure invisible, which is the half of
+            # MAJOR 1 that actually did the damage.
+            raise first_failure
 
     def _pack_tier(self, tier_state: _TierState, tier: int, period: int) -> bytes:
         """A-D4's divisor and A-D25's header, in one place."""
