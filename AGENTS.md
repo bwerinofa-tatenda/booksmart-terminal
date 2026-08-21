@@ -290,6 +290,22 @@ anything.
   (`| Select-String HEATMAP_STORE_ENABLED`, `| grep`), the same way the rule already requires for
   `docker inspect`, and prefer a check that needs no render at all: `Settings()` under an explicit
   env var proves the name BINDS, which a render does not.
+- ⚠️ **Never date a file from its creation stamp: your own `Edit` resets it. Measured 2026-08-21.**
+  `Edit` rewrites a file rather than truncating it in place, and on Windows `st_ctime` is the
+  CREATION time, so an edited file reports today. Asked how old `docs/Practical Applications.md`
+  was, the filesystem answered `2026-08-21 07:49`; it was written `2026-03-25`, five months out. The
+  discriminator is free and sits in the same listing: files edited through a Python `write_text` in
+  that session kept their true `2026-07-10` stamp, so **`ctime == mtime` to the second means the
+  stamp was minted by a rewrite and carries no history.** It fails silently and returns a plausible
+  ISO timestamp with no warning. **It bites hardest exactly where it is needed, because `docs/` is
+  gitignored**, so those files have no commit history and the filesystem looks like the only
+  instrument, while being the set you most likely just edited. Date from outside the working copy
+  instead: `git log --diff-filter=A --format=%cI -- <path>` when tracked; **the sibling repo
+  `Projects/booksmart`**, which still holds pristine copies of the inherited `docs/` tree and gives
+  a dated copy and a content diff in one command; or the captured `ls -l` output inside
+  `docs/archive/fable_sessions_export.jsonl`, whose records carry real ISO timestamps.
+  `graphify-out/<date>/manifest.json` holds a per-file mtime per day but indexes **no** `docs/` path
+  at all, so do not reach for it here. Full record: `tasks/lessons.md`, last entry.
 - **Blocked probes, RE-MEASURED 2026-08-13, and this list was two-thirds wrong.** It said production
   DB reads via `docker compose exec psql`, `scripts/deploy.ps1` and `schtasks /Create` were all
   refused by the permission layer. Measured that day:
