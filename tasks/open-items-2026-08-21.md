@@ -112,8 +112,25 @@ It is the other session's file and their in-flight edit; nothing here waits on m
 `HEAD` next to the image's `.Created` stamp when it does run, and re-run the two commands in
 the same turn as the build.
 
-**3. Memory. Still binding, though it has recovered.** 1,481 MB at 21:09Z, against 714 MB at
-20:44Z and 579 MB at its worst. The full Python suite was holding roughly 1.4 GB of that and
+**Re-run a third time, at `HEAD=0702dd73`. Still failing, and on a different file again:**
+
+```
+ M frontend/src/features/options/optionsHistory.test.tsx
+ M frontend/src/features/orderflow/lastSession.test.ts
+ M frontend/src/services/ws/topics.ts
+?? frontend/src/test/must.ts
+```
+
+`server.py` is committed and gone from the list; `frontend/src/services/ws/topics.ts` has taken
+its place and is equally a non-test path. **Three readings, three different answers, and that is
+the finding rather than the individual file.** N8 was written as a precondition to satisfy, which
+reads as though there is a file to wait on. On a tree two sessions share with no branches there
+usually is not: the other session commits and re-dirties continuously, so the check is a snapshot
+of whether *this instant* is safe, and it is only meaningful when run in the same turn as the
+build. Do not chase the named file. Re-run the command.
+
+**3. Memory. Still binding, though it has recovered.** 1,625 MB on the last reading, 1,481 MB at
+21:09Z, against 714 MB at 20:44Z and 579 MB at its worst. The full Python suite was holding roughly 1.4 GB of that and
 released it on finishing. This binds hard now that A is written: `CommandListener.cs` and `RithmicConnection.cs`
 both invalidate the `COPY src/ ./` layer at `services/rithmic-bridge/Dockerfile:9`, so
 `dotnet publish` reruns from scratch, and AGENTS.md records a build of that order bouncing the
