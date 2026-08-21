@@ -2055,12 +2055,33 @@ def _start_column_sampler(
         order_book,
         drop_counts=getattr(feed, "get_drop_counts", None),
     )
-    sampler = ColumnSampler(
-        order_book,
-        product_spec.tick_size,
-        interval_ms=interval_ms,
-        extra_flags=monitor.check,
-    )
+    # Re-review opus F3. N1/N2's guard is right and was landing in the wrong
+    # place. The interval arrives from an env file, so a typo is one character,
+    # and the raise escaped this helper into main() at a point BEFORE
+    # ws_server.start(), scheduler.start() and the replay seed: a mistyped
+    # heatmap cadence cost the product rather than the heatmap, and under
+    # restart: unless-stopped it crash-loops instead of failing once.
+    #
+    # Contained HERE and not at the call site, which is where the review asked
+    # for it. The call site is inside main(), a function of some six thousand
+    # lines that no test can call, so a guard there is unpinnable and an
+    # unpinnable guard rots. This helper already owns the whole "the heatmap
+    # does not start" decision and already returns None for it thirty lines up,
+    # _stop_sampler already accepts None, and here it can be driven directly.
+    # capture_recorder is still the shape: log, degrade, carry on.
+    try:
+        sampler = ColumnSampler(
+            order_book,
+            product_spec.tick_size,
+            interval_ms=interval_ms,
+            extra_flags=monitor.check,
+        )
+    except Exception:
+        # exc_info and not just the message, because contained is not silent:
+        # a heatmap that quietly does not exist looks exactly like one that was
+        # switched off, and that is the harder of the two to diagnose.
+        logger.exception("heatmap_sampler.startup_failed")
+        return None
     provider = get_active_instrument_provider()
 
     emit = None
