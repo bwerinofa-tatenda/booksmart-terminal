@@ -4059,3 +4059,39 @@ re-check with a date on it. Recorded as **D320**, **D321**, and **D322**.
 
 Related: [[feedback-tests-that-pin-the-defect]], [[feedback-use-the-existing-instrument]],
 [[deploy-verify-the-premise-not-just-the-code]], [[positive-control-can-be-the-defect]].
+
+---
+
+## An approved permission entry is not a pending action
+
+**2026-08-21.** The operator approved two entries out of the permission dialog and said to run them
+here: *"Commit the three prompt edits"* and *"Recreate the GC service with the re-seed lever on"*.
+Both had already completed the previous day, by the other session, and neither was mine.
+
+| entry | state when approved | the command that showed it |
+|---|---|---|
+| the three prompt edits | committed `2c5339e` 2026-08-20 17:44Z | `git log -- skills/`, plus `git status -- skills/ config/` clean |
+| GC recreate, lever on | ran 2026-08-20 13:33:33Z | `docker inspect booksmart-booksmart-1 --format '{{.Created}}'` returning that exact second, and `BOOK_RESEED_ENABLED=true` off the running container |
+
+**What a dialog entry actually records is that a rule was ASKED FOR, not that work is waiting.** A
+refused call gets recorded, the session then works around it or the operator approves it later, and
+the entry survives both. `tasks/book-persistence-plan.md:1058` had already written the discharge in
+so many words: "the permission refusal it records did not repeat." So the entry outlived its action
+by fourteen hours and read, from the dialog alone, exactly like a queued instruction.
+
+**Why this one is worth a rule rather than a shrug: the failure mode is a DUPLICATE production
+action, and duplicates are the class of mistake that carries no warning.** Re-running that recreate
+would have cost GC a reconnect and a seed window in the overnight session for no gain, and a recreate
+is also when a staged `.env.prod` write fires (D305), so the second run can detonate something
+the first one did not. Nothing about running it twice would have looked wrong at the console: it
+would have succeeded, reported the same lever, and left a second `.Created`.
+
+🔑 **So read the CURRENT state before running an approved entry, and prefer the state to the label.**
+The label describes an intention some session had; `docker inspect` and `git log` describe what is.
+Both checks here were read-only and took one call each. This is
+[[feedback-no-claim-without-a-command]] applied to permission grants, and it is sharper on a tree two
+sessions share, where the entry you are reading may have been raised by the session that already
+finished the work. Recorded as **D328**.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[feedback-agent-file-ownership]], [[deploy-verify-the-premise-not-just-the-code]].
