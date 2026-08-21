@@ -1,6 +1,8 @@
 using System.Text.Json;
 using BookSmart.Nats;
 using BookSmart.Rithmic;
+using NATS.Client.Core;
+using Rti;
 using Xunit;
 
 namespace BookSmart.Tests;
@@ -494,5 +496,69 @@ public sealed class CommandListenerTests
     public void ResolveOptionUpdateBits_ZeroFallsBackRatherThanSubscribingToNothing()
     {
         Assert.Equal(1u | 2u | 2048u, CommandListener.ResolveOptionUpdateBits(0u));
+    }
+
+    // -- the resolved bits reach the wire ---------------------------------
+
+    /// <summary>
+    /// Dispatch a subscribe_options_underlying and return the update_bits field
+    /// of the template-105 frame it put on the wire.
+    ///
+    /// The four tests above prove the resolver returns the right number. None of
+    /// them proves the number is USED: replacing the resolved value with the
+    /// constant at the call site leaves every one of them green while the wire
+    /// carries 2051 and the log claims 2049. That is a fix which reports itself
+    /// as applied and is not, so the seam has to reach the encoded frame.
+    ///
+    /// Nothing here needs a live connection. The subscribe branch touches only
+    /// the SubscriptionManager, which is driven through a capturing sendFrame in
+    /// the same way SubscriptionManagerTests drives it.
+    /// </summary>
+    private static async Task<uint> DispatchedUpdateBitsAsync(string json)
+    {
+        var sent = new List<byte[]>();
+        var subscriptions = new SubscriptionManager((payload, _) =>
+        {
+            sent.Add(payload);
+            return Task.CompletedTask;
+        });
+        var frontMonth = new FrontMonthResolver((_, _) => Task.CompletedTask);
+
+        await using var nats = new NatsConnection();
+        var listener = new CommandListener(nats, subscriptions, frontMonth);
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+        Assert.NotNull(cmd);
+
+        await listener.DispatchCommand(cmd!, CancellationToken.None);
+
+        var frame = Assert.Single(sent);
+        var req = RequestMarketDataUpdateByUnderlying.Parser.ParseFrom(frame);
+        Assert.Equal(105, req.TemplateId);
+        Assert.Equal("GCQ6", req.UnderlyingSymbol);
+        Assert.Equal("20260828", req.ExpirationDate);
+        return req.UpdateBits;
+    }
+
+    [Fact]
+    public async Task SubscribeOptionsUnderlying_PutsTheRequestedBitsOnTheWire()
+    {
+        const string json = """
+            {"action":"subscribe_options_underlying","underlying":"GCQ6","exchange":"COMEX",
+             "expiration_date":"20260828","update_bits":2049}
+            """;
+
+        Assert.Equal(2049u, await DispatchedUpdateBitsAsync(json));
+    }
+
+    [Fact]
+    public async Task SubscribeOptionsUnderlying_WithoutBits_PutsTheDefaultOnTheWire()
+    {
+        const string json = """
+            {"action":"subscribe_options_underlying","underlying":"GCQ6","exchange":"COMEX",
+             "expiration_date":"20260828"}
+            """;
+
+        Assert.Equal(1u | 2u | 2048u, await DispatchedUpdateBitsAsync(json));
     }
 }

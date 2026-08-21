@@ -106,7 +106,14 @@ public sealed class CommandListener : IAsyncDisposable
         }
     }
 
-    private async Task DispatchCommand(BridgeCommand cmd, CancellationToken ct)
+    // Internal rather than private so the wiring between a parsed command and the
+    // subscription it produces can be tested. Resolving the update bits correctly
+    // and then not passing them to the subscribe is a mutation that survives every
+    // unit test of the resolver, and it is the worst available failure: the log
+    // says the chain runs on 2049 while the wire carries 2051, so the traffic cut
+    // silently does not happen. InternalsVisibleTo(BookSmart.Tests) is already
+    // declared in the csproj.
+    internal async Task DispatchCommand(BridgeCommand cmd, CancellationToken ct)
     {
         switch (cmd.Action?.ToLowerInvariant())
         {
