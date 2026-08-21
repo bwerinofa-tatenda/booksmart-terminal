@@ -44,8 +44,12 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = "md|py|ps1|psm1|yaml|yml|json|ini|toml|ts|tsx|js|mjs|cs|sql|sh|vbs|txt|cfg"
 # The leading character may not be a hyphen. AGENTS.md writes `-default.yaml` for
 # the {es,nq}-default.yaml pair, which is a fragment of two names rather than a path.
+# A known extension is required on BOTH branches. Accepting any trailing dot-word
+# after a slash made every qualified metric, table and NATS subject name look like
+# a path: `system_metrics/hypertable_size.trades` was reported as an absence.
 REF = re.compile(
-    r"`(?P<path>(?:[\w.@-]+/)+[\w.@-]+\.\w+|[\w.@][\w.@-]*\.(?:" + EXTENSIONS + r"))"
+    r"`(?P<path>(?:[\w.@-]+/)+[\w.@-]+\.(?:" + EXTENSIONS + r")"
+    r"|[\w.@][\w.@-]*\.(?:" + EXTENSIONS + r"))"
     r"(?::(?P<start>\d+)(?:\s*-\s*(?P<end>\d+))?)?`"
 )
 
