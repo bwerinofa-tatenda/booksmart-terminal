@@ -221,7 +221,8 @@
      MEASUREMENT, to be taken **in the container** before the deploy, so it belongs with
      2.9 BENCH 3 rather than here.
   2. **N8**, the deploy builds from the shared working tree rather than from a fixed revision.
-     A deploy-time fact, recorded against 2.8 part 3.
+     **CLOSED as far as it can be closed here:** it is a deploy-time precondition and it is now
+     written into DECIDED below, with the two commands and the rule that stops the deploy.
 
   So the next action here is the gate, then the re-review:
 
@@ -428,6 +429,20 @@
     subscribes to a topic the server does not serve; this order is inert on the half-landed state
     because D23 gates the loop on a subscriber.
   - `scripts/deploy.ps1` is the only thing allowed to produce a `frontend/dist` here.
+  - **N8. The build reads the working tree, so the tree is checked immediately before it and the
+    sha is recorded.** Two sessions share this tree with no branches, so the image and the `dist`
+    carry whatever the other session has in flight, not the revision this phase reviewed. At review
+    time that was three test-only paths, which is luck rather than a property. The precondition,
+    run in the same turn as the build and not earlier:
+
+    ```
+    git status --porcelain -- src frontend/src
+    git rev-parse HEAD
+    ```
+
+    Any non-test path in the first output stops the deploy until it is committed or the other
+    session is asked. Record the second alongside the image's `.Created` stamp, so a later
+    diagnosis can tell which revision is actually running.
   - **The gate for this phase is a two-model COUNCIL, and it runs at step 2.8 BEFORE the deploy.**
     Operator question 2026-08-21. Phase 2 ends with two irreversible production actions on two
     clocks, a Python image on the live emission path and a `deploy.ps1` frontend deploy to the
