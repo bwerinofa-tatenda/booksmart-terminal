@@ -136,6 +136,16 @@ class TestWhatIsIgnored:
         _tree(tmp_path)
         assert check(tmp_path, "the file src/booksmart/nope.py is gone\n") == []
 
+    def test_a_dotted_name_with_a_slash_is_not_a_path(self, tmp_path):
+        # `system_metrics/hypertable_size.trades` is a metric name and `trades`
+        # is not a file extension. A dot after a slash was enough to make the
+        # tool call it a path, so qualified metric, table and NATS subject names
+        # were all reported as absences. A known extension is required on both
+        # branches of the pattern, not only on the bare-filename one.
+        _tree(tmp_path)
+        text = "the gauge `system_metrics/hypertable_size.trades` froze\n"
+        assert check(tmp_path, text, strict=True) == []
+
     def test_a_secret_env_file_is_never_probed(self, tmp_path):
         # `.env.prod` must not appear in output either way. Existence is not a
         # read, but the file has its own rule and the tool stays away from it.
