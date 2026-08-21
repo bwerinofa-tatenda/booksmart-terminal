@@ -230,10 +230,25 @@ export function frameToWorkerMessage(
   decoded: Record<string, unknown> | Uint8Array,
 ): RoutedFrame | null {
   if (decoded instanceof Uint8Array) {
-    // `decodeFrame` builds its view over the whole buffer, so this is the
-    // buffer the socket delivered and transferring it detaches the worker's
-    // only reference. Nothing in the worker reads the frame afterwards.
-    const frame = decoded.buffer as ArrayBuffer;
+    // The whole-buffer case is the live one: `decodeFrame` builds its view
+    // with `new Uint8Array(data)` over the buffer the socket delivered, so
+    // handing that buffer over detaches the worker's only reference and costs
+    // no copy. That is the path 20 Hz runs on and it stays zero-copy.
+    //
+    // A view that does NOT span its buffer takes the copy instead, and both
+    // halves of that are load-bearing. `.buffer` reads from byte zero for the
+    // buffer's whole length, so it is the wrong bytes; and transferring it
+    // would detach every other view onto the same buffer, so widening the
+    // frame is not the fix either. `slice()` gives a buffer holding exactly
+    // this frame, which is then ours to hand over. `decodeBkh2` already reads
+    // `byteOffset` and `byteLength`, so this makes the two agree rather than
+    // introducing a rule (council minor N6).
+    // One check, not two: a view can never end past its buffer, so a
+    // byteLength equal to the buffer's already forces byteOffset to zero.
+    // Naming byteOffset as well would read better and be a condition no test
+    // can pin, since no view satisfies one half and not the other.
+    const whole = decoded.byteLength === decoded.buffer.byteLength;
+    const frame = (whole ? decoded.buffer : decoded.slice().buffer) as ArrayBuffer;
     return { msg: { type: 'heat', frame }, transfer: [frame] };
   }
   if (decoded && typeof decoded === 'object') {

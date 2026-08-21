@@ -30,6 +30,11 @@ export class HeatMailbox {
    * `row_count` of zero or a level addressed outside the band, and both mean
    * the two codecs disagree about one artifact. Rendering a plausible
    * half-empty column instead is the outcome that decoder refuses by design.
+   *
+   * The parameter is an ArrayBuffer and not a view, so `new Uint8Array(frame)`
+   * spans all of it by construction and there is no offset to lose here. The
+   * offset half of council minor N6 is the PRODUCER's, and it is closed in
+   * `frameToWorkerMessage`, which is what decides which buffer arrives.
    */
   accept(frame: ArrayBuffer): void {
     const column = decodeBkh2(new Uint8Array(frame));
