@@ -400,9 +400,34 @@ def _golden_ctx() -> dict:
 #     renders unconditionally. Deleting the bullet would have stripped the caveat
 #     off a line the model still sees. A CONDITIONAL bullet is true under both
 #     images, so it needs no ordering at all.
+# Re-pinned 2026-08-21 (the phase-0 gate's one OUT-OF-SCOPE finding, which both
+# council legs flagged and neither fixed: trader_expert.md:292 on defender_type).
+# SIGNAL_SYS alone moves:
+#   * SIGNAL_SYS only. The bullet told the model that defender_type is "live only
+#     while the MBO event stream feeds the book, unreliable on the MBP-snapshot
+#     fallback". ca993d8 (2026-08-12) made MBP the SOLE writer of the level view,
+#     so there is no MBO event stream feeding the book and the "live" branch names
+#     a state that cannot occur. heatmap.py:567-570 says so in the source, and
+#     :643-652 shows the arithmetic: defender_type is thresholded on vol_per_order
+#     over book.{bid,ask}_order_counts, which are synthetic at one order per
+#     populated price level. The bullet now states the permanent fact instead of a
+#     condition, and the tape-proxy fallback it points at is preserved word for
+#     word. Byte-identical across gc/es/nq.
+#   * THE OTHER THREE HASHES WERE COMPUTED BY HAND, not inferred from a green run,
+#     for the reason the 08-20 note above records: the failing SYS assert
+#     short-circuits the USR assert on the next line, so a moved USR hides inside
+#     the same failure. Measured: BRIEF_SYS, BRIEF_USR and SIGNAL_USR all same.
+#   * This edit needs NO deploy window, which is what separates it from the two
+#     notes above. Both of those turned on a fact that flips at the rebuild, so
+#     they had to be sequenced against it. This one is false on the DEPLOYED image
+#     too: ca993d8 predates the running build (2026-08-20T12:25:12Z) by eight
+#     days, so the bullet is wrong on both sides of 0.13 and correct on both sides
+#     after. _load_skill re-reads the file per prompt build with no cache
+#     (prompt_builder.py:342, called at :418 and :762), so it goes live on the
+#     next build either way.
 _GOLDEN_BRIEF_SYS = "6418d523fa97f7c50c31d0eb7485f1680aec549e28429d8baf4b3f0c70bfd959"
 _GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
-_GOLDEN_SIGNAL_SYS = "927e54f7c22a7eafe9b1b0c56a81b137eb626441d9b563421825137d3a631538"
+_GOLDEN_SIGNAL_SYS = "7eac2396ad335148fd030801beae6dc78c3fcef82cc4f24366012964b172a4d3"
 _GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
 
 
