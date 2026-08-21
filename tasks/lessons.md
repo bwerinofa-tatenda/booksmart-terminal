@@ -4452,3 +4452,45 @@ cannot rebuild.
 
 Related: [[feedback-read-not-shell-for-files]], [[two-sessions-one-working-tree]],
 [[feedback-no-claim-without-a-command]].
+
+---
+
+## A mutant that cannot compile always "kills", so a mutation score needs a liveness check
+
+**2026-08-21, heatmap phase 2, council gate M5.** A mutation harness that scores on the test
+runner's exit code cannot tell a mutant the tests caught from a mutant that never ran. Three of the
+mutants I applied that day were invalid, and all three reported as kills or as nothing:
+
+- Deleting `tier_state.mid_tick = mid_tick` left `if mid_tick is not None:` with an empty body. That
+  is an `IndentationError`, so pytest exited **2** on a collection error, having run no test at all.
+  The harness read a non-zero exit and printed `KILLED`. Re-applied as `pass`, the real mutant killed
+  with 11 failures, so the conclusion was right and the evidence for it was worthless.
+- Two teardown-order mutants inserted a second `pop` without removing the first. One became a
+  duplicate of another mutant in the same run, and one was a pure no-op that could not fail. The
+  no-op printed `SURVIVED`, which reads as a coverage gap and would have sent me writing a test for
+  a defect that was never applied.
+
+**So the pattern is that BOTH error directions are silent.** An uncompilable mutant inflates the
+score, and a no-op mutant deflates it into phantom work. Neither shows up in the exit code, which is
+the only thing the harness looks at.
+
+**What to do.** Three checks, all cheap:
+
+1. **Assert the file changed**, `assert mutated != original`, which catches the anchor that matched
+   nothing.
+2. **Require the anchor to be unique** before applying, and report `SKIPPED` loudly rather than
+   silently taking the first match. One of mine matched twice and was skipped; had the harness
+   defaulted to `replace(old, new)` it would have mutated two sites at once.
+3. **Distinguish exit 1 from exit 2.** Exit 1 is a test failure and is a kill. Exit 2 is a collection
+   or usage error and is an INVALID mutant, never a kill. Read the summary line too: a kill has a
+   `N failed` count and an invalid mutant has `errors during collection`.
+
+**The deeper point, and it is the same one `pin-the-defect` already makes about green tests.** A
+kill is only evidence if the mutant expressed the defect it claims to. "The suite went red" and "the
+suite went red BECAUSE the behaviour changed" are different claims, and only the second is worth
+anything. Report the count with the invalid ones named and re-applied, not quietly dropped, because
+"thirteen of thirteen" and "thirteen of thirteen, two re-applied after they turned out not to run"
+are different claims as well.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
+[[new-guard-unpins-the-old-guard]], [[feedback-no-claim-without-a-command]].
