@@ -46,6 +46,15 @@ _K_BID_SIZE = 10
 _K_ASK_PRICE = 11
 _K_ASK_SIZE = 12
 _K_OPEN_INTEREST = 24
+
+# Rithmic UpdateBits for a template-105 chain subscription that only reads
+# prints: LAST_TRADE | OPEN_INTEREST, dropping BBO. Measured 2026-08-21 over 90s
+# on the live stream, 745,552 option BBO messages against 74 option trades, so
+# this is the whole of the traffic and every strike and expiration is kept.
+# Open interest stays because session_volume / open_interest is the core UOA
+# ratio, and side classification is unaffected because the exchange aggressor
+# rides on the trade itself.
+_TRADE_ONLY_UPDATE_BITS = 1 | 2048
 _TICK_TRADE = 1
 _TICK_BBO = 2
 
@@ -371,6 +380,28 @@ class NatsOptionsFeed(BaseOptionsFeed):
             except Exception:
                 pass
 
+    def _chain_subscribe_command(self, root: str, expiry: datetime, exchange: str) -> dict:
+        """Build the template-105 chain subscribe command for one option root.
+
+        Shared by the initial subscribe and the post-bridge-restart resubscribe
+        because the two must agree on the update bits. A restarted bridge
+        rebuilds its subscription registry from these commands, so bits carried
+        on only one of the paths come back as full quote traffic at the next
+        bridge restart, which is the point nobody is watching for it.
+
+        The field is omitted entirely rather than sent as the default, so an
+        older bridge that has never heard of it resolves what it hardcodes.
+        """
+        cmd = {
+            "action": "subscribe_options_underlying",
+            "underlying": self._underlying_for_root(root, expiry),
+            "exchange": exchange,
+            "expiration_date": expiry.strftime("%Y%m%d"),
+        }
+        if self._trade_only:
+            cmd["update_bits"] = _TRADE_ONLY_UPDATE_BITS
+        return cmd
+
     async def resubscribe_after_bridge_restart(self) -> int:
         """Re-send template-105 chain subscriptions after a bridge restart.
 
@@ -394,12 +425,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                         root,
                     )
                     continue
-                cmd = {
-                    "action": "subscribe_options_underlying",
-                    "underlying": self._underlying_for_root(root, expiry),
-                    "exchange": self._config.exchange,
-                    "expiration_date": expiry.strftime("%Y%m%d"),
-                }
+                cmd = self._chain_subscribe_command(root, expiry, self._config.exchange)
                 await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
                 sent += 1
             logger.info(
@@ -934,12 +960,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                         root,
                     )
                     continue
-                cmd = {
-                    "action": "subscribe_options_underlying",
-                    "underlying": self._underlying_for_root(root, expiry),
-                    "exchange": exchange,
-                    "expiration_date": expiry.strftime("%Y%m%d"),
-                }
+                cmd = self._chain_subscribe_command(root, expiry, exchange)
                 await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
 
             for symbol in option_symbols:

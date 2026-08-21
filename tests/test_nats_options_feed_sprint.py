@@ -472,3 +472,28 @@ class TestTradeOnlyTapDropsTheQuoteBit:
         assert commands, "the chain must have published a subscribe"
         for cmd in commands:
             assert "update_bits" not in cmd
+
+    async def test_the_bridge_restart_resubscribe_carries_the_same_bits(self):
+        """The second publisher has to agree with the first.
+
+        A restarted bridge loses its subscription registry and rebuilds it from
+        these commands, so bits carried only on the initial subscribe would come
+        back as full quote traffic at the next bridge restart - the moment
+        nobody is watching for it, because the feed looks like it recovered.
+        """
+        feed = NatsOptionsFeed(config=RithmicOptionsConfig(), trade_only=True)
+        feed._connected = True
+        nc = MagicMock()
+        nc.is_connected = True
+        nc.publish = AsyncMock()
+        feed._own_nc = nc
+        feed._subscribed_symbols = {"OGM6 C3060"}
+        feed._expiry_by_root["OGM6"] = datetime(2026, 6, 26, tzinfo=timezone.utc)
+
+        sent = await feed.resubscribe_after_bridge_restart()
+
+        assert sent == 1
+        commands = self._subscribe_commands(nc)
+        assert commands
+        for cmd in commands:
+            assert cmd["update_bits"] == 2049
