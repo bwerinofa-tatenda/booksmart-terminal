@@ -338,11 +338,15 @@
   replaces it. The four code commits are `fb7b61e8` and `8f7f6604` for item 2, `5a6061f2` and
   `1ed55c8c` for item 1.
 
-  ⛔ **The deploy stops on D363 and the widened N8 precondition.** The other session holds an
-  untracked `alembic/versions/0038_refill_episodes.py` that chains onto the tracked head, plus
-  three uncommitted non-test `src/` paths. A deploy would apply that migration to production
-  Timescale. **Do not clear this by asking them to commit**: committing an unreviewed migration
-  makes it visible, not safe. Re-run the widened command in the same turn as any future build:
+  ⛔ **The deploy stops on D363 and the widened N8 precondition, and the reason GREW rather than
+  cleared.** It was written against an untracked `alembic/versions/0038_refill_episodes.py` that
+  chains onto the tracked head. **That cleared on its own three minutes later**, in `7a568b2c` at
+  `23:46:26+02:00`, which committed the migration with its `src/` work. So the migration is now
+  tracked, and `alembic upgrade head` in a deploy would apply **another session's freshly landed
+  migration to production**, with the image carrying their new feature besides. A Phase 2 deploy no
+  longer has a Phase 2 blast radius. `src/booksmart/indicators/liquidity/refill.py` is also still
+  uncommitted, so the widened command stops the build on its own terms as well. Re-run it in the
+  same turn as any future build:
 
   ```
   git status --porcelain -- src frontend/src alembic config skills scripts Dockerfile pyproject.toml alembic.ini
@@ -399,6 +403,40 @@
   ten minutes estimated. Its output file stays **zero bytes until the run ends**, because the
   command pipes through `tail`; an empty output is not evidence the run died. If the session is
   lost, re-run rather than recover: `PYTHONPATH=src python -m pytest tests -q`.
+
+  ### 2.8 part 1, gate re-run after item 1, 2026-08-21
+
+  Re-run because the table above was measured at `83f70338` and eight commits landed after it, four
+  of them code. Everything except the Python suite is green and was run at `299f0ad1`:
+
+  | command | result |
+  | --- | --- |
+  | `python -m ruff check src scripts tests` | `All checks passed!` |
+  | `npx vitest run` | **143 files, 1596 passed** |
+  | `npm run typecheck` | rc 0 |
+  | `npm run check:no-legacy-client` | CLEAN |
+  | `npx eslint src/services/ws src/features/heatmap src/app src/products` | clean |
+  | `python scripts/vale_changed.py` | 0 alerts on any file this task touched |
+
+  ⚠️ **The first Python run was CONTAMINATED by the other session mid-edit, and this is the shared
+  tree hazard landing in the one place it costs a gate.** `2 failed, 6318 passed, 27 skipped` in
+  646.16s, and neither failure was D348:
+  `tests/test_core_postgres_migration.py::test_0005_covers_all_core_model_tables_not_already_migrated`
+  and
+  `tests/test_journal_ingest.py::TestARebuildSaysWhichRowsItTouched::test_derived_at_moves_when_a_position_is_rebuilt`.
+  The suite read `src/booksmart/core/models.py` edited and `alembic/versions/0038_refill_episodes.py`
+  absent, which is a state that existed in no commit.
+
+  ✅ **Ownership was settled by CONTENT and not by "it passes in isolation", which is the weak test
+  D348 already fails.** Both arms pass in a detached worktree at the committed `HEAD` (`c5b5c754`),
+  where neither uncommitted edit exists, and both pass again in the main tree once `7a568b2c`
+  landed the pair together. Two different trees, same verdict, so the cause is file content rather
+  than load. **Neither failure is this task's** and no heatmap, websocket, or frontend arm failed
+  in either run.
+
+  🔑 **So the run was repeated rather than explained away.** A gate whose red is attributed to
+  someone else is still a gate that did not pass, and the log would otherwise carry a green claim
+  resting on an argument instead of on a run.
 
   **2.8 part 2, the RE-REVIEW COUNCIL, DISPATCHED 2026-08-21 as two concurrent legs.** A resume
   cannot rebuild a running agent, so the four facts that cannot be re-derived afterwards:
@@ -559,13 +597,24 @@
 
   ⛔ **The blocker CHANGED on 2026-08-21 and the new one is not mine to clear. D363.** Every
   council finding is closed and the plan amendment is landed, so the two reasons this section was
-  written are both gone. What blocks it now is the shared working tree: the other session has
-  `src/booksmart/main.py`, `core/models.py` and `recorder/batch_writer.py` uncommitted, and, far
-  more seriously, an untracked `alembic/versions/0038_refill_episodes.py` that chains onto the
-  tracked head and would be applied to production by `deploy.ps1`'s migration step. **Asking them
-  to commit does not clear it**, which is what N8's own text offers: committing an unreviewed
-  migration makes it visible, not safe. The deploy waits for that session to finish and review its
-  own work.
+  written are both gone. What blocks it now is the shared working tree.
+
+  **First reading, 23:43Z.** The other session had `src/booksmart/main.py`, `core/models.py` and
+  `recorder/batch_writer.py` uncommitted, and an untracked
+  `alembic/versions/0038_refill_episodes.py` chaining onto the tracked head, which `deploy.ps1`'s
+  migration step would have applied to production.
+
+  ✅ **Second reading, 23:47Z, and it inverts the shape of the problem without removing it.**
+  `7a568b2c feat(refill): persist refill episodes to their own table` committed the migration and
+  the `src/` work together, so the untracked file is gone and `git ls-files --error-unmatch`
+  resolves it. **The deploy is stopped harder, not less.** The migration is now at `HEAD`, so
+  `alembic upgrade head` would run **their** migration against production and the image would carry
+  **their** new feature. A Phase 2 deploy no longer has a Phase 2 blast radius, and that is not a
+  call this task gets to make. One non-test path, `src/booksmart/indicators/liquidity/refill.py`,
+  is still in flight on top.
+
+  🔑 **The lesson is the gate, not the incident.** The blocker cleared on its own in three minutes;
+  the precondition that could not see it was a standing defect, and that is what got fixed.
 
   **Everything else in Phase 2 is done.** 2.9 BENCH 3 waits behind the deploy for a real reason
   rather than an ordering habit: it measures the sampler in the container, and the running image
