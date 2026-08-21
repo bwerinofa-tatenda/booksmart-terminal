@@ -747,6 +747,71 @@ def test_r8_fires_and_absent_when_inside_value():
     assert not any(r.startswith("R8") for r in synth(continuation_up()).rules_fired)
 
 
+def trend_down_out_of_value(price: float):
+    """A short trend day whose price has left the value area.
+
+    ``pt`` agrees with the dominant side, so ``pt_opposes`` is false and this is
+    NOT a reversal candidate. The existing R3/R8 suspension gate therefore
+    cannot reach it, which is what leaves R8 unopposed. Only ``price`` varies
+    between the two tests below, so the direction of the excursion is the single
+    free variable.
+    """
+    return base_inputs(
+        dominant_side="SHORT",
+        long_dims=0,
+        short_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="SHORT",
+        findings={
+            "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+            "cumulative_delta": mkf("cumulative_delta", bias="SHORT", state="TRENDING"),
+        },
+        price=price,
+        vah=2350.0,
+        val=2340.0,
+        poc=2345.0,
+        trend_1h="TRENDING_DOWN",
+    )
+
+
+def test_r8_stands_down_when_the_trend_carries_the_excursion():
+    """F7. R8's own escape clause is dead, so the trend has to supply one.
+
+    R8 suspends itself on ``_fstate(vp) != "CONTINUATION"``, and
+    ``classify_volume_profile`` has no non-DEFER path at all
+    (``mech_dimensions.py:1234-1238``). A DEFER is degraded and ``_fstate``
+    returns None for a degraded finding, so the clause can never be true and R8
+    vetoes EVERY excursion. R8 is WAIT-class, so a trend day that carries out of
+    value is refused outright at the one moment it is worth taking - the same
+    failure F2 fixed one rule earlier in R6 clause 2.
+
+    Price is below ``val - (vah - val)`` and the hourly trend is down, so the
+    trend explains the excursion. Predicted by
+    ``docs/mech-dimension-feasibility.md:485`` before it was observed.
+    """
+    d = synth(trend_down_out_of_value(2325.0))
+
+    assert d.regime == "CONTINUATION_DOWN"
+    assert d.bias == "SHORT"
+    assert d.conviction != "WAIT"
+    assert any(r.startswith("R8") and "suspended" in r for r in d.rules_fired)
+
+
+def test_r8_still_vetoes_an_excursion_the_trend_opposes():
+    """The direction pairing, and it is what keeps R8 worth having.
+
+    Same inputs, same falling hourly trend, price ABOVE value instead of below.
+    The trend does not explain a move away from value in that direction, so
+    fade-to-value still stands and the veto is unchanged. Without this the fix
+    would read as "any labelled trend disarms R8", which is a different and much
+    larger change.
+    """
+    d = synth(trend_down_out_of_value(2365.0))
+
+    assert d.conviction == "WAIT"
+    assert any(r.startswith("R8") and "suspended" not in r for r in d.rules_fired)
+
+
 def test_r6_fires_on_choppy_svi():
     # Clause 1: svi finding state CHOPPY → R6 WAIT-class (BALANCE, NEUTRAL, WAIT).
     d = synth(balance_r6_chop())
