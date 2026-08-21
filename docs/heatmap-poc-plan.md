@@ -2372,6 +2372,50 @@ counted. Under rev 2's `deque(maxlen=40)` drained with `popleft()` the client wo
 
 Verify: all seven fail.
 
+> 🔴 **CORRECTION 2026-08-21, found while writing Step 2.3's red arms. Step 2.4 as written below
+> contradicts Step 2.4a and D24, and 2.4a wins because it is later and because D24 is a decision
+> rather than a step.** Rev 4's preamble says "Steps 2.1 through 2.4 stand as rev 3 wrote them", which
+> is true of 2.1 to 2.3 and false of 2.4. Three things change and the rest of the step stands.
+>
+> **1. There is no `_heat_broadcast_loop`, because it would be the second sampler.** Rev 3 needed two
+> samplers, one at 1000 ms for the store and one at 50 ms for the live tail, and put the second one
+> inside `server.py`. 2.4a's closing line is explicit that this is refused: *"Two samplers on one book
+> is refused, per D24's closing line, and 2.4a is what makes one sampler possible."* The one sampler is
+> `main.py`'s, at `_start_column_sampler`. So `server.py` gains an entry point,
+> **`broadcast_heat_column(frame: bytes)`**, and `main.py`'s existing `emit` fans out to it. Everything
+> else 2.4 asks of `server.py` is unchanged: the topic, the one-slot mailbox, the routing and the drain
+> order.
+>
+> **2. D23's gate moves from `sample()` to the live emit, which is where 2.4a already puts it.** With
+> one sampler the store needs the sample whether or not anybody is watching, so *"`sample()` is not
+> called with zero subscribers"* is unsatisfiable as written. 2.4a's own sentence is the correct
+> statement: *"the store emit stays gated on `HEATMAP_STORE_ENABLED`, the live emit on D23's subscriber
+> gate."* Arm 5 of Step 2.3 is therefore
+> **`test_live_emit_is_not_called_with_zero_subscribers`**, same gate, one layer down.
+>
+> **3. D23's cost argument survives at the flag, not at the frame.** D23 exists so the live process
+> does not pay 20 Hz for a dev route nobody has open, and a per-frame emit gate does not deliver that
+> on its own, because the book walk happens before the emit. So the sampler's START gains a second
+> condition and the interval gains a setting:
+>
+> | setting | default | what it does |
+> |---|---|---|
+> | `HEATMAP_SAMPLE_INTERVAL_MS` | `1000` | the sampler's cadence, 2.4a's words verbatim. The POC sets **50 for NQ only** |
+> | `HEATMAP_LIVE_ENABLED` | `false` | whether the live tail is served at all. The POC sets it **true for NQ only** |
+>
+> `_start_column_sampler` starts the task when `heatmap_writer is not None` **or**
+> `HEATMAP_LIVE_ENABLED`, and returns `None` otherwise, which is today's behaviour unchanged for a
+> product with both off. Three states, all reachable: store on and live off samples at 1000 for the
+> store alone; live on samples at 50 with the live emit still gated per frame on a subscriber; both off
+> starts nothing. **The reason this is two settings and not one** is that the cadence and the audience
+> are different questions: the store may want 1 Hz on a product that serves no live tail, and folding
+> them into a single `interval_ms=0 means off` would make the POC's NQ value silently also a store
+> change.
+>
+> **What did NOT change:** `run(emit)` stays the single home of the clock per G10, so BENCH 3 still
+> measures the production loop by construction; the probe still calls it; `TIER_SECONDS` is still
+> untouched; the mailbox is still one slot with an eviction counter.
+
 **2.4** Add `_heat_broadcast_loop` to `src/booksmart/websocket/server.py`, **calling
 `ColumnSampler.run(emit)` rather than writing its own clock** (G10, D22). Gate it on at least one client
 subscribed to `HEAT_COLUMN` (D23). Add `HEAT_COLUMN` to `VALID_TOPICS` (`:154`); add `self._client_heat`
