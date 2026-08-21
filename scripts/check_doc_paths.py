@@ -22,6 +22,14 @@ under 44 lines of shorthand. Use --strict on the rulings register, where a vague
 destination is itself the alarm that file is built to raise, and the plain form
 everywhere else.
 
+DO NOT RUN THIS ON A PLAN. Measured 2026-08-21 on tasks/book-persistence-plan.md:
+25 missing and 244 moved, and every one of the 269 is correct prose. A plan names
+files that do not exist yet, which is what a plan is for, and it cites names it has
+deliberately REJECTED so an implementer does not use them. Both read as absences.
+Precision is zero there, in both verdicts, and it is zero by construction rather
+than by a bug worth fixing. On a plan, read the fields the document declares
+authoritative instead; that is where both of that day's real findings were.
+
 The same check works on any document that cites code, which is the other half of
 its use: a line anchor that has drifted past the end of its file is caught here too.
 An anchor that has drifted but still lands inside the file is NOT catchable this

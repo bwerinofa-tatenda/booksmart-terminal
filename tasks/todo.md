@@ -88,8 +88,9 @@ constraint and nothing here is a deploy.
 `refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
 struck in place, annotated with their correction, or correct as history. The widened form from D323,
 stale **mechanisms** rather than stale labels, is now running by bounded target rather than by grep,
-because it has no finite hit list. Four targets are done: `AGENTS.md`, `.claude/agents/`,
-`tasks/operator-rulings.md` and `docs/implementation-order-2026-08-15.md`. Non-deploy-blocked by
+because it has no finite hit list. Five targets are done: `AGENTS.md`, `.claude/agents/`,
+`tasks/operator-rulings.md`, `docs/implementation-order-2026-08-15.md`, and
+`tasks/book-persistence-plan.md`. Non-deploy-blocked by
 design, and nothing in it touches the deploy that cron `a91b624f` owns at 07:11Z today.
 **LAST UPDATED:** 2026-08-21
 
@@ -182,14 +183,33 @@ the one already on the page.
       import. **Also: OIC and iVolatility PARKED on operator instruction**, and the cause of their
       resurfacing was a machine-local memory saying "not started" about work done on 08-13.
 
+- [x] `e6503e1` + `74eeb63` + `30f7474` — **D335. `tasks/book-persistence-plan.md`: two claims about
+      live state had inverted, one of them a safety sentence read hours before a deploy.** `NEXT`
+      said all three products read `BOOK_RESEED_ENABLED` false; GC reads true, armed by step 12
+      stage 2 at `cdf36fe` and recorded in `STATUS` but not here. `deploy.ps1:585` runs `up -d` on
+      all services, so the cron deploy recreates GC with the lever live. Also: the block the
+      document's own rule makes the single home for deployed state still read alembic 0035 and an
+      `06:14:33Z` image, against a measured 0037 and `2026-08-20T12:25:12Z`. ⛔ **The instrument
+      finding is the reusable half: `check_doc_paths.py` returned 269 alerts and ZERO findings on
+      this document.** Precision is zero on a plan by construction, because naming a file that does
+      not exist yet is what a plan is for. One real tool defect fell out of it and is fixed.
+
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
 1. Continue the widened sweep for stale **mechanisms** (D323): a recorded *cause* decays exactly as a
    recorded *refusal* does, and nothing about it looks parked. There is no finite grep for this half,
    so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329), `.claude/agents/` (D330),
-   `tasks/operator-rulings.md` (D333) and `docs/implementation-order-2026-08-15.md` (D334).** Next
-   targets in leverage order: the sprint documents that own a live surface, starting with
-   `tasks/book-persistence-plan.md`, since D334 found that its sibling's claims about the running
-   image had inverted and that plan's NEXT is cited as the authority on the same question.
+   `tasks/operator-rulings.md` (D333), `docs/implementation-order-2026-08-15.md` (D334), and
+   `tasks/book-persistence-plan.md` (D335).** Next target: **`docs/vp-dp-sprint-plan.md`**, the
+   remaining sprint document that owns a live surface, and it is chosen for the same reason the
+   last one was. It shares the chart gutter with `docs/heatmap-poc-plan.md`, AGENTS.md records that
+   the two referenced each other in neither direction while both owned the same 105 px, and a plan
+   whose neighbour is invisible to it is the exact shape that lets a live-state claim go stale
+   unnoticed. After that, `docs/heatmap-poc-plan.md` itself.
+   🔑 **Do NOT run `check_doc_paths.py` on either of them as the first move.** D335 measured 269
+   alerts and zero findings on a plan document: naming a file that does not exist yet is what a
+   plan is for, so both its verdicts are noise there. Both of D335's real findings came from
+   reading the load-bearing fields, which on a plan are `STATUS`, `NEXT`, and any bullet the
+   document itself declares authoritative. Check those against the tree first.
    **`tasks/lessons.md` is NOT a
    good target and was dropped after being listed here**: it is a dated record of corrections rather
    than a document that instructs, so its entries are meant to read as history and a stale one is not
@@ -197,7 +217,8 @@ the one already on the page.
    claims, test each against the tree rather than asking whether it looks old, and **run the control
    on your own instrument** as well as on the claim. From D333, one addition to the method:
    `python scripts/check_doc_paths.py <doc>` now does the path and anchor half mechanically, so the
-   reading time goes to the claims. Run it plain on a prose document and `--strict` on a register.
+   reading time goes to the claims. Run it plain on a prose document, `--strict` on a register, and
+   not at all on a plan, per D335.
 2. ~~Remaining untested hits are in untracked `docs/` reports, chiefly
    `docs/heatmap-feasibility.md:693,769,5574`.~~ ✅ **Done, and the sentence was wrong in exactly the
    way this sweep exists to correct: that file is TRACKED.** All three hits are corrected in
