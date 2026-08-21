@@ -271,6 +271,35 @@ class TestOverflowShedsTheQuoteNotTheTrade:
         # is visible here rather than passing on equal numbers.
         assert feed.get_drop_counts() == (1, 2), "mbp queue drops first, bbo overflow second"
 
+    def test_an_mbp_that_overflowed_but_survived_is_not_a_queue_drop(self):
+        """The two MBP numbers, separated. The arm above cannot tell them apart.
+
+        Every overflow stamps ``queue_overflow_drops_by_type`` with the
+        INCOMING event's type before the shed/evict branch runs, while
+        ``dropped_from_queue_by_type`` is stamped with the EVICTED event's
+        type. They agree only when those two types happen to match, which is
+        what the arm above sets up, so it passes just as well against a reader
+        that took the MBP number off the overflow counter.
+
+        Here the incoming MBP is enqueued and a trade is evicted, so the
+        overflow counter reads mbp=1 for a snapshot that was never lost. D12
+        calls that key a guaranteed false positive for exactly this reason, and
+        a monitor reading it would suppress its own true divergences at the
+        moment of maximum load.
+        """
+        feed = self._full_feed(_trade())
+        mbp = _mbp()
+
+        feed._enqueue_event(mbp)
+
+        assert feed._event_queue.get_nowait() is mbp, "the incoming snapshot was not kept"
+        status = feed.get_status()
+        assert status["queue_overflow_drops_by_type"] == {"mbp": 1}
+        assert status["dropped_from_queue_by_type"] == {"trade": 1}
+        assert feed.get_drop_counts() == (0, 0), (
+            "an MBP that overflowed and was then enqueued is not an MBP the queue lost"
+        )
+
     def test_get_drop_counts_reads_the_mbp_key_of_the_queue_counter(self):
         """A trade eviction must not read as an MBP eviction.
 
