@@ -7,10 +7,12 @@
   minor 1). **There is no code left in this phase.** The decision rows are allocated (D361, D362)
   and the plan is amended in the four places that still read the old way. **N5** and **N8** are
   carried rather than closed, both deliberately: N5 is a measurement that belongs in the container
-  with 2.9 BENCH 3, and N8 is a deploy-time precondition written into DECIDED. What is left is the
-  gate re-run, then the deploy, then BENCH 3.
-- **LAST UPDATED:** 2026-08-21, item 1 closed with 17 of 17 mutants killed; D361 and D362
-  allocated; the plan amended
+  with 2.9 BENCH 3, and N8 is a deploy-time precondition written into DECIDED and **widened under
+  D363 after it was found blind to the one path that could reach production**. What is left is the
+  gate re-run, then the deploy, then BENCH 3, and **the deploy is blocked on another session's
+  untracked migration**, so the phase closes at the gate in this session.
+- **LAST UPDATED:** 2026-08-21, item 1 closed with 17 of 17 mutants killed; D361, D362, and D363
+  allocated; the plan amended; the deploy stopped on D363
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -328,11 +330,27 @@
     Exposing the registry was considered and declined: the `import.meta.env.DEV` form is false in
     the deployed build and would not help at all, and the unconditional form adds a global to
     production for a POC read.
-- **NEXT:** step 2.8, **part 1 re-run, then part 3**. Every code finding from both council legs is
-  closed and there is nothing left to write in this phase. The gate below was last run at
-  `83f70338` and **eight commits have landed since**, four of them code (`fb7b61e8`, `1ed55c8c` and
-  the item-2 pair), so it is re-run in full at the current `HEAD` before the deploy rather than
-  trusted. The table under it is the OLD state and stays until the new one replaces it.
+- **NEXT:** step 2.8, **part 1 re-run is running; part 3 is BLOCKED and the blocker is not mine.**
+  Every code finding from both council legs is closed and there is nothing left to write in this
+  phase. The gate below was last run at `83f70338` and **eight commits have landed since**, four of
+  them code (`fb7b61e8`, `1ed55c8c` and the item-2 pair), so it is re-run in full at the current
+  `HEAD` rather than trusted. The table under it is the OLD state and stays until the new one
+  replaces it.
+
+  ⛔ **The deploy stops on D363 and the widened N8 precondition.** The other session holds an
+  untracked `alembic/versions/0038_refill_episodes.py` that chains onto the tracked head, plus
+  three uncommitted non-test `src/` paths. A deploy would apply that migration to production
+  Timescale. **Do not clear this by asking them to commit**: committing an unreviewed migration
+  makes it visible, not safe. Re-run the widened command in the same turn as any future build:
+
+  ```
+  git status --porcelain -- src frontend/src alembic config skills scripts Dockerfile pyproject.toml alembic.ini
+  git rev-parse HEAD
+  ```
+
+  **2.9 BENCH 3 sits behind the deploy** for a measured reason, in the deploy section below: the
+  running image is `2026-08-21T07:28:43Z` and 2.4's green commit is half an hour later, so
+  benchmarking now measures code this phase replaced.
 
   ⛔ **STOP AFTER 2.9. The operator's instruction is to implement up to Phase 3 and stop just
   before it**, so Step 3.0 is not started in this session whatever the gate says.
@@ -538,6 +556,23 @@
 
   ### 2.8 part 3, the deploy, still BLOCKED
 
+  ⛔ **The blocker CHANGED on 2026-08-21 and the new one is not mine to clear. D363.** Every
+  council finding is closed and the plan amendment is landed, so the two reasons this section was
+  written are both gone. What blocks it now is the shared working tree: the other session has
+  `src/booksmart/main.py`, `core/models.py` and `recorder/batch_writer.py` uncommitted, and, far
+  more seriously, an untracked `alembic/versions/0038_refill_episodes.py` that chains onto the
+  tracked head and would be applied to production by `deploy.ps1`'s migration step. **Asking them
+  to commit does not clear it**, which is what N8's own text offers: committing an unreviewed
+  migration makes it visible, not safe. The deploy waits for that session to finish and review its
+  own work.
+
+  **Everything else in Phase 2 is done.** 2.9 BENCH 3 waits behind the deploy for a real reason
+  rather than an ordering habit: it measures the sampler in the container, and the running image
+  predates the work. Measured, not assumed: `docker image inspect booksmart-booksmart --format
+  '{{.Created}}'` is **`2026-08-21T07:28:43Z`**, and 2.4's green commit `f226b495` is
+  `2026-08-21T09:59:05+02:00`, half an hour later, with 2.4a and 2.4b after that again. So
+  benchmarking now would measure the code this phase replaced.
+
   Unchanged in ordering: Python image FIRST, frontend second, `scripts/deploy.ps1` only, with N8's
   precondition (`git status --porcelain -- src frontend/src` and `git rev-parse HEAD` in the same
   turn as the build). ⚠️ **What DID change is the rollout mechanism.** It was written as an
@@ -742,13 +777,30 @@
     run in the same turn as the build and not earlier:
 
     ```
-    git status --porcelain -- src frontend/src
+    git status --porcelain -- src frontend/src alembic config skills scripts Dockerfile pyproject.toml alembic.ini
     git rev-parse HEAD
     ```
 
     Any non-test path in the first output stops the deploy until it is committed or the other
     session is asked. Record the second alongside the image's `.Created` stamp, so a later
     diagnosis can tell which revision is actually running.
+
+    ⚠️ **WIDENED 2026-08-21 under D363, and the reason is that the narrow form MISSED the most
+    dangerous path in the tree.** It read `git status --porcelain -- src frontend/src`, and
+    `alembic/versions/0038_refill_episodes.py` is untracked, belongs to the other session, and
+    declares `down_revision = "0037"` against the tracked head. `Dockerfile:16` copies `alembic/`,
+    `.dockerignore` has no rule for it, and `scripts/deploy.ps1:573` runs `alembic upgrade head`
+    from the freshly built image, so a deploy would have applied another session's unreviewed
+    migration to production Timescale. The new path list is the Dockerfile's own COPY set plus the
+    two files it installs from; `frontend/src` stays because it reaches the `dist` by a different
+    route. **`??` entries count**, which the old wording did not say and which is half of why this
+    nearly went through: an untracked file is not a path *change*.
+
+    🔑 **The near miss is the lesson, not the fix.** The narrow command stops the deploy today
+    anyway, because that session also has three ordinary `src/` edits in flight. So the gate fires
+    by luck rather than by design, and had they happened to commit the `src/` work and not the
+    migration, it would have read clean. **A precondition that passes for the wrong reason is
+    indistinguishable from one that works.**
   - **The gate for this phase is a two-model COUNCIL, and it runs at step 2.8 BEFORE the deploy.**
     Operator question 2026-08-21. Phase 2 ends with two irreversible production actions on two
     clocks, a Python image on the live emission path and a `deploy.ps1` frontend deploy to the
