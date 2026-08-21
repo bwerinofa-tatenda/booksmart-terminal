@@ -220,10 +220,11 @@ class _SamplerDouble:
 
     instances: list["_SamplerDouble"] = []
 
-    def __init__(self, order_book, tick_size, interval_ms=1000) -> None:
+    def __init__(self, order_book, tick_size, interval_ms=1000, *, extra_flags=None) -> None:
         self.order_book = order_book
         self.tick_size = tick_size
         self.interval_ms = interval_ms
+        self.extra_flags = extra_flags
         self.emit = None
         self.live = None
         self.ran = False
@@ -471,8 +472,79 @@ def test_the_two_settings_bind_to_their_env_names(monkeypatch, tmp_path) -> None
     assert settings.heatmap_live_enabled is True
 
 
+# ---------------------------------------------------------------------------
+# Phase 2 step 2.4b: D21's DIVERGED bit finally gets a producer.
+#
+# The monitor rides the sampler's existing ``extra_flags`` seam, which part A
+# already pins all the way to the frame, so what is left to bind here is that
+# the monitor is BUILT and HANDED OVER, watching the same book, on the ruled
+# dwell, with M8's counters attached.
+# ---------------------------------------------------------------------------
+
+
+class _FeedDouble:
+    """Only ``get_drop_counts``, which is the whole of what the sampler needs."""
+
+    def __init__(self, counts: tuple[int, int] = (3, 7)) -> None:
+        self.counts = counts
+
+    def get_drop_counts(self) -> tuple[int, int]:
+        return self.counts
+
+
+async def test_the_divergence_monitor_watches_the_same_book(sampler_double) -> None:
+    """Four facts, and each one is a mutant that leaves every other arm green.
+
+    A monitor built on a fresh OrderBook watches a book nothing writes to and
+    never fires. A dwell taken from D21's own heading is 750 rather than the
+    100 the operator ruled on 2026-08-14, which is a 7.5x detection latency on
+    the one loss mode nothing else sees. And a monitor built without the
+    counters flags DIVERGED at the moment of peak load, on a book that is fine,
+    which is exactly the false positive M8 exists to remove.
+    """
+    from booksmart import main
+    from booksmart.heatmap.divergence import BboDivergenceMonitor
+
+    book = object()
+    task = main._start_column_sampler(
+        order_book=book,
+        product_spec=_product_spec(),
+        heatmap_writer=SimpleNamespace(add=lambda table, row: None),
+        feed=_FeedDouble(),
+    )
+    await task
+
+    extra_flags = sampler_double.instances[0].extra_flags
+    assert extra_flags is not None, "the sampler was built with no flag source"
+    monitor = extra_flags.__self__
+    assert isinstance(monitor, BboDivergenceMonitor)
+    assert monitor.book is book
+    assert monitor.dwell_ms == 100  # D21 as amended, not the 750 in its body
+    assert monitor.drop_counts() == (3, 7)
+
+
+async def test_no_drop_counts_when_the_feed_does_not_carry_them(sampler_double) -> None:
+    """Synthetic and replay have no queue to overflow, so they have no counters.
+
+    Read defensively for the same reason ``_book_reseed_drop_counts`` does:
+    only NatsFeed exposes them, and a monitor that assumed otherwise would
+    break every non-NATS mode at the first sample rather than at startup.
+    """
+    from booksmart import main
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=SimpleNamespace(add=lambda table, row: None),
+        feed=SimpleNamespace(),
+    )
+    await task
+
+    assert sampler_double.instances[0].extra_flags.__self__.drop_counts is None
+
+
 class _DyingSampler:
-    def __init__(self, order_book, tick_size, interval_ms=1000) -> None:
+    def __init__(self, order_book, tick_size, interval_ms=1000, *, extra_flags=None) -> None:
         pass
 
     async def run(self, emit=None, *, live=None) -> None:
@@ -938,6 +1010,10 @@ def test_main_wires_the_stack_it_built_and_stops_the_sampler_first() -> None:
     call = _call_source(src, "sampler_task = _start_column_sampler(")
     assert "settings=settings," in call
     assert "ws_server=ws_server," in call
+    # 2.4b. Without the feed the monitor is built with no counters, so M8's
+    # suppression is off in production and nothing about the helper's own tests
+    # would say so: they pass a double.
+    assert "feed=feed," in call
     assert "batch_writer = _recorder_stack.batch_writer" in src
     assert "heatmap_writer = _recorder_stack.heatmap_writer" in src
     assert src.index("_stop_sampler(sampler_task)") < src.index("_stop_writer(writer, writer_task)")

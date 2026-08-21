@@ -22,7 +22,7 @@ import pytest
 
 from booksmart.core.types import BBO
 from booksmart.feeds.rithmic.order_book import OrderBook
-from booksmart.heatmap.column import FLAG_DIVERGED
+from booksmart.heatmap.column import FLAG_DIVERGED, decode_column
 from booksmart.heatmap.divergence import BboDivergenceMonitor
 
 _MBP_SNAPSHOT = 3
@@ -405,6 +405,27 @@ def test_the_touch_is_the_extreme_of_each_side_not_insertion_order() -> None:
     book = _real_book([(99.5, 1), (99.7, 1), (100.0, 7)], [(100.9, 1), (100.4, 1), (100.1, 5)], None)
 
     assert book.best_bid_ask() == (100.0, 100.1)
+
+
+def test_the_flag_rides_a_real_sampler_frame() -> None:
+    """The seam is ``extra_flags``, so DIVERGED travels with the levels it describes.
+
+    Part A already pins ``extra_flags`` through to the frame and through the
+    coarse roll-up. What this adds is that the monitor's own return value is
+    the right shape for that seam: an int of flag bits, not a bool and not an
+    enum, either of which would OR into something unreadable.
+    """
+    from booksmart.heatmap.sampler import ColumnSampler
+
+    clock = _Clock()
+    book = _real_book([(99.8, 4), (100.0, 7)], [(100.1, 5)], _bbo(100.4, 100.5))
+    monitor = _monitor(book, clock)
+    sampler = ColumnSampler(book, 0.1, interval_ms=50, extra_flags=monitor.check)
+
+    assert not decode_column(sampler.sample(1_750_000_000_000)).flags & FLAG_DIVERGED
+    clock.advance_ms(100)
+
+    assert decode_column(sampler.sample(1_750_000_000_050)).flags & FLAG_DIVERGED
 
 
 @pytest.mark.parametrize("side", ["bids", "asks"])

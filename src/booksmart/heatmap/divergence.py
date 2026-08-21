@@ -44,9 +44,12 @@ class BboDivergenceMonitor:
         drop_counts: Callable[[], tuple[int, int]] | None = None,
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._book = order_book
-        self._dwell_ms = dwell_ms
-        self._drop_counts = drop_counts
+        # Public because a monitor is a diagnostic object: an operator reading
+        # firings wants the dwell that produced them, and the wiring test has
+        # no other way to see which book this is watching.
+        self.book = order_book
+        self.dwell_ms = dwell_ms
+        self.drop_counts = drop_counts
         self._monotonic = monotonic
 
         self._since_ms: int | None = None
@@ -69,8 +72,8 @@ class BboDivergenceMonitor:
         # the next disagreement then reads it as a fresh rise.
         rising = self._counters_rising()
 
-        quote = self._book.get_bbo()
-        bid, ask = self._book.best_bid_ask()
+        quote = self.book.get_bbo()
+        bid, ask = self.book.best_bid_ask()
         if not _comparable(quote, bid, ask):
             # No quote, or a side the book has not filled, is no evidence
             # either way. UNSEEDED and UNCONFIRMED already carry that state.
@@ -84,7 +87,7 @@ class BboDivergenceMonitor:
         now_ms = round(self._monotonic() * 1000)
         if self._since_ms is None:
             self._since_ms = now_ms
-        if now_ms - self._since_ms < self._dwell_ms:
+        if now_ms - self._since_ms < self.dwell_ms:
             # The dwell is the whole mechanism. A healthy 900 seconds of NQ
             # carries about 10,200 disagreements that resolve inside 466 ms,
             # because a quote update and a book update are two messages.
@@ -108,9 +111,9 @@ class BboDivergenceMonitor:
         read to compare against, so a counter that was already high when the
         process started must not suppress the first episode of the day.
         """
-        if self._drop_counts is None:
+        if self.drop_counts is None:
             return False
-        counts = tuple(self._drop_counts())
+        counts = tuple(self.drop_counts())
         previous, self._last_counts = self._last_counts, counts
         if previous is None:
             return False

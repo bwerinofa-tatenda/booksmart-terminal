@@ -2014,6 +2014,7 @@ def _start_column_sampler(
     heatmap_writer,
     settings=None,
     ws_server=None,
+    feed=None,
     done_callback=None,
 ):
     """A-D32's fifth lifecycle site, started beside the writer's own task.
@@ -2042,6 +2043,8 @@ def _start_column_sampler(
     from .core.active_instrument import get_active_instrument_provider
     from .heatmap.sampler import ColumnSampler
 
+    # STUB for the red commit: `feed` is accepted and ignored, so the arms in
+    # test_store_wiring fail on their own assertions rather than on a TypeError.
     sampler = ColumnSampler(order_book, product_spec.tick_size, interval_ms=interval_ms)
     provider = get_active_instrument_provider()
 

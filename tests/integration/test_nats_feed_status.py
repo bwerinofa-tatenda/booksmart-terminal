@@ -242,6 +242,49 @@ class TestOverflowShedsTheQuoteNotTheTrade:
         assert feed._event_queue.get_nowait() is second
         assert feed.get_status()["dropped_from_queue_by_type"] == {"trade": 1}
 
+    def test_get_drop_counts_reads_the_two_keys_M8_names(self):
+        """The heatmap's divergence monitor reads this 20 times a second.
+
+        Separate from get_status() for that reason: get_status() assembles the
+        whole health dict, including the per-instrument MBO sequence totals,
+        which is the wrong cost at the column cadence.
+
+        The two keys are the ones D21 names and they come from DIFFERENT
+        counters, which is the part that is easy to get wrong: the MBP key is
+        read from ``dropped_from_queue_by_type`` and says the reconstructed
+        book may be corrupt, while the BBO key is read from
+        ``queue_overflow_drops_by_type`` and says the quote we compare it
+        against went stale. Note that an overflowing MBP stamps the overflow
+        counter too, so reading the MBP number from that one would count a
+        snapshot that survived.
+        """
+        feed = self._full_feed(_mbp())
+        feed._enqueue_event(_mbp())  # evicts the queued snapshot: one mbp queue drop
+        feed._enqueue_event(_bbo())  # shed, twice, and the queue is left alone
+        feed._enqueue_event(_bbo())
+
+        status = feed.get_status()
+        assert status["dropped_from_queue_by_type"] == {"mbp": 1}
+        assert status["queue_overflow_drops_by_type"] == {"mbp": 1, "bbo": 2}
+
+        # One and two, so a reader that returned the pair the other way round
+        # is visible here rather than passing on equal numbers.
+        assert feed.get_drop_counts() == (1, 2), "mbp queue drops first, bbo overflow second"
+
+    def test_get_drop_counts_reads_the_mbp_key_of_the_queue_counter(self):
+        """A trade eviction must not read as an MBP eviction.
+
+        ``dropped_from_queue_by_type`` is keyed by type and D12 is explicit
+        that it is read per key and never in aggregate: the same counter's
+        ``mbp`` key means the book may be corrupt and its ``bbo`` key means a
+        quote was lost, which are different remedies.
+        """
+        feed = self._full_feed(_trade())
+        feed._enqueue_event(_trade(price=5000.25))
+
+        assert feed.get_status()["dropped_from_queue_by_type"] == {"trade": 1}
+        assert feed.get_drop_counts() == (0, 0)
+
 
 class TestNatsFeedGetStatusBridgeKeys:
     """Verify all expected bridge.* keys are present in get_status()."""

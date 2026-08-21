@@ -585,6 +585,10 @@ class NatsFeed(BaseFeed):
             await asyncio.sleep(0.5)
         return False
 
+    def get_drop_counts(self) -> tuple[int, int]:
+        """STUB for the red commit. M8's pair, read at the column cadence."""
+        return 0, 0
+
     def get_status(self) -> dict:
         """Return merged NATS connection state + bridge status."""
         nats_connected = self._nc is not None and self._nc.is_connected
