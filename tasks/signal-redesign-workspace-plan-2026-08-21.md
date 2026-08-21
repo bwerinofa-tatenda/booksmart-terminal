@@ -9,9 +9,9 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: 5.7 BUILT and PUBLISHED; §9 hidden-size sensors PLANNED, D358 allocated,
-page folded and republished; awaiting the operator's go on the §9.5 build order
-LAST UPDATED: 2026-08-21, §9 planning turn
+STATUS: §9 BUILDING. Steps 1 and 2 committed and green, the refill tracker is in
+the tree behind no flag; step 3 (clusterer clip statistic) is next
+LAST UPDATED: 2026-08-21, §9.5 step 2 close
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -80,11 +80,35 @@ DONE:
   the ruling registered in `tasks/operator-rulings.md`. (Committed with this
   block; sha in the log.)
 
+- §9.5 step 1 DONE (95701478). `tests/test_refill_tracker.py` committed RED on its
+  own, 16 tests, failing with `ImportError: cannot import name
+  'LiquidityRefillEvent'`, which is the stated reason.
+- §9.5 step 2 DONE (8d4a1e3e). `LiquidityRefillEvent` in `core/types.py`,
+  `RefillTracker` in `indicators/liquidity/refill.py`, five wiring edits in
+  `dynamics.py` (import, construction, `on_trade` fan-out, `_snap_levels`, the
+  `observe_window` call ahead of the threshold gate, `reset_session`). Full suite
+  6302 passed / 27 skipped, ruff clean, both shown.
+- Two corrections to §9.2 taken as coding decisions during step 2, both now in the
+  code and pinned by a test:
+  1. The sensor is driven by the TRADE map, not by a pass over the accumulators.
+     `_compare_levels` skips a zero delta, so a level restored between two
+     sub-comparisons produces no accumulator at all, and the spec's original
+     wording would have blinded the sensor to the fastest refills. The first test
+     asserts `_accumulators == {}` mid-window to hold this.
+  2. `_qualifies` gained an explicit rests-nothing gate. The ratio divisor carries
+     a floor of 1 so it cannot divide by zero, which let any print at a price the
+     book never showed clear a ratio of 1.0 and pass the flat-net test as well,
+     since nothing to nothing is flat. Surfaced by the robustness test, pinned by
+     `test_a_level_that_rests_nothing_opens_nothing`.
+
 NEXT:
-- On the operator's go: §9.5 step 1. Write and commit the RED
-  `tests/test_refill_tracker.py` on its own (`PYTHONPATH=src python -m pytest
-  tests/test_refill_tracker.py -q`, expected to fail on the missing module),
-  then step 2 turns it green. The build joins the existing deploy queue at §9.6.
+- §9.5 step 3: the clusterer clip statistic. RED first, in
+  `tests/test_meta_order_clip_sizes.py`, then `concentration/clusterer.py`:
+  `_Burst` gains a bounded print-size deque, and `active_meta_order()` plus the
+  completed-burst record gain `modal_clip_share`, `mode_size`, `distinct_sizes`.
+  Then step 4 (persistence plus the `refill_episodes` migration), step 5 (the
+  mutation pass), step 6 (full suite and ruff). The build joins the existing
+  deploy queue at §9.6.
 - Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
   Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
   to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
