@@ -483,9 +483,15 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         line would have read out "the finding is not established" against a lever that works. That
         is a false negative, not a missing measurement. Both arms now use `docker kill` then
         `docker start`, so step 13 needs the same permission step 12's live half does and the two
-        are best run together. The chain resumes at step 13, then row 8's harvest, then 9a, 9b, 9w.
-        Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
-        harvest be read before the turn-on.
+        are best run together. 📐 STEP 14 IS HARVESTED FOR GC OUT OF THE SAME RUN, at
+        `docs/heatmap-feasibility.md` §72 and `docs/market-dynamics-ledger.md` 1.19: 673 in-band
+        levels against §64's passive 192.3 (3.50x) and 48.6% out of band against 1.397% (34.8x),
+        which moves the sizing table's measured case to N = 673, crosses the TOAST threshold, swaps
+        which of A-D15's two caps binds, and takes A-D21's headroom from a factor of four to
+        6.365 GiB against 8 GiB. **D347.** The chain resumes at step 13, which produces NQ's
+        geometry as a by-product, then row 8's harvest, then 9a, 9b, 9w. ES still owes its own
+        ungraceful stop. Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30
+        requires the harvest be read before the turn-on.
         ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
         this read that three rows were left and the thing gating them was now an OPERATOR ITEM,
         because a step 12 deploy would ship an unflagged roll gate live on all three products.
@@ -494,6 +500,14 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         three services (D287). NOTHING IN THE REMAINING CHAIN IS AN OPERATOR ITEM. Three rows are
         left and NEXT carries the measurement. Row 9w additionally needs a Saturday, and arming the
         roll gate is the operator's but blocks none of this.
+        ⚠️ THAT SENTENCE WENT STALE AGAIN ON 2026-08-21 AND IT IS THE CLASSIFIER, NOT A RULE. Step
+        13's two arms both need `docker kill` on the NQ container, which was refused twice after
+        GC's was permitted on its third attempt. Per D288 a refusal is a retryable event rather
+        than a fact about the command, so this is a RETRY item and not a handoff: the exact pair is
+        `docker kill booksmart-booksmart-nq-1` then `docker start booksmart-booksmart-nq-1`, with
+        `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal` around it and a `finally` that
+        re-enables. ES owes the same pair on its own container for its D7 geometry. Nothing else in
+        the chain is blocked. **D347.**
         ✅ THE DEPLOYED STATE IS AHEAD OF WHAT DONE IMPLIES, measured 2026-08-18 rather than read
         off this block: ~~alembic_version is 0035~~, public.heatmap_columns exists, ~~the running
         image (built 06:14:33Z)~~ carries booksmart.heatmap.sampler, booksmart.heatmap.repository
@@ -4328,6 +4342,13 @@ Two consequences, and one caveat that keeps C3's harvest worth doing:
 - **Caveat.** §64's probe was passive and unseeded, so it saw only levels that changed while it
   watched; §64.2 says so plainly. A seeded book holds more. So 203 is a **lower** bound and C3's
   harvest on a seeded book remains the number that settles it.
+  ✅ **SETTLED FOR GC ON 2026-08-21, and BOTH consequences above are superseded.** §72 measures the
+  seeded book at **673 in band and 48.6% out of band**, so the sizing table's measured case is now
+  N = 673 rather than N = 200, and `dropped` reads about **637** per column rather than about 3.
+  Neither breaks anything: 673 still sits under the N = 1,024 stress row and 637 is nowhere near the
+  u16 saturation. What does move is which of A-D15's two caps binds, and A-D21's headroom. The full
+  harvest is the "sizing rests on a lower bound" bullet in section C below, and §72 in
+  `docs/heatmap-feasibility.md`. ES and NQ still owe theirs.
 
 ### NEW, and it corrects council m6: the retention target list is pinned by three existing tests
 
@@ -6556,6 +6577,23 @@ survived. A5 and A7 are not implementable without them.
   ordered **before** A4 for exactly that reason. If the seeded count is much higher, the sizing table
   moves, A-D15's byte cap binds sooner, and the TOAST crossover near N = 480 may be crossed. None of
   that breaks the design; all of it has to be re-run rather than assumed.
+  ✅ **HARVESTED FOR GC ON 2026-08-21 AND ALL THREE PREDICTIONS LAND. `docs/heatmap-feasibility.md`
+  §72 is the record.** The seeded count is **673 in band against 192.3 passive, 3.50x**, and the
+  out-of-band share is **48.6% against 1.397%, 34.8x**, because a passive book holds only the levels
+  that changed while it watched and levels change near the price. So the sizing table gains a
+  measured row at N = 673 (2,828 bytes per column, 6.365 GiB uncompressed at 7 days); the TOAST
+  crossover at N = 480 **is** crossed, making out-of-line storage the normal case; and A-D15's caps
+  swap over, since `40 + 4N` reaches the 2,048-byte crossover at **N = 502**, which sits between the
+  two measurements, so the column cap bound at §64's density and the byte cap binds at this one.
+  ⚠️ **The fourth consequence was not predicted and is the one to watch: A-D21's headroom.** The
+  7-day uncompressed steady state moves from 2.134 GiB to 6.365 GiB against an 8 GiB per-table
+  ceiling. The two sides are still in different units, so it is not a breach, but the factor of four
+  is gone and **A4 step 6's compression-ratio harvest is now what decides whether the ceiling is
+  comfortable.** A fifth, minor: `dropped` reads about **637** per column rather than the "about 3"
+  predicted below, which the u16 absorbs but a single-digit alert calibration would not.
+  🔜 **ES and NQ still owe theirs.** Each needs its own ungraceful stop; NQ's comes free with step
+  13's control. Until then the table is GC's number applied to three products, which is what §64's
+  was too.
 - **Truncation still rounds down, once.** B5's compounding is gone, but one integer division still
   loses a level whose time-weighted mean is below 1: at tier 4 a size-1 level resting for 3 of 256
   seconds renders as absent. That is a property of an integer palette, it is single-step and bounded,

@@ -695,6 +695,44 @@ thickening and a change in how sizes are reported to us, are both still open, an
 settled from inside this system. An outside reference for S&P top-of-book depth across July and
 August would settle it in one query and we do not hold one.
 
+## 1.19 A book rebuilt from updates alone shows about a third of the resting depth near price, and half of gold's real book sits more than fifty dollars away
+
+**Manual:** trader. **Evidence:** *measured*, on a single snapshot, which is stated in full
+below because it is this entry's main weakness. **Source:** a full-depth image of the gold front
+month (`GCZ6`) taken 2026-08-21 08:58:10Z, read against §64 of `docs/heatmap-feasibility.md`,
+which measured the same band passively over 12,000 samples on 2026-08-14. The price at the time
+is the range of live trades over the six minutes around it, 4637.1 to 4642 across 512 prints.
+**Date:** 2026-08-21.
+
+Two ways of learning what a futures book holds disagree by a factor of three and a half.
+
+A **passive** consumer attaches to the depth stream and learns a price level only when something
+at that level changes. Every order resting quietly since before it attached is invisible, and
+stays invisible until it moves. Measured that way over ten minutes of overnight tape, gold
+carried **192.3** live price levels within about fifty dollars either side of the mid.
+
+A **full-depth image** is the book as the exchange holds it, sent once on request. Taken at 04:58
+New York time on 2026-08-21, gold carried **673** price levels in the same band: **3.50 times**
+what the passive count sees.
+
+**The second number is the more surprising one.** The image held **1,310** resting levels in
+total, spanning **1000.0 to 6000.0** against a market trading near 4,640. So **48.6 per cent of
+the resting book sat outside** the fifty-dollar band, where the passive measurement put that
+share at **1.4 per cent**. Both are right about what they measured. A passive reconstruction
+contains only levels that changed while it watched, and levels change near the price, so it is
+biased toward the touch by construction and cannot see the far book at all.
+
+**What a trader takes from it.** Depth read off a screen switched on mid-session is a lower
+bound, and the shortfall is neither small nor uniform. It is worst for the quiet levels, which
+are exactly the resting size a stack-and-pull read is about, and worst again immediately after a
+reconnect. The far book it cannot see is mostly noise at these distances, but its absence is why
+a passive count makes the book look far more concentrated around price than it is.
+
+*Not measured and it matters:* this is one instant on one product, set against a
+12,000-sample average. It does not say whether 3.50 times is stable through the session,
+whether the ratio is larger at the open, or whether the S&P and the Nasdaq sit anywhere near it.
+Each of those needs one more image on that product.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product

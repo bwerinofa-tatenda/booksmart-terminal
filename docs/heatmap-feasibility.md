@@ -7536,3 +7536,108 @@ pre-base64 budget to avoid reading rows, encoding them and then discarding the w
 encode-then-discard half is genuinely avoided and the read-then-discard half is not. It is bounded
 at roughly 2x, so it is a note rather than a defect, and it is what makes the column ceiling the
 figure that actually bounds the DB read. *Measured.*
+
+## 72. The snapshot-seeded run §64.2 asked for: the book is 3.5x denser than the passive probe saw, and half of it is out of band (2026-08-21)
+
+§64.2 closed on "**A snapshot-seeded run would settle it**", and §63.4 said how one becomes
+available. C3 step 11 built the re-seed lever, step 12 fired it on the live wire, and this section is
+step 14's harvest of what it returned. **§64's passive figures were lower bounds, as that section
+said, and both were low: one by a factor of three and a half, the other by a factor of thirty-five.**
+
+### 72.1 What produced the image, because the provenance is what makes it a snapshot
+
+Rithmic sends one `SNAPSHOT_IMAGE` per subscription and the bridge de-duplicates a repeat subscribe,
+so the only route to a second image is to cycle the subscription. A **graceful** stop publishes an
+unsubscribe on the way out, which drops the bridge's key and makes the next boot's subscribe a first
+subscription that Rithmic owes an image; that path re-seeds on its own and never reaches the lever.
+The lever's domain is a stop that sends no unsubscribe.
+
+GC's product container was killed with `docker kill` at 2026-08-21 08:57Z and restarted explicitly,
+`restart: unless-stopped` having been measured not to revive a killed container. The bridge logged no
+Information-level `rithmic.subscribe_market_data` on the boot, which is the dedup firing and is the
+precondition the lever exists for, and the reconstructed book sat at **118 levels** from tick
+accumulation alone, against the 1,266 a graceful restart returns. The lever then published, the
+bridge cycled the subscription 505 ms later, and the image arrived **1.390 s** after the request.
+
+*Measured*, one run, from the `booksmart-booksmart-1` and `booksmart-rithmic-bridge-1` logs.
+
+### 72.2 The geometry, against §64's passive figures for the same product and the same band
+
+The band is D7's, unchanged. `_GEOMETRY_TICKS = 512` in `feeds/book_reseed.py` counts levels within
+`512 * tick_size` of the mid, which is §64's `round(mid / tick_size) - 512` window over 1,024 rows to
+within a rounding step and its inclusive endpoint. So `near_mid_levels` and §64's "non-zero levels
+per column" are the same quantity counted on two different books.
+
+| GC (`GCZ6`) | §64, passive, 12,000 columns | §72, snapshot-seeded, one image | ratio |
+|---|---:|---:|---:|
+| in-band levels | 192.3 | **673** | **3.50x** |
+| out-of-band share | 1.397% | **48.6%** | **34.8x** |
+| total resting levels | not measurable | 1,310 (840 bid, 470 ask) | |
+| price span | not measurable | 1000.0 to 6000.0 | |
+
+*Measured.* The line is `book.reseed_seeded: GCZ6:COMEX elapsed_s=1.390 bid_levels=840 ask_levels=470
+min_price=1000.0 max_price=6000.0 near_mid_levels=673` at 08:58:10.4405Z. GC traded 4637.1 to 4642
+over the six minutes around it across 512 live prints, so the band spans roughly 4,589 to 4,691.
+
+**The out-of-band number is the one that moves a design decision, and the explanation is not that
+§64 was wrong.** A passive reconstruction contains exactly the levels that changed while it was
+watching, and levels change near the price. It is biased toward the touch by construction, and the
+far book is invisible to it in full: 637 levels here, running down to 1000.0 and up to 6000.0.
+§64's 1.397% is the out-of-band rate *of the levels a passive probe can see*, which is not the
+out-of-band rate of the book.
+
+### 72.3 What this moves, and none of it breaks the design
+
+The plan's own open, the "sizing rests on a lower bound" bullet in `tasks/book-persistence-plan.md`,
+predicted three consequences if the seeded count came in much higher. All three land. A fourth is
+new and is the one to watch.
+
+**The sizing table gains a measured row, and the row that was measured becomes historical.** At
+`136 + 4N` stored bytes per column and 115,087.5 columns per product per day:
+
+| N | bytes/column | MB/day/product | GiB/day, 3 products | GiB at 3 days | GiB at 7 days |
+|---:|---:|---:|---:|---:|---:|
+| 203 (§64, passive) | 948 | 109.10 | 0.3048 | 0.915 | 2.134 |
+| **673 (§72, seeded)** | **2,828** | **325.47** | **0.9093** | **2.728** | **6.365** |
+| 1,024 (non-crossed bound) | 4,232 | 487.05 | 1.3608 | 4.082 | 9.525 |
+
+N is *measured*; every other cell is arithmetic on it.
+
+**The TOAST crossover is crossed.** §71's operational note put it near N = 480, where the row reaches
+the roughly 2 KB `toast_tuple_target`. At N = 673 the row is 2,828 bytes, so the bytea is compressed
+or moved out of line as the normal case rather than the edge case. That is a read-cost property to
+know about, not a design dependency, exactly as the note says.
+
+**A-D15's byte cap now binds, where at the passive density the column cap bound.** The crossover
+between the two caps is exact: 8 MiB over 4,096 columns is 2,048 bytes per column, and `40 + 4N`
+reaches 2,048 at **N = 502**. §64's 203 sits below it, giving 9,845 columns, so the 4,096-column cap
+binds. §72's 673 sits above it, giving 3,070 columns, so the byte cap binds. The crossover falls
+between the two measurements, which is why which cap binds could not be settled from §64 alone.
+
+**The `dropped` counter's expected reading moves by two orders of magnitude.** The plan predicted
+"about 3 per column rather than anywhere near 65,535". Measured, it is about **637**. The u16 does
+not saturate and the codec is unaffected, but any calibration or alert built on a single-digit
+expectation would read a healthy column as broken.
+
+**And A-D21's headroom is the new one.** The 7-day uncompressed steady state moves from 2.134 GiB to
+6.365 GiB against an 8 GiB per-table ceiling. The two sides are still not in the same units, since
+the ceiling is compared against compressed bytes on disk while the table above is uncompressed, so
+this is not a breach. It does mean A4 step 6's compression-ratio harvest stops being a nice-to-have:
+the headroom was a factor of four before this section and is not obviously comfortable now.
+
+### 72.4 What this does not cover
+
+*Not measured and it matters.* **One image, one product, one instant, against a 12,000-column
+average.** It does not say whether 3.50x is stable through the session, whether the ratio is larger
+at the RTH open, or whether the S&P and the Nasdaq sit anywhere near it. The window is also the same
+overnight ETH window §64.2 already flagged as the narrow part of that measurement: four and a half
+hours before the open.
+
+**ES and NQ still owe their geometry**, and each needs the same ungraceful stop on its own container.
+`BOOK_RESEED_ENABLED` is `"false"` on both, so NQ's arrives as a by-product of C3 step 13's control
+and ES's needs a run of its own. Until they land, the sizing table above is GC's number applied to
+three products, which is what §64's was too.
+
+**The 3.50x is not a correction factor.** It is one measurement of the gap between two instruments on
+one product, and nothing here says that gap is multiplicative or that it holds anywhere else.
+Anything needing the seeded density on ES or NQ has to seed ES or NQ.
