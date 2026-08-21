@@ -8,7 +8,7 @@ here so the session that owns it can see it.
 
 ---
 
-## 1. Bridge rebuild: two fixes written up, neither applied
+## 1. Bridge rebuild: two fixes written, committed, not deployed
 
 Both are **mine to take** and both are held on the same gate, which is the rebuild window, not
 a decision. Full reasoning and the measurements in `tasks/feed-lag-2026-08-21.md`; the
@@ -16,8 +16,31 @@ decision row is **D351** in `docs/work-inventory.md`.
 
 | | Change | File | Status |
 | --- | --- | --- | --- |
-| **A** | Optional `update_bits` on `subscribe_options_underlying`, trade-only taps pass **2049** instead of 2051 | `services/rithmic-bridge/src/Nats/CommandListener.cs:19` hardcodes it; Python sends it from `nats_options_feed._do_subscribe_chain` | Designed, not written |
-| **E** | `ReadFrameAsync`: hoist the 64 KiB buffer and `MemoryStream` to fields, drop one array copy, parse the payload once instead of twice | `services/rithmic-bridge/src/Rithmic/RithmicConnection.cs:421-450` | Designed, not written |
+| **A** | Optional `update_bits` on `subscribe_options_underlying`, trade-only taps pass **2049** instead of 2051 | `CommandListener.cs` gains `ResolveOptionUpdateBits`; Python sends it from a shared `_chain_subscribe_command` | **Written**, `2a9ae0aa` `0c347081` `7600d5d1` `75578f5f` `8db49551` `3a56ea74` |
+| **E** | `ReadFrameAsync`: hoist the 64 KiB buffer and `MemoryStream` to fields, drop one array copy, discard unknown fields on the template-id parse | `services/rithmic-bridge/src/Rithmic/RithmicConnection.cs` | **Written**, `896ed79f` |
+
+**The C# half of both is uncompiled**, and that is a standing condition rather than an
+oversight: `dotnet restore` has no network inside the SDK container and the host has no SDK,
+so the first compile either fix gets is the one inside `docker compose build`. The Python half
+of A is tested and mutation-checked.
+
+### A had a prerequisite defect, and it was the same failure class as the task itself
+
+`_on_option_bbo` was the only path clearing `_awaiting_first_quote`. `_on_option_trade` filled
+`_quotes` and `_last_update` and left the flag standing, and `is_healthy` reads the flag before
+it looks at either. A removes BBO from the ES and NQ taps outright, so both products would have
+reported *"Waiting for first live options quote"* for the life of the process while UOA ran
+fine underneath - a dark-feed report on a feed that is not dark, which is where this whole task
+started. Found before a line of A was written, pinned red in `2a9ae0aa`, fixed in `0c347081`.
+
+Second finding on the same fix: `resubscribe_after_bridge_restart` built the subscribe command
+independently of `_do_subscribe_chain`. Bits carried on only the initial path come back as full
+quote traffic at the next bridge restart, which is the moment nobody looks because the feed
+reads as recovered. One shared builder now, pinned by a third test.
+
+One mutant survived and was deliberately not force-killed: dropping the `if` guard around the
+flag clear is **equivalent**, because `_publish_status` returns early on an unchanged status.
+Recorded rather than pinned with a contrived call-count assertion.
 
 **A removes 99.8-99.99% of option traffic and costs UOA nothing measurable.** Every strike and
 expiration stays subscribed on all three products. The four checks behind "nothing measurable"
@@ -34,8 +57,9 @@ The paragraph that used to sit here named the missing host .NET SDK as the gate.
 wrong and is corrected below**, because it would have had a later session waiting on a
 condition that never blocked anything. The four real blockers, in the order they bind:
 
-**1. The code is not written.** A and E are designs. Nothing else on this list matters until
-there is a diff, and this is the only blocker with no external gate.
+**1. ~~The code is not written.~~ CLOSED 2026-08-21 20:44Z.** This was the only blocker with
+no external gate, and it is the only one I could close alone. A and E are committed through
+`896ed79f`. Every remaining blocker belongs to someone or something else.
 
 **2. The other session has the deploy explicitly blocked, and it is not separable from mine.**
 `tasks/heatmap-phase-2-2026-08-21.md:539` reads *"2.8 part 3, DEPLOY, BLOCKED. Do not run it"*,
@@ -51,16 +75,30 @@ git status --porcelain -- src frontend/src
 git rev-parse HEAD
 ```
 
-Any non-test path in the first output stops the deploy. Measured 19:55Z it was three
-frontend paths and all three were test-only, so N8 passed; `HEAD` moved twice in ten minutes
-while that was being checked, so **re-run it, do not quote this result.** Record the sha next
-to the image's `.Created` stamp.
+Any non-test path in the first output stops the deploy. **It has now flipped, and it flipped
+without anyone touching it, which is the point of re-running it rather than quoting it.** At
+19:55Z the output was three frontend paths, all test-only, so N8 passed. At 20:44Z it is:
 
-**3. Memory.** 1,919 MB available of 15.7 GB at 19:55Z. This binds only once A is written:
-editing `CommandListener.cs` invalidates the `COPY src/ ./` layer at
-`services/rithmic-bridge/Dockerfile:9`, so `dotnet publish` reruns, and AGENTS.md records a
-build of that order bouncing the Docker engine mid-RTH on 2026-08-18. Read
-`Memory\Available MBytes` immediately before the build.
+```
+ M frontend/src/features/options/optionsHistory.test.tsx
+ M frontend/src/features/orderflow/lastSession.test.ts
+ M src/booksmart/websocket/server.py
+?? frontend/src/test/must.ts
+```
+
+`src/booksmart/websocket/server.py` is a non-test path, so **N8 fails and the deploy stops.**
+It is the other session's file and their in-flight edit; nothing here waits on me. Record
+`HEAD` next to the image's `.Created` stamp when it does run, and re-run the two commands in
+the same turn as the build.
+
+**3. Memory. Binding now, and worse than it was.** 714 MB available of 15.7 GB at 20:44Z,
+commit at 77.2%, against 1,919 MB at 19:55Z. It has oscillated between 579 and 2,769 MB all
+session. This binds hard now that A is written: `CommandListener.cs` and `RithmicConnection.cs`
+both invalidate the `COPY src/ ./` layer at `services/rithmic-bridge/Dockerfile:9`, so
+`dotnet publish` reruns from scratch, and AGENTS.md records a build of that order bouncing the
+Docker engine mid-RTH on 2026-08-18. **Read `Memory\Available MBytes` immediately before the
+build and abort under 1,800 MB.** The live trading stack and the other session share this host,
+so there is no version of this where a bounced engine costs only my work.
 
 **4. RTH. Expired.** GC RTH closed 17:30Z and ES/NQ cash at 20:00Z.
 
@@ -74,17 +112,33 @@ bridge inside Docker and never looks for a host SDK.
 What it costs is the ability to run the xUnit suite against the C# change before shipping it.
 That is worth naming rather than shrugging at, because AGENTS.md records that the test project
 is not in the image build at all - the Dockerfile copies `src/` alone - so **the deploy
-compiles the bridge and never runs its tests either way.** A and E therefore ship with no C#
-test coverage unless the suite is run deliberately through
-`docker run --rm -v <repo>:/src -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`,
-which costs the same order of memory as blocker 3 and so lands under the same window.
+compiles the bridge and never runs its tests either way.** A and E ship with their six new
+xUnit tests unexecuted unless the suite is run deliberately.
 
-### Today the bridge layers are cached, so the alarm could go alone
+**The obvious command does not work, and the reason is not the SDK.** The container has no
+network, so a bare run dies on
+`NU1301: Unable to load the service index for source https://api.nuget.org/v3/index.json`
+before it compiles anything. There is a warm host package cache at
+`C:\Users\<user>\.nuget\packages` (45 packages), so mount it:
 
-No bridge source is modified, so a deploy right now rebuilds the bridge from cache and is
-cheap. If the feed-lag alarm is wanted live before A and E are written, that is the route -
-it is still subject to blocker 2, which is a conversation with the other session rather than
-a build.
+```
+docker run --rm --memory=2g --memory-swap=3g \
+  -v "<repo>:/src" \
+  -v "C:\Users\<user>\.nuget\packages:/root/.nuget/packages" \
+  -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test --nologo
+```
+
+**Untested.** It was never started, because it costs the same order of memory as blocker 3 and
+the guard fired first every time. If the cache turns out to be missing a package the bridge
+needs, this fails the same way and the answer is the deploy build, which does have network.
+
+### The bridge layers are no longer cached, so the cheap route has closed
+
+This section used to say a deploy would rebuild the bridge from cache because no bridge source
+was modified. **That stopped being true at `3a56ea74`.** Both C# files sit under
+`COPY src/ ./`, so the publish now reruns in full and blocker 3 applies to any deploy from
+here, including one meant only to ship the alarm. There is no longer a cheap version of this
+run.
 
 ### Already committed, also waiting on that deploy
 
