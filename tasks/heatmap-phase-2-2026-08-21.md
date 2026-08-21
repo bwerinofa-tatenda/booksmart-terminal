@@ -80,9 +80,18 @@
   **2.8 part 1, GATE, done 2026-08-21.** `python -m ruff check src scripts tests` -> `All checks
   passed!`. Frontend: `npx vitest run` -> **140 files, 1573 passed**; `npm run typecheck` -> rc 0
   over **1,225** files; `npm run check:no-legacy-client` -> CLEAN; `npx eslint` on the two touched
-  directories -> clean. `PYTHONPATH=src python -m pytest tests -q` was launched in the background
-  and its result is recorded below when it lands. **`npm run typecheck`, never `npx tsc --noEmit`**
-  (D349: the bare form checks zero files). Never `npm run build`, never `npm run test`.
+  directories -> clean. `PYTHONPATH=src python -m pytest tests -q` -> **`1 failed, 6214 passed,
+  27 skipped in 575.75s`**, and the one failure is
+  `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`, which is
+  **D348**: a load-sensitive intermittent, diagnosed in full with four candidate causes dead by
+  measurement, and handed over unfixed on purpose. Re-checked rather than assumed, both ways it can
+  be checked: it **passes in isolation** (`1 passed in 4.45s`), and `git diff --name-only
+  d5ecba3^..HEAD` touches **zero** files under `src/booksmart/ai/`, the eight Python files being
+  `config.py`, `feeds/book_reseed.py`, `feeds/nats_feed.py`, `feeds/rithmic/order_book.py`,
+  `heatmap/divergence.py`, `heatmap/sampler.py`, `main.py` and `websocket/server.py`. So the STOP
+  condition on a pre-existing failure is already ruled on and does not re-fire here.
+  **`npm run typecheck`, never `npx tsc --noEmit`** (D349: the bare form checks zero files).
+  Never `npm run build`, never `npm run test`.
 
   **2.8 part 2, COUNCIL, DISPATCHED 2026-08-21 and running as two concurrent legs.** A resume
   cannot rebuild a running agent, so the four facts that cannot be re-derived:
