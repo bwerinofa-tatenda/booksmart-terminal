@@ -96,6 +96,57 @@ async def test_heat_frames_are_topic_filtered() -> None:
     assert server._client_heat[bystander] is None
 
 
+async def test_a_client_that_never_subscribed_receives_no_column() -> None:
+    """M1 and M3. The bystander above uses topics=["TRADE"], which is the case
+    that already worked. The case that did not is topics=None.
+
+    ``_topics_allow`` returns True for a client with no recorded topic set, by
+    a documented back-compat rule, and every client starts that way:
+    ``ConnectionManager.ts:126`` only sends a subscribe once ``desiredTopics``
+    is non-empty, so on a page that never calls ``replaceTopics`` the window is
+    the whole connection. ``has_heat_subscribers`` already refuses to count
+    such a client and its docstring says why; the delivery side did not match
+    it. So one console socket subscribing to HEAT_COLUMN, which is exactly how
+    Step 2.8's browser check is performed, started 20 binary frames a second at
+    every dashboard still inside that window, on both subprotocols, where a
+    JSON client cannot parse them.
+
+    The second assertion is M3's, and it is what kills the natural wrong
+    implementation of ``has_heat_subscribers`` (``any(self._topics_allow(c,
+    HEAT_EVENT_TYPE) for c in self._clients)``), which is the hazard the
+    method's own docstring names.
+    """
+    server = _make_server()
+    watcher = FakeWebSocket()
+    never_subscribed = FakeWebSocket()
+    _attach(server, watcher, topics=["HEAT_COLUMN"])
+    _attach(server, never_subscribed, topics=None)
+
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+
+    assert server._client_heat[watcher] is not None
+    assert server._client_heat[never_subscribed] is None
+    assert server._client_heat_evictions[never_subscribed] == 0
+
+
+async def test_a_lone_unsubscribed_client_does_not_open_the_gate() -> None:
+    """M3's other half, and the control that keeps the arm above honest.
+
+    Without this, ``has_heat_subscribers`` returning False for every input
+    satisfies the assertion above by shutting the stream off entirely.
+    """
+    server = _make_server()
+    never_subscribed = FakeWebSocket()
+    _attach(server, never_subscribed, topics=None)
+
+    assert not server.has_heat_subscribers()
+
+    watcher = FakeWebSocket()
+    _attach(server, watcher, topics=["HEAT_COLUMN"])
+
+    assert server.has_heat_subscribers()
+
+
 async def test_heat_topic_is_registered() -> None:
     """An unregistered topic name rejects the WHOLE subscribe request.
 
