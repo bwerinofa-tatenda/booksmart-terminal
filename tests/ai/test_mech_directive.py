@@ -843,6 +843,43 @@ def test_a_reversal_candidate_reports_one_r8_suspension():
     assert any("suspended (reversal candidate)" in r for r in d.rules_fired)
 
 
+def long_out_of_value(price: float, trend: str | None = "TRENDING_UP"):
+    """The mirror of ``short_out_of_value``: long-dominant, price above value."""
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        short_dims=0,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=price,
+        vah=2350.0,
+        val=2340.0,
+        poc=2345.0,
+        trend_1h=trend,
+    )
+
+
+def test_r8_stands_down_above_value_when_the_trend_is_up():
+    """The other half of the pairing, and mutation found it unpinned.
+
+    Deleting the ``price > vah and pt in _TREND_UP`` disjunct outright passed the
+    whole set: the below-value test still stood down, and the two above-value
+    tests still expected a veto because their trend was falling or absent. So the
+    long half of the fix had no test at all - and a rising trend leaving value
+    upward is precisely the shape of the quiet long windows this fix exists for.
+    """
+    d = synth(long_out_of_value(2365.0))
+
+    assert d.regime == "CONTINUATION_UP"
+    assert d.bias == "LONG"
+    assert d.conviction != "WAIT"
+    assert any(r.startswith("R8") and "suspended" in r for r in d.rules_fired)
+
+
 def test_r6_fires_on_choppy_svi():
     # Clause 1: svi finding state CHOPPY → R6 WAIT-class (BALANCE, NEUTRAL, WAIT).
     d = synth(balance_r6_chop())
