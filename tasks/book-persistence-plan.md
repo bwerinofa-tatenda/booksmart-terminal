@@ -657,6 +657,30 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       mine is outstanding**, so there is no report path to recover and nothing was dispatched this
       turn. The one cron job this plan owns, `a91b624f`, already fired: it is the 07:11Z deploy that
       closed step 12.
+      🆕 **THAT IS NO LONGER TRUE AS OF 14:33Z: ONE BACKGROUND JOB IS RUNNING, AND IT IS THE ONLY
+      THING A RESUME CANNOT REBUILD FROM DISK.** The operator asked for the quiet window to be
+      watched, so the precondition above is armed rather than re-checked by hand.
+      - **Job id** `bnnol6nf8`, a host PowerShell loop, polling every 120 s.
+      - **Script** `<scratchpad>/bridge_quiet_watch.ps1`. Machine-local and untracked, so a cold
+        reader recreates it from this block rather than finding it; the whole of it is a
+        `docker logs --tail 500 booksmart-rithmic-bridge-1` poll plus the five exits below.
+      - **Output** `<session tasks dir>/bnnol6nf8.output`, readable at any time.
+      - **Scope** watch only. It kills nothing, starts nothing and touches no container. The step 13
+        run stays a separate, deliberate act after the notification lands.
+      - **Exits, and each prints one line naming itself, so a silent exit is a defect and not the
+        window opening:** `QUIET` (30 min with no reconnect and heartbeats recovered, which is the
+        go signal), `QUIET-BUT-DEAF` (45 min quiet with the heartbeat channel still dead, which is
+        NOT a go), `BRIDGE-DOWN` (no log line for 15 min), `WATCH-ERROR` (three failed polls), and
+        `WINDOW-CLOSED` at 20:45Z, which hands the step to Monday.
+      - **Is it still alive** `Read` the output path. Empty and no notification means still polling.
+      ⚠️ **THE FIRST ATTEMPT AT THIS WATCH FAILED SILENTLY AND THE FAILURE IS WORTH THE LINE.** It
+      was armed through the `Monitor` tool, which runs its script under Bash, and Bash on this host
+      had stopped returning output entirely - a bare `echo` produced nothing. The monitor therefore
+      exited 0 with no output, which reads exactly like a clean run. **Every exit path in that
+      script printed something, so exit 0 with an empty stream was structurally impossible and that
+      is what gave it away.** Design the exits so silence is impossible, then treat silence as the
+      alarm. The replacement runs under PowerShell for the same reason every other probe in this
+      plan does.
       🔴 **THE "2026-08-22" IN THIS BLOCK'S FIRST VERSION WAS WRONG AND THE OPERATOR CAUGHT IT: THE
       MARKET IS CLOSED THAT DAY.** Step 13 needs a live session, because arm 2's criterion is a level
       count rising from near 0 to steady state and arm 1's soft criterion is meaningless without
@@ -665,8 +689,8 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       21:00Z, or Monday 2026-08-24. **I had checked the hour and never checked the day**, which is
       the same scope error D350 records one level out: a window is a time AND a date.
       🛑 **AND THE STEP IS NOW HELD ON SOMETHING MEASURED RATHER THAN ON A PREFERENCE: the bridge is
-      in a reconnect loop that voids arm 1.** Reconnects at 13:43:11Z and 14:03:14Z, roughly 20
-      minutes apart, after six clean hours; each clears subscriptions and issues a fresh
+      in a reconnect loop that voids arm 1.** Reconnects at 13:43:11Z, 14:03:14Z and 14:24:09Z,
+      roughly 20 minutes apart, after six clean hours; each clears subscriptions and issues a fresh
       `subscribe_market_data` for NQU6, which earns a snapshot and fills the book with no lever
       involved. Step 13's own note now carries the measurement, the corrected discriminator, and the
       new precondition. **This is not a scheduling call. An arm-1 run started inside this loop
@@ -675,6 +699,12 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       the 60 s window ending 14:15:33Z with `queue_overflow_drops=0`, and the stored frontier at
       14:06:43Z is the recorder's documented cash-session lag rather than a gap. What is degraded is
       the Rithmic heartbeat, at 1 answered against 20 unanswered in hour 14 and an RTT of 21.5 s.
+      🔻 **AND IT GOT WORSE, MEASURED 14:32:05Z: the last 150 bridge log lines carry 0 answered
+      heartbeats against 40 unanswered.** The channel is not degraded now, it is silent, while the
+      tick feed alongside it keeps delivering. That pairing is the useful fact: whatever is failing
+      takes the heartbeat request or its reply and leaves market data alone, which argues against a
+      dead socket and for something upstream of the reply path. It is also why the watch treats a
+      quiet-but-deaf bridge as a hold rather than a go.
       ▶ **THE SINGLE NEXT ACTION is step 13's arm 1 on NQ, and it is HELD until the bridge is
       reconnect-quiet.** Re-check with the two greps in step 13's new precondition before any
       attempt; if today's session goes quiet before about 21:00Z the run is available today, and
