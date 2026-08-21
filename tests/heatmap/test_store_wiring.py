@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from types import SimpleNamespace
 
 import pytest
@@ -412,6 +412,104 @@ async def test_the_default_interval_is_one_second(sampler_double) -> None:
 
     assert Settings.model_fields["heatmap_sample_interval_ms"].default == 1000
     assert sampler_double.instances[0].interval_ms == 1000
+
+
+@pytest.fixture
+def real_sampler(monkeypatch):
+    """The real ``ColumnSampler``, with only the instrument provider stubbed.
+
+    ``sampler_double`` replaces the sampler, so N1/N2's validation never runs
+    under it and the three arms below would pass against any helper at all.
+    """
+    import booksmart.core.active_instrument as active_instrument
+
+    monkeypatch.setattr(
+        active_instrument,
+        "get_active_instrument_provider",
+        lambda: SimpleNamespace(get_symbol=lambda: "GCZ6"),
+    )
+
+
+async def _cancel(task) -> None:
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
+
+
+def test_a_bad_interval_costs_the_heatmap_and_not_the_product(real_sampler) -> None:
+    """Re-review opus F3. N1/N2's guard is right and lands in the wrong place.
+
+    ``HEATMAP_SAMPLE_INTERVAL_MS`` arrives from an env file, so a typo is one
+    character. N1/N2 made the sampler refuse it loudly, which is correct, but
+    the raise escapes this helper into ``main()`` at a point BEFORE
+    ``ws_server.start()``, ``scheduler.start()`` and the replay seed. So a
+    mistyped heatmap cadence does not cost the heatmap; it costs the product,
+    every dimension of it, and under ``restart: unless-stopped`` it crash-loops
+    rather than failing once.
+
+    ``capture_recorder`` twelve lines below the call site is the in-repo shape
+    for this: an optional startup component that cannot start logs and is set
+    to None, and the process carries on.
+
+    Returning None rather than a task is the contract this helper already has
+    for a heatmap that does not start (``:2040-2041``), and ``_stop_sampler``
+    already accepts None.
+    """
+    from booksmart import main
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=None,
+        settings=_live_settings(interval_ms=30, live_enabled=True),
+        ws_server=_WsServerDouble(),
+    )
+
+    assert task is None
+
+
+async def test_a_good_interval_still_starts_the_real_sampler(real_sampler) -> None:
+    """The control, and it states its own value rather than loosening the arm above.
+
+    Without it, a helper that returns None whenever anything at all goes wrong
+    satisfies the arm above by never starting the sampler, which is the defect
+    the containment is meant to avoid rather than cause.
+    """
+    from booksmart import main
+
+    task = main._start_column_sampler(
+        order_book=object(),
+        product_spec=_product_spec(),
+        heatmap_writer=None,
+        settings=_live_settings(interval_ms=50, live_enabled=True),
+        ws_server=_WsServerDouble(),
+    )
+
+    assert task is not None
+    await _cancel(task)
+
+
+def test_a_bad_interval_is_logged_with_its_traceback(real_sampler, caplog) -> None:
+    """Contained is not the same as silent, and silent is the worse failure.
+
+    A heatmap that quietly does not exist looks exactly like a heatmap that is
+    switched off. The message has to name the setting, which N1/N2's own text
+    already does, and carry the traceback so the value is in the log rather
+    than only in the env file nobody may read.
+    """
+    from booksmart import main
+
+    with caplog.at_level(logging.ERROR, logger="booksmart.main"):
+        main._start_column_sampler(
+            order_book=object(),
+            product_spec=_product_spec(),
+            heatmap_writer=None,
+            settings=_live_settings(interval_ms=30, live_enabled=True),
+            ws_server=_WsServerDouble(),
+        )
+
+    tracebacks = [r for r in caplog.records if r.exc_info is not None]
+    assert len(tracebacks) == 1, "a heatmap that silently does not exist reads as one switched off"
 
 
 async def test_the_live_frame_reaches_the_server(sampler_double) -> None:
