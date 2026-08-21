@@ -2,9 +2,10 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.8, **fixing the council's findings**. Both legs REJECTED. **B1 and
-  B2 are both CLOSED, measured and mutation-pinned**; the plan amendment B2 forced is committed. What
-  is left before the deploy is the majors and minors, then a re-run of the gate and a re-review.
+- **STATUS:** IN PROGRESS, step 2.8, **fixing the council's findings**. Both legs REJECTED. **B1, B2,
+  M1, M3 are CLOSED, measured and mutation-pinned**; the plan amendment B2 forced is committed. N7 is
+  green in the tree with its mutation run in flight. What is left before the deploy is M2, M4, M5,
+  seven minors and codex's unique one, then a re-run of the gate and a re-review.
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -120,12 +121,47 @@
     re-killed afterwards. **This also closes M6**, which is the same gate from the flag's side.
   - `09c6c021` **the plan amendment.** Step 2.8's paragraph kept and annotated rather than rewritten,
     because the reasoning is now correct and it is the code that changed.
-- **NEXT:** step 2.8, part 2 of 3, **fixing the council's findings**. B1 and B2 are done. Next is the
-  majors: M1 (a client that never subscribed receives frames once any other client does), M2 (BENCH 3
-  measures the two methods that are not the cost - now with a number, see `ff4705b8` above), M3
-  (`has_heat_subscribers` unpinned), M4 (drain order unpinned), M5 (`_accumulate` does no observable
-  work in the POC's exact configuration and nothing pins it). Then the nine minors, then re-run the
-  full gate, then re-review.
+  - `628b56d9` this log through B2.
+  - `b36783d5` **M1 and M3 red.** Two arms in `tests/websocket/test_heat_stream.py`. The existing
+    bystander arm uses `topics=["TRADE"]`, which is the case that already worked; the case that did
+    not is `topics=None`, which is how every client starts. Red on the never-subscribed client
+    holding a real BKH2 frame. The second arm is M3's and is also the control: without it,
+    `has_heat_subscribers` returning False for everything satisfies the first arm by shutting the
+    stream off entirely.
+  - `6e54b7a7` **M1 and M3 green.** The heat branch requires explicit topic membership instead of
+    going through `_topics_allow`, which returns True for a client with no recorded topic set.
+    `tests/websocket/test_binary_frame_relay.py`'s `_attach` had to record a subscription, because it
+    was attaching a client in a state no real connection is in - the same gap its own comment already
+    reasons about for the mailbox key. **Eleven mutants, ten killed.** All five on the new guard and
+    the gate died, including **the council's own M3 mutant, which their run reported SURVIVING**.
+    Of the six older guards the new one now sits in front of, five died and one survived, which is
+    N7 below.
+  - `de5c0351` **N7 red.** The survivor is `if websocket not in self._client_heat: return`, and it is
+    unreachable: teardown runs with no await in it and `_enqueue_for_client` never awaits, so nothing
+    can observe the window where the topic is still recorded and the mailbox is already gone. Simply
+    deleting it would make correctness rest on the teardown staying await-free, which is a coupling
+    to a distant function that nothing states or checks. So the property that makes the deletion safe
+    is pinned instead: at the instant the mailbox is dropped, the client no longer counts as a heat
+    subscriber. Red at `[True] == [False]`, observed from inside `_client_heat.pop`, which is the only
+    vantage point that can see the intermediate state. The pops moved to `_forget_client` as an S7
+    seam so the teardown can be driven at all. That extract is faithful and keeps the order the pops
+    already had, so the red commit changes no behaviour.
+- **NEXT:** step 2.8, part 2 of 3, **fixing the council's findings**. B1, B2, M1, M3 are done and N7
+  is green in the tree awaiting its mutation run.
+
+  ⚠️ **RUNNING RIGHT NOW, outside the tree, and it rewrites `src/booksmart/websocket/server.py` in
+  place:** `scratchpad/mutate_n7.py`, eleven mutants at about 65 s each. It restores the file in a
+  `finally`, so if this session died mid-run **check `git diff src/booksmart/websocket/server.py`
+  before anything else and `git checkout --` it if dirty.** It re-runs the five older heat-branch
+  guards as well as N7's own five, because removing a guard can unpin a neighbour as surely as
+  adding one in front of it. Output:
+  `%TEMP%\claude\C--Users-...-booksmart-terminal\a8f88299-d24c-4771-815a-9f6242779bcf\tasks\bmptxhht2.output`.
+
+  Then the rest: M2 (BENCH 3 measures the two methods that are not the cost - now with a number, see
+  `ff4705b8` above), M4 (drain order unpinned), M5 (`_accumulate` does no observable work in the
+  POC's exact configuration and nothing pins it). Then the remaining minors N1, N2, N4, N5, N6, N8,
+  N9 and codex's unique minor 1 (a queued frame delivered after `HEAT_COLUMN` is unsubscribed), then
+  re-run the full gate, then re-review. N3 closed at `ff4705b8`, M6 at `339f2104`.
 
   ⚠️ **`docs/heatmap-poc-plan.md:1532-1535` is the sharper version of B2 and it changes the lesson.**
   The council wrote B2 up as Step 2.4a's design contradicting Step 2.8's deploy argument. **D23 is
