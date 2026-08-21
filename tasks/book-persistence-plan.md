@@ -474,9 +474,12 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         fix, which is red-before-green exactly as the rule requires. The live end-to-end run needs
         `docker kill booksmart-booksmart-1` and was REFUSED BY THE CLASSIFIER TWICE, so it is handed
         over as a one-command operator item that blocks nothing. **D346.**
-        ⚠️ STEP 13 INHERITS THE SAME UNSATISFIABLE CRITERION and must be rewritten to the ungraceful
-        instrument BEFORE it is run on ES and NQ, or it will spend two more restarts reproducing
-        this finding. The chain now resumes at step 13.
+        ⚠️ STEP 13 WAS WORSE THAN STEP 12 AND IS NOW AMENDED IN PLACE. It is the CONTROL, both of
+        its arms used an ordinary restart, and both would therefore have seeded, so its own verify
+        line would have read out "the finding is not established" against a lever that works. That
+        is a false negative, not a missing measurement. Both arms now use `docker kill` then
+        `docker start`, so step 13 needs the same permission step 12's live half does and the two
+        are best run together. The chain resumes at step 13, then row 8's harvest, then 9a, 9b, 9w.
         Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
         harvest be read before the turn-on.
         ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
@@ -1251,11 +1254,16 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       reason the live path could not be reached is no longer a mystery to be chased on the next
       restart: it is measured above, in the bridge's own log, in two lines five seconds apart.
       🔑 **AND THE MEASUREMENT IS WORTH MORE THAN THE CONFIRMATION WOULD HAVE BEEN**, which is the
-      part to carry into step 13. Step 13 rolls this to ES and NQ, and its criterion as drafted is
-      the same `book.reseed_seeded` read off a restart. That criterion cannot pass on either product
-      either, for the same reason and with no defect present, so step 13 would have spent two more
-      restarts reproducing this finding. It needs rewriting to the ungraceful instrument before it is
-      run, not after.
+      part to carry into step 13, and the consequence there is worse than a wasted restart. Step 13
+      is the CONTROL: a second product held at `BOOK_RESEED_ENABLED: "false"` must stay near-empty
+      across a restart, then seed once the flag is flipped, and its verify line reads "if both seed,
+      the reseed is not what seeded them and the finding is not established". Both arms use an
+      ordinary restart, every ordinary restart is graceful, and a graceful restart seeds the book on
+      its own. **So both arms seed and the step returns that sentence against a lever that works.**
+      It is not an unsatisfiable criterion; it is a FALSE NEGATIVE waiting to be recorded as a
+      refutation. ✅ Amended in place at step 13 rather than flagged: both arms now use `docker kill`
+      followed by `docker start`, the graceful recreate that picks up the flag is labelled as
+      plumbing rather than as the measurement, and the void-run tell is named.
       💵 **WHEN THE OPERATOR RUNS IT, THE CHEAP MOMENT IS THE ONE THIS DEPLOY USED**: 07:00Z-12:00Z,
       where a three-product recreate measured zero dropped events on all three, and GC is the
       thinnest of the three overnight. A SIGKILL drops whatever the feed queue and the batch writer
@@ -4902,6 +4910,33 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
     compose entry to `"true"`, `docker compose up -d <that service>`, and confirm it seeds.
     → verify: the two runs differ in the expected direction. If both seed, the reseed is not what
     seeded them and the finding is not established.
+    🛑 **AMENDED 2026-08-21, D346, AND THE STEP AS WRITTEN ABOVE WOULD HAVE REFUTED A WORKING
+    LEVER.** Both of its arms use an ordinary restart, and an ordinary restart is GRACEFUL: the
+    product publishes an unsubscribe on the way down, the bridge drops the key, and the next boot's
+    subscribe is a first subscription that Rithmic owes a snapshot image. So the flag-false arm does
+    NOT stay near-empty, the flag-true arm seeds for a reason that has nothing to do with the lever,
+    both arms seed, and the verify line above then reads out "the finding is not established" on a
+    feature that works. Measured on GC three times that morning: once through the deploy and twice
+    through a restart, every one of them returning `book.reseed_skipped_seeded`.
+    ▶ **THE CORRECTED STEP. One variable changes between the arms, and the instrument is the same in
+    both: an UNGRACEFUL stop, which is the only thing that denies the shutdown its unsubscribe and
+    so the only thing that puts the book in the state this lever exists to repair.**
+    - **Arm 1, the control.** The second product keeps `BOOK_RESEED_ENABLED: "false"`.
+      `docker kill <container>`, then `docker start <container>`. Expect NO `book.reseed_*` line at
+      all, because `ensure_book_seeded` returns at its `if not enabled` guard before it logs
+      anything, and expect the level count to stay near 0 across the same window.
+    - **Arm 2.** Flip that product's compose entry to `"true"` and recreate the service so it picks
+      the value up. **That recreate is graceful and proves nothing; it is plumbing, not the
+      measurement.** Then `docker kill` and `docker start` again, and expect `book.reseed_requested`
+      carrying the BARE symbol, then `book.reseed_seeded` inside the timeout, with the level count
+      rising from near 0 to steady state.
+    → verify: arm 1 near-empty with no lever line, arm 2 seeded through the lever. If arm 1 ALSO
+    seeds, the stop was not ungraceful and the run is void rather than informative. The tell is in
+    the bridge log: an `action=unsubscribe` for that symbol immediately before the stop, followed by
+    a `rithmic.subscribe_market_data` rather than a Debug `rithmic.already_subscribed` after it.
+    ⚠️ **`docker kill` is refused by the permission layer as of 2026-08-21, twice, so this step is an
+    operator item in the same way step 12's live half is.** Both are unblocked by the same
+    permission and are best run together, in one window, on the same product.
 14. **Harvest D7.** Copy the logged geometry for all three products into
     `docs/heatmap-feasibility.md` and into `docs/market-dynamics-ledger.md`, stated against §64's
     unseeded measurement so the comparison is explicit.
