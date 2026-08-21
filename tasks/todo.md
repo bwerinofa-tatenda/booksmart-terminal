@@ -11,6 +11,70 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Three chart changes: band ground, delta scale, label text size
+
+**STATUS:** IN PROGRESS
+**LAST UPDATED:** 2026-08-21
+
+**The request**, operator, verbatim: *"1. I want the background color of the VP/DP section to match
+the background color of the chart, 2. I want the DP to be scaled up, as it is its hard to see because
+its significantly smaller than total volume and they use the same axis, im thinking scale it by a
+factor of 3 or something like that, 3. i want the text in the labels column to always be smaller than
+the text in the rest of the chart, if main text is large, it must be medium or small"*
+
+**Where each one lands.**
+
+1. **Band ground.** `profileBand.ts:288` paints the reserved column in `C.bg3` (`--bg3`, the study's
+   `--plot-2`). The chart's own ground is `--bg0` (`.main{background:var(--bg0)}`,
+   `shell.css:80`; the canvas is `clearRect`ed and composites over it), which `readTokens()`
+   publishes as `C.bg`. So the change is `bg3` -> `bg`. **It does not travel alone:**
+   `drawProfileTags:389` is `dc.bands.profileInline ? C.bg : C.bg3` precisely so the tag backing
+   matches whichever ground it sits on (D273, and `6e0f4be` moved it off `C.bg` because against a
+   `bg3` column the pane colour read as a hole punched in it). With one ground on both arms that
+   ternary collapses to `C.bg`, and leaving it would invert the tags.
+2. **Delta scale.** `profileBand.ts:225`, `Math.min(volW, |delta| * perContract)`. Both profiles
+   share one scale by **VD3**, whose doc comment at `:21-26` argues *against* rescaling the delta,
+   so a multiplier is a departure from a recorded decision and needs a row of its own.
+3. **Label text.** The labels column is DOM, not canvas: `#lvl-gutter` holding `.lvl` chips with
+   `.p` and `.d` spans (`chart.css:71-152`). Its five steps are keyed off `data-chtext`, the same
+   attribute `FS_MAP` (`types.ts:310`) uses for canvas text. `.lvl .p` is currently **larger** than
+   the canvas at every one of the five steps (8/9/10/11.5/13 against 7.5/8.5/9.5/11/12.5), which is
+   the whole of the complaint.
+
+**DECIDED**, before implementation, so a resume does not re-argue them:
+- **The scale factor is 3, and it is measured rather than taken.** Per-bin `|buy-sell|/volume` over
+  the last 21 days of `public.volume_profile_snapshots`: ESU6 p50 **0.047**, GCZ6 **0.071**, NQU6
+  **0.048** (p90 0.170 / 0.239 / 0.187, n = 355 / 693 / 544). The median tip is **5 to 7 per cent of
+  its own bar**, which is 1 to 2 px on a typical row. At 3x the median reads 14 to 21 per cent and
+  the share of bins that hit the clamp is **3.4 / 5.8 / 3.7 per cent**. GCQ6's p50 of 0.861 is the
+  18-bin stub of the rolled-away contract, not a counter-example.
+- **The clamp stays.** `Math.min(volW, ...)` is what "coincident inside it" means; a tip longer than
+  its bar is not an overlay. Its cost after the change is that a row past one-third imbalance
+  saturates to the full bar, and the measurement above prices that cost at under 6 per cent of bins.
+- **The labels column is the canvas scale shifted down one step**, with the descriptor 1 px under
+  the price: 7/6.5, 7.5/7, 8.5/7.5, 9.5/8.5, 11/10 across xs..xl. That satisfies the request
+  exactly rather than approximately, since at `l` (canvas 11) the column renders at 9.5, which **is**
+  `FS_MAP.m`. A flat subtraction was rejected: at `xs` it lands under 6.5 px.
+- **`bg` on the reserved arm, not "paint nothing".** Identical pixels today, but the arm split has to
+  stay legible: the in-plot arm must NOT paint, or it wipes the grid under the candles.
+
+**DONE**, each with its sha:
+- [ ] nothing committed yet.
+
+**NEXT:** the red commit. Update the five pinning tests to the new expected behaviour and commit them
+failing, before any source edit:
+- `profileBand.test.ts:155-160` (`|delta| * perContract` exactly, and tip < bar), `:209-232` (the
+  one-shared-scale case), `:103-108` (the no-floor case).
+- `ChartEngine.test.ts:1905`, `:1940`, `:1955` (the ground token, `--bg3` -> `--bg0`; `:1955` needs a
+  width filter as well, since tag backings are `bg` fillRects too once the arms collapse).
+- `draw.test.ts:1084-1102`, whose entire premise is the two-arm colour split.
+- A NEW case pinning request 3 as a rule rather than as five numbers: for each of the five steps,
+  `.lvl .p` parsed out of `chart.css` must be strictly less than `FS_MAP[step]`.
+
+**OPEN:** none.
+
+---
+
 ### SVI is not VPIN: remove the flow-toxicity naming outside `docs/documentation/`
 
 **STATUS:** DONE
