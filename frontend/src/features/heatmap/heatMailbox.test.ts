@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ConnectionManager,
   ManagedConnection,
+  type WorkerFactory,
   type WorkerHandle,
 } from '../../services/ws/ConnectionManager';
 import type { WorkerCommand, WorkerMessage } from '../../services/ws/protocol';
@@ -44,6 +45,36 @@ function makeFakeWorker() {
     terminate: () => undefined,
   };
   return { handle, drive: (m: WorkerMessage) => onMsg(m) };
+}
+
+/**
+ * One fake worker per connection, addressed by url.
+ *
+ * `makeFakeWorker` above hands the SAME handle to every connection, so the
+ * second one to be built overwrites the first's callback and there is only one
+ * socket to drive. Keying on the url is what makes a second product a second
+ * connection, which is the whole of what N9 asks for.
+ */
+function makeFakeWorkers() {
+  const byUrl = new Map<string, (m: WorkerMessage) => void>();
+  const factory: WorkerFactory = (url) => ({
+    post: () => undefined,
+    onMessage: (cb) => {
+      byUrl.set(url, cb);
+    },
+    terminate: () => undefined,
+  });
+  return {
+    factory,
+    drive(url: string, m: WorkerMessage) {
+      const onMsg = byUrl.get(url);
+      // Thrown rather than ignored: a typo in the url would otherwise deliver
+      // nothing, and an arm asserting on what arrived would read an empty list
+      // as the code under test being wrong.
+      if (!onMsg) throw new Error(`no fake worker at ${url}`);
+      onMsg(m);
+    },
+  };
 }
 
 describe('HeatMailbox', () => {
@@ -143,6 +174,40 @@ describe('a heat message reaching the mailbox', () => {
     fake.drive({ type: 'heat', frame: frame(9_999) });
 
     expect(seen).toEqual([['gc', 9_999]]);
+  });
+
+  it('keys each frame by the connection it arrived on, not by a shared id', () => {
+    // Council minor N9. The arm above cannot see a wrong key, because with one
+    // product connected a closure reporting the first product, the peer, or
+    // the constant 'gc' all answer 'gc' and it passes. Measured before this
+    // arm existed: a first-product mutant and a peer mutant on
+    // ConnectionManager's per-connection onHeatFrame both survived all 116
+    // tests of the ws and heatmap suites.
+    const workers = makeFakeWorkers();
+    const seen: [string, number][] = [];
+    const manager = new ConnectionManager({
+      workerFactory: workers.factory,
+      urlFor: (product) => `ws://x/${product.id}`,
+      onHeatFrame: (product, buffer) => {
+        const mailbox = new HeatMailbox();
+        mailbox.accept(buffer);
+        seen.push([product, mailbox.drain()[0].ts]);
+      },
+    });
+    manager.subscribe('gc', 'PRICE_TICK', () => undefined);
+    manager.subscribe('es', 'PRICE_TICK', () => undefined);
+
+    // Distinct epochs as well as distinct products, so the pairing is checked
+    // and not merely the two keys appearing. ES is driven first, so a closure
+    // reading the LAST connection built fails on gc's frame rather than
+    // agreeing with the arrival order by accident.
+    workers.drive('ws://x/es', { type: 'heat', frame: frame(2) });
+    workers.drive('ws://x/gc', { type: 'heat', frame: frame(1) });
+
+    expect(seen).toEqual([
+      ['es', 2],
+      ['gc', 1],
+    ]);
   });
 
   it('does not reach the event listeners', () => {
