@@ -94,7 +94,7 @@ the one already on the page.
       `description:` carrying a colon is invalid YAML. Recorded, deliberately not fixed: the fix is
       an untested frontmatter edit to five dispatched agents, bought for word choice on internal
       files. The gate was checked rather than assumed and fails loudly.
-- [x] `<pending>` — **D333. `tasks/operator-rulings.md`: two destinations filled in and WRONG, both
+- [x] `1a4bfa0` + `bcbb98a` — **D333. `tasks/operator-rulings.md`: two destinations filled in and WRONG, both
       corrected, and the register's alarm is on emptiness so it could not see either.** A
       non-resolving path looks exactly like a resolving one. Neither was a lost artifact: the Phase 0
       gate report landed under a different name and the G8 harness is under `frontend/`. Also
