@@ -79,6 +79,21 @@ def test_clip_profile_ignores_non_positive_sizes():
     assert clip_profile([0, 0]) == (0, 0.0, 0)
 
 
+def test_clip_profile_keeps_four_decimal_places_of_share():
+    """The share is a measurement, so its precision is part of the contract.
+
+    Every other test here asserts a share of exactly 1.0 or a range, and both
+    survive a coarser rounding. This one does not: a slicer running four prints
+    in five is 0.8 and a slicer running five in six is 0.8333, and rounding
+    either to a whole number turns both into 1.0. The column that stores this
+    is NUMERIC(6, 4), the readings are what calibration will set the loading
+    thresholds from, and a share pinned at 1.0 is indistinguishable from a
+    genuinely uniform slicer.
+    """
+    assert clip_profile([50] * 5 + [7])[1] == 0.8333
+    assert clip_profile([50] * 4 + [7])[1] == 0.8
+
+
 # -- The burst placement ------------------------------------------------------
 
 

@@ -167,6 +167,23 @@ async def test_light_volume_at_a_level_opens_nothing():
     assert events == []
 
 
+async def test_a_tiny_level_eaten_by_a_tiny_print_opens_nothing():
+    """The ratio is scale-free, so on its own it fires on two lots into one.
+
+    A level showing 2 that takes 4 contracts has a replenishment ratio of 2.0
+    and ends flat, so it clears every other gate in `_qualifies`. Only the
+    absolute floor stops it. Without that floor the log fills with two-lot
+    episodes, and the distributions this sensor exists to collect are measured
+    off a population that is mostly noise.
+    """
+    tape = _Tape()
+    tape.prime({_BID: 2}, {_ASK: 100}, _MID)
+    events = await tape.window(
+        {_BID: 2}, {_ASK: 100}, _MID, trades=((_BID, 2), (_BID, 2))
+    )
+    assert events == []
+
+
 async def test_a_far_level_opens_nothing():
     """Doctrine 6: far depth is noisy and frequently spoofed. Same near cut F16 uses."""
     tape = _Tape()
@@ -368,6 +385,35 @@ async def test_mixed_clip_sizes_report_a_lower_share():
     assert event.distinct_sizes == 6
 
 
+async def test_prints_before_the_episode_do_not_enter_its_clip_profile():
+    """Housekeeping that is really a correctness rule.
+
+    Clips are keyed by price and a price is reused all session. `_settle` drops
+    them when an episode ends, but the commoner case is a price that printed and
+    never qualified at all, and those samples belong to nobody. If they survive,
+    the next episode at that price opens reporting a profile mixed with
+    unrelated prints, and the clip statistic silently stops describing the
+    episode it is attached to. The first window here is deliberately below both
+    the ratio and the absolute floor, so it opens nothing and leaves only its
+    samples behind.
+    """
+    tape = _Tape()
+    tape.prime({_BID: 100}, {_ASK: 100}, _MID)
+    quiet = await tape.window(
+        {_BID: 100}, {_ASK: 100}, _MID, trades=tuple((_BID, 10) for _ in range(2))
+    )
+    assert quiet == [], "the first window qualified, so nothing is being carried over"
+
+    events = await tape.window(
+        {_BID: 100}, {_ASK: 100}, _MID, trades=tuple((_BID, 200) for _ in range(2))
+    )
+    assert events, "nothing emitted, so the carry-over is untested"
+    event = _at(events, _BID)
+    assert event.distinct_sizes == 1
+    assert event.mode_size == 200
+    assert event.modal_clip_share == 1.0
+
+
 # ── The book-oscillation flag ────────────────────────────────────────────────
 
 
@@ -402,6 +448,39 @@ async def test_book_oscillation_is_reported_when_the_size_dips_and_recovers():
     assert event.book_oscillation is True
     assert event.stacking_count >= 1
     assert event.pulling_count >= 1
+
+
+async def test_stacking_without_pulling_is_not_oscillation():
+    """Oscillation means the level went down AND came back, not that it grew.
+
+    A level being added to is ordinary book behaviour and happens constantly.
+    Only the round trip carries the refill signature, which is why the flag is
+    an AND. The core test above has both counts at zero, so it holds against a
+    flag that reads either count alone; this arm is what separates them.
+    """
+    config = _config()
+    tape = _Tape(config)
+    tape.dyn._sub_comparison_seconds = 0.0
+    tape.dyn._comparison_window_seconds = 5.0
+
+    ts = datetime.now(timezone.utc)
+    tape.prime({_BID: 100}, {_ASK: 100}, _MID)
+    # One-way growth, and small enough that the window still ends net flat.
+    tape.dyn.on_frame({_BID: 120}, {_ASK: 100}, _MID, ts, [], _INSTRUMENT)
+    for _ in range(8):
+        tape.dyn.on_trade(_trade(_BID, 50))
+
+    tape.dyn._window_start_mono = time.monotonic() - 10.0
+    tape.dyn.on_frame({_BID: 120}, {_ASK: 100}, _MID, ts, [], _INSTRUMENT)
+    await asyncio.sleep(0.05)
+
+    assert tape.seen, "no episode opened, so the oscillation flag is untested"
+    event = _at(tape.seen, _BID)
+    assert event.stacking_count >= 1, (
+        "nothing stacked, so this test no longer exercises the one-sided case"
+    )
+    assert event.pulling_count == 0
+    assert event.book_oscillation is False
 
 
 # ── Robustness ───────────────────────────────────────────────────────────────
