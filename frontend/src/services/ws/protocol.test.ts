@@ -230,7 +230,12 @@ describe('frameToWorkerMessage', () => {
     // binary format was chosen to avoid.
     const msg = routed?.msg as { type: 'heat'; frame: ArrayBuffer };
     expect(msg.frame).toBe(frame.buffer);
-    expect(routed?.transfer).toEqual([frame.buffer]);
+    // `toBe` on the element, not `toEqual` on the list. Two ArrayBuffers have
+    // no enumerable own properties, so `toEqual` finds them equal whatever
+    // they hold: it passes against a transfer list naming a fresh empty
+    // buffer, which transfers nothing and copies the column.
+    expect(routed?.transfer).toHaveLength(1);
+    expect(routed?.transfer?.[0]).toBe(frame.buffer);
   });
 
   it('routes an event frame to an event message, normalized', () => {
