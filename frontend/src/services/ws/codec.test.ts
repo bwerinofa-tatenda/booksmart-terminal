@@ -56,6 +56,25 @@ describe('decodeFrame', () => {
     expect(decoded).toEqual({ eventType: 'ping' });
   });
 
+  it('does not return a BKH1 frame raw', () => {
+    // The arm that pins all four bytes. BKH1 and BKH2 differ in the fourth
+    // alone, which is deliberate on the producing side so a divergence between
+    // the two formats is visible in the magic, and it is the only frame shape
+    // that can reach here with a matching first byte and a different meaning.
+    // A valid msgpack frame cannot: 0x42 is the fixint 66, so a msgpack frame
+    // starting with it is that one byte and nothing more.
+    const frame = new Uint8Array(40);
+    frame.set([0x42, 0x4b, 0x48, 0x31]); // "BKH1"
+
+    expect(() => decodeFrame(frame.buffer)).toThrow();
+  });
+
+  it('does not treat a truncated magic as a column', () => {
+    const frame = Uint8Array.from([0x42, 0x4b]);
+
+    expect(() => decodeFrame(frame.buffer)).toThrow();
+  });
+
   it('does not mistake a msgpack frame that happens to start with B for a column', () => {
     // 0x42 is "B" and also msgpack's positive fixint 66, so the first byte on
     // its own decides nothing. All four have to match, or an event frame whose

@@ -16,11 +16,10 @@ const BKH2_MAGIC = [0x42, 0x4b, 0x48, 0x32];
 
 function isColumnFrame(view: Uint8Array): boolean {
   // All four bytes, not the first: 0x42 is also msgpack's positive fixint 66,
-  // so an event frame encoding that number starts with the same byte.
-  return (
-    view.length >= BKH2_MAGIC.length &&
-    BKH2_MAGIC.every((byte, index) => view[index] === byte)
-  );
+  // and BKH1 differs from BKH2 in the fourth byte alone. A short frame needs
+  // no length guard, because an index past the end of a Uint8Array reads
+  // `undefined` rather than throwing, and that equals no byte.
+  return BKH2_MAGIC.every((byte, index) => view[index] === byte);
 }
 
 export function decodeFrame(
