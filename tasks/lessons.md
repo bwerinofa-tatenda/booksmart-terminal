@@ -4272,3 +4272,47 @@ them would forge a measurement that never happened. Recorded as **D349**.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-tests-that-pin-the-defect]],
 [[positive-control-can-be-the-defect]], [[feedback-use-the-existing-instrument]].
+
+## 2026-08-21. Read the subagent's own definition before blaming the subagent
+
+The Phase 2 council's Codex leg returned a background task id instead of a review. I read that as
+the agent cutting a corner, sent it back with "a task id is not a review", and it returned another
+task id and ended. Two dispatches, about twenty minutes, no report.
+
+Both returns were correct behaviour. `codex:codex-rescue` is a **forwarder**, and its own
+`codex-cli-runtime` skill says so in terms that leave no room: *"The rescue subagent is a forwarder,
+not an orchestrator. Its only job is to invoke `task` once and return that stdout unchanged"*, then
+*"Do not inspect the repository, read files, grep, monitor progress, poll status, fetch results,
+cancel jobs, summarize output, or do any follow-up work of your own."* My brief asked it to write a
+report to a tracked path and to poll a long-running job to completion. Its contract forbids both.
+The agent did the only thing it was allowed to do, twice.
+
+**Why the retry was guaranteed to fail, and why that is the expensive part.** A capability mismatch
+presents exactly like an instruction being ignored: the deliverable is missing and the agent's reply
+does not explain itself. The natural response to an ignored instruction is to restate it more
+firmly, which is what I did, and restating an instruction cannot grant a capability. So the failure
+mode is self-reinforcing and costs a full dispatch every round. Nothing in the notification, the
+result, or the agent's own output names the constraint; it is only in the definition.
+
+**The rule.** Before dispatching, read the agent definition and check the deliverable against it.
+Two questions settle it: can this agent WRITE, and can it WAIT? A report to a tracked file needs the
+first, and anything wrapping a long-running external process needs the second. When an agent returns
+without the deliverable, re-read its definition BEFORE re-dispatching. If the contract forbids the
+job, do not resend it: either pick an agent that can, or do that half yourself.
+
+**And the division that actually worked here.** Codex was fine all along, running detached at high
+effort; only the wrapper was wrong. So drive the CLI directly, let it produce the review, and take
+the scribe half myself: extract its final message and write it to the tracked report path verbatim.
+The leg's independence is preserved because I transcribe its findings rather than author them.
+
+**A second error inside the same episode, and it is an instrument error.** I recorded the Codex run
+as stalled on the strength of a live PID at low CPU and a rollout I believed was twenty minutes
+stale. It was neither: the process outlived the agent that launched it, so nothing was watching it,
+and it had already recovered from its own working-directory fault unaided. **A live PID proves
+nothing, because a wedged process is also alive, and CPU alone proves nothing either.** The test
+that settles liveness is the artifact's mtime against the wall clock, printed in the same command so
+the two cannot drift apart: a file written in the last few seconds is progress, and a live process
+whose output has not moved is not. Ask what this process WRITES, then watch that.
+
+Related: [[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]],
+[[feedback-use-the-existing-instrument]], [[feedback-log-progress-for-resume]].

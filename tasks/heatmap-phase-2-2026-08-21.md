@@ -2,7 +2,8 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.8. Gate green, **council DISPATCHED and running**, deploy not started.
+- **STATUS:** IN PROGRESS, step 2.8. Gate green, **council RUNNING on both legs**, deploy not
+  started and blocked until both report.
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -108,18 +109,43 @@
     `ls docs/heatmap-poc-phase-2-council-*.md`. An empty result means a leg died before writing,
     which is a loss to raise rather than a step to skip.
 
-  ⚠️ **The Codex leg returned early with a task id instead of a review, and was resumed.** It
-  launched Codex as background task `task-mt2t8c0o-nf4izn` and reported that id as its result after
-  814s, having written no file. **A task id is not a review**, and if that had been accepted the
-  council would have had one leg while reading as two, which is the failure mode a council exists to
-  prevent. The work is genuinely running: `codex` PID 27900 started 12:32:11 and is accumulating
-  CPU, with the session transcript at
-  `~/.codex/sessions/2026/08/21/rollout-2026-08-21T12-32-17-01a023e0-d538-7611-8cf0-b472e50697af.jsonl`,
-  whose final assistant message is the review. The leg was sent back with instructions to poll to
-  completion, write the file, and record the model and effort it ACTUALLY ran at, so a silent
-  fallback to a lower tier cannot pass as `xhigh`.
-  🔑 **Generalise it: an agent that returns a handle rather than a deliverable has not finished, and
-  the notification does not distinguish the two.** Check the artifact, not the completion.
+  ⚠️ **The Codex leg returned a task id instead of a review, twice, and the cause is the DISPATCH,
+  not Codex.** It reported background handle `task-mt2t8c0o-nf4izn` after 814s having written no
+  file; resumed with "a task id is not a review", it returned another handle (`b6ykp8o4q`) and
+  ended. Both were correct behaviour for the agent I chose. `codex:codex-rescue` is defined as a
+  **forwarder**: its own `codex-cli-runtime` skill says *"The rescue subagent is a forwarder, not an
+  orchestrator. Its only job is to invoke `task` once and return that stdout unchanged"*, and then
+  *"Do not inspect the repository, read files, grep, monitor progress, poll status, fetch results,
+  cancel jobs, summarize output, or do any follow-up work of your own."* I gave it a job whose
+  deliverable is a **written file** and whose completion needs **polling**, and its contract forbids
+  both. Resending it with firmer instructions could never have worked; the second dispatch was spent
+  re-asking for the one thing the agent is defined not to do.
+  🔑 **Two generalisations, and the second is the one that cost the time.** First, an agent that
+  returns a handle rather than a deliverable has not finished, and the notification does not
+  distinguish the two, so check the artifact and not the completion. Second, and this is the
+  correction: **read the subagent's own definition before blaming the subagent.** A capability
+  mismatch between the job and the agent's contract looks exactly like an agent ignoring
+  instructions, and it does not improve on a retry.
+
+  ✅ **The Codex run itself is healthy and was never stalled; that reading was mine and it was
+  wrong.** The process outlived the agent that launched it, so no agent is watching it, which is
+  what made it look dead. Measured 12:38:35: PID 27900 alive, CPU 7.65s -> 20.8s, and the rollout
+  `~/.codex/sessions/2026/08/21/rollout-2026-08-21T12-32-17-01a023e0-d538-7611-8cf0-b472e50697af.jsonl`
+  written **that second**, grown 386 KB -> 866 KB. Its own last message had named the fault
+  ("the shell returned 'Not a git repository'") and the fix (pin each command with an explicit
+  `Set-Location -LiteralPath`), and it recovered on that fix unaided. **Do not kill it and do not
+  launch a second Codex run**: a concurrent run double-spends and can collide on the same session
+  store. A harness-tracked waiter on PID 27900 is registered so its exit notifies rather than needing
+  a poll.
+  🔑 **The freshness test that settles it is the rollout mtime against the wall clock, not the
+  process's existence.** A live PID says nothing (a wedged one is also alive) and neither does CPU
+  alone; a file written in the last few seconds does.
+
+  **When it exits, I am the scribe, not the reviewer.** The final assistant message in that rollout
+  is the review; extract it and write it verbatim to
+  `docs/heatmap-poc-phase-2-council-codex.md`, marked with its provenance and with the fact that the
+  leg did not write its own file. Do NOT summarise it into the report, and do not supply a finding
+  the leg did not make.
 
   **2.8 part 3, DEPLOY, not started.** Python image FIRST and frontend second, via
   `scripts/deploy.ps1` only. Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and
