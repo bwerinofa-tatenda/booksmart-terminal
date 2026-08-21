@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.4b complete, next is 2.5
+- **STATUS:** IN PROGRESS, steps 2.5 and 2.6 complete, next is 2.7
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -54,8 +54,22 @@
   - `2a048b8` **the M-D8 kill.** The arm that pins which counter the MBP number comes from could
     not tell the two apart, because its scenario made both read 1. 317 passed across heatmap,
     the nats status suite and `tests/feeds`; ruff clean.
-- **NEXT:** step 2.5, `frontend/src/services/ws/codec.test.ts`, one arm, `BKH2` magic, red first.
-  Run: `cd frontend && npx vitest run src/services/ws/codec.test.ts`
+  - `b5d420b6` **2.5 red.** `codec.test.ts`, four arms, one red at `codec.ts:16` on
+    "Extra 43 of 44 byte(s) found at buffer[1]".
+  - `9dd4d353` **2.5 green.** The magic check, the widened return type, and D15's second caller.
+  - `2d63c6d0` **the M-E kills.** Two survivors: the four-byte comparison was pinned only by a
+    length guard, and that guard was dead code. Five mutants, five dead.
+  - `dfb180dc` **2.6 red.** `frameToWorkerMessage` in `protocol.ts` with an S7 stub, six arms in
+    `protocol.test.ts`, three red including "expected 'event' not to be 'event'".
+  - `f9a67667` **2.6 green.** The heat branch first, the transfer list, `post(msg, transfer)`, and
+    `sock.onmessage` reduced to decode, route, post.
+  - `9c621597` **the M-F3 kill.** `toEqual` on two ArrayBuffers compares nothing.
+- **NEXT:** step 2.7. Red first: `frontend/src/features/heatmap/heatMailbox.test.ts`, ten frames
+  into a mailbox bounded at four leaves the four newest in order, with the mailbox stubbed per S7.
+  Then `case 'heat':` in `ConnectionManager.ts`'s `onWorkerMessage` switch (G4: NOT in `dispatch`,
+  which a heat message never reaches), calling `decodeBkh2` so what the mailbox holds is a
+  `HeatmapHistoryColumn`.
+  Run: `cd frontend && npx vitest run src/features/heatmap src/services/ws`
   Never `npm run build` and never `npm run test` (watch mode).
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
@@ -248,6 +262,63 @@ when those two types happen to match. An incoming MBP overflowing a queue that h
 landed**, per "a new guard unpins the old guard": the sampler now takes a flag source it did not take
 before. All 14 C mutants and all 6 A and B mutants re-killed, with M-C11 the only standing survivor.
 
+## Steps 2.5 and 2.6: three survivors, and two of them were the test's fault
+
+| Mutant | Verdict |
+|---|---|
+| M-E1 no magic check at all (the plan's named one) | killed by 1 |
+| M-E2 the first byte decides | **survived first**, killed by the BKH1 arm |
+| M-E3 magic bytes transposed | killed by 1 |
+| M-E4 the length guard removed / the fourth byte not compared | **equivalent**, guard deleted |
+| M-E5 the column is msgpack-decoded anyway | killed by 1 |
+| M-F1 the column branch moves after the object branch | killed by 3 |
+| M-F2 the buffer is copied rather than transferred | killed by 1 |
+| M-F3 the transfer list names a different buffer | **survived first**, killed by identity |
+| M-F4 an event frame is transferred too | killed by 1 |
+| M-F5 the event is not normalized | killed by 1 |
+| M-F6 a scalar routes to an event | killed by 1 |
+| M-F7 the transfer list is empty | killed by 1 |
+
+⚠️ **The first mutation harness reported all five M-E mutants alive, and every one of those verdicts
+was false.** It classified a run by grepping vitest's output for a failure marker that vitest does
+not print in that reporter, so every run looked clean, `if (false)` included. The verdict now keys on
+the **exit code**, and a **baseline runs first**: a harness that cannot see its own baseline fail is
+not measuring anything. This is the same failure as a check whose PASS is empty output, one level up.
+
+**M-E2 survived because the arm meant to catch it leaned on the wrong guard.** It encodes msgpack's
+fixint 66, which is one byte, so the length check rejected it before the byte comparison ran. No
+valid msgpack frame longer than one byte can begin with `0x42`, because that byte IS the encoding of
+66 and anything after it is trailing garbage. The discriminating frame is therefore **BKH1**, which
+differs from BKH2 in the fourth byte alone, and that is exactly what carrying two magics is for.
+
+**M-E4 is an equivalent mutant that proved the guard was dead code, so the guard was deleted rather
+than a test written to defend it.** Indexing past the end of a `Uint8Array` reads `undefined`, which
+equals no byte, so `every` already rejects a truncated magic. The length check could never fire.
+
+⚠️ **M-F3 is the one worth carrying to any other test on this tree: `toEqual` on two `ArrayBuffer`s
+compares NOTHING.** They have no enumerable own properties, so a transfer list holding a fresh
+`new ArrayBuffer(0)` satisfied `toEqual([frame.buffer])`. That mutant transfers nothing and copies
+the column, which is the single thing the arm exists to catch. Assert transfer lists by **identity**
+on the element, with the length beside it.
+
+**M-F1 as first written was a bad mutant**, not a survivor: moving the column branch after the object
+branch while also adding `!(decoded instanceof Uint8Array)` to that branch restores the behaviour by
+construction. Rewritten without the added guard, it dies on three arms.
+
+**The `decodeBkh2` call moves from 2.6 to 2.7, and the boundary is the only thing that moved.** The
+plan gives 2.6 four things and then "call `decodeBkh2` on the received buffer", while giving 2.7 the
+`case 'heat':` branch in `ConnectionManager`. That branch is the call's only caller, so writing the
+call at 2.6 leaves a function nothing reaches for one commit, and the mutation the plan names for it
+(hand the engine a raw `ArrayBuffer` and watch `joinColumns` fail to type check) cannot run until the
+mailbox exists either. Both land together at 2.7. Nothing about the seam changes: the decode still
+produces `{ts: header.epoch_ms, header, dense}`, which is `HeatmapHistoryColumn` exactly.
+
+**One revision does not compile, and it is recorded rather than rewritten.** `9dd4d353` widened
+`decodeFrame`'s return type path-scoped, which left `worker.ts` passing a union to `normalizeFrame`.
+The narrowing landed one commit later, in `dfb180dc`, folded into the red for that reason. A shared
+working tree with no branches makes an uncompilable revision worse than it looks, so the lesson is
+the ordinary one: a path-scoped commit is scoped to files, not to the type graph they sit in.
+
 ## Step log
 
 | Step | What | Commit | State |
@@ -265,8 +336,10 @@ before. All 14 C mutants and all 6 A and B mutants re-killed, with M-C11 the onl
 | 2.4b | red: three arms on the wiring | `3d44fc8` | done |
 | 2.4b | the wiring: monitor into `extra_flags`, `NatsFeed.get_drop_counts` | `05a5ac5` | done |
 | 2.4b | the M-D8 kill: separate the two MBP counters | `2a048b8` | done |
-| 2.5 | red: codec returns a `BKH2` frame raw | | |
-| 2.6 | transport: magic check, transferable post, `decodeBkh2` at the seam | | |
+| 2.5 | red: codec returns a `BKH2` frame raw | `b5d420b6` | done |
+| 2.5 | the magic check, the widened return, D15's second caller | `9dd4d353`, `2d63c6d0` | done |
+| 2.6 | red: the routing order, with an S7 stub | `dfb180dc` | done |
+| 2.6 | transport: heat branch first, transferable post | `f9a67667`, `9c621597` | done |
 | 2.7 | client mailbox of 4, `case 'heat':` in `onWorkerMessage` | | |
 | 2.8 | gate and deploy, Python image first | | |
 | 2.9 | BENCH 3 against S3 | | |
