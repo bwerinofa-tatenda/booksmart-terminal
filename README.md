@@ -32,7 +32,7 @@ Symbol-agnostic. Each product's instrument facts, analysis policy, and session d
 
 ## What It Does
 
-- **Orderflow analysis**: Rithmic MBO/MBP feed → absorption & sweep detection, liquidity heatmap with stacking/pulling markers and level clustering, multi-timeframe delta (5m to 8h), large-trade follow-through with meta-order clustering and an HHI concentration read, volume profile, SVI (flow toxicity)
+- **Orderflow analysis**: Rithmic MBO/MBP feed → absorption & sweep detection, liquidity heatmap with stacking/pulling markers and level clustering, multi-timeframe delta (5m to 8h), large-trade follow-through with meta-order clustering and an HHI concentration read, volume profile, SVI (signed volume imbalance)
 - **Iceberg stack**: `src/booksmart/indicators/iceberg/` carries a full detect → estimate → predict chain with its own evaluation pass. It is **in-tree but not wired into `main.py`**, so it does not run in production yet
 - **Options analytics**: GEX, gamma walls, zero-gamma level, hedging pressure (live Rithmic via NATS for GC, delayed CBOE index chains for ES/NQ)
 - **Unusual Options Activity (UOA)**: volume-spike detection with rolling ADV baseline. Signals carry a severity and a directional bias

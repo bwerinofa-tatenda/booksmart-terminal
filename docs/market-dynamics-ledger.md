@@ -1717,7 +1717,7 @@ GC, ES and NQ. 316 SVI rows and 463 cumulative-delta rows. Full working in
 Two readings of the same signed-volume series, classified every panel by the same code, over the
 same 13 days:
 
-| flow-toxicity (SVI) | share | cumulative delta | share |
+| SVI flow regime | share | cumulative delta | share |
 | --- | --- | --- | --- |
 | NEUTRAL | 66.8% | BALANCED | **95.0%** |
 | DRIFT_SHORT | 13.6% | UNREWARDED | 2.4% |

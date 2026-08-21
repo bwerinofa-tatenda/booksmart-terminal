@@ -80,7 +80,7 @@ _BRIEF_USER = """\
 Pre-market read for GC:
   - Cumulative delta +1860, higher lows (bid accumulation).
   - Absorption visible at 2348.5; offers defended, not lifted.
-  - SVI flow-toxicity elevated but flat (no regime break).
+  - SVI signed pressure elevated but flat (no regime break).
   - Options hedging pressure net-long gamma into OPEX.
 Produce the bias directive.
 """
