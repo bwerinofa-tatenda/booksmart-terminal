@@ -277,6 +277,63 @@ async def test_live_emit_is_not_called_with_zero_subscribers() -> None:
     assert calls == []
 
 
+async def test_the_trade_tape_is_sent_even_while_columns_keep_arriving() -> None:
+    """M4. Heat drains LAST, and nothing pinned that: draining it FIRST passed
+    the whole suite.
+
+    The ordering is load-bearing and `_drain_client_queue`'s own docstring says
+    why. Once per-send latency is above 50 ms the one-slot mailbox is refilled
+    between every two sends, so a heat-first loop never reaches the hot deque and
+    the trade tape is starved for as long as the client stays slow. That is the
+    exact failure ``test_heat_does_not_evict_the_trade_tape`` above is written to
+    prevent, and it cannot see this one, because it inspects the QUEUE and never
+    runs the drain.
+
+    So this arm runs the real drain against a socket that is slow and that
+    refills the mailbox on every send, which is what a 20 Hz producer does to a
+    client sending slower than 50 ms a frame. The refill is deliberately
+    unbounded: bound it, and a heat-first loop eventually runs out of columns
+    and delivers the trade anyway, which is the assertion passing for a reason
+    that has nothing to do with the ordering.
+    """
+    server = _make_server()
+    sent: list[str | bytes] = []
+
+    class _SlowSocket:
+        """Slow enough that the mailbox refills between two sends."""
+
+        remote_address = ("127.0.0.1", 8765)
+        subprotocol = None
+
+        async def send(self, message: str | bytes) -> None:
+            sent.append(message)
+            server.broadcast_heat_column(_frame(1_750_000_000_000 + len(sent)))
+            await asyncio.sleep(0.01)
+
+    websocket = _SlowSocket()
+    _attach(server, websocket, topics=["TRADE", "HEAT_COLUMN"])
+    server._client_formats[websocket] = "json"
+
+    server._enqueue_for_client(
+        websocket,
+        _QueuedOutboundMessage(event_type="TRADE", hot=True, message='{"t":1}'),
+    )
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+
+    task = asyncio.create_task(server._drain_client_queue(websocket))
+    try:
+        await asyncio.sleep(0.2)
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+    assert '{"t":1}' in sent, (
+        "the trade tape was never sent: a column refilled the mailbox between "
+        f"every two sends and starved it across {len(sent)} sends"
+    )
+    assert sent[0] == '{"t":1}', "control, then replay, then hot, then heat"
+
+
 async def test_heat_mailbox_keeps_the_newest() -> None:
     """Three columns into a stalled client leaves the THIRD, not the first.
 
