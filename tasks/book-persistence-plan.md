@@ -490,7 +490,21 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         which of A-D15's two caps binds, and takes A-D21's headroom from a factor of four to
         6.365 GiB against 8 GiB. **D347.** The chain resumes at step 13, which produces NQ's
         geometry as a by-product, then row 8's harvest, then 9a, 9b, 9w. ES still owes its own
-        ungraceful stop. Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30
+        ungraceful stop.
+        🧪 THE CLOSE-OUT SUITE IS GREEN EXCEPT ONE PRE-EXISTING INTERMITTENT, WHICH IS NOT MINE AND
+        IS HANDED OVER UNFIXED. `1 failed, 6214 passed, 27 skipped in 534.82s`, the failure being
+        `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`. Ownership
+        is settled by REACHABILITY rather than by pass counts, because at ten runs an arm a
+        0-versus-2 difference is Fisher p about 0.47 and settles nothing: the whole stretch
+        `05a5ac5c..331bee1d` touches six markdown files, seven TypeScript files and two Python test
+        files in other directories, and NOTHING under `src/booksmart/ai/`, no conftest and no
+        `pyproject.toml`. Four causes are dead by measurement: the 15.625 ms timer grid, external CPU
+        load, a GC pause over an accumulated heap, and randomised order. So no root cause is claimed,
+        and the obvious fix is deliberately NOT applied. Widening the 50 ms budget measured clean at
+        30/30 under load, but the sweep shows the budget is not the deciding variable, so raising it
+        would mask about 40 ms of unexplained overhead inside `_generate_text_with_fallback`. That
+        overhead cannot surface in production, where `specialist_timeout_seconds` is 110. **D348.**
+        Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30
         requires the harvest be read before the turn-on.
         ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
         this read that three rows were left and the thing gating them was now an OPERATOR ITEM,
