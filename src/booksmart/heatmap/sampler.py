@@ -98,6 +98,11 @@ class ColumnSampler:
         self._epoch_ms = epoch_ms or (lambda: int(time.time() * 1000))
         self._extra_flags = extra_flags
         self._tiers = tiers
+        # How many samples a one-second tier expects. A-D5's divisor is the
+        # number of sources a bucket SHOULD have, which was the tier period only
+        # while the sample grid and the second grid were the same thing. At
+        # 1000 ms this is 1 and every divisor below reduces to the period.
+        self._samples_per_second = max(1, 1000 // interval_ms)
 
         # A-D11: seconds, not columns, and tier-independent. At 1 Hz a 60 s
         # window is about 12,000 size samples, so the p99 knee rests on about
@@ -127,9 +132,12 @@ class ColumnSampler:
     def sample(self, now_ms: int, *, emit: Callable[[bytes, int, int], None] | None = None) -> bytes:
         """Take one column, feed every tier, emit whatever closed.
 
-        Returns the tier-0 frame, which is POC Phase 1.4's contract. ``emit`` is
-        Part A's addition and is optional for exactly that reason: without it
-        this is the POC's ``sample(now_ms) -> bytes`` unchanged.
+        Returns the LIVE frame, stamped on the sample grid. That frame is what
+        goes on the wire; the stored tier-0 row is a roll-up of every sample in
+        its second and is emitted by ``_accumulate`` like any other tier. At
+        1000 ms the two coincide, which is why they used to be one object.
+        ``emit`` is Part A's addition and is optional for exactly that reason:
+        without it this is the POC's ``sample(now_ms) -> bytes`` unchanged.
         """
         levels = self._book.get_resting_levels()
         state = self._book.seed_state()
@@ -147,7 +155,7 @@ class ColumnSampler:
         self._recompute_scale_ref(now_ms, keyed, mid_tick)
 
         frame = encode_column(
-            epoch_ms=self._bucket_close_ms(now_ms, 0),
+            epoch_ms=self._live_stamp_ms(now_ms),
             mid_tick=mid_tick,
             levels=[(side, tick, size) for (side, tick), size in keyed.items()],
             scale_ref=self._scale_ref,
@@ -155,8 +163,6 @@ class ColumnSampler:
             source_count=1,
             flags=flags,
         )
-        if emit is not None:
-            emit(frame, self._bucket_close_ms(now_ms, 0), 0)
 
         self._accumulate(now_ms, keyed, mid_tick, flags, state, emit)
         return frame
@@ -262,15 +268,18 @@ class ColumnSampler:
         else:
             self._scale_ref = 1
 
-    def _bucket_close_ms(self, now_ms: int, tier: int) -> int:
-        """A-D3 plus A-D26: floor to the grid, then report the CLOSE."""
-        period = self._tiers[tier]
-        epoch_s = now_ms // 1000
-        return ((epoch_s // period) + 1) * period * 1000
+    def _live_stamp_ms(self, now_ms: int) -> int:
+        """A-D3 plus A-D26 on the SAMPLE grid: floor, then report the CLOSE.
+
+        This used to floor to whole seconds, because the sample grid was the
+        second grid. It is the same arithmetic at 1000 ms and the whole of the
+        defect at 50 ms, where twenty consecutive samples floored to one stamp.
+        """
+        return ((now_ms // self._interval_ms) + 1) * self._interval_ms
 
     def _accumulate(self, now_ms, keyed, mid_tick, flags, state, emit) -> None:
         epoch_s = now_ms // 1000
-        for tier in range(1, len(self._tiers)):
+        for tier in range(len(self._tiers)):
             period = self._tiers[tier]
             bucket = epoch_s // period
             tier_state = self._states[tier]
@@ -300,7 +309,11 @@ class ColumnSampler:
                 # of mids is a price that never traded.
                 tier_state.mid_tick = mid_tick
 
-            if (epoch_s + 1) % period == 0:
+            # The bucket closes on its last SAMPLE, not on its last second. The
+            # old test was (epoch_s + 1) % period == 0, which asks the same
+            # question once per second and so fired on all twenty samples of a
+            # 50 ms second. Identical arithmetic at 1000 ms for every tier.
+            if (now_ms % (period * 1000)) + self._interval_ms >= period * 1000:
                 if emit is not None:
                     emit(self._pack_tier(tier_state, tier, period), (bucket + 1) * period * 1000, tier)
                 tier_state.reset(bucket + 1)
@@ -308,11 +321,15 @@ class ColumnSampler:
     def _pack_tier(self, tier_state: _TierState, tier: int, period: int) -> bytes:
         """A-D4's divisor and A-D25's header, in one place."""
         flags = tier_state.flags
-        # A-D5: the divisor is the tier period, always. Dividing by the source
-        # count would rescale a one-second outage into invisibility.
-        rolled = {key: total // period for key, total in tier_state.levels.items()}
+        # A-D5: the divisor is what the bucket EXPECTS, always. Dividing by the
+        # source count would rescale a one-second outage into invisibility. It
+        # was the tier period while a bucket expected one sample per second; at
+        # 50 ms a tier-0 bucket expects twenty, and dividing by 1 would report
+        # twenty times the resting size on every wall.
+        expected = period * self._samples_per_second
+        rolled = {key: total // expected for key, total in tier_state.levels.items()}
 
-        if tier_state.sources < period:
+        if tier_state.sources < expected:
             flags |= FLAG_PARTIAL  # recomputed here, never inherited
 
         # A-D25: bit1 only when EVERY source was unseeded, because one seeded

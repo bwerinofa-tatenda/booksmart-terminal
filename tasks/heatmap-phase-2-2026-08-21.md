@@ -28,18 +28,20 @@
     `has_heat_subscribers` and `broadcast_heat_column`. Six mutations applied, six killed, no
     survivors; 2.2's mutation re-run to confirm the new guard had not unpinned it. 362 passed,
     9 skipped across `tests/websocket`, `tests/e2e/test_websocket_contracts.py` and `tests/heatmap`.
-  - **2.4a red** (this commit). Five arms appended to `tests/heatmap/test_sampler.py`;
+  - `4574076` **2.4a red.** Five arms appended to `tests/heatmap/test_sampler.py`;
     3 failed, 26 passed.
-- **NEXT:** implement step 2.4a in `src/booksmart/heatmap/sampler.py`. THREE changes, not the two
-  the plan claims: (1) `sample()` stamps on the interval grid,
-  `((now_ms // interval_ms) + 1) * interval_ms`, and stops emitting tier 0 per call;
-  (2) `_accumulate` starts at `range(0, len(self._tiers))` and its close condition becomes
-  `(now_ms % (period * 1000)) + self._interval_ms >= period * 1000`, which is arithmetically
-  identical at 1 Hz for every tier; (3) `_pack_tier`'s divisor and its `FLAG_PARTIAL` threshold
-  become `period * (1000 // self._interval_ms)`, which reduces to `period` at 1 Hz.
-  Then wire `HEATMAP_SAMPLE_INTERVAL_MS` and `HEATMAP_LIVE_ENABLED` through `config.py` and
-  `_start_column_sampler`, and fan the live frame out to `ws_server.broadcast_heat_column`.
-  Run: `PYTHONPATH=src python -m pytest tests/heatmap -q`
+  - `5100b86` **2.4a red, arm 6.** Found by mutation: `FLAG_PARTIAL`'s threshold left at the tier
+    period survived all five arms above, because at 1 Hz a tier-0 bucket expects one source and the
+    comparison is unreachable either way.
+  - **2.4a green** (this commit). Four changes in `sampler.py`, not the two the plan claims.
+    Six mutations applied, six killed. 69 passed in `tests/heatmap`.
+- **NEXT:** wire the two settings D345 names. `HEATMAP_SAMPLE_INTERVAL_MS` (default 1000) and
+  `HEATMAP_LIVE_ENABLED` (default false) into `config.py`, then `_start_column_sampler`
+  (`main.py:2010`) starts when `heatmap_writer is not None` OR live is enabled, passes
+  `interval_ms`, and its `emit` closure fans the LIVE frame out to
+  `ws_server.broadcast_heat_column`. `ws_server` is in scope at the call site (`main.py:6343`).
+  Red first: an arm that the live frame reaches the server and the store frame does not.
+  Run: `PYTHONPATH=src python -m pytest tests/heatmap tests/websocket -q`
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
@@ -100,6 +102,37 @@ Absent, and therefore this phase's output: `tests/websocket/test_binary_frame_re
 `tests/websocket/test_heat_stream.py`, `src/booksmart/heatmap/divergence.py`,
 `frontend/src/features/heatmap/heatMailbox.ts`, `frontend/src/services/ws/codec.test.ts`.
 
+## Step 2.4a: the plan says two lines, it is four
+
+The plan's Step 2.4a says the fix "narrows to two lines". It does not. Four changes in
+`sampler.py`, and the last two are the ones that corrupt the store rather than the render.
+
+| # | Change | At 1000 ms | At 50 ms |
+|---|---|---|---|
+| 1 | `_bucket_close_ms(now_ms, 0)` becomes `_live_stamp_ms(now_ms)`, on the interval grid | identical arithmetic | 20 distinct stamps a second instead of 1 |
+| 2 | `sample()` stops emitting tier 0 per call | the tier-0 emit moves into `_accumulate`, same ts, same source_count | 1 stored row a second instead of 20 |
+| 3 | `_accumulate` runs `range(len(self._tiers))`, and closes on the last SAMPLE: `(now_ms % (period * 1000)) + interval_ms >= period * 1000` | identical for every tier | tier 1 closes once per 4 s, not 20 times |
+| 4 | `_pack_tier` divides by `period * samples_per_second`, and `FLAG_PARTIAL` uses the same | reduces to `period` | a resting 5 reads 5, not 100 |
+
+`_bucket_close_ms` had no other caller and is replaced rather than left beside its successor.
+
+**Mutations, all six killed.** Arms 5 and 6 are not in the plan's four and each is the sole killer
+of its own mutant, so neither is redundant.
+
+| Mutant | Arms that killed it |
+|---|---|
+| M-A1 stamp floors to whole seconds again | `test_live_frame_is_stamped_on_the_sample_grid` |
+| M-A2 close on `(epoch_s + 1) % period == 0` again | arms 2, 4, 5 |
+| M-A4 re-add the per-sample tier-0 emit | arms 2, 3, 4 and three of part A's own |
+| M-A5 divisor back to the tier period | `test_tier_zero_rollup_is_an_average_not_a_sum` |
+| M-A6 `FLAG_PARTIAL` threshold back to the tier period | `test_a_short_tier_zero_bucket_dips_and_is_flagged_partial` |
+
+M-A6 **survived the first five arms**, which is why arm 6 exists. Arm 3 has no mutant of its own
+because it is the positive control, holding the 1 Hz behaviour that must NOT move. Four of the five
+leave it green, which is the property being claimed. M-A4 is the one that does not, and that is the
+right answer rather than a broken control: doubling the tier-0 emit changes 1 Hz too, so a control
+that stayed green through it would be asserting nothing.
+
 ## Step log
 
 | Step | What | Commit | State |
@@ -108,8 +141,8 @@ Absent, and therefore this phase's output: `tests/websocket/test_binary_frame_re
 | 2.2 | widen `_QueuedOutboundMessage.message` to `str \| bytes` | `ecea75b` | done |
 | 2.3 | red: `test_heat_stream.py`, six arms (seventh discharged by part A) | `550d50c` | done |
 | 2.4 | `broadcast_heat_column`, `HEAT_COLUMN`, one-slot mailbox (D345) | `f226b49` | done |
-| 2.4a | red: five arms on the stamp, the tier-0 close and the divisor | | in progress |
-| 2.4a | the ingestion seam: stamp and tier-0 emit honour `interval_ms` | | |
+| 2.4a | red: six arms on the stamp, the tier-0 close, the divisor, PARTIAL | `4574076`, `5100b86` | done |
+| 2.4a | the ingestion seam: stamp and tier-0 emit honour `interval_ms` | | in progress |
 | 2.4b | `divergence.py`, `dwell_ms` 100 | | |
 | 2.5 | red: codec returns a `BKH2` frame raw | | |
 | 2.6 | transport: magic check, transferable post, `decodeBkh2` at the seam | | |
