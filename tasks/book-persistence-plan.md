@@ -3244,11 +3244,26 @@ DECIDED (rev 2, Part A, surviving into rev 3): base64 inside the JSON reply, bou
          which docs/heatmap-feasibility.md:6639 (§65.5) independently specifies; scale_ref in
          SECONDS, stamped identically on every tier; the size alarm is a per-table CEILING because
          the code computes no per-table growth rate (gate 2 B10, upheld).
-OPEN: NO OPERATOR ITEM IS OPEN AGAINST THIS PLAN. The original three closed as A-D31, A-D30 and
+OPEN: 🛑 ONE OPERATOR ITEM IS OPEN AND IT BLOCKS THE WHOLE REMAINING CHAIN, 2026-08-21. **D-I: the
+      permission to run `docker kill <product container>` followed by `docker start`.** Refused by
+      the classifier twice that morning, on a bare `docker kill` and on a script pairing it with the
+      start. It is the only instrument that denies a shutdown its unsubscribe, and without that the
+      book re-seeds on its own and the lever under test never fires. It gates step 12's live
+      confirmation, both arms of step 13's control, and therefore step 14's D7 harvest, which reads
+      the geometry that only `book.reseed_seeded` logs. **D346** carries the measurement.
+      What it does NOT gate: step 12 itself, which closed on its red-first unit pin at `9fb6964`.
+      One permission unblocks three steps, and they are best run together in one window on one
+      product, inside 07:00Z-12:00Z.
+      The original three closed as A-D31, A-D30 and
       A-D34; **D-H** opened in their place on 2026-08-15, was never about the plan, and DISCHARGED
       on 2026-08-16 when the account limits reset. C1 step 4 is an authorisation the operator has
       not given and it is carried in NEXT, not here, because it is a step of the released half
       rather than a question this plan is waiting on.
+      ⚠️ **The sentence this replaces was "NO OPERATOR ITEM IS OPEN AGAINST THIS PLAN", and it went
+      false the moment the kill was refused.** That is the third time this field has carried a fact a
+      date could falsify, after gate 8's G8-5 and gate 10's C10-1, and the two paragraphs below say
+      the rule is about the FIELD rather than about one fact in it. The rule stands; this entry is
+      not a perishable fact but a live block, which is what the field is for.
       **What A3 to A7 wait on is the releasing gate A-D33 names, and that is a verdict, not a
       number.** Part C and A0 to A2 are SHIPPED and need nothing further; row 1 starts whenever you
       want it to.
