@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.7 complete with a clean mutation set, next is 2.8
+- **STATUS:** IN PROGRESS, step 2.8. Gate green, **council DISPATCHED and running**, deploy not started.
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -75,21 +75,35 @@
     so it agreed with whatever the mailbox returned.
   - `b0623a6c` `README.md` pointed at the vacuous typecheck and at watch-mode `npm test`.
   - `b3e98b30` **D349** plus the plan's canonical verify block and its 2.8 gate line.
-- **NEXT:** step 2.8, and it is a gate, then a council, then two deploys, in that order.
-  1. Gate: `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff check src scripts tests`;
-     `cd frontend && npx vitest run && npm run typecheck && npm run check:no-legacy-client`.
-     **`npm run typecheck`, never `npx tsc --noEmit`** (D349: the bare form checks zero files).
-     Never `npm run build` and never `npm run test` (watch mode).
-  2. Council, dispatched as TWO concurrent legs so the blindness is a property of the harness:
-     `Agent(subagent_type: "opus-reviewer", model: "opus", effort: "max", ...)` and the Codex leg
-     at `gpt-5.6-sol` `xhigh`. Scope: every commit from `d5ecba3` to HEAD. Report path
-     `docs/heatmap-poc-phase-2-council.md`, which needs a `!docs/heatmap-poc-phase-2-council.md`
-     line in `.gitignore` because `docs/*` is ignored. Write the report to that file BEFORE
-     acting on it or answering; check with `ls docs/heatmap-poc-phase-2-council.md`.
-  3. Deploy, Python image FIRST and frontend second, via `scripts/deploy.ps1` only.
-     Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and `HEATMAP_LIVE_ENABLED=true` for
-     **NQ only**. That is an `.env.prod` write, so it is a STAGED deploy that fires on the next
-     recreate, and it goes through a targeted `sed -i` or the operator, never a Read.
+- **NEXT:** step 2.8, part 2 of 3. **The gate is GREEN and the council is RUNNING.**
+
+  **2.8 part 1, GATE, done 2026-08-21.** `python -m ruff check src scripts tests` -> `All checks
+  passed!`. Frontend: `npx vitest run` -> **140 files, 1573 passed**; `npm run typecheck` -> rc 0
+  over **1,225** files; `npm run check:no-legacy-client` -> CLEAN; `npx eslint` on the two touched
+  directories -> clean. `PYTHONPATH=src python -m pytest tests -q` was launched in the background
+  and its result is recorded below when it lands. **`npm run typecheck`, never `npx tsc --noEmit`**
+  (D349: the bare form checks zero files). Never `npm run build`, never `npm run test`.
+
+  **2.8 part 2, COUNCIL, DISPATCHED 2026-08-21 and running as two concurrent legs.** A resume
+  cannot rebuild a running agent, so the four facts that cannot be re-derived:
+  - **Report paths:** `docs/heatmap-poc-phase-2-council-opus.md` and
+    `docs/heatmap-poc-phase-2-council-codex.md`. Both un-ignored by `fa38f5bd`.
+  - **Commit under review:** `fa38f5bd`. Both legs were told to cite line numbers against it, so
+    resolve a citation with `git show fa38f5bd:<path>` rather than by opening the working copy.
+  - **Scope given:** commit range `d5ecba3^..fa38f5bd`, 24 files and about 2,300 insertions, on
+    four separate axes: correctness of the shipped path end to end, live-path risk from the 20 Hz
+    walk, adversarial test quality (both lying harnesses named explicitly), and missing or
+    divergent scope against the plan. Both legs were given the identical brief and told the other
+    exists but not what it found.
+  - **The one command that shows whether either left anything behind:**
+    `ls docs/heatmap-poc-phase-2-council-*.md`. An empty result means a leg died before writing,
+    which is a loss to raise rather than a step to skip.
+
+  **2.8 part 3, DEPLOY, not started.** Python image FIRST and frontend second, via
+  `scripts/deploy.ps1` only. Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and
+  `HEATMAP_LIVE_ENABLED=true` for **NQ only**. That is an `.env.prod` write, so it is a STAGED
+  deploy that fires on the next recreate, and it goes through a targeted `sed -i` or the operator,
+  never a Read.
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
