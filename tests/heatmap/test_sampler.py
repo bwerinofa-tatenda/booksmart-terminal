@@ -511,6 +511,59 @@ def test_scale_window_holds_one_entry_per_second_at_any_cadence(interval_ms: int
     )
 
 
+def test_scale_window_is_the_last_sixty_seconds_and_not_merely_bounded() -> None:
+    """B1 follow-up. The guard above sits IN FRONT of the prune, so it hides it.
+
+    Mutation run of 2026-08-21: with only the two tests above, inverting the
+    new guard, disabling the prune entirely and moving the prune off by one all
+    SURVIVED the whole heatmap suite. Each is a real defect. The inverted guard
+    freezes the window on its first entry, so the p99 rests on one snapshot
+    forever; the disabled prune grows it without bound, which is B1 again at a
+    slower rate; the off-by-one keeps 61 seconds of a 60 second window.
+
+    A ceiling cannot see any of them, because 1, 61 and 120 entries are all
+    consistent with "at most 60 at any cadence" only by accident. So this
+    asserts the identity of the window rather than its size, over twice the
+    window so the prune has to have run.
+    """
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+    _emitted(sampler, range(120))
+
+    seconds = [second for second, _ in sampler._scale_samples]
+    assert seconds == list(range(60, 120)), (
+        "A-D11's window is the last 60 seconds. Got "
+        f"{len(seconds)} entries spanning {seconds[:1]}..{seconds[-1:]}"
+    )
+
+
+def test_scale_ref_is_the_p99_and_not_some_other_quantile() -> None:
+    """A-D11 names p99, and nothing pinned the quantile itself.
+
+    Same mutation run: turning the 0.99 into 0.50 changed every rendered
+    colour and the suite stayed green. The book here is 100 levels sized 1 to
+    100, so the pool separates the quantiles by construction and the assertion
+    names one number rather than a threshold.
+
+    Read through the decoded frame, not off the attribute, because scale_ref is
+    a wire field the browser divides by and the production path is what has to
+    carry it.
+    """
+    book = _StubBook(
+        [(float(price), "BUY", price) for price in range(1, 101)],
+        bbo=_BBO(50.0, 51.0),
+    )
+    sampler = _sampler(book)
+
+    # 0..19 leaves the last recompute at t=10, over the 11 entries 0..10. The
+    # pool is then 11 copies of 1..100, whose p99 is 99 and whose median is 50.
+    frames = _by_tier(_emitted(sampler, range(20)), 0)
+
+    assert frames[-1][0].scale_ref == 99, (
+        "A-D11 is the p99 of non-zero in-band sizes; 50 would be the median"
+    )
+
+
 @pytest.mark.parametrize(
     ("state", "bit"),
     [(SeedState.SEEDED, 0), (SeedState.UNCONFIRMED, FLAG_UNCONFIRMED),
