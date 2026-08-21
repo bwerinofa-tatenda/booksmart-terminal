@@ -115,11 +115,28 @@ is not in the image build at all - the Dockerfile copies `src/` alone - so **the
 compiles the bridge and never runs its tests either way.** A and E ship with their six new
 xUnit tests unexecuted unless the suite is run deliberately.
 
-**The obvious command does not work, and the reason is not the SDK.** The container has no
-network, so a bare run dies on
+**The obvious command does not work, and the reason is not the SDK.** The container came back
+with
 `NU1301: Unable to load the service index for source https://api.nuget.org/v3/index.json`
-before it compiles anything. There is a warm host package cache at
-`C:\Users\<user>\.nuget\packages` (45 packages), so mount it:
+before it compiled anything. Whether that is permanent or was a transient WSL network state is
+**not established** - it was seen once and never re-tested, and `docker compose build` restores
+the same packages over the network on every deploy, so the bridge image plainly can reach
+nuget.org from inside Docker. Test it before assuming, with
+`docker run --rm --memory=256m mcr.microsoft.com/dotnet/sdk:8.0 sh -c "getent hosts api.nuget.org"`.
+
+**The offline fallback does not close it either, and the gap is exactly one package.** The host
+cache at `C:\Users\<user>\.nuget\packages` holds 45 packages covering every direct and
+transitive reference of both projects at the right version, with one exception:
+
+| Package | csproj wants | Host cache holds |
+| --- | --- | --- |
+| `MessagePack` | 2.5.301 | 2.5.187 |
+| `MessagePack.Annotations` | 2.5.301 | 2.5.187 |
+| everything else, 43 of 45 | | matches |
+
+The cache predates `9a72bdd2` (2026-08-12), which bumped MessagePack off eleven advisories.
+So a mounted-cache restore fails on that one package, and **it fails on the src project, which
+both C# fixes live in** - the test project's own references are all cached.
 
 ```
 docker run --rm --memory=2g --memory-swap=3g \
@@ -128,9 +145,11 @@ docker run --rm --memory=2g --memory-swap=3g \
   -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test --nologo
 ```
 
-**Untested.** It was never started, because it costs the same order of memory as blocker 3 and
-the guard fired first every time. If the cache turns out to be missing a package the bridge
-needs, this fails the same way and the answer is the deploy build, which does have network.
+**Untested, and expected to fail as written.** It was never started, because it costs the same
+order of memory as blocker 3 and the guard fired first every time. The order to try things in
+is: network first, because if the container can reach nuget.org none of this matters; then the
+mount, accepting that MessagePack has to come down; then the deploy build, which compiles the
+`src` project either way and is the only compile the C# is otherwise guaranteed.
 
 ### The bridge layers are no longer cached, so the cheap route has closed
 
