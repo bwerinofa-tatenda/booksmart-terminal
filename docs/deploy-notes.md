@@ -76,7 +76,7 @@ ES/NQ alone. Audit per container, not per stack.
 
 - [x] **✅ DONE 2026-08-21 05:28:57Z. The bridge is ALREADY deployed alone and verified, so DO NOT
   run the two commands below.** Image `sha256:3aab8fdb`, built 04:32:39Z from `b4e7e2e`, recreated in
-  3.8 s with nats, timescaledb, watchdog, caddy and all three products untouched. Afterwards the
+  3.8 s with nats, timescaledb, watchdog, caddy, and all three products untouched. Afterwards the
   bridge reads **0 restarts, healthy, 0 errors, 0 exceptions**, `rithmic.connected` once and
   `rithmic.subscribe_market_data` three times, one per instrument. A full `up -d --dry-run` now
   reports the bridge as `Running`, which is what says this script will leave it alone. **Read the
