@@ -27,6 +27,7 @@ import { MemoryRouter } from 'react-router';
 
 import { AppRoutes } from '../../app/router';
 import { MockDataSource } from '../../services/datasource/MockDataSource';
+import type { WorkerHandle } from '../../services/ws/ConnectionManager';
 import type { WorkerMessage } from '../../services/ws/protocol';
 import { saveSession } from '../../services/auth/session';
 import { useAuthStore } from '../../store/auth';
@@ -53,12 +54,14 @@ function frame(epochMs: number): ArrayBuffer {
  * cannot close over a plain `const` declared here.
  */
 const fake = vi.hoisted(() => {
-  const listeners: ((m: unknown) => void)[] = [];
+  const listeners: ((m: WorkerMessage) => void)[] = [];
   return {
     listeners,
-    factory: () => ({
+    factory: (): WorkerHandle => ({
       post: () => undefined,
-      onMessage: (cb: (m: unknown) => void) => listeners.push(cb),
+      onMessage: (cb) => {
+        listeners.push(cb);
+      },
       terminate: () => undefined,
     }),
   };

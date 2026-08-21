@@ -59,6 +59,46 @@ export function topicsForSection(section: SectionId): readonly ContractEventType
   return dedupeTopics([...BASE_TOPICS, ...SECTION_TOPICS[section]]);
 }
 
+/**
+ * The live heatmap column (heatmap POC Phase 2, D357).
+ *
+ * Cast for the same reason `KILLZONE_UPDATE` above is: it is deliberately
+ * absent from `ws_contract.json` (D23), because it is a binary BKH2 frame and
+ * not a JSON broadcast, so it has no event shape to declare there.
+ */
+export const HEAT_TOPIC = 'HEAT_COLUMN' as ContractEventType;
+
+/**
+ * Whether this page asked for the live column, `?heat=1`.
+ *
+ * Off by default and asked for explicitly, which no other topic in this file
+ * is. Every other entry is a broadcast the server emits whether or not anybody
+ * listens; the column tail is PRODUCED on demand, so subscribing is what makes
+ * the server walk the book twenty times a second. Until Phase 3 renders it
+ * there is nothing to see for that cost, and after Phase 3 it is still a
+ * measurement surface rather than a dashboard default.
+ *
+ * A query parameter and not a build flag: the operator turns it on in the tab
+ * they already have open, and turns it off by closing it.
+ */
+export function liveHeatRequested(search: string = window.location.search): boolean {
+  return new URLSearchParams(search).get('heat') === '1';
+}
+
+/**
+ * Everything the ACTIVE product subscribes to. One function and not a line at
+ * each call site: the boot connection in `DataSourceProvider` and the route
+ * effect in `ProductProvider` both answer this question, and two answers that
+ * drift is the shape of the defect the phase-end council found one layer down.
+ */
+export function activeProductTopics(
+  section: SectionId | undefined,
+  options: { heat?: boolean } = {},
+): readonly ContractEventType[] {
+  const base = section ? topicsForSection(section) : BASE_TOPICS;
+  return options.heat ? dedupeTopics([...base, HEAT_TOPIC]) : base;
+}
+
 /** Watchlist (inactive enabled product) connections carry only PRICE_TICK. */
 export const WATCHLIST_TOPICS: readonly ContractEventType[] = ['PRICE_TICK'];
 

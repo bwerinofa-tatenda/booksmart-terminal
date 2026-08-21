@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { isSectionId, type SectionId } from '../app/sections';
 import { useDataSource } from '../app/dataSourceContext';
 import { useConnectionStore } from '../store/connection';
 import { setActiveProductForTint } from '../theme/theme';
 import { parseProductFacts } from '../types/guards';
 import {
-  BASE_TOPICS,
   PEEK_TOPICS,
   WATCHLIST_TOPICS,
-  topicsForSection,
+  activeProductTopics,
+  liveHeatRequested,
 } from '../services/ws/topics';
 import { tolerateTopicError } from '../services/ws/subscribeSafety';
 import { isProductEnabled, isProductId, peerOf, PRODUCTS, type ProductId } from './registry';
@@ -31,6 +31,11 @@ const DAY_ROLL_POLL_MS = 60_000;
 export function ProductProvider({ children }: { children: ReactNode }) {
   const ds = useDataSource();
   const params = useParams();
+  // The live heatmap column is opt-in per page (`?heat=1`) and belongs to the
+  // ACTIVE product alone: asking for it is what makes that product's server
+  // walk the book twenty times a second, and a watchlist connection renders
+  // one price.
+  const heat = liveHeatRequested(useLocation().search);
 
   const active: ProductId =
     isProductId(params.product) && isProductEnabled(params.product) ? params.product : 'gc';
@@ -60,12 +65,12 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     for (const product of connectionSet) {
       let topics;
-      if (product === active) topics = section ? topicsForSection(section) : BASE_TOPICS;
+      if (product === active) topics = activeProductTopics(section, { heat });
       else if (peer && product === peer) topics = PEEK_TOPICS;
       else topics = WATCHLIST_TOPICS;
       void ds.replaceTopics(product, topics).catch(tolerateTopicError);
     }
-  }, [ds, connectionSet, active, section, peer]);
+  }, [ds, connectionSet, active, section, peer, heat]);
 
   // Seed HELLO facts (get_hello + push) and prior daily closes per connected
   // product; re-seed prior closes on a trading-day roll.

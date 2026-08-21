@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { ToastProvider } from '../components/Toast';
 import { useToast } from '../components/toastContext';
 import { isSectionId, type SectionId } from './sections';
@@ -10,7 +10,8 @@ import { WebSocketDataSource } from '../services/datasource/WebSocketDataSource'
 import { clearSession, currentValidToken } from '../services/auth/session';
 import { MockOrchestrator } from '../services/mock/orchestrator';
 import { SettingsSync } from '../services/settingsSync';
-import { BASE_TOPICS, topicsForSection } from '../services/ws/topics';
+import { activeProductTopics, liveHeatRequested } from '../services/ws/topics';
+import { heatMailboxes } from '../features/heatmap/heatMailboxes';
 import { tolerateTopicError } from '../services/ws/subscribeSafety';
 import { useConnectionStore } from '../store/connection';
 import { initTheme } from '../theme/theme';
@@ -60,6 +61,10 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
   const bootSectionRef = useRef<SectionId | undefined>(
     isSectionId(params.section) ? params.section : undefined,
   );
+  // Same capture-at-mount rule for the live column opt-in: the boot connection
+  // is opened once, and ProductProvider re-asserts the set on every later
+  // change including this one.
+  const bootHeatRef = useRef(liveHeatRequested(useLocation().search));
 
   useEffect(() => {
     const mock = import.meta.env.VITE_USE_MOCK === 'true';
@@ -85,7 +90,14 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
       source = mockDs;
     } else {
       const token = currentValidToken() ?? undefined;
-      source = new WebSocketDataSource({ token, onUnauthorized: () => clearSession() });
+      source = new WebSocketDataSource({
+        token,
+        onUnauthorized: () => clearSession(),
+        // The live heatmap column. The transport hands the bytes over
+        // undecoded; the registry decodes and holds them for a render loop.
+        onHeatFrame: (product, frame) => heatMailboxes.accept(product, frame),
+      });
+      cleanups.push(() => heatMailboxes.clear());
     }
 
     const sync = new SettingsSync(source, DEFAULT_PRODUCT, { mock, toast });
@@ -95,8 +107,9 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
     // (§2.2.1). Expected rejections (unknown-topic fallback, transient disconnect) are
     // tolerated; anything unexpected is surfaced (never silently swallowed). P3's
     // ProductProvider then drives topics by route.
-    const bootSection = bootSectionRef.current;
-    const bootTopics = bootSection ? topicsForSection(bootSection) : BASE_TOPICS;
+    const bootTopics = activeProductTopics(bootSectionRef.current, {
+      heat: bootHeatRef.current,
+    });
     void source.replaceTopics(DEFAULT_PRODUCT, bootTopics).catch(tolerateTopicError);
 
     if (mock) {

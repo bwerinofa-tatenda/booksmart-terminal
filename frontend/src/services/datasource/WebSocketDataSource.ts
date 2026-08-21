@@ -17,6 +17,15 @@ export interface WebSocketDataSourceOptions {
   onUnauthorized?: () => void;
   /** Injectable worker factory (tests). */
   workerFactory?: WorkerFactory;
+  /**
+   * One encoded BKH2 column, keyed by the product it arrived for.
+   *
+   * Forwarded and not consumed. Decoding it means `decodeBkh2`, which lives in
+   * the heatmap feature, and nothing under `services/` imports a feature: the
+   * receiver decodes, which is the same rule `ManagedConnection` states for the
+   * hand-off one layer down. The app wires this to `heatMailboxes`.
+   */
+  onHeatFrame?: (product: ProductId, frame: ArrayBuffer) => void;
 }
 
 export class WebSocketDataSource implements DataSource {
@@ -35,6 +44,7 @@ export class WebSocketDataSource implements DataSource {
       onRestored: (product, eventType, from) => {
         useStalenessStore.getState().observe(product, eventType, from);
       },
+      onHeatFrame: options.onHeatFrame,
     });
   }
 
