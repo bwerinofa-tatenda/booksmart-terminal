@@ -1247,6 +1247,70 @@ async def test_one_bad_store_slot_does_not_end_the_column_stream() -> None:
     assert failed_calls == clean_calls + 1, "one extra call, which is the retry"
 
 
+def test_a_failing_tier_does_not_cost_the_other_tiers_their_slot() -> None:
+    """Re-review codex MAJOR 1: a defect N4's own containment introduced.
+
+    ``_accumulate`` walks the tiers in ONE loop and calls ``emit`` from inside
+    it, so a tier-0 store callback that raises leaves the loop before tiers 1
+    to 4 have ingested the slot at all. Before N4 that killed the sampler,
+    which is worse for liveness and BETTER for the store, because a dead
+    sampler writes nothing rather than writing a number that is quietly wrong.
+    N4 turned a loud failure into a short row nobody can see.
+
+    The existing arm above cannot catch this, and the reason is worth keeping:
+    it records ``(tier, ts_ms)``, and that pair IS identical through the
+    failure, because the retry re-emits the same bucket at the same close. What
+    the slot costs is inside the frame. So this arm DECODES, and checks the
+    three things that move independently of each other - the source count, the
+    PARTIAL flag, and the level sum, which is divided by a fixed divisor and so
+    reads low when a source is missing.
+    """
+
+    def drive(fail_first: bool) -> tuple[int, list[tuple[int, int, bool, int]]]:
+        book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+        sampler = _sampler(book, interval_ms=1000)
+        calls = 0
+        rows: list[tuple[int, int, bool, int]] = []
+
+        def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+            nonlocal calls
+            calls += 1
+            if fail_first and calls == 1:
+                raise RuntimeError("the writer queue is full")
+            if tier != 1:
+                return
+            column = decode_column(frame)
+            rows.append(
+                (
+                    ts_ms,
+                    column.source_count,
+                    bool(column.flags & FLAG_PARTIAL),
+                    sum(column.levels.values()),
+                )
+            )
+
+        for now_ms in (0, 1000, 2000, 3000):
+            # run()'s N4 containment, reproduced at the seam it protects. The
+            # point of the finding is that the caller CANNOT tell these apart,
+            # so the test must swallow it exactly as run() does.
+            try:
+                sampler.sample(now_ms, emit=emit)
+            except RuntimeError:
+                pass
+        return calls, rows
+
+    clean_calls, clean = drive(fail_first=False)
+    failed_calls, failed = drive(fail_first=True)
+
+    # The positive control states its own numbers rather than being derived by
+    # loosening the failing arm, so it cannot quietly agree with the defect.
+    # Four one-second slots close tier 1's first four-second bucket exactly.
+    assert clean == [(4000, 4, False, 5)], "the control closed a FULL tier-1 bucket"
+
+    assert failed == clean, "tier 1 keeps every source through tier 0's failure"
+    assert failed_calls == clean_calls + 1, "one extra call, which is tier 0's retry"
+
+
 async def test_a_slot_that_fails_every_time_logs_once_and_not_per_slot(caplog) -> None:
     """N4's second half, and it is the reason the containment carries a counter.
 
