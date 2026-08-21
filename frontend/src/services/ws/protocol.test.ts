@@ -265,4 +265,51 @@ describe('frameToWorkerMessage', () => {
   it('routes a decoded scalar to nothing', () => {
     expect(frameToWorkerMessage(66 as unknown as Record<string, unknown>)).toBeNull();
   });
+
+  function distinctColumn(): Uint8Array {
+    const frame = column();
+    // A distinctive payload, because the assertions below compare the posted
+    // bytes against the frame's. Against a zero frame inside a zero buffer
+    // every 44-byte slice is equal and the comparison proves nothing.
+    for (let i = 4; i < frame.length; i += 1) frame[i] = i;
+    return frame;
+  }
+
+  /** The column at byte 32 of a 120-byte buffer, with its own view. */
+  function embedded(): { backing: Uint8Array; view: Uint8Array } {
+    const backing = new Uint8Array(120).fill(0xee);
+    backing.set(distinctColumn(), 32);
+    return { backing, view: backing.subarray(32, 76) };
+  }
+
+  it('hands over the column bytes when the frame is a view into a larger buffer', () => {
+    // Council minor N6. `decodeFrame` passes a Uint8Array straight through, so
+    // the view this function receives is whatever the caller handed it, and
+    // `.buffer` alone reads from the START of that buffer for its WHOLE
+    // length. `decodeBkh2` gets this right, passing byteOffset and byteLength
+    // into its DataView, so the two halves of one path disagree about the same
+    // frame: the decoder is offset-correct and the router is not.
+    const { view } = embedded();
+
+    const routed = frameToWorkerMessage(view);
+
+    const msg = routed?.msg as { type: 'heat'; frame: ArrayBuffer };
+    expect(new Uint8Array(msg.frame)).toEqual(view);
+  });
+
+  it('does not hand the surrounding buffer over when the frame is a view into it', () => {
+    // The second half, and the reason the fix cannot simply widen the frame.
+    // Transfer DETACHES, so posting the backing buffer takes out every other
+    // view onto it as well. What is posted and what is transferred have to be
+    // the same object, and neither can be the buffer the frame sits inside.
+    const { backing, view } = embedded();
+
+    const routed = frameToWorkerMessage(view);
+
+    const msg = routed?.msg as { type: 'heat'; frame: ArrayBuffer };
+    expect(routed?.transfer).toHaveLength(1);
+    expect(routed?.transfer?.[0]).toBe(msg.frame);
+    expect(msg.frame).not.toBe(backing.buffer);
+    expect(msg.frame.byteLength).toBe(44);
+  });
 });
