@@ -74,7 +74,15 @@ ES/NQ alone. Audit per container, not per stack.
   intentionally dirty because `docker-compose.yml:11` carries the pin, it must never enter git
   history, and `deploy.ps1` will refuse until you pass `-Force`.
 
-- [ ] **🔴 The bridge goes up FIRST and ALONE, and this script does the opposite by default.**
+- [x] **✅ DONE 2026-08-21 05:28:57Z. The bridge is ALREADY deployed alone and verified, so DO NOT
+  run the two commands below.** Image `sha256:3aab8fdb`, built 04:32:39Z from `b4e7e2e`, recreated in
+  3.8 s with nats, timescaledb, watchdog, caddy and all three products untouched. Afterwards the
+  bridge reads **0 restarts, healthy, 0 errors, 0 exceptions**, `rithmic.connected` once and
+  `rithmic.subscribe_market_data` three times, one per instrument. A full `up -d --dry-run` now
+  reports the bridge as `Running`, which is what says this script will leave it alone. **Read the
+  corrected check at the end of this bullet before ticking anything**, because its expected value
+  moved. The rest is kept as the standing rule for the next bridge change.
+  **🔴 The bridge goes up FIRST and ALONE, and this script does the opposite by default.**
   Opened 2026-08-20 with heatmap step 0.11a, at `b4e7e2e`. `services/rithmic-bridge` now stops
   asking Rithmic for depth-by-order and stamps a `ConnectionGeneration` on every published tick, so
   the next build changes the one image **all three products** feed from.
@@ -110,9 +118,30 @@ ES/NQ alone. Audit per container, not per stack.
       Select-String "rithmic.connected|rithmic.subscribe_market_data|rithmic.subscribe_depth_by_order"
   ```
   `rithmic.connected` plus one `rithmic.subscribe_market_data` per configured instrument is the
-  healthy shape. **Zero `rithmic.subscribe_depth_by_order` is step 0.11a's own result on live**,
-  since no consumer asks for MBO any more, so a line naming it means something still sends `mbo` in
-  its `data_types` and is worth reading before you tick this box.
+  healthy shape.
+  🛑 **CORRECTED 2026-08-21 05:35Z, and the correction is the whole value of having deployed the
+  bridge on its own. This bullet used to say "zero `rithmic.subscribe_depth_by_order` is step
+  0.11a's own result on live". THAT IS WRONG BEFORE THE PRODUCTS DEPLOY, and reading it as written
+  sends you chasing a bug that is not there.** Measured on the live bridge at 05:29Z, minutes after
+  the recreate: **three** of them, one per instrument, and every one is correct. F14 has two halves
+  and they ship in different images. The bridge half stops the connect loop asking on its own, which
+  0.11a did and which is confirmed by there being no `subscribe_depth_by_order` without a matching
+  command. The Python half stops the products ASKING, and it is `ed68d9e` at 2026-08-20 14:35:58Z,
+  which is **two hours and ten minutes AFTER** the product image now running was built at 12:25:12Z.
+  So the three products still send `data_types: ["trade","bbo","mbo","mbp"]`, the `subscribe` gate
+  correctly honours what it is sent, and the bridge subscribes. Nothing is faulty.
+  🔑 **So the expected value depends on which side of the PRODUCT deploy you are on**, and it is the
+  product image that decides it, not the bridge:
+
+  | when | `subscribe_depth_by_order` | reading |
+  |---|---|---|
+  | products older than `ed68d9e` | **one per instrument** | correct, F14 half-shipped |
+  | products at or after `ed68d9e` | **zero** | correct, F14 complete |
+  | any count with no matching `subscribe` command | any | a real fault, the connect loop is asking again |
+
+  The last row is the one that was always worth checking and the only one the old sentence got
+  right. Confirm the side you are on with `docker image inspect booksmart-booksmart --format
+  '{{.Created}}'` against `git log -1 --format=%cI ed68d9e` before treating a count as a defect.
 
   Retire this box once a bridge carrying `b4e7e2e` or later is confirmed running in production.
 
