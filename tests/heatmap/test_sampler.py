@@ -15,6 +15,8 @@ ts = 4000.
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 
 from booksmart.feeds.rithmic.order_book import SeedState
@@ -1008,3 +1010,140 @@ def test_every_interval_the_product_can_run_is_still_accepted() -> None:
     for interval_ms in (1, 10, 20, 25, 50, 100, 200, 250, 500, 1000):
         sampler = _sampler(book, interval_ms=interval_ms)
         assert sampler._samples_per_second == 1000 // interval_ms
+
+
+# Slot containment, council minor N4. run()'s ``while True`` wraps nothing, so
+# one exception out of sample(), live() or emit() ends the loop for good.
+# Nothing restarts it: main.py attaches log_background_task_exception, which
+# records the death and stops there. The precedent for containing it is
+# _drain_client_queue, which already catches per send rather than letting one
+# bad client end the fan-out.
+
+
+async def test_one_bad_wire_slot_does_not_end_the_column_stream() -> None:
+    """N4, the ``live`` half, and the shape is not hypothetical.
+
+    Council gate N7 was a KeyError raised out of ``broadcast_heat_column``. That
+    is the callable passed as ``live`` here, so before N7 was fixed a single
+    departing client would have taken the column stream down for the life of the
+    process and left every dashboard dark until the next deploy.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    delivered: list[bytes] = []
+    calls = 0
+
+    def live(frame: bytes) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("the wire refused this frame")
+        delivered.append(frame)
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 5:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=live)
+
+    assert calls == 5, "every slot after the bad one still reached the wire"
+    assert len(delivered) == 4
+
+    # And the grid did not re-anchor around the loss. The frames that survived
+    # carry the instants the clock would have given them anyway, so a failed
+    # slot is a hole rather than a shift, which is the same convention A-D23
+    # already applies to a stall.
+    first_instant = 1_750_000_000_050
+    assert [decode_column(f).epoch_ms for f in delivered] == [
+        first_instant + (k + 1) * 50 for k in range(1, 5)
+    ]
+
+
+async def test_one_bad_store_slot_does_not_end_the_column_stream() -> None:
+    """N4, the ``emit`` half. A full BatchWriter queue is the live shape.
+
+    At 1000 ms every slot closes a tier-0 bucket, so ``emit`` is reached on each
+    one and the failure lands inside sample() rather than after it.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    stored: list[int] = []
+    calls = 0
+
+    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("the writer queue is full")
+        stored.append(ts_ms)
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 4:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(
+        book,
+        interval_ms=1000,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+
+    with pytest.raises(_StopRun):
+        await sampler.run(emit)
+
+    assert calls == 4
+    assert stored == [1_750_000_002_000, 1_750_000_003_000, 1_750_000_004_000]
+
+
+async def test_a_slot_that_fails_every_time_logs_once_and_not_per_slot(caplog) -> None:
+    """N4's second half, and it is the reason the containment carries a counter.
+
+    A persistent failure at 50 ms is twenty tracebacks a second, forever. Docker
+    rotates this log, so that does not fill a disk: it destroys every other line
+    in the window, which is worse, because it takes out the evidence needed to
+    diagnose the thing doing it. One traceback and then a count is what a
+    diagnosis actually needs.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+
+    def live(frame: bytes) -> None:
+        raise RuntimeError("the wire is gone")
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 20:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+
+    with caplog.at_level(logging.ERROR, logger="booksmart.heatmap.sampler"):
+        with pytest.raises(_StopRun):
+            await sampler.run(live=live)
+
+    tracebacks = [r for r in caplog.records if r.exc_info is not None]
+    assert len(tracebacks) == 1, (
+        f"twenty failed slots produced {len(tracebacks)} tracebacks; a persistent "
+        "failure at 50 ms would bury every other line in the log"
+    )
