@@ -708,6 +708,21 @@ MBO event stream feeds the book"*. `indicators/liquidity/heatmap.py:567-570` say
 MBP-only feed `defender_type` is already a concentration proxy and not a per-order measurement, so
 that prompt line was **already false before F14** and is not this change's defect. Flagged, not fixed.
 
+✅ **APPLIED 2026-08-21 at `df9d8a7`, D337, on the operator's "apply the findings".** Leaving it was
+the right call for F14 and the wrong call for the repo, and the gap between those two is the reason
+this section exists at all. Both legs reached it independently, both were correct that it sat outside
+the change, and the effect of both being correct was that nobody owned it. The bullet now states the
+permanent fact instead of a condition, and the tape-proxy fallback is preserved word for word.
+
+⚠️ **The half worth carrying is WHY the false form was worse than a plain stale sentence.** It was
+conditional on a state the model has no field for. Nothing in the prompt tells it whether MBO feeds
+the book, so *"live only while the MBO event stream feeds the book"* reads to the model as an
+invitation to assume the live branch and weight `defender_type` fully. A stale sentence misinforms
+once; a sentence conditioned on an unobservable makes the reader guess, and the guess defaults to the
+generous branch. **This one needed no deploy window either**, which is what separates it from the
+`:766` bullet above: `ca993d8` predates the running image by eight days, so the line is false on both
+sides of 0.13 and true on both sides after. Measured from inside the container rather than reasoned.
+
 ### What I verified, and what I did not
 
 - Both legs' blockers and majors were re-derived from source rather than accepted: `dynamics.py:328`
@@ -789,6 +804,15 @@ remediation touched.
 ### Finished but unapplied, and why
 
 - **Step 0.11a and the bridge-side MBO closure** remain the operator's call, unchanged by this gate.
+  ✅ **CALLED AND SHIPPED 2026-08-21.** The operator took it, `b4e7e2e` carries the C# half, and the
+  bridge was built and recreated **alone** at 05:28:57Z rather than inside the 0.13 deploy, so the
+  ordering this step exists to protect was satisfied instead of contested. Verified after the
+  recreate: 0 restarts, healthy, 0 `error` and 0 `Exception` in 600 lines, `rithmic.connected` 1, and
+  `rithmic.subscribe_market_data` 3, one per instrument. `tasks/heatmap-0-11a-2026-08-20.md` holds
+  the full table.
+
+**So this list is now empty, and the sentence that used to close it is retired.** Both items above
+are applied and so is the out-of-scope finding at `:292`. Nothing from this gate is outstanding.
 
 **One item left this list after it was written, and the reason is worth keeping rather than
 editing away.** The three `trader_expert.md` prompt lines (`skills/gc/…:766`, `skills/es/…:770`,
