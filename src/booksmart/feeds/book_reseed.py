@@ -1,12 +1,21 @@
 """The book re-seed lever: ask the bridge for a fresh image after a restart.
 
 C3 step 11. Rithmic sends one SNAPSHOT_IMAGE per subscription and the bridge
-de-duplicates a repeat subscribe, so a Python-only restart rejoins a stream
-Rithmic already holds and never receives another image. The reconstructed book
-then starts empty and learns a price level only when something at that level
-changes, which is why a BRIDGE restart re-seeds and a PYTHON restart does not.
-This asks the bridge to cycle the market-data subscription for one symbol,
-which is the only thing that makes Rithmic send another image.
+de-duplicates a repeat subscribe, so a process that rejoins a stream Rithmic
+already holds never receives another image. The reconstructed book then starts
+empty and learns a price level only when something at that level changes. This
+asks the bridge to cycle the market-data subscription for one symbol, which is
+the only thing that makes Rithmic send another image.
+
+Measured 2026-08-21, and it narrows which restarts this covers. A GRACEFUL stop
+publishes an unsubscribe on the way out, so the bridge drops the key and the
+next boot's subscribe is a first subscription that Rithmic owes an image. A
+graceful restart therefore re-seeds on its own and reaches the skip branch
+below, which is what both a deploy and a plain restart of the product container
+returned that morning. The sentence this replaces read "a BRIDGE restart
+re-seeds and a PYTHON restart does not", and the second half of that is true
+only when no unsubscribe was sent: a SIGKILL, an OOM kill, or a hard crash.
+That is this lever's domain, and no ordinary restart reproduces it.
 
 Two things here are load-bearing and neither is obvious from the code.
 
