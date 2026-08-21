@@ -4171,3 +4171,61 @@ finished the work. Recorded as **D328**.
 
 Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
 [[feedback-agent-file-ownership]], [[deploy-verify-the-premise-not-just-the-code]].
+
+---
+
+## An agent's own Edit resets the creation stamp, so ctime cannot date a file it touched
+
+**2026-08-21.** The operator asked how old `docs/Practical Applications.md` is. The obvious
+instrument answered `created 2026-08-21T07:49:26`, which is **today, during my session**, and it is
+wrong by five months. The file was written `2026-03-25 21:12`.
+
+**The mechanism, and it is the `Edit` tool rather than anything about the repo.** `Edit` rewrites
+the file rather than modifying it in place, and on Windows `st_ctime` is the CREATION time, not the
+inode-change time. So an `Edit` mints a fresh creation stamp. The same session proves it both ways
+in one listing, because I had edited some of these files with `Edit` and others with a Python
+`write_text`:
+
+| file | ctime after my edit | real creation | tool I used |
+|---|---|---|---|
+| `docs/Practical Applications.md` | 2026-08-21 07:49:26 | 2026-03-25 | `Edit` |
+| `docs/booksmart-system-explainer.md` | 2026-08-21 07:50:51 | earlier | `Edit` |
+| `docs/telegram-formatting-sprint-plan.md` | **2026-07-10 01:25:47** | 2026-07-10 | `write_text` |
+| `docs/new-feature-sprint-plan-template.md` | **2026-07-10 01:25:47** | 2026-07-10 | `write_text` |
+| `docs/recording-sessions-guide.md` | **2026-07-10 01:25:47** | 2026-07-10 | `write_text` |
+
+An in-place truncate preserves the stamp; a write-and-rename does not. Note the tell that would
+otherwise be invisible: for the `Edit`ed files `ctime == mtime` to the second, because both were set
+by the same rewrite. **`ctime == mtime` on a file you have edited means the stamp carries no
+history, not that the file is new.**
+
+**Why this bites hardest exactly where it is most needed.** `docs/` is gitignored here, so most
+documents under it have no commit history at all and the filesystem looks like the only instrument
+available. That is the same set of files an agent is most likely to have just edited, so the
+instrument is destroyed by the act that makes you want to use it. It fails silently and it fails
+confidently: a plausible ISO timestamp comes back with no warning attached.
+
+🔑 **So never date a file from `ctime`, and treat `mtime` as valid only until something writes.**
+Date it from something outside the working copy:
+
+- `git log --diff-filter=A --format=%cI -- <path>` when the file is tracked. Nothing an agent does
+  to the working tree moves it.
+- **The sibling repo `Projects/booksmart`**, which still holds pristine copies of the inherited
+  `docs/` tree. `Practical Applications.md` sits there at 38,112 bytes with mtime `Mar 25 21:12`,
+  and a diff against ours showed the two are identical apart from the blocks I had added that
+  morning. That is a dated copy AND a content check in one command.
+- **`docs/archive/fable_sessions_export.jsonl`**, which carries captured `ls -l` output with real
+  timestamps. Line 741, stamped `2026-06-10T19:34:37Z`, shows the same size and the same mtime, so
+  two independent sources agree without either being the working copy.
+- `graphify-out/<date>/manifest.json` records a per-file mtime per day, which answers what the tree
+  held on a given date. It did not help here, because the manifest indexes no `docs/` path at all,
+  and that is worth knowing before reaching for it. Its keys are absolute Windows paths, so confirm
+  the key shape before reading a miss as an absence.
+
+**And date the CLAIM, not just the file.** The answer that mattered was not "March" on its own; it
+was that the VPIN→SVI cutover landed `2026-05-11` in the sibling repo (`e3807de`), seven weeks
+*after* the document was written. That turns "this document is wrong" into "this document was
+correct and nothing came back to it", which is a different finding with a different fix.
+
+Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
+[[booksmart-terminal-repo-lineage]], [[feedback-read-not-shell-for-files]].
