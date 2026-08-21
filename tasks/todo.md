@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### SVI is not VPIN: remove the flow-toxicity naming outside `docs/documentation/`
 
-**STATUS:** IN PROGRESS
+**STATUS:** DONE
 **LAST UPDATED:** 2026-08-21
 
 **Why.** The repo calls the SVI indicator "flow toxicity" and "VPIN" in prose while the code
@@ -49,23 +49,74 @@ files an agent reads first, and it inverts how `signed_pressure_short` must be r
       where `SVIUpdate` has `signed_pressure_short` and `flow_regime`. Data block re-parsed as
       JSON after the edit; second script block passes `node --check`.
 
-**NEXT:** `BookSmart Architecture.drawio`. It carries a whole diagram page named `VPIN`
-documenting a `VPINCalculator` / `VPINConfig` / `VPINUpdate` / `VPINAlert` that no longer exist,
-a `VPINMetricModel` with `vpin NUMERIC(5,4) NOT NULL` (the unsigned column migration 0004 dropped),
-and a `VPINMonitor` frontend panel. Rewrite against `SVITracker`, `SVIConfig`, the real `SVIUpdate`
-/ `SVIAlert` field lists and the `svi_metrics` columns from
-`alembic/versions/0004_replace_vpin_with_svi.py:26-46`. Then verify:
-`rg -i "toxic|vpin" --glob '!docs/documentation/**'`, `python -m pytest tests -q`,
-`python -m ruff check src scripts tests`, `python scripts/vale_changed.py`. None of these files is
-a live bind mount, a scheduled-task script or an image-config path, so there is no ordering
-constraint and nothing here is a deploy.
+- [x] `8906fde` — `BookSmart Architecture.drawio`. A whole diagram page named `VPIN`, a
+      `VPINCalculator`, `VPINConfig`, `VPINUpdate`, `VPINAlert` and a `VPINMonitor` panel, none of
+      which exist. **The schema box was the trap:** the obvious source is
+      `0004_replace_vpin_with_svi`, and it is three migrations stale, so the box was rebuilt from
+      `core/models.py:264-290` instead. All 22 columns, and it names the 30-day retention from
+      `0016`. The event boxes carried invented field lists and now carry the published ones.
+- [x] the eight current `docs/` files, **uncommitted because `docs/` is gitignored** and none of
+      the eight has a `!docs/` exception. The edits are on disk, which is where these documents
+      live; adding tracking exceptions would be a separate decision and was not taken.
+      `booksmart-system-explainer.md` (the worst of them: it said outright "There is no separate
+      VPIN implementation. It is SVI"), `backend-context.md` (documented `indicators/vpin/` as a
+      real directory with VPIN's definition), `data-contracts-backend.md` (`VPINUpdate` /
+      `VPINAlert` contract rows and a `VPIN, VPIN_ALERT` message-type list, against a live enum
+      that reads `SVI` and `SVI_ALERT`), `rithmic-integration-guide.md`, `recording-sessions-guide.md`,
+      `new-feature-sprint-plan-template.md` (a live template pointing new work at the missing
+      directory), `telegram-formatting-sprint-plan.md` (status DRAFT, so live, naming
+      `broadcast_vpin` / `broadcast_vpin_alert` / `format_vpin_*` where the code has `_svi_`), and
+      `Practical Applications.md`.
+- [x] `AGENTS.md` alias correction, and it refutes what this file said an hour earlier. Measured
+      across every env source: `TELEGRAM_VPIN_THREAD_ID` is set in **no** `.env` file and in **no**
+      running container, and neither is `TELEGRAM_SVI_THREAD_ID`, so the thread id comes from the
+      profile default and the alias has no live reader. It is dead code kept for compatibility, not
+      a name blocked behind an `.env.prod` write.
+
+**NEXT:** nothing outstanding. Verification run and its result:
+- `python -m ruff check src scripts tests` — **All checks passed.**
+- `PYTHONPATH=src python -m pytest tests -q` — **5 failed, 6159 passed, 27 skipped.** ⚠️ **None of
+  the five is mine, and this is the shared-tree hazard, not a regression.** All five are in the
+  other session's in-progress volume-profile work, which is uncommitted in this tree:
+  `src/booksmart/ai/mech_dimensions.py`, `src/booksmart/indicators/volume_profile/config.py`, the
+  three `config/templates/*.yaml`, `tests/fixtures/golden_config_gc.json` and both failing test
+  files all show as `M` and none was touched here. Proven rather than asserted: a detached worktree
+  at HEAD passes all five and fails a **different** three
+  (`test_every_shipped_product_template_enables_it[es-draft|gc-default|nq-draft]`), so the failure
+  set tracks their working tree, not the commits. This task changed no Python that any test imports;
+  `scripts/test_pipeline_routing.py` is a standalone script and nothing imports it.
+- Residual sweep, `grep -rn -i "toxic|vpin"` over the whole repo excluding `docs/documentation/`,
+  `docs/archive/`, `docs/ai evaluation prompts/` and `alembic/versions/`: **every surviving match
+  is deliberate.** Code tree is clean of "toxic" entirely and carries VPIN only at the three alias
+  sites. The rest are the correction sentences written by this task, correct academic citations, or
+  the DECIDED carve-outs below.
+
+None of the touched files is a live bind mount, a scheduled-task script, `frontend/dist` or
+`.env.prod`, so nothing here is a deploy and there is no ordering constraint.
 
 **DECIDED:**
 - The replacement term is **signed volume imbalance**, because that is what `tracker.py:1` and
   `SVIConfig`'s own docstring already call it. Not an invented phrase.
-- `TELEGRAM_VPIN_THREAD_ID` stays. Renaming it is an `.env.prod` write, and `profiles.py:53`
-  already carries it as an explicit legacy alias with `TELEGRAM_SVI_THREAD_ID` first.
-  `tests/test_session_profile.py:272` pins that alias and stays too.
+- `TELEGRAM_VPIN_THREAD_ID` stays, and the reason first written here was wrong. It is not blocked
+  behind an `.env.prod` write: nothing sets it anywhere. It stays because it is a working
+  backward-compatibility shim behind `TELEGRAM_SVI_THREAD_ID` (`profiles.py:53`), removing it is a
+  behaviour change with no benefit, and it is not code this task wrote.
+  `tests/test_session_profile.py:272` pins the alias and stays too.
+- **`docs/archive/**` is out of scope** (~30 files, 400+ matches). Those are sprint plans from the
+  era when VPIN *was* the implementation, so they were accurate when written. Rewriting them
+  falsifies the record and breaks every reference into them, which is the same reasoning this repo
+  already applies to the alembic chain and to the duplicated D193/D194 rows.
+- **`docs/ai evaluation prompts/**` is out of scope.** Those are frozen evaluation fixtures
+  ("VPIN elevated at 0.621"). Editing a fixture changes what the evaluation measures.
+- **`docs/Practical Applications.md` section 5 was flagged, not rewritten.** It is a whole
+  trader-facing chapter on VPIN with alert tiers (`INFO` / `WARNING` / `CRITICAL` / `NORMALIZING`)
+  and a trend field (`RISING` / `FALLING` / `STABLE`) that nothing emits. Two setups and two risk
+  rules elsewhere in the document are built on those tiers. A correction block now heads the
+  section and
+  each of the four downstream sites carries a one-line warning, following the precedent
+  `docs/deepseek-macro-analysis-strategy.md:9-14` already sets in this repo. **The replacement
+  doctrine is the operator's to write, not an agent's** - it is trading guidance a human reads as
+  the product, which is the line AGENTS.md draws.
 - Both alembic migrations stay. `0001_add_vpin_metrics` and `0004_replace_vpin_with_svi` are
   history, and the chain is how the live Timescale volume is rebuilt.
 - `docs/specialists/svi.md` and `docs/specialists/absorption.md` keep their VPIN citations. They
@@ -77,8 +128,21 @@ constraint and nothing here is a deploy.
   and `docs/frontend-v2-sprint-plan.md:291,677` (correctly recording that the VPIN event types do
   not return). `docs/frontend-spec/regime-monitor-build-spec.md:144,150` is a build spec against
   the deleted `client/` tree, so its `"vpin"` localStorage key is dead history.
+- `docs/directional_frameworks_orderbook.md` §7 and `docs/abm_complex_adaptive_systems_financial_markets.md`
+  keep everything. They are reference documents about market microstructure generally, and §7 gives
+  the **correct** unsigned formula `|Buy - Sell| / Total`. They are the evidence for the
+  distinction, not instances of the error.
+- `docs/indicator-suites-reference.md` and `docs/deepseek-macro-analysis-strategy.md` were already
+  right and were left alone. Both explicitly contrast SVI with VPIN and cite migration `0004`.
+- `docs/all open notes/errors noted.txt:16` is the operator's own raw note. Not an agent's to edit.
+- `docs/aws-summit-2026-08-19-kit.html:523` keeps "flow toxicity". It is inside a quote listing
+  categories of desk analysis, where the phrase is standard industry vocabulary and makes no claim
+  about SVI, and the event it was written for is past.
 
-**OPEN:** none.
+**OPEN:** one, and it is for the operator rather than unresolved work. `docs/Practical Applications.md`
+section 5 is flagged but still describes the retired VPIN. Rewriting it into SVI doctrine means
+deciding what a trader should *do* on `TRENDING_LONG`, `ABSORBING` and `CHOPPY`, which is product
+text, not a coding call. Say the word and it gets drafted.
 
 ---
 
