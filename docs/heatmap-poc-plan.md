@@ -70,15 +70,41 @@ whatever standing rev 3 gave them.
   nothing downstream of it still counts MBO, and as of `b4e7e2e` the bridge no longer asks Rithmic
   for it either. **The Phase 0 council has RUN and its remediation is applied**; the report
   is `docs/heatmap-poc-phase-0-gate.md` and every fix that was mine to take is committed. What is
-  left in Phase 0 is **0.13 the deploy, and it is now HALF DONE: the bridge half ran on 2026-08-21
-  at 05:28:57Z, alone and verified, so the ordering this step exists to protect is SATISFIED rather
-  than contested.** The product half rides the other session's cron one-shot at 07:11Z on
-  2026-08-21, which a dry-run confirms will leave the bridge alone. See `NEXT`.
-- **LAST UPDATED:** 2026-08-21 05:45Z, after the bridge-alone deploy. Read what is left as its
-  members rather than as a count, because a remembered "nothing left" is exactly what the council
-  refuted here. One member: **0.13's product half**, booked on a job this session does not own.
-  The three `trader_expert.md` lines moved off this list at `84ff070` under **D312**; **0.11a**
-  moved off it at `b4e7e2e` under **D316**.
+  was left in Phase 0 was **0.13 the deploy**. ✅ **0.13 IS DONE AND PHASE 0 IS CLOSED.** The bridge
+  half ran alone at 05:28:57Z; the product half ran at **07:27:36Z to 07:31:44Z on 2026-08-21**,
+  image built 07:28:43Z, all products recreated 07:28:56Z, and it is verified below.
+- **LAST UPDATED:** 2026-08-21 07:32Z, after the product deploy. ✅ **Nothing is left in Phase 0.**
+  The three `trader_expert.md` lines moved off this list at `84ff070` (**D312**), **0.11a** at
+  `b4e7e2e` (**D316**), the council's out-of-scope `:292` finding at `df9d8a7` (**D337**), and
+  **0.13** here. Read that as its members rather than as a count, because a remembered "nothing
+  left" is exactly what the council refuted here.
+
+  **0.13 verified after the recreate, and the first row is the whole of F14:**
+
+  | check | before | after |
+  |---|---|---|
+  | `rithmic.subscribe_depth_by_order` | 3, one per instrument | **0** |
+  | `rithmic.subscribe_market_data` | 3 | 3, unchanged |
+  | `rithmic.connected` | 1 | 1 |
+  | `"mbo"` in the deployed `nats_feed.py` | 4 | **2**, matching the tree, both decode-path literals at `:1226` and `:1240` |
+  | `Exception` in 600 bridge lines | 0 | 0 |
+  | containers | 8 up | 8 up, bridge healthy |
+  | `dist` / `dist.rollback` | 08-20 build / 08-20 08:17 | **07:28:26Z / 2026-08-20 12:24:57Z**, correctly paired |
+
+  ⚠️ **Six `error` matches in the bridge log are FALSE POSITIVES and are recorded so the next reader
+  does not re-open them.** All six are `rithmic.history_replay_finished` at `"level":"info"`, for
+  `GCZ6`, `ESU6` and `NQU6`, three `complete` and three `empty`; the substring matches a field name.
+  The seeding replay ran normally on all three products after the recreate.
+
+  ❌ **One prediction in the previous revision of this block was WRONG and is corrected rather than
+  quietly dropped.** It said the 07:11Z job "will leave the bridge alone", on a `up -d --dry-run`
+  taken at 05:39Z that reported the bridge `Running`. **The bridge WAS recreated, at 07:28:56Z.**
+  The dry-run was honest about the state it was taken in and could not see past it: `deploy.ps1:511`
+  runs `build` with **no service list**, so every service including `rithmic-bridge` gets a fresh
+  image, and `up -d` then recreates whatever the image id moved under. **A dry-run predicts the next
+  command, not the next command after a build.** What the bridge-alone deploy actually bought is
+  unchanged and is not this: it was a clean attributable measurement at 05:28Z, which is what caught
+  `subscribe_depth_by_order` at 3 and told us F14 was half-shipped rather than broken.
 - **DONE:**
   - Rev 3 written 2026-08-14 against two gates, both on disk unedited.
   - PARKED 2026-08-15 pending A5.
