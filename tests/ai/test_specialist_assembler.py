@@ -260,17 +260,22 @@ def test_options_wall_vp_coincidence_uses_session_poc_when_developing_off():
     """A SESSION POC sitting on a dealer wall must surface in the VP wall block.
 
     The review's finding: the VP branch read developing-only nodes, but
-    ``developing_va_enabled`` defaults False in prod, so the developing fields are None
-    and a session POC on a wall was silently dead. The adapter now uses the full VP
-    value-node set (session POC/VA/HVN fallbacks), so the VP-at-wall read is real in
-    prod, and the LIQ-only path is untouched (no double-report).
+    ``developing_va_enabled`` was False everywhere in prod, so the developing fields
+    were None and a session POC on a wall was silently dead. The adapter now uses the
+    full VP value-node set (session POC/VA/HVN fallbacks), so the VP-at-wall read is
+    real in prod, and the LIQ-only path is untouched (no double-report).
+
+    F8a turned the flag on in all three templates on 2026-08-21 and this test still
+    holds, because the scenario it pins is the ABSENCE of developing fields, not the
+    flag. They are absent for the first ``developing_min_coverage_minutes`` of every
+    window, so this is the session-open and post-restart case rather than a dead one.
     """
     from booksmart.ai.specialists.adapters import WallCoincidenceAdapter
 
     ctx = {
         "instrument": "GCM6",
         "hedging_pressure": {"regime": "positive_gamma", "call_wall_strike": 2351.0},
-        # NO developing_* fields (the prod default) — only a SESSION POC on the wall.
+        # NO developing_* fields (a cold window) — only a SESSION POC on the wall.
         "volume_profile": {"poc": 2351.4, "value_area_low": 2345.0,
                            "value_area_high": 2356.0},
         # No liquidity level near the wall (isolate the VP path).

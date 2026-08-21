@@ -53,12 +53,14 @@ CLIMAX: it is a claim about a session size distribution that never reaches
 ``ctx``. Both omissions are conservative and their cost is bounded — see the
 per-key comments below and ``docs/mech-dimension-feasibility.md`` §6-§7.
 
-``volume_profile`` goes further: it emits NO confident Finding at all. Its
-vote-bearing inputs — the developing value area — are not computed in production
-(``developing_va_enabled=False``), and the spec says in as many words that the
-session-VA fallback "manufactures false Balance". It therefore always DEFERS,
-which the ``volume_profile`` comment shows is behaviourally identical to a
-NEUTRAL BALANCE everywhere the decision path reads it.
+``volume_profile`` goes further: it emits NO confident Finding at all. This
+phase implements no rule over its vote-bearing inputs, and the spec says in as
+many words that the session-VA fallback "manufactures false Balance". It
+therefore always DEFERS, which the ``volume_profile`` comment shows is
+behaviourally identical to a NEUTRAL BALANCE everywhere the decision path reads
+it. Until 2026-08-21 the developing value area those inputs need was not
+computed in production either; F8a turned it on, which moves the
+``failure_class`` and nothing else. See the ``volume_profile`` comment below.
 
 Every one of the six keys has a ``DEFER_STATE`` that is ALSO a legitimate
 computed state (``svi`` NEUTRAL, ``cumulative_delta`` BALANCED, ``liquidity``
@@ -1156,18 +1158,26 @@ def classify_large_trades(
 
 # ── volume_profile ───────────────────────────────────────────────────────────
 #
-# **This dimension emits DEFER and nothing else.** It is the one key whose
-# vote-bearing inputs are not computed in production at all.
+# **This dimension emits DEFER and nothing else**, and since 2026-08-21 that is
+# a missing RULE rather than a missing INPUT. Read the two states apart before
+# changing anything here, because the code below looks the same in both.
 #
-# ``developing_va_enabled`` defaults to False (``volume_profile/config.py:22``)
-# and gates both the accumulation (``tracker.py:320``) and the read
-# (``tracker.py:407``), so ``developing_value_area_low/high``, ``developing_poc``
-# and ``developing_coverage_minutes`` are None on EVERY ``get_state``. Verified
-# three ways on 2026-08-04, not assumed: the dataclass default; ``false`` in every
-# shipped product template (``config/templates/{gc,es,nq}-default.yaml``); and no
-# ``VOLUME_PROFILE_*`` variable in the environment of any of the three running
-# product containers, so the ``VOLUME_PROFILE_DEVELOPING_VA_ENABLED`` override is
-# unset for all of them.
+# ``developing_va_enabled`` gates both the accumulation and the read in
+# ``VolumeProfileTracker``, so while it was off, ``developing_value_area_low/high``,
+# ``developing_poc`` and ``developing_coverage_minutes`` were None on every
+# ``get_state``. F8a turned it on on 2026-08-21, reversing T16/D202 on the
+# operator's ruling: ``true`` in all three shipped templates
+# (``gc-default.yaml``, ``es-draft.yaml``, ``nq-draft.yaml``) and True on the
+# dataclass, which had to move with GC's template because the golden fixture
+# renders the two into one key. Verified from inside the three running
+# containers rather than read off the repo: each product resolves the flag True
+# with a 120-minute window and a 30-minute slice, and no ``VOLUME_PROFILE_*``
+# variable is set on any of them, so nothing overrides the template either way.
+#
+# So the fields ARE populated in production once the window reaches
+# ``developing_min_coverage_minutes``, and this classifier still DEFERS - only
+# the ``failure_class`` moves, from ``developing_va_disabled`` to
+# ``developing_va_unimplemented``. F8b is what implements the rule.
 #
 # The spec's doctrine is unambiguous and is the reason no BALANCE is emitted
 # instead (``skills/specialists/volume_profile.md:59-66``): the live vote must be
@@ -1178,14 +1188,16 @@ def classify_large_trades(
 #
 # ``excursion_started_at`` (``context_engine.py:380-430``) is deliberately NOT
 # used as an acceptance proxy. It is uncalibrated and has no spec basis, and it
-# feeds the very rule it would corrupt: R8 fires only when
+# feeds the very rule it would corrupt: one of R8's stand-down conditions is
 # ``_fstate(vp) != "CONTINUATION"``, so an invented CONTINUATION would SUPPRESS a
 # WAIT on a live directional call.
 #
 # **What deferring costs, checked at source rather than assumed:**
-#   * ``_fstate(vp)`` has exactly ONE call site — R8, ``mech_directive.py:597``,
-#     testing ``!= "CONTINUATION"``. ``None`` (degraded) satisfies it identically
-#     to ``"BALANCE"``, so R8 fires on precisely the same cycles.
+#   * ``_fstate(vp)`` has exactly ONE call site — R8's ``r8_raw``, testing
+#     ``!= "CONTINUATION"``. ``None`` (degraded) satisfies it identically to
+#     ``"BALANCE"``, so ``r8_raw`` is set on precisely the same cycles. That
+#     identity is why the escape was dead code and why F7 had to source R8's
+#     real stand-down from the price trend instead; see D332.
 #   * ``_flevel(vp)`` (``:717``, invalidation selection) returns None either way:
 #     the contract's PRIMARY_LEVEL is the developing POC / developing VA edge
 #     (``volume_profile.md:102-103``), also None today, and publishing the SESSION
@@ -1197,9 +1209,9 @@ def classify_large_trades(
 #   The one observable difference is the ``present=`` attribute on the VP row of
 #   the rendered panel XML — prompt text, never a decision.
 #
-# When the flag IS enabled the three states become computable (feasibility audit
+# Now that the flag is on, the three states are computable (feasibility audit
 # §5) but this phase implements no rule for them, so the DEFER carries a DIFFERENT
-# ``failure_class`` rather than a hardcoded "disabled" that would then be a lie.
+# ``failure_class`` rather than a hardcoded "disabled" that would now be a lie.
 # ``DEFER_STATE["volume_profile"]`` is "BALANCE" — the same label a computed read
 # would carry — so ``degraded`` and ``failure_class`` are the only disambiguators.
 

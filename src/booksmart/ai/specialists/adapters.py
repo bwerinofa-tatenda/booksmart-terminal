@@ -708,13 +708,16 @@ def WallCoincidenceAdapter(
                     if p is not None:
                         candidates.append((p, lvl))
     if source in (None, "VP"):
-        # Use the full VP value-node set (developing POC/VA when enabled, ELSE the
+        # Use the full VP value-node set (developing POC/VA when present, ELSE the
         # session POC/VA + high-volume nodes). Reading developing-only here left the
-        # VP-at-wall read DEAD in prod (``developing_va_enabled`` defaults False ⇒ the
-        # developing fields are None), so a session POC sitting on a dealer wall was
-        # silently invisible (the review's finding) — an over-promise: the label claims
-        # a VP-node-at-wall read it never delivered. ``_vp_levels`` supplies the real
-        # prod value nodes.
+        # VP-at-wall read dead in prod, because ``developing_va_enabled`` was False
+        # everywhere until F8a turned it on in all three templates on 2026-08-21, so
+        # a session POC sitting on a dealer wall was silently invisible (the review's
+        # finding) — an over-promise: the label claimed a VP-node-at-wall read it
+        # never delivered. The fallback is NOT redundant now the flag is on: the
+        # developing fields stay None until the window reaches
+        # ``developing_min_coverage_minutes``, which is every session open and
+        # every restart.
         for vp_price in _vp_levels(ctx):
             candidates.append((vp_price, None))
     if not candidates:

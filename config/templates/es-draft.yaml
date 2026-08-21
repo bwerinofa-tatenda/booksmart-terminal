@@ -79,7 +79,9 @@ volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
   hvn_prominence_pct: 0.25
   lvn_max_pct: 0.40
   naked_poc_lookback_sessions: 10
-  developing_va_enabled: false
+  developing_va_enabled: true    # F8a, operator ruling 2026-08-21, reversing
+                                 # T16/D202. See gc-default.yaml for the three
+                                 # live consumers; this moves live stops.
   developing_window_minutes: 120
   developing_slice_minutes: 30
   cluster_ticks: 4               # [the profile's OWN width: 4 x 0.25 = 1.00 pt a

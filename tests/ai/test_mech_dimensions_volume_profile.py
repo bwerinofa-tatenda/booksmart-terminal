@@ -3,10 +3,12 @@
 This is the one dimension that emits NO confident Finding, so the tests are
 mostly proofs of a negative and of the *cost* of that negative:
 
-* the blocking fact — ``developing_va_enabled`` off, so every ``developing_*``
-  field is None — is resolved through the REAL ``VolumeProfileTracker`` fed real
-  ``TradeEvent``s under the REAL shipped product configs, never asserted from a
-  hand-written dict;
+* the flag state — ``developing_va_enabled``, off on the dataclass and, since
+  F8a on 2026-08-21, on in all three shipped templates — is resolved through the
+  REAL ``VolumeProfileTracker`` fed real ``TradeEvent``s under the REAL shipped
+  product configs, never asserted from a hand-written dict. The DEFER survived
+  that reversal, because what blocks a confident Finding here is the missing
+  RULE, not the missing input;
 * the decision-path cost is measured through the production readers themselves
   (``mech_directive._fstate`` / ``._flevel``, R8's own predicate, and
   ``fusion.fuse_panel``), comparing the degraded Finding against the confident
@@ -78,8 +80,17 @@ def _ctx(vp: dict | None = None) -> dict:
 # ── the blocking fact, resolved through production ───────────────────────────
 
 
-def test_the_shipped_default_disables_the_developing_window():
-    assert VolumeProfileConfig().developing_va_enabled is False
+def test_the_shipped_default_enables_the_developing_window():
+    """F8a. The dataclass default moved with GC's template, not against it.
+
+    This was ``is False`` until 2026-08-21. It could not stay: the dataclass IS
+    GC's config (see ``min_occupied_bins`` and ``cluster_ticks`` in
+    ``volume_profile/config.py``, both pinned equal to gc-default.yaml), and
+    ``tests/fixtures/golden_config_gc.json`` renders the clean default and the
+    GC-template resolution into ONE key. One key cannot hold two answers, so a
+    GC production value changes in both places or in neither.
+    """
+    assert VolumeProfileConfig().developing_va_enabled is True
 
 
 @pytest.mark.parametrize("template", RUNTIME_TEMPLATES, ids=lambda p: p.stem)
@@ -92,9 +103,10 @@ def test_every_shipped_product_template_enables_it(template):
     is inverted rather than deleted: the fact it protects is still a fact worth
     a test, only the value moved.
 
-    The DATACLASS default above stays False on purpose, so the two tests do not
-    contradict each other. A product that ships no template, or a new one added
-    later, inherits the off state and has to ask for the window explicitly.
+    Kept separate from the dataclass test above even though both now assert
+    True, because they pin different things: ES and NQ carry their own templates
+    and are NOT covered by the golden fixture's byte-equivalence pairing, so a
+    later change to GC's default cannot silently answer for them.
     """
     section = yaml.safe_load(template.read_text(encoding="utf-8"))["volume_profile"]
     assert section["developing_va_enabled"] is True, template.name
@@ -108,13 +120,15 @@ def test_the_runtime_templates_cover_all_three_products():
 
 
 def test_the_real_tracker_returns_an_all_none_developing_window():
-    """A full session of real trades still yields None on every developing field.
+    """With the flag OFF, a full session of real trades yields None on every
+    developing field.
 
-    This is the fact the ruling rests on, resolved through
-    ``VolumeProfileTracker.get_state`` — the function that actually populates
-    ``ctx["volume_profile"]`` — rather than a hand-written fixture.
+    Resolved through ``VolumeProfileTracker.get_state``, the function that
+    actually populates ``ctx["volume_profile"]``, rather than a hand-written
+    fixture. The flag is now passed explicitly: F8a turned the default on, and
+    this test is about what the flag gates, not about what the default is.
     """
-    state = _tracker_state(VolumeProfileConfig())
+    state = _tracker_state(replace(VolumeProfileConfig(), developing_va_enabled=False))
 
     assert state["value_area_low"] is not None, "the session VA IS populated"
     assert state["value_area_high"] is not None
@@ -145,17 +159,46 @@ def test_the_developing_window_is_reachable_when_the_flag_is_on():
 
 
 def test_a_live_session_profile_still_defers():
+    """The F8a non-interference pin: the window is ON and the DEFER survives.
+
+    ``_ctx()`` drives the real tracker under the real default, which since F8a
+    computes the developing window, so the classifier takes its SECOND branch
+    and the ``failure_class`` moves to ``developing_va_unimplemented``. What
+    blocks a confident Finding here is the missing RULE, not the missing input,
+    and F8b is what supplies the rule.
+    """
     f = classify_volume_profile(_ctx(), None, NOW)
 
     assert f is not None
     assert f.specialist_key == "volume_profile"
     assert f.degraded is True
-    assert f.failure_class == "developing_va_disabled"
+    assert f.failure_class == "developing_va_unimplemented"
     assert f.state == DEFER_STATE["volume_profile"]
     assert f.bias == "NEUTRAL"
     assert _bias_sign(f) == 0
     assert f.primary_level is None
     assert f.primary_level_role is None
+
+
+def test_a_disabled_window_defers_with_the_other_failure_class():
+    """The classifier's FIRST branch, which F8a moved production off.
+
+    Added with F8a because moving the two assertions above onto
+    ``developing_va_unimplemented`` left this branch with no test asserting its
+    ``failure_class`` at all. It is still reachable: any caller passing a
+    disabled config, and it is the shape a cold window presents before it has
+    ``developing_min_coverage_minutes`` of tape. Both branches DEFER with the
+    same state and the same bias, so ``failure_class`` is the only thing that
+    tells them apart.
+    """
+    off = _tracker_state(replace(VolumeProfileConfig(), developing_va_enabled=False))
+    f = classify_volume_profile(_ctx(off), None, NOW)
+
+    assert f is not None
+    assert f.degraded is True
+    assert f.failure_class == "developing_va_disabled"
+    assert f.state == DEFER_STATE["volume_profile"]
+    assert f.bias == "NEUTRAL"
 
 
 def test_no_non_degraded_finding_is_ever_produced():
@@ -283,7 +326,7 @@ def test_the_defer_state_is_indistinguishable_from_a_computed_balance():
     assert deferred.bias == computed.bias == "NEUTRAL"
 
     assert deferred.degraded is True and computed.degraded is False
-    assert deferred.failure_class == "developing_va_disabled"
+    assert deferred.failure_class == "developing_va_unimplemented"
     assert computed.failure_class is None
 
 

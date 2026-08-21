@@ -60,7 +60,15 @@ volume_profile:                    # VolumeProfileConfig defaults
   hvn_prominence_pct: 0.25
   lvn_max_pct: 0.40
   naked_poc_lookback_sessions: 10
-  developing_va_enabled: false
+  developing_va_enabled: true      # F8a, operator ruling 2026-08-21, reversing
+                                   # T16/D202. Feeds three live consumers, not
+                                   # just the prompt: construction registers
+                                   # developing_poc/vah/val as level candidates
+                                   # and _recipe_stops reads required_stop off
+                                   # every offered candidate, so this moves
+                                   # live stops. Does NOT change the mech
+                                   # directive - classify_volume_profile still
+                                   # DEFERs, only its failure_class moves.
   developing_window_minutes: 120
   developing_slice_minutes: 30
   # The profile's OWN bin width, in ticks. 10 x $0.10 = $1.00 a bar, about 74

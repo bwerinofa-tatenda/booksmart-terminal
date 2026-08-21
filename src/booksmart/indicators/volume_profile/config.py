@@ -17,7 +17,18 @@ class VolumeProfileConfig:
     hvn_prominence_pct: float = 0.25
     lvn_max_pct: float = 0.40
     naked_poc_lookback_sessions: int = 10
-    developing_va_enabled: bool = False
+    # F8a, 2026-08-21, reversing T16/D202. On in all three shipped templates by
+    # operator ruling, and this default moves WITH gc-default.yaml because the
+    # golden fixture renders the two into one key: the same pairing that holds
+    # min_occupied_bins and cluster_ticks below, so a GC production value is
+    # changed in both places or in neither.
+    #
+    # This is not only the prompt's input. Construction registers
+    # developing_poc/vah/val as level candidates and _recipe_stops reads
+    # required_stop off every candidate it offers, so turning this on moves the
+    # stop a trader acts on. It does NOT change the mech directive:
+    # classify_volume_profile still DEFERs, only its failure_class moves.
+    developing_va_enabled: bool = True
     developing_window_minutes: int = 120
     developing_slice_minutes: int = 30
     developing_min_coverage_minutes: int = 30

@@ -748,7 +748,12 @@ def _dev_trade(price: float, volume: int, side: Side, ts: datetime) -> TradeEven
 
 
 def test_developing_disabled_keeps_no_slices() -> None:
-    tracker = VolumeProfileTracker(bin_size=2.5)  # default config -> disabled
+    # Explicitly disabled since F8a (2026-08-21) turned the DEFAULT on. The
+    # disabled path is still a real path and still worth pinning; it just has to
+    # be asked for now rather than inherited.
+    tracker = VolumeProfileTracker(
+        bin_size=2.5, config=VolumeProfileConfig(developing_va_enabled=False)
+    )
     base = datetime(2026, 6, 3, 12, 0, tzinfo=timezone.utc)
     tracker.on_trade(_dev_trade(2500.0, 10, Side.BUY, base))
     assert len(tracker._developing_slices) == 0
