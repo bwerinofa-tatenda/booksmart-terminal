@@ -182,6 +182,44 @@ _THRESHOLDS: list[dict] = [
         "sustain": 0,
     },
     {
+        # Data CURRENCY, which is not data ARRIVAL (2026-08-21 feed lag, D351).
+        # The bridge served a tape 470-489s behind the market for most of one
+        # cash session and every rule above stayed silent, because it had not
+        # disconnected or stalled: it had fallen to ~38% of real time under the
+        # ES/NQ option chains and was publishing 13,000-15,500 msg/s of
+        # increasingly old data. feed.last_tick_age_seconds is the rule that
+        # hurts here — it measures how long since a tick ARRIVED, and ticks
+        # were arriving every 50 microseconds, so it read the healthiest number
+        # on the board throughout.
+        #
+        # 180s is calibrated, not guessed. Reconstructed from 46 large_trade
+        # emissions that day, each carrying the log's wall clock beside the
+        # Rithmic exchange ssboe of the print behind it: 08:03 to 13:11 ran
+        # 0-9s behind with three self-correcting spikes at 17.9s, 69.5s and
+        # 83.6s, then climbed monotonically from the 13:30 cash open through
+        # 47.8s, 86.6s, 175.2s to 491.0s. 180s is 2.15x the worst spike that
+        # recovered unaided, and it is also where a human noticed with no
+        # instrument at all.
+        #
+        # CRITICAL, unlike the heartbeat rule above. That one is a degraded
+        # control channel while market data still flows. This is worse than a
+        # dark feed: a dark feed is visibly dark, and this one looks live while
+        # every price on it is wrong, so signals get emitted against it.
+        #
+        # sustain 0 for the same reason as its two neighbours: the metric IS a
+        # duration, so a 180s age already means 180s of measured lag.
+        "key": "bridge.feed_age_seconds",
+        "op": "gt",
+        "value": 180,
+        "severity": "CRITICAL",
+        "template": (
+            "FEED LAGGING: data is {value:.0f}s behind the market. Ticks are "
+            "still arriving, so the link is fine and the bridge cannot keep "
+            "up. Check its CPU and the option-chain subscriptions."
+        ),
+        "sustain": 0,
+    },
+    {
         # Data freshness (2026-07-27 blackout, #119). The feed went dark for
         # 3h36m and NOTHING fired: feed.connected and bridge.connected both read
         # 1 the whole time because they measure the NATS link and the bridge's
@@ -592,6 +630,7 @@ class MonitoringService:
             # started before the 17:00-18:00 ET break (or the ES/NQ 16:15 halt)
             # would survive it and fire on the first cycle after reopen.
             self._alert_state.pop("feed.last_tick_age_seconds", None)
+            self._alert_state.pop("bridge.feed_age_seconds", None)
         await self._evaluate_thresholds(threshold_snapshot, now)
 
         # 4. Heartbeat to Telegram (every 5 min, market hours only)
@@ -778,6 +817,14 @@ class MonitoringService:
                     if hb_age is not None:
                         self._registry.set_gauge(
                             "bridge.heartbeat_age_seconds", float(hb_age)
+                        )
+                    # Guarded for the same reason, and one the cold start hits:
+                    # the bridge publishes last_trade_ssboe 0 before its first
+                    # trade, which the feed reports as None.
+                    feed_age = status.get("bridge.feed_age_seconds")
+                    if feed_age is not None:
+                        self._registry.set_gauge(
+                            "bridge.feed_age_seconds", float(feed_age)
                         )
                     self._registry.set_gauge(
                         "bridge.reconnects",
