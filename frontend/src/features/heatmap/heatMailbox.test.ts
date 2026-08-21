@@ -16,6 +16,7 @@ import {
   type WorkerHandle,
 } from '../../services/ws/ConnectionManager';
 import type { WorkerCommand, WorkerMessage } from '../../services/ws/protocol';
+import type { HeatmapHistoryColumn } from './fetchHeatmapHistory';
 import { HEAT_MAILBOX_CAPACITY, HeatMailbox } from './heatMailbox';
 import { joinColumns } from './joinColumns';
 
@@ -89,15 +90,19 @@ describe('HeatMailbox', () => {
     // The client seam, checked by the compiler as much as by the assertion: a
     // mailbox handing back anything other than a `HeatmapHistoryColumn` fails
     // here at compile time, which is what stops a second column type existing.
+    //
+    // The annotation comes from the FETCH's type and never from the mailbox's
+    // own. Typing it `ReturnType<HeatMailbox['drain']>` agrees with whatever
+    // the mailbox happens to return, which is no check at all: it is what let
+    // a mailbox handing back raw `ArrayBuffer`s compile clean (M-G11).
+    // `joinColumns` cannot carry this on its own either, being generic over
+    // `{ts: number}` alone, so it would accept any two matching shapes.
     const mailbox = new HeatMailbox();
     mailbox.accept(frame(300));
 
-    const history = [{ ts: 100, header: null, dense: new Uint16Array(0) }];
-    const joined = joinColumns(
-      history as unknown as ReturnType<HeatMailbox['drain']>,
-      mailbox.drain(),
-      200,
-    );
+    const live: HeatmapHistoryColumn[] = mailbox.drain();
+    const history: HeatmapHistoryColumn[] = [{ ...live[0], ts: 100 }];
+    const joined = joinColumns(history, live, 200);
 
     expect(joined.map((column) => column.ts)).toEqual([100, 300]);
   });
