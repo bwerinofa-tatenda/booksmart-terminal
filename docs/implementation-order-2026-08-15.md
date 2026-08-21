@@ -38,7 +38,7 @@
 > | Run | What | Reports to | State |
 > |---|---|---|---|
 > | `wf_c3a0e6a2-5c8` | **Rev 12 then gate 11.** Rev 12 at `xhigh` clears all ten gate 10 findings, C10-1 per each of its NINE sites, and is additionally told to fix the CAUSE by collapsing duplicated status narration to one authoritative site with pointers. Then gate 11: Opus `max` + Fable `max` parallel blind legs, then Opus `max` consolidation | `docs/book-persistence-plan-gate-11-review.md`, legs at `-opus-leg.md` / `-fable-leg.md`; rev 12 commits to `tasks/book-persistence-plan.md` | ⚠️ **HALF DONE. Rev 12 LANDED at `a351dc3`** (456 insertions, 354 deletions in the plan). **Gate 11 then died whole**: all three agents hit the monthly spend limit, and the script threw on the null verdict. The two leg files hold scaffolds only, committed at `0f5209c` because a dead agent's OUTSTANDING list is a work list and its pinned sha is what lets a resumed leg cite the same revision |
-> | `wf_fa68b93d-81d` | **The full work inventory.** Eight parallel readers, one per plan family, then one assembler | `docs/all-open-work-by-phase-2026-08-16.md` | 🚫 **DROPPED by the operator, 2026-08-16**, before it reported: *"forget the work inventory, lets just focus on finishing planning"*. ⚠️ `TaskStop` could not find the run under either its task ID or its run ID, so it may still complete and write that file. If the file appears it is this run's output, it is not part of any request, and nothing depends on it |
+> | `wf_fa68b93d-81d` | **The full work inventory.** Eight parallel readers, one per plan family, then one assembler | `docs/all-open-work-by-phase-2026-08-16.md` | 🚫 **DROPPED by the operator, 2026-08-16**, before it reported: *"forget the work inventory, lets just focus on finishing planning"*. ⚠️ `TaskStop` could not find the run under either its task ID or its run ID, so it may still complete and write that file. If the file appears it is this run's output, it is not part of any request, and nothing depends on it. ✅ **CLOSED 2026-08-21: the file never appeared.** Five days on, `docs/all-open-work-by-phase-2026-08-16.md` does not exist, so the run is dead rather than untracked. The conditional is discharged and nothing is owed |
 >
 > ⚠️ **Those two runs overlap on `tasks/book-persistence-plan.md` and the overlap is handled, not
 > ignored:** rev 12 writes it, so the inventory reader was told to read the pinned blob via
@@ -127,7 +127,7 @@
 > | Persistence plan | 🔴 **CORRECTED 2026-08-18. This cell said "rev 11 ... A3 to A7 stay contested" and every clause of it is dead.** The plan is **rev 14**; gating on it was CLOSED by the operator ruling of 2026-08-16 ("we are starting implementation, these extra reviews are adding little value"), so there is no gate 13 and gate 9's partial verdict blocks nothing. A3 to A7 are built and their shas are in the plan's DONE. **What is actually left is the tail of Part C and the three A4 turn-on rows**, and it is one linear chain: C3 steps 12, 13 and 14, then rows 9a, 9b and 9w. C3 steps 10 and 11 landed 2026-08-18 (D281) and step 12 is the deploy. |
 > | Heatmap POC plan | 🔴 **CORRECTED 2026-08-20. This cell said "deliberately PARKED at rev 3" and "rev 4 is the next action and its trigger is A5 landing", and both clauses are dead.** A5 landed on 2026-08-16, **rev 4 is written** at `cf56fc2`, and **Phase 0 is in flight**: F14 complete in three red-before-green commits ending `b9cba68`, NEXT is step 0.12's full gate. F12 stays closed (D-F). ⚠️ It is the **other session's live path** and its own STATUS block is the record; the tier 6 bullet is history and is marked as such. |
 > | Open operator items | **Two, down from three: D-G was authorised and discharged on 2026-08-18** ("continue with the recommendations"), C2 ran and PASSED, and the measurement is **D279**. What is left is D-B (item 3 only since 2026-08-17, the soak window; item 1 withdrawn by the live-only ruling, item 2 ruled yes on all three products) and D-E (rotate the iVolatility credential at the vendor). D-A, D-C, D-D, D-F, D-G and D-H are closed. **One unlettered item is still pending: authorising C1 step 4**, the bridge image rebuild plus `docker compose up -d rithmic-bridge`, deliberately excluded from `wf_3da8a903-3ef`. ✅ **It does not block C3.** The running bridge already answers `reseed`, which D279 measured directly on 2026-08-18, and the only bridge-side change since is a comment. |
-> | Blocks scheduled work | **D-B alone. D-G and D-H block nothing any more**, and there is no gate running: gating on the persistence plan was closed by the operator ruling of 2026-08-16. ~~Tier 5 cannot start until tier 2 has produced data (D-B);~~ 🔴 **corrected 2026-08-18: tier 5 has been partly running since 2026-08-12 and the data half of D-B has been satisfied since 2026-07-19; what blocks the rest is D-B item 3, the soak window, and that is now the whole of it. ✅ **The `AI_VALUE_REJECT_ENABLED` half of this cell is CLOSED, re-measured 2026-08-18 12:5x**: `docker inspect` returns `AI_VALUE_REJECT_ENABLED=true` in all three product containers, so the "still unset" clause here and the identical one in the tier 5 row below were both stale and are both deleted. The D-B row further down already said this and the two disagreed.** ⚠️ **Part C no longer stops at its third step. It stops at its TWELFTH. THE BLOCK CHANGED SHAPE ON 2026-08-18 AND IT IS NOW AN OPERATOR ITEM**, which is the opposite of what this cell said. It read "a second session is holding four files under `src/booksmart/core/` uncommitted. That is not an operator item and not a decision; it clears when they commit." They committed, and that made it worse rather than better: the deploy at step 12 would ship their roll-gate phases 1 to 3, live-wired with no feature flag, running at startup and on 21:15/22:15 UTC crons and able to move the front month on all three products, while `docs/roll-gate-phase3-review.md` is still `STATUS: in progress` with two roll-safety candidates open and their phases 4 and 5 unstarted. **`git status --porcelain -- src/` is therefore NOT the gate any more; it passes.** Measure the running image instead: it carries neither `core/roll_gate.py` nor `feeds/book_reseed.py` and sits at alembic 0035. The decision and its full measurement are in `tasks/book-persistence-plan.md`'s NEXT. **Rows 1, 3, 3p, 4 and 6b are all in flight.** |
+> | Blocks scheduled work | **D-B alone. D-G and D-H block nothing any more**, and there is no gate running: gating on the persistence plan was closed by the operator ruling of 2026-08-16. ~~Tier 5 cannot start until tier 2 has produced data (D-B);~~ 🔴 **corrected 2026-08-18: tier 5 has been partly running since 2026-08-12 and the data half of D-B has been satisfied since 2026-07-19; what blocks the rest is D-B item 3, the soak window, and that is now the whole of it. ✅ **The `AI_VALUE_REJECT_ENABLED` half of this cell is CLOSED, re-measured 2026-08-18 12:5x**: `docker inspect` returns `AI_VALUE_REJECT_ENABLED=true` in all three product containers, so the "still unset" clause here and the identical one in the tier 5 row below were both stale and are both deleted. The D-B row further down already said this and the two disagreed.** ⚠️ **Part C no longer stops at its third step. It stops at its TWELFTH. THE BLOCK CHANGED SHAPE ON 2026-08-18 AND IT IS NOW AN OPERATOR ITEM**, which is the opposite of what this cell said. It read "a second session is holding four files under `src/booksmart/core/` uncommitted. That is not an operator item and not a decision; it clears when they commit." They committed, and that made it worse rather than better: the deploy at step 12 would ship their roll-gate phases 1 to 3, live-wired with no feature flag, running at startup and on 21:15/22:15 UTC crons and able to move the front month on all three products, while `docs/roll-gate-phase3-review.md` is still `STATUS: in progress` with two roll-safety candidates open and their phases 4 and 5 unstarted. **`git status --porcelain -- src/` is therefore NOT the gate any more; it passes.** ~~Measure the running image instead: it carries neither `core/roll_gate.py` nor `feeds/book_reseed.py` and sits at alembic 0035.~~ 🔴 **THAT MEASUREMENT IS OVERTAKEN, re-run 2026-08-21, and the hazard it describes HAS ALREADY SHIPPED.** A rebuild landed on **2026-08-20T12:25:12Z** and the running image now carries **both** files (`ls -1 /app/src/booksmart/core/roll_gate.py /app/src/booksmart/feeds/book_reseed.py` returns both) and alembic through **`0037`**, matching the DB. So the thing this cell warns the step 12 deploy would do is done, and it was done by an unrelated rebuild rather than by step 12. ✅ **What makes that survivable is the flag, and the flag is the fact to carry:** `ROLL_GATE_ENABLED=false` in **all three** product containers, measured by name across every container `docker ps` lists. The code is resident and inert, and inert is checked rather than assumed: `main.py:4747` is `if not settings.roll_gate_enabled: return` as the **first** statement of the evaluation, ahead of `wait_for_bridge_ready`, and `from .core.roll_gate import RollGate` sits at `:4757`, **after** the guard, so a disabled gate does not even import the module. `config.py:589` defaults the field to `False`, so a container missing the name is off rather than on. **So the operator item is no longer "authorise shipping the roll gate", it is "authorise ARMING it"**, which is a smaller and later decision and is the mid-September item the record already holds. Re-measure before treating this as settled: a flag is a value, and a value changes on a recreate. The decision and its full measurement are in `tasks/book-persistence-plan.md`'s NEXT. **Rows 1, 3, 3p, 4 and 6b are all in flight.** |
 >
 > ✅ **GREEN LIGHT, and this is exactly how far it is green, because a blanket "all green" would be
 > false.** Planning is closed on every plan in this order: none is unwritten, none is mid-rev, and every
@@ -263,17 +263,34 @@ than silently overriding it.
 Every entry here was produced by a command run today. This section exists because the last three
 scheduling mistakes on this project all came from a stale premise rather than from a bad plan.
 
-**There is no deploy lag.** This is the single most useful fact for sequencing and it is unusual here.
+~~**There is no deploy lag.** This is the single most useful fact for sequencing and it is unusual here.~~
 
-| Fact | Value | How it was checked |
-|---|---|---|
-| Image built | 2026-08-14T22:21:35Z | `docker image inspect booksmart-booksmart --format '{{.Created}}'` |
-| Containers created | 2026-08-14T22:22:10Z | `docker inspect ... --format '{{.Created}}'`, not the "Up N hours" column |
-| Commits to `src/`, `config/`, `skills/`, `alembic/`, `services/` since that build | **one**, `47e22aa`, and it is inert by design. See below. | `git log 7111821..HEAD -- src/ config/ skills/ alembic/ services/` |
-| Alembic head on disk | `0034_svi_composition_buy_pct.py` | `ls alembic/versions/` |
-| Alembic head in the DB | `0034` | `docker compose exec -T timescaledb psql ... -c "SELECT version_num FROM alembic_version"` |
-| The six F16 columns on `liquidity_dynamics` | all six present | `information_schema.columns`, same route |
-| Containers up | 8, bridge and Timescale and NATS all healthy | `docker ps` |
+🔴 **EXPIRED, re-measured 2026-08-21. There is a deploy lag again, and it is the largest this document
+has ever recorded.** The paragraph below warned this section would go stale and it was right; what
+follows is the same three commands re-run, so a reader who skims the bold line above does not carry a
+six-day-old premise into a scheduling decision. The old values are kept in the table for comparison.
+
+| Fact | Value as measured 2026-08-15 | Value re-measured 2026-08-21 | How it was checked |
+|---|---|---|---|
+| Image built | 2026-08-14T22:21:35Z | **2026-08-20T12:25:12Z** | `docker image inspect booksmart-booksmart --format '{{.Created}}'` |
+| Containers created | 2026-08-14T22:22:10Z | **2026-08-20T13:33:33Z** | `docker inspect ... --format '{{.Created}}'`, not the "Up N hours" column |
+| Commits to `src/`, `config/`, `skills/`, `alembic/`, `services/` since that build | **one**, `47e22aa`, and it is inert by design. See below. | **25**, and they are not inert. `git log --since` against the running image's own build time | `git log 7111821..HEAD -- src/ config/ skills/ alembic/ services/` |
+| Alembic head on disk | `0034_svi_composition_buy_pct.py` | **`0037_minute_bars_opening_edge.py`** | `ls alembic/versions/` |
+| Alembic head in the DB | `0034` | **`0037`, so disk and DB agree and no migration is pending** | `docker compose exec -T timescaledb psql ... -c "SELECT version_num FROM alembic_version"` |
+| The six F16 columns on `liquidity_dynamics` | all six present | not re-checked; nothing since has touched them | `information_schema.columns`, same route |
+| Containers up | 8, with bridge, Timescale, and NATS all healthy | 8, and the names are `booksmart-booksmart-1`, `-es-1`, `-nq-1`, `caddy`, `nats`, `rithmic-bridge`, `timescaledb`, `watchdog` | `docker ps --format '{{.Names}}'` |
+
+⚠️ **The consequence is the part that had to be corrected, not the table.** A dated table reads as
+dated. The sentence two paragraphs below it, "**the image-rebuild gate has cleared**, anything in the
+record that was parked on waits for the rebuild is now schedulable on that axis", reads as **timeless**,
+and that is the sentence a scheduler acts on. It is false as of today: the 25 unshipped commits include
+`13ef512` (D313's monitoring fix) and the four F-series fixes from D324, D326 and D327, none of which
+are live. **Anything parked on the rebuild is parked again.** Struck in place below rather than deleted,
+because the reasoning was sound on the day and it is the shelf life that failed, not the argument.
+
+✅ **Migrations are the one half that did NOT drift**, and that is worth stating because it is the half
+that would hurt: disk and DB both read `0037`, so the deploy that clears this lag has no migration to
+apply and cannot hit D306's pending-migration hazard.
 
 **The one drift commit, and why it is inert.** `47e22aa` landed at 2026-08-15 07:24:50, from the other
 session on this working tree, while this document was being written. It restores
@@ -296,12 +313,16 @@ is "ship the image".** Anything that says otherwise is describing the tree as it
 written and survived about forty minutes. Two sessions share this tree with no branches, so re-run the
 drift check rather than citing this table if any time has passed.
 
-So the deployed image is current with the tree on every code path bar that one inert commit. Two
-consequences:
+~~So the deployed image is current with the tree on every code path bar that one inert commit.~~ Two
+consequences, **the first of which has since reverted, 2026-08-21**:
 
-- **The image-rebuild gate has cleared.** Anything in the record that was parked on "waits for the
-  rebuild" is now schedulable on that axis. That includes the F16 migrations (`0031` to `0033`), which
-  the record flagged as unapplied and which are now in.
+- ~~**The image-rebuild gate has cleared.** Anything in the record that was parked on "waits for the
+  rebuild" is now schedulable on that axis.~~ 🔴 **REVERTED. The gate is closed again**, on 25 code-path
+  commits ahead of the running image. Re-read the corrected table above before scheduling anything on
+  this axis, and note that the gate closing is the normal state here rather than the exception: this
+  bullet describes a window, and a window is the one kind of fact that cannot be cited later.
+  ✅ The clause that still holds is the migration half: the F16 migrations (`0031` to `0033`), which
+  the record flagged as unapplied, are in, and so is everything through `0037`.
 - **`12c2939` is deployed** (committed 2026-08-14T21:15:58Z, before the build). That is the fix making
   the bare `PromptBuilder()` resolve a product's template from its profile rather than from
   `{product_id}-default.yaml`. `AGENTS.md` states that after this lands, both `-default.yaml` copies are
@@ -318,7 +339,10 @@ consequences:
 
 ### 1.1 `work-inventory.md`'s `⏸ PENDING DEPLOY` block has expired, and its blocker was fixed before the deploy, not shipped with it
 
-`docs/work-inventory.md:490-538` opens with a red **THE DEPLOY IS BLOCKED**, blocked on `714a92b` alone,
+~~`docs/work-inventory.md:490-538`~~ **`docs/work-inventory.md:676`, and the correcting header this
+section asked for is in at `:627-642`** (anchor corrected and the item closed 2026-08-21; anchor on
+the string `THE DEPLOY IS BLOCKED` rather than the number, which has moved by roughly 140 lines). It
+opens with a red **THE DEPLOY IS BLOCKED**, blocked on `714a92b` alone,
 whose council verdict was FIX FIRST (D226) because T20 rendered the options element with no freshness
 attribute at all after a hydrate, so a 22 hour value arrived labelled fresher than a live one that had
 merely aged out. Reading that block cold today would stop every item behind it. It is stale in every
@@ -333,8 +357,11 @@ part, and the important half of that is *how* it is stale.
 So the deploy took the recommended option rather than the revert or the accept, and it took it in the
 right order. Nothing behind that block is waiting on it. **The block itself is now the hazard**, because
 a red 🛑 that is false is worse than no note: it is the same failure mode as §68's empty evidence column,
-where a document keeps the shape of a live finding after the finding has died. Correcting it is an item
-below.
+where a document keeps the shape of a live finding after the finding has died. ~~Correcting it is an item
+below.~~ ✅ **DONE. Verified 2026-08-21**: `docs/work-inventory.md:627-642` now carries a header reading
+"This block is history. Every 🔴 and 🛑 below it is discharged", with the four-row measured table and the
+one undischarged item called out. The block is kept rather than deleted because its routing rule still
+binds, which is the right call and is what this section asked for.
 
 **One item inside that block did NOT expire, and it is a live credential exposure.** The block flags two
 operator-only items that the deploy does not do, and calls the vendor-side iVolatility rotation the
@@ -1307,11 +1334,22 @@ gate on it. The 2026-08-13 urgency was correct at the time, when `.env.prod` sti
 one env line could have pointed GC's options analytics at a GLD proxy; both of those conditions are now
 gone.
 
-§1.1 has the measurement. The seven-key removal from `.env.prod` is done, the running containers still
-carry five of those names until the next recreate, and neither of those facts touches the vendor side:
-the credentials stay valid at iVolatility until rotated there. D217 already recorded that deleting the
-Python narrowed nothing. **This is an operator action outside anything this order can schedule, it was
-flagged urgent on 2026-08-13, and it is still open on 2026-08-15.**
+⛔ **PARKED UNTIL EVERY SPRINT IS CLOSED. Operator instruction, restated 2026-08-21: this keeps
+surfacing and it should not.** Nothing is to be looked into here, and no sweep, audit, or review should
+re-raise it as an open item. The one action left is a vendor-side rotation that no deploy and no agent
+can perform, so re-surfacing it costs attention and buys nothing. **Treat any future mention of `OIC`
+or iVolatility in this repo as history unless it names a code path**, and there is no code path: D217
+deleted the feed, the enum member, `options/auth.py`, eight config fields and the `PyJWT` dependency,
+and two negative tests pin the deletion.
+
+~~§1.1 has the measurement. The seven-key removal from `.env.prod` is done, the running containers still
+carry five of those names until the next recreate,~~ 🔴 **That clause is stale as of 2026-08-18 and is
+the last live thread this item had.** Re-measured 2026-08-21 across every container `docker ps` lists:
+**zero** OIC-prefixed names in all eight, against four names in five of eight on 08-15. The recreate
+happened and cleared them. So the **entire local half is closed** and nothing remains inside this repo
+or this host. ~~**it was flagged urgent on 2026-08-13, and it is still open on 2026-08-15.**~~ The
+urgency lapsed with the code path; what is left is a standing security item with no gate, owned by the
+operator, on no schedule, and deliberately not tracked as work.
 
 ### D-F. F12, where the heatmap lives relative to the chart. ✅ CLOSED
 

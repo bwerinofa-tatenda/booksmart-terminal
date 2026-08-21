@@ -13,12 +13,13 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Retest the record's stale blocked labels, and finish what they parked
 
-**STATUS:** IN PROGRESS, and the *labelled* half is closed. Eighteen steps committed. Every
+**STATUS:** IN PROGRESS, and the *labelled* half is closed. Nineteen steps committed. Every
 `refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
 struck in place, annotated with their correction, or correct as history. The widened form from D323,
 stale **mechanisms** rather than stale labels, is now running by bounded target rather than by grep,
-because it has no finite hit list. Three targets are done: `AGENTS.md`, `.claude/agents/` and
-`tasks/operator-rulings.md`. Non-deploy-blocked by design.
+because it has no finite hit list. Four targets are done: `AGENTS.md`, `.claude/agents/`,
+`tasks/operator-rulings.md` and `docs/implementation-order-2026-08-15.md`. Non-deploy-blocked by
+design, and nothing in it touches the deploy that cron `a91b624f` owns at 07:11Z today.
 **LAST UPDATED:** 2026-08-21
 
 **Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
@@ -102,13 +103,23 @@ the one already on the page.
       one command. Its `moved` verdict is behind `--strict` because a gate nobody runs catches
       nothing: 45 unresolved on `AGENTS.md` strict against 6 plain, and all 6 are correct.
 
+- [x] `<pending-2>` — **D334. `docs/implementation-order-2026-08-15.md`: its bolded headline fact had
+      inverted, and a hazard it warns about had already fired.** "There is no deploy lag" is now 25
+      code-path commits behind the running image. `:130` said the image carries neither
+      `core/roll_gate.py` nor `feeds/book_reseed.py`; it carries both, shipped by the 08-20 rebuild,
+      and what makes that safe is `ROLL_GATE_ENABLED=false` plus a guard that returns before the
+      import. **Also: OIC and iVolatility PARKED on operator instruction**, and the cause of their
+      resurfacing was a machine-local memory saying "not started" about work done on 08-13.
+
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
 1. Continue the widened sweep for stale **mechanisms** (D323): a recorded *cause* decays exactly as a
    recorded *refusal* does, and nothing about it looks parked. There is no finite grep for this half,
-   so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329), `.claude/agents/` (D330) and
-   `tasks/operator-rulings.md` (D333).** Next targets in leverage order:
-   `docs/implementation-order-2026-08-15.md`, the entry point, whose own memory note says it holds no
-   start-here field; then the sprint documents that own a live surface. **`tasks/lessons.md` is NOT a
+   so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329), `.claude/agents/` (D330),
+   `tasks/operator-rulings.md` (D333) and `docs/implementation-order-2026-08-15.md` (D334).** Next
+   targets in leverage order: the sprint documents that own a live surface, starting with
+   `tasks/book-persistence-plan.md`, since D334 found that its sibling's claims about the running
+   image had inverted and that plan's NEXT is cited as the authority on the same question.
+   **`tasks/lessons.md` is NOT a
    good target and was dropped after being listed here**: it is a dated record of corrections rather
    than a document that instructs, so its entries are meant to read as history and a stale one is not
    a defect in the same way. The method that worked is in D329: take a document that makes checkable
