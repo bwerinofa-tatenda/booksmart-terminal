@@ -926,3 +926,24 @@ a pre-F16 architecture — already covered by the standing ruling that the
 explorer claim did not survive verification: `skills/gc/trader_expert.md` does
 NOT carry the marker_state doctrine (the quoted text lives in
 `docs/specialists/absorption.md`); the live prompts are uniformly four-way.
+
+**7.4 The iceberg suite is built, tested, and completely dark.** Found 2026-08-21
+while scoping the operator's loading-detection question. `indicators/iceberg/` is
+a full subsystem — `IcebergEngine` composing a native MBO detector
+(`detector/native/fsm.py`), a synthetic refill detector
+(`detector/synthetic/price_level_monitor.py`), size prediction
+(`prediction/`), and outcome evaluation (`evaluation/outcome_log.py`,
+`accumulator.py`) — and `IcebergEngine` is referenced by exactly two files in
+the repo: its own module and `tests/test_iceberg.py`. Zero imports of the suite
+from outside its own directory in `src/`; zero mentions of "iceberg" in
+`main.py` or the context engine. The only "iceberg" the funnel knows is the
+absorption-wall repetition doctrine in `mech_dimensions.py:551`, which borrowed
+the word, not the code. Relevant now because the passive half of
+loading-detection (someone refilling one side while price stays put) is exactly
+what this suite computes. Its readiness is UNMEASURED — never wired may mean
+never finished — so wiring it starts with running its own evaluation layer over
+replay, not with trusting it. Also noted: `MetaOrderClusterer`
+(`indicators/concentration/clusterer.py`) IS live inside the large-trades
+tracker and already computes same-side burst campaigns
+(`active_meta_order`, HHI `concentration`, `top_share`), stamped onto alerts as
+`meta_order_concentration` (`large_trades/tracker.py:132`).
