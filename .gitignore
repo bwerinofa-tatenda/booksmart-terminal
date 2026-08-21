@@ -213,3 +213,5 @@ docs/archive/*
 # a visible absence rather than a half-written shared report.
 !docs/heatmap-poc-phase-2-council-opus.md
 !docs/heatmap-poc-phase-2-council-codex.md
+!docs/heatmap-poc-phase-2-rereview-opus.md
+!docs/heatmap-poc-phase-2-rereview-codex.md

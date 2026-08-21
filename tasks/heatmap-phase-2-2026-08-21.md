@@ -269,6 +269,58 @@
   command pipes through `tail`; an empty output is not evidence the run died. If the session is
   lost, re-run rather than recover: `PYTHONPATH=src python -m pytest tests -q`.
 
+  **2.8 part 2, the RE-REVIEW COUNCIL, DISPATCHED 2026-08-21 as two concurrent legs.** A resume
+  cannot rebuild a running agent, so the four facts that cannot be re-derived afterwards:
+
+  - **Report paths:** `docs/heatmap-poc-phase-2-rereview-opus.md` and
+    `docs/heatmap-poc-phase-2-rereview-codex.md`. Both un-ignored in `.gitignore` at `:216-217`,
+    committed with this block.
+  - **Commit under review:** `0f1ae357`, with `fa38f5bd` as the baseline the first council read.
+    Both legs were told to cite against `0f1ae357`, so resolve a citation with
+    `git show 0f1ae357:<path>` rather than by opening the working copy, which will have moved.
+  - **Scope given:** the fix set only, stated as an explicit 11-path diff rather than a commit
+    range, **because the range `fa38f5bd..HEAD` also carries the other session's feed, monitoring,
+    reseed and signal commits**. Verified before dispatch: `git log --oneline fa38f5bd..HEAD --`
+    over those 11 paths returns exactly my 21 commits and nothing else. 1,149 insertions, 42
+    deletions. The brief lists all 21 oldest-first with each fix beside the red commit that
+    pinned it, and asks six questions in priority order: does each fix close the finding or its
+    symptom, did any fix introduce a new defect, did any fix unpin an existing guard, are the new
+    tests load-bearing, is anything reported closed still open, and live-path risk before a
+    deploy. Both legs got the **identical brief file** and were told the other exists but not what
+    it found.
+  - **The one command that shows whether either leg left anything behind:**
+    `ls docs/heatmap-poc-phase-2-rereview-*.md`. An empty result means a leg died before writing,
+    which is a loss to raise rather than a step to skip.
+
+  **The brief is one file, shared by both legs**, at
+  `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\fadb8423-e90e-478b-a77e-527b181752b8\scratchpad\rereview_brief.md`.
+  That is session scratch and will not survive; the brief's substance is summarised above and the
+  reports carry it too.
+
+  **Handles, which live in session-scoped storage a resume does not inherit.**
+  - **Opus leg**, `opus-reviewer`, agent id `acf0b85400040adc7`, resumable with `SendMessage`
+    while this session lives. It was told to WRITE its report before returning and to return only
+    a short summary, which is the durability rule applied at dispatch rather than after.
+  - **Codex leg**, background command `bgp38505o`, stdout at
+    `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\a8f88299-d24c-4771-815a-9f6242779bcf\tasks\bgp38505o.output`.
+    Command: `codex exec -C <repo> -s read-only -m gpt-5.6-sol -c model_reasoning_effort=xhigh -o
+    <report path>` with the brief piped in as stdin.
+
+  ✅ **The two dispatch failures of the first council are both closed by construction here, not by
+  asking harder.** (1) `codex:codex-rescue` is a **forwarder** whose own contract forbids writing
+  files and polling, so it could never deliver a written report; this leg does not use it and
+  calls the CLI directly. (2) The first Codex leg was told to write an artifact while its sandbox
+  was read-only over the whole filesystem, so its report was blocked and lost. `-o` writes the
+  final message from OUTSIDE the sandbox, and the leg is told in its first line that its final
+  message IS the report and there is no file for it to write. Read-only is kept, because the next
+  step is a deploy off this tree.
+
+  ⚠️ **The opus leg has Bash and may run mutations on the shared tree.** It was told to use a
+  detached worktree and to confirm `git diff -- src frontend/src` is empty before returning.
+  **Run that command again yourself before the 2.8 deploy** and treat any non-empty output as a
+  mutant to revert with `git checkout -- <path>` on that path alone, never a bare
+  `git checkout .`, and never `git stash`.
+
   Then 2.8 part 3, the deploy, which is still BLOCKED and unchanged: Python image FIRST, frontend
   second, `scripts/deploy.ps1` only, then the POC rollout on **NQ only**, which is an `.env.prod`
   write and therefore a STAGED deploy that fires on the next recreate.
