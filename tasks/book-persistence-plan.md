@@ -470,11 +470,19 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         left and NEXT carries the measurement. Row 9w additionally needs a Saturday, and arming the
         roll gate is the operator's but blocks none of this.
         ✅ THE DEPLOYED STATE IS AHEAD OF WHAT DONE IMPLIES, measured 2026-08-18 rather than read
-        off this block: alembic_version is 0035, public.heatmap_columns exists, the running image
-        (built 06:14:33Z) carries booksmart.heatmap.sampler, booksmart.heatmap.repository and the
-        three-state seed model, and HEATMAP_STORE_ENABLED is false in the product container. So
-        A4 step 4's outcome is achieved even though its DONE line records the step as blocked at
-        the permission layer, and row 9a needs a RECREATE and not a rebuild.
+        off this block: ~~alembic_version is 0035~~, public.heatmap_columns exists, ~~the running
+        image (built 06:14:33Z)~~ carries booksmart.heatmap.sampler, booksmart.heatmap.repository
+        and the three-state seed model, and HEATMAP_STORE_ENABLED is false in the product
+        container. So A4 step 4's outcome is achieved even though its DONE line records the step
+        as blocked at the permission layer, and row 9a needs a RECREATE and not a rebuild.
+        ⚠️ **RE-MEASURED 2026-08-21 05:36Z (D335): alembic_version is 0037 and the running image
+        was built 2026-08-20T12:25:12Z.** The 08-20 rebuild moved both. The CONCLUSION is
+        unchanged and is in fact more true than when it was written, which is why the two figures
+        are struck rather than the bullet: the deployed state is further ahead, not less. They are
+        struck anyway because the ONE AUTHORITATIVE SITE PER FACT rule below makes this block the
+        single home for current state, so a stale number here is not a dated record, it is the
+        answer a resume gets. (No line anchor on that rule on purpose: this edit moved it.)
+        HEATMAP_STORE_ENABLED is still false, on all three products and not only GC.
         ⚠️ THE SCHEDULE TABLE'S `Release` COLUMN STILL READS CONTESTED ON NINE ROWS. That is the
         29-site release-state staleness this block's own rule names, which the 2026-08-16 ruling
         left NOT SCHEDULED on purpose. Resolve release state from here, not from that column.
@@ -656,9 +664,15 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       in a sentence. ⚠️ THE OMISSION IS NOT NEUTRAL: `book_reseed_enabled` defaults to True, so a
       product with no compose line gets the lever ON, and a missing line ships an untested
       live-subscription change to all three at once. `tests/test_compose_rollout_flags.py` pins the
-      declaration on both staged flags, red first at 1b6787e, four mutants and four killed. All
-      three read `"false"` today. The settings section is corrected and steps 12 and 13 are
-      rewritten against compose rather than against `.env`.
+      declaration on both staged flags, red first at 1b6787e, four mutants and four killed.
+      ⚠️ ~~All three read `"false"` today.~~ **STALE, corrected 2026-08-21 (D335). GC READS
+      `"true"`.** Stage 2 armed it at `cdf36fe` and STATUS records that run; this sentence was
+      never updated. Measured now, `docker-compose.yml:54` is `BOOK_RESEED_ENABLED: "true"` for
+      GC and `:117` and `:169` are `"false"` for ES and NQ, and the running containers agree:
+      `booksmart-booksmart-1` carries `BOOK_RESEED_ENABLED=true`, the other two `false`. "Today"
+      is the word that did the damage. It dates the sentence while reading as timeless, which is
+      exactly D334's finding one document over. The settings section is corrected and steps 12
+      and 13 are rewritten against compose rather than against `.env`.
 
       🛑 STAGE 1 RAN AND FAILED IN THE DOCKER BUILDER, 2026-08-18 13:33Z. IT FAILED SAFELY: the
       script aborted at `:482` with `build failed - running containers untouched, rollback tags
@@ -771,7 +785,15 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       state and that needs live depth. Worth running early in a session rather than mid-morning.
       ⏸️ PAUSED HERE AT THE OPERATOR'S INSTRUCTION, "lets get the deployment done and pause after".
       Stage 2 and A4 step 5 are both untouched, and `docker-compose.yml` is at its committed state
-      with all three levers `"false"`.
+      ~~with all three levers `"false"`~~.
+      ⚠️ **THE LEVER CLAUSE IS SUPERSEDED RATHER THAN WRONG, 2026-08-21 (D335): it was true when
+      written on 2026-08-18 and stage 2 armed GC on 08-20.** The rest of the sentence stands, and
+      the correction matters because of what comes next: `deploy.ps1` runs `up -d` on ALL services
+      at `scripts/deploy.ps1:585`, so the next deploy recreates GC WITH the re-seed lever live.
+      (⚠️ That anchor is re-derived. The paragraph below cites `:556`, which has drifted 29 lines;
+      `:436` and `:642` are the two rollback paths and are not it.) That is intended, it
+      is what step 12 is for, and it is the opposite of what this line said. A4 step 5's heatmap
+      flip is still not staged, which is the isolation the paragraph below was protecting.
       ⚠️ `docker-compose.yml` WAS RETURNED TO ITS COMMITTED STATE FIRST, and that matters. A4 step
       5's NQ flip had been made in the working tree; `deploy.ps1` runs `up -d` on ALL services at
       `:556`, so leaving it in would have turned the heatmap store on inside the same recreate that
