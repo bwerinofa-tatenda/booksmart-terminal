@@ -861,10 +861,20 @@ class WebSocketServer:
     def _forget_client(self, websocket: WebSocketServerProtocol) -> None:
         """Drop every per-client map for a departing connection.
 
+        The subscription goes FIRST, and that order is load-bearing rather than
+        tidy. Every delivery gate reads _client_topics, so forgetting it first
+        makes "subscribed" imply "has a mailbox" at every point in here, which
+        is what lets the heat branch index _client_heat without a guard. The
+        other way round leaves a window where has_heat_subscribers is still
+        True and the mailbox is already gone, and a broadcast landing in it
+        raises KeyError out of the fan-out loop, taking the column stream down
+        for every OTHER client too. Council gate N7.
+
         The drain task is NOT dropped here: cancelling it has to be awaited,
         and this runs synchronously so a broadcast cannot observe a
         half-dismantled client.
         """
+        self._client_topics.pop(websocket, None)
         self._clients.discard(websocket)
         self._client_formats.pop(websocket, None)
         self._client_hot.pop(websocket, None)
@@ -873,7 +883,6 @@ class WebSocketServer:
         self._client_heat.pop(websocket, None)
         self._client_heat_evictions.pop(websocket, None)
         self._client_wakeups.pop(websocket, None)
-        self._client_topics.pop(websocket, None)
 
     def _topics_allow(self, websocket: WebSocketServerProtocol, event_type: str) -> bool:
         """Frontend v2 topic filter (plan §4.2). No subscribe ever received →
@@ -909,8 +918,11 @@ class WebSocketServer:
             topics = self._client_topics.get(websocket)
             if topics is None or HEAT_EVENT_TYPE not in topics:
                 return
-            if websocket not in self._client_heat:
-                return
+            # No mailbox check. _forget_client drops the subscription before the
+            # mailbox, so reaching here means the mailbox exists. There used to
+            # be a guard, it was unreachable, and its mutant survived the whole
+            # heat suite: an unpinned guard reads as protection and is not.
+            # Council gate N7.
             if self._client_heat[websocket] is not None:
                 self._client_heat_evictions[websocket] += 1
             self._client_heat[websocket] = queued_message
