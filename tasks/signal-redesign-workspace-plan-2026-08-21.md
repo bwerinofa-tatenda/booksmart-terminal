@@ -9,8 +9,9 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: BUILT and PUBLISHED; awaiting the operator's answers to the numbered questions
-LAST UPDATED: 2026-08-21, build turn
+STATUS: 5.7 EXTENSION SPECCED (§8); awaiting the iceberg confirmation, then the
+operator arms the implementer for the 5.7 build
+LAST UPDATED: 2026-08-21, loading-family turn
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -42,12 +43,23 @@ DONE:
      tables inside `.tablewrap`, div/section/table/pre/p all balanced, no en dash or
      prose double hyphen.
   5. published to https://claude.ai/code/artifact/1a95722d-6928-4b63-890f-b6751bb04f7d
+- Finding 7.4 recorded: the iceberg suite is built, tested and dark; the meta-order
+  clusterer is the live loading primitive (b3948e3d).
+- §8 authored: the 5.7 loading-family spec, with the two operator rulings of the
+  mid-turn "my calls" message recorded in §8.0 (loading never emits alone; decay
+  shape taken as recommended). Ledger entry 1.21 written the same turn. (Committed
+  with this block; shas in the log.)
 
 NEXT:
-- Operator reads Part four and Part five on the artifact and answers the numbered
-  questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP, Q-OPT). Each answer that is
-  doctrine gets recorded to `docs/market-dynamics-ledger.md` in the turn it is agreed,
-  and folded back into the artifact.
+- Operator confirms the iceberg disposition (§8.0 row 3; the desk's verdict is leave
+  retired). On confirmation, record it in §8.0 and allocate the Dnnn row, then the
+  operator arms the implementer for the 5.7 build per §8. The build edits the
+  scratchpad `regime-cascade.html` and republishes to the same URL; gates are §5 plus
+  §8.6.
+- Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
+  Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
+  to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
+  the artifact.
 - Operator rules on §7.1 (re-apply the F16 doctrine to `skills/`) and §7.2 (the
   frontend's unconditional STACKING/PULLING colouring).
 
@@ -83,8 +95,12 @@ DECIDED:
   per the standing ledger rule, in the turn it is agreed.
 
 OPEN:
+- The iceberg confirmation (§8.0 row 3): the desk says leave retired, the operator's
+  stated lean agrees, the word is pending. Deletion of the suite is a separate,
+  explicit order (STOP condition: substantial logic not ours).
 - The operator's answers to the numbered questions in §3 (Q-SVI, Q-DLT, Q-ABS, Q-LGT,
-  Q-LIQ, Q-VP, Q-OPT). They are the point of the artifact, not a blocker on building it.
+  Q-LIQ, Q-VP, Q-OPT) and §8.5 (Q-LOAD.1-2). They are the point of the artifact, not a
+  blocker on building it.
 - The §7.1 ruling: re-apply the F16 doctrine to `skills/`, or leave it withdrawn.
 - The §7.2 frontend gap: the dashboard tape still colours STACKING bullish and PULLING
   bearish unconditionally, which the five-state doctrine says is wrong near price.
@@ -947,3 +963,231 @@ replay, not with trusting it. Also noted: `MetaOrderClusterer`
 tracker and already computes same-side burst campaigns
 (`active_meta_order`, HHI `concentration`, `top_share`), stamped onto alerts as
 `meta_order_concentration` (`large_trades/tracker.py:132`).
+
+### 8. Extension: Part five gains the loading family (5.7)
+
+Operator approval 2026-08-21: "yes this sounds great create a plan for it, or
+add to the existing then ill arm the implementer and we'll continue." The
+approved framing is the loading-detection design from the same conversation:
+armed states, three independent episodes, log-first calibration. This section
+is the implementer spec for that artifact extension. The §0 contract binds
+unchanged; §5 verification runs again with the additions in §8.6.
+
+**8.0 DECIDED, operator rulings 2026-08-21 (mid-turn message "my calls").**
+
+1. **Loading alone never emits.** Operator's word: "no" to "does loading alone
+   ever emit?". Loading strictly ARMS: it writes evidence to the ledger and can
+   never satisfy the confirmation half of the emission gate. The gate itself is
+   unchanged.
+2. **The decay shape is the desk's recommendation, taken by the operator**
+   ("ill go with your recommendations"; per D298 it stays the desk's): loading
+   evidence decays on the order of HOURS, shakeout evidence on the order of
+   MINUTES, and acceptance against the loaded direction CUTS the loaded bias
+   immediately rather than waiting for decay. Exact half-lives come from the
+   log-first phase, not from these words.
+3. **The iceberg suite disposition is under discussion** ("we are discussing
+   this now"). The desk's verdict, delivered the same turn: leave it retired.
+   Ship block (h) below only once this row records the operator's confirmation.
+
+**8.1 What lands where.** One new subsection at the end of Part five, after
+`<!-- ── end part five ── -->`'s preceding content (move the end-marker comment
+below the new subsection). Eyebrow `5.7 · the loading family`, heading
+"Catching the move before it happens". Markup, classes, and spacing copy the
+existing 5.1-5.6 subsections exactly; every wide element sits in `.tablewrap`
+or `.plate`. Internal order: block (a) armed states, (b) three episodes not one
+pattern, (c) LOADING, (d) SHAKEOUT, (e) LEVEL_RESOLUTION, the mermaid diagram
+of §8.4, (f) risks and the log-first path, (g) the settled list, (h) the
+iceberg paragraph (gated on §8.0 row 3), then the numbered questions of §8.5 in
+the same `.qs`/`.qrow`/`.qid` structure as Part four. No new TOC chip: 5.7 is
+inside Part five.
+
+**8.2 VERBATIM page content.** Authored by the plan's author under the §0
+departure recorded in DECIDED; every paragraph below lands byte-identical
+(HTML entities excepted) and joins the transcription gate.
+
+Block (a), armed states, two paragraphs:
+
+"Catching a move before it happens cannot be prediction. Mechanically it is an
+armed state: loading builds latent evidence that never emits on its own, and
+its whole function is to change what the next event means. An unarmed system
+needs the move itself to light up the flow dimensions, so it is structurally
+late. An armed system needs only the first confirming event—the initial
+push, the reclaim—because the case was already mostly built. The earliness
+comes not from calling the origin but from needing one confirmation where the
+flow-only read needs three."
+
+"This drops straight into the ledger above. Loading is an episode family that
+writes large evidence and never satisfies the confirmation half of the
+emission gate. Nothing about the gate changes: high conviction AND a fresh
+confirming episode, exactly as before."
+
+Block (b), one paragraph:
+
+"The trap would be one monolithic accumulation pattern: quiet, then loading,
+then maybe a shakeout, then the move. The optional shakeout and the variable
+timescale fork that pattern into a fragile grammar of special cases. The
+stable version is three independent, context-free detectors whose sequencing
+lives in the ledger's state and decay, not in hard-coded order."
+
+Block (c), LOADING:
+
+"LOADING—two modes, one direction rule. Aggressive: a string of large
+same-side prints with follow-through, arriving out of a quiet regime (NEUTRAL
+or CHOPPY on the confirmed-regime machine). Passive: one side keeps absorbing
+at a level while price stays put—aggression keeps hitting it and keeps
+failing. In both modes the loading side is the direction of the armed bias.
+The aggressive primitive is already live: the meta-order clusterer inside the
+large-trades tracker groups same-side prints within a time gap and a price
+tolerance into bursts, reports the open burst's volume, prints and duration,
+and stamps a concentration score onto every large-trade alert. What is missing
+is not detection but memory: the burst evidence evaporates with its rolling
+window, and nothing downstream treats it as a campaign."
+
+Block (d), SHAKEOUT:
+
+"SHAKEOUT—a fast move against the loaded direction into nearby resting
+liquidity, then a reclaim. Because it is a separate episode, 'sometimes there
+is a fake move, sometimes there is not' stops being a design problem: when it
+does not happen, nothing was waiting for it; when it does, its resolution
+adjusts the ledger. A sweep against the loaded side that reclaims is an
+upgrade, not a contradiction—someone cleared the stops that would have been
+fuel against the move, and probably filled at better prices. A sweep that
+extends and gets accepted beyond the level refutes the loading read: the
+loaded bias is cut at once, not decayed. The verdict is the reclaim, and the
+S1-S6 machine already judges it."
+
+Block (e), LEVEL_RESOLUTION:
+
+"LEVEL_RESOLUTION—large prints in trend arriving at a level with heavy
+resting orders is not one setup, it is a question, and the answer is the
+level's outcome. Breaks with a real sweep (level_swept true, not mere
+depletion): continuation, and the far stacks beyond it are the targets. Holds
+repeatedly with the aggression absorbed: the trend side is being inventoried
+against—reversal risk; decay the trend bias and credit the other side. The
+deciding vocabulary is already live: HELD and BROKEN recomputed against the
+live book, the repetition requirement before a wall counts as a wall, and the
+five marker states."
+
+Block (f), risks and the log-first path:
+
+"Two honest risks, and one path that answers both. Base rates are unknown: a
+string of large same-side prints in quiet is also a losing whale exiting, a
+spread leg, or roll flow. Some of that is filterable by construction—exclude
+roll windows, require follow-through, require repetition. But how often
+genuine loading precedes a trend versus precedes nothing is a number nobody
+has. And thresholds are per-product and per-time-of-day: quiet, large and
+cluster must come from measured percentiles against the session profile, not
+from constants. So the path is log first, emit later: the detectors ship as
+episode loggers persisting to the database with no influence on emission, run
+for weeks on live tape, and the ledger weights are set from measured lift—the
+same way the five marker states earned trust, with thousands of stamped
+rows before doctrine leaned on them. The whole layer is pure functions over
+events already computed: no model call, kilobytes of state. What cannot be
+promised is the origin tick: the mechanical read confirms only after the
+reclaim or acceptance verdict, minutes behind the ideal discretionary read of
+the same tape. The armed ledger is what turns minutes-after-origin into
+well-ahead-of-the-flow-only read."
+
+Block (g), the settled list, rendered as three short lines under a small
+"Settled at the desk" label (same visual weight as Part four's callout labels,
+reuse an existing class):
+
+"Loading alone never emits. It arms; the gate still requires a fresh
+confirming episode."
+
+"Decay: loading on the order of hours, shakeouts on the order of minutes;
+acceptance against the loaded direction cuts immediately. Exact half-lives
+come from the logged episodes."
+
+"The dark iceberg suite stays retired; the passive mode reads the absorption
+wall and the marker states instead."
+
+Block (h), the iceberg paragraph, SHIP ONLY once §8.0 row 3 records the
+operator's confirmation:
+
+"The retired iceberg suite chased two questions: is hidden size refilling
+here, and how much remains. The first is already answered by simpler machinery
+that is live—a repeatedly held wall under aggression, which the funnel
+refuses to call a wall until it repeats. The second needed an academic paper,
+a survival estimator and a tranche graph, and it is not load-bearing for any
+episode here: the tradeable fact is that the level keeps holding, not the
+size of what remains behind it. So passive loading is built on the absorption
+and marker primitives, and the suite stays retired."
+
+**8.3 Code facts for 5.7 (Implementer grep each identifier).**
+
+- `MetaOrderClusterer`—`src/booksmart/indicators/concentration/clusterer.py`.
+  Burst semantics from its own docstring: "a burst extends an open same-side
+  burst when the trade is within `burst_timeout_seconds` of its last trade AND
+  within `price_tolerance_ticks * tick_size` of its first price; otherwise it
+  closes (timeout, price drift, or an opposite-side trade) and a new burst
+  opens." `active_meta_order(side)` returns volume, prints, duration_seconds,
+  first_price. `concentration()` is HHI over completed burst volumes in a
+  rolling `window_seconds`; `top_share()` is the top burst's share. Both
+  return 0.0 under `min_window_volume`.
+- Stamped onto live alerts: `meta_order_concentration` at
+  `large_trades/tracker.py:132` (payload key at `:280`).
+- SVI quiet states: `NEUTRAL` and `CHOPPY`, rank 0 in `_REGIME_RANK`
+  (`indicators/svi/tracker.py:34-40`), behind the confirmed-regime machine.
+- Wall repetition: `_absorption_wall` (`ai/mech_dimensions.py:546-589`)
+  requires a second HELD at the zone or `S1_CONFIRMED`/`test_count >= 2`, and
+  any BROKEN at the zone disqualifies. Real break: `_realized_break`
+  (`:596-612`) requires `level_swept`, not mere depletion.
+- The iceberg suite: 3,472 lines, 25 files, referenced by exactly two files
+  (its own `engine.py` and `tests/test_iceberg.py`); `IcebergConfig`'s
+  docstring reads "Dormant iceberg configuration defaults". §7.4 is the full
+  finding.
+
+**8.4 The mermaid diagram: LOADING_TO_BREAK, end to end.** A sequence diagram
+in a `.plate`, using the SAME `%%{init:...}%%` header as the existing
+STOP_RUN_RECLAIM diagram (copy it exactly), placed between blocks (e) and (f).
+Write `<br/>` as `&lt;br/&gt;` in the HTML source, per the existing diagrams.
+Body, verbatim apart from the copied init header:
+
+```
+sequenceDiagram
+    participant T as TAPE
+    participant D as DETECTORS
+    participant L as LEDGER
+    participant G as GATE
+    T->>D: quiet regime confirmed (NEUTRAL / CHOPPY)
+    T->>D: burst of large buys, follow-through holds
+    D->>L: LOADING long. Armed, long evidence up
+    Note over L: conviction rising, no fresh<br/>confirming episode: nothing emits
+    T->>D: fast push down through nearby stops
+    alt reclaim confirmed (S1-S6)
+        D->>L: SHAKEOUT resolved RECLAIMED. Long upgraded
+        T->>D: push up, defended level breaks, level_swept
+        D->>L: LEVEL_RESOLUTION BROKEN. Fresh confirming episode
+        L->>G: conviction high AND fresh confirmation
+        G->>G: emit LONG
+    else accepted below the swept level
+        D->>L: SHAKEOUT resolved ACCEPTED. Loading refuted, cut
+        Note over G: nothing emits
+    end
+```
+
+**8.5 Numbered questions for the page** (same structure as Part four; the
+Q-regex in the transcription checker already matches them):
+
+- Q-LOAD.1—What counts as a campaign: does one qualifying burst arm the
+  ledger, or does arming require two or more same-side bursts within a window?
+  The logged episodes will measure both; your prior sets the log-mode
+  definition.
+- Q-LOAD.2—While the detectors run log-only, where should the episodes
+  render: a Telegram thread, the dashboard tape, or both?
+
+**8.6 Verification additions** (on top of §5, all five of which run again):
+
+1. Grep pass extends to: `MetaOrderClusterer`, `active_meta_order`,
+   `meta_order_concentration`, `burst_timeout_seconds`,
+   `price_tolerance_ticks`, `concentration_hhi`, `top_burst_share`,
+   `_absorption_wall`, `_realized_break`, `level_swept`—each returns at
+   least one file in `src/`. `IcebergEngine` returns exactly two files in the
+   repo (the engine and its test); more or fewer is a stop-and-report.
+2. Transcription pass: extend `verify_transcription.py`'s Part-five eyebrow
+   list with the 5.7 blocks and the settled list; Q-LOAD questions are caught
+   by the existing pattern. Expected total rises from 43; all must match.
+3. Mermaid count becomes 8/8 inside `.plate`; tables all in `.tablewrap`; tag
+   balance clean; no en dash, no prose double hyphen.
+4. Republish to the same URL with the favicon and the title unchanged.

@@ -1102,3 +1102,25 @@ phase reviewer rather than the council because it rebuilds no image and deploys 
 | Phase 3's reviewer runs at `max` effort, on the `agent()` call | `docs/heatmap-poc-plan.md`, at the head of the Phase 3 section |
 | The same, with the dispatch form, for whoever resumes mid-phase | `tasks/heatmap-phase-2-2026-08-21.md` under DECIDED, beside the gate policy it amends |
 | The gate policy this amends: council after Phase 2 before the deploy, phase reviewer after Phase 3, council at the plan close | `tasks/heatmap-phase-2-2026-08-21.md` under DECIDED |
+
+## 2026-08-21. Loading arms and never emits alone, and the decay shape is taken
+
+**The rulings, in the operator's words:** *"my calls: 1. no, 2.ill go with your recommendations
+3. we are discussing this now"*, answering, in order: does loading alone ever emit (no); the
+decay shape for the loading family (the desk's recommendation, taken: loading decays over hours,
+shakeouts over minutes, acceptance against the loaded direction cuts immediately; per D298 the
+recommendation stays the desk's); and the iceberg-suite disposition (still open in conversation
+when this row was written; the desk's verdict is leave retired).
+
+**Scope.** The signal-redesign loading family only (episode detectors LOADING / SHAKEOUT /
+LEVEL_RESOLUTION). Exact half-lives are deliberately NOT ruled: they come from the log-first
+phase's measured episodes. Nothing here changes the emission gate, which still requires high
+conviction AND a fresh confirming episode.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| Loading alone never emits; it arms only | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.0 row 1 |
+| Decay: loading hours, shakeouts minutes, acceptance-against cuts at once | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.0 row 2, and `docs/market-dynamics-ledger.md` 1.21 |
+| Iceberg disposition pending; ship-gate on the artifact block | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.0 row 3 |
