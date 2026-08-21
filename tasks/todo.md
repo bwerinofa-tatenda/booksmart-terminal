@@ -152,9 +152,10 @@ text, not a coding call. Say the word and it gets drafted.
 `refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
 struck in place, annotated with their correction, or correct as history. The widened form from D323,
 stale **mechanisms** rather than stale labels, is now running by bounded target rather than by grep,
-because it has no finite hit list. Six targets are done: `AGENTS.md`, `.claude/agents/`,
+because it has no finite hit list. Seven targets are done: `AGENTS.md`, `.claude/agents/`,
 `tasks/operator-rulings.md`, `docs/implementation-order-2026-08-15.md`,
-`tasks/book-persistence-plan.md`, and `docs/vp-dp-sprint-plan.md`. Non-deploy-blocked by
+`tasks/book-persistence-plan.md`, `docs/vp-dp-sprint-plan.md`, and
+`docs/chart-gutter-redesign-plan.md`. Non-deploy-blocked by
 design, and nothing in it touches the deploy that cron `a91b624f` owns at 07:11Z today.
 **LAST UPDATED:** 2026-08-21
 
@@ -269,6 +270,27 @@ the one already on the page.
       Finding 3's anchor lands on F12b revision 5, a different ruling, and resolves inside the file
       so the checker cannot catch it. Finding 4 exact. `profileBand.ts` exists at `fdcd293`.
 
+- [x] `346e4b8` — the lesson from all three sweeps, in `tasks/lessons.md`: pin the revision on any
+      size, count, or state claim and it stops rotting, and the pin is also what tells drift apart
+      from an anchor that was never right.
+
+- [x] **D338. `docs/chart-gutter-redesign-plan.md`: line 9 read "Nothing here is implemented" four
+      days after every work item in it shipped.** The plan is the design authority for the four-band
+      chart gutter and reads as current; it was edited eight times during its own implementation and
+      none of those edits touched that sentence. `tasks/chart-gutter-redesign.md` has read STATUS
+      DONE since 2026-08-17, G14 included, plus G15 and G16, OPEN empty. **This is the D335 category
+      and the most expensive one: a record saying NOT STARTED about finished work manufactures that
+      work once per session, forever.** The probe was the plan's own two headline facts: `GUT = 136`
+      is gone from `ChartEngine.ts` and `GRID_STEPS` is gone from `axes.ts`. 🔑 **Section 2 was
+      PINNED, not repointed, and that is the reusable half.** Fifty-odd of its anchors point into
+      files the work it justified then rewrote; repointing them breaks again on the next edit AND
+      stops them describing the before-state, which is all the section is for. One sentence naming
+      `1bbd788` makes all fifty resolvable with `git show`. Four anchors outside it were live
+      guidance and were repointed with their drift measured, each **confirmed against the citing
+      revision** rather than assumed: F12c `+24`, `main.py` `+534` over an identical 15-line range,
+      `heatmap-poc-plan.md` `+1,846`. Two more: the retired three-file `Dnnn` grep, and
+      `vpProfile.ts` no longer discarding its bins, which the plan calls unstarted in two places.
+
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
 1. Continue the widened sweep for stale **mechanisms** (D323): a recorded *cause* decays exactly as a
    recorded *refusal* does, and nothing about it looks parked. There is no finite grep for this half,
@@ -302,10 +324,19 @@ the one already on the page.
    right.** `git show 4bb2caf:<file>` answers what a line held on the day it was cited, which
    reading the file today cannot. Without a pin, a wrong anchor cannot be told apart from a
    drifted one, and the natural guess is drift, which was the wrong one.
-   **Next target instead:** pick a document with a live surface that no session has touched this
-   week. `docs/chart-gutter-redesign-plan.md` is the third member of the gutter set and D336 has
-   now moved anchors that it may also cite; check its citations into `docs/vp-dp-sprint-plan.md`
-   first, for the same reason `b29421e` was needed.
+   ✅ **`docs/chart-gutter-redesign-plan.md` was the next target and is now DONE, D338**, entry
+   above. It cited `docs/vp-dp-sprint-plan.md` only without line numbers, so the `b29421e` class of
+   breakage did not reach it.
+   ⚠️ **It owes ONE thing back, and it is the same debt in the other direction.**
+   `frontend/src/features/chart/engine/ChartEngine.test.ts:2103` cites this plan's G6 at `:658-684`.
+   That was **exact** when written, confirmed with `git show a2e6d53:docs/chart-gutter-redesign-plan.md`,
+   and the plan has since grown from 990 lines to 1,039, so G6 is `:692-729` today and D338's own
+   edits push it further. Repoint it **against the D338 commit**, and pin the revision so it stops
+   rotting rather than repointing it bare. One command finds the new range:
+   `grep -n '^### G6\.' docs/chart-gutter-redesign-plan.md`.
+   **Next sweep target after that:** pick a document with a live surface that no session has touched
+   this week. Rank candidates by `git log -1 --format='%cI' -- <file>` and prefer one that makes
+   checkable claims about the tree over one that is a dated record.
    🔑 **Do NOT run `check_doc_paths.py` on either of them as the first move.** D335 measured 269
    alerts and zero findings on a plan document: naming a file that does not exist yet is what a
    plan is for, so both its verdicts are noise there. Both of D335's real findings came from
