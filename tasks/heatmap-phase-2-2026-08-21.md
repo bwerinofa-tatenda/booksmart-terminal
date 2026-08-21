@@ -108,6 +108,19 @@
     `ls docs/heatmap-poc-phase-2-council-*.md`. An empty result means a leg died before writing,
     which is a loss to raise rather than a step to skip.
 
+  ⚠️ **The Codex leg returned early with a task id instead of a review, and was resumed.** It
+  launched Codex as background task `task-mt2t8c0o-nf4izn` and reported that id as its result after
+  814s, having written no file. **A task id is not a review**, and if that had been accepted the
+  council would have had one leg while reading as two, which is the failure mode a council exists to
+  prevent. The work is genuinely running: `codex` PID 27900 started 12:32:11 and is accumulating
+  CPU, with the session transcript at
+  `~/.codex/sessions/2026/08/21/rollout-2026-08-21T12-32-17-01a023e0-d538-7611-8cf0-b472e50697af.jsonl`,
+  whose final assistant message is the review. The leg was sent back with instructions to poll to
+  completion, write the file, and record the model and effort it ACTUALLY ran at, so a silent
+  fallback to a lower tier cannot pass as `xhigh`.
+  🔑 **Generalise it: an agent that returns a handle rather than a deliverable has not finished, and
+  the notification does not distinguish the two.** Check the artifact, not the completion.
+
   **2.8 part 3, DEPLOY, not started.** Python image FIRST and frontend second, via
   `scripts/deploy.ps1` only. Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and
   `HEATMAP_LIVE_ENABLED=true` for **NQ only**. That is an `.env.prod` write, so it is a STAGED
