@@ -1013,6 +1013,64 @@ async def test_run_still_samples_once_a_subscriber_arrives() -> None:
     assert len(live) == 4
 
 
+async def test_a_subscriber_arriving_mid_run_resumes_on_the_shared_grid() -> None:
+    """Re-review codex MAJOR 2, a test gap of N9's exact shape.
+
+    The two arms above hold the gate CONSTANT, false and then true. Neither one
+    moves it, so a mutant that reads ``live_wanted`` once before the loop and
+    caches the answer satisfies both and survives the whole suite. Measured
+    before this arm was written: applied at `0f1ae357` in a detached worktree,
+    the capture-once mutant passed 392 tests across `tests/heatmap` and
+    `tests/websocket`.
+
+    ``sampler.py:268-271`` says the gate is asked PER SLOT precisely because a
+    subscriber can arrive and leave while the loop runs, and until this arm that
+    sentence was load-bearing in prose only.
+
+    The second assertion is the one worth having. The slot index advances ABOVE
+    the gate, so a sampler that resumes must land on the grid the clock would
+    have given it anyway rather than re-anchoring to whenever somebody
+    connected. Skipped slots are therefore a HOLE and not a SHIFT, which is the
+    same convention A-D23 applies to a stall.
+    """
+    book = _CountingBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    subscribed = {"now": False}
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 5:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+        # The subscriber arrives DURING the run, once two slots have already
+        # been skipped. Slot k is taken immediately after sleep number k + 1.
+        if len(clock.slept) == 3:
+            subscribed["now"] = True
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+    live: list[bytes] = []
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=live.append, live_wanted=lambda: subscribed["now"])
+
+    assert book.walks == 3, "slots 0 and 1 skipped, then 2, 3 and 4 walked"
+    assert len(live) == 3
+
+    # A-D26: a column is stamped with its slot's CLOSE, not with the instant the
+    # slot was taken, so slot k reads first_ms + (k + 1) * 50. Slots 2, 3 and 4
+    # are the ones that survived the gate.
+    first_ms = 1_750_000_000_050
+    assert [decode_column(f).epoch_ms for f in live] == [
+        first_ms + (k + 1) * 50 for k in (2, 3, 4)
+    ], "the resumed sampler stayed on the absolute grid instead of re-anchoring"
+
+
 async def test_the_store_path_is_not_gated_on_a_wire_subscriber() -> None:
     """B2's second control, and the one that decides the shape of the fix.
 
