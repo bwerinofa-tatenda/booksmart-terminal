@@ -40,14 +40,56 @@ class TestResolving:
         assert problems[0].path == "src/booksmart/nope.py"
         assert problems[0].line == 1
 
+    def test_a_directory_does_not_count_as_resolved(self, tmp_path):
+        # A destination has to be a FILE. A directory whose name happens to carry
+        # an extension would otherwise resolve, and the anchor branch would then
+        # try to read lines out of it.
+        _tree(tmp_path)
+        (tmp_path / "docs" / "notes.md").mkdir(parents=True)
+        assert [p.kind for p in check(tmp_path, "see `docs/notes.md` for it\n")] == ["missing"]
+
     def test_a_path_under_a_different_prefix_is_moved_not_missing(self, tmp_path):
         # The real case: the register said `scripts/headless-g8.mjs` and the file
         # is at `frontend/scripts/headless-g8.mjs`. Reporting that as an absence
         # sends the reader looking for a lost artifact that was never lost.
         _tree(tmp_path)
-        problems = check(tmp_path, "the harness `scripts/headless-g8.mjs` asserts it\n")
+        problems = check(tmp_path, "the harness `scripts/headless-g8.mjs` asserts it\n", strict=True)
         assert [p.kind for p in problems] == ["moved"]
         assert "frontend/scripts/headless-g8.mjs" in problems[0].detail
+
+
+class TestLoudness:
+    """The tool has to be quiet enough to run, or it becomes a gate people skip.
+
+    These documents deliberately write `tracker.py` and `deploy.ps1` as shorthand
+    when the surrounding sentence already names the directory. That is a writing
+    convention, not a broken destination, so `moved` is off by default and only
+    the strict pass, meant for a register whose whole job is exact destinations,
+    reports it.
+    """
+
+    def test_moved_is_silent_by_default(self, tmp_path):
+        _tree(tmp_path)
+        assert check(tmp_path, "the harness `scripts/headless-g8.mjs` asserts it\n") == []
+
+    def test_missing_is_reported_by_default(self, tmp_path):
+        _tree(tmp_path)
+        assert [p.kind for p in check(tmp_path, "`src/booksmart/nope.py`\n")] == ["missing"]
+
+    def test_an_anchor_is_reported_by_default(self, tmp_path):
+        _tree(tmp_path)
+        assert [p.kind for p in check(tmp_path, "`src/booksmart/main.py:99`\n")] == ["anchor"]
+
+    def test_a_leading_dash_fragment_is_not_a_path(self, tmp_path):
+        # AGENTS.md writes `-default.yaml` for the {es,nq}-default.yaml pair.
+        _tree(tmp_path)
+        assert check(tmp_path, "both `-default.yaml` copies are gone\n") == []
+
+    def test_node_modules_is_not_offered_as_an_alternate(self, tmp_path):
+        _tree(tmp_path)
+        (tmp_path / "node_modules" / "pkg").mkdir(parents=True)
+        (tmp_path / "node_modules" / "pkg" / "tool.py").write_text("x\n", encoding="utf-8")
+        assert [p.kind for p in check(tmp_path, "`a/tool.py`\n", strict=True)] == ["missing"]
 
 
 class TestAnchors:
