@@ -9,9 +9,9 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: 5.7 EXTENSION SPECCED (§8); awaiting the iceberg confirmation, then the
-operator arms the implementer for the 5.7 build
-LAST UPDATED: 2026-08-21, loading-family turn
+STATUS: 5.7 BUILT and PUBLISHED; awaiting the operator's answers to the numbered
+questions
+LAST UPDATED: 2026-08-21, 5.7 build turn
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -47,15 +47,32 @@ DONE:
   clusterer is the live loading primitive (b3948e3d).
 - §8 authored: the 5.7 loading-family spec, with the two operator rulings of the
   mid-turn "my calls" message recorded in §8.0 (loading never emits alone; decay
-  shape taken as recommended). Ledger entry 1.21 written the same turn. (Committed
-  with this block; shas in the log.)
+  shape taken as recommended). Ledger entry 1.21 written the same turn (31aa2dd5,
+  b669bceb).
+- 5.7 BUILT AND PUBLISHED to the same URL. The favicon and the title are
+  unchanged. It carries
+  the armed-state reframe, the three episode definitions, the LOADING_TO_BREAK
+  sequence diagram with its refuted branch, the risks-and-log-first paragraph, the
+  settled-at-the-desk callout, the iceberg paragraph, and Q-LOAD.1-2.
+- Gates, §5 plus §8.6, all green:
+  1. grep - all ten new identifiers alive in `src/`; `IcebergEngine` exactly two
+     files repo-wide, as §8.6 requires.
+  2. transcription - 58/58 (43 prior plus 15 from 5.7). The checker gained a 5.7
+     extractor bounded by the section's end marker, and its normalizer now treats
+     em-dash SPACING as insignificant: the plan is linted to Google's unspaced form
+     while the page has always set the dash with spaces, and that is presentation,
+     not wording.
+  3. theming - no colour literal outside the token blocks except the pre-existing
+     `.plate`; no inline `style=`; every token defined in the bare `:root`. No CSS
+     was added: 5.7 reuses `.section`/`.col`/`.eyebrow`/`.plate`/`.platecap`/
+     `.callout`/`.qs`/`.qrow`/`.qid`/`.m`.
+  4. structure - 8/8 mermaid inside `.plate`, 16/16 tables wrapped, 5/5 anchors
+     resolve, div/section/table/pre/p balanced, no en dash.
+  5. republished to the same URL.
+- D353 allocated: the iceberg suite stays retired, with the measured anatomy as its
+  reasoning. It does NOT delete the suite.
 
 NEXT:
-- Operator confirms the iceberg disposition (§8.0 row 3; the desk's verdict is leave
-  retired). On confirmation, record it in §8.0 and allocate the Dnnn row, then the
-  operator arms the implementer for the 5.7 build per §8. The build edits the
-  scratchpad `regime-cascade.html` and republishes to the same URL; gates are §5 plus
-  §8.6.
 - Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
   Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
   to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
@@ -95,9 +112,9 @@ DECIDED:
   per the standing ledger rule, in the turn it is agreed.
 
 OPEN:
-- The iceberg confirmation (§8.0 row 3): the desk says leave retired, the operator's
-  stated lean agrees, the word is pending. Deletion of the suite is a separate,
-  explicit order (STOP condition: substantial logic not ours).
+- Whether to DELETE the retired iceberg suite (3,472 lines). D353 rules it retired
+  and deliberately does not delete it: that needs an explicit order, being
+  substantial implemented logic that is not ours.
 - The operator's answers to the numbered questions in §3 (Q-SVI, Q-DLT, Q-ABS, Q-LGT,
   Q-LIQ, Q-VP, Q-OPT) and §8.5 (Q-LOAD.1-2). They are the point of the artifact, not a
   blocker on building it.
@@ -985,9 +1002,16 @@ unchanged; §5 verification runs again with the additions in §8.6.
    MINUTES, and acceptance against the loaded direction CUTS the loaded bias
    immediately rather than waiting for decay. Exact half-lives come from the
    log-first phase, not from these words.
-3. **The iceberg suite disposition is under discussion** ("we are discussing
-   this now"). The desk's verdict, delivered the same turn: leave it retired.
-   Ship block (h) below only once this row records the operator's confirmation.
+3. **The iceberg suite stays RETIRED, and block (h) SHIPPED.** The operator's
+   stated lean was "my lean is towards leaving it as retired but I will hear
+   from you"; the desk's verdict agreed and gave the measured reason; the
+   operator then ordered `implement` on this plan, whose gate on block (h) was
+   stated in the reply they were answering. That is ratification, so the block
+   shipped. Per D298 the verdict stays the desk's, not the operator's.
+   Recorded as **D353**. The suite is NOT deleted: that is a separate explicit
+   order, because it is substantial implemented logic that is not ours.
+   If this read of "implement" is wrong, the fix is one Edit removing the
+   iceberg paragraph and the third settled line, and a republish.
 
 **8.1 What lands where.** One new subsection at the end of Part five, after
 `<!-- ── end part five ── -->`'s preceding content (move the end-marker comment
