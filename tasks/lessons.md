@@ -4494,3 +4494,37 @@ are different claims as well.
 
 Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
 [[new-guard-unpins-the-old-guard]], [[feedback-no-claim-without-a-command]].
+
+---
+
+## 2026-08-21 - Mutate the CALL SITE, not only the pure function it calls
+
+The bridge's option `update_bits` fix has two parts: a small pure resolver, and one line that
+passes its answer to the subscribe. Four tests covered the resolver. Every one of them was
+load-bearing, and each was killed by the mutant written for it: honour an explicit zero, ignore
+the request entirely, make the DTO field non-nullable.
+
+**Then a fourth mutant replaced the resolved value with the old constant at the call site, and
+all 252 tests stayed green.** The resolver still returned 2049. The log line still said the
+chain had been overridden to 2049. The frame on the wire carried 2051 and the traffic cut did
+not happen.
+
+**Why this shape is worse than an ordinary coverage gap.** A test suite that thoroughly covers a
+helper reads as thorough. The mutation score was 3 of 3 before the fourth mutant existed, and
+nothing in the code review pointed at the gap, because the call site is one line and looks like
+plumbing. What it actually holds is the entire behaviour change: everything else is arithmetic
+on a number nobody uses. And the failure it hides is invisible in exactly the instruments you
+would reach for, because the log is generated from the resolved value and not from the frame.
+
+**So the rule: when a change is "compute X, then use X", the mutation set has to include
+throwing X away.** A pure function is the easy half to test and the half that cannot be wrong on
+its own. Ask what the caller does with the answer, and make one test that reads the answer at
+the boundary the system actually crosses - here, decoding the encoded protobuf frame rather than
+asserting on the resolver's return.
+
+Widening `private` to `internal` to reach that boundary was the right trade. The alternative was
+to record the gap and ship, and that was rejected because the failure it hides is
+indistinguishable from success in every log and metric available.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[positive-control-can-be-the-defect]],
+[[new-guard-unpins-the-old-guard]], [[cache-next-to-a-guard-is-a-guard]].

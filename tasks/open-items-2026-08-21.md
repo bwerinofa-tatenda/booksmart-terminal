@@ -19,10 +19,30 @@ decision row is **D351** in `docs/work-inventory.md`.
 | **A** | Optional `update_bits` on `subscribe_options_underlying`, trade-only taps pass **2049** instead of 2051 | `CommandListener.cs` gains `ResolveOptionUpdateBits`; Python sends it from a shared `_chain_subscribe_command` | **Written**, `2a9ae0aa` `0c347081` `7600d5d1` `75578f5f` `8db49551` `3a56ea74` |
 | **E** | `ReadFrameAsync`: hoist the 64 KiB buffer and `MemoryStream` to fields, drop one array copy, discard unknown fields on the template-id parse | `services/rithmic-bridge/src/Rithmic/RithmicConnection.cs` | **Written**, `896ed79f` |
 
-**The C# half of both is uncompiled**, and that is a standing condition rather than an
-oversight: `dotnet restore` has no network inside the SDK container and the host has no SDK,
-so the first compile either fix gets is the one inside `docker compose build`. The Python half
-of A is tested and mutation-checked.
+**~~The C# half of both is uncompiled.~~ It compiles and the suite is green**, 254 passed / 0
+failed / 0 skipped, 0 build warnings. Route and caveats two sections down. Both halves of A
+are mutation-checked; E is behaviour-preserving and carries no test by design.
+
+**Mutation results, all four applied to the shipped code and reverted:**
+
+| | Mutant | Outcome |
+| --- | --- | --- |
+| M1 | `is > 0` becomes `is not null`, so an explicit `0` is honoured | killed by `ResolveOptionUpdateBits_ZeroFallsBack...` |
+| M2 | the resolver ignores the request and always returns 2051 | killed by `ResolveOptionUpdateBits_HonoursATradeOnlyRequest` |
+| M3 | `uint? UpdateBits` becomes a bare `uint` | killed by both nullable tests, and the xUnit analyzer flags it |
+| M4 | the call site passes the constant instead of the resolved value | **SURVIVED**, then killed by two new tests, `199048af` |
+
+**M4 is the one worth reading.** It left all 252 tests green while making the entire fix inert:
+the resolver returns 2049, the log line says the chain was overridden to 2049, and the frame on
+the wire carries 2051. A traffic cut that reports itself as applied and is not, which is the
+same shape as the defect in the next section. `DispatchCommand` is now `internal` and two tests
+decode the template-105 frame and read `update_bits` off it, so nothing between the parsed
+command and the encoded request can be bypassed quietly.
+
+M3 also confirmed the rationale for `uint?` rather than assuming it: with a bare `uint`, an
+explicit `"update_bits": null` throws
+`JsonException: The JSON value could not be converted to System.UInt32`, and that parse sits
+upstream of `DispatchCommand`, so the whole subscribe is dropped as `nats.command_parse_error`.
 
 ### A had a prerequisite defect, and it was the same failure class as the task itself
 
@@ -38,9 +58,10 @@ independently of `_do_subscribe_chain`. Bits carried on only the initial path co
 quote traffic at the next bridge restart, which is the moment nobody looks because the feed
 reads as recovered. One shared builder now, pinned by a third test.
 
-One mutant survived and was deliberately not force-killed: dropping the `if` guard around the
-flag clear is **equivalent**, because `_publish_status` returns early on an unchanged status.
-Recorded rather than pinned with a contrived call-count assertion.
+On the Python side one mutant survived and was deliberately not force-killed: dropping the `if`
+guard around the flag clear is **equivalent**, because `_publish_status` returns early on an
+unchanged status. Recorded rather than pinned with a contrived call-count assertion. That is a
+different case from C# M4 above, which was a real hole and was closed.
 
 **A removes 99.8-99.99% of option traffic and costs UOA nothing measurable.** Every strike and
 expiration stays subscribed on all three products. The four checks behind "nothing measurable"
@@ -91,9 +112,9 @@ It is the other session's file and their in-flight edit; nothing here waits on m
 `HEAD` next to the image's `.Created` stamp when it does run, and re-run the two commands in
 the same turn as the build.
 
-**3. Memory. Binding now, and worse than it was.** 714 MB available of 15.7 GB at 20:44Z,
-commit at 77.2%, against 1,919 MB at 19:55Z. It has oscillated between 579 and 2,769 MB all
-session. This binds hard now that A is written: `CommandListener.cs` and `RithmicConnection.cs`
+**3. Memory. Still binding, though it has recovered.** 1,481 MB at 21:09Z, against 714 MB at
+20:44Z and 579 MB at its worst. The full Python suite was holding roughly 1.4 GB of that and
+released it on finishing. This binds hard now that A is written: `CommandListener.cs` and `RithmicConnection.cs`
 both invalidate the `COPY src/ ./` layer at `services/rithmic-bridge/Dockerfile:9`, so
 `dotnet publish` reruns from scratch, and AGENTS.md records a build of that order bouncing the
 Docker engine mid-RTH on 2026-08-18. **Read `Memory\Available MBytes` immediately before the
@@ -102,18 +123,34 @@ so there is no version of this where a bounced engine costs only my work.
 
 **4. RTH. Expired.** GC RTH closed 17:30Z and ES/NQ cash at 20:00Z.
 
-### The missing host SDK is a verification gate, not a deploy gate
+### The C# is compiled and tested. This section is now the record of how, not a gate
 
-`dotnet --list-sdks` does return empty at exit 0, and that still reads like a PATH problem and
-still is not one. But it does **not** block the deploy: `services/rithmic-bridge/Dockerfile:1`
-is `FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build`, so `docker compose build` compiles the
-bridge inside Docker and never looks for a host SDK.
+**RESOLVED 2026-08-21 21:05Z. The bridge suite runs 254 passed, 0 failed, 0 skipped in 7s**, and
+the C# of both fixes compiles clean with 0 warnings and 0 errors. This is the run:
 
-What it costs is the ability to run the xUnit suite against the C# change before shipping it.
-That is worth naming rather than shrugging at, because AGENTS.md records that the test project
-is not in the image build at all - the Dockerfile copies `src/` alone - so **the deploy
-compiles the bridge and never runs its tests either way.** A and E ship with their six new
-xUnit tests unexecuted unless the suite is run deliberately.
+```
+docker run --rm --memory=1500m --memory-swap=3000m \
+  -v "<repo>\services\rithmic-bridge:/src" -w /src \
+  mcr.microsoft.com/dotnet/sdk:8.0 dotnet test --nologo -v quiet
+```
+
+Mount only `services/rithmic-bridge`, not the whole repo: the solution needs nothing above it.
+Run it from **PowerShell**, because the Bash tool's MSYS layer rewrites the container-side
+`/src` into a host path. `--memory` is a hard cap, so this cannot take the host down the way a
+full deploy build can; `dotnet test` builds the solution itself, so no host SDK is involved.
+
+**The host SDK still does not exist and still does not matter.** `dotnet --list-sdks` returns
+empty at exit 0, which reads like a PATH problem and is not one. It blocks neither the deploy
+(`services/rithmic-bridge/Dockerfile:1` is `FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build`)
+nor the tests (the container above has one).
+
+**The deploy still never runs these tests**, because the bridge Dockerfile copies `src/` alone
+and the test project is not in the image. So the command above is the only thing that runs
+them, and it has to be run deliberately after any bridge change.
+
+⚠️ **The run writes Linux `bin/` and `obj/` into the shared working tree.** Both are gitignored
+and dockerignored, so nothing leaks into a commit or an image, and the host cannot build
+anyway. It does mean a `TestResults/` directory appears if you pass `--logger trx`; delete it.
 
 **~~The container has no network.~~ REFUTED 2026-08-21 20:52Z, measured twice.** A single
 `NU1301: Unable to load the service index for source https://api.nuget.org/v3/index.json`
@@ -184,7 +221,17 @@ of the bottleneck.
 
 ---
 
-## 2. Not mine: a heatmap test fails only in the full suite
+## 2. ~~Not mine: a heatmap test fails only in the full suite~~ CLOSED
+
+**Closed 2026-08-21 20:53Z by the other session, not by me.** `019915c3 fix(heatmap): contain
+a bad cadence inside the sampler helper` fixed it, and the full suite now runs **6277 passed,
+27 skipped, 0 failed** in 606s at `47124a95`. The section below is kept as written because it
+records what was measured while it was still failing, and because the reasoning about why it
+was not from the feed work is what kept it from being chased.
+
+---
+
+### Original entry
 
 `tests/heatmap/test_sampler.py::test_the_store_path_is_not_gated_on_a_wire_subscriber`
 
@@ -213,7 +260,18 @@ so it is not mistaken later for something the feed work broke.
 
 ---
 
-## Suite state at the time of writing
+## Suite state
 
-`PYTHONPATH=src python -m pytest tests -q` -> **6243 passed, 1 failed, 27 skipped**, the one
-failure being item 2. `python -m ruff check src scripts tests` -> clean.
+| When | Command | Result |
+| --- | --- | --- |
+| 19:55Z | `PYTHONPATH=src python -m pytest tests -q` | 6243 passed, **1 failed**, 27 skipped |
+| 20:53Z, at `47124a95` | same | **6277 passed, 0 failed, 27 skipped**, 606s |
+| 20:45Z | `python -m ruff check src scripts tests` | clean |
+
+The failure is gone and the count is up 34, both from the other session's commits plus the
+seven Python tests written here. Ruff was **not** clean mid-session: `G201` at
+`src/booksmart/main.py:2083`, blamed to `45695ca9`, which is theirs and was dirty at the time.
+It is clean now without my touching it.
+
+The C# suite has **not** run. That is the one verification still owed, and it is item 1 of
+NEXT in `tasks/feed-lag-2026-08-21.md`.
