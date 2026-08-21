@@ -2,15 +2,30 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.1 (red first)
+- **STATUS:** IN PROGRESS, step 2.4 (implementation)
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
     `2026-08-21T07:28:43Z`.
-- **NEXT:** write `tests/websocket/test_binary_frame_relay.py` (step 2.1), confirm it fails with
-  `UnicodeDecodeError` out of `_encode_binary`, and commit the red on its own.
-  Run: `PYTHONPATH=src python -m pytest tests/websocket/test_binary_frame_relay.py -q`
+  - `97cd0fc` this log.
+  - `d5ecba3` **2.1 red.** `tests/websocket/test_binary_frame_relay.py`, three arms. The binary arm
+    failed on `UnicodeDecodeError` at byte 0xe8 out of `_encode_binary`, exactly as the plan
+    predicted; the JSON arm is the positive control and was green.
+  - `ecea75b` **2.2 green.** `_QueuedOutboundMessage.message` widened to `str | bytes`,
+    `_make_outbound_message` and `_broadcast` to match, early bytes branch in `_send_to_client`.
+    Mutation applied and killed. 293 passed 9 skipped across `tests/websocket` and the e2e contracts.
+  - `f3a43e6` the operator's Phase 3 reviewer ruling, in all three destinations.
+  - `ae8e1dc` **D345**, resolving the Step 2.4 / Step 2.4a / D24 contradiction. Plan amended in
+    place with the superseded text left visible.
+  - `550d50c` **2.3 red.** `tests/websocket/test_heat_stream.py`, six arms, five red on the missing
+    `_client_heat` mailbox and the unregistered topic. The sixth asserts an absence and is green
+    until the type exists; its evidence is the mutation at 2.4.
+- **NEXT:** implement step 2.4 in `src/booksmart/websocket/server.py` per D345: `HEAT_COLUMN` into
+  `VALID_TOPICS`, `_client_heat` and `_client_heat_evictions` alongside `_client_hot` at its four
+  sites, `broadcast_heat_column(frame)` with the D23 short circuit, drain heat LAST in
+  `_drain_client_queue`. No `_heat_broadcast_loop`.
+  Run: `PYTHONPATH=src python -m pytest tests/websocket/test_heat_stream.py -q`
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
@@ -75,10 +90,10 @@ Absent, and therefore this phase's output: `tests/websocket/test_binary_frame_re
 
 | Step | What | Commit | State |
 |---|---|---|---|
-| 2.1 | red: binary frame relayed unwrapped | | in progress |
-| 2.2 | widen `_QueuedOutboundMessage.message` to `str \| bytes` | | |
-| 2.3 | red: `test_heat_stream.py`, seven arms | | |
-| 2.4 | `_heat_broadcast_loop`, `HEAT_COLUMN`, one-slot mailbox | | |
+| 2.1 | red: binary frame relayed unwrapped | `d5ecba3` | done |
+| 2.2 | widen `_QueuedOutboundMessage.message` to `str \| bytes` | `ecea75b` | done |
+| 2.3 | red: `test_heat_stream.py`, six arms (seventh discharged by part A) | `550d50c` | done |
+| 2.4 | `broadcast_heat_column`, `HEAT_COLUMN`, one-slot mailbox (D345) | | in progress |
 | 2.4a | the ingestion seam: stamp and tier-0 emit honour `interval_ms` | | |
 | 2.4b | `divergence.py`, `dwell_ms` 100 | | |
 | 2.5 | red: codec returns a `BKH2` frame raw | | |
