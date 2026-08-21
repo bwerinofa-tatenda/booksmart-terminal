@@ -4413,3 +4413,42 @@ dangerous one**, because it looks like a measurement clearing the code.
 
 Related: [[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]],
 [[feedback-use-the-existing-instrument]], [[deploy-verify-the-premise-not-just-the-code]].
+
+---
+
+## Opening a file for writing truncates it BEFORE the encode can fail
+
+**2026-08-21.** Inserting one row into `docs/work-inventory.md`, I ran the idiom
+`io.open(p, "w", encoding="utf-8").write(new_text)`. The string carried an emoji written as a
+surrogate PAIR of `\u` escapes rather than as one `\U0001F4D0` escape, so Python held two lone
+surrogates, and UTF-8 cannot encode those. The write raised. **The file was already empty**, because
+`"w"` truncates at OPEN and the encode happens at WRITE. A 1,420,222 byte file, the one place this
+project allocates decision numbers, was zero bytes with the traceback still on screen.
+
+**Recovered, and only by luck of the draw.** `docs/` is gitignored here, so most of that tree has no
+history at all; `work-inventory.md` happens to carry a `!docs/` exception and is tracked, so
+`git checkout -- docs/work-inventory.md` restored it whole. **The same bug one directory over is
+permanent loss with no warning**, and nothing about the command tells you which case you are in.
+
+**The fix is one line and it is free: encode before you open.**
+
+```python
+blob = new_text.encode("utf-8")   # raises here, with the file untouched
+open(p, "wb").write(blob)
+```
+
+Two smaller things measured in the same recovery. Reading with `encoding="utf-8"` and writing bytes
+converts the working copy CRLF to LF, which looks alarming in `ls -l`: the file came back 100 bytes
+larger after inserting 2,800 characters. It produces a **one-line diff**, because git normalizes on
+the way in and warns that LF will be replaced by CRLF the next time git touches it. Check
+`git diff --stat`, not the byte count. And `git checkout --` is itself destructive on a shared
+working tree. It was the only recovery available here, and it was safe only because that path was
+clean at session start and untouched since. Confirm that before reaching for it.
+
+**Why it generalizes past this one idiom.** The dangerous shape is any operation that destroys the
+target as a side effect of PREPARING to write, with validation still ahead of it. Write to a
+temporary file and rename, or validate into a buffer first, whenever the target is something you
+cannot rebuild.
+
+Related: [[feedback-read-not-shell-for-files]], [[two-sessions-one-working-tree]],
+[[feedback-no-claim-without-a-command]].
