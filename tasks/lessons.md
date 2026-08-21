@@ -4229,3 +4229,46 @@ correct and nothing came back to it", which is a different finding with a differ
 
 Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
 [[booksmart-terminal-repo-lineage]], [[feedback-read-not-shell-for-files]].
+
+## A gate that runs the wrong invocation is worse than one that is missing
+
+Measured 2026-08-21, at heatmap Phase 2 step 2.7. `npx tsc --noEmit` in `frontend/` typechecks
+**zero files** and exits 0. The root `tsconfig.json` is solution-style, `"files": []` plus
+`references`, and plain `tsc` does not follow project references. Counted with `--listFiles`: 0
+bare, 0 with `-p tsconfig.json`, 1,001 with `-p tsconfig.app.json`, 1,225 under `tsc -b`.
+
+I had been running it as the compile gate for the whole phase and recording "tsc clean" in the
+progress log after every step. A real type error was sitting under it in my own 2.5 test file, and
+the plan's own verify lines and `README.md` both prescribed the same invocation, so nothing in the
+documented process would ever have caught it. AGENTS.md named `npx tsc -b` correctly and
+`package.json` had shipped `"typecheck": "tsc -b --noEmit"` all along; I drifted to a form that
+looks equivalent and is not.
+
+**What found it was an expected-fail that did not fail.** A mutation rewrote the mailbox to hold raw
+`ArrayBuffer`s, which should have broken a type seam at compile time. It compiled. That is the only
+signal there was, because a gate over an empty file set prints nothing and exits 0, which is exactly
+what success looks like.
+
+**Second instance of one shape inside a single phase.** Step 2.5's mutation harness grepped vitest
+output for a failure marker that reporter never prints, so it reported five mutants alive including
+`if (false)`. Both are **a check whose PASS is empty output**. Both were caught by a mutation, not by
+reading the harness.
+
+So, three rules, in order of how cheap they are:
+
+- **Run a baseline first and key the verdict on the exit code**, never on parsing output for a
+  marker. This was already the fix from 2.5 and it is what made the 2.7 runtime set trustworthy.
+- **Make any new gate FAIL once, deliberately, before trusting a pass from it.** A gate has two
+  states and only one of them was ever observed here.
+- **When a mutant survives, suspect the harness before the code.** Both defects this phase were the
+  test or the tool, not the implementation. The second one, a seam arm that annotated both sides as
+  `ReturnType<HeatMailbox['drain']>`, agreed with whatever the mailbox returned, which is the same
+  failure in the type system that a tautological assertion is at runtime.
+
+And one scope note that is part of the lesson. Correcting this touches the places that **prescribe**
+the command, which were `README.md` and the plan. The dozen "tsc clean" lines already written across
+`tasks/` and `docs/` stay exactly as they are: they are dated records of what was run, and editing
+them would forge a measurement that never happened. Recorded as **D349**.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-tests-that-pin-the-defect]],
+[[positive-control-can-be-the-defect]], [[feedback-use-the-existing-instrument]].

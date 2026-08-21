@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, steps 2.5 and 2.6 complete, next is 2.7
+- **STATUS:** IN PROGRESS, step 2.7 complete with a clean mutation set, next is 2.8
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -64,13 +64,32 @@
   - `f9a67667` **2.6 green.** The heat branch first, the transfer list, `post(msg, transfer)`, and
     `sock.onmessage` reduced to decode, route, post.
   - `9c621597` **the M-F3 kill.** `toEqual` on two ArrayBuffers compares nothing.
-- **NEXT:** step 2.7. Red first: `frontend/src/features/heatmap/heatMailbox.test.ts`, ten frames
-  into a mailbox bounded at four leaves the four newest in order, with the mailbox stubbed per S7.
-  Then `case 'heat':` in `ConnectionManager.ts`'s `onWorkerMessage` switch (G4: NOT in `dispatch`,
-  which a heat message never reaches), calling `decodeBkh2` so what the mailbox holds is a
-  `HeatmapHistoryColumn`.
-  Run: `cd frontend && npx vitest run src/features/heatmap src/services/ws`
-  Never `npm run build` and never `npm run test` (watch mode).
+  - `9df60837` **2.7 red.** `heatMailbox.test.ts`, eight arms, with `HeatMailbox` stubbed per S7 so
+    the red lands on the assertions.
+  - `331bee1d` **2.7 green.** `heatMailbox.ts`, plus `onHeatFrame` on both
+    `ManagedConnectionOptions` and `ConnectionManagerOptions` and `case 'heat':` in the
+    `onWorkerMessage` switch. 114 passed across `src/features/heatmap` and `src/services/ws`.
+  - `9ba7620b` **the codec arm's real type error**, uncovered when the vacuous compile gate was
+    replaced. `bkh2Frame` returned a bare `Uint8Array`, whose `.buffer` is `ArrayBufferLike`.
+  - `45c1064b` **the M-G11 kill.** The seam arm typed both sides off the mailbox's own return type,
+    so it agreed with whatever the mailbox returned.
+  - `b0623a6c` `README.md` pointed at the vacuous typecheck and at watch-mode `npm test`.
+  - `b3e98b30` **D349** plus the plan's canonical verify block and its 2.8 gate line.
+- **NEXT:** step 2.8, and it is a gate, then a council, then two deploys, in that order.
+  1. Gate: `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff check src scripts tests`;
+     `cd frontend && npx vitest run && npm run typecheck && npm run check:no-legacy-client`.
+     **`npm run typecheck`, never `npx tsc --noEmit`** (D349: the bare form checks zero files).
+     Never `npm run build` and never `npm run test` (watch mode).
+  2. Council, dispatched as TWO concurrent legs so the blindness is a property of the harness:
+     `Agent(subagent_type: "opus-reviewer", model: "opus", effort: "max", ...)` and the Codex leg
+     at `gpt-5.6-sol` `xhigh`. Scope: every commit from `d5ecba3` to HEAD. Report path
+     `docs/heatmap-poc-phase-2-council.md`, which needs a `!docs/heatmap-poc-phase-2-council.md`
+     line in `.gitignore` because `docs/*` is ignored. Write the report to that file BEFORE
+     acting on it or answering; check with `ls docs/heatmap-poc-phase-2-council.md`.
+  3. Deploy, Python image FIRST and frontend second, via `scripts/deploy.ps1` only.
+     Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and `HEATMAP_LIVE_ENABLED=true` for
+     **NQ only**. That is an `.env.prod` write, so it is a STAGED deploy that fires on the next
+     recreate, and it goes through a targeted `sed -i` or the operator, never a Read.
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
@@ -319,6 +338,64 @@ The narrowing landed one commit later, in `dfb180dc`, folded into the red for th
 working tree with no branches makes an uncompilable revision worse than it looks, so the lesson is
 the ordinary one: a path-scoped commit is scoped to files, not to the type graph they sit in.
 
+## Step 2.7: the compile gate was checking nothing, and it had been all phase
+
+The mutation set for the mailbox and its wiring is clean. Fourteen mutants at runtime, all killed,
+and the first of them is the one the plan names by number.
+
+| Mutant | Change | Verdict |
+|---|---|---|
+| M-G1 | `case 'heat':` deleted from `onWorkerMessage` (the plan's G14) | killed, 2 arms |
+| M-G2 | the heat branch dispatches the frame as an event | killed, 2 arms |
+| M-G3 | the multi-product manager does not forward `onHeatFrame` | killed |
+| M-G4 | the manager forwards the wrong product | killed |
+| M-G5 | the mailbox is unbounded | killed, 2 arms |
+| M-G6 | the mailbox keeps the oldest four | killed |
+| M-G7 | capacity is 1, like D13's server mailbox | killed |
+| M-G8 | `drain` does not empty | killed |
+| M-G9 | `ts` is not the header epoch | killed, 5 arms |
+| M-G10 | the drained order is reversed | killed |
+| M-F2, M-F5 | 2.6's set, re-applied | both killed |
+| M-E1, M-E5 | 2.5's set, re-applied | both killed |
+
+**The fifteenth is the reason this section exists.** M-G11 is the plan's own 2.6 mutation, held over
+to here because it needs the mailbox: rewrite `HeatMailbox` to hold raw `ArrayBuffer`s and the
+`joinColumns` type check should fail. It **survived**. Two independent defects were under it, one
+mine and one the repo's, and the repo's is the larger.
+
+**The repo's: `npx tsc --noEmit` typechecks ZERO files here.** `frontend/tsconfig.json` is
+solution-style, `"files": []` plus `references`, and plain `tsc` does not follow project references.
+Counted with `--listFiles`: **0** bare, **0** with `-p tsconfig.json`, **1,001** with
+`-p tsconfig.app.json`, **1,225** under `tsc -b`. So every "tsc clean" recorded in this log before
+today is evidence of nothing, and a real error was sitting under it the whole time:
+`codec.test.ts:35` handed `decodeFrame` an `ArrayBufferLike`, which is 2.5's own test file. The gate
+is `npm run typecheck`, which `package.json` has shipped as `tsc -b --noEmit` all along and which
+AGENTS.md already named as `npx tsc -b`. Recorded as **D349**; `README.md` and the plan are
+corrected, the dated claims elsewhere are not, because they say what was run.
+
+**Mine: the seam arm was tautological.** It annotated both sides as
+`ReturnType<HeatMailbox['drain']>`, so it agreed with whatever the mailbox returned, whatever that
+was. `joinColumns` cannot carry the check on its own either, being generic over `{ts: number}`
+alone, which is worth knowing because the arm reads as though the call site is doing the work. The
+annotation now comes from `HeatmapHistoryColumn`, and M-G11 dies with seven errors including the
+seam assignment itself.
+
+**This is the second harness that lied inside one phase**, after 2.5's mutation runner that grepped
+for a failure marker vitest does not print. The shape is the same both times, **a check whose PASS
+is empty output**, and both times it was caught by an expected-fail that did not fail rather than by
+inspection. Treat a surviving mutant as a claim about the harness before it is a claim about the
+code.
+
+**Layering, decided here.** `onHeatFrame` carries the buffer undecoded and `HeatMailbox` decodes it
+in `features/heatmap`. The alternative, decoding inside `ConnectionManager`, would make
+`services/ws` import `decodeBkh2` from `features/`, which is the first service-to-feature dependency
+in the tree. The callback is plumbed through the multi-product `ConnectionManager` and not only
+`ManagedConnection`, because nothing in the app constructs a `ManagedConnection` directly, so
+stopping there leaves the column decoded, mailed, and unreachable from a browser. A malformed frame
+throws out of `decodeBkh2` uncaught: the codec has already matched the magic, so what is left to
+fail means the two codecs disagree, and rendering a plausible half-empty column is what that decoder
+refuses by design.
+
 ## Step log
 
 | Step | What | Commit | State |
@@ -340,6 +417,8 @@ the ordinary one: a path-scoped commit is scoped to files, not to the type graph
 | 2.5 | the magic check, the widened return, D15's second caller | `9dd4d353`, `2d63c6d0` | done |
 | 2.6 | red: the routing order, with an S7 stub | `dfb180dc` | done |
 | 2.6 | transport: heat branch first, transferable post | `f9a67667`, `9c621597` | done |
-| 2.7 | client mailbox of 4, `case 'heat':` in `onWorkerMessage` | | |
-| 2.8 | gate and deploy, Python image first | | |
+| 2.7 | red: eight arms on the mailbox and the wiring, with an S7 stub | `9df60837` | done |
+| 2.7 | client mailbox of 4, `case 'heat':` in `onWorkerMessage` | `331bee1d` | done |
+| 2.7 | the M-G11 kill and the vacuous typecheck (D349) | `9ba7620b`, `45c1064b`, `b0623a6c`, `b3e98b30` | done |
+| 2.8 | gate, council, then deploy, Python image first | | |
 | 2.9 | BENCH 3 against S3 | | |
