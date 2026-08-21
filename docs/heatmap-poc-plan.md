@@ -2682,6 +2682,16 @@ Two rows change from rev 3's table, both with D25:
 - `missing column_idx count` becomes **missing 50 ms grid slots**, counted off `epoch_ms`. There is no
   `column_idx` and no modulo.
 
+  ⚠️ **AMENDED 2026-08-21 for the council's N5, which gives this row its host baseline.** The B1 run
+  emitted **1,541 frames against 1,600** in 80 seconds at 20 Hz, so **3.7% of grid slots were already
+  missing on a host doing nothing but the harness and a 10 ms ticker**. That is `run()`'s
+  `delay < -period` branch re-anchoring and emitting nothing for the slots it skipped, which is the
+  correct behaviour and not a defect; what it means for BENCH 3 is that a container number is only
+  readable against it. **A rate at or under 3.7% is the cadence's floor on this hardware and not a
+  finding. A materially higher one is the container costing something the host does not**, and that
+  is the answer this row exists to give before the deploy rather than after. The 1000 ms control arm
+  missed **zero**, so the loss is specific to 20 Hz and not to the harness.
+
 One row is added, because 2.4a introduced the cost and nothing else would see it: **book walks per
 second**, and the wall time `sample()` spends in `get_resting_levels()` and `_to_ticks()` at 20 Hz.
 
