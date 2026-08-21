@@ -2616,6 +2616,15 @@ conclusion with it.** Rev 3 expected "a 4 KB mostly-zero payload compresses hard
 worse and the CPU may not be worth paying at 20 Hz. Measure it rather than assuming either way;
 `compression=None` is the knob.
 
+✅ **MEASURED 2026-08-21, and the answer is to leave the knob alone. Table and control in
+`tasks/heatmap-phase-2-2026-08-21.md` §"permessage-deflate stays on".** The paragraph above is right
+about the frame and wrong about the conclusion, and the thing it does not account for is **context
+takeover**. Within one frame BKH2 compresses only to **0.75 to 0.83**, exactly as predicted. But the
+extension keeps the LZ77 window ACROSS frames by default, and at 20 Hz the previous column is the
+dictionary, so the measured ratio is **0.107 to 0.120** at 10 to 57 us per frame, about **0.1% of
+one core**. `compression=None` would surrender eight ninths of the saving and cost two to three
+times the CPU. Frames were synthetic; BENCH 3 confirms on live tape.
+
 **2.9 NEW IN REV 4. BENCH 3, inherited from the dead Phase 1, and success criterion S3.**
 
 Rev 3's Step 1.6 built `scripts/probe_column_stream.py` for this and part A never did. It belongs here
