@@ -89,6 +89,31 @@ class ColumnSampler:
         mid_carry_seconds: int = 64,
         tiers: tuple[int, ...] = TIER_SECONDS,
     ) -> None:
+        # Council minors N1 and N2, one guard because it is one typo. Dividing
+        # a second EXACTLY is the constraint, not merely being positive:
+        # _pack_tier's divisor is period * (1000 // interval_ms), which is the
+        # true sample count only when that division is exact. At 300 ms every
+        # stored size overstates by up to a third and FLAG_PARTIAL never sets;
+        # at 1500 ms sizes understate and PARTIAL sets on every bucket. Zero
+        # raises ZeroDivisionError right below, and a negative clamps to 1 and
+        # corrupts silently.
+        #
+        # The message names the SETTING and not this parameter, because the
+        # value arrives from .env.prod, which is the delayed-action live path
+        # (D305): it sits inert for as long as the containers live and then
+        # fires on the next recreate, in a different session from the one that
+        # wrote it. Whoever reads this line is holding an env file.
+        #
+        # Here and not on the Settings field, which is where the council asked
+        # for it. _start_column_sampler returns None when the heatmap is off
+        # entirely, so a field validator would take down every product for a
+        # setting nothing reads; and this is the only place the divisor lives,
+        # so one site cannot drift from another.
+        if interval_ms <= 0 or 1000 % interval_ms != 0:
+            raise ValueError(
+                f"HEATMAP_SAMPLE_INTERVAL_MS must divide 1000 exactly, got {interval_ms}. "
+                "Valid: 1, 2, 4, 5, 8, 10, 20, 25, 40, 50, 100, 125, 200, 250, 500, 1000."
+            )
         self._book = order_book
         self._tick_size = tick_size
         self._row_count = row_count
