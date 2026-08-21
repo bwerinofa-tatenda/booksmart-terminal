@@ -209,3 +209,7 @@ docs/archive/*
 !docs/wedge-root-cause-corrected-2026-08-20.md
 !docs/tape-persistence-outage-2026-08-19.md
 !docs/chart-marker-bar-axis-diagnosis-2026-08-20.md
+# Heatmap POC Phase 2 gate. One file per council leg, so a leg that dies leaves
+# a visible absence rather than a half-written shared report.
+!docs/heatmap-poc-phase-2-council-opus.md
+!docs/heatmap-poc-phase-2-council-codex.md
