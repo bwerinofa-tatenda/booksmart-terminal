@@ -427,6 +427,39 @@
   edit when the rollout moves NQ to ES, and it still fails on a file that omits the pair
   altogether, which is the control the current assertion was there for.
 
+  ### Opus leg died on a 529 and was RESUMED, not re-dispatched, 2026-08-22
+
+  It terminated on `API Error: 529 Overloaded`, which is transient and server-side. **Nothing it
+  produced was lost, and the reason is that it wrote a STATUS block into its report file before it
+  had a single finding.** `docs/heatmap-poc-phase-2-final-opus.md` records source read complete
+  across all nine files, a worktree created at `2f44f7e6`, `419 passed` on the backend subset and
+  `58 passed` on the frontend subset, and an OUTSTANDING list of four items: the 18-mutant battery,
+  the closure audit against the four prior reports, the B1 re-measurement, and the deploy-order
+  answer. That is the dispatch-durability rule paying for itself one level down, and it is worth
+  naming because the leg was told to write the report before returning and chose to write the
+  skeleton first.
+
+  **Three things verified from the main tree before deciding what to do**, because a dead agent's
+  leavings are a hypothesis:
+
+  | check | result |
+  | --- | --- |
+  | `ls docs/heatmap-poc-phase-2-final-opus.md` | present, 1,608 bytes, STATUS block intact |
+  | `git worktree list` | `wt-final` still detached at `2f44f7e6`, usable |
+  | `git diff -- src frontend/src docker-compose.yml \| git hash-object --stdin` | `ed08a9a1...`, **byte-identical to the baseline the leg itself recorded**, so it mutated nothing in the main tree |
+
+  ✅ **RESUMED with `SendMessage` on agent id `a93087743b9e77dfc` rather than dispatched fresh.** A
+  new leg would re-read nine files and re-run two suites to reach the state this one is already in,
+  and would produce a different review rather than the same one continued. The resume message
+  carries the three measurements above, so the leg does not have to re-derive whether its own work
+  survived, plus the one fact that changed underneath it: **main-tree HEAD moved while it was
+  down**, so it keeps citing `2f44f7e6` from its pinned worktree and compares the final fingerprint
+  on the 15 reviewed paths rather than on HEAD.
+
+  ⚠️ **A 529 can fire again.** The leg was told to update its STATUS block after each of the four
+  outstanding items rather than at the end, which turns a second failure into another resume
+  instead of a restart.
+
   ### Deploy readiness, measured 2026-08-22 while the council runs
 
   | precondition | measured | verdict |
