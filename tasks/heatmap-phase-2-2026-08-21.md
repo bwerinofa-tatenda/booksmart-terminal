@@ -109,6 +109,57 @@
     `ls docs/heatmap-poc-phase-2-council-*.md`. An empty result means a leg died before writing,
     which is a loss to raise rather than a step to skip.
 
+  **The handles, and the reason they are written here rather than left in the session.** All three
+  live in session-scoped storage that a resume does not inherit, so a cold reader who has only this
+  file needs them spelled out.
+  - **Opus leg agent id `a8e080ba682b361ba`**, resumable with
+    `SendMessage({to: "a8e080ba682b361ba", ...})` while the session lives. Its transcript is at
+    `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\a8f88299-d24c-4771-815a-9f6242779bcf\tasks\a8e080ba682b361ba.output`.
+    ⚠️ That `a8f88299-...` directory is a DIFFERENT session's scratch and is transient; do not plan
+    on it existing. The leg's real deliverable is the tracked report path above.
+  - **Codex leg: no agent id, and that is the point.** It runs as a detached OS process, PID 27900
+    started 12:32:11, which outlived the agent that launched it. Nothing is watching it and no
+    `SendMessage` reaches it. Waiter task `b6sdqm7an` is a background `WaitForExit` on that PID and
+    is itself session-scoped.
+  - **The Codex review's ONLY durable home is its rollout**, at
+    `~/.codex/sessions/2026/08/21/rollout-2026-08-21T12-32-17-01a023e0-d538-7611-8cf0-b472e50697af.jsonl`.
+    Recover the review from it with a self-contained command rather than a scratchpad script, which
+    is exactly the thing that will be missing:
+
+    ```powershell
+    python -c "import json,pathlib,sys; p=pathlib.Path(sys.argv[1]); last=None
+    for line in p.open(encoding='utf-8',errors='replace'):
+        line=line.strip()
+        if not line: continue
+        try: r=json.loads(line)
+        except Exception: continue
+        d=r.get('payload') or r
+        if d.get('role')!='assistant': continue
+        c=d.get('content'); t=c if isinstance(c,str) else '\n'.join(x.get('text','') for x in c if isinstance(x,dict) and x.get('text')) if isinstance(c,list) else None
+        if t and t.strip(): last=t
+    print(last or 'NO ASSISTANT TEXT')" "<rollout path>"
+    ```
+
+    A newer rollout under the same date directory is a DIFFERENT run; match the
+    `12-32-17-01a023e0` stem exactly.
+
+  ⚠️ **THE OPUS LEG IS RUNNING MUTATIONS ON THE SHARED WORKING TREE, so an interruption can leave a
+  MUTANT in a source file, and the next step after this one is a DEPLOY.** Observed 12:40:55: its
+  progress line reads "Writing mutate.py mutation harness", and `git status --porcelain` showed
+  `frontend/src/features/heatmap/heatMailbox.ts` and `src/booksmart/feeds/nats_feed.py` as ` M`,
+  both in the reviewed scope. Checked rather than assumed, and they are clean: `git diff` on the
+  pair returns **empty**, so the files are byte-identical to HEAD and the ` M` is a stale stat cache
+  left by a write-then-revert. That is the harness behaving correctly.
+  🔑 **But a leg that dies between apply and revert leaves a real one, and it looks identical in
+  `git status` to the stale-stat case above.** The discriminator is free and is the same command:
+  an empty `git diff` is a stale stat, a non-empty `git diff` is a live mutant. **Run it before the
+  2.8 deploy and treat any non-empty output as a mutant to revert, never as work to commit** -
+  `deploy.ps1` builds the Python image from the working tree and `frontend/dist` is bind-mounted to
+  the public TLS edge, so a surviving mutant ships to production. Revert with
+  `git checkout -- <path>` on that path alone, never a bare `git checkout .`, because two sessions
+  share this tree.
+  ⚠️ **And `git stash` is forbidden here for the same reason**, so it is not the recovery route.
+
   ⚠️ **The Codex leg returned a task id instead of a review, twice, and the cause is the DISPATCH,
   not Codex.** It reported background handle `task-mt2t8c0o-nf4izn` after 814s having written no
   file; resumed with "a task id is not a review", it returned another handle (`b6ykp8o4q`) and
