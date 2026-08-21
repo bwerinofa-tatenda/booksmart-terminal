@@ -4,6 +4,42 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-21: I blamed my own sweep for a broken anchor that was never right, and the pin next to it is what proved otherwise
+
+**What happened.** Sweeping `docs/vp-dp-sprint-plan.md` (D336) shifted lines in it. A section of
+`docs/heatmap-poc-plan.md` cites into that file at `:253-254`, and the cited text is now at `:269-270`.
+I wrote, in a commit message and in the document, that my sweep had moved it "by exactly 16 lines".
+Then I checked. `git diff --numstat` says my edit shifted that region by **8**. And `git show
+4bb2caf:docs/vp-dp-sprint-plan.md` says that at the revision the citing section itself pins, line 253
+held a different bullet. **The anchor never pointed at the thing it claimed to.** It was false on
+arrival, D329's third category, and my sweep contributed half the current discrepancy and none of the
+error.
+
+**The rule. Pin the revision on any size, count, or state claim, and it stops rotting.**
+
+- Every stale claim this sweep has found, across D334, D335, and D336, was an **unpinned** figure: "all
+  three read false today", "alembic_version is 0035", "184 lines", "the highest in use is D218". None
+  carried the commit it was measured at, so none could be checked without re-deriving it.
+- The same section that carried the broken anchor also says the neighbour is "760 lines, `4bb2caf`".
+  The file is 875 lines now and **that citation is still exactly right**, because it names its
+  revision. This is the answer to the thing D334 called impossible: a window fact CAN be cited later.
+- **And the pin is not only self-defending, it is diagnostic.** Because `4bb2caf` was named, one
+  command answered what line 253 held on the day it was cited. Without it, a wrong anchor cannot be
+  told apart from a drifted one, and the natural guess is drift.
+
+**Why the wrong guess is the expensive one.** Drift and false-on-arrival need opposite responses.
+Drift says the citing document decayed and wants a repoint. False-on-arrival says the claim was never
+checked, so **everything the author concluded from it is unsupported too**, and a repoint quietly
+launders that. I was one commit away from recording a wrong cause for a real defect, which is exactly
+the failure D323 widened this whole sweep to catch, committed by the sweep itself.
+
+**What to do.** When an anchor does not resolve to what its sentence says, do not assume drift. Run
+`git show <pinned-rev>:<file>` if a revision is named, and `git diff --numstat` on your own commits
+before claiming you caused a shift. `git log -L <line>,<line>:<file>` answers it when nothing is
+pinned. Cheap, and it separates two causes that look identical.
+
+---
+
 ## 2026-08-21: A gate named a rule I could see was satisfied, and I rewrote my text instead of suspecting the gate
 
 **What happened.** The commit-msg hook refused a message with `rule 3 (local form): the subject needs
