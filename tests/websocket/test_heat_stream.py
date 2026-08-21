@@ -111,7 +111,9 @@ async def test_heat_topic_is_registered() -> None:
 
     await server._handle_subscribe(websocket, {"topics": ["HEAT_COLUMN"]}, req_id=1)
 
-    reply = json.loads(websocket.sent_messages[-1])
+    # An authenticated session's drain task owns every send, so the reply is
+    # routed through the control queue rather than straight to the socket.
+    reply = json.loads(server._client_control[websocket][-1].message)
     assert reply["ok"] is True, reply
     assert server._client_topics[websocket] == frozenset({"HEAT_COLUMN"})
 

@@ -88,6 +88,11 @@ async def _attach(
     server._client_hot[websocket] = deque(maxlen=server._outbound_queue_size)
     server._client_control[websocket] = deque()
     server._client_replay[websocket] = deque()
+    # The heat mailbox, exactly as the connect handler initialises it. A client
+    # missing the key is a client _enqueue_for_client drops the column for, so
+    # leaving it out here would test a state no connection is ever in.
+    server._client_heat[websocket] = None
+    server._client_heat_evictions[websocket] = 0
     server._client_wakeups[websocket] = asyncio.Event()
     server._client_drain_tasks[websocket] = asyncio.create_task(
         server._drain_client_queue(websocket)
@@ -102,6 +107,8 @@ async def _cleanup(server: WebSocketServer) -> None:
     server._client_hot.clear()
     server._client_control.clear()
     server._client_replay.clear()
+    server._client_heat.clear()
+    server._client_heat_evictions.clear()
     server._client_wakeups.clear()
     server._client_formats.clear()
     server._clients.clear()

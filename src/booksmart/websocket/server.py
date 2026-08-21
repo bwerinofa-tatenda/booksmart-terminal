@@ -179,8 +179,21 @@ VALID_TOPICS = frozenset(
         "OPTIONS_LADDER",
         "KILLZONE_UPDATE",
         "REGIME_TRANSITION",
+        # The heatmap column. Registered here and deliberately absent from
+        # frontend/contract/ws_contract.json: a binary frame discriminated by a
+        # 4-byte magic is not a JSON contract event. Registration is not
+        # cosmetic — _handle_subscribe rejects the WHOLE request on one unknown
+        # topic and _topics_allow then admits every type for a client with no
+        # recorded set, so an unregistered heat topic would render correctly
+        # while also receiving every other stream.
+        "HEAT_COLUMN",
     }
 )
+
+# The event type carrying a BKH2 column. Live-only by construction: it appears
+# in no replay registry, so a reconnecting client gets the next live column
+# rather than a stale wall.
+HEAT_EVENT_TYPE = "HEAT_COLUMN"
 
 
 def _build_options_status_payload(connected: bool, message: str = "") -> dict[str, bool | str]:
@@ -372,6 +385,16 @@ class WebSocketServer:
         self._client_replay: dict[
             WebSocketServerProtocol, deque[_QueuedOutboundMessage]
         ] = {}
+        # The heat column gets a ONE-SLOT mailbox, not a deque, and it is drained
+        # last. Newest wins: a client that is not draining is slow, and handing
+        # it a backlog of stale columns is worse than handing it the current one.
+        # A bounded deque would deliver the oldest first, which is the opposite
+        # rule. The eviction count is kept so a slow client is measurable rather
+        # than merely served late.
+        self._client_heat: dict[
+            WebSocketServerProtocol, _QueuedOutboundMessage | None
+        ] = {}
+        self._client_heat_evictions: dict[WebSocketServerProtocol, int] = {}
         self._client_wakeups: dict[WebSocketServerProtocol, asyncio.Event] = {}
         self._client_drain_tasks: dict[WebSocketServerProtocol, asyncio.Task[None]] = {}
         # Frontend v2 topic subscriptions (plan §4.2): an absent entry means the
@@ -524,6 +547,8 @@ class WebSocketServer:
             self._client_drain_tasks.clear()
         self._client_hot.clear()
         self._client_control.clear()
+        self._client_heat.clear()
+        self._client_heat_evictions.clear()
         self._client_wakeups.clear()
         self._client_formats.clear()
         self._client_topics.clear()
@@ -585,6 +610,8 @@ class WebSocketServer:
         self._client_hot[websocket] = deque(maxlen=self._outbound_queue_size)
         self._client_control[websocket] = deque()
         self._client_replay[websocket] = deque()
+        self._client_heat[websocket] = None
+        self._client_heat_evictions[websocket] = 0
         self._client_wakeups[websocket] = asyncio.Event()
 
         # Send initial state on connect. HELLO goes first — right after the
@@ -623,6 +650,8 @@ class WebSocketServer:
             self._client_hot.pop(websocket, None)
             self._client_control.pop(websocket, None)
             self._client_replay.pop(websocket, None)
+            self._client_heat.pop(websocket, None)
+            self._client_heat_evictions.pop(websocket, None)
             self._client_wakeups.pop(websocket, None)
             self._client_topics.pop(websocket, None)
             drain_task = self._client_drain_tasks.pop(websocket, None)
@@ -861,7 +890,13 @@ class WebSocketServer:
         queues), so the topic filter is enforced exactly once, here."""
         if not self._topics_allow(websocket, queued_message.event_type):
             return
-        if queued_message.hot:
+        if queued_message.event_type == HEAT_EVENT_TYPE:
+            if websocket not in self._client_heat:
+                return
+            if self._client_heat[websocket] is not None:
+                self._client_heat_evictions[websocket] += 1
+            self._client_heat[websocket] = queued_message
+        elif queued_message.hot:
             hot = self._client_hot.get(websocket)
             if hot is None:
                 return
@@ -877,8 +912,13 @@ class WebSocketServer:
 
     async def _drain_client_queue(self, websocket: WebSocketServerProtocol) -> None:
         """Send queued messages to one client until the connection drops,
-        flushing pending control messages before hot ones. Woken by the
-        per-client event whenever work is enqueued."""
+        flushing pending control messages before hot ones, and the heat column
+        last of all. Woken by the per-client event whenever work is enqueued.
+
+        Heat drains last because it is the only stream that discards under
+        pressure: a column skipped here is replaced by a fresher one 50 ms
+        later, whereas a control frame is never dropped and a hot frame carries
+        tape nothing else will repeat."""
         control = self._client_control.get(websocket)
         replay = self._client_replay.get(websocket)
         if replay is None:
@@ -888,14 +928,22 @@ class WebSocketServer:
         if control is None or hot is None or wakeup is None:
             return
 
+        def _pending_heat() -> _QueuedOutboundMessage | None:
+            return self._client_heat.get(websocket)
+
         while True:
-            while control or replay or hot:
+            while control or replay or hot or _pending_heat() is not None:
                 if control:
                     queued_message = control.popleft()
                 elif replay:
                     queued_message = replay.popleft()
-                else:
+                elif hot:
                     queued_message = hot.popleft()
+                else:
+                    queued_message = _pending_heat()
+                    if queued_message is None:
+                        break
+                    self._client_heat[websocket] = None
                 try:
                     await self._send_to_client(websocket, queued_message.message)
                 except (websockets.exceptions.ConnectionClosed, BrokenPipeError):
@@ -909,7 +957,7 @@ class WebSocketServer:
                     return
             # No work left: clear, re-check for a late arrival, then sleep.
             wakeup.clear()
-            if control or replay or hot:
+            if control or replay or hot or _pending_heat() is not None:
                 continue
             await wakeup.wait()
 
@@ -1029,6 +1077,40 @@ class WebSocketServer:
             return
 
         queued_message = self._make_outbound_message(event_type, message)
+        for client in tuple(self._clients):
+            self._enqueue_for_client(client, queued_message)
+
+    def has_heat_subscribers(self) -> bool:
+        """Is anyone watching the heatmap right now?
+
+        A client with no recorded topic set does NOT count. Every client starts
+        that way and _topics_allow admits all types for it, so counting it here
+        would make the gate below true for the whole connect window of any
+        client on any page.
+        """
+        return any(
+            HEAT_EVENT_TYPE in topics for topics in self._client_topics.values()
+        )
+
+    def broadcast_heat_column(self, frame: bytes) -> None:
+        """Fan one BKH2 column out to the clients watching the heatmap.
+
+        Synchronous, like _enqueue_for_client, so the sampler's emit is never
+        stalled by a slow client.
+
+        D23's gate is the early return, and it is a short circuit rather than a
+        reliance on the topic filter. The filter would reject the frame INSIDE
+        _enqueue_for_client, by which point the per-client work has already
+        happened; this exists so the live process does none of it for a dev
+        route nobody has open. The larger half of D23's cost argument is at the
+        sampler's start, not here: HEATMAP_LIVE_ENABLED decides whether the book
+        is walked at 20 Hz at all, because the walk precedes the emit.
+        """
+        if not self.has_heat_subscribers():
+            return
+        queued_message = _QueuedOutboundMessage(
+            event_type=HEAT_EVENT_TYPE, hot=False, message=frame
+        )
         for client in tuple(self._clients):
             self._enqueue_for_client(client, queued_message)
 
