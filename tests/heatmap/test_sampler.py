@@ -1276,6 +1276,113 @@ def test_the_live_frame_is_never_handed_to_the_store_emit() -> None:
     assert _by_tier(out, 0) == []
 
 
+# Re-review opus F6. N4 bought the stream's survival with the stream's
+# visibility, and the three arms below are the three ways that shows up. Its
+# containment logs ONE traceback and then counts, and reports the count only on
+# RECOVERY, so a sampler that fails every slot recovers never and that single
+# traceback is the whole record for the life of the process. It also took
+# A-D32's shutdown report with it: before N4 the exception ended the task and
+# _stop_sampler logged it, and after N4 the task carries no exception at all.
+
+
+def _failing_sampler(slots: int, book: _StubBook | None = None):
+    """A 50 ms sampler whose wire is dead, stopping after ``slots`` sleeps."""
+    clock = _Clock()
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= slots:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    return _sampler(
+        book if book is not None else _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0)),
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+
+
+async def test_the_failed_slot_count_is_cumulative_and_readable() -> None:
+    """F6, first of three: the count exists only as a local that resets.
+
+    N4's counter is a local inside ``run()`` and is zeroed on every recovery, so
+    nothing outside the loop can read it and a sampler that fails once a minute
+    all day reports zero forever. A producer's health has to be readable from
+    the object, the way ``BboDivergenceMonitor`` exposes ``firings``.
+    """
+    calls = {"n": 0}
+
+    def live(frame: bytes) -> None:
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise RuntimeError("the wire is gone")
+
+    sampler = _failing_sampler(6)
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=live)
+
+    assert sampler.failed_slots == 2, "the total has to survive the recovery that clears the streak"
+
+
+async def test_a_permanently_failing_slot_re_logs_on_a_bound(caplog) -> None:
+    """F6, second of three: log-once is unbounded silence when nothing recovers.
+
+    One traceback then a count is right for a transient. For a failure that
+    never clears there is no recovery line either, so the process emits exactly
+    one record at the moment it breaks and nothing afterwards, however many
+    hours it runs. Whoever opens the log an hour later finds nothing at all.
+
+    The bound is 1,200 consecutive failed slots, which is one traceback a minute
+    at 50 ms and one every twenty at 1 Hz. The assertion is an identity rather
+    than a ceiling: 1 satisfies "not a flood" and is the defect, and 2,500
+    satisfies "at least one" and is the flood.
+    """
+    def live(frame: bytes) -> None:
+        raise RuntimeError("the wire is gone")
+
+    sampler = _failing_sampler(2500)
+
+    with caplog.at_level(logging.ERROR, logger="booksmart.heatmap.sampler"):
+        with pytest.raises(_StopRun):
+            await sampler.run(live=live)
+
+    tracebacks = [r for r in caplog.records if r.exc_info is not None]
+    assert len(tracebacks) == 3, (
+        f"2,500 consecutive failed slots produced {len(tracebacks)} tracebacks; "
+        "expected one at the break and one per 1,200 after it"
+    )
+
+
+async def test_a_sampler_that_stops_after_failures_says_so(caplog) -> None:
+    """F6, third of three: A-D32's shutdown report, restored where it can fire.
+
+    Before N4 an exception ended the task and ``_stop_sampler`` logged
+    ``heatmap.sampler_shutdown_failed``. After N4 the task carries no exception,
+    so that branch is unreachable for the failure mode it was written for and
+    shutdown is silent about a heatmap that produced nothing all session.
+
+    Reported from ``run()``'s own finally rather than by threading the sampler
+    through ``main()`` into ``_stop_sampler``: cancellation is what shutdown
+    does to this task, the finally sees it, and it needs no signature to change
+    in a function no test can call.
+    """
+    def live(frame: bytes) -> None:
+        raise RuntimeError("the wire is gone")
+
+    sampler = _failing_sampler(4)
+
+    with caplog.at_level(logging.WARNING, logger="booksmart.heatmap.sampler"):
+        with pytest.raises(_StopRun):
+            await sampler.run(live=live)
+
+    stopping = [r for r in caplog.records if "stopping" in r.getMessage()]
+    assert len(stopping) == 1, "a sampler that produced nothing all session must say so on the way out"
+    assert "4" in stopping[0].getMessage(), "and the report has to carry the count"
+
+
 # The interval guard, council minors N1 and N2. One guard because it is one
 # typo: the value reaches the sampler from .env.prod through
 # HEATMAP_SAMPLE_INTERVAL_MS, which is the delayed-action live path (D305), so
