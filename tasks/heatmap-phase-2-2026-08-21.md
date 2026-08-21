@@ -7,8 +7,8 @@
   red-first and mutation-pinned. **The re-review then found nine more**, consolidated from both legs
   in NEXT below: 1 deploy blocker, 4 majors, 3 minors, plus a scope decision the operator has now
   ruled. Two of the majors are defects THIS fix set introduced. **N5** and **N8** are still carried
-  and still not code.
-- **LAST UPDATED:** 2026-08-21, both re-review legs in and consolidated; fixes starting
+  and still not code. **Items 3, 4, 5 and 8 are closed**; 1, 2, 6, 7 and 9 remain.
+- **LAST UPDATED:** 2026-08-21, re-review items 3, 4, 5 and 8 closed and mutation-pinned
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -219,6 +219,39 @@
     `1 failed, 6260 passed, 27 skipped` in 8m45s, and the one failure is **D348**, a load-sensitive
     intermittent in `tests/ai/` that this work cannot reach. Nothing in `tests/websocket`,
     `tests/heatmap` or the frontend suites failed.
+  - `9126b416` **the opus re-review report**, written to a tracked file before any fix was started.
+  - `7de1ae34` **the consolidation**, plus **D357** and the two operator ratifications in
+    `tasks/operator-rulings.md`.
+  - `98addeca` **item 3 red (codex MAJOR 1).** Drives `sample()` over four slots at 1000 ms and
+    decodes the tier-1 frames rather than comparing `(tier, ts_ms)`, because the pre-fix ladder
+    still emits a tier-1 row at the right stamp and the damage is entirely inside it. Red at
+    `(4000, 3, True, 3)` against `(4000, 4, False, 5)`, matching the codex report exactly.
+  - `35808b82` **item 3 green, with item 8 folded in.** Each tier's body runs in its own `try`; the
+    first failure is re-raised after the loop so N4's containment still logs and counts. The `try`
+    wraps the whole tier body rather than the emit alone, because a raise skips the `reset` below it
+    and the tier is still holding that bucket on the next slot, which IS the retry. Two dead
+    `emit is not None` guards go with it (F5), since the sole caller already guards the whole
+    ladder. **Four mutants, four killed**, and `A-isolation-removed` dies with exactly **1 failed**,
+    so the new arm is the only thing in 394 tests that can see the defect.
+  - `29ab90f9` **item 4 (codex MAJOR 2).** No red commit, N9's shape: the code is correct as
+    written. The same capture-once mutant that **survived 392 tests** at `0f1ae357` now dies on
+    exactly this arm. The first draft of its grid assertion was wrong and the code was right, because
+    a column is stamped with its slot's CLOSE under A-D26.
+  - `f3eb4600` **item 5 red (opus F1).** Two arms over one tape and one clock, differing only in
+    whether anybody was subscribed for the middle four slots. The disagreement on the last slot is
+    0 ms old, so no flag is correct in both; the gated arm manufactured `FLAG_DIVERGED` and counted
+    a firing. The control assertions come first and are not decoration: both arms would agree on
+    `None` if the run ended early, and the comparison would pass by observing nothing.
+  - `d6fa09ca` **item 5 green.** The gate polls `extra_flags` and discards the answer before it
+    skips, and **moves inside N4's containment** on the way, because the skipped path now calls out
+    to a collaborator that can raise. Polling rather than resetting on the transition: a reset loses
+    the case the monitor exists for, a book that drifts and stays drifted while nobody is watching.
+  - `76ede394` and `9643ae53` **the two pins mutation found, not reading.** The first is WHERE the
+    poll was put: the arm above cannot tell the poll inside the `try` from the same poll two lines
+    above it, and an unpinnable guard rots back into the exact defect N4 exists to prevent. The
+    second is the `None` guard, which is invisible to every other arm because they all wire a
+    monitor: dropping it makes every skipped slot count as a failed slot and spends N4's one
+    traceback on a `TypeError`. **Five mutants, five killed** after both.
   - **D356** allocated for the five council minors whose fix departs from what the review literally
     asked: N1/N2's placement in the sampler rather than on the Settings field, N6 being
     producer-side and conditional rather than unconditional across two functions, N6's condition
@@ -411,12 +444,12 @@
   | --- | --- | --- | --- |
   | 1 | codex BLOCKER 1 | **scope, RULED** | no production frontend `HEAT_COLUMN` consumer. **Operator went with my recommendation: pull the subscription into Phase 2.** D357 |
   | 2 | opus F2 | **blocker** | move `HEATMAP_LIVE_ENABLED` and `HEATMAP_SAMPLE_INTERVAL_MS` into `booksmart-nq`'s own `environment:` block, next to `HEATMAP_STORE_ENABLED` at `docker-compose.yml:165`. **This removes the `.env.prod` write entirely** |
-  | 3 | codex MAJOR 1 | **major** | per-tier isolation in `_accumulate`. **Operator went with my recommendation.** Regression test must DECODE frame contents |
-  | 4 | codex MAJOR 2 | **major** | no arm moves `live_wanted` false to true, so a capture-once mutant survives |
-  | 5 | opus F1 | **major, now ESCALATED** | the divergence monitor freezes across a subscriber gap. The leg priced this as dormant *because nothing subscribes until Step 3.5*; **item 1 removes that mitigation in this same fix set**, so it lands live and is fixed here |
+  | 3 | codex MAJOR 1 | **major** | ✅ **DONE** `98addeca` red, `35808b82` green. Per-tier isolation in `_accumulate`. **Operator went with my recommendation.** Regression test must DECODE frame contents |
+  | 4 | codex MAJOR 2 | **major** | ✅ **DONE** `29ab90f9`. No arm moved `live_wanted` false to true, so a capture-once mutant survived 392 tests |
+  | 5 | opus F1 | **major, now ESCALATED** | ✅ **DONE** `f3eb4600` red, `d6fa09ca` green, `76ede394` + `9643ae53` the two mutation-found pins. The divergence monitor froze across a subscriber gap. The leg priced this as dormant *because nothing subscribes until Step 3.5*; **item 1 removes that mitigation in this same fix set**, so it lands live and is fixed here |
   | 6 | opus F3 | **major** | catch the N1/N2 `ValueError` at the call site, `capture_recorder`-shaped, so a config typo costs the heatmap and not the product |
   | 7 | opus F4 | minor | rewrite the stale `broadcast_heat_column` docstring |
-  | 8 | opus F5 | minor | drop the two dead `emit is not None` guards |
+  | 8 | opus F5 | minor | ✅ **DONE**, folded into item 3 at `35808b82`. The two dead `emit is not None` guards |
   | 9 | opus F6 | minor | bound N4's silence, expose `failed_slots`, give A-D32 something to report again |
 
   🔑 **Item 5 is the one a careless merge loses, and it is worth naming.** The opus leg downgraded
