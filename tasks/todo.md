@@ -211,11 +211,37 @@ the one already on the page.
    so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329), `.claude/agents/` (D330),
    `tasks/operator-rulings.md` (D333), `docs/implementation-order-2026-08-15.md` (D334), and
    `tasks/book-persistence-plan.md` (D335), and `docs/vp-dp-sprint-plan.md` (D336).** Next target:
-   **`docs/heatmap-poc-plan.md`**, the other half of the gutter pair, 555 lines. D336 makes it the
-   obvious one: its neighbour's READ FIRST section had inverted on whether the wire carries
-   `price_buckets`, the two plans referenced each other in neither direction until 2026-08-14, and
-   this is the document AGENTS.md says gets opened when chart work starts. Check first whether its
-   own §3.4 cross-link still describes the neighbour correctly now that the neighbour has moved.
+   ⛔ **NOT `docs/heatmap-poc-plan.md`, and the reason is worth carrying.** It was named here as the
+   next target and that is withdrawn after checking it. **The other session is actively maintaining
+   it**: its `STATUS` reads `LAST UPDATED: 2026-08-21 05:45Z`, it already records the bridge-alone
+   deploy that ran at 05:28:57Z, and it already knows the product half rides the 07:11Z cron. A
+   document another session updated twenty minutes ago is not a stale-mechanism target; sweeping it
+   would duplicate live work and edit a file somebody else is writing, which on this branchless
+   shared tree warns nobody. ✅ **One edit was made there anyway and only one, at `b29421e`, because
+   it was partly my mess**: §3.4 cited `docs/vp-dp-sprint-plan.md:253-254`; it is `:269-270` now.
+   🛑 **I first wrote that D336 moved it 16 lines and that the sweep caused all of it. Both halves
+   were wrong and are corrected in place.** The diff says D336 shifted that region by **8**, and
+   **at `4bb2caf`, the revision §3.4 itself pins, line 253 held a different bullet entirely** (the
+   VAH/POC/VAL tag move). So the citation was **false on arrival**, D329's third category, and
+   blaming the sweep was a right symptom with a wrong cause. The sweep half is real and is kept:
+   **a fix in one file silently breaks every anchor into it below the fix.** It is just not what
+   happened to most of this one. ⚠️ **My own line
+   count was also wrong in the sentence this replaces, which said 555 lines.** 555 is the
+   NEIGHBOUR's non-blank count; I transposed the two files in one command's output. Measured:
+   `docs/heatmap-poc-plan.md` is **2,953** lines and `docs/vp-dp-sprint-plan.md` is **875**.
+   🔑 **The reusable find, and it answers what D334 left open.** §3.4 cites the neighbour as "760
+   lines, `4bb2caf`" and that is STILL exactly right after the file grew to 875, because it names
+   the revision it was measured at. **A window fact CAN be cited later, as long as it carries the
+   commit it was true at.** Every stale claim this sweep has found, in D334, D335, and D336 alike,
+   was an unpinned size, count, or state claim. Pin the revision and the sentence stops rotting.
+   **And the pin did more than survive here: it is what PROVED the anchor beside it was never
+   right.** `git show 4bb2caf:<file>` answers what a line held on the day it was cited, which
+   reading the file today cannot. Without a pin, a wrong anchor cannot be told apart from a
+   drifted one, and the natural guess is drift, which was the wrong one.
+   **Next target instead:** pick a document with a live surface that no session has touched this
+   week. `docs/chart-gutter-redesign-plan.md` is the third member of the gutter set and D336 has
+   now moved anchors that it may also cite; check its citations into `docs/vp-dp-sprint-plan.md`
+   first, for the same reason `b29421e` was needed.
    🔑 **Do NOT run `check_doc_paths.py` on either of them as the first move.** D335 measured 269
    alerts and zero findings on a plan document: naming a file that does not exist yet is what a
    plan is for, so both its verdicts are noise there. Both of D335's real findings came from

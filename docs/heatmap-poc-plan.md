@@ -1667,10 +1667,17 @@ left and a 1 px zero rule at that sub-band's centre (~~`docs/vp-dp-sprint-plan.m
 **`docs/vp-dp-sprint-plan.md:269-270`**, following options
 E and F of the layout study, `gutter-contention.html:1319` and `:1342`, both passing `alignRight = true`).
 
-⚠️ **That anchor moved by exactly 16 lines on 2026-08-21 and D336's sweep is what moved it**, by inserting
-corrections above it in the neighbour. Recorded rather than quietly repointed, because it is the standing
-cost of sweeping a document that other documents cite: **a fix in one file silently breaks every anchor
-into it below the fix.** The two `gutter-contention.html` anchors were re-checked at the same time and are
+🛑 **CORRECTED THE SAME DAY, AND THE CORRECTION CHANGES THE CAUSE. `:253-254` WAS NEVER RIGHT.** The first
+version of this note said the anchor "moved by exactly 16 lines and D336's sweep is what moved it". The
+diff says D336 shifted this region by **8** lines (`git diff --numstat` on `30ae902`, hunks at `+7,3` and
+`+23,7`). The other 8 are not drift at all: **at `4bb2caf`, the revision this very section pins, line 253
+read "VAH, POC and VAL tags move from the band's left edge"**, which is a different bullet. So the citation
+was **false on arrival**, D329's third category, and blaming the sweep for it was a right symptom with a
+wrong cause, which is the exact failure D323 exists to name. Only half of one is mine.
+
+⚠️ **The sweep half is still a real cost and is kept:** a fix in one file silently breaks every anchor into
+that file below the fix. It is just not what happened to most of this one.
+The two `gutter-contention.html` anchors were re-checked at the same time and are
 **exact**; `:1319` and `:1342` both read `profileBand(m, true, false, true)`, where the second positional
 argument is `alignRight`. (A grep for the literal string `alignRight` finds nothing at either line, because
 the calls pass it positionally. That grep is the wrong instrument here, and it returns a false absence.)
@@ -1679,6 +1686,10 @@ the calls pass it positionally. That grep is the wrong instrument here, and it r
 lines, `4bb2caf`" is still exactly right, because it names the revision it was measured at; the file is 875
 lines today and the citation did not decay. A window fact CAN be cited later, as long as it carries the
 commit it was true at. An unpinned size, count, or state claim is the one that rots.
+🔑 **And the pin did more than survive: it is what PROVED the neighbouring anchor was wrong.** Because
+`4bb2caf` is named here, `git show 4bb2caf:docs/vp-dp-sprint-plan.md` answers what line 253 held on the day
+the citation was written, which no amount of reading the file today can. Without the pin, a wrong anchor
+and a drifted anchor are indistinguishable, and the natural guess is drift, which is the wrong one here.
 
 📌 **One thing here is no longer hypothetical.** `frontend/src/features/chart/engine/profileBand.ts` exists,
 created at `fdcd293` and 421 lines, so the geometry this section says to coexist with is implemented rather
