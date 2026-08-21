@@ -60,6 +60,13 @@ export interface ManagedConnectionOptions {
    * question can be answered for the whole app.
    */
   onRestored?: (eventType: ContractEventType, restoredFrom: number | null) => void;
+  /**
+   * One BKH2 column, still encoded, transferred from the worker rather than
+   * copied. The buffer is handed over undecoded on purpose: `decodeBkh2` lives
+   * in the heatmap feature and a transport that imported it would be a service
+   * depending on a feature. The receiver decodes.
+   */
+  onHeatFrame?: (frame: ArrayBuffer) => void;
 }
 
 /* -- one connection per product -------------------------------------------- */
