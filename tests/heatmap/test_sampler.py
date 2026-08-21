@@ -34,8 +34,17 @@ from booksmart.heatmap.column import (
 from booksmart.heatmap.sampler import TIER_SECONDS, ColumnSampler
 
 
-class _StopRun(Exception):
-    """Breaks out of run()'s infinite loop from inside the injected sleep."""
+class _StopRun(BaseException):
+    """Breaks out of run()'s infinite loop from inside an injected callable.
+
+    BaseException and not Exception, which is load-bearing rather than pedantic.
+    This is control flow, in the same class as CancelledError, and N4 put a
+    ``except Exception`` around the slot body. Two arms raise it from inside
+    ``emit``, which now runs inside that catch, so as an Exception the sentinel
+    was swallowed and both tests hung instead of failing. Modelling it below
+    Exception is what the class always meant, and it keeps the sentinel out of
+    reach of any future containment as well.
+    """
 
 
 class _BBO:
@@ -220,6 +229,102 @@ async def test_a_multi_period_stall_resynchronises_and_emits_one_column() -> Non
     assert len(out) == 2, "exactly one column after the stall, not ten"
     assert out[1] - out[0] >= 10_000, "the next emission is past the stall"
     assert out[1] % 1000 == 0, "and it sits on a real epoch boundary"
+
+
+# The two arms below extend the pair above rather than replacing them. Both were
+# found by mutating run() during council minor N4: the two tests above pin only
+# the BOUNDARY values of A-D23's branches, so a mutant inside either branch
+# survived the whole heatmap suite. Measured against the commit before N4 as
+# well, so neither is something the containment unpinned.
+
+
+async def test_a_wakeup_late_by_part_of_a_period_samples_where_it_is_due() -> None:
+    """A-D23 branch 3's interior, which the one-second jump test never reaches.
+
+    That test bumps the clock by exactly one period, which makes ``delay`` land
+    on exactly zero, and zero is the one value branches 2 and 3 agree on. So
+    narrowing branch 2's test from ``delay < -period`` to ``delay < 0`` survived
+    it, and that mutant is not a subtle mis-timing: the re-anchor computes the
+    same k it already had, continues, recomputes the same negative delay and
+    re-anchors again, forever, without ever awaiting. A spin lock inside the
+    product's event loop.
+
+    Half a period is what puts delay strictly inside the interval, so this arm
+    fails by hanging rather than by asserting, which is the honest shape for a
+    mutant whose effect is a spin.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    out: list[int] = []
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 3:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+
+    def emit(frame, ts, tier):
+        if tier != 0:
+            return
+        out.append(ts)
+        if len(out) == 2:
+            raise _StopRun
+        clock.now += 1.5  # one and a half periods, so delay lands at -0.5
+
+    with pytest.raises(_StopRun):
+        await sampler.run(emit)
+
+    assert len(out) == 2
+    assert out[1] - out[0] == 1000, "the slot it was due, not a re-anchored one"
+    assert len(clock.slept) == 1, "branch 3 does not sleep; only the anchor did"
+
+
+async def test_the_re_anchor_lands_on_the_slot_it_is_in_not_the_next_one() -> None:
+    """A-D23 branch 2's floor, which a stall of whole periods cannot see.
+
+    The multi-period test stalls by exactly ten periods, where floor and ceil
+    agree, and then asserts the gap is ``>= 10_000`` and lands on a boundary. A
+    ceiling assertion is weaker than an identity one: both survive a grid
+    shifted a whole period late, so ``math.floor`` could become ``math.ceil``
+    with nothing failing.
+
+    Ten and a half periods separates them. Floor resumes at the slot the clock
+    is actually inside and samples immediately; ceil resumes at the following
+    one, which costs an extra sleep and stamps every later column half a period
+    away from where the grid puts it.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    out: list[int] = []
+    stalled = False
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 3:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+
+    def emit(frame, ts, tier):
+        nonlocal stalled
+        if tier != 0:
+            return
+        out.append(ts)
+        if len(out) == 2:
+            raise _StopRun
+        if not stalled:
+            stalled = True
+            clock.now += 10.5
+
+    with pytest.raises(_StopRun):
+        await sampler.run(emit)
+
+    assert len(out) == 2
+    assert out[1] - out[0] == 10_000, "the slot the clock is in, not the next"
+    assert len(clock.slept) == 1, "and it samples immediately rather than waiting"
 
 
 def test_bucket_spanning_full_downtime_is_absent_not_shifted() -> None:
@@ -1020,13 +1125,15 @@ def test_every_interval_the_product_can_run_is_still_accepted() -> None:
 # bad client end the fan-out.
 
 
-async def test_one_bad_wire_slot_does_not_end_the_column_stream() -> None:
+async def test_one_bad_wire_slot_does_not_end_the_column_stream(caplog) -> None:
     """N4, the ``live`` half, and the shape is not hypothetical.
 
     Council gate N7 was a KeyError raised out of ``broadcast_heat_column``. That
     is the callable passed as ``live`` here, so before N7 was fixed a single
     departing client would have taken the column stream down for the life of the
-    process and left every dashboard dark until the next deploy.
+    process and left every dashboard dark until the next deploy. KeyError and
+    not some tidier exception for that reason, which also pins the catch wide
+    enough to hold the failure the council was actually pointing at.
     """
     book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
     clock = _Clock()
@@ -1037,7 +1144,7 @@ async def test_one_bad_wire_slot_does_not_end_the_column_stream() -> None:
         nonlocal calls
         calls += 1
         if calls == 1:
-            raise RuntimeError("the wire refused this frame")
+            raise KeyError("this client is already forgotten")
         delivered.append(frame)
 
     async def sleep(seconds: float) -> None:
@@ -1054,11 +1161,21 @@ async def test_one_bad_wire_slot_does_not_end_the_column_stream() -> None:
         epoch_ms=lambda: 1_750_000_000_000,
     )
 
-    with pytest.raises(_StopRun):
-        await sampler.run(live=live)
+    with caplog.at_level(logging.WARNING, logger="booksmart.heatmap.sampler"):
+        with pytest.raises(_StopRun):
+            await sampler.run(live=live)
 
     assert calls == 5, "every slot after the bad one still reached the wire"
     assert len(delivered) == 4
+
+    # Recovery is announced once, not once per healthy slot afterwards. The
+    # counter has to be cleared for that, and without this the failure to clear
+    # it is the same log flood as N4's own, arriving on the way back up.
+    recoveries = [r for r in caplog.records if "recovered" in r.getMessage()]
+    assert len(recoveries) == 1, (
+        f"four healthy slots announced recovery {len(recoveries)} times"
+    )
+    assert "1 failed" in recoveries[0].getMessage(), "and it carries the count"
 
     # And the grid did not re-anchor around the loss. The frames that survived
     # carry the instants the clock would have given them anyway, so a failed
@@ -1073,40 +1190,61 @@ async def test_one_bad_wire_slot_does_not_end_the_column_stream() -> None:
 async def test_one_bad_store_slot_does_not_end_the_column_stream() -> None:
     """N4, the ``emit`` half. A full BatchWriter queue is the live shape.
 
-    At 1000 ms every slot closes a tier-0 bucket, so ``emit`` is reached on each
-    one and the failure lands inside sample() rather than after it.
+    Driven at 1000 ms, where every slot closes a tier-0 bucket, so the failure
+    lands inside sample() rather than after it.
+
+    Asserted against a control run of the same length rather than against a
+    hardcoded list, because the interesting claim is about the failure and not
+    about the timestamps. What it shows is stronger than survival: the two
+    sequences are IDENTICAL, so the failed slot cost the store nothing at all.
+    That is not luck. The raise happens inside ``_accumulate`` before the bucket
+    is reset, so the following slot closes the same bucket and emits the row the
+    failed one owed, still stamped with its own close.
+
+    Note the limit of that, since it is a property of where this failure lands
+    rather than a guarantee of the containment: a raise from ``live``, which is
+    after sample() returns, leaves the reset already done and the row already
+    banked, so nothing is owed there either.
     """
-    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
-    clock = _Clock()
-    stored: list[int] = []
-    calls = 0
 
-    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
-        nonlocal calls
-        calls += 1
-        if calls == 1:
-            raise RuntimeError("the writer queue is full")
-        stored.append(ts_ms)
+    async def drive(fail_first: bool) -> tuple[int, list[tuple[int, int]]]:
+        book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+        clock = _Clock()
+        seen: list[tuple[int, int]] = []
+        calls = 0
 
-    async def sleep(seconds: float) -> None:
-        if len(clock.slept) >= 4:
-            raise _StopRun
-        clock.slept.append(seconds)
-        clock.now += seconds
+        def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+            nonlocal calls
+            calls += 1
+            if fail_first and calls == 1:
+                raise RuntimeError("the writer queue is full")
+            seen.append((tier, ts_ms))
 
-    sampler = _sampler(
-        book,
-        interval_ms=1000,
-        monotonic=clock.monotonic,
-        sleep=sleep,
-        epoch_ms=lambda: 1_750_000_000_000,
-    )
+        async def sleep(seconds: float) -> None:
+            if len(clock.slept) >= 4:
+                raise _StopRun
+            clock.slept.append(seconds)
+            clock.now += seconds
 
-    with pytest.raises(_StopRun):
-        await sampler.run(emit)
+        sampler = _sampler(
+            book,
+            interval_ms=1000,
+            monotonic=clock.monotonic,
+            sleep=sleep,
+            epoch_ms=lambda: 1_750_000_000_000,
+        )
+        with pytest.raises(_StopRun):
+            await sampler.run(emit)
+        return calls, seen
 
-    assert calls == 4
-    assert stored == [1_750_000_002_000, 1_750_000_003_000, 1_750_000_004_000]
+    clean_calls, clean = await drive(fail_first=False)
+    failed_calls, survived = await drive(fail_first=True)
+
+    # The control has to have something to lose, or the comparison below passes
+    # on two empty lists.
+    assert len(clean) >= 4, "the control run reached the store at all"
+    assert survived == clean, "the store saw the same rows through the failure"
+    assert failed_calls == clean_calls + 1, "one extra call, which is the retry"
 
 
 async def test_a_slot_that_fails_every_time_logs_once_and_not_per_slot(caplog) -> None:

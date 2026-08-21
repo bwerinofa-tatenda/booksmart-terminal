@@ -15,6 +15,7 @@ that binds ``emit`` to the writer.
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import time
 from collections import deque
@@ -33,6 +34,8 @@ from .column import (
     MAX_U16,
     encode_column,
 )
+
+logger = logging.getLogger(__name__)
 
 # A-D3. Powers of four, because the ruled pixel budget is about 162 seconds per
 # pixel at the 3-day zoom, so the coarsest tier is about 1.6 px wide and each 4x
@@ -248,6 +251,7 @@ class ColumnSampler:
         t0 = now_mono + (first_ms - now_ms) / 1000.0
 
         k = 0
+        failed_slots = 0
         while True:
             delay = t0 + k * period - self._monotonic()
             if delay > 0:
@@ -267,9 +271,35 @@ class ColumnSampler:
             # rather than re-anchoring to whenever somebody connected.
             if emit is None and live_wanted is not None and not live_wanted():
                 continue
-            frame = self.sample(slot_ms, emit=emit)
-            if live is not None:
-                live(frame)
+            # N4. One bad slot is not a reason to end the stream. Nothing
+            # restarts this task: main.py attaches log_background_task_exception,
+            # which records the death and stops there, so an escaping exception
+            # takes the columns down for the life of the process and leaves
+            # every dashboard dark until the next deploy. The shape is not
+            # hypothetical, since council gate N7 was a KeyError raised out of
+            # broadcast_heat_column, which is what `live` is bound to.
+            # _drain_client_queue is the in-repo precedent, catching per send
+            # rather than letting one bad client end the fan-out.
+            #
+            # The slot was taken above, so a failure is a hole rather than a
+            # shift and the grid does not re-anchor around it (A-D23).
+            try:
+                frame = self.sample(slot_ms, emit=emit)
+                if live is not None:
+                    live(frame)
+            except Exception:
+                # Counted rather than logged per slot. At 50 ms a persistent
+                # failure is twenty tracebacks a second; docker rotates this
+                # log, so that does not fill a disk, it buries every other line
+                # in the window and takes out the evidence for diagnosing the
+                # thing producing it. One traceback, then the count on recovery.
+                failed_slots += 1
+                if failed_slots == 1:
+                    logger.exception("heatmap sampler slot failed, staying on the clock")
+                continue
+            if failed_slots:
+                logger.warning("heatmap sampler recovered after %d failed slots", failed_slots)
+                failed_slots = 0
 
     # -- internals -------------------------------------------------------
 
