@@ -2,10 +2,10 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.8, **fixing the council's findings**. Both legs REJECTED. **B1, B2,
-  M1, M3 are CLOSED, measured and mutation-pinned**; the plan amendment B2 forced is committed. N7 is
-  green in the tree with its mutation run in flight. What is left before the deploy is M2, M4, M5,
-  seven minors and codex's unique one, then a re-run of the gate and a re-review.
+- **STATUS:** IN PROGRESS, step 2.8, **fixing the council's findings**. Both legs REJECTED.
+  **Every blocker and every major is CLOSED** (B1, B2, M1 to M6), each red-first and
+  mutation-pinned, and so are minors N1, N2, N3, N4, and N7. What is left before the deploy is
+  minors N5, N6, N8, N9, and codex's unique minor 1, then a re-run of the gate and a re-review.
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -146,22 +146,65 @@
     vantage point that can see the intermediate state. The pops moved to `_forget_client` as an S7
     seam so the teardown can be driven at all. That extract is faithful and keeps the order the pops
     already had, so the red commit changes no behaviour.
-- **NEXT:** step 2.8, part 2 of 3, **fixing the council's findings**. B1, B2, M1, M3 are done and N7
-  is green in the tree awaiting its mutation run.
+  - `286bc66a` this log through N7's red.
+  - `70efe96d` **N7 green.** `_forget_client` drops `_client_topics` FIRST, which makes "subscribed"
+    imply "has a mailbox" at every point, and the unreachable guard is then deleted rather than
+    tested. Designing the hazard out beats testing for it: the alternative was resting correctness
+    on the teardown staying await-free, which nothing states or checks.
+  - `92d76742` **M2.** BENCH 3's added row named the two methods that are NOT the cost, so run as
+    written it would have reported healthy and passed S3 while the loop was 196 ms late. Replaced
+    with whole-`sample()` wall time plus a per-method breakdown and the event-loop lateness of a
+    co-resident ticker. B1's residual CPU carried forward into S3.
+  - `2eda0a66` **M4.** Test-only: heat already drains last, and draining it FIRST passed the whole
+    suite. The refill is deliberately unbounded, because a bounded one eventually runs out of
+    columns and delivers the trade anyway, which is the assertion passing for the wrong reason.
+  - `e299663c` **M5 red.** The tier ladder maintains five accumulators whose output is discarded
+    when no store consumer exists, which is the configuration the POC deploys.
+  - `dcb5c362` **M5 green.** 36.6% of the sampler's CPU. Thirteen mutants, thirteen killed; two
+    needed re-applying rather than counting, one for a non-unique anchor and one that failed to
+    collect and so reported as a kill.
+  - `66e77434` **D355** plus the invalid-mutant lesson in `tasks/lessons.md`. M5 was applied
+    AGAINST the council's caution, after measuring that their stated reason does not hold here.
+  - `16b8cb2b` **N1 and N2 red.** Four arms, three red for three different reasons: zero raises
+    ZeroDivisionError, minus 50 raises nothing because `max(1, 1000 // -50)` is 1, and 300/1500/2000/7
+    raise nothing either. The fourth is the control and was already green.
+  - `61b9ac5d` **N1 and N2 green.** Dividing 1000 EXACTLY is the constraint, not merely being
+    positive. In the sampler and not on the Settings field, because `_start_column_sampler` returns
+    None when the heatmap is off entirely and a field validator would take down every product for a
+    setting nothing reads. Seven mutants, seven killed, and the three rejection arms discriminate
+    rather than firing together.
+  - `1d1c095f` **N4 red.** Three arms, all red because the exception escapes `run()`. Two for the
+    two callables the loop hands work to, plus one for the log flood a persistent failure produces.
+  - `c54d1069` **N4 green.** Slot containment with a failure counter, so one traceback and then a
+    count rather than twenty a second. `_StopRun` becomes a `BaseException` in the same change,
+    because it is control flow and the catch was swallowing it. Nine mutants, nine killed.
+    ⚠️ **The unpinning re-check found three A-D23 clock mutants surviving, and they survive the
+    commit BEFORE this one too**, so the catch unpinned nothing and the gap is pre-existing. Two are
+    real and are closed here: narrowing branch 2's test to `delay < 0` is a spin lock inside the
+    event loop, and it survived because the existing test bumps the clock by exactly one period,
+    which is the one value both branches agree on; turning the re-anchor's `floor` into `ceil`
+    shifts the grid a whole period late, and it survived because the existing assertion is a bound
+    rather than an identity. Half a period separates both. The third, `continue` becoming `pass`, is
+    equivalent in effect, because after the floor `delay` is always inside `(-period, 0]`, which is
+    branch 3 anyway.
+- **NEXT:** step 2.8, part 2 of 3, **fixing the council's findings**. Every blocker and major is
+  closed, and so are minors N1, N2, N3, N4, and N7.
 
-  ⚠️ **RUNNING RIGHT NOW, outside the tree, and it rewrites `src/booksmart/websocket/server.py` in
-  place:** `scratchpad/mutate_n7.py`, eleven mutants at about 65 s each. It restores the file in a
-  `finally`, so if this session died mid-run **check `git diff src/booksmart/websocket/server.py`
-  before anything else and `git checkout --` it if dirty.** It re-runs the five older heat-branch
-  guards as well as N7's own five, because removing a guard can unpin a neighbour as surely as
-  adding one in front of it. Output:
-  `%TEMP%\claude\C--Users-...-booksmart-terminal\a8f88299-d24c-4771-815a-9f6242779bcf\tasks\bmptxhht2.output`.
+  What is left, in order:
+  1. **N6**, `frameToWorkerMessage` and `HeatMailbox.accept` discard `byteOffset`/`byteLength`
+     (`protocol.ts:229-238`, `heatMailbox.ts`). Latent today, two lines to close.
+  2. **N9**, `heatMailbox.test.ts` has only a single-product arm.
+  3. **Codex's unique minor 1**, a queued frame delivered after `HEAT_COLUMN` is unsubscribed.
+  4. **N5**, 3.7% of grid slots missed at 20 Hz (1,541 frames against 1,600 in 80 s). A
+     MEASUREMENT and not a code change, and it has to be taken **in the container** before the
+     deploy, so it belongs with 2.9 BENCH 3 rather than here.
+  5. **N8**, the deploy builds from the shared working tree rather than from `fa38f5bd`. A
+     deploy-time fact, recorded against 2.8 part 3.
+  6. Re-run the full 2.8 gate, then re-review.
 
-  Then the rest: M2 (BENCH 3 measures the two methods that are not the cost - now with a number, see
-  `ff4705b8` above), M4 (drain order unpinned), M5 (`_accumulate` does no observable work in the
-  POC's exact configuration and nothing pins it). Then the remaining minors N1, N2, N4, N5, N6, N8,
-  N9 and codex's unique minor 1 (a queued frame delivered after `HEAT_COLUMN` is unsubscribed), then
-  re-run the full gate, then re-review. N3 closed at `ff4705b8`, M6 at `339f2104`.
+  Then 2.8 part 3, the deploy, which is still BLOCKED and unchanged: Python image FIRST, frontend
+  second, `scripts/deploy.ps1` only, then the POC rollout on **NQ only**, which is an `.env.prod`
+  write and therefore a STAGED deploy that fires on the next recreate.
 
   ⚠️ **`docs/heatmap-poc-plan.md:1532-1535` is the sharper version of B2 and it changes the lesson.**
   The council wrote B2 up as Step 2.4a's design contradicting Step 2.8's deploy argument. **D23 is
