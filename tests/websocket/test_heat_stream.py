@@ -352,3 +352,67 @@ async def test_heat_mailbox_keeps_the_newest() -> None:
     assert queued is not None
     assert decode_header(queued.message).epoch_ms == 1_750_000_000_003
     assert server._client_heat_evictions[websocket] == 2
+
+
+async def test_a_pending_column_is_dropped_when_heat_leaves_the_topic_set() -> None:
+    """Codex council leg, minor 1. A queued column outlives the subscription.
+
+    ``_enqueue_for_client`` filters on the topic set as it stands at enqueue,
+    and the mailbox then holds that column until the drain wakes. A
+    ``subscribe`` arriving in between runs on the read loop, a different task,
+    so it replaces the topic set while the column is still in the slot and the
+    drain sends it afterwards. That is one binary frame after the client asked
+    for no more, which is the same failure M1 closed from the other end: a JSON
+    client cannot parse it, and this one is worse in that the client did
+    everything right.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN", "TRADE"])
+
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+    assert server._client_heat[websocket] is not None, "nothing queued to drop"
+
+    await server._handle_subscribe(websocket, {"topics": ["TRADE"]}, req_id=1)
+
+    assert server._client_heat[websocket] is None
+
+
+async def test_a_pending_column_survives_a_subscribe_that_keeps_heat() -> None:
+    """The control, and the arm that stops the fix being "clear on subscribe".
+
+    A client narrowing an unrelated topic still wants its column. Dropping the
+    slot on every subscribe would pass the arm above and lose a frame on a
+    topic change that has nothing to do with the heatmap.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN", "TRADE"])
+
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+
+    await server._handle_subscribe(
+        websocket, {"topics": ["HEAT_COLUMN", "SVI"]}, req_id=2
+    )
+
+    queued = server._client_heat[websocket]
+    assert queued is not None
+    assert decode_header(queued.message).epoch_ms == 1_750_000_000_000
+
+
+async def test_a_rejected_subscribe_leaves_the_pending_column_alone() -> None:
+    """The second control. ``_handle_subscribe`` documents that an unknown topic
+    rejects the WHOLE request and leaves the current set untouched, so a drop
+    placed before that validation would discard a column for a client whose
+    subscription never changed.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN"])
+
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+
+    await server._handle_subscribe(websocket, {"topics": ["NOT_A_TOPIC"]}, req_id=3)
+
+    assert server._client_topics[websocket] == frozenset({"HEAT_COLUMN"})
+    assert server._client_heat[websocket] is not None
