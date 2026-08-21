@@ -7641,3 +7641,17 @@ three products, which is what §64's was too.
 **The 3.50x is not a correction factor.** It is one measurement of the gap between two instruments on
 one product, and nothing here says that gap is multiplicative or that it holds anywhere else.
 Anything needing the seeded density on ES or NQ has to seed ES or NQ.
+
+**What the 1000.0 and 6000.0 extremes ARE has not been checked, and it is worth saying which
+conclusions that touches.** The log line reports what the reconstructed book holds after the image,
+and those are its `min_price` and `max_price`. Whether the far entries are genuine deep limit orders
+or something the snapshot pads the book with is not established here, and there is no cheap probe
+for it: the book lives inside the running process, the heatmap store is off, and `mbp_snapshots`
+carries single-level deltas rather than the image. **Every consequence in §72.3 survives either
+way**, because each one is driven by a count the store will actually see. The in-band 673 is
+unaffected by what sits outside the band at all, so the sizing table, the TOAST crossing, and the
+A-D15 crossover are untouched; and `dropped` counts whatever the book holds, real or not, so its
+expected reading of about 637 is right regardless. **What would change is the interpretation in
+§72.2**, where a padded book would mean the 48.6% overstates how much genuine resting depth a
+passive consumer misses. Settling it needs one dump of the far entries with their sizes, which is
+cheap to add to the next seeded run on ES or NQ.
