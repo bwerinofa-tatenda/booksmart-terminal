@@ -1,32 +1,68 @@
 # GC options dark since 13:26Z - diagnosis
 
-**STATUS:** MECHANISM ESTABLISHED IN FULL, FIX NOT APPLIED (bin 2: every
-candidate is an `.env.prod` write, a mid-RTH restart, or a product decision).
-Raised on the operator report "specialists are dark again, what's causing it
-now?" The proximate cause is measured and arithmetic; the ultimate cause, the
-latency rise itself, is in OPEN.
+**STATUS:** ✅ **CLOSED 2026-08-21 07:35Z. The fault was session-local, candidate 2
+was the answer, and it cost nothing.** GC options are live off the recreated
+bridge. The mechanism below stands as written and is worth keeping, because it is
+what a recurrence will be recognised by; only the verdict changed.
 
-**LAST UPDATED:** 2026-08-20 19:15Z. The recommended re-measurement has been run
-and the fix list is down from three candidates to two, because **option 1 has
-nowhere to go**. Section "Re-measured at 19:13Z" below carries both.
+**LAST UPDATED:** 2026-08-21 07:35Z. Measured after the deploy at `b840972-dirty`.
+
+**THE CLOSING MEASUREMENT**, on the bridge recreated at 07:29:19Z, taken as the
+PAIR rather than as a single count:
+
+| Bridge event, last 30 min | 2026-08-20 fault state | 2026-08-21 after the recreate |
+|---|---|---|
+| `symbol_search_request` | 108 | **60** |
+| `symbol_search_complete` | 0 | **60** |
+| `symbol_search_timeout` | 108 | **0** |
+| `options_underlying_subscription_ok` | 0 | **26** |
+| `heartbeat_slow` | present | **0** |
+
+Every search that was asked for was answered, and none timed out. GC's options
+pipeline followed: `options.oi_seeded strikes=330`, then
+`Options pipeline (stream): GEX=309453834.29, HP=0.258 (BULLISH)` over 672
+strikes, at 07:30:15Z. The gateway is unchanged at `rprotocol-nyc.rithmic.com`,
+which is the point of candidate 3 having stayed unspent.
+
+⚠️ **The check this file prescribed in NEXT would have been read WRONG, and the
+correction is the durable half of this close.** It counted
+`symbol_search_complete` alone and said a **second zero** means the fault is not
+session-local. A zero is what a *recovered* bridge also returns, because a bridge
+with nothing to look up issues no searches and therefore completes none. The two
+states are only separable as a ratio: **0 of 0 is healthy and idle, 0 of 108 is
+the fault**. Written as prescribed, the check would have reported "not
+session-local" on a system that had already recovered, and sent the next session
+to candidate 3, which is a product decision that changes the gateway. The rule
+this is an instance of is already in memory as *a check whose PASS is empty
+output fails silently*; what is new here is that the **failing** value was the
+empty one too, so neither direction of the single-term count carried information.
+
+**Superseded verdict, kept so the reasoning can be audited:** MECHANISM
+ESTABLISHED IN FULL, FIX NOT APPLIED (bin 2: every candidate was an `.env.prod`
+write, a mid-RTH restart, or a product decision). Raised on the operator report
+"specialists are dark again, what's causing it now?" The proximate cause was
+measured and arithmetic; the ultimate cause, the latency rise itself, is in OPEN
+and stays there.
 
 **DONE:** diagnosis only, no config touched. One code change, and it is to a
 diagnostic rather than to the product: `scripts/probe_gateway_rtt.py` now says in
 its docstring what it cannot answer, because I walked into its trap while working
 this file. See the near-miss below.
 
-**NEXT:** nothing tonight. The redeploy already scheduled for **07:11Z on
-2026-08-21** (cron `a91b624f`, which replaced `b6625c32` when a third deploy
-precondition was added; `tasks/apply-d289-d291-2026-08-20.md`) recreates
-the bridge, which is candidate 2 at zero extra cost and outside RTH. Read one
-command after it lands:
+**NEXT:** nothing. Closed. Candidate 2 (recreate the bridge) landed with the
+deploy at 07:29Z, cost nothing extra, and ran outside RTH as intended.
+Candidate 3 stays unspent, and **must stay unspent**: `rprotocol-za` and
+`rprotocol-sg` do not serve this account's market data, and NYC is the only
+measured head that does.
 
-    docker logs --since 30m booksmart-rithmic-bridge-1 |
-      Select-String "symbol_search_complete|heartbeat_slow"
+⚠️ **Read GC options as a FRESH BASELINE rather than as a recovery, because D317
+rode the same rebuild.** `GC.reference_price` moved 4185.0 to 4585.0 and is the
+options spot fallback (`_SPOT_FALLBACK["GC"]`), so any GEX or hedging-pressure
+comparison against 2026-08-20 crosses that change and is not like-for-like.
+Confirmed live in the container: `product = GC`, `reference_price = 4585.0`.
 
-A non-zero `symbol_search_complete` means the fault was session-local and GC
-options return on the next discovery cycle. A second zero means it is not, and
-the only remaining lever is candidate 3, which is the operator's.
+If this recurs, the check to run is the paired one in the table above, never the
+single count.
 
 **OPEN:** why Rithmic's response latency rose about eightfold today, from ~3s per
 symbol search to 28s. That is the actual root; everything below it is arithmetic
