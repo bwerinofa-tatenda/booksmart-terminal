@@ -93,6 +93,11 @@ async def _attach(
     # leaving it out here would test a state no connection is ever in.
     server._client_heat[websocket] = None
     server._client_heat_evictions[websocket] = 0
+    # And the subscription, for the same reason. Since M1 the heat branch
+    # requires explicit membership rather than going through _topics_allow, so
+    # a client with no recorded topic set receives no column. Every client that
+    # really gets one has sent a subscribe naming HEAT_COLUMN.
+    server._client_topics[websocket] = frozenset({"HEAT_COLUMN"})
     server._client_wakeups[websocket] = asyncio.Event()
     server._client_drain_tasks[websocket] = asyncio.create_task(
         server._drain_client_queue(websocket)
@@ -111,6 +116,7 @@ async def _cleanup(server: WebSocketServer) -> None:
     server._client_heat_evictions.clear()
     server._client_wakeups.clear()
     server._client_formats.clear()
+    server._client_topics.clear()
     server._clients.clear()
 
 

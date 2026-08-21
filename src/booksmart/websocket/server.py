@@ -891,6 +891,15 @@ class WebSocketServer:
         if not self._topics_allow(websocket, queued_message.event_type):
             return
         if queued_message.event_type == HEAT_EVENT_TYPE:
+            # M1. Explicit membership, and NOT _topics_allow, which returns True
+            # for a client with no recorded topic set. has_heat_subscribers
+            # already refuses to count such a client and says why; this is the
+            # delivery side matching it. Without this, one subscriber anywhere
+            # opens the stream to every client still inside its connect window,
+            # on both subprotocols, where a JSON client cannot parse the frame.
+            topics = self._client_topics.get(websocket)
+            if topics is None or HEAT_EVENT_TYPE not in topics:
+                return
             if websocket not in self._client_heat:
                 return
             if self._client_heat[websocket] is not None:
