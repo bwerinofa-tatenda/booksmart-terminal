@@ -6548,6 +6548,15 @@ on 2026-08-12 is available today by the same technique that produced the GCG7 an
 
 ## 64. `scale_ref` is stationary on live tape, and §60's 5.8x swing does not reproduce (2026-08-14)
 
+⚠️ **Read §72 before citing this section's GEOMETRY. The `scale_ref` finding stands; the level counts
+and the out-of-band share below are superseded for any sizing question (2026-08-21).** Everything here
+is measured on a book reconstructed from updates alone, which by construction holds only the levels
+that changed while it was watching, and levels change near the price. A snapshot-seeded image of the
+same product, taken on the ungraceful-stop path §64.2 asked for, returns **3.50x the in-band levels**
+and **48.6% out of band against the 1.397% recorded below, a factor of 34.8**. A stationary reference
+stays stationary either way, so `scale_ref` is unaffected; what does not survive is the use of these
+counts to size the store, and §72 carries the corrected sizing table.
+
 §60 found D8's rolling p99 swinging **5.8x over 240 s** and labelled it *not measured and it matters*,
 because the tape behind it was synthetic. If real, the palette rebases every few minutes and the display
 reads as a rendering fault. `scripts/probe_scale_ref.py` (commit `3f276fd`) measures it on live tape.
