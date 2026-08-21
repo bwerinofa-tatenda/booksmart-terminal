@@ -2685,6 +2685,31 @@ Two rows change from rev 3's table, both with D25:
 One row is added, because 2.4a introduced the cost and nothing else would see it: **book walks per
 second**, and the wall time `sample()` spends in `get_resting_levels()` and `_to_ticks()` at 20 Hz.
 
+⚠️ **AMENDED 2026-08-21 for the council's M2. The paragraph above names the two methods that are not
+the cost, and it is kept because the reason it is wrong is the finding.** Measured while closing
+blocker B1: `_to_ticks` is 2,797.7 ms of 15,624.2 ms of `sample()`, and `get_resting_levels` is a
+bare return on the harness book and not worth timing separately. Together they are under 20%.
+`_accumulate` is 36.6% and `_recompute_scale_ref` was **about 8% of the CPU and 100% of the stall**,
+and neither is in the instrument as specified. So this row, run exactly as written, would have
+reported a healthy number and passed S3 while the event loop was late by 196 ms.
+
+**The row is therefore whole-`sample()` wall time with a per-method breakdown, plus the event-loop
+lateness of a co-resident ticker.** Lateness is the half that matters and it is not a CPU number:
+B1 cost 30 slots over 100 ms in 80 seconds while total CPU moved by about one point, so a
+percentage-of-core row cannot see it. Report `lag_max_ms`, `lag_p99_ms` and the count of slots over
+100 ms against a control arm at 1000 ms, which is what makes an absolute number readable.
+`scratchpad/bench_b1.py` is the working shape and already carries the control.
+
+**And carry B1's caveat into S3 rather than letting BENCH 3 rediscover it.** After the fix the 50 ms
+arm still costs **11.33% of a core against 1.05% at 1 Hz**. That is the intrinsic 20x cadence cost
+this plan does budget at `:2500-2502`; what B1 changed is the stall, not the cost. If S3 has a CPU
+bound, it is that number the bound has to be set against.
+
+> 🔑 **Why a per-phase review could not have caught this.** 2.4a introduced a cost and 2.9 specified
+> the instrument for it, and the two were written against different mental models of where the cost
+> was. Each step is internally consistent, so a reviewer reading either one alone passes it. This is
+> the same shape as B2 and it is the argument for the phase-end council existing at all.
+
 **Verify: BENCH 3, read against S3's bounds rather than filed as a report.** Paste it. Success criterion
 S3. If the distance-from-mid distribution says 1,024 rows is the wrong band, change it here, before any
 GPU work depends on it.
