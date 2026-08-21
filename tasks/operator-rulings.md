@@ -1032,3 +1032,38 @@ moment the C# lands on `main`, that job ships the bridge and all three products 
 the ordering property is gone. What I could do alone I have done, and it is written up in **D316**;
 what is left is the operator's because it is an unattended production deploy at a fixed hour owned
 by another session.
+
+## 2026-08-21. OIC and iVolatility are dark and stay parked until every sprint closes
+
+*"i keep seeing oic and ivolatility pop up, didnt we say this was dark and we wont be looking into
+them until all the sprints are done"*. Yes, and the operator is right on both halves. This restates
+and hardens the 2026-08-20 instruction *"ivolatility is not urgent, i dont think we actually use this
+in the repo"*, which was recorded as DEPRIORITISED; DEPRIORITISED was not strong enough to stop it
+resurfacing, so it is now PARKED.
+
+**What it means in practice:** no sweep, audit, review or status pass re-raises it as an open item,
+and it is not listed as work. Any mention of `OIC` or iVolatility in this repo is history unless it
+names a live code path, and there is none.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| **PARKED until every sprint is closed**, upgraded from DEPRIORITISED, with the reason it kept surfacing | `docs/implementation-order-2026-08-15.md` §D-E, as a `⛔ PARKED` block at the head of the section |
+| **The stale claim that was CAUSING the resurfacing.** A memory read "PENDING / FUTURE WORK (not started)" for the OIC removal, which had actually been done on 2026-08-13 as D217, so every session that loaded it saw open work **Outside this repo**, in the machine-local memory store: `~/.claude/projects/C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal/memory/pending-oic-removal-gc-cboe-backup.md` and its one-line index entry in that directory's `~/.claude/projects/C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal/memory/MEMORY.md`, both rewritten to lead with the parking instruction. ⚠️ **Neither is in any git repository**, so this row is the only tracked record that the change was made |
+| **The local half is fully closed, and the last stale clause with it.** D-E still said the containers "carry five of those names until the next recreate" | same §D-E, struck in place; the re-measurement is a row in `docs/work-inventory.md`'s discharged deploy block |
+| **What genuinely remains, so parking it is not losing it** | a vendor-side credential rotation at iVolatility, outside this repo, no gate, no schedule, operator-owned. Recorded in §D-E and nowhere as a task |
+
+📊 **Checked before agreeing rather than agreeing because it was asserted.** `git grep` returns
+**zero** matches for `oic_proxy_symbol`, `ivolatility` or `OPTIONS_PROVIDER=oic` across `src/`,
+`config/`, `.env.example` and `pyproject.toml`. The only two hits under `src/` that are not the
+substring inside "choices" or "voice" are comments recording the removal, at
+`src/booksmart/options/engine.py:295` and `src/booksmart/options/uoa/snapshot_adapter.py:80`. Two
+negative tests pin it. Across all eight running containers, **zero** OIC-prefixed environment names,
+measured by name only.
+
+🔑 **The generalisation, because this is the second parked item to resurface this week.** A stale
+memory or record saying *not started* about finished work is not merely inaccurate, it actively
+manufactures work, and it does so in every future session rather than once. **When something is
+ruled parked, the thing to fix is whatever will re-raise it**, not only the document that describes
+it. Here that was a memory file, which no sweep of the repo would ever have reached.
