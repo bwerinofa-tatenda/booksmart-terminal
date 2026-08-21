@@ -214,6 +214,16 @@
     deques carry JSON a client already ignores, and filtering a mixed deque at drain would also
     drop the replay, which is unfiltered by design. Six mutants, six killed, three of them by one
     arm each.
+  - **2.8 part 1, the GATE, RUN AND GREEN at `83f70338`.** All four commands, table in NEXT below.
+    `1 failed, 6260 passed, 27 skipped` in 8m45s, and the one failure is **D348**, a load-sensitive
+    intermittent in `tests/ai/` that this work cannot reach. Nothing in `tests/websocket`,
+    `tests/heatmap` or the frontend suites failed.
+  - **D356** allocated for the five council minors whose fix departs from what the review literally
+    asked: N1/N2's placement in the sampler rather than on the Settings field, N6 being
+    producer-side and conditional rather than unconditional across two functions, N6's condition
+    being one clause rather than two, the codex minor dropping only the heat slot and only after
+    validation, and N9 having no red commit. Same shape as **D355**. The mutation counts and N9's
+    before-and-after are the evidence in the row.
 - **NEXT:** step 2.8, part 2 of 3. **Every code finding from both council legs is closed.** The two
   that remain are not code changes and are carried forward to where they can actually be taken:
 
@@ -236,18 +246,28 @@
   **`npm run typecheck`, never `npx tsc --noEmit`** (D349). Never `npm run build` (it writes
   straight into the live caddy mount), never `npm run test` (watch mode, never exits).
 
-  **Gate state, 2026-08-21 18:35.** Three of the four are done and green at `83f70338`:
-  `ruff check src scripts tests` -> `All checks passed!`; `npx vitest run` -> **140 files,
-  1576 passed**; `npm run typecheck` -> rc 0, `check:no-legacy-client` -> CLEAN, and `npx eslint`
-  on `src/services/ws` and `src/features/heatmap` -> clean. `python scripts/vale_changed.py` -> 3
-  alerts, none of them on a file this task touched. **The Python suite is still RUNNING**, started
-  18:22 as background task `bclaqat8b`, output at
-  `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\a8f88299-d24c-4771-815a-9f6242779bcf\tasks\bclaqat8b.output`.
-  That file stays **zero bytes until the run ends**, because the command pipes through `tail`, so an
-  empty output is not evidence the run died. If the session is lost, re-run it rather than trying to
-  recover it: `PYTHONPATH=src python -m pytest tests -q`, about ten minutes. The one failure to
-  expect is **D348**, `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`,
-  a load-sensitive intermittent that passes in isolation and is handed over unfixed on purpose.
+  **Gate state, 2026-08-21 18:35, all four commands run at `83f70338`. GREEN, with one expected
+  failure.**
+
+  | command | result |
+  | --- | --- |
+  | `PYTHONPATH=src python -m pytest tests -q` | **1 failed, 6260 passed, 27 skipped** in 525.19s |
+  | `python -m ruff check src scripts tests` | `All checks passed!` |
+  | `python scripts/vale_changed.py` | 3 alerts, none on a file this task touched |
+  | `npx vitest run` | **140 files, 1576 passed** |
+  | `npm run typecheck` | rc 0 |
+  | `npm run check:no-legacy-client` | CLEAN |
+  | `npx eslint src/services/ws src/features/heatmap` | clean |
+
+  **The one failure is `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`,
+  which is D348** and is not mine: a load-sensitive intermittent that passes in isolation, handed
+  over unfixed on purpose. Nothing in `tests/websocket`, `tests/heatmap` or the frontend suites
+  failed, so every arm this task added or touched is green.
+
+  The suite ran as background task `bclaqat8b`, started 18:22, and took **8m45s** rather than the
+  ten minutes estimated. Its output file stays **zero bytes until the run ends**, because the
+  command pipes through `tail`; an empty output is not evidence the run died. If the session is
+  lost, re-run rather than recover: `PYTHONPATH=src python -m pytest tests -q`.
 
   Then 2.8 part 3, the deploy, which is still BLOCKED and unchanged: Python image FIRST, frontend
   second, `scripts/deploy.ps1` only, then the POC rollout on **NQ only**, which is an `.env.prod`
