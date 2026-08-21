@@ -791,6 +791,102 @@ async def test_run_feeds_live_with_no_store_emit_at_all() -> None:
     assert len(live) == 2
 
 
+class _CountingBook(_StubBook):
+    """A book that records how many times the sampler walked it."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.walks = 0
+
+    def get_resting_levels(self):
+        self.walks += 1
+        return super().get_resting_levels()
+
+
+def _gated_sampler(book: _CountingBook, sleeps: int = 4):
+    """A 50 ms sampler on a hand-driven clock that stops after ``sleeps``."""
+    clock = _Clock()
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= sleeps:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    return _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+    )
+
+
+async def test_run_skips_the_book_walk_when_nothing_is_listening() -> None:
+    """B2. D23's gate has to sit where the plan's deploy argument assumes it is.
+
+    The plan justifies shipping the Python image before the frontend with
+    "a Python image carrying HEAT_COLUMN with no client to subscribe emits
+    nothing, because D23 gates the loop on a subscriber, so that half-landed
+    state is inert" (docs/heatmap-poc-plan.md:2585-2587). That was false.
+    D23's gate is at broadcast_heat_column and skips only the per-client
+    fan-out, so main.py:2075-2077 says in its own comment that the book walk
+    happens either way. At 50 ms that is twenty walks a second buying zero
+    delivered frames, and nothing in frontend/ subscribes to HEAT_COLUMN until
+    Phase 3.5.
+    """
+    book = _CountingBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _gated_sampler(book)
+    live: list[bytes] = []
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=live.append, live_wanted=lambda: False)
+
+    assert book.walks == 0, (
+        f"the book was walked {book.walks} times with no subscriber; the plan's "
+        "deploy-order argument requires this state to be inert"
+    )
+    assert live == []
+
+
+async def test_run_still_samples_once_a_subscriber_arrives() -> None:
+    """B2's positive control. The gate must not be a permanent off switch.
+
+    Without this arm the fix above is satisfied by never sampling at all, which
+    is the failure mode a one-sided gate test cannot see.
+    """
+    book = _CountingBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _gated_sampler(book)
+    live: list[bytes] = []
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=live.append, live_wanted=lambda: True)
+
+    assert book.walks == 4
+    assert len(live) == 4
+
+
+async def test_the_store_path_is_not_gated_on_a_wire_subscriber() -> None:
+    """B2's second control, and the one that decides the shape of the fix.
+
+    D345 puts the store and the wire behind separate settings, so a gate
+    written as "no subscriber means no sample" would silently stop persisting
+    heatmap_columns on GC and ES, which run with live None and a writer
+    attached. The subscriber question governs the WIRE arm only.
+    """
+    book = _CountingBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _gated_sampler(book)
+    stored: list[tuple[bytes, int, int]] = []
+
+    with pytest.raises(_StopRun):
+        await sampler.run(
+            lambda f, ts, tier: stored.append((f, ts, tier)),
+            live_wanted=lambda: False,
+        )
+
+    assert book.walks == 4, "the store arm samples whatever the wire arm wants"
+
+
 def test_the_live_frame_is_never_handed_to_the_store_emit() -> None:
     """Arm 4. A 50 ms sampler yields no tier-0 row per sample."""
     book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))

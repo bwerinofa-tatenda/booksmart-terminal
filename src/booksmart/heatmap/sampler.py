@@ -175,6 +175,7 @@ class ColumnSampler:
         emit: Callable[[bytes, int, int], None] | None = None,
         *,
         live: Callable[[bytes], None] | None = None,
+        live_wanted: Callable[[], bool] | None = None,
     ) -> None:
         """POC D22's absolute-target clock. Never ``sleep(period)``.
 
@@ -189,6 +190,9 @@ class ColumnSampler:
         the store and the wire behind separate settings, so the POC's 50 ms tail
         runs with ``emit`` None while every other product runs with ``live``
         None.
+
+        ``live_wanted`` is the S7 stub for council blocker B2 and is accepted
+        and ignored here.
         """
         period = self._interval_ms / 1000.0
         now_mono = self._monotonic()
