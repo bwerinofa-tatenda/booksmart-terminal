@@ -236,6 +236,19 @@
   **`npm run typecheck`, never `npx tsc --noEmit`** (D349). Never `npm run build` (it writes
   straight into the live caddy mount), never `npm run test` (watch mode, never exits).
 
+  **Gate state, 2026-08-21 18:35.** Three of the four are done and green at `83f70338`:
+  `ruff check src scripts tests` -> `All checks passed!`; `npx vitest run` -> **140 files,
+  1576 passed**; `npm run typecheck` -> rc 0, `check:no-legacy-client` -> CLEAN, and `npx eslint`
+  on `src/services/ws` and `src/features/heatmap` -> clean. `python scripts/vale_changed.py` -> 3
+  alerts, none of them on a file this task touched. **The Python suite is still RUNNING**, started
+  18:22 as background task `bclaqat8b`, output at
+  `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\a8f88299-d24c-4771-815a-9f6242779bcf\tasks\bclaqat8b.output`.
+  That file stays **zero bytes until the run ends**, because the command pipes through `tail`, so an
+  empty output is not evidence the run died. If the session is lost, re-run it rather than trying to
+  recover it: `PYTHONPATH=src python -m pytest tests -q`, about ten minutes. The one failure to
+  expect is **D348**, `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`,
+  a load-sensitive intermittent that passes in isolation and is handed over unfixed on purpose.
+
   Then 2.8 part 3, the deploy, which is still BLOCKED and unchanged: Python image FIRST, frontend
   second, `scripts/deploy.ps1` only, then the POC rollout on **NQ only**, which is an `.env.prod`
   write and therefore a STAGED deploy that fires on the next recreate.
