@@ -28,13 +28,63 @@ inference, so the quote path feeds `state.bid`/`state.ask`, which nothing reads.
 **E raises the throughput ceiling and changes no behaviour.** The loop is single-reader, so
 hoisting is safe.
 
-### The gate, and why it is not negotiable during RTH
+### What actually blocks the deploy, re-measured 2026-08-21 19:55Z
 
-This host has **no .NET SDK**. `dotnet --list-sdks` returns empty at exit 0, which reads like
-a PATH problem and is not one; only the runtime is installed. So a bridge build means the
-`mcr.microsoft.com/dotnet/sdk:8.0` container, which costs the same order of host memory as a
-deploy build, and AGENTS.md records a build of that order bouncing the Docker engine mid-RTH
-on 2026-08-18. **Do this after the cash close**, and read `Memory\Available MBytes` first.
+The paragraph that used to sit here named the missing host .NET SDK as the gate. **That is
+wrong and is corrected below**, because it would have had a later session waiting on a
+condition that never blocked anything. The four real blockers, in the order they bind:
+
+**1. The code is not written.** A and E are designs. Nothing else on this list matters until
+there is a diff, and this is the only blocker with no external gate.
+
+**2. The other session has the deploy explicitly blocked, and it is not separable from mine.**
+`tasks/heatmap-phase-2-2026-08-21.md:539` reads *"2.8 part 3, DEPLOY, BLOCKED. Do not run it"*,
+held on two council blockers and a plan amendment. That reaches this work because
+`scripts/deploy.ps1:511` is `docker compose ... build` with **no service argument**, and the
+Python image is built from the shared working tree at whatever `HEAD` is. So a deploy run for
+the bridge fixes also ships their phase-2 heatmap work at whatever revision it has reached.
+Their own **N8** precondition is the right check and it runs in the same turn as the build,
+never earlier:
+
+```
+git status --porcelain -- src frontend/src
+git rev-parse HEAD
+```
+
+Any non-test path in the first output stops the deploy. Measured 19:55Z it was three
+frontend paths and all three were test-only, so N8 passed; `HEAD` moved twice in ten minutes
+while that was being checked, so **re-run it, do not quote this result.** Record the sha next
+to the image's `.Created` stamp.
+
+**3. Memory.** 1,919 MB available of 15.7 GB at 19:55Z. This binds only once A is written:
+editing `CommandListener.cs` invalidates the `COPY src/ ./` layer at
+`services/rithmic-bridge/Dockerfile:9`, so `dotnet publish` reruns, and AGENTS.md records a
+build of that order bouncing the Docker engine mid-RTH on 2026-08-18. Read
+`Memory\Available MBytes` immediately before the build.
+
+**4. RTH. Expired.** GC RTH closed 17:30Z and ES/NQ cash at 20:00Z.
+
+### The missing host SDK is a verification gate, not a deploy gate
+
+`dotnet --list-sdks` does return empty at exit 0, and that still reads like a PATH problem and
+still is not one. But it does **not** block the deploy: `services/rithmic-bridge/Dockerfile:1`
+is `FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build`, so `docker compose build` compiles the
+bridge inside Docker and never looks for a host SDK.
+
+What it costs is the ability to run the xUnit suite against the C# change before shipping it.
+That is worth naming rather than shrugging at, because AGENTS.md records that the test project
+is not in the image build at all - the Dockerfile copies `src/` alone - so **the deploy
+compiles the bridge and never runs its tests either way.** A and E therefore ship with no C#
+test coverage unless the suite is run deliberately through
+`docker run --rm -v <repo>:/src -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test`,
+which costs the same order of memory as blocker 3 and so lands under the same window.
+
+### Today the bridge layers are cached, so the alarm could go alone
+
+No bridge source is modified, so a deploy right now rebuilds the bridge from cache and is
+cheap. If the feed-lag alarm is wanted live before A and E are written, that is the route -
+it is still subject to blocker 2, which is a conversation with the other session rather than
+a build.
 
 ### Already committed, also waiting on that deploy
 
