@@ -460,6 +460,30 @@
   outstanding items rather than at the end, which turns a second failure into another resume
   instead of a restart.
 
+  ⛔ **IT FIRED TWICE MORE, and the resume path is ABANDONED after three failures. Agent
+  `a93087743b9e77dfc` is dead and must not be resumed again.** The report file is still 1,608 bytes
+  with an mtime of 00:23 after all three attempts, so the second and third resumes wrote **zero**
+  new bytes. The slicing instruction was already given on the second attempt and did not help,
+  which is what rules out the obvious explanation.
+
+  🔑 **The working hypothesis, and it is what decided the next move: a RESUME replays the agent's
+  whole accumulated context on every attempt.** That leg had read nine files, run two suites and
+  taken three resume messages, so each retry sends the largest request in the session into a
+  server that is rejecting on load. Retrying a resume therefore gets *less* likely to succeed as
+  the leg does more work, which is the opposite of how a retry is supposed to behave.
+
+  ✅ **So the leg was re-dispatched FRESH with a narrowed brief that INHERITS the setup instead of
+  re-deriving it**, agent id `ac6f5790462b66779`, brief at `scratchpad\final_brief_opus2.md`. It is
+  pointed at the existing `wt-final` worktree rather than building one, told the two subsets are
+  already green so it does not re-run them for a baseline, given the four outstanding items in
+  cheapest-first order, and told to write each mutant's result as it kills it. **It is a fresh
+  blind review with a head start, not half a review continued**, which costs nothing here because
+  the dead leg had verified no finding.
+
+  ⚠️ **`wt-final` is now shared between a dead agent and a live one on paper.** It is not in
+  practice, because the dead one is abandoned. **Do not resume `a93087743b9e77dfc`**, and remove
+  the worktree only after `ac6f5790462b66779` reports.
+
   ### Deploy readiness, measured 2026-08-22 while the council runs
 
   | precondition | measured | verdict |
