@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.4 (implementation)
+- **STATUS:** IN PROGRESS, step 2.4a (red committed, implementing the seam)
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -21,11 +21,25 @@
   - `550d50c` **2.3 red.** `tests/websocket/test_heat_stream.py`, six arms, five red on the missing
     `_client_heat` mailbox and the unregistered topic. The sixth asserts an absence and is green
     until the type exists; its evidence is the mutation at 2.4.
-- **NEXT:** implement step 2.4 in `src/booksmart/websocket/server.py` per D345: `HEAT_COLUMN` into
-  `VALID_TOPICS`, `_client_heat` and `_client_heat_evictions` alongside `_client_hot` at its four
-  sites, `broadcast_heat_column(frame)` with the D23 short circuit, drain heat LAST in
-  `_drain_client_queue`. No `_heat_broadcast_loop`.
-  Run: `PYTHONPATH=src python -m pytest tests/websocket/test_heat_stream.py -q`
+  - `352a6cd` the progress log through 2.3.
+  - `f226b49` **2.4 green.** Eight sites in `server.py`: `HEAT_COLUMN` in `VALID_TOPICS`,
+    `HEAT_EVENT_TYPE`, `_client_heat` and `_client_heat_evictions` at their four lifecycle sites,
+    the heat branch in `_enqueue_for_client`, heat drained LAST in `_drain_client_queue`,
+    `has_heat_subscribers` and `broadcast_heat_column`. Six mutations applied, six killed, no
+    survivors; 2.2's mutation re-run to confirm the new guard had not unpinned it. 362 passed,
+    9 skipped across `tests/websocket`, `tests/e2e/test_websocket_contracts.py` and `tests/heatmap`.
+  - **2.4a red** (this commit). Five arms appended to `tests/heatmap/test_sampler.py`;
+    3 failed, 26 passed.
+- **NEXT:** implement step 2.4a in `src/booksmart/heatmap/sampler.py`. THREE changes, not the two
+  the plan claims: (1) `sample()` stamps on the interval grid,
+  `((now_ms // interval_ms) + 1) * interval_ms`, and stops emitting tier 0 per call;
+  (2) `_accumulate` starts at `range(0, len(self._tiers))` and its close condition becomes
+  `(now_ms % (period * 1000)) + self._interval_ms >= period * 1000`, which is arithmetically
+  identical at 1 Hz for every tier; (3) `_pack_tier`'s divisor and its `FLAG_PARTIAL` threshold
+  become `period * (1000 // self._interval_ms)`, which reduces to `period` at 1 Hz.
+  Then wire `HEATMAP_SAMPLE_INTERVAL_MS` and `HEATMAP_LIVE_ENABLED` through `config.py` and
+  `_start_column_sampler`, and fan the live frame out to `ws_server.broadcast_heat_column`.
+  Run: `PYTHONPATH=src python -m pytest tests/heatmap -q`
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
@@ -93,7 +107,8 @@ Absent, and therefore this phase's output: `tests/websocket/test_binary_frame_re
 | 2.1 | red: binary frame relayed unwrapped | `d5ecba3` | done |
 | 2.2 | widen `_QueuedOutboundMessage.message` to `str \| bytes` | `ecea75b` | done |
 | 2.3 | red: `test_heat_stream.py`, six arms (seventh discharged by part A) | `550d50c` | done |
-| 2.4 | `broadcast_heat_column`, `HEAT_COLUMN`, one-slot mailbox (D345) | | in progress |
+| 2.4 | `broadcast_heat_column`, `HEAT_COLUMN`, one-slot mailbox (D345) | `f226b49` | done |
+| 2.4a | red: five arms on the stamp, the tier-0 close and the divisor | | in progress |
 | 2.4a | the ingestion seam: stamp and tier-0 emit honour `interval_ms` | | |
 | 2.4b | `divergence.py`, `dwell_ms` 100 | | |
 | 2.5 | red: codec returns a `BKH2` frame raw | | |

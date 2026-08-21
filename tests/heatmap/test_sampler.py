@@ -508,3 +508,104 @@ def test_seed_state_flags(state: SeedState, bit: int) -> None:
 # No composition test exists, deliberately. B5's ruling deleted it. It is named
 # here as absent so a later reader does not add it back believing it was
 # forgotten.
+
+
+# --------------------------------------------------------------------------
+# Phase 2 step 2.4a: the ingestion seam.
+#
+# sample() stamps its returned frame with _bucket_close_ms(now_ms, 0), which
+# floors to whole seconds, and emits that same frame to tier 0 on every call.
+# At interval_ms=1000 the sample grid and the tier-0 grid coincide, which is
+# why part A never sees it. At 50 ms, four consecutive samples return ONE
+# distinct epoch_ms between them, and tier 0 takes twenty rows a second all
+# claiming the same bucket close, on a live production table part A already
+# writes. That is a write-path defect, not a rendering one.
+#
+# Arm 5 is not in the plan's list of four. The plan says the fix "narrows to
+# two lines"; it does not, because _pack_tier's divisor is the tier PERIOD, so
+# a tier-0 bucket fed twenty samples would report twenty times the resting
+# size. Recorded rather than folded in silently.
+# --------------------------------------------------------------------------
+
+
+def test_live_frame_is_stamped_on_the_sample_grid() -> None:
+    """Arm 1. Four samples 50 ms apart return four DISTINCT epoch_ms."""
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, interval_ms=50)
+
+    base = 1_750_000_000_000
+    stamps = [
+        decode_column(sampler.sample(base + k * 50)).epoch_ms for k in range(4)
+    ]
+
+    assert stamps == [base + 50, base + 100, base + 150, base + 200]
+
+
+def test_twenty_samples_emit_one_tier_zero_frame() -> None:
+    """Arm 2. Tier 0 closes on its own second, not on the sample."""
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, interval_ms=50)
+
+    out: list[tuple[bytes, int, int]] = []
+    base = 1_750_000_000_000
+    for k in range(20):
+        sampler.sample(base + k * 50, emit=lambda f, ts, t: out.append((f, ts, t)))
+
+    tier0 = _by_tier(out, 0)
+    assert len(tier0) == 1
+    assert tier0[0][1] == base + 1000
+    assert tier0[0][0].source_count == 20
+
+
+def test_tier_zero_rollup_is_an_average_not_a_sum() -> None:
+    """Arm 5, and it is NOT in the plan's four.
+
+    _pack_tier divides by the tier PERIOD, which is 1 for tier 0. Twenty
+    samples of a resting 5 would be reported as 100, a twentyfold inflation of
+    every wall on the stored column, and nothing in arms 1 to 4 would notice.
+    The divisor has to be the number of samples the bucket EXPECTS, which is
+    period * (1000 // interval_ms); at 1 Hz that is the period, unchanged.
+
+    GREEN before the fix, for a reason worth naming: today tier 0 emits the
+    per-sample encode_column frame directly and never reaches _pack_tier, so
+    this reads the FIRST sample rather than a roll-up and sees 5 by accident.
+    Its evidence is the mutation after the fix, not this run.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, interval_ms=50)
+
+    out: list[tuple[bytes, int, int]] = []
+    base = 1_750_000_000_000
+    for k in range(20):
+        sampler.sample(base + k * 50, emit=lambda f, ts, t: out.append((f, ts, t)))
+
+    assert _by_tier(out, 0)[0][0].levels[(0, 100)] == 5
+
+
+def test_one_hertz_tier_zero_is_unchanged() -> None:
+    """Arm 3, the positive control, built from part A's own assertions.
+
+    Copied from test_tier_zero_ts_is_the_bucket_close and
+    test_bucket_boundaries_are_epoch_aligned rather than written by loosening
+    arm 2 until it admits the old behaviour.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    emissions = _emitted(_sampler(book), [0, 1, 2])
+
+    tier0 = _by_tier(emissions, 0)
+    assert [ts for _, ts in tier0] == [1000, 2000, 3000]
+    assert [c.source_count for c, _ in tier0] == [1, 1, 1]
+    assert tier0[0][0].levels[(0, 100)] == 5
+
+
+def test_the_live_frame_is_never_handed_to_the_store_emit() -> None:
+    """Arm 4. A 50 ms sampler yields no tier-0 row per sample."""
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, interval_ms=50)
+
+    out: list[tuple[bytes, int, int]] = []
+    base = 1_750_000_000_000
+    for k in range(4):
+        sampler.sample(base + k * 50, emit=lambda f, ts, t: out.append((f, ts, t)))
+
+    assert _by_tier(out, 0) == []
