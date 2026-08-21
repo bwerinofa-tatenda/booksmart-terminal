@@ -1534,6 +1534,20 @@ so the live trading process paid permanent 20 Hz work for a dev route nobody had
 checks for at least one client subscribed to `HEAT_COLUMN` before sampling. One condition, pinned by a
 test asserting `sample()` is not called with zero subscribers.
 
+⚠️ **The paragraph above was correct and was NOT IMPLEMENTED, and that is a sharper finding than the
+one the council reported. Recorded 2026-08-21, closed at `339f2104`.** Blocker B2 was written up as
+Step 2.4a's design contradicting Step 2.8's deploy argument. Both of those disagree with **this**
+decision, which is older than either and specifies the fix to the sentence: the gate is *before
+sampling*, it is *one condition*, and it is *pinned by a test asserting `sample()` is not called
+with zero subscribers*. What shipped at Step 2.4 put the check at `broadcast_heat_column`, which is
+after the sampling and gates only the fan-out, and the named test was never written.
+
+🔑 **So the lesson is not that two documents drifted apart. It is that a decision naming its own
+acceptance test was implemented without that test, and nothing downstream noticed for four steps.**
+The three arms that close it are in `tests/heatmap/test_sampler.py` and the identity arm is
+`test_the_cost_gate_is_the_servers_own_subscriber_check` in `tests/heatmap/test_store_wiring.py`.
+When a decision here names a test, that test is the deliverable, not a suggestion.
+
 **The client side of the topic is ruled here, because rev 2 left it with no type story at all (G6).**
 `ConnectionManager.subscribe` takes `readonly ContractEventType[]`, a union generated from
 `frontend/contract/ws_contract.json` (`frontend/src/types/events.ts:2,17`), so the dev route cannot
@@ -2585,6 +2599,33 @@ Then deploy. Two artifacts on two clocks, and the order is the point: **the Pyth
 frontend second.** A Python image carrying `HEAT_COLUMN` with no client to subscribe emits nothing,
 because D23 gates the loop on a subscriber, so that half-landed state is inert. The reverse order ships a
 dev route that subscribes to a topic the server does not serve.
+
+⚠️ **That paragraph was FALSE when it was written, and the council caught it as blocker B2 on
+2026-08-21. It is true now because the code changed, not because the argument was re-read.** D23's
+gate sat at `broadcast_heat_column`, which skips only the per-client fan-out, and
+`main.py:2075-2077` said so in its own comment: *"one sampler serves both paths, so the book walk
+happens either way and the only work left to skip is the per-client fan-out"*. So the half-landed
+state was not inert. It was the 50 ms book walk twenty times a second, and the 150 to 600 ms
+event-loop stalls of blocker B1, buying **zero** delivered frames, because nothing under `frontend/`
+subscribes to `HEAT_COLUMN` until Step 3.5 (`:2769-2771`).
+
+**Both halves were internally consistent, which is why per-phase review passed each one.** Step
+2.4a's design is right about where D23's gate is; Step 2.8's deploy argument is right about what
+inert would require. Nothing read the two together until a gate was given both.
+
+🔑 **And the council's framing of this as a contradiction between two steps understates it. D23
+itself, at `:1532-1535`, is older than both and already specified the fix in one sentence**,
+including the acceptance test that was never written. See the note there. This paragraph was not
+one of two defensible readings; it was the one that matched the decision, and the code was the half
+that had drifted.
+
+🔑 **The fix is the reviewer's option (b), applied at `339f2104`:** `ColumnSampler.run` takes
+`live_wanted` and skips `sample()` entirely when the store arm is off and the predicate says nobody
+is listening, and `_start_column_sampler` binds it to the server's own `has_heat_subscribers`. The
+gate is the **wire arm alone**, because D345 puts the store behind its own setting and GC and ES
+must keep persisting whatever the wire wants. This also closes the council's M6, which is the same
+gate seen from the flag's side. **Step 2.9 is unaffected**: BENCH 3 attaches through
+`ColumnSampler.run(emit)` with an `emit` supplied, and the gate never fires on that arm.
 
 Python image, using Step 0.13's block with `rithmic-bridge` dropped and the overlay kept (G14, D302):
 
