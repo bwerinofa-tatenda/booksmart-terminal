@@ -2365,6 +2365,24 @@ already exists, and BENCH 3 measured against S3's bounds. Python image plus a fr
 > new Step 2.4a and D21's divergence flag as new Step 2.4b, both red-first; and BENCH 3 arrives from the
 > dead Phase 1 as new Step 2.9. Steps 2.1 through 2.4 stand as rev 3 wrote them.
 
+> ⚠️ **Rev 5 DOES change the scope, and this is the one amendment on this page that widens a phase
+> rather than correcting it. D357.** The two sentences above and below this block contradicted each
+> other: the exit criterion at `:2360` requires columns *"arriving in the browser"*, and `:2610` says
+> nothing under `frontend/` subscribes to `HEAT_COLUMN` until Step 3.5. Both cannot hold, and the
+> second was the one the code implemented, so the phase would have shipped a transport nothing could
+> exercise and Step 2.8's acceptance read would have passed by observing **nothing**.
+>
+> **So Phase 2 also builds the consumer**: a `HEAT_COLUMN` subscription in `topics.ts`, a
+> `WebSocketDataSource.onHeatFrame` callback, a product-keyed mailbox registry, and an integration
+> test that drives a frame from the transport to a decoded column. **Rendering is NOT pulled
+> forward** - Phase 3 still owns the canvas - so the exit is a decoded column proved to have
+> arrived, which is what `:2360` asked for all along.
+>
+> **The subscription is OFF by default and asked for with `?heat=1`** (D362). Asking is what makes
+> the server walk the book twenty times a second, and there is no renderer until Phase 3, so an
+> always-on subscription would arm every dashboard on every route for nothing. Step 2.8's verify
+> line and Step 3.5 below are both amended to match.
+
 **2.1** Red first: `tests/websocket/test_binary_frame_relay.py::test_bytes_message_is_sent_unwrapped`, a
 `_QueuedOutboundMessage` carrying `bytes` reaches `websocket.send` byte-identical. Verify: fails, because
 `_encode_binary` (`server.py:620-627`) calls `json.loads` on bytes, raising `UnicodeDecodeError`.
@@ -2619,6 +2637,17 @@ including the acceptance test that was never written. See the note there. This p
 one of two defensible readings; it was the one that matched the decision, and the code was the half
 that had drifted.
 
+⚠️ **The clause "nothing under `frontend/` subscribes to `HEAT_COLUMN` until Step 3.5" is now
+SUPERSEDED, and it is left standing above because the paragraph is a record of what was measured on
+2026-08-21 rather than a live statement. D357 and D362.** Phase 2 builds the subscription, so the
+half-landed state that paragraph describes can no longer occur in the direction it feared. **The
+deploy order it argues for is UNCHANGED and is the reason this note is here rather than a rewrite**:
+Python image first, frontend second. What changed is why. It used to be that a frontend-first deploy
+would ship a route asking for a topic the server does not serve; now it is also that a
+Python-image-first deploy is genuinely inert, because the browser half arrives with the frontend and
+the subscription is off until a page passes `?heat=1`. Both directions of the old argument now hold
+for the first time.
+
 🔑 **The fix is the reviewer's option (b), applied at `339f2104`:** `ColumnSampler.run` takes
 `live_wanted` and skips `sample()` entirely when the store arm is off and the predicate says nobody
 is listening, and `_start_column_sampler` binds it to the server's own `has_heat_subscribers`. The
@@ -2645,10 +2674,30 @@ previous build as `dist.rollback`. Do not shortcut it.
 The bridge is untouched from here to the end of the plan; Phase 0 is the only phase that rebuilds it.
 Confirm the recreate landed with `.Created`, as in Step 0.13.
 
-Verify: in the browser console, frames arriving at ~20 Hz, decoding through `decodeBkh2` without
-throwing, with `header.tier == 0` and `epoch_ms` advancing 50 ms per frame. **That last clause is 2.4a's
-acceptance read on the wire rather than in a test**, and it is the one that fails if the seam fix
-regressed.
+Verify: **on NQ, with `?heat=1` on the URL**, frames arriving at ~20 Hz, decoding through
+`decodeBkh2` without throwing, with `header.tier == 0` and `epoch_ms` advancing 50 ms per frame.
+**That last clause is 2.4a's acceptance read on the wire rather than in a test**, and it is the one
+that fails if the seam fix regressed.
+
+⚠️ **The two conditions in bold were added under D357 and D362, and without them this read passes by
+observing nothing, which is exactly the failure the council found in it.** The live tail is declared
+on NQ alone (`docker-compose.yml`, D359's rollout shape), so a GC or ES tab is correct to be silent.
+The subscription is off until a page asks, because asking is what makes the server walk the book
+twenty times a second. Neither condition is discoverable from the console: a silent tab looks
+identical whether the flag is off, the product is wrong, or the transport is broken. Read the
+mailbox rather than the console if the frames are not obvious - `heatMailboxes.drain('nq')` returns
+decoded columns and distinguishes "nothing arrived" from "arrived and would not decode", which the
+console cannot see. ⚠️ **And the console cannot see the decode either, which halves this read and is
+worth knowing BEFORE standing in front of it.** `heatMailboxes` is a module singleton and is
+attached to `window` nowhere, so nothing in a built bundle can call `drain` from a console. What the
+browser can actually show is **arrival**: DevTools, Network, the WS connection, Messages, binary
+frames at about 20 Hz. `tier == 0` and the 50 ms `epoch_ms` step need the codec, and the instrument
+for those is the integration test committed in this phase, which drives a frame through the real
+`WebSocketDataSource` and the real `ConnectionManager` into a decoded column.
+⚖️ **Deliberately NOT fixed by exposing the registry on `window`.** A one-line `import.meta.env.DEV`
+hook is false in the deployed build and so would not help here at all, and an unconditional one adds
+a global to production for a POC read. The split above is the honest description of what this step
+can verify live; Phase 3's canvas is what makes the decode visible without a test.
 
 Also record whether `permessage-deflate` is active: `websockets.serve` at `server.py:458-470` sets no
 `compression`, so the library default applies. ⚠️ **Rev 3's reasoning here inverts under D25 and the
@@ -2842,14 +2891,35 @@ is the judgement half. Mutation (G14): have `HeatmapEngine` adopt an existing ca
 two-contexts arm die.
 
 **3.5** Add a dev-only route rendering the engine, reachable by URL and **not** registered in
-`frontend/src/app/sections.ts` or `frontend/src/services/ws/topics.ts`. The route subscribes to
-`HEAT_COLUMN`, which per D23 is deliberately absent from `ws_contract.json`, so the subscription is
-written **`'HEAT_COLUMN' as ContractEventType`**, with a comment naming the decision. That is the existing
-house pattern, not a new one: `topics.ts:26` already carries `'KILLZONE_UPDATE' as ContractEventType,`
-with the comment "appended to the contract by P3-0" (G6).
+`frontend/src/app/sections.ts`.
 
-Verify: `npx tsc --noEmit` is clean, `npx vitest run` is green, and `npm run check:no-legacy-client`
-passes. ⚠️ **Rev 3's verify line here said `npm run build` succeeds, and that is now forbidden**: vite's
+⚠️ **HALF OF THIS STEP IS ALREADY DONE, and the half that is done is the opposite of what the step
+says. Amended under D357 and D362; the superseded sentence is kept below rather than deleted.** It
+read: *"reachable by URL and **not** registered in `frontend/src/app/sections.ts` or
+`frontend/src/services/ws/topics.ts`. The route subscribes to `HEAT_COLUMN`, which per D23 is
+deliberately absent from `ws_contract.json`, so the subscription is written `'HEAT_COLUMN' as
+ContractEventType`, with a comment naming the decision."* The
+subscription moved into Phase 2, and it went **into** `topics.ts` rather than beside it: `HEAT_TOPIC`
+carries the cast and the comment naming D23, and `activeProductTopics(section, { heat })` is read by
+both production `replaceTopics` call sites. Two call sites answering the same question independently
+is the shape of blocker B2, which this plan has already paid for once.
+
+**The `sections.ts` half stands unchanged**, and so does the reason: a dev-only route has no place in
+the section matrix. **What 3.5 still owes is the RENDERER and nothing else** - mount the engine on
+that route and drain `heatMailboxes` for the active product. The topic, the callback, the registry
+and the integration test all exist. **The route must pass `?heat=1`** or it will render an empty
+canvas and look like a codec fault: the subscription is off by default because asking for it is what
+makes the server walk the book twenty times a second, and until this step there was nothing to draw.
+
+The house pattern the old sentence cited is unchanged and is now followed in `topics.ts` itself:
+`topics.ts:26` carries `'KILLZONE_UPDATE' as ContractEventType,` with the comment "appended to the
+contract by P3-0" (G6).
+
+Verify: `npm run typecheck` is clean, `npx vitest run` is green, and `npm run check:no-legacy-client`
+passes. ⚠️ **`npx tsc --noEmit` was the verify line here; it typechecks ZERO files in this project
+and passes on any tree at all, so it is written out rather than left to the blanket correction at
+`:2079`** (D349). Named here because this step's verify line is the one a Phase 3 implementer reads
+first. ⚠️ **Rev 3's verify line here said `npm run build` succeeds, and that is now forbidden**: vite's
 default `dist` is the live caddy mount, so a verification build would publish an unfinished dev route to
 the public TLS edge. `npx tsc -b` and `npx tsc --noEmit` compile without emitting into it. See the
 build-artifacts note at the head of §4.
