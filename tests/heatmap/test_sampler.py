@@ -1163,6 +1163,57 @@ async def test_the_subscriber_gate_does_not_freeze_the_divergence_monitor() -> N
     assert gated_firings == 0, "nor count a firing that never happened"
 
 
+async def test_a_raising_extra_flags_does_not_end_the_run_on_a_skipped_slot(caplog) -> None:
+    """The pin for where F1's poll was PUT, which the arm above cannot see.
+
+    That arm proves the poll happens. It cannot tell the poll inside N4's
+    containment from the same poll two lines above it, because its monitor
+    never raises. The placement is the half that matters operationally: the
+    skipped path now calls out to a collaborator, nothing restarts this task
+    (``main.py`` attaches ``log_background_task_exception``, which records the
+    death and stops), so an escape here leaves every dashboard dark until the
+    next deploy. An unpinnable guard rots, and this one would rot back into the
+    exact defect N4 exists to prevent.
+
+    The book-walk assertion is the second half. Containment must not be bought
+    by falling through into ``sample()``, which would hand B2's saving back.
+    """
+    book = _CountingBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    polls = {"n": 0}
+
+    def extra_flags() -> int:
+        polls["n"] += 1
+        raise RuntimeError("the divergence monitor blew up")
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 4:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+        extra_flags=extra_flags,
+    )
+
+    with caplog.at_level(logging.ERROR, logger="booksmart.heatmap.sampler"):
+        with pytest.raises(_StopRun):
+            await sampler.run(live=lambda frame: None, live_wanted=lambda: False)
+
+    assert polls["n"] == 4, (
+        f"the run ended after {polls['n']} polls; a raising monitor took the "
+        "sampler down with it instead of costing one slot"
+    )
+    assert book.walks == 0, "and containment must not be bought by dropping B2's gate"
+    tracebacks = [r for r in caplog.records if r.exc_info is not None]
+    assert len(tracebacks) == 1, "one traceback, then the count, per N4's second half"
+
+
 async def test_the_store_path_is_not_gated_on_a_wire_subscriber() -> None:
     """B2's second control, and the one that decides the shape of the fix.
 
