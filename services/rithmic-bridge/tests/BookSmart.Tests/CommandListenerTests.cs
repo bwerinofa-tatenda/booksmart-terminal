@@ -404,4 +404,95 @@ public sealed class CommandListenerTests
         Assert.Equal("second", cmd!.BarKind);
         Assert.Equal(15, cmd.BarPeriodSeconds);
     }
+
+    // ── subscribe_options_underlying update_bits ──────────────────────────
+
+    /// <summary>
+    /// Template 105 subscribes a whole chain and the bits are hardcoded to
+    /// LAST_TRADE | BBO | OPEN_INTEREST, so every strike on every subscribed
+    /// expiration streams quotes. Measured 2026-08-21 over 90s on the live
+    /// stream: 745,552 option BBO messages against 74 option trades. Dropping
+    /// the BBO bit for the trade-only taps removes that traffic while keeping
+    /// every strike and expiration subscribed. The caller has to be able to ask
+    /// for it, which is what this field is.
+    /// </summary>
+    [Fact]
+    public void BridgeCommand_ParsesUpdateBits()
+    {
+        const string json = """
+            {"action":"subscribe_options_underlying","underlying":"GCQ6","exchange":"COMEX",
+             "expiration_date":"20260828","update_bits":2049}
+            """;
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Equal("subscribe_options_underlying", cmd!.Action);
+        Assert.Equal(2049u, cmd.UpdateBits);
+    }
+
+    [Fact]
+    public void BridgeCommand_UpdateBitsAbsent_IsNull()
+    {
+        const string json = """
+            {"action":"subscribe_options_underlying","underlying":"GCQ6","exchange":"COMEX",
+             "expiration_date":"20260828"}
+            """;
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Null(cmd!.UpdateBits);
+    }
+
+    /// <summary>
+    /// The DelayMs lesson (C1 gate 1, minor m1) applied before it can bite a
+    /// second time. The parse at CommandListener.cs:64 sits upstream of
+    /// DispatchCommand, so a value the type cannot hold drops the WHOLE command
+    /// as nats.command_parse_error rather than just the field. A Python
+    /// publisher sends null for a setting that is None, so uint? is load-bearing
+    /// and a bare uint would silently swallow the whole subscribe.
+    /// </summary>
+    [Fact]
+    public void BridgeCommand_UpdateBitsExplicitNull_StillParsesTheCommand()
+    {
+        const string json = """
+            {"action":"subscribe_options_underlying","underlying":"GCQ6","exchange":"COMEX",
+             "expiration_date":"20260828","update_bits":null}
+            """;
+
+        var cmd = JsonSerializer.Deserialize(json, CommandJsonContext.Default.BridgeCommand);
+
+        Assert.NotNull(cmd);
+        Assert.Equal("subscribe_options_underlying", cmd!.Action);
+        Assert.Equal("GCQ6", cmd.Underlying);
+        Assert.Null(cmd.UpdateBits);
+    }
+
+    [Fact]
+    public void ResolveOptionUpdateBits_AbsentKeepsTradesBboAndOpenInterest()
+    {
+        // 2051. An older Python image sends no field, and must keep the
+        // behaviour it has today rather than quietly losing its quotes.
+        Assert.Equal(1u | 2u | 2048u, CommandListener.ResolveOptionUpdateBits(null));
+    }
+
+    [Fact]
+    public void ResolveOptionUpdateBits_HonoursATradeOnlyRequest()
+    {
+        // 2049, LAST_TRADE | OPEN_INTEREST. Open interest is kept deliberately:
+        // session_volume / open_interest is the core UOA ratio.
+        Assert.Equal(2049u, CommandListener.ResolveOptionUpdateBits(2049u));
+    }
+
+    /// <summary>
+    /// Zero requests no updates at all, which is a silently dark chain - the
+    /// exact failure this whole change exists to prevent. Fall back to the
+    /// default rather than honour it.
+    /// </summary>
+    [Fact]
+    public void ResolveOptionUpdateBits_ZeroFallsBackRatherThanSubscribingToNothing()
+    {
+        Assert.Equal(1u | 2u | 2048u, CommandListener.ResolveOptionUpdateBits(0u));
+    }
 }
