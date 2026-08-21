@@ -1131,10 +1131,17 @@ class WebSocketServer:
         D23's gate is the early return, and it is a short circuit rather than a
         reliance on the topic filter. The filter would reject the frame INSIDE
         _enqueue_for_client, by which point the per-client work has already
-        happened; this exists so the live process does none of it for a dev
-        route nobody has open. The larger half of D23's cost argument is at the
-        sampler's start, not here: HEATMAP_LIVE_ENABLED decides whether the book
-        is walked at 20 Hz at all, because the walk precedes the emit.
+        happened.
+
+        This is the SMALLER half of D23's cost argument, and the sentence that
+        used to close this docstring named the wrong lever for the larger half.
+        It read "HEATMAP_LIVE_ENABLED decides whether the book is walked at
+        20 Hz at all, because the walk precedes the emit". It does not. D345
+        puts the store and the wire behind separate settings, so with the column
+        store on the walk happens whatever the wire wants, and the flag is read
+        once at boot in any case. Council blocker B2 put the real per-slot gate
+        in ColumnSampler.run, on this class's own has_heat_subscribers, so what
+        skips the walk is nobody being subscribed right now.
         """
         if not self.has_heat_subscribers():
             return
