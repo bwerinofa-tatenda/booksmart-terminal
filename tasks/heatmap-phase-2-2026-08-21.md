@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.4a complete, next is 2.4b
+- **STATUS:** IN PROGRESS, step 2.4b complete, next is 2.5
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -37,15 +37,26 @@
     Six mutations applied, six killed. 69 passed in `tests/heatmap`.
   - `2a6a74c` **2.4a red, the wiring.** Nine arms across `test_sampler.py` and
     `test_store_wiring.py`; 9 failed, 69 passed.
-  - **2.4a green, the wiring** (this commit). `run(emit=None, *, live=None)`, the two settings on
+  - `45695ca` **2.4a green, the wiring.** `run(emit=None, *, live=None)`, the two settings on
     `Settings`, and `_start_column_sampler` gaining `settings` and `ws_server`. Seven mutations
     applied, seven killed, and all five earlier `sampler.py` mutants re-applied and re-killed
     afterwards. 389 passed, 9 skipped across heatmap, websocket, the e2e contracts, the reseed
     wiring and the golden config snapshot.
-- **NEXT:** step 2.4b, `src/booksmart/heatmap/divergence.py`, per the plan and D21 as amended:
-  `dwell_ms` is **100**, not 750, and M8's suppression rule applies. Red first.
-  Mutation for the step: set `dwell_ms` to 0.
-  Run: `PYTHONPATH=src python -m pytest tests/heatmap -q`
+  - `34d9a85` **2.4b red, the monitor.** 19 arms in `tests/heatmap/test_divergence.py`, with the
+    S7 stubs (`divergence.py` returning 0, `OrderBook.best_bid_ask` returning `(None, None)`) so
+    the red lands on assertions rather than on an ImportError: 11 failed, 8 passed.
+  - `dd927a9` **2.4b green, the monitor.** `BboDivergenceMonitor` plus `OrderBook.best_bid_ask`.
+  - `3d44fc8` **2.4b red, the wiring.** Three arms in `test_store_wiring.py`, stubs for `feed=None`
+    and `get_drop_counts`.
+  - `05a5ac5` **2.4b green, the wiring.** The monitor constructed in `_start_column_sampler` on the
+    sampler's own book, `extra_flags=monitor.check`, `NatsFeed.get_drop_counts`, and `feed=feed,`
+    at the call site. Eight wiring mutations, seven killed; the survivor is below.
+  - `2a048b8` **the M-D8 kill.** The arm that pins which counter the MBP number comes from could
+    not tell the two apart, because its scenario made both read 1. 317 passed across heatmap,
+    the nats status suite and `tests/feeds`; ruff clean.
+- **NEXT:** step 2.5, `frontend/src/services/ws/codec.test.ts`, one arm, `BKH2` magic, red first.
+  Run: `cd frontend && npx vitest run src/services/ws/codec.test.ts`
+  Never `npm run build` and never `npm run test` (watch mode).
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
@@ -164,6 +175,79 @@ call. It is now scoped to the balanced parentheses of this one call, through `_c
 guard unpins the old guard". M-A1 by 2 arms, M-A2 by 5, the `range` mutant by 11, M-A5 by 2, M-A6 by
 1. No survivors.
 
+## Step 2.4b: D21's flag had no producer, so the step is a module and its wiring
+
+`FLAG_DIVERGED` was defined and pinned through the frame and the coarse roll-up by part A, and
+nothing on disk ever set it. The module alone would leave that still true in a running process, so
+2.4b is four commits: the monitor red and green, then the wiring red and green.
+
+**Design calls taken here, all of them coding decisions.**
+
+| Chosen | Rejected | Why |
+|---|---|---|
+| `OrderBook.best_bid_ask()` | read `book._levels` from `divergence.py` | crosses a private; the plan's objection was the SORT, not the attribute |
+| | `get_depth(1)` | sorts both whole sides, O(n log n) for an O(n) question, at 20 Hz on the live path |
+| | `get_resting_levels()` | O(n) but allocates n tuples and calls `monotonic()`, twice per sample |
+| `NatsFeed.get_drop_counts()` | `feed.get_status()` per sample | assembles the whole health dict, per-instrument MBO totals included |
+| | `getattr(feed, "_dropped_...")` in `main.py` | reads two privates across a module boundary |
+| injected `monotonic` | `extra_flags(now_ms)` | would change part A's seam and its tests |
+| episode counters | per-sample counters | §40.5 wants a rate, and at 50 ms one 51.75 s event is 1,035 samples |
+| public `book` / `dwell_ms` / `drop_counts` | private, with the test reaching in | it already exposes `firings`, and an operator reading that wants the dwell |
+
+**The clock is quantized to integer milliseconds on purpose.** In float seconds
+`1000.1 - 1000.0` is `0.09999999999990905`, which is `< 0.1`, so a dwell comparison in seconds never
+fires at exactly the dwell. `check()` rounds `monotonic() * 1000` and compares integers.
+
+| Mutant | Verdict |
+|---|---|
+| M-C1 `dwell_ms` to 0 (the plan's named one) | killed by 14 |
+| M-C2 agreement stops ending the episode | killed by 2 |
+| M-C3 suppress on the MBP counter alone | killed by 2 |
+| M-C4 never update the previous counts | killed by 4 |
+| M-C5 never suppress | killed by 4 |
+| M-C6 always suppress | killed by 9 |
+| M-C7 count firing samples, not episodes | killed by 1 |
+| M-C8 count suppressed samples, not episodes | killed by 1, after a new arm |
+| M-C9 a zeroed quote side is a real price | killed by 1 |
+| M-C10 an absent book side is comparable | killed by 1 |
+| M-C11 the first read compares against zero | **survived, equivalent, proof below** |
+| M-C12 read the counters only when about to fire | killed by 4 |
+| M-C13 `best_bid_ask` takes the wrong extreme | killed by 2 |
+| M-C14 an empty side reads 0 rather than `None` | killed by 1 |
+| M-D1 monitor watches a book nothing writes to | killed by 1 |
+| M-D2 monitor built with no counters | killed by 1 |
+| M-D3 dwell taken from D21's heading (750) | killed by 1 |
+| M-D4 sampler built with no flag source | killed by 2 |
+| M-D5 sampler handed a source that never fires | killed by 2 |
+| M-D6 call site drops `feed=feed` | killed by 1 |
+| M-D7 `get_drop_counts` returns the pair swapped | killed by 1 |
+| M-D8 MBP number read off the overflow counter | **survived first, killed by `2a048b8`** |
+| M-D9 BBO number read off the queue counter | killed by 1 |
+
+**M-C8 survived its first run**, because `test_a_suppressed_episode_is_counted_and_not_fired`
+suppressed exactly once, so counting samples and counting episodes both give 1. The arm now keeps
+raising the counter for five iterations inside one episode and asserts `suppressions == 1`.
+
+**M-C11 is a genuine equivalent mutant, reported rather than hidden.** Seeding `_last_counts` to
+`(0, 0)` instead of returning `False` on the first read cannot change an outcome: the suppression
+branch is reached only once `now_ms - since_ms >= dwell_ms`, and the sample that takes the first
+reading is also the one that sets `since_ms = now_ms`, so `0 >= 100` is false for any positive
+dwell. The delete-the-guard variant of the same mutant IS killed, by the crash on `zip(counts, None)`.
+
+⚠️ **M-D8 is the vacuous-assertion failure again, and this time the docstring named the property it
+failed to test.** `test_get_drop_counts_reads_the_two_keys_M8_names` says in prose that the MBP
+number comes from `dropped_from_queue_by_type` and that reading it off the overflow counter would
+count a snapshot that survived. Its scenario then made both counters read `mbp: 1`, so the assertion
+could not tell them apart. The fix separates them: `queue_overflow_drops_by_type` is keyed by the
+INCOMING event's type at `nats_feed.py:1186-1188`, before the shed-or-evict branch, while
+`dropped_from_queue_by_type` is keyed by the EVICTED event's type at `:1210-1212`, so they agree only
+when those two types happen to match. An incoming MBP overflowing a queue that holds a trade gives
+`mbp: 1` on the overflow counter for a snapshot nothing lost, and `(0, 0)` is the truth.
+
+**Every `divergence.py`, `order_book.py` and `sampler.py` mutant was re-applied after the wiring
+landed**, per "a new guard unpins the old guard": the sampler now takes a flag source it did not take
+before. All 14 C mutants and all 6 A and B mutants re-killed, with M-C11 the only standing survivor.
+
 ## Step log
 
 | Step | What | Commit | State |
@@ -175,8 +259,12 @@ guard unpins the old guard". M-A1 by 2 arms, M-A2 by 5, the `range` mutant by 11
 | 2.4a | red: six arms on the stamp, the tier-0 close, the divisor, PARTIAL | `4574076`, `5100b86` | done |
 | 2.4a | the ingestion seam: stamp and tier-0 emit honour `interval_ms` | `eb1a1de` | done |
 | 2.4a | red: nine arms on `run`'s live callback and the two settings | `2a6a74c` | done |
-| 2.4a | the wiring: `run(live=)`, the settings, `_start_column_sampler` | | in progress |
-| 2.4b | `divergence.py`, `dwell_ms` 100 | | |
+| 2.4a | the wiring: `run(live=)`, the settings, `_start_column_sampler` | `45695ca` | done |
+| 2.4b | red: 19 arms on the monitor, with S7 stubs | `34d9a85` | done |
+| 2.4b | `divergence.py`, `dwell_ms` 100, and `OrderBook.best_bid_ask` | `dd927a9` | done |
+| 2.4b | red: three arms on the wiring | `3d44fc8` | done |
+| 2.4b | the wiring: monitor into `extra_flags`, `NatsFeed.get_drop_counts` | `05a5ac5` | done |
+| 2.4b | the M-D8 kill: separate the two MBP counters | `2a048b8` | done |
 | 2.5 | red: codec returns a `BKH2` frame raw | | |
 | 2.6 | transport: magic check, transferable post, `decodeBkh2` at the seam | | |
 | 2.7 | client mailbox of 4, `case 'heat':` in `onWorkerMessage` | | |
