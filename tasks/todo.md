@@ -11,6 +11,62 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### SVI is not VPIN: remove the flow-toxicity naming outside `docs/documentation/`
+
+**STATUS:** IN PROGRESS
+**LAST UPDATED:** 2026-08-21
+
+**Why.** The repo calls the SVI indicator "flow toxicity" and "VPIN" in prose while the code
+computes neither. `indicators/svi/tracker.py:75-79` is `(buy - sell) / total`, **signed**, averaged
+over a window at `:435-439`. VPIN (Easley, López de Prado & O'Hara) is `|buy - sell| / total`,
+**unsigned**, on a fixed [0, 1] scale. One `abs()`, and it is not cosmetic: `|mean(x)| <= mean(|x|)`
+with equality only when every bucket in the window shares a sign, so the two measures disagree most
+exactly where SVI makes its most confident call. Alternating buckets of +1 and -1 give VPIN 1.0
+(maximal toxicity) and `signed_pressure` 0.0, and that case is `sign_flip_rate` high with
+`|short| < neutral_threshold`, which `_classify_regime` (`tracker.py:553-558`) labels **CHOPPY**,
+meaning "stand aside, this is noise". "Toxicity" is VPIN's term of art for the probability that
+flow is informed, so it inherits the same error.
+
+The runtime is clean. There is no `abs()` in the tracker, `skills/` uses neither term for SVI, and
+`frontend/src` contains no match for either. This is a documentation defect only, but it sits in the
+files an agent reads first, and it inverts how `signed_pressure_short` must be read.
+
+**Scope.** Operator ruling 2026-08-21: fix everything EXCEPT `docs/documentation/`, which keeps
+`dm-11-vpin-calculator.md` and the user-guide entries as they stand by decision.
+
+**DONE**, each with its sha:
+- [ ] pending
+
+**NEXT:** apply the six edits in order (`README.md`, `AGENTS.md`,
+`scripts/test_pipeline_routing.py`, `docs/market-dynamics-ledger.md`, `viz/booksmart-atlas.html`,
+`BookSmart Architecture.drawio`), then verify with
+`rg -i "toxic|vpin" --glob '!docs/documentation/**'`, `python -m pytest tests -q`,
+`python -m ruff check src scripts tests` and `python scripts/vale_changed.py`. None of the six is a
+live bind mount, a scheduled-task script or an image-config path, so there is no ordering
+constraint and nothing here is a deploy.
+
+**DECIDED:**
+- The replacement term is **signed volume imbalance**, because that is what `tracker.py:1` and
+  `SVIConfig`'s own docstring already call it. Not an invented phrase.
+- `TELEGRAM_VPIN_THREAD_ID` stays. Renaming it is an `.env.prod` write, and `profiles.py:53`
+  already carries it as an explicit legacy alias with `TELEGRAM_SVI_THREAD_ID` first.
+  `tests/test_session_profile.py:272` pins that alias and stays too.
+- Both alembic migrations stay. `0001_add_vpin_metrics` and `0004_replace_vpin_with_svi` are
+  history, and the chain is how the live Timescale volume is rebuilt.
+- `docs/specialists/svi.md` and `docs/specialists/absorption.md` keep their VPIN citations. They
+  name Easley/López de Prado/O'Hara as the **source** of the volume clock and the persistence
+  requirement, which is lineage and is correct. Neither claims SVI is VPIN.
+- Three more files keep their matches because they are not the conflation:
+  `docs/risk-manual/PLAN.md:202` (FundingPips' prohibited-strategy list),
+  `docs/trader-manual/sources/docs-sweep.md:56` (a summary of a different document's contents),
+  and `docs/frontend-v2-sprint-plan.md:291,677` (correctly recording that the VPIN event types do
+  not return). `docs/frontend-spec/regime-monitor-build-spec.md:144,150` is a build spec against
+  the deleted `client/` tree, so its `"vpin"` localStorage key is dead history.
+
+**OPEN:** none.
+
+---
+
 ### Retest the record's stale blocked labels, and finish what they parked
 
 **STATUS:** IN PROGRESS, and the *labelled* half is closed. Nineteen steps committed. Every
