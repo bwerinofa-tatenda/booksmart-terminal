@@ -2,10 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.8. Gate green, **council REJECTED on the opus leg with 2
-  blockers**, codex leg still running. **The deploy is now blocked on FIXES, not merely on the
-  gate**, and the plan itself needs an amendment: 2.4a's design and 2.8's deploy-safety argument
-  contradict each other.
+- **STATUS:** IN PROGRESS, step 2.8, **fixing the council's findings**. Both legs REJECTED. **B1 and
+  B2 are both CLOSED, measured and mutation-pinned**; the plan amendment B2 forced is committed. What
+  is left before the deploy is the majors and minors, then a re-run of the gate and a re-review.
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -78,7 +77,66 @@
     so it agreed with whatever the mailbox returned.
   - `b0623a6c` `README.md` pointed at the vacuous typecheck and at watch-mode `npm test`.
   - `b3e98b30` **D349** plus the plan's canonical verify block and its 2.8 gate line.
-- **NEXT:** step 2.8, part 2 of 3. **The gate is GREEN and the council is RUNNING.**
+  - `f0798ded` the opus council report; `c0156ebe` the codex leg as a partial salvage.
+  - `75b08307` **B1 red.** The scale window parametrised at 1000 ms and 50 ms; the 50 ms arm red at
+    `1200 <= 60`, the 1000 ms arm green as the control that explains why review missed it.
+  - `ff4705b8` **B1 green**, with the measurement rather than an assertion that it worked. Real
+    `ColumnSampler` on a real loop, co-resident 10 ms heartbeat, 1,310-level book, 80 s per arm, and
+    a monkeypatched pre-fix control so the harness is shown to still see the defect:
+
+    | metric | 1000 ms control | 50 ms pre-fix | 50 ms fixed |
+    |---|---|---|---|
+    | `lag_over_100ms` | 0 | **30** | **0** |
+    | `lag_over_50ms` | 0 | 58 | 20 |
+    | `lag_max_ms` | 36.41 | **196.64** | 79.15 |
+    | `lag_p99_ms` | 16.62 | 31.51 | 24.46 |
+    | `scale_window_entries` | 60 | **1181** | 60 |
+    | `pool_size` | 61,380 | **1,208,163** | 61,380 |
+    | `cpu_pct` | 1.35 | 12.34 | 11.33 |
+
+    The reviewer's bar was the 50 ms arm's `lag_over_100ms` within an order of magnitude of the
+    1000 ms arm's. Both are 0. ⚠️ **The CPU column is the honest caveat and is NOT closed by this
+    fix:** 11.33% against 1.05% at 1 Hz is the intrinsic 20x cadence cost the plan does budget at
+    `:2500-2502`. B1's sort was about **8% of the CPU and 100% of the stall**, so the plan's costing
+    named the wrong contributor, which is the reviewer's M2.
+  - `da3aea65` **the B1 mutation kills.** The new guard sits IN FRONT of the prune, the 10 s bucket
+    and the quantile, and four mutants survived the whole heatmap suite on the first pass: the guard
+    inverted, the prune disabled, the prune off by one, and p99 read as p50. Each is a real defect.
+    Two tests close all four, asserting the window's IDENTITY (seconds 60..119 after 120 s) rather
+    than a ceiling that 1, 61 and 120 entries all satisfy by accident, and reading `scale_ref` off
+    the decoded frame over a book sized 1..100 where p99 is 99 and the median is 50. Six of six now
+    die, each to a named test.
+  - `133b24e4` **B2 red.** Three arms: no walk with no subscriber (red at `4 == 0`), the positive
+    control so the gate cannot be satisfied by never sampling, and the store arm which D345 puts
+    behind its own setting and which must keep persisting on GC and ES. `run()` took `live_wanted`
+    as an S7 stub so the red landed on the assertion rather than on a `TypeError`.
+  - `339f2104` **B2 green.** `run()` skips `sample()` when the store arm is off and the predicate
+    says nobody is listening; `_start_column_sampler` binds it to `ws_server.has_heat_subscribers`.
+    The loop now takes its slot and advances the grid BEFORE the gate, because with the increment
+    under the `continue` a dropped line spins on an elapsed target and never awaits, which is a hang
+    rather than a wrong number. The predicate is asserted by IDENTITY (`__self__`/`__func__`), since
+    a constant `lambda: True` meets every behavioural assertion in the file and reinstates the
+    ungated walk. Seven mutants across both files, seven killed; the six B1 mutants re-applied and
+    re-killed afterwards. **This also closes M6**, which is the same gate from the flag's side.
+  - `09c6c021` **the plan amendment.** Step 2.8's paragraph kept and annotated rather than rewritten,
+    because the reasoning is now correct and it is the code that changed.
+- **NEXT:** step 2.8, part 2 of 3, **fixing the council's findings**. B1 and B2 are done. Next is the
+  majors: M1 (a client that never subscribed receives frames once any other client does), M2 (BENCH 3
+  measures the two methods that are not the cost - now with a number, see `ff4705b8` above), M3
+  (`has_heat_subscribers` unpinned), M4 (drain order unpinned), M5 (`_accumulate` does no observable
+  work in the POC's exact configuration and nothing pins it). Then the nine minors, then re-run the
+  full gate, then re-review.
+
+  ⚠️ **`docs/heatmap-poc-plan.md:1532-1535` is the sharper version of B2 and it changes the lesson.**
+  The council wrote B2 up as Step 2.4a's design contradicting Step 2.8's deploy argument. **D23 is
+  older than both and already specified the fix in one sentence**: the gate is before sampling, it is
+  one condition, and it is *"pinned by a test asserting `sample()` is not called with zero
+  subscribers"*. That test was never written and the check landed at `broadcast_heat_column`. So this
+  was a decision implemented without the acceptance test it named, not two documents drifting apart.
+  Recorded in the plan at D23.
+
+  **Everything below this line is superseded. It stays because the handles and the hazards on it are
+  still live.**
 
   **2.8 part 1, GATE, done 2026-08-21.** `python -m ruff check src scripts tests` -> `All checks
   passed!`. Frontend: `npx vitest run` -> **140 files, 1573 passed**; `npm run typecheck` -> rc 0
