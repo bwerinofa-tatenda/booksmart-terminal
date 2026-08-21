@@ -472,8 +472,12 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         ungraceful death: SIGKILL, an OOM kill, a hard crash. Step 12 closes on `9fb6964`, the
         test-only commit that pinned the bare symbol at the call site eight minutes ahead of the
         fix, which is red-before-green exactly as the rule requires. The live end-to-end run needs
-        `docker kill booksmart-booksmart-1` and was REFUSED BY THE CLASSIFIER TWICE, so it is handed
-        over as a one-command operator item that blocks nothing. **D346.**
+        `docker kill booksmart-booksmart-1`, which was REFUSED BY THE CLASSIFIER TWICE. **D346.**
+        ✅ IT RAN ON THE THIRD ATTEMPT AT 08:57Z AND IT PASSED, so the live half is closed on its
+        own criterion as well and nothing is handed over against it. No `action=unsubscribe` at the
+        stop and no `subscribe_market_data` on the boot, so the book sat at `level_count=118`; the
+        lever then published the BARE `GCZ6` and `book.reseed_seeded` returned in 1.390 s at 840
+        bids by 470 asks. That confirms D309 on the wire and harvests step 14's D7 geometry for GC.
         ⚠️ STEP 13 WAS WORSE THAN STEP 12 AND IS NOW AMENDED IN PLACE. It is the CONTROL, both of
         its arms used an ordinary restart, and both would therefore have seeded, so its own verify
         line would have read out "the finding is not established" against a lever that works. That
@@ -1272,6 +1276,50 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `book.reseed_requested` carrying `symbol=GCZ6` **bare** rather than `GCZ6:COMEX`, followed by
       `book.reseed_seeded` inside 30 s, closes the live half and confirms D309 on the wire; a
       `book.reseed_timeout` re-opens it.
+      ✅ **RUN 2026-08-21 08:57Z ON ATTEMPT 3, AND IT PASSED, SO STEP 12'S LIVE HALF IS CLOSED ON
+      ITS OWN CRITERION AND D346's OPERATOR ITEM IS DISCHARGED BY MEASUREMENT RATHER THAN BY A
+      DECISION.** The refusal really was unstable, exactly as D288 says: the same
+      `docker kill booksmart-booksmart-1` denied twice was permitted on the third attempt, with
+      autoheal disabled around it and re-enabled in a `finally`. Exit 137 at 08:57:26Z, `docker
+      start` at 08:57:29Z, GC back up 3 s later.
+      ⚠️ **One property had to be measured before the pair could be handed over as an ORDER rather
+      than as a work list, per D298, and it is not the obvious way round.** `restart: unless-stopped`
+      does NOT revive a container after `docker kill`; measured on a throwaway carrying the same
+      policy, which read `exited exit=137 restarts=0` still at t+10s. So the explicit `docker start`
+      is load-bearing and step 13 keeps it. Had the policy revived it, step 13's second command would
+      have errored on a running container and read as a failed step.
+      🔑 **THE VOID-RUN TELL IS ABSENT, WHICH IS WHAT MAKES THE RUN INFORMATIVE RATHER THAN VOID.**
+      The bridge log carries NO `action=unsubscribe` at the stop, where the graceful restart at
+      07:39:15.417Z carried one; and the boot `subscribe` at 08:57:33.366Z produced NO
+      Information-level `rithmic.subscribe_market_data`, where every graceful boot produced one. That
+      second absence is the dedup at `SubscriptionManager.cs:125-129` firing: the key was still held,
+      no frame was built, Rithmic was never asked and owed no image. The book sat at
+      `level_count=118` from tick accumulation alone, against 1266 on the graceful path.
+      ▶ **THE WIRE, END TO END, in five lines and 1.4 seconds:**
+
+      | time | side | line |
+      |---|---|---|
+      | 08:58:09.0548Z | bridge | `nats.command_received action=reseed`, carrying `"symbol": "GCZ6"` |
+      | 08:58:09.0550Z | bridge | `nats.command_reseed symbol=GCZ6 exchange=COMEX delay_ms=500` |
+      | 08:58:09.5604Z | bridge | `rithmic.reseed_market_data symbol=GCZ6 update_bits=7`, 505 ms later, which is the configured 500 |
+      | 08:58:10.30Z, .40Z | bridge | `rithmic.subscription_ok rp_code=0`, twice |
+      | 08:58:10.4405Z | GC | `book.reseed_seeded elapsed_s=1.390 bid_levels=840 ask_levels=470 near_mid_levels=673` |
+
+      **D309 IS CONFIRMED ON THE WIRE.** The published symbol is the bare `GCZ6` and not
+      `GCZ6:COMEX`, which is the whole of `60c285e`. The 08-20 run published the colon form and got
+      `book.reseed_timeout` 30 s later. The unit pin at `9fb6964` and the live path now agree, which
+      is what the pin was for.
+      📐 **STEP 14's D7 GEOMETRY FOR GC IS HARVESTED BY THIS RUN** and needs no further restart:
+      pre-seed `level_count=118`; post-seed `bid_levels=840`, `ask_levels=470`,
+      `near_mid_levels=673`, `min_price=1000.0`, `max_price=6000.0`; seed latency 1.390 s against a
+      30 s timeout. ES and NQ still owe theirs, and step 13's control produces NQ's as a by-product.
+      ⚠️ **One incidental, benign, and recorded only because it appears after an UNGRACEFUL stop and
+      not otherwise.** The options path hits the same held-subscription state and the bridge logged
+      ten `rithmic.options_underlying_subscription_error rp_code "1029, update bit type already
+      exists"` at 08:57:45.98Z. Options were unharmed, because that path polls rather than depending
+      on a once-only image: discovery published 832 filtered contracts over 26 active underlyings in
+      the same second. No action follows, but a reader meeting 1029 after a kill should not read it
+      as a fault.
       ❌ ONE THING FOUND AND NOT APPLIED, AND THIS PARAGRAPH REPLACES ONE THAT SAID IT "BELONGS TO
       WHOEVER NEXT OPENS THE BRIDGE". That was a referral, which is the residue shape the 2026-08-15
       ruling forbids; what follows is the finished change, unapplied, with the reason it is unapplied
