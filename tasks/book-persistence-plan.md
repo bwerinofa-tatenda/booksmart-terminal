@@ -657,8 +657,28 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       mine is outstanding**, so there is no report path to recover and nothing was dispatched this
       turn. The one cron job this plan owns, `a91b624f`, already fired: it is the 07:11Z deploy that
       closed step 12.
-      ▶ **THE SINGLE NEXT ACTION is step 13's arm 1 on NQ, and it is HELD until the 07:00Z-12:00Z
-      window on 2026-08-22.** The command pair is unchanged and is exactly:
+      🔴 **THE "2026-08-22" IN THIS BLOCK'S FIRST VERSION WAS WRONG AND THE OPERATOR CAUGHT IT: THE
+      MARKET IS CLOSED THAT DAY.** Step 13 needs a live session, because arm 2's criterion is a level
+      count rising from near 0 to steady state and arm 1's soft criterion is meaningless without
+      flow, so a closed Saturday offers nothing and the deferral I recorded pointed at a day the
+      step cannot run on. The real alternatives are the rest of TODAY's session, which runs to about
+      21:00Z, or Monday 2026-08-24. **I had checked the hour and never checked the day**, which is
+      the same scope error D350 records one level out: a window is a time AND a date.
+      🛑 **AND THE STEP IS NOW HELD ON SOMETHING MEASURED RATHER THAN ON A PREFERENCE: the bridge is
+      in a reconnect loop that voids arm 1.** Reconnects at 13:43:11Z and 14:03:14Z, roughly 20
+      minutes apart, after six clean hours; each clears subscriptions and issues a fresh
+      `subscribe_market_data` for NQU6, which earns a snapshot and fills the book with no lever
+      involved. Step 13's own note now carries the measurement, the corrected discriminator, and the
+      new precondition. **This is not a scheduling call. An arm-1 run started inside this loop
+      produces a result that cannot be interpreted**, which is worse than not running it.
+      ⚠️ **The feed itself is UP and this is not a darkness incident**: NQ logged 504 book updates in
+      the 60 s window ending 14:15:33Z with `queue_overflow_drops=0`, and the stored frontier at
+      14:06:43Z is the recorder's documented cash-session lag rather than a gap. What is degraded is
+      the Rithmic heartbeat, at 1 answered against 20 unanswered in hour 14 and an RTT of 21.5 s.
+      ▶ **THE SINGLE NEXT ACTION is step 13's arm 1 on NQ, and it is HELD until the bridge is
+      reconnect-quiet.** Re-check with the two greps in step 13's new precondition before any
+      attempt; if today's session goes quiet before about 21:00Z the run is available today, and
+      otherwise it is Monday. The command pair is unchanged and is exactly:
       `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal`, then
       `docker kill booksmart-booksmart-nq-1`, then `docker start booksmart-booksmart-nq-1`, with a
       `finally` that runs `Enable-ScheduledTask -TaskName BookSmartDockerAutoHeal`. The explicit
@@ -5201,6 +5221,41 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
     ⛔ **And do not substitute an in-container `kill -9 1`.** `docker inspect --format '{{.Path}}'`
     is `python -m booksmart`, so PID 1 is the application and the kernel ignores the signal inside
     its own namespace. No ungraceful instrument is reachable from inside the container.
+    🆕 **A THIRD PRECONDITION, ADDED 2026-08-21 AND MEASURED BEFORE ANY KILL: THE BRIDGE MUST BE
+    RECONNECT-QUIET FOR LONGER THAN THE OBSERVATION WINDOW. It was not, so the attempt was not
+    made.** The bridge log is complete from its own boot (`--tail 1500` returned 1,467 lines,
+    oldest `07:29:19.055Z`, newest `14:13:53.121Z`, so nothing is rotated out and an absence in it
+    is a true absence). Two reconnects sit in it, `13:43:11Z` and `14:03:14Z`, each one
+    `rithmic.reconnecting` then `connecting`, `login_connected`, `connected`,
+    **`subscriptions_cleared`**, `futures_resubscribe`, `options_resubscribe`. Nothing reconnected
+    in the six hours before 13:43, so this is an ONSET at roughly the US cash open and not the
+    chronic background rate.
+    🛑 **WHY THAT VOIDS ARM 1 SPECIFICALLY.** A reconnect issues a fresh
+    `rithmic.subscribe_market_data` for **NQU6** with NO preceding unsubscribe, measured at
+    `13:43:14.597` and `14:03:17.997`. From Rithmic's side that is a new subscription on a new
+    connection, so it is owed a snapshot image, and the book fills. **Arm 1 asserts the book stays
+    near empty for a product whose lever is off; a reconnect inside its window fills the book with
+    no lever involved**, and the honest reading of that result is the void one, on a run where the
+    kill did everything it was supposed to. At a 20-minute spacing the window is likelier to contain
+    a reconnect than not.
+    🔴 **AND THE VOID-RUN TELL AS WRITTEN CANNOT SEE THE DIFFERENCE, SO IT MISATTRIBUTES.** The tell
+    says a `rithmic.subscribe_market_data` after the stop means the stop was graceful. A reconnect
+    produces that exact line without any unsubscribe, so the tell would report "your stop was not
+    ungraceful" about a stop that was perfectly ungraceful, and send the next session to fix an
+    instrument that is working. ▶ **THE DISCRIMINATOR IS THE UNSUBSCRIBE, NOT THE SUBSCRIBE, and it
+    is one grep**: a graceful stop is the ONLY thing in this log that ever published
+    `rithmic.unsubscribe_market_data`. It appears exactly **once** in the whole file, at
+    `07:39:15.420` for `GCZ6`, four seconds ahead of the graceful `docker restart` at 07:39:17Z that
+    step 12 recorded, and it is followed at `07:39:20.235` by the resubscribe. **So read the
+    unsubscribe to classify the stop, and read the subscribe only to explain a filled book.**
+    ✅ **THE SAME CAPTURE CONFIRMS D346's MECHANISM ON THE WIRE, which nothing else in this plan
+    does, because every other confirmation of it is Python-side.** GC's ungraceful kill at
+    `08:57:26Z` and start at `08:57:29Z` produced **no `unsubscribe_market_data`, no
+    `subscribe_market_data`, and no bridge-side event of any kind**: the log runs clean from
+    `07:39:20` to `13:43:14`. That is the predicted signature exactly. The bridge still held the
+    subscription, the product's subscribe was therefore an already-subscribed no-op, Rithmic owed no
+    image, and the book came back unseeded, which is the state the lever then repaired. **Mechanism,
+    and now measured on both sides rather than inferred from the Python half.**
     ⚠️ **The autoheal task gets disabled around the attempt and re-enabled in a `finally`**, and on
     the 09:29Z attempt it was: `BookSmartDockerAutoHeal` is back at `Ready` and NQ reads
     `running started=2026-08-21T07:29:19Z restarts=0`, so the refused attempt left nothing behind.
