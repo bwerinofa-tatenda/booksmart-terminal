@@ -397,6 +397,25 @@
   yourself before the deploy** and revert any mutant with `git checkout -- <path>` on that path
   alone, never a bare `git checkout .` and never `git stash`.
 
+  ### Deploy readiness, measured 2026-08-22 while the council runs
+
+  | precondition | measured | verdict |
+  | --- | --- | --- |
+  | widened `git status --porcelain` | 3 frontend test paths, nothing else | **PASS** |
+  | `git rev-parse HEAD` | `2f44f7e6` at dispatch | recorded |
+  | `Memory\Available MBytes` | **1,344** against the ~1,800 floor | ⛔ **FAIL, and it is expected to clear** |
+  | market open | CME GC/ES/NQ shut 20:00Z Friday, reopen Sunday 21:00Z | **PASS**, a recreate costs no tape |
+  | running product images | all three `2026-08-21T07:28:43Z` | confirms 2.9 must follow the deploy |
+  | caddy | `caddy:2.11.4`, up 15 hours, serving the bind-mounted `dist` | unchanged by a Python build |
+
+  ⛔ **The memory floor is the one that fails, and the cause is this gate rather than the host.**
+  `vmmemWSL` holds 3,042 MB and Memory Compression 1,760 MB, but the next four consumers are four
+  `claude` processes at 686, 499, 488 and 384 MB plus `codex` at 97 MB, which is roughly 2.1 GB
+  held by the council legs themselves. **So the ordering is not a constraint to work around, it is
+  the natural one**: the legs report, their memory is returned, and the floor is re-measured in the
+  same turn as the build. A build started now is the shape that bounced the Docker engine mid-RTH
+  on 2026-08-18. **Re-measure rather than assuming it cleared.**
+
   ✅ **The deploy is NOT blocked, and this reverses my own second reading of D363.** The row was
   written against an untracked `alembic/versions/0038_refill_episodes.py` chaining onto the tracked
   head; that cleared three minutes later in `7a568b2c` at `23:46:26+02:00`, which committed the
