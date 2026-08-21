@@ -397,6 +397,36 @@
   yourself before the deploy** and revert any mutant with `git checkout -- <path>` on that path
   alone, never a bare `git checkout .` and never `git stash`.
 
+  ### Codex leg reported 2026-08-22, accept-with-fixes, 0 blockers / 1 major / 2 minor
+
+  **Report committed at `4ba35756`, 403 lines, `docs/heatmap-poc-phase-2-final-codex.md`. Its
+  verdict is that the deploy may proceed.** It audits all 22 prior findings for closure in a table
+  against the code rather than against this log, refutes eleven candidates of its own in a second
+  table, and covers the live path, the frontend consumer, compose under a partial recreate, and
+  `deploy.ps1`'s effective activation order. It ran read-only, so `git worktree add` and an
+  isolated clone both failed on `Permission denied` and it could rerun neither vitest nor
+  typecheck; **it says so rather than inferring, which is the half that makes the rest usable.**
+
+  **Its findings, each CONFIRMED here by my own command rather than taken on the report's word.**
+
+  | id | severity | claim | my measurement | verdict |
+  | --- | --- | --- | --- | --- |
+  | **FINAL-M1** | major | the compose test guards a weaker rule than the one it exists for: `test_the_live_tail_is_declared_somewhere` asserts the carrier list is non-empty, so adding the pair to GC or ES still passes | reproduced independently by loading `2f44f7e6:docker-compose.yml` from the git object, injecting the pair into GC in memory and evaluating the predicate: carriers go `['booksmart-nq']` to `['booksmart', 'booksmart-nq']` and the current predicate stays **True** | **CONFIRMED** |
+  | **FINAL-N1** | minor | a direct `/nq/chart?heat=1` asks **GC** for the heat topic during bootstrap, because `providers.tsx` opens the boot connection on `DEFAULT_PRODUCT` and passes the route's heat opt-in to it | read directly: `providers.tsx:110-113` builds `bootTopics` from `bootHeatRef` and calls `replaceTopics(DEFAULT_PRODUCT, ...)`, while `ProductProvider.tsx:40-41` is the only thing that derives the product from the route | **CONFIRMED**, and the asymmetry is the tell: `:56-63` already captures the route's SECTION at mount for exactly this reason and does not capture the PRODUCT |
+  | **FINAL-N2** | minor | `test_two_failing_tiers_surface_the_first_failure_and_not_the_last` was added in the GREEN commit `35808b82` rather than in a red of its own | `git diff 98addeca..35808b82 -- tests/heatmap/test_sampler.py` shows the test arriving with the fix | **CONFIRMED**, and it is a history defect rather than a runtime one |
+
+  ⚖️ **FINAL-M1's required closure is DECLINED as written, and the replacement is stronger on the
+  thing that matters.** Codex asks for `assert carriers == ["booksmart-nq"]`. That pins WHICH
+  product, and the file's own docstring at `:83-85` rules that out for a stated reason: what moves
+  at every step of a staged rollout is which product is being rolled, so a test that has to be
+  edited on each step gets edited without being read. **The invariant worth pinning is HOW MANY**,
+  because the POC is one product by definition and a second carrier is a second 20 Hz book walk on
+  a signal-emitting product that nobody decided to roll. So the guard becomes `len(carriers) == 1`.
+  Measured against the same mutant in the same run: the current predicate returns **True**,
+  codex's returns **False**, and mine returns **False**. It kills what codex's kills, it needs no
+  edit when the rollout moves NQ to ES, and it still fails on a file that omits the pair
+  altogether, which is the control the current assertion was there for.
+
   ### Deploy readiness, measured 2026-08-22 while the council runs
 
   | precondition | measured | verdict |
