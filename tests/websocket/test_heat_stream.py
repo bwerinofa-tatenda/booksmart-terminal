@@ -1,0 +1,199 @@
+"""Phase 2 step 2.3: the HEAT_COLUMN topic and its one-slot per-client mailbox.
+
+Six arms. The plan asks for seven; the seventh,
+``test_a_one_second_clock_jump_emits_one_column``, was written by part A and
+lives at ``tests/heatmap/test_sampler.py:138`` with a stronger sibling beside
+it, so it is discharged there rather than duplicated here. Duplicating it would
+put two tests on one behaviour and make the mutation ambiguous.
+
+Arm 5 is the plan's ``test_sample_is_not_called_with_zero_subscribers`` moved
+one layer down, per D345. With a single sampler the store consumer needs the
+sample whether or not a client is watching, so the assertion is unsatisfiable
+where the plan puts it. D23's gate is on the live emit, which is where step 2.4a
+already puts it, and the cost D23 exists to avoid is carried by
+``HEATMAP_LIVE_ENABLED`` at the sampler's start rather than per frame.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections import deque
+from dataclasses import dataclass, field
+
+from booksmart.config import WebSocketAuthConfig
+from booksmart.core.event_bus import EventBus
+from booksmart.heatmap.column import decode_header, encode_column
+from booksmart.websocket import auth as ws_auth
+from booksmart.websocket.server import (
+    TOPIC_FILTER_BYPASS,
+    VALID_TOPICS,
+    WebSocketServer,
+    _QueuedOutboundMessage,
+)
+
+
+def _frame(epoch_ms: int) -> bytes:
+    """One real BKH2 frame, identifiable by its epoch."""
+    return encode_column(
+        epoch_ms=epoch_ms,
+        mid_tick=400,
+        levels=[(0, 399, 7), (1, 401, 11)],
+    )
+
+
+@dataclass(eq=False)
+class FakeWebSocket:
+    remote_address: tuple[str, int] = ("127.0.0.1", 8765)
+    subprotocol: str | None = None
+    sent_messages: list[str | bytes] = field(default_factory=list)
+
+    async def send(self, message: str | bytes) -> None:
+        self.sent_messages.append(message)
+
+
+def _make_server() -> WebSocketServer:
+    return WebSocketServer(
+        EventBus(),
+        port=0,
+        auth_config=WebSocketAuthConfig(
+            passphrase_hash=ws_auth.hash_passphrase("test-pass"),
+            secret="test-secret-0123456789abcdef0123456789abcdef",
+        ),
+    )
+
+
+def _attach(
+    server: WebSocketServer,
+    websocket: FakeWebSocket,
+    *,
+    topics: list[str] | None,
+) -> None:
+    """Attach a client WITHOUT a drain task, so the mailboxes can be inspected."""
+    server._clients.add(websocket)
+    server._client_formats[websocket] = "binary"
+    server._client_hot[websocket] = deque(maxlen=server._outbound_queue_size)
+    server._client_control[websocket] = deque()
+    server._client_replay[websocket] = deque()
+    server._client_wakeups[websocket] = asyncio.Event()
+    server._client_heat[websocket] = None
+    server._client_heat_evictions[websocket] = 0
+    if topics is not None:
+        server._client_topics[websocket] = frozenset(topics)
+
+
+async def test_heat_frames_are_topic_filtered() -> None:
+    """A client that did not subscribe to HEAT_COLUMN receives no column."""
+    server = _make_server()
+    watcher = FakeWebSocket()
+    bystander = FakeWebSocket()
+    _attach(server, watcher, topics=["HEAT_COLUMN"])
+    _attach(server, bystander, topics=["TRADE"])
+
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+
+    assert server._client_heat[watcher] is not None
+    assert server._client_heat[bystander] is None
+
+
+async def test_heat_topic_is_registered() -> None:
+    """An unregistered topic name rejects the WHOLE subscribe request.
+
+    A dev route asking for an unregistered HEAT_COLUMN would be refused, fall
+    through to the no-set case, and then receive every other stream while the
+    heatmap still rendered. It works, which is the worst available symptom.
+    """
+    assert "HEAT_COLUMN" in VALID_TOPICS
+
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=None)
+
+    await server._handle_subscribe(websocket, {"topics": ["HEAT_COLUMN"]}, req_id=1)
+
+    reply = json.loads(websocket.sent_messages[-1])
+    assert reply["ok"] is True, reply
+    assert server._client_topics[websocket] == frozenset({"HEAT_COLUMN"})
+
+
+def test_heat_never_enters_a_replay_registry() -> None:
+    """The column is live-only. A replayed heat frame is a stale wall.
+
+    This arm is GREEN before step 2.4 and that is not a free pass: it asserts
+    an absence, so nothing can make it red until the type exists. Its evidence
+    is the mutation, not the run. Registering HEAT_COLUMN in any one of the four
+    registries at step 2.4 kills it, and no other arm here notices.
+    """
+    server = _make_server()
+
+    assert "HEAT_COLUMN" not in WebSocketServer._LATEST_ONLY_TYPES
+    assert "HEAT_COLUMN" not in WebSocketServer._HISTORY_TYPES
+    assert "HEAT_COLUMN" not in server._history_buffers
+    assert "HEAT_COLUMN" not in TOPIC_FILTER_BYPASS
+
+
+async def test_heat_does_not_evict_the_trade_tape() -> None:
+    """300 columns must not push a queued TRADE out of the hot deque.
+
+    The hot deque is bounded and drops oldest-first, so heat sharing it would
+    make a 20 Hz stream silently delete the tape of a client that stalled for
+    thirteen seconds.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["TRADE", "HEAT_COLUMN"])
+
+    server._enqueue_for_client(
+        websocket,
+        _QueuedOutboundMessage(event_type="TRADE", hot=True, message='{"t":1}'),
+    )
+    for i in range(300):
+        server.broadcast_heat_column(_frame(1_750_000_000_000 + i * 50))
+
+    assert [m.event_type for m in server._client_hot[websocket]] == ["TRADE"]
+
+
+async def test_live_emit_is_not_called_with_zero_subscribers() -> None:
+    """D23: with nobody watching, the fan-out does not run at all.
+
+    This is a short circuit, not the topic filter. The filter would reject the
+    frame INSIDE _enqueue_for_client, which means the per-client work already
+    happened; D23 exists so the live process does no per-client work for a dev
+    route nobody has open.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["TRADE"])
+
+    calls: list[str] = []
+    original = server._enqueue_for_client
+
+    def spy(ws, queued_message) -> None:
+        calls.append(queued_message.event_type)
+        original(ws, queued_message)
+
+    server._enqueue_for_client = spy  # type: ignore[method-assign]
+
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+
+    assert calls == []
+
+
+async def test_heat_mailbox_keeps_the_newest() -> None:
+    """Three columns into a stalled client leaves the THIRD, not the first.
+
+    Newest-wins on the wire: handing a slow client a backlog of stale columns
+    is worse than handing it the current one. A FIFO deque would deliver 1, 2,
+    3 in that order, which is the opposite rule.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN"])
+
+    for i in (1, 2, 3):
+        server.broadcast_heat_column(_frame(1_750_000_000_000 + i))
+
+    queued = server._client_heat[websocket]
+    assert queued is not None
+    assert decode_header(queued.message).epoch_ms == 1_750_000_000_003
+    assert server._client_heat_evictions[websocket] == 2
