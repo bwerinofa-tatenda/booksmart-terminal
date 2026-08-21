@@ -2008,7 +2008,13 @@ def _heatmap_emit(writer, instrument: str):
 
 
 def _start_column_sampler(
-    *, order_book, product_spec, heatmap_writer, done_callback=None
+    *,
+    order_book,
+    product_spec,
+    heatmap_writer,
+    settings=None,
+    ws_server=None,
+    done_callback=None,
 ):
     """A-D32's fifth lifecycle site, started beside the writer's own task.
 
@@ -2025,22 +2031,37 @@ def _start_column_sampler(
     survive the entire suite, including discarding the handle, which is the
     exact shape A-D32 forbids by name.
     """
-    if heatmap_writer is None:
+    # D345's two settings. The store arm and the live arm turn on separately,
+    # so neither implies the other and the sampler starts for either.
+    interval_ms = int(getattr(settings, "heatmap_sample_interval_ms", 1000))
+    live_enabled = bool(getattr(settings, "heatmap_live_enabled", False))
+
+    if heatmap_writer is None and not live_enabled:
         return None
 
     from .core.active_instrument import get_active_instrument_provider
     from .heatmap.sampler import ColumnSampler
 
-    sampler = ColumnSampler(order_book, product_spec.tick_size)
+    sampler = ColumnSampler(order_book, product_spec.tick_size, interval_ms=interval_ms)
     provider = get_active_instrument_provider()
 
-    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
-        # Resolved per frame, not captured once: the contract rolls under a
-        # process that runs for weeks, and a frozen symbol would keep stamping
-        # rows with the expired contract after the book had moved.
-        _heatmap_emit(heatmap_writer, provider.get_symbol())(frame, ts_ms, tier)
+    emit = None
+    if heatmap_writer is not None:
 
-    task = asyncio.create_task(sampler.run(emit))
+        def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+            # Resolved per frame, not captured once: the contract rolls under a
+            # process that runs for weeks, and a frozen symbol would keep
+            # stamping rows with the expired contract after the book had moved.
+            _heatmap_emit(heatmap_writer, provider.get_symbol())(frame, ts_ms, tier)
+
+    # D23, at the flag rather than at the frame. One sampler serves both paths,
+    # so the book walk happens either way and the only work left to skip is the
+    # per-client fan-out.
+    live = None
+    if live_enabled and ws_server is not None:
+        live = ws_server.broadcast_heat_column
+
+    task = asyncio.create_task(sampler.run(emit, live=live))
     if done_callback is not None:
         task.add_done_callback(done_callback)
     return task
@@ -6344,6 +6365,8 @@ async def main() -> None:
         order_book=order_book,
         product_spec=product_spec,
         heatmap_writer=heatmap_writer,
+        settings=settings,
+        ws_server=ws_server,
         done_callback=log_background_task_exception("heatmap_sampler"),
     )
 

@@ -665,10 +665,13 @@ async def test_run_hands_the_live_frame_to_the_live_callback() -> None:
             lambda f, ts, t: stored.append((f, ts, t)), live=live.append
         )
 
-    # Five samples on the 50 ms grid, each stamped at the close of the interval
-    # it ends, which is the A-D26 convention the 1 Hz path already uses.
+    # run() anchors its grid to the next whole interval, so the first sample
+    # instant is 1_750_000_000_050, and each frame carries the CLOSE of the
+    # interval its instant opens: A-D26, the same convention the 1 Hz path
+    # already uses, where a sample at t=0 is stamped 1000.
+    first_instant = 1_750_000_000_050
     assert [decode_column(f).epoch_ms for f in live] == [
-        1_750_000_000_050 + k * 50 for k in range(5)
+        first_instant + (k + 1) * 50 for k in range(5)
     ]
     # And none of them reached the store: 250 ms closes no tier-0 bucket.
     assert stored == []

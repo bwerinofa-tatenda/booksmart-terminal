@@ -167,7 +167,12 @@ class ColumnSampler:
         self._accumulate(now_ms, keyed, mid_tick, flags, state, emit)
         return frame
 
-    async def run(self, emit: Callable[[bytes, int, int], None]) -> None:
+    async def run(
+        self,
+        emit: Callable[[bytes, int, int], None] | None = None,
+        *,
+        live: Callable[[bytes], None] | None = None,
+    ) -> None:
         """POC D22's absolute-target clock. Never ``sleep(period)``.
 
         Three branches, and all three matter (A-D23). ``delay > 0`` is on time
@@ -175,6 +180,12 @@ class ColumnSampler:
         re-anchors and emits NOTHING, so the missed buckets are absent rather
         than back-dated. Anything between is late but recoverable and samples
         immediately without sleeping.
+
+        ``emit`` takes the stored roll-up and ``live`` takes the frame on the
+        sample grid. Both are optional and neither implies the other: D345 puts
+        the store and the wire behind separate settings, so the POC's 50 ms tail
+        runs with ``emit`` None while every other product runs with ``live``
+        None.
         """
         period = self._interval_ms / 1000.0
         now_mono = self._monotonic()
@@ -193,7 +204,9 @@ class ColumnSampler:
             elif delay < -period:
                 k = math.floor((self._monotonic() - t0) / period)
                 continue
-            self.sample(first_ms + k * self._interval_ms, emit=emit)
+            frame = self.sample(first_ms + k * self._interval_ms, emit=emit)
+            if live is not None:
+                live(frame)
             k += 1
 
     # -- internals -------------------------------------------------------

@@ -2,7 +2,7 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.4a (red committed, implementing the seam)
+- **STATUS:** IN PROGRESS, step 2.4a complete, next is 2.4b
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -33,15 +33,19 @@
   - `5100b86` **2.4a red, arm 6.** Found by mutation: `FLAG_PARTIAL`'s threshold left at the tier
     period survived all five arms above, because at 1 Hz a tier-0 bucket expects one source and the
     comparison is unreachable either way.
-  - **2.4a green** (this commit). Four changes in `sampler.py`, not the two the plan claims.
+  - `eb1a1de` **2.4a green, the seam.** Four changes in `sampler.py`, not the two the plan claims.
     Six mutations applied, six killed. 69 passed in `tests/heatmap`.
-- **NEXT:** wire the two settings D345 names. `HEATMAP_SAMPLE_INTERVAL_MS` (default 1000) and
-  `HEATMAP_LIVE_ENABLED` (default false) into `config.py`, then `_start_column_sampler`
-  (`main.py:2010`) starts when `heatmap_writer is not None` OR live is enabled, passes
-  `interval_ms`, and its `emit` closure fans the LIVE frame out to
-  `ws_server.broadcast_heat_column`. `ws_server` is in scope at the call site (`main.py:6343`).
-  Red first: an arm that the live frame reaches the server and the store frame does not.
-  Run: `PYTHONPATH=src python -m pytest tests/heatmap tests/websocket -q`
+  - `2a6a74c` **2.4a red, the wiring.** Nine arms across `test_sampler.py` and
+    `test_store_wiring.py`; 9 failed, 69 passed.
+  - **2.4a green, the wiring** (this commit). `run(emit=None, *, live=None)`, the two settings on
+    `Settings`, and `_start_column_sampler` gaining `settings` and `ws_server`. Seven mutations
+    applied, seven killed, and all five earlier `sampler.py` mutants re-applied and re-killed
+    afterwards. 389 passed, 9 skipped across heatmap, websocket, the e2e contracts, the reseed
+    wiring and the golden config snapshot.
+- **NEXT:** step 2.4b, `src/booksmart/heatmap/divergence.py`, per the plan and D21 as amended:
+  `dwell_ms` is **100**, not 750, and M8's suppression rule applies. Red first.
+  Mutation for the step: set `dwell_ms` to 0.
+  Run: `PYTHONPATH=src python -m pytest tests/heatmap -q`
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
@@ -133,6 +137,33 @@ leave it green, which is the property being claimed. M-A4 is the one that does n
 right answer rather than a broken control: doubling the tier-0 emit changes 1 Hz too, so a control
 that stayed green through it would be asserting nothing.
 
+## Step 2.4a, second half: the settings and the fan-out
+
+`run()` discarded `sample()`'s return value, so with D345 refusing a second sampler on the same book
+there was no seam at all for the live half. It now takes `live` beside `emit`, both optional and
+neither implying the other.
+
+| Mutant | Arms that killed it |
+|---|---|
+| M-B1 `run()` drops `live(frame)` | the two `run` arms |
+| M-B2 keep `if heatmap_writer is None: return None` | live-only start, no-store-emit, frame reaches server |
+| M-B3 construct `ColumnSampler` without `interval_ms` | the interval arm |
+| M-B4 build `live` without checking the flag | the live-disabled arm (D23 at the flag) |
+| M-B5 build the store `emit` unconditionally | the same three as M-B2 |
+| M-B6 pass a no-op callable as `live` | the frame arm, which is why it asserts on bytes |
+| M-B7 move `Settings.heatmap_sample_interval_ms` to 50 | the default arm, which pins field and helper equal |
+
+⚠️ **The call site needed its own pin and the obvious form of it does not work.** Dropping
+`settings=settings` from `main()`'s call leaves every helper test green and ships a 1 Hz store-only
+sampler, so `test_main_wires_the_stack_it_built_and_stops_the_sampler_first` gained two assertions.
+Measured: a bare `"settings=settings," in src` **passes with the argument deleted**, because `main()`
+hands `settings` to other helpers by the same name and the assertion was reading somebody else's
+call. It is now scoped to the balanced parentheses of this one call, through `_call_source`.
+
+**Every `sampler.py` mutant from the first half was re-applied afterwards and re-killed**, per "a new
+guard unpins the old guard". M-A1 by 2 arms, M-A2 by 5, the `range` mutant by 11, M-A5 by 2, M-A6 by
+1. No survivors.
+
 ## Step log
 
 | Step | What | Commit | State |
@@ -142,7 +173,9 @@ that stayed green through it would be asserting nothing.
 | 2.3 | red: `test_heat_stream.py`, six arms (seventh discharged by part A) | `550d50c` | done |
 | 2.4 | `broadcast_heat_column`, `HEAT_COLUMN`, one-slot mailbox (D345) | `f226b49` | done |
 | 2.4a | red: six arms on the stamp, the tier-0 close, the divisor, PARTIAL | `4574076`, `5100b86` | done |
-| 2.4a | the ingestion seam: stamp and tier-0 emit honour `interval_ms` | | in progress |
+| 2.4a | the ingestion seam: stamp and tier-0 emit honour `interval_ms` | `eb1a1de` | done |
+| 2.4a | red: nine arms on `run`'s live callback and the two settings | `2a6a74c` | done |
+| 2.4a | the wiring: `run(live=)`, the settings, `_start_column_sampler` | | in progress |
 | 2.4b | `divergence.py`, `dwell_ms` 100 | | |
 | 2.5 | red: codec returns a `BKH2` frame raw | | |
 | 2.6 | transport: magic check, transferable post, `decodeBkh2` at the seam | | |

@@ -100,6 +100,24 @@ def _session_factory(session: _RecordingSession):
     return factory
 
 
+def _call_source(src: str, opening: str) -> str:
+    """The text of ONE call, from its name to its balanced closing paren.
+
+    Reading a whole 6,000 line function for ``kwarg=name,`` finds any call that
+    happens to pass the same name, which is not the assertion anybody means.
+    """
+    start = src.index(opening)
+    depth = 0
+    for end in range(src.index("(", start), len(src)):
+        if src[end] == "(":
+            depth += 1
+        elif src[end] == ")":
+            depth -= 1
+            if depth == 0:
+                return src[start : end + 1]
+    raise AssertionError(f"unbalanced parentheses after {opening!r}")
+
+
 def _build(settings, session_factory):
     from booksmart import main
 
@@ -907,6 +925,19 @@ def test_main_wires_the_stack_it_built_and_stops_the_sampler_first() -> None:
     # visible to a test of the helper, and both leave every other line intact.
     assert "sampler_task = _start_column_sampler(" in src
     assert 'done_callback=log_background_task_exception("heatmap_sampler")' in src
+    # Phase 2. Both of these default to a helper that starts a 1 Hz store-only
+    # sampler, which is what every product except the POC one wants, so
+    # dropping either argument leaves all of this file's helper tests green
+    # and ships a live tail that emits nothing. Same shape as the unpack
+    # mutations above: the helper is tested and the call site is not.
+    #
+    # Scoped to THIS call rather than to main() as a whole. Measured: a bare
+    # ``"settings=settings," in src`` passes with the argument deleted, because
+    # main() hands ``settings`` to other helpers by the same name, so the
+    # assertion was reading somebody else's call.
+    call = _call_source(src, "sampler_task = _start_column_sampler(")
+    assert "settings=settings," in call
+    assert "ws_server=ws_server," in call
     assert "batch_writer = _recorder_stack.batch_writer" in src
     assert "heatmap_writer = _recorder_stack.heatmap_writer" in src
     assert src.index("_stop_sampler(sampler_task)") < src.index("_stop_writer(writer, writer_task)")

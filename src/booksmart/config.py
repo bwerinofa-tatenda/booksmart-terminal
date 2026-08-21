@@ -568,6 +568,15 @@ class Settings(BaseSettings):
     heatmap_store_enabled: bool = False
     heatmap_store_max_read_bytes: int = 8_388_608
 
+    # The live column tail (Phase 2, D345). Two settings rather than one,
+    # because the cadence and the audience are different questions: folding
+    # them would mean the POC's 50 ms interval also changed what the store
+    # writes. The interval feeds ColumnSampler and the flag decides whether the
+    # sampler fans its frame out to the WebSocket server at all, which is where
+    # D23's cost argument lands now that one sampler serves both paths.
+    heatmap_sample_interval_ms: int = 1000
+    heatmap_live_enabled: bool = False
+
     # Book re-seed lever (Part C). The delay is the gap the bridge holds
     # between the unsubscribe and the resubscribe frames, and it is the one
     # value here that decides whether the lever works at all: D279 measured
