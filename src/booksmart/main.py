@@ -2041,11 +2041,26 @@ def _start_column_sampler(
         return None
 
     from .core.active_instrument import get_active_instrument_provider
+    from .heatmap.divergence import BboDivergenceMonitor
     from .heatmap.sampler import ColumnSampler
 
-    # STUB for the red commit: `feed` is accepted and ignored, so the arms in
-    # test_store_wiring fail on their own assertions rather than on a TypeError.
-    sampler = ColumnSampler(order_book, product_spec.tick_size, interval_ms=interval_ms)
+    # D21 mechanism 3, on the ruled dwell of 100 ms. It rides the sampler's
+    # extra_flags seam rather than owning a task, because it needs the same
+    # book at the same instant and the sampler is already there.
+    #
+    # Read defensively for the reason _book_reseed_drop_counts gives: only
+    # NatsFeed carries M8's counters, and synthetic and replay have no queue to
+    # overflow, so they simply never suppress.
+    monitor = BboDivergenceMonitor(
+        order_book,
+        drop_counts=getattr(feed, "get_drop_counts", None),
+    )
+    sampler = ColumnSampler(
+        order_book,
+        product_spec.tick_size,
+        interval_ms=interval_ms,
+        extra_flags=monitor.check,
+    )
     provider = get_active_instrument_provider()
 
     emit = None
@@ -6370,6 +6385,7 @@ async def main() -> None:
         heatmap_writer=heatmap_writer,
         settings=settings,
         ws_server=ws_server,
+        feed=feed,
         done_callback=log_background_task_exception("heatmap_sampler"),
     )
 

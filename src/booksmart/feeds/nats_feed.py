@@ -586,8 +586,25 @@ class NatsFeed(BaseFeed):
         return False
 
     def get_drop_counts(self) -> tuple[int, int]:
-        """STUB for the red commit. M8's pair, read at the column cadence."""
-        return 0, 0
+        """M8's pair: MBP evictions from the queue, then quotes shed at the door.
+
+        Separate from ``get_status`` because the heatmap's divergence monitor
+        reads this at the column cadence, up to twenty times a second, and
+        ``get_status`` assembles the whole health dict including the
+        per-instrument MBO sequence totals.
+
+        Two counters, not one, and the choice of counter per key is the whole
+        point. ``_dropped_from_queue_by_type["mbp"]`` counts a snapshot that
+        was destroyed, so the book may be corrupt. ``_queue_overflow_drops_by_
+        type["bbo"]`` counts a quote that was shed at the door and never
+        re-enqueued, so the quote went stale. An overflowing MBP stamps the
+        overflow counter as well, on its way to evicting the head, so reading
+        the MBP number from there would count snapshots that survived.
+        """
+        return (
+            self._dropped_from_queue_by_type.get("mbp", 0),
+            self._queue_overflow_drops_by_type.get("bbo", 0),
+        )
 
     def get_status(self) -> dict:
         """Return merged NATS connection state + bridge status."""
