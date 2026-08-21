@@ -1,0 +1,76 @@
+/**
+ * The active product's topic set, and the opt-in that carries the live column.
+ *
+ * `HEAT_COLUMN` is not like the other topics and the difference is the reason
+ * this file exists. Every entry in the matrix is a JSON broadcast the server
+ * emits whether or not anybody is listening; the live column is a 20 Hz binary
+ * tail whose PRODUCTION is gated on there being a subscriber, so asking for it
+ * is what makes the server walk the book twenty times a second. It is therefore
+ * off by default and asked for explicitly, and both halves are pinned here.
+ *
+ * D357 is why it is in this file at all. Phase 2's exit criterion is columns
+ * arriving in a browser and Step 3.5 was to write the subscription, so the phase
+ * could not meet its own criterion; the operator went with pulling the
+ * subscription forward.
+ */
+
+import { describe, expect, it } from 'vitest';
+
+import {
+  BASE_TOPICS,
+  HEAT_TOPIC,
+  activeProductTopics,
+  liveHeatRequested,
+  topicsForSection,
+} from './topics';
+
+describe('the live column opt-in', () => {
+  it('is off when nothing asks for it', () => {
+    expect(liveHeatRequested('')).toBe(false);
+  });
+
+  it('is on for ?heat=1', () => {
+    expect(liveHeatRequested('?heat=1')).toBe(true);
+  });
+
+  it('is on for ?heat=1 among other parameters', () => {
+    // The real shape: the operator opens the dashboard they already use and
+    // appends the flag, so it is never the only parameter.
+    expect(liveHeatRequested('?live=0&heat=1')).toBe(true);
+  });
+
+  it('is off for a value that is not 1', () => {
+    // Exact-match and not truthiness. `?heat=0` reading as ON is the failure
+    // that would arm the tail for somebody trying to turn it off.
+    expect(liveHeatRequested('?heat=0')).toBe(false);
+    expect(liveHeatRequested('?heat=true')).toBe(false);
+  });
+});
+
+describe('the active product topic set', () => {
+  it('is the section set when the column is not asked for', () => {
+    // The control. Without it every case below passes on a function that
+    // appends the column unconditionally, which is the expensive direction.
+    const topics = activeProductTopics('chart');
+
+    expect(topics).toEqual(topicsForSection('chart'));
+    expect(topics).not.toContain(HEAT_TOPIC);
+  });
+
+  it('appends the column when it is asked for', () => {
+    const topics = activeProductTopics('chart', { heat: true });
+
+    expect(topics).toContain(HEAT_TOPIC);
+    // Appended to the section set rather than replacing it: a route that asked
+    // for the column and lost its own topics would render an empty chart.
+    for (const topic of topicsForSection('chart')) expect(topics).toContain(topic);
+  });
+
+  it('carries the base set with no section, and the column with it', () => {
+    // The boot path. A direct load with no section in the URL takes this
+    // branch, and it is a separate branch from the one above rather than the
+    // same one with a default.
+    expect(activeProductTopics(undefined)).toEqual(BASE_TOPICS);
+    expect(activeProductTopics(undefined, { heat: true })).toContain(HEAT_TOPIC);
+  });
+});
