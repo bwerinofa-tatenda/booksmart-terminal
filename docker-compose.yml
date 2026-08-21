@@ -163,10 +163,31 @@ services:
       # which all three share and so cannot express a one-product rollout.
       # Off everywhere until A4 step 5, which is gated on C2 passing.
       HEATMAP_STORE_ENABLED: "false"
+      # The live column tail, heatmap POC Phase 2. NQ ONLY, and here for the
+      # same reason the line above is: .env.prod is shared by all three, so it
+      # cannot express a one-product rollout at all.
+      #
+      # It is also why this is NOT the .env.prod write the plan called for. A
+      # container reads env_file only at CREATE (D305), so that edit sits inert
+      # for as long as the containers happen to live and then fires on all three
+      # at the next recreate, in a different session from the one that wrote it.
+      # Declared here the rollout is legible in the tree, GC and ES are provably
+      # untouched by inspection rather than by container age, and it takes
+      # effect exactly when this service is recreated. Re-review opus F2.
+      #
+      # 50 ms is 20 Hz, the Phase 2 target. Two settings and not one: under D345
+      # this is the WIRE and HEATMAP_STORE_ENABLED above is the store, neither
+      # implies the other, and tests/test_compose_rollout_flags.py pins that
+      # half a pair is never declared alone.
+      HEATMAP_LIVE_ENABLED: "true"
+      HEATMAP_SAMPLE_INTERVAL_MS: "50"
       # Book re-seed lever (Part C). See the GC service above for why this is
       # staged here rather than in .env.prod, and why omitting the line turns
       # the lever ON rather than leaving it off.
-      BOOK_RESEED_ENABLED: "false"
+      # "false" was step 13 ARM 1, the control, and it RAN on 2026-08-21 (D354).
+      # This is now ARM 2, the treatment, so the GC block's "step 13 keeps a
+      # second at false" is describing arm 1 and is not a drift to revert.
+      BOOK_RESEED_ENABLED: "true"
       # The volume-crossover roll gate. See the GC service above; this one
       # defaults to False, so the line states the staging rather than creating
       # it. This product carries no RITHMIC_CONTRACT_OVERRIDE, so arming it
