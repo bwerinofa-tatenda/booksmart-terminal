@@ -83,10 +83,21 @@ def test_the_shipped_default_disables_the_developing_window():
 
 
 @pytest.mark.parametrize("template", RUNTIME_TEMPLATES, ids=lambda p: p.stem)
-def test_every_shipped_product_template_disables_it_too(template):
-    """The flag is per-product overridable — pin that no product turns it on."""
+def test_every_shipped_product_template_enables_it(template):
+    """F8a. All three shipped products turn the developing window ON.
+
+    This assertion was ``is False`` until 2026-08-21 and pinned T16/D202, the
+    2026-08-12 scope ruling that left the window computed nowhere. The operator
+    reversed that ruling and asked for it on all three products, so the guard
+    is inverted rather than deleted: the fact it protects is still a fact worth
+    a test, only the value moved.
+
+    The DATACLASS default above stays False on purpose, so the two tests do not
+    contradict each other. A product that ships no template, or a new one added
+    later, inherits the off state and has to ask for the window explicitly.
+    """
     section = yaml.safe_load(template.read_text(encoding="utf-8"))["volume_profile"]
-    assert section["developing_va_enabled"] is False, template.name
+    assert section["developing_va_enabled"] is True, template.name
 
 
 def test_the_runtime_templates_cover_all_three_products():
