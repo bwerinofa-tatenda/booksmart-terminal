@@ -70,13 +70,13 @@ whatever standing rev 3 gave them.
   nothing downstream of it still counts MBO, and as of `b4e7e2e` the bridge no longer asks Rithmic
   for it either. **The Phase 0 council has RUN and its remediation is applied**; the report
   is `docs/heatmap-poc-phase-0-gate.md` and every fix that was mine to take is committed. What is
-  left in Phase 0 is **0.13 the deploy**, scheduled on another session's cron one-shot at 07:11Z
-  on 2026-08-21, and 🛑 **that job now ships the bridge and the three products together, which is
-  the ordering 0.13 exists to prevent.** See `NEXT`.
-- **LAST UPDATED:** 2026-08-20, after the 0.11a mutation run, at `b4e7e2e`. Read what is left as its
+  left in Phase 0 is **0.13 the deploy, and it is now HALF DONE: the bridge half ran on 2026-08-21
+  at 05:28:57Z, alone and verified, so the ordering this step exists to protect is SATISFIED rather
+  than contested.** The product half rides the other session's cron one-shot at 07:11Z on
+  2026-08-21, which a dry-run confirms will leave the bridge alone. See `NEXT`.
+- **LAST UPDATED:** 2026-08-21 05:45Z, after the bridge-alone deploy. Read what is left as its
   members rather than as a count, because a remembered "nothing left" is exactly what the council
-  refuted here. One member: **0.13** the deploy, whose memory hold cleared, whose hour is booked on a
-  job this session does not own, and whose *ordering* is now contested by 0.11a landing on `main`.
+  refuted here. One member: **0.13's product half**, booked on a job this session does not own.
   The three `trader_expert.md` lines moved off this list at `84ff070` under **D312**; **0.11a**
   moved off it at `b4e7e2e` under **D316**.
 - **DONE:**
@@ -158,7 +158,25 @@ whatever standing rev 3 gave them.
       one result worth carrying: `EveryPublishPath_StampsTheGeneration` survives the
       increment-removed mutant, because the stamp is still copied faithfully and the assertion reads
       `0 == 0`. It dies to the stamp-removed one. That separation is the design, not a hole.
-- **NEXT:** **Step 0.13, the deploy, and it is now SCHEDULED rather than held.** Both memory
+- **NEXT:** ✅ **0.13's BRIDGE HALF IS DONE, 2026-08-21 05:28:57Z, and it resolves the ordering
+  collision the rest of this field argues about.** The operator authorised deploying the bridge from
+  this session rather than editing a job it cannot reach. Built alone, recreated alone in 3.8 s, with
+  nats, timescaledb, watchdog, caddy, and all three products untouched; afterwards **0 restarts,
+  healthy, 0 errors, `rithmic.connected` once and `rithmic.subscribe_market_data` three times**, and
+  a full `up -d --dry-run` reports the bridge `Running`, which is what says the 07:11Z job will not
+  recreate it. Preconditions and the full record: `tasks/heatmap-0-11a-2026-08-20.md`.
+  🔑 **It paid for itself immediately, and this is the reason 0.13 wants the bridge alone rather than
+  a stylistic preference.** `rithmic.subscribe_depth_by_order` came back **3 where the deploy note
+  predicted 0**, and because nothing else had moved the cause was readable in one pass: F14 ships in
+  two images, and the running product image was built 2h10m BEFORE `ed68d9e` stopped the products
+  asking, so all three still send `mbo` and the `subscribe` gate correctly honours it. Not a fault.
+  Had the bridge shipped with the products, that same 3 would have surfaced with everything moving at
+  once. `docs/deploy-notes.md` is corrected: zero is the expected value only on the far side of the
+  PRODUCT deploy, and the genuine fault signature is a subscription with no matching command.
+  ▶ **What remains of 0.13 is the PRODUCT half only**, on that job, in the paragraphs below. Read
+  them as history for the bridge and as live for the products.
+
+  **Step 0.13, the deploy, and it is now SCHEDULED rather than held.** Both memory
   preconditions cleared on their own between 16:05Z and 17:33Z, measured by the other session at
   `0f13658`: available memory 610 MB to 1,731 MB and commit charge 89% to 71.8%, about 6.8 GB
   released against a lever that was only worth 1.5 GB. **So `OPEN` 1's remaining condition is the
