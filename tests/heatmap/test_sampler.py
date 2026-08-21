@@ -1304,6 +1304,22 @@ def _failing_sampler(slots: int, book: _StubBook | None = None):
     )
 
 
+def _mixed_tape():
+    """Five slots, failing on 1, 2 and 5, so the total is 3 and the streak is 1.
+
+    The two numbers have to DIFFER at the end, or nothing can tell which one is
+    being reported. Mutation found both places that mattered.
+    """
+    calls = {"n": 0}
+
+    def live(frame: bytes) -> None:
+        calls["n"] += 1
+        if calls["n"] in (1, 2, 5):
+            raise RuntimeError("the wire is gone")
+
+    return _failing_sampler(5), live
+
+
 async def test_the_failed_slot_count_is_cumulative_and_readable() -> None:
     """F6, first of three: the count exists only as a local that resets.
 
@@ -1311,20 +1327,19 @@ async def test_the_failed_slot_count_is_cumulative_and_readable() -> None:
     nothing outside the loop can read it and a sampler that fails once a minute
     all day reports zero forever. A producer's health has to be readable from
     the object, the way ``BboDivergenceMonitor`` exposes ``firings``.
+
+    ⚠️ **The tape has failures on BOTH sides of the recovery, and mutation is
+    what said so.** The first draft failed twice and then recovered, which makes
+    the total and the streak-at-its-peak the same number, so a mutant that only
+    tracks the streak passed. Two numbers that happen to be equal in the
+    scenario cannot tell which one the code reports.
     """
-    calls = {"n": 0}
-
-    def live(frame: bytes) -> None:
-        calls["n"] += 1
-        if calls["n"] <= 2:
-            raise RuntimeError("the wire is gone")
-
-    sampler = _failing_sampler(6)
+    sampler, live = _mixed_tape()
 
     with pytest.raises(_StopRun):
         await sampler.run(live=live)
 
-    assert sampler.failed_slots == 2, "the total has to survive the recovery that clears the streak"
+    assert sampler.failed_slots == 3, "the total has to survive the recovery that clears the streak"
 
 
 async def test_a_permanently_failing_slot_re_logs_on_a_bound(caplog) -> None:
@@ -1368,11 +1383,13 @@ async def test_a_sampler_that_stops_after_failures_says_so(caplog) -> None:
     through ``main()`` into ``_stop_sampler``: cancellation is what shutdown
     does to this task, the finally sees it, and it needs no signature to change
     in a function no test can call.
-    """
-    def live(frame: bytes) -> None:
-        raise RuntimeError("the wire is gone")
 
-    sampler = _failing_sampler(4)
+    ⚠️ **Same tape as the count arm, for the same reason mutation gave.** With
+    every slot failing, the session total and the open streak are one number,
+    and a report that prints the streak twice reads identically. Here they are
+    3 and 1.
+    """
+    sampler, live = _mixed_tape()
 
     with caplog.at_level(logging.WARNING, logger="booksmart.heatmap.sampler"):
         with pytest.raises(_StopRun):
@@ -1380,7 +1397,9 @@ async def test_a_sampler_that_stops_after_failures_says_so(caplog) -> None:
 
     stopping = [r for r in caplog.records if "stopping" in r.getMessage()]
     assert len(stopping) == 1, "a sampler that produced nothing all session must say so on the way out"
-    assert "4" in stopping[0].getMessage(), "and the report has to carry the count"
+    assert stopping[0].getMessage() == (
+        "heatmap sampler stopping after 3 failed slots, 1 consecutive"
+    ), "the report carries the SESSION TOTAL, not whichever streak happened to be open"
 
 
 # The interval guard, council minors N1 and N2. One guard because it is one
