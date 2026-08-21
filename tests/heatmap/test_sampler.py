@@ -338,6 +338,46 @@ def test_accumulator_is_cleared_at_its_own_bucket_close() -> None:
         assert sampler.accumulator(tier) == {(0, 100): 16}, f"tier {tier} untouched"
 
 
+def test_the_tier_ladder_does_no_work_when_nothing_consumes_it() -> None:
+    """M5. With no store consumer the whole tier ladder is dead work.
+
+    Every path in ``_accumulate`` with an effect outside ``self._states`` is
+    already behind ``if emit is not None``, and ``self._states`` is read by
+    ``accumulator()`` alone, which nothing outside this file calls. So with
+    ``emit=None`` the sampler maintains five accumulators whose output is
+    discarded. Measured while closing B1: **5,712.6 ms of 15,624.2 ms, 36.6% of
+    the sampler's CPU**.
+
+    That is the configuration the POC deploys. Production runs
+    ``HEATMAP_STORE_ENABLED=false`` on all three product containers, so
+    ``heatmap_writer`` is None and ``emit`` is None, and B2's gate means the
+    remaining case is precisely the one that matters: a live subscriber
+    watching, with the store off.
+
+    The council cautioned against skipping it, on the grounds that a later
+    ``HEATMAP_STORE_ENABLED=true`` would need the accumulator warm across the
+    flag. There is no across-the-flag here: ``main.py:2066-2073`` binds ``emit``
+    once from ``heatmap_writer`` and hands it to ``run()`` once, and the setting
+    is read at boot, so changing it means a new process and a fresh ladder.
+
+    ``test_accumulator_is_cleared_at_its_own_bucket_close`` above is the
+    positive control and drives the same ladder through ``_emitted``, which
+    supplies an emit. It must stay green: this is about skipping work nobody
+    consumes, not about breaking the ladder.
+    """
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book)
+
+    for second in range(8):
+        sampler.sample(second * 1000)
+
+    for tier in range(len(sampler._states)):
+        assert sampler.accumulator(tier) == {}, (
+            f"tier {tier} accumulated {len(sampler.accumulator(tier))} keys with "
+            "no consumer to read them"
+        )
+
+
 # --------------------------------------------------------------------------
 # The coarse header (A-D25)
 # --------------------------------------------------------------------------
