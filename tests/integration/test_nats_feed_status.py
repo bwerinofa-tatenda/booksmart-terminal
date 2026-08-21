@@ -533,3 +533,90 @@ class TestUnreadableStampIsNotFreshness:
         """
         status = _feed_stamped(last_heartbeat_utc=_stamp(-45.0)).get_status()
         assert status["bridge.heartbeat_age_seconds"] == 0.0
+
+
+def _ssboe(seconds_ago: float) -> int:
+    """The bridge's own exchange stamp for a trade that old, in epoch seconds."""
+    return int(datetime.now(timezone.utc).timestamp() - seconds_ago)
+
+
+class TestBridgeFeedAgeIsExported:
+    """Liveness is not currency, and every liveness gauge read green.
+
+    On 2026-08-21 the bridge fell to ~38% of real time under the ES/NQ option
+    chains and served data 470-489s old for most of the cash session. It stayed
+    connected throughout: one reconnect in 6.5h, zero gateway rotations, zero
+    dropped ticks, a drained NATS queue, heartbeats answered. Every signal the
+    bridge publishes describes the bridge reporting on ITSELF - frames received,
+    replies returned, queue emptied - and not one of them measures whether the
+    data crossing it is current.
+
+    ``LastTradeSsboe`` is the field that does move, the bridge has published it
+    all along (``BridgeMetrics.cs:129``, commented "for staleness detection"),
+    and nothing has ever read it.
+    """
+
+    def test_age_is_derived_from_the_exchange_stamp(self):
+        status = _feed_stamped(last_trade_ssboe=_ssboe(480.0)).get_status()
+
+        assert 478.0 <= status["bridge.feed_age_seconds"] <= 483.0
+
+    def test_a_current_feed_reads_near_zero(self):
+        """CONTROL: the healthy case must read as fresh, not merely as absent.
+
+        This is the state the same bridge was in until 13:22 UTC that day, on
+        the same gateway, with the same subscriptions.
+        """
+        status = _feed_stamped(last_trade_ssboe=_ssboe(0.0)).get_status()
+
+        assert status["bridge.feed_age_seconds"] <= 2.0
+
+    def test_an_answered_heartbeat_does_not_hide_a_stale_feed(self):
+        """The defect, in one assertion.
+
+        The measured payload from the incident: the link is alive and answering
+        inside a second, and the tape it carries is eight minutes behind the
+        market. Both facts come out of the same status message, and today only
+        the reassuring one is exported.
+        """
+        status = _feed_stamped(
+            heartbeat_rtt_ms=766.0,
+            last_heartbeat_utc=_stamp(1.0),
+            last_trade_ssboe=_ssboe(489.0),
+        ).get_status()
+
+        assert status["bridge.heartbeat_rtt_ms"] == 766.0
+        assert status["bridge.heartbeat_age_seconds"] <= 3.0
+        assert status["bridge.feed_age_seconds"] >= 487.0
+
+
+class TestUnreadableSsboeIsNotFreshness:
+    """None, never 0.0, and never an age measured from 1970.
+
+    ``LastTradeSsboe`` is a C# ``long``, so a bridge that has not yet seen a
+    trade publishes 0 rather than omitting the key. Treating that as an epoch
+    second yields an age of ~56 years, which trips every threshold the moment a
+    process starts; treating it as an age of 0.0 says "traded this instant",
+    which is the frozen-RTT blindness wearing a new number. Both are wrong in
+    the direction that costs an alarm its credibility, so it is neither.
+    """
+
+    def test_a_zero_ssboe_is_not_a_1970_trade(self):
+        status = _feed_stamped(last_trade_ssboe=0).get_status()
+        assert status["bridge.feed_age_seconds"] is None
+
+    def test_a_missing_ssboe(self):
+        assert _feed_stamped().get_status()["bridge.feed_age_seconds"] is None
+
+    def test_an_unreadable_ssboe(self):
+        status = _feed_stamped(last_trade_ssboe="not-a-number").get_status()
+        assert status["bridge.feed_age_seconds"] is None
+
+    def test_no_bridge_status_at_all(self):
+        feed = NatsFeed(config=NatsFeedConfig(url="nats://test:4222"))
+        assert feed.get_status()["bridge.feed_age_seconds"] is None
+
+    def test_a_stamp_from_the_future_clamps_to_zero(self):
+        """Exchange clocks run ahead of this process often enough to matter."""
+        status = _feed_stamped(last_trade_ssboe=_ssboe(-45.0)).get_status()
+        assert status["bridge.feed_age_seconds"] == 0.0
