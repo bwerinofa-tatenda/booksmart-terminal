@@ -9,13 +9,11 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: §9 BUILDING. Steps 1 to 4 committed and green: the refill tracker, the
-clip statistic and the persistence path are all in the tree behind no flag. The
-full suite has NOT yet been run at 7a568b2c: the run that found the migration
-gate predates the fix for it, so step 6 owns that evidence. Step 5 (the
-mutation pass) is running, and it edits source, so no background suite may run
-across it
-LAST UPDATED: 2026-08-21, §9.5 step 4 close and step 5 dispatch
+STATUS: §9 BUILDING. Steps 1 to 5 committed and green: the refill tracker, the
+clip statistic and the persistence path are all in the tree behind no flag, and
+the mutation pass kills 18 of 18. Step 6 (the full suite) is the last one, and
+its run is in flight
+LAST UPDATED: 2026-08-21, §9.5 step 5 close
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -147,14 +145,54 @@ DONE:
   a logged drop. That is silent loss with no crash, on the one signal that
   cannot be recovered from history. Recorded in the migration docstring.
 
+- §9.5 step 5 DONE (bbd05515). 18 mutants, applied one at a time against
+  `tests/test_refill_tracker.py`, `test_refill_persistence.py`,
+  `indicators/test_meta_order_clip_sizes.py`,
+  `indicators/test_meta_order_clusterer.py` and `test_large_trade_meta_order.py`
+  (baseline 73 passed). Runner at `<scratchpad>/mutate.py`; it reverts from git
+  in a `finally` and prints the tree state at the end, which read `clean` on
+  both passes. FIRST PASS: 14 killed, 4 survived. SECOND PASS after the four
+  tests were written: 18 of 18 killed.
+
+  | # | Mutation | Killed by |
+  |---|---|---|
+  | M01 | `ratio_floor` gate never fires | `test_light_volume_at_a_level_opens_nothing` |
+  | M02 | `net_flat_fraction` gate never fires | `test_a_level_that_is_eaten_and_not_replaced_opens_nothing` |
+  | M03 | rests-nothing gate removed | `test_a_level_that_rests_nothing_opens_nothing` |
+  | M04 | near cut removed from `_qualifies` | `test_a_far_level_opens_nothing` |
+  | M05 | `min_traded_contracts` floor removed | `test_a_tiny_level_eaten_by_a_tiny_print_opens_nothing` (NEW) |
+  | M06 | gap tolerance removed | `test_the_episode_ends_faded_when_nothing_decisive_happens` |
+  | M07 | CONSUMED_THROUGH branch dead | `test_the_episode_ends_consumed_through_when_price_crosses_the_level` |
+  | M08 | PRICE_LEFT branch dead | `test_the_episode_ends_price_left_when_the_defence_works` |
+  | M09 | PULLED branch dead | `test_the_episode_ends_pulled_when_the_size_leaves_untouched` |
+  | M10 | FADED replaced by PULLED | `test_the_episode_ends_faded_when_nothing_decisive_happens` |
+  | M11 | episode side inverted | `test_the_side_is_fixed_at_open_and_survives_the_mid_crossing_it` (+3) |
+  | M12 | `collapse_fraction` never reached | `test_the_episode_ends_pulled_when_the_size_leaves_untouched` (+1) |
+  | M13 | clip tie-break flipped to smaller | `test_clip_profile_breaks_a_tie_toward_the_larger_size` |
+  | M14 | clip non-positive filter removed | `test_clip_profile_ignores_non_positive_sizes` |
+  | M15 | burst deque capped at 4 | `test_a_crowd_burst_reports_a_scattered_clip_profile` |
+  | M16 | modal share rounded to 0 dp | `test_clip_profile_keeps_four_decimal_places_of_share` (NEW) |
+  | M17 | `book_oscillation` on stacking alone | `test_stacking_without_pulling_is_not_oscillation` (NEW) |
+  | M18 | `_prune_clips` no longer prunes | `test_prints_before_the_episode_do_not_enter_its_clip_profile` (NEW) |
+
+  The four survivors were not near-misses, and what they have in common is
+  worth carrying: each was a behaviour every existing assertion was
+  ACCIDENTALLY INSENSITIVE to. M16 survived because every other share
+  assertion is either exactly 1.0 or a range, and both read the same at 0 and
+  at 4 decimal places. M17 survived because the core test holds stacking and
+  pulling both at zero, where AND and OR agree. M05 survived because no test
+  used a level small enough for the scale-free ratio to matter. M18 was the
+  one that was not merely unpinned but mis-labelled: it sits under
+  "Housekeeping" and reads as a memory bound, while a price is reused all
+  session, so stale samples would have opened the next episode at that price
+  reporting a clip profile describing prints that were not part of it.
+
 NEXT:
-- §9.5 step 5: the mutation pass, per `pin-the-defect`. Mutate and confirm a
-  named test kills each of: `ratio_floor`, `net_flat_fraction`, the
-  rests-nothing gate, the near cut, the gap tolerance, each of the four
-  `end_reason` branches, `clip_profile`'s tie-break and its non-positive
-  filter, and the burst deque cap. Apply, kill, revert, report the killing test
-  by name for each. Then step 6 (full suite and ruff, output shown). The build
-  joins the existing deploy queue at §9.6.
+- §9.5 step 6: full `PYTHONPATH=src python -m pytest tests -q` and
+  `python -m ruff check src scripts tests`, output shown. Ruff is already
+  green at bbd05515. The build joins the existing deploy queue at §9.6 rather
+  than forcing its own, and migration 0038 goes with or ahead of that image,
+  never after it.
 - Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
   Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
   to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
