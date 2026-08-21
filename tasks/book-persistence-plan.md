@@ -673,6 +673,30 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
         NOT a go), `BRIDGE-DOWN` (no log line for 15 min), `WATCH-ERROR` (three failed polls), and
         `WINDOW-CLOSED` at 20:45Z, which hands the step to Monday.
       - **Is it still alive** `Read` the output path. Empty and no notification means still polling.
+      ✅ **THE OPERATOR GRANTED THE `docker kill` PERMISSION AT ABOUT 14:40Z, WHICH CLOSES THE GATE
+      THAT HAD REFUSED THREE TIMES. STEP 13 IS NO LONGER PERMISSION-BLOCKED; IT IS BRIDGE-BLOCKED,
+      AND THOSE ARE DIFFERENT GATES.** D288's "a refusal is a retryable event" is now moot for this
+      step: it is simply allowed.
+      ▶ **THE RUN IS SCRIPTED AND SELF-GATING, at `<scratchpad>/step13_arm1.ps1`.** It is untracked
+      and machine-local, so recreate it from this block if it is gone. It checks four preconditions
+      and REFUSES rather than proceeding on any one of them: the lever reads `false` by name off
+      `docker inspect`, the container is running, autoheal is `Ready` (not already `Disabled`, which
+      would mean something else owns it), and the bridge has been reconnect-quiet for 30 minutes.
+      It disables autoheal, kills, starts, observes 180 s, then reports the reseed-line count, the
+      `level_count` tail, and two validity counters. **It re-enables autoheal in a `finally` that
+      also covers the refusal path**, so a failed precondition cannot leave the scheduled task off.
+      🔑 **IT RAN AT 14:46Z AND ABORTED ON PRE-4, AND THE ABORT IS THE POINT.** Preconditions 1 to 3
+      all passed: `BOOK_RESEED_ENABLED=false`, NQ running since `07:29:19.111Z`, autoheal `Ready`.
+      PRE-4 caught a reconnect **0.1 minutes old**. **A fourth reconnect had fired at 14:45:55Z**,
+      and I had measured the bridge at 14:44:13Z, seen 20.1 quiet minutes, and been within a
+      sentence of calling the loop broken. **Two minutes of judgement would have put a SIGKILL into
+      the window that reconnect landed in**, which is the void case exactly, and the run would have
+      cost tape and returned nothing. Nothing was touched: no container killed, no task disabled.
+      ⚠️ **The cadence is the useful new fact, and it argues against waiting this out today.**
+      20.1, 20.9 and 21.8 minutes between the four reconnects is metronomic, not decaying, so
+      nothing in the data suggests the loop self-heals before the close at about 21:00Z. The 30
+      minute floor cannot be met by a loop with a 21 minute period; **the loop has to STOP, not
+      slow down**, and the watch will say so either way.
       ⚠️ **THE FIRST ATTEMPT AT THIS WATCH FAILED SILENTLY AND THE FAILURE IS WORTH THE LINE.** It
       was armed through the `Monitor` tool, which runs its script under Bash, and Bash on this host
       had stopped returning output entirely - a bare `echo` produced nothing. The monitor therefore
@@ -689,8 +713,9 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       21:00Z, or Monday 2026-08-24. **I had checked the hour and never checked the day**, which is
       the same scope error D350 records one level out: a window is a time AND a date.
       🛑 **AND THE STEP IS NOW HELD ON SOMETHING MEASURED RATHER THAN ON A PREFERENCE: the bridge is
-      in a reconnect loop that voids arm 1.** Reconnects at 13:43:11Z, 14:03:14Z and 14:24:09Z,
-      roughly 20 minutes apart, after six clean hours; each clears subscriptions and issues a fresh
+      in a reconnect loop that voids arm 1.** Reconnects at 13:43:11Z, 14:03:14Z, 14:24:09Z and
+      14:45:55Z, a metronomic 20.1, 20.9 and 21.8 minutes apart, after six clean hours; each clears
+      subscriptions and issues a fresh
       `subscribe_market_data` for NQU6, which earns a snapshot and fills the book with no lever
       involved. Step 13's own note now carries the measurement, the corrected discriminator, and the
       new precondition. **This is not a scheduling call. An arm-1 run started inside this loop
@@ -1404,7 +1429,32 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       in-band levels), so heavy flow can push that count up for a reason that has nothing to do with
       the lever. ✅ Arm 1's DECIDING criterion is unaffected either way, because it is the absence of
       any `book.reseed_*` line at all, which `test_disabled_publishes_nothing` pins and which no
-      arrival rate can forge. So RTH degrades the soft half of arm 1 and none of the hard half. Read the criterion off `docker logs --since 5m booksmart-booksmart-1`:
+      arrival rate can forge. So RTH degrades the soft half of arm 1 and none of the hard half.
+      🔴 **THAT SENTENCE IS ABOUT RTH FLOW AND DOES NOT LICENSE A RUN DURING A RECONNECT LOOP. I
+      NEARLY USED IT TO DO EXACTLY THAT AT 14:42Z ON 2026-08-21, WITH THE OPERATOR'S PERMISSION IN
+      HAND AND THE BRIDGE STILL LOOPING.** The reasoning that almost went through: permission was
+      the only gate left, the hard criterion is unforgeable, therefore run it. Every clause is true
+      and the conclusion is wrong, which is why it is worth the space.
+      🔑 **The error is that "hard" and "deciding" are not the same word, and for THIS step the soft
+      half is the substantive one.** Read what the control is FOR at the paragraph above: a second
+      product held at `false` must **stay near-empty** across an ungraceful restart, then seed once
+      the flag is flipped. The finding is about the BOOK, not about the log. So:
+      - **The absence of `book.reseed_*` proves the LEVER did not fire.** That was never in doubt.
+        The flag is off and `test_disabled_publishes_nothing` already pins the silence at `d798192`.
+        A live run that establishes only this has bought a unit test's result with a SIGKILL.
+      - **The level count staying near 0 proves NOTHING ELSE seeded the book**, which is the claim
+        the control exists to make and the only one that is not already in the suite.
+      ⚠️ **And a reconnect does not "degrade" the soft half the way heavy flow does; it destroys
+      it.** RTH fills a book gradually by tick accumulation, so a raised count is still readable
+      against a known passive rate (§64's 192.3 in-band levels). A reconnect issues a fresh
+      `subscribe_market_data`, which earns a full Rithmic **snapshot** and lands the book at
+      near-full depth at once, the 1266-level shape the graceful path produced. There is then no way
+      to separate "the lever is off so the book stayed empty" from "a reconnect filled it", and that
+      is the whole question. **Degraded evidence can be reasoned about; forged evidence cannot.**
+      ▶ **So the precondition stands even with permission granted**, and the two are independent
+      gates rather than one: permission decides whether the kill is ALLOWED, the bridge decides
+      whether the result MEANS anything. Clearing the first does not clear the second, and an
+      operator granting the first has not been asked about the second. Read the criterion off `docker logs --since 5m booksmart-booksmart-1`:
       `book.reseed_requested` carrying `symbol=GCZ6` **bare** rather than `GCZ6:COMEX`, followed by
       `book.reseed_seeded` inside 30 s, closes the live half and confirms D309 on the wire; a
       `book.reseed_timeout` re-opens it.
