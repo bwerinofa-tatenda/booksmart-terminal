@@ -24,6 +24,27 @@ file explains why the dwell is 100 ms rather than 750 ms except the sentence in 
 So the load-bearing column is **Landed in**, not the ruling text. An empty or vague destination is
 the alarm. The register is the index; the substance belongs in the document that owns the surface.
 
+⚠️ **A third failure mode, found 2026-08-21 and worse than either of the two above because it defeats
+the alarm rather than raising it: a destination that is filled in and WRONG.** An empty cell is
+visible. A path that does not resolve looks exactly like a path that does, so nobody checks it, and
+the ruling is unreachable from the one file whose job is to reach it. Two of the 85 paths this
+register names did not resolve, and neither was a lost artifact: the Phase 0 gate report is on disk
+under a different name than the row predicted, and the G8 headless harness is under `frontend/`
+rather than at the repo root. **Both were recoverable only because another document happened to name
+the real path.**
+
+The check is now mechanical and takes a second, and this file is the one that gets the strict form:
+`python scripts/check_doc_paths.py --strict tasks/operator-rulings.md`. Run it after adding rows, and
+treat a non-resolving path as the same alarm as an empty cell. Strict is right here and wrong almost
+everywhere else, because it also reports a path that resolves under a different prefix, and in this
+file that is exactly the **vague** destination the paragraph above already calls an alarm. Both
+corrections are in, so the file now reports **zero** broken destinations and **22** vague ones, all
+of the shape `capture.py` where the row means `src/booksmart/recorder/capture.py`. Those 22 resolve
+today and are a legibility debt rather than a loss; a bare filename that later gains a second copy
+somewhere on the tree becomes ambiguous without anything having edited this file, which is how a
+vague destination turns into a wrong one on its own. Prefix them as the rows are next touched rather
+than in one sweep.
+
 **The tell to watch for.** Both losses were short items inside long messages. The long items get
 long answers, and long answers leave artifacts behind; the short items get one-word answers, and a
 one-word answer leaves nothing. The rule that follows is counterintuitive and it is the useful one:
@@ -516,7 +537,7 @@ The operator asked for recommendations only, then ruled all three at once with "
 
 | Ruling | Landed in | Status |
 | --- | --- | --- |
-| **Shorten the structural descriptor names** to the register `PDH`/`PDL` already sets: `SESSION HIGH`/`SESSION LOW` to `HOD`/`LOD`, `WEEKLY HIGH`/`WEEKLY LOW` to `WKH`/`WKL`. Keep ` · NAKED` whole. Leave GD1 at 110 px | `frontend/src/features/chart/overlays/keyLevels.ts` (the four `pushValid` labels plus the module docstring's descriptor-register paragraph); `keyLevels.test.ts`; `scripts/headless-g8.mjs` `PRODUCTION_DESCRIPTORS`; recorded at `docs/chart-gutter-redesign-plan.md` §5.3 and §10 | applied, 17 widths asserted at both text steps |
+| **Shorten the structural descriptor names** to the register `PDH`/`PDL` already sets: `SESSION HIGH`/`SESSION LOW` to `HOD`/`LOD`, `WEEKLY HIGH`/`WEEKLY LOW` to `WKH`/`WKL`. Keep ` · NAKED` whole. Leave GD1 at 110 px | `frontend/src/features/chart/overlays/keyLevels.ts` (the four `pushValid` labels plus the module docstring's descriptor-register paragraph); `keyLevels.test.ts`; `frontend/scripts/headless-g8.mjs` (corrected 2026-08-21 from `scripts/headless-g8.mjs`, which is not a path on this tree) `PRODUCTION_DESCRIPTORS`; recorded at `docs/chart-gutter-redesign-plan.md` §5.3 and §10 | applied, 17 widths asserted at both text steps |
 | **Start VP/DP Phase B now**; nothing gates it and the descriptor item touches none of its files | `tasks/chart-gutter-redesign.md` NEXT, and the Phase B inbound-debt note at `docs/vp-dp-sprint-plan.md` | in progress |
 | **No em-dash sweep.** Forward-only, on the STE-retirement precedent: files created from here comply, the roughly 50 legacy `describe` titles that use one as a separator stay | `tasks/chart-gutter-redesign.md` DECIDED. No code change | applied by deciding not to act |
 
@@ -926,7 +947,7 @@ settings"*
 | what was ruled | where it lives now |
 |---|---|
 | **Codex is available again and is the council's second leg for the final gate.** This *lapses* the 2026-08-16 Fable substitution rather than overruling it | `.claude/agents/opus-reviewer.md`: the frontmatter `description`, the ruling box at the head of the council section, and the leg mechanics promoted out of the `<details>` block back into step 2 |
-| **Run the council now, at the current settings.** Applied to Phase 0 of `docs/heatmap-poc-plan.md` | `docs/heatmap-poc-plan-gate-1.md`, the gate report; `docs/heatmap-poc-plan.md` STATUS block records the dispatch |
+| **Run the council now, at the current settings.** Applied to Phase 0 of `docs/heatmap-poc-plan.md` | ~~docs/heatmap-poc-plan-gate-1.md~~ (struck, and deliberately not in backticks, because it names no file), the gate report, **which landed under a different name and is `docs/heatmap-poc-phase-0-gate.md` plus the verbatim Codex leg at `docs/heatmap-poc-phase-0-gate-codex-leg.md` (`ac15ff0`), both tracked. Corrected 2026-08-21; the report was never lost, only unfindable from here.** `docs/heatmap-poc-plan.md` STATUS block records the dispatch, and it is what resolved this |
 
 🔑 **Why this is a lapse and not a reversal, and it matters for how the file is edited.** The
 2026-08-16 ruling was written with its own expiry condition inside it: *"the second leg is FABLE,

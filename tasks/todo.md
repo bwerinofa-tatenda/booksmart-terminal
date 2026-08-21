@@ -13,12 +13,12 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Retest the record's stale blocked labels, and finish what they parked
 
-**STATUS:** IN PROGRESS, and the *labelled* half is closed. Seventeen steps committed. Every
+**STATUS:** IN PROGRESS, and the *labelled* half is closed. Eighteen steps committed. Every
 `refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
 struck in place, annotated with their correction, or correct as history. The widened form from D323,
 stale **mechanisms** rather than stale labels, is now running by bounded target rather than by grep,
-because it has no finite hit list. Two targets are done, `AGENTS.md` and `.claude/agents/`.
-Non-deploy-blocked by design.
+because it has no finite hit list. Three targets are done: `AGENTS.md`, `.claude/agents/` and
+`tasks/operator-rulings.md`. Non-deploy-blocked by design.
 **LAST UPDATED:** 2026-08-21
 
 **Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
@@ -94,16 +94,28 @@ the one already on the page.
       `description:` carrying a colon is invalid YAML. Recorded, deliberately not fixed: the fix is
       an untested frontmatter edit to five dispatched agents, bought for word choice on internal
       files. The gate was checked rather than assumed and fails loudly.
+- [x] `<pending>` — **D333. `tasks/operator-rulings.md`: two destinations filled in and WRONG, both
+      corrected, and the register's alarm is on emptiness so it could not see either.** A
+      non-resolving path looks exactly like a resolving one. Neither was a lost artifact: the Phase 0
+      gate report landed under a different name and the G8 harness is under `frontend/`. Also
+      `scripts/check_doc_paths.py`, written red-first, 12 mutations all killed, which makes the check
+      one command. Its `moved` verdict is behind `--strict` because a gate nobody runs catches
+      nothing: 45 unresolved on `AGENTS.md` strict against 6 plain, and all 6 are correct.
 
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
 1. Continue the widened sweep for stale **mechanisms** (D323): a recorded *cause* decays exactly as a
    recorded *refusal* does, and nothing about it looks parked. There is no finite grep for this half,
-   so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329) and `.claude/agents/`
-   (D330).** Next targets in leverage order: `tasks/lessons.md`, which every session is told to read
-   at start; `docs/implementation-order-2026-08-15.md`, the entry point; then the sprint documents
-   that own a live surface. The method that worked is in D329: take a document that makes checkable
+   so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329), `.claude/agents/` (D330) and
+   `tasks/operator-rulings.md` (D333).** Next targets in leverage order:
+   `docs/implementation-order-2026-08-15.md`, the entry point, whose own memory note says it holds no
+   start-here field; then the sprint documents that own a live surface. **`tasks/lessons.md` is NOT a
+   good target and was dropped after being listed here**: it is a dated record of corrections rather
+   than a document that instructs, so its entries are meant to read as history and a stale one is not
+   a defect in the same way. The method that worked is in D329: take a document that makes checkable
    claims, test each against the tree rather than asking whether it looks old, and **run the control
-   on your own instrument** as well as on the claim.
+   on your own instrument** as well as on the claim. From D333, one addition to the method:
+   `python scripts/check_doc_paths.py <doc>` now does the path and anchor half mechanically, so the
+   reading time goes to the claims. Run it plain on a prose document and `--strict` on a register.
 2. ~~Remaining untested hits are in untracked `docs/` reports, chiefly
    `docs/heatmap-feasibility.md:693,769,5574`.~~ ✅ **Done, and the sentence was wrong in exactly the
    way this sweep exists to correct: that file is TRACKED.** All three hits are corrected in
