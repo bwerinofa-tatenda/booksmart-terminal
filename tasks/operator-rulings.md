@@ -1163,3 +1163,29 @@ this.
 | Phase 2 builds the frontend `HEAT_COLUMN` subscription | `docs/work-inventory.md` **D357**, and the plan amendment at `docs/heatmap-poc-plan.md` Phase 2 |
 | Phase 2's exit criterion stands; the plan's `:2360` / `:2610` contradiction is closed by widening the phase | `docs/heatmap-poc-plan.md` Phase 2 header amendment |
 | MAJOR 1 is fixed by per-tier isolation, with a content-decoding regression test | `tasks/heatmap-phase-2-2026-08-21.md` step 2.8 part 3, and its `Dnnn` row once measured |
+
+---
+
+## 2026-08-21. The iceberg's useful residue enters the toolset: three readings, planned in §9
+
+**The operator's words, in order.** First: *"back to the iceberg talk, is it possible to have a
+smaller and simpler version of it that gives us what we need for the loading etc states, such as
+refills and those other things you mentioned. look into this."* Then, on the desk's answer that
+refill alone is not the whole of it: *"ok how do we add all this to our tools, sounds like we need
+it. can you draft a plan?"*
+
+**What that ratifies, and per D298 every design call inside it stays MINE.** Three readings enter:
+the refill tracker with episode endings, the clip-size statistic in two placements, and reload
+sequencing (parked to the family build). The shape decisions taken on the operator's behalf are
+recorded as **D358**: a separate `LiquidityRefillEvent` rather than a sixth F16 marker state,
+`end_reason` from the first commit, alternation as confidence never gate, log-first strictly, all
+defaults in code with no `config/` or `skills/` edits in phase 1. D353 is untouched: the suite
+stays retired, and the plan extracts nothing from it.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| The three readings are wanted ("sounds like we need it") and a build plan exists | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §9, and the page block "What the iceberg leaves behind" in artifact 5.7 |
+| Separate event, not a sixth marker state, and the other five design calls | `docs/work-inventory.md` **D358**, and §9.0 rows 1-6 |
+| Reload sequencing is deferred to the loading-family build | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §9.6 last sentence |

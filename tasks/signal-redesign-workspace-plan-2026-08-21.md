@@ -9,9 +9,9 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: 5.7 BUILT and PUBLISHED; awaiting the operator's answers to the numbered
-questions
-LAST UPDATED: 2026-08-21, 5.7 build turn
+STATUS: 5.7 BUILT and PUBLISHED; §9 hidden-size sensors PLANNED, D358 allocated,
+page folded and republished; awaiting the operator's go on the §9.5 build order
+LAST UPDATED: 2026-08-21, §9 planning turn
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -71,8 +71,20 @@ DONE:
   5. republished to the same URL.
 - D353 allocated: the iceberg suite stays retired, with the measured anatomy as its
   reasoning. It does NOT delete the suite.
+- §9 authored: the hidden-size sensor build plan (refill tracker with episode
+  endings, clusterer clip statistic; reload sequencing parked to the family build).
+  Six calls in §9.0, D358 allocated for the separate-event shape. The found fact
+  driving it: `dynamics.py:383` gates on net impact, so refill windows are
+  structurally invisible today and calibration cannot come from stored history.
+  Page block "What the iceberg leaves behind" folded into 5.7 and republished;
+  the ruling registered in `tasks/operator-rulings.md`. (Committed with this
+  block; sha in the log.)
 
 NEXT:
+- On the operator's go: §9.5 step 1. Write and commit the RED
+  `tests/test_refill_tracker.py` on its own (`PYTHONPATH=src python -m pytest
+  tests/test_refill_tracker.py -q`, expected to fail on the missing module),
+  then step 2 turns it green. The build joins the existing deploy queue at §9.6.
 - Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
   Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
   to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
@@ -107,7 +119,9 @@ DECIDED:
   redesign-proposal part, in one build. The operator can trim at plan review.
 - The pulling/stacking-vs-distance doctrine goes into the liquidity section and is
   reused as the worked episode-detector example in the redesign part.
-- Chat-first: this task changes no repo code. The only repo write is this spec file.
+- Chat-first: the workspace build changes no repo code; the only repo write is this
+  spec file. The §9 build phase is the deliberate exception, armed separately by the
+  operator; its decisions are §9.0 rows 1-6.
   Doctrine agreed in later chat turns is recorded to `docs/market-dynamics-ledger.md`
   per the standing ledger rule, in the turn it is agreed.
 
@@ -1215,3 +1229,203 @@ Q-regex in the transcription checker already matches them):
 3. Mermaid count becomes 8/8 inside `.plate`; tables all in `.tablewrap`; tag
    balance clean; no en dash, no prose double hyphen.
 4. Republish to the same URL with the favicon and the title unchanged.
+
+### 9. Extension: hidden-size sensors (the refill tracker and the clip statistic)
+
+Operator direction 2026-08-21, two messages. First: "back to the iceberg talk,
+is it possible to have a smaller and simpler version of it that gives us what
+we need for the loading etc states, such as refills and those other things you
+mentioned. look into this". Then, on the desk's findings and the three-reading
+answer: "ok how do we add all this to our tools, sounds like we need it. can
+you draft a plan?" This section is that plan. It covers the two sensors that
+are new code (the refill tracker with episode endings, and the clip-size
+statistic) and parks the third reading (reload sequencing), which is
+ledger-layer sequencing belonging to the family build in §8. D353 stands:
+nothing here extracts from the retired suite.
+
+**9.0 DECIDED (desk recommendations, taken by the operator's "ok how do we add
+all this to our tools"; per D298 each stays the desk's).**
+
+1. **Separate event, not a sixth marker state.** The refill tracker publishes
+   its own `LiquidityRefillEvent` (defined beside `LiquidityMarkerEvent`,
+   `core/types.py:449`); F16's five states and their ruled doctrine are
+   untouched. F16 answers "which way is the book leaning"; this answers "is
+   someone hiding size"—different questions that happen to share a sampler.
+   Reversal: one edit at the emit site plus an F16 register amendment.
+   Recorded as **D358**.
+2. **`end_reason` ships in the first commit.** How an episode ends is the
+   trade (consumed-through, pulled, price-left, faded); a log without endings
+   cannot answer the calibration question "which ending predicts what".
+3. **The alternation counters are confidence, never a gate.** A refill faster
+   than the sub-comparison cadence shows no book oscillation at all (the size
+   is restored between samples) while the trade counters still catch it;
+   gating on `stacking_count`/`pulling_count` would blind the detector to
+   exactly the fastest, most mechanical refills.
+4. **Log-first, strictly.** No consumer, no WS serializer, no Telegram
+   surface, no emission influence until distributions are measured from live
+   tape. The provisional constants below exist only to bound log volume; the
+   real thresholds come from the logged data. Same path as §8 block (f).
+5. **All defaults live in code; no `config/` or `skills/` edits in this
+   phase.** Editing the live-mounted templates ahead of the image that reads
+   them is the 2026-08-14 incident class. Per-product overrides can move to
+   the templates after calibration, behind the deploy that reads them.
+6. **Additive only on shared surfaces.** The clusterer's payloads gain keys;
+   no existing key changes shape or meaning.
+
+**9.1 Why this is small: the found fact.** The dynamics sampler already
+accumulates, per price per window, everything a refill detector needs:
+`stacking_count`, `pulling_count`, `volume_at_window_start`,
+`volume_at_window_end` (`_PriceAccumulator`, `liquidity/dynamics.py:50-57`)
+plus trades at that exact price (`_window_trade_count` and
+`_window_trade_volume`, `:88-89`). But the flush loop gates on net book
+change—`if abs(acc.net_impact) < threshold: continue` (`dynamics.py:383`)—and
+a refilling level nets to about zero by construction: consumed 400,
+replenished 400, skipped. The refill signature is structurally invisible to
+the marker path, and `public.liquidity_dynamics` therefore holds no
+refill-shaped windows. Calibration CANNOT come from stored history, only from
+running the logger; that is why this ships ahead of the rest of the family.
+The detector is the opposite gate over the same accumulators.
+
+**9.2 The refill tracker.** New module
+`src/booksmart/indicators/liquidity/refill.py`, class `RefillTracker`,
+composed inside `LiquidityMarker` (one attribute, two call sites: a forward
+from `on_trade` carrying the print size, and one pass over ALL accumulators in
+`_flush_window` before the `:383` gate, receiving the window's trade maps, the
+mid, the key-level list, and the timestamp). `RefillConfig` dataclass beside
+it; defaults in code per 9.0 row 5. Constants marked P are provisional in the
+9.0-row-4 sense.
+
+Candidate window, all conditions together:
+
+- `distance_ticks < near_max_ticks`—the same doctrine-6 near cut F16 uses; no
+  new distance constant.
+- `traded_volume >= ratio_floor * display_ref` where
+  `display_ref = max(volume_at_window_start, volume_at_window_end, 1)`;
+  `ratio_floor` P=1.0. The level absorbed at least what it ever displayed.
+- `traded_volume >= min_traded_contracts`, P per product—an absolute floor so
+  one-lot noise at a two-lot level cannot qualify.
+- `abs(net_impact) <= net_flat_fraction * display_ref`, P=0.25—and it is
+  still there.
+
+Episode state per tick-grid key (`_tick_key`): side fixed at open (a bid-side
+level below mid refilling is a passive buyer, PASSIVE_LOADING long),
+refill_windows, consumed_total, max replenishment ratio, clip stats, opened
+and last-extended timestamps. Gap tolerance `max_gap_windows` P=1
+non-qualifying window before the episode closes FADED. `end_reason`:
+
+- `CONSUMED_THROUGH`—the final window printed at the level, the displayed
+  size collapsed, and mid crossed beyond it at flush. Break confirmation;
+  keeps `_realized_break`'s sweep-not-depletion doctrine.
+- `PULLED`—size collapsed with no or few prints against it. The defender
+  withdrew: loaded in full or abandoned; which one is resolved by what price
+  does next, downstream, not guessed here.
+- `PRICE_LEFT`—the level's distance reached `near_max_ticks` on the defended
+  side. The defense worked; reuses the existing near cut, no new constant.
+- `FADED`—gap tolerance exceeded with nothing decisive. Logged like the rest.
+
+Clip statistic at the level: `RefillTracker.on_trade` keeps a bounded per-level
+deque of print sizes (near levels only, pruned at flush), and episodes report
+`modal_clip_share`, `mode_size`, `distinct_sizes`—an iceberg's display
+quantity is constant, so its prints cluster at one size. This corroborates the
+book read from the independent trade stream; two sensors agreeing is the audit
+property.
+
+Emission: publish on OPEN, on each EXTEND, and on END—the time series is what
+calibration consumes. Defensive like the sampler's own `on_trade`: a sensor
+must never be able to take the feed loop down.
+
+**9.3 The clip statistic in the clusterer.**
+`concentration/clusterer.py`: `_Burst` gains a bounded deque of print sizes;
+`active_meta_order()` and the completed-burst records gain `modal_clip_share`,
+`mode_size`, `distinct_sizes` (additive, 9.0 row 6). Placement two of the same
+statistic: inside a directional burst it separates one algorithm slicing a
+parent order from a crowd piling in, which upgrades aggressive LOADING from
+"large trades appeared" to "one participant is working size".
+
+**9.4 Persistence.** Locate the component that persists
+`LiquidityMarkerEvent` into `public.liquidity_dynamics` and mirror it exactly
+for refill episodes: same schema choice, same hypertable decision, new table
+`refill_episodes`, alembic migration on the current chain head at build time.
+The writer is defensive: a missing table logs `refill.persist_failed` and
+drops the row; it never raises. Structlog keys: `refill.episode_open`,
+`refill.episode_extend`, `refill.episode_end`.
+
+**9.5 Build order (red before green, each step committed path-scoped).**
+
+1. RED: `tests/test_refill_tracker.py`—the candidate gate (qualifying window
+   fires; below the ratio floor does not; far level does not), the
+   cadence-blind case (zero alternation, heavy traded volume, flat net STILL
+   fires, alternation reported false), all four endings, side fixed at open,
+   never-raises on malformed input. Committed failing, on its own.
+2. GREEN: `refill.py`, the event, the two wiring call sites. Suite green,
+   ruff clean.
+3. RED then GREEN: the clusterer clip statistic.
+4. Persistence and the migration, with §9.4's locate-and-mirror verification.
+5. Mutation pass per `pin-the-defect`: mutate each gate comparison
+   (`ratio_floor`, `net_flat_fraction`, the near cut, each `end_reason`
+   branch, the gap tolerance); name the test that kills each; revert.
+6. `python -m pytest tests -q` and `python -m ruff check src scripts tests`,
+   output shown. No emoji in any new code file.
+
+**9.6 Deploy and activation.** Code takes effect on image rebuild plus
+recreate and at no earlier moment (`src/` is baked into the image, not
+mounted); the migration applies from the freshly built image inside
+`deploy.ps1`'s own ordering, so the mech-sprint 0028 hazard is handled by
+riding that script. Joins the existing deploy queue rather than forcing its
+own. Post-deploy check: rows arriving in `refill_episodes` within the first
+RTH hour, and the three structlog keys visible in `docker compose logs`. Then
+the calibration clock runs: distributions of the replenishment ratio,
+refill_windows, and endings against subsequent movement; thresholds ruled from
+measurement; only then any consumer, which is §8's PASSIVE_LOADING episode
+reading refill events as one input. Reload sequencing (the traveling iceberg:
+same-side episodes re-established at successive levels) is ledger-layer
+sequencing over these events and builds with the family, not here.
+
+**9.7 VERBATIM page content.** Lands inside 5.7 as a new `.col` after the
+iceberg paragraph and before the questions, heading "What the iceberg leaves
+behind" as an `h3`; the endings render as a `.tablewrap` table whose cell text
+is outside the transcription gate; the fourth settled line joins the existing
+callout. The paragraphs, byte-identical (HTML entities excepted):
+
+"A smaller iceberg is possible because the hard part is already running. The
+dynamics sampler accumulates, per price and per window, how many
+sub-intervals the size grew or shrank, the size at the window's start and
+end, and the trades that printed at that exact price. But its flush gates on
+net change, and a refilling level nets to about zero by
+construction—consumed 400, replenished 400, skipped. The refill signature is
+not merely unread today, it is structurally invisible: the one component that
+computes every input the detector needs discards exactly the windows the
+detector wants. So the sensor is the opposite gate over the same
+accumulators: heavy volume traded into a near level whose displayed size ends
+where it started. Order a hundred lines, and nothing of the retired suite
+survives into it—measured, not asserted: even the suite's simplest file keyed
+everything on order identity, which the mini version does not need at all."
+
+"That a level is refilling arms us; how it stops is the trade. Every episode
+ends with a reason, shipped from the first commit, because the calibration
+question the log must answer is which ending predicts what."
+
+"Two companion readings ride the same data. Clip size: an iceberg's display
+quantity is constant, so the prints it generates cluster at one size—at a
+refilling level this corroborates the book read from the independent trade
+stream, and inside a directional burst it separates one algorithm slicing a
+parent order from a crowd piling in. And reload sequencing—the same side
+re-establishing a refill a few ticks along after its level breaks or
+withdraws, someone buying every dip with hidden size—is sequencing over these
+episodes in the ledger, built with the family. The dividing line that keeps
+the suite retired is transition versus magnitude: everything here is an
+observable state change; the suite's dead weight was estimating how much
+remains, which no decision above consumes."
+
+The fourth settled line:
+
+"The refill tracker, the episode endings and the clip statistic are the
+iceberg's useful residue: state transitions only, log-first, no size
+estimation."
+
+**9.8 Verification additions.** Grep pass extends to `_PriceAccumulator`,
+`net_impact`, `_window_trade_volume`, and `_tick_key`, each returning at
+least one file in `src/`. Transcription total rises again and all must match.
+The page structure gates re-run: every table wrapped, tags balanced, no en
+dash, no prose double hyphen. Republish to the same URL with the favicon and
+the title unchanged.
