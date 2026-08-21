@@ -938,3 +938,73 @@ def test_the_live_frame_is_never_handed_to_the_store_emit() -> None:
         sampler.sample(base + k * 50, emit=lambda f, ts, t: out.append((f, ts, t)))
 
     assert _by_tier(out, 0) == []
+
+
+# The interval guard, council minors N1 and N2. One guard because it is one
+# typo: the value reaches the sampler from .env.prod through
+# HEATMAP_SAMPLE_INTERVAL_MS, which is the delayed-action live path (D305), so
+# the edit sits inert for as long as the containers happen to live and then
+# fires on the next recreate, in a different session from the one that wrote
+# it. Both failures below are therefore separated from their cause by an
+# unbounded gap, which is what makes an unvalidated int worth four tests.
+
+
+def test_a_zero_interval_is_refused_rather_than_divided_by() -> None:
+    """N1. ``1000 // 0`` at construct, which crash-loops the whole product.
+
+    ``_start_column_sampler`` builds the sampler synchronously inside ``main()``
+    and nothing wraps that call, so the ZeroDivisionError takes down the product
+    rather than the heatmap. A watchdog container runs here, so it takes it down
+    repeatedly.
+    """
+    book = _StubBook([(100.0, "BUY", 5)])
+
+    with pytest.raises(ValueError, match="HEATMAP_SAMPLE_INTERVAL_MS"):
+        _sampler(book, interval_ms=0)
+
+
+def test_a_negative_interval_is_refused_rather_than_clamped() -> None:
+    """N1, the half that does not crash, which is the worse half.
+
+    ``max(1, 1000 // -50)`` is 1, so a negative interval constructs, claims one
+    sample a second, and rolls the store up by a divisor twenty times too
+    small. Same typo as the zero and it fails silently instead.
+    """
+    book = _StubBook([(100.0, "BUY", 5)])
+
+    with pytest.raises(ValueError, match="HEATMAP_SAMPLE_INTERVAL_MS"):
+        _sampler(book, interval_ms=-50)
+
+
+def test_an_interval_that_does_not_divide_a_second_is_refused() -> None:
+    """N2. ``_pack_tier`` divides by ``period * (1000 // interval_ms)``.
+
+    That divisor is the true sample count only when the interval divides a
+    second exactly. At 300 ms it is 3 where 3.33 samples arrive, so every stored
+    size overstates by up to a third and FLAG_PARTIAL never sets, because
+    ``sources`` always reaches the too-small expected count. At 1500 ms it is 1
+    where two thirds of a sample arrives, so sizes understate and PARTIAL sets
+    on every bucket instead.
+
+    Neither is a crash. It is a data corruption that would be found in the store
+    months later, with nothing in the rows recording which interval wrote them.
+    """
+    book = _StubBook([(100.0, "BUY", 5)])
+
+    for interval_ms in (7, 300, 1500, 2000):
+        with pytest.raises(ValueError, match="HEATMAP_SAMPLE_INTERVAL_MS"):
+            _sampler(book, interval_ms=interval_ms)
+
+
+def test_every_interval_the_product_can_run_is_still_accepted() -> None:
+    """The control, and it carries the divisor rather than only constructing.
+
+    1000 is the Settings default and 50 is the POC's live tail, so a guard that
+    rejected either would be caught here. The rest are the other divisors of a
+    second, admitted by construction rather than by a list.
+    """
+    book = _StubBook([(100.0, "BUY", 5)])
+
+    for interval_ms in (1, 10, 20, 25, 50, 100, 200, 250, 500, 1000):
+        sampler = _sampler(book, interval_ms=interval_ms)
+        assert sampler._samples_per_second == 1000 // interval_ms
