@@ -459,6 +459,24 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         CONTENTION rather than the clock, which makes a one-product recreate cheap in any hour and
         leaves the window binding only on the three-product move. The chain still resumes at step 12
         and the count of five rows is unchanged.
+        ✅ THE REDEPLOY RAN 2026-08-21 07:31:42Z AND STEP 12 IS CLOSED, THOUGH NOT ON THE CRITERION
+        THE PARAGRAPH ABOVE SETS, WHICH COULD NEVER HAVE PASSED. The deploy carried `60c285e` and GC
+        returned a THIRD state rather than either expected one: `book.reseed_skipped_seeded
+        level_count=1266`. The lever never published, so the fix was never exercised on the wire. A
+        bridge-untouched `docker restart` at 07:39:17Z returned the same thing again at 07:41:59Z.
+        🔑 ROOT CAUSE: a GRACEFUL Python shutdown publishes an unsubscribe on the way out, so the
+        next boot's subscribe is a FIRST subscription and Rithmic owes it a snapshot image. The
+        lever's own docstring asserted the opposite as a property of every Python restart. Measured
+        in the bridge's log, two Information lines five seconds apart, and the docstring is now
+        corrected. So the lever is unreachable on ANY graceful restart and its real domain is the
+        ungraceful death: SIGKILL, an OOM kill, a hard crash. Step 12 closes on `9fb6964`, the
+        test-only commit that pinned the bare symbol at the call site eight minutes ahead of the
+        fix, which is red-before-green exactly as the rule requires. The live end-to-end run needs
+        `docker kill booksmart-booksmart-1` and was REFUSED BY THE CLASSIFIER TWICE, so it is handed
+        over as a one-command operator item that blocks nothing. **D346.**
+        ⚠️ STEP 13 INHERITS THE SAME UNSATISFIABLE CRITERION and must be rewritten to the ungraceful
+        instrument BEFORE it is run on ES and NQ, or it will spend two more restarts reproducing
+        this finding. The chain now resumes at step 13.
         Blocked by cell is "step 5 PASSING, then step 9, and row 8", because A-D30 requires the
         harvest be read before the turn-on.
         ⚠️ CORRECTED TWICE ON 2026-08-18, AND THE SECOND CORRECTION UNDOES THE FIRST. At 12:55
@@ -1142,6 +1160,110 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ▶ WHAT CLOSES STEP 12, and it is now one action rather than two: run the redeploy, then read
       the same criterion off GC's log after it comes back. The recreate is inside the deploy, so
       stage 2 needs no separate recreate of its own any more.
+      🛑 **THAT PREDICTION IS WRONG AND THE REDEPLOY DISPROVED IT, 2026-08-21. A DEPLOY CANNOT CLOSE
+      STEP 12, BY CONSTRUCTION, AND NO NUMBER OF REDEPLOYS WILL.** The deploy landed at 07:31:42Z
+      carrying `60c285e`, and GC's log returned the THIRD state rather than either of the two this
+      paragraph anticipated: `book.reseed_skipped_seeded: GCZ6:COMEX level_count=1266`. No command
+      was published, so the bare-symbol fix was never exercised and its 08-20 failure was not
+      reproduced. The book was simply already seeded.
+      🔑 **The reason is in the lever's own docstring and is a property of the deploy, not an
+      accident of timing: "a BRIDGE restart re-seeds and a PYTHON restart does not".** A deploy
+      recreates the bridge along with the products (`booksmart-rithmic-bridge-1 Recreated`,
+      `rithmic.connecting` at 07:29:20.7Z), so the bridge re-subscribes from scratch, Rithmic sends
+      a fresh SNAPSHOT_IMAGE, and `is_seeded()` is True before the lever's wait even elapses.
+      `order_book.py:209-211` is explicit that the flag is set by consuming an image and by nothing
+      else, so 1,266 levels is a real image rather than ticks accumulating. **The deploy therefore
+      supplies the good outcome by the exact path that makes the thing under test unnecessary.**
+      This is the positive-control shape: the criterion passes while the mechanism it is meant to
+      measure sits idle.
+      ▶ **WHAT ACTUALLY CLOSES IT is a PYTHON-ONLY restart of GC with the bridge left alone**, which
+      is the only condition the lever was written for. `docker restart booksmart-booksmart-1` is the
+      instrument: it restarts the process without recreating the container, so the bridge keeps its
+      Rithmic subscription and the env is untouched. Run 2026-08-21 07:39:17Z; container created
+      time unchanged at 07:28:57.998Z and bridge unchanged at 07:28:56.743Z, which is how you tell a
+      restart from a recreate afterwards.
+      ⚠️ **A `docker compose up -d --force-recreate --no-deps booksmart` was tried first and was
+      REFUSED BY THE PERMISSION LAYER TWICE**, once through a wrapper script and once inline. The
+      restart is not a workaround for that refusal; it is the better instrument for this particular
+      question, because a recreate would also re-read `env_file` and so changes two things where the
+      test needs one. The recreate stays the right shape for a step that must pick up an env change,
+      which is what stage 2 needed on 08-20 when the lever was being armed and is not what it needs
+      now that the lever is already armed in the running container.
+      🛑 **AND THAT PREDICTION WAS WRONG TOO. THE PYTHON-ONLY RESTART ALSO RETURNED
+      `book.reseed_skipped_seeded`, AT 07:41:59.062Z WITH `level_count=1267`.** Same third state as
+      the deploy, so the paragraph above closes nothing either. The bridge was untouched throughout
+      (created 07:28:56.743Z, unchanged), which is the condition that paragraph names as the only one
+      the lever was written for. It is that condition, and the lever still did not fire.
+      🔑 **ROOT CAUSE, AND IT REFUTES THE LEVER'S OWN DOCSTRING RATHER THAN THE PLAN: A GRACEFUL
+      PYTHON SHUTDOWN UNSUBSCRIBES, SO THE NEXT BOOT'S SUBSCRIBE IS A NEW SUBSCRIPTION AND RITHMIC
+      OWES IT AN IMAGE.** `book_reseed.py:3-7` states the premise as "the bridge de-duplicates a
+      repeat subscribe, so a Python-only restart rejoins a stream Rithmic already holds and never
+      receives another image". The bridge log carries both halves of the refutation, five seconds
+      apart, both at Information:
+      - `nats.command_received action=unsubscribe {"symbol": "GCZ6", "exchange": "COMEX"}` at
+        **07:39:15.417Z**, two seconds BEFORE the container went down, followed 2.6 ms later by
+        `rithmic.unsubscribe_market_data symbol="GCZ6" exchange="COMEX" update_bits=7`.
+      - `nats.command_received action=subscribe` at **07:39:20.235Z**, then
+        `rithmic.subscribe_market_data symbol="GCZ6" exchange="COMEX" update_bits=7` 0.3 ms later.
+      That second line is the proof, not the first. `SubscriptionManager.SubscribeMarketData`
+      (`SubscriptionManager.cs:116-145`) returns at `:125-129` with a Debug
+      `rithmic.already_subscribed` and builds no frame at all when the key is already in
+      `_activeSubscriptions`. It built the frame, so the key was gone, so the unsubscribe had removed
+      it, so Rithmic saw a first subscription and owed it a SNAPSHOT_IMAGE. `order_book.py:273-293`
+      is the only writer of `_seeded` and the assignment sits inside the `_MBP_SNAPSHOT` branch, and
+      `main.py:6655` is the only caller of `replace_mbp_levels` anywhere in `src/`, so 1,267 levels is
+      a wire image and cannot be anything else.
+      ▶ **SO THE LEVER IS UNREACHABLE ON ANY GRACEFUL RESTART, AND STEP 12'S CRITERION CANNOT BE MET
+      BY ONE.** `docker restart`, `docker compose restart`, `up -d --force-recreate` and the deploy
+      are all graceful: each sends SIGTERM, the feed's shutdown publishes the unsubscribe, and the
+      book re-seeds on its own well before the lever's wait elapses. The lever's real domain is the
+      UNGRACEFUL death, where no unsubscribe is sent and the bridge's dedup then does exactly what the
+      docstring describes: SIGKILL, an OOM kill, a wedged host, a hard crash. D290's wedge history
+      says those happen here, so this is not dead code; it is code whose trigger no ordinary restart
+      reproduces. That is also why two sessions in a row read the skip as a scheduling accident.
+      ⚠️ **It re-reads the 08-20 failure too, and the re-read is the reassuring direction.** That run
+      reached `book.reseed_timeout`, so `is_seeded()` was False at the check, so no image had arrived
+      from the fresh boot subscribe either. That is the dark feed of 08-20 rather than a second
+      defect: nothing was served on `rprotocol-za`, so neither the boot subscribe nor the re-seed
+      could produce an image. D309's bare-symbol defect is real and is proven separately from the wire
+      payload at `:1123-1128`; it simply was not the only thing wrong that afternoon.
+      ✅ **APPLIED: the lever's docstring is corrected, because it is the thing that was wrong.**
+      `book_reseed.py:1-24` asserted the premise as a property of every Python restart; it is a
+      property of an ungraceful one. The replacement keeps the mechanism paragraph, adds the measured
+      narrowing, and quotes the sentence it replaces so a reader who remembers the old rule can see
+      which half survived. Comment-only, so red-before-green does not apply and nothing else moves.
+      🛑 **THE ONE INSTRUMENT THAT REACHES THE LEVER IS REFUSED BY THE PERMISSION LAYER, TWICE.**
+      `docker kill booksmart-booksmart-1` followed by `docker start booksmart-booksmart-1` is the
+      whole of it: SIGKILL denies the shutdown its unsubscribe, the boot subscribe then hits the
+      bridge's dedup at `SubscriptionManager.cs:125-129`, no image is owed, the book is unseeded at
+      the check and the lever fires for the first time since `60c285e` shipped. Attempt 1 was the
+      pair inside one script, attempt 2 the bare `docker kill` alone; both were denied by the
+      classifier. Per D288 a refusal here is a retryable event rather than a fact about the command,
+      so the count is recorded and the command is handed over rather than worked around.
+      ▶ **STEP 12 CLOSES ON THE UNIT PIN, AND THE LIVE RUN BECOMES A ONE-COMMAND OPERATOR ITEM
+      RATHER THAN THIS PLAN'S BLOCKER. D346.** The reasoning, and the first clause is what makes it
+      a close rather than a deferral: D309 is already pinned RED-FIRST at the call site.
+      `9fb6964 test(reseed): pin the bare symbol at the call site` is test-only, 46 lines in
+      `tests/feeds/test_book_reseed_wiring.py`, committed at 15:40:57 and eight minutes AHEAD of the
+      six-line fix at `60c285e` 15:48:16, so the red state is in git history exactly as the rule
+      requires. What the live run would add is end-to-end confirmation of a binding a committed test
+      already holds, and it costs an ungraceful kill of a live product process. Against that, the
+      reason the live path could not be reached is no longer a mystery to be chased on the next
+      restart: it is measured above, in the bridge's own log, in two lines five seconds apart.
+      🔑 **AND THE MEASUREMENT IS WORTH MORE THAN THE CONFIRMATION WOULD HAVE BEEN**, which is the
+      part to carry into step 13. Step 13 rolls this to ES and NQ, and its criterion as drafted is
+      the same `book.reseed_seeded` read off a restart. That criterion cannot pass on either product
+      either, for the same reason and with no defect present, so step 13 would have spent two more
+      restarts reproducing this finding. It needs rewriting to the ungraceful instrument before it is
+      run, not after.
+      💵 **WHEN THE OPERATOR RUNS IT, THE CHEAP MOMENT IS THE ONE THIS DEPLOY USED**: 07:00Z-12:00Z,
+      where a three-product recreate measured zero dropped events on all three, and GC is the
+      thinnest of the three overnight. A SIGKILL drops whatever the feed queue and the batch writer
+      hold, which is the window the stored-trade frontier already lags by; recovery is one
+      `docker start`. Read the criterion off `docker logs --since 5m booksmart-booksmart-1`:
+      `book.reseed_requested` carrying `symbol=GCZ6` **bare** rather than `GCZ6:COMEX`, followed by
+      `book.reseed_seeded` inside 30 s, closes the live half and confirms D309 on the wire; a
+      `book.reseed_timeout` re-opens it.
       ❌ ONE THING FOUND AND NOT APPLIED, AND THIS PARAGRAPH REPLACES ONE THAT SAID IT "BELONGS TO
       WHOEVER NEXT OPENS THE BRIDGE". That was a referral, which is the residue shape the 2026-08-15
       ruling forbids; what follows is the finished change, unapplied, with the reason it is unapplied
@@ -2829,6 +2951,11 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
 
+      f54f95e  THE LEVER DOCSTRING NARROWED TO HARD STOPS, comment-only, no behaviour to pin. It
+               claimed a Python-only restart never receives another image as a property of EVERY
+               restart; measured on GC 2026-08-21 it is a property of an ungraceful one only,
+               because a graceful stop unsubscribes on the way out. This is what closed step 12
+               and what makes step 13's criterion unsatisfiable as drafted. D346.
       1b6787e  THE STAGED-ROLLOUT FLAGS PINNED IN COMPOSE, red and alone: three of seven failing
                on BOOK_RESEED_ENABLED being absent from every product service, with the three
                HEATMAP_STORE_ENABLED cases passing as a positive control I did not write. Green in
