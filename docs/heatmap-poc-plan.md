@@ -1663,8 +1663,26 @@ volume and delta profile bands. Until this entry, neither plan referenced the ot
 while both draw into the same right-hand gutter of the same chart.
 
 **What binds here.** The profile is **right-anchored and grows leftward**, with the delta sub-band to its
-left and a 1 px zero rule at that sub-band's centre (`docs/vp-dp-sprint-plan.md:253-254`, following options
+left and a 1 px zero rule at that sub-band's centre (~~`docs/vp-dp-sprint-plan.md:253-254`~~
+**`docs/vp-dp-sprint-plan.md:269-270`**, following options
 E and F of the layout study, `gutter-contention.html:1319` and `:1342`, both passing `alignRight = true`).
+
+⚠️ **That anchor moved by exactly 16 lines on 2026-08-21 and D336's sweep is what moved it**, by inserting
+corrections above it in the neighbour. Recorded rather than quietly repointed, because it is the standing
+cost of sweeping a document that other documents cite: **a fix in one file silently breaks every anchor
+into it below the fix.** The two `gutter-contention.html` anchors were re-checked at the same time and are
+**exact**; `:1319` and `:1342` both read `profileBand(m, true, false, true)`, where the second positional
+argument is `alignRight`. (A grep for the literal string `alignRight` finds nothing at either line, because
+the calls pass it positionally. That grep is the wrong instrument here, and it returns a false absence.)
+
+✅ **The line count above is the pattern to copy, and it is the answer to the problem D334 opened.** "760
+lines, `4bb2caf`" is still exactly right, because it names the revision it was measured at; the file is 875
+lines today and the citation did not decay. A window fact CAN be cited later, as long as it carries the
+commit it was true at. An unpinned size, count, or state claim is the one that rots.
+
+📌 **One thing here is no longer hypothetical.** `frontend/src/features/chart/engine/profileBand.ts` exists,
+created at `fdcd293` and 421 lines, so the geometry this section says to coexist with is implemented rather
+than planned. The 65 px plus 40 px reservation can now be checked against code instead of against a plan.
 That direction is an operator ruling, not a preference. Anything in this document that eventually draws or
 reserves gutter width has to leave the profile its right-anchored 65 px plus the delta band's 40 px, and
 must not assume the profile grows rightward from the plot edge.
