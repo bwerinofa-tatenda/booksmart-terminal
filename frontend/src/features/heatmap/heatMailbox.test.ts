@@ -10,7 +10,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ManagedConnection, type WorkerHandle } from '../../services/ws/ConnectionManager';
+import {
+  ConnectionManager,
+  ManagedConnection,
+  type WorkerHandle,
+} from '../../services/ws/ConnectionManager';
 import type { WorkerCommand, WorkerMessage } from '../../services/ws/protocol';
 import { HEAT_MAILBOX_CAPACITY, HeatMailbox } from './heatMailbox';
 import { joinColumns } from './joinColumns';
@@ -111,6 +115,29 @@ describe('a heat message reaching the mailbox', () => {
     fake.drive({ type: 'heat', frame: frame(1_234) });
 
     expect(mailbox.drain().map((column) => column.ts)).toEqual([1_234]);
+  });
+
+  it('arrives keyed by product through the multi-product manager', () => {
+    // The other half of the wiring, and the half a unit test on
+    // `ManagedConnection` cannot see: nothing in the app constructs one
+    // directly, so a frame that reaches `onHeatFrame` there and stops has
+    // still not reached a browser.
+    const fake = makeFakeWorker();
+    const seen: [string, number][] = [];
+    const mailbox = new HeatMailbox();
+    const manager = new ConnectionManager({
+      workerFactory: () => fake.handle,
+      urlFor: () => 'ws://x',
+      onHeatFrame: (product, buffer) => {
+        mailbox.accept(buffer);
+        seen.push([product, mailbox.drain()[0].ts]);
+      },
+    });
+    manager.subscribe('gc', 'PRICE_TICK', () => undefined);
+
+    fake.drive({ type: 'heat', frame: frame(9_999) });
+
+    expect(seen).toEqual([['gc', 9_999]]);
   });
 
   it('does not reach the event listeners', () => {

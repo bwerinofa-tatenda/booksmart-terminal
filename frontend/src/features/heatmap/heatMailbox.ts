@@ -1,10 +1,13 @@
 /**
  * The live column mailbox: bounded, newest-wins, drained in arrival order.
  *
- * STUB for the red commit (S7). `accept` decodes nothing and `drain` returns
- * nothing, so the arms fail on their own assertions.
+ * It exists because the socket delivers at the column cadence and the renderer
+ * draws at the frame cadence, and neither waits for the other. A mailbox with
+ * no bound would grow through a stalled tab; one that kept the OLDEST would
+ * render a tail that recedes further from the present the longer the stall.
  */
 
+import { decodeBkh2 } from './bkh2';
 import type { HeatmapHistoryColumn } from './fetchHeatmapHistory';
 
 /**
@@ -17,15 +20,33 @@ import type { HeatmapHistoryColumn } from './fetchHeatmapHistory';
 export const HEAT_MAILBOX_CAPACITY = 4;
 
 export class HeatMailbox {
-  accept(_frame: ArrayBuffer): void {
-    return undefined;
+  private columns: HeatmapHistoryColumn[] = [];
+
+  /**
+   * Decode one transferred frame and hold it.
+   *
+   * A malformed frame throws out of `decodeBkh2` and is not caught. The codec
+   * has already matched the magic, so what is left to fail is a declared
+   * `row_count` of zero or a level addressed outside the band, and both mean
+   * the two codecs disagree about one artifact. Rendering a plausible
+   * half-empty column instead is the outcome that decoder refuses by design.
+   */
+  accept(frame: ArrayBuffer): void {
+    const column = decodeBkh2(new Uint8Array(frame));
+    this.columns.push({ ts: column.header.epoch_ms, ...column });
+    if (this.columns.length > HEAT_MAILBOX_CAPACITY) {
+      this.columns = this.columns.slice(-HEAT_MAILBOX_CAPACITY);
+    }
   }
 
+  /** Everything held, oldest first, leaving the mailbox empty. */
   drain(): HeatmapHistoryColumn[] {
-    return [];
+    const held = this.columns;
+    this.columns = [];
+    return held;
   }
 
   get size(): number {
-    return 0;
+    return this.columns.length;
   }
 }

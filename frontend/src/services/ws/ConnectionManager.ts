@@ -81,6 +81,7 @@ export class ManagedConnection {
   private readonly onRestored:
     | ((eventType: ContractEventType, restoredFrom: number | null) => void)
     | undefined;
+  private readonly onHeatFrame: ((frame: ArrayBuffer) => void) | undefined;
   private desiredTopics: readonly ContractEventType[] = [];
   private snapshot: ConnectionSnapshot = idleSnapshot();
   private lastHello: Record<string, unknown> | null = null;
@@ -94,6 +95,7 @@ export class ManagedConnection {
     this.onSnapshot = options.onSnapshot;
     this.onUnauthorized = options.onUnauthorized;
     this.onRestored = options.onRestored;
+    this.onHeatFrame = options.onHeatFrame;
     this.rpc = new RpcManager((reqId, action, params) => {
       this.worker.post({ cmd: 'request', reqId, action, params });
     });
@@ -132,6 +134,12 @@ export class ManagedConnection {
         break;
       case 'event':
         this.dispatch(msg.event);
+        break;
+      case 'heat':
+        // Here and not in `dispatch`, which is reached from `case 'event'`
+        // alone: a branch placed there would be unreachable and the columns
+        // would vanish with every other part working (G4).
+        this.onHeatFrame?.(msg.frame);
         break;
       case 'error':
         // Worker hint (WS error / decode fail / dropped send) — LOG it (cold-open
@@ -253,6 +261,8 @@ export interface ConnectionManagerOptions {
     eventType: ContractEventType,
     restoredFrom: number | null,
   ) => void;
+  /** One encoded BKH2 column, keyed by the owning product. */
+  onHeatFrame?: (product: ProductId, frame: ArrayBuffer) => void;
   /** Resolve a product → WS URL (default `resolveWsUrl`); injectable for tests. */
   urlFor?: (product: Product) => string;
 }
@@ -281,6 +291,7 @@ export class ConnectionManager {
       conn = new ManagedConnection(urlFor(product), this.options.token, {
         onSnapshot: (snap) => this.options.onSnapshot?.(id, snap),
         onRestored: (et, from) => this.options.onRestored?.(id, et, from),
+        onHeatFrame: (frame) => this.options.onHeatFrame?.(id, frame),
         onUnauthorized: this.options.onUnauthorized,
         workerFactory: this.options.workerFactory,
       });
