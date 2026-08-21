@@ -104,9 +104,12 @@ class ColumnSampler:
         # 1000 ms this is 1 and every divisor below reduces to the period.
         self._samples_per_second = max(1, 1000 // interval_ms)
 
-        # A-D11: seconds, not columns, and tier-independent. At 1 Hz a 60 s
-        # window is about 12,000 size samples, so the p99 knee rests on about
-        # 120 observations.
+        # A-D11: seconds, not columns, and tier-independent. One observation
+        # per second at ANY cadence, so a 60 s window is at most 60 entries and
+        # about 12,000 size samples, and the p99 knee rests on about 120
+        # observations. This used to read "at 1 Hz", which was the cadence
+        # where seconds and columns coincided rather than a property of the
+        # window; see _recompute_scale_ref and council blocker B1.
         self.scale_window_seconds = scale_window_seconds
         self._scale_recompute_seconds = scale_recompute_seconds
         self._scale_samples: deque[tuple[int, list[int]]] = deque()
@@ -256,18 +259,25 @@ class ColumnSampler:
     def _recompute_scale_ref(self, now_ms: int, keyed, mid_tick: int | None) -> None:
         """A-D11. p99 of non-zero in-band sizes over the last 60 s, every 10 s."""
         epoch_s = now_ms // 1000
-        sizes = [size for size in keyed.values() if size > 0]
-        if mid_tick is not None:
-            base = mid_tick - self._row_count // 2
-            sizes = [
-                size
-                for (_, tick), size in keyed.items()
-                if size > 0 and base <= tick < base + self._row_count
-            ]
-        self._scale_samples.append((epoch_s, sizes))
-        cutoff = epoch_s - self.scale_window_seconds
-        while self._scale_samples and self._scale_samples[0][0] <= cutoff:
-            self._scale_samples.popleft()
+        # A-D11 bounds this window by SECONDS, so take one observation per
+        # second and not one per sample. The two were the same thing while the
+        # sample grid was the second grid, which is why appending per call was
+        # correct until 2.4a moved them apart. At 50 ms it made the window 1200
+        # entries instead of 60 and the pool below twenty times larger, sorted
+        # on the event loop inside sample(). Council blocker B1.
+        if not self._scale_samples or self._scale_samples[-1][0] != epoch_s:
+            sizes = [size for size in keyed.values() if size > 0]
+            if mid_tick is not None:
+                base = mid_tick - self._row_count // 2
+                sizes = [
+                    size
+                    for (_, tick), size in keyed.items()
+                    if size > 0 and base <= tick < base + self._row_count
+                ]
+            self._scale_samples.append((epoch_s, sizes))
+            cutoff = epoch_s - self.scale_window_seconds
+            while self._scale_samples and self._scale_samples[0][0] <= cutoff:
+                self._scale_samples.popleft()
 
         bucket = epoch_s // self._scale_recompute_seconds
         if bucket == self._scale_bucket:
