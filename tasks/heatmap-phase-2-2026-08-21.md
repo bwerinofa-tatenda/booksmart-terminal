@@ -296,7 +296,7 @@
     being one clause rather than two, the codex minor dropping only the heat slot and only after
     validation, and N9 having no red commit. Same shape as **D355**. The mutation counts and N9's
     before-and-after are the evidence in the row.
-  - `fb7b61e8` **item 1 red.** Three new frontend test files, 20 arms, committed on their own so the
+  - `5a6061f2` **item 1 red.** Three new frontend test files, 20 arms, committed on their own so the
     red state is in history: `services/ws/topics.test.ts` (7, the `?heat=1` opt-in and the
     active-product set), `features/heatmap/heatMailboxes.test.ts` (8, one mailbox per product,
     containment, and the report cadence as an identity rather than a ceiling), and
@@ -335,7 +335,8 @@
   phase. The gate below was last run at `83f70338` and **eight commits have landed since**, four of
   them code (`fb7b61e8`, `1ed55c8c` and the item-2 pair), so it is re-run in full at the current
   `HEAD` rather than trusted. The table under it is the OLD state and stays until the new one
-  replaces it.
+  replaces it. The four code commits are `fb7b61e8` and `8f7f6604` for item 2, `5a6061f2` and
+  `1ed55c8c` for item 1.
 
   ⛔ **The deploy stops on D363 and the widened N8 precondition.** The other session holds an
   untracked `alembic/versions/0038_refill_episodes.py` that chains onto the tracked head, plus
