@@ -152,6 +152,18 @@ class ColumnSampler:
 
         self._states = [_TierState() for _ in tiers]
 
+        # Re-review opus F6. Public and cumulative, the way
+        # BboDivergenceMonitor exposes firings: N4's counter was a local that
+        # reset on every recovery, so nothing outside run() could read it and a
+        # sampler failing once a minute all day reported zero forever.
+        self.failed_slots = 0
+
+    # How often N4's containment breaks its own silence while a failure
+    # persists. 1,200 consecutive failed slots is one traceback a minute at
+    # 50 ms and one every twenty minutes at 1 Hz, which is the same trade N4
+    # made and simply does not stop making it after the first record.
+    _RELOG_EVERY_SLOTS = 1200
+
     # -- introspection the tests and A4 use -------------------------------
 
     def accumulator(self, tier: int) -> dict[tuple[int, int], int]:
@@ -251,77 +263,112 @@ class ColumnSampler:
         t0 = now_mono + (first_ms - now_ms) / 1000.0
 
         k = 0
-        failed_slots = 0
-        while True:
-            delay = t0 + k * period - self._monotonic()
-            if delay > 0:
-                await self._sleep(delay)
-            elif delay < -period:
-                k = math.floor((self._monotonic() - t0) / period)
-                continue
-            # The slot is taken and the grid advanced BEFORE the gate below,
-            # so a skipped slot cannot also skip the increment. That shape is
-            # not defensive: with the increment under the gate's continue, the
-            # loop spins on the same already-elapsed target and never awaits.
-            slot_ms = first_ms + k * self._interval_ms
-            k += 1
-            # N4. One bad slot is not a reason to end the stream. Nothing
-            # restarts this task: main.py attaches log_background_task_exception,
-            # which records the death and stops there, so an escaping exception
-            # takes the columns down for the life of the process and leaves
-            # every dashboard dark until the next deploy. The shape is not
-            # hypothetical, since council gate N7 was a KeyError raised out of
-            # broadcast_heat_column, which is what `live` is bound to.
-            # _drain_client_queue is the in-repo precedent, catching per send
-            # rather than letting one bad client end the fan-out.
-            #
-            # The slot was taken above, so a failure is a hole rather than a
-            # shift and the grid does not re-anchor around it (A-D23).
-            try:
-                # B2. Asked per slot rather than captured once, because a
-                # subscriber can arrive and leave while this loop runs. The
-                # grid advanced above, so the sampler resumes on the same
-                # absolute clock rather than re-anchoring to whenever somebody
-                # connected.
-                #
-                # Re-review opus F1. extra_flags is still polled on a skipped
-                # slot and its answer thrown away, because the one caller is
-                # BboDivergenceMonitor.check and that is a STATEFUL observer of
-                # the tape, not a formatter of this frame: it opens an episode
-                # on the first disagreement and only check() itself can close
-                # one. Skipping it freezes the episode for the length of the
-                # gap, so the first column after a subscriber returns measures a
-                # 0 ms-old disagreement against a start that can be hours stale
-                # and clears a 100 ms dwell that exists to tell a quote update
-                # apart from a real loss. firings would report events that never
-                # happened, which is the number D21 put there to make the
-                # false-positive rate observable.
-                #
-                # Inside the try and not above it. It is a call out to a
-                # collaborator and can raise, and an escape here would end the
-                # sampler for the life of the process, which is the whole of
-                # what N4 exists to prevent. Cost is two BBO reads and a counter
-                # compare, against the O(levels) book walk B2 is saving.
-                if emit is None and live_wanted is not None and not live_wanted():
-                    if self._extra_flags is not None:
-                        self._extra_flags()
+        # The STREAK, which drives the log-once behaviour and clears on
+        # recovery. self.failed_slots is the cumulative total and never clears,
+        # so the two answer different questions: is it broken right now, and
+        # how much has it lost this session.
+        consecutive = 0
+        try:
+            while True:
+                delay = t0 + k * period - self._monotonic()
+                if delay > 0:
+                    await self._sleep(delay)
+                elif delay < -period:
+                    k = math.floor((self._monotonic() - t0) / period)
                     continue
-                frame = self.sample(slot_ms, emit=emit)
-                if live is not None:
-                    live(frame)
-            except Exception:
-                # Counted rather than logged per slot. At 50 ms a persistent
-                # failure is twenty tracebacks a second; docker rotates this
-                # log, so that does not fill a disk, it buries every other line
-                # in the window and takes out the evidence for diagnosing the
-                # thing producing it. One traceback, then the count on recovery.
-                failed_slots += 1
-                if failed_slots == 1:
-                    logger.exception("heatmap sampler slot failed, staying on the clock")
-                continue
-            if failed_slots:
-                logger.warning("heatmap sampler recovered after %d failed slots", failed_slots)
-                failed_slots = 0
+                # The slot is taken and the grid advanced BEFORE the gate below,
+                # so a skipped slot cannot also skip the increment. That shape is
+                # not defensive: with the increment under the gate's continue, the
+                # loop spins on the same already-elapsed target and never awaits.
+                slot_ms = first_ms + k * self._interval_ms
+                k += 1
+                # N4. One bad slot is not a reason to end the stream. Nothing
+                # restarts this task: main.py attaches log_background_task_exception,
+                # which records the death and stops there, so an escaping exception
+                # takes the columns down for the life of the process and leaves
+                # every dashboard dark until the next deploy. The shape is not
+                # hypothetical, since council gate N7 was a KeyError raised out of
+                # broadcast_heat_column, which is what `live` is bound to.
+                # _drain_client_queue is the in-repo precedent, catching per send
+                # rather than letting one bad client end the fan-out.
+                #
+                # The slot was taken above, so a failure is a hole rather than a
+                # shift and the grid does not re-anchor around it (A-D23).
+                try:
+                    # B2. Asked per slot rather than captured once, because a
+                    # subscriber can arrive and leave while this loop runs. The
+                    # grid advanced above, so the sampler resumes on the same
+                    # absolute clock rather than re-anchoring to whenever somebody
+                    # connected.
+                    #
+                    # Re-review opus F1. extra_flags is still polled on a skipped
+                    # slot and its answer thrown away, because the one caller is
+                    # BboDivergenceMonitor.check and that is a STATEFUL observer of
+                    # the tape, not a formatter of this frame: it opens an episode
+                    # on the first disagreement and only check() itself can close
+                    # one. Skipping it freezes the episode for the length of the
+                    # gap, so the first column after a subscriber returns measures a
+                    # 0 ms-old disagreement against a start that can be hours stale
+                    # and clears a 100 ms dwell that exists to tell a quote update
+                    # apart from a real loss. firings would report events that never
+                    # happened, which is the number D21 put there to make the
+                    # false-positive rate observable.
+                    #
+                    # Inside the try and not above it. It is a call out to a
+                    # collaborator and can raise, and an escape here would end the
+                    # sampler for the life of the process, which is the whole of
+                    # what N4 exists to prevent. Cost is two BBO reads and a counter
+                    # compare, against the O(levels) book walk B2 is saving.
+                    if emit is None and live_wanted is not None and not live_wanted():
+                        if self._extra_flags is not None:
+                            self._extra_flags()
+                        continue
+                    frame = self.sample(slot_ms, emit=emit)
+                    if live is not None:
+                        live(frame)
+                except Exception:
+                    # Counted rather than logged per slot. At 50 ms a persistent
+                    # failure is twenty tracebacks a second; docker rotates this
+                    # log, so that does not fill a disk, it buries every other line
+                    # in the window and takes out the evidence for diagnosing the
+                    # thing producing it. One traceback, then the count on recovery.
+                    #
+                    # Re-review opus F6. The recovery line is the only report N4
+                    # had, and a failure that never clears never recovers, so the
+                    # first traceback was the whole record for the life of the
+                    # process. The streak breaks its own silence on a bound
+                    # instead: one traceback per _RELOG_EVERY_SLOTS, which is a
+                    # minute at 50 ms, so it is the same trade N4 made rather
+                    # than a retreat from it.
+                    self.failed_slots += 1
+                    consecutive += 1
+                    if consecutive == 1 or consecutive % self._RELOG_EVERY_SLOTS == 0:
+                        logger.exception(
+                            "heatmap sampler slot failed, staying on the clock "
+                            "(%d consecutive, %d total)",
+                            consecutive,
+                            self.failed_slots,
+                        )
+                    continue
+                if consecutive:
+                    logger.warning("heatmap sampler recovered after %d failed slots", consecutive)
+                    consecutive = 0
+        finally:
+            # A-D32's shutdown report, restored where it can still fire. Before
+            # N4 an exception ended the task and _stop_sampler logged it; after
+            # N4 the task carries no exception, so that branch is unreachable
+            # for the failure mode it was written for and a heatmap that
+            # produced nothing all session went out silently.
+            #
+            # Here rather than threaded through main() into _stop_sampler:
+            # cancellation is what shutdown does to this task, this sees it, and
+            # it needs no signature to change in a function no test can call.
+            if self.failed_slots:
+                logger.warning(
+                    "heatmap sampler stopping after %d failed slots, %d consecutive",
+                    self.failed_slots,
+                    consecutive,
+                )
 
     # -- internals -------------------------------------------------------
 
