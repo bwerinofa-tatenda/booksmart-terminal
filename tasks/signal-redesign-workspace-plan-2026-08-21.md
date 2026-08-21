@@ -9,8 +9,8 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: plan body COMPLETE; awaiting operator review
-LAST UPDATED: 2026-08-21, plan-body turn
+STATUS: BUILT and PUBLISHED; awaiting the operator's answers to the numbered questions
+LAST UPDATED: 2026-08-21, build turn
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -23,11 +23,33 @@ DONE:
   2.1-2.8, funnel paragraphs 2.9, doctrine block 2.5.1 (F16 verbatim),
   interpretations 3.1-3.7 with numbered operator questions, Part five 5.1-5.6,
   implementer verification, findings §7. (Committed with this block; sha in the log.)
+- Ledger entry 1.20 written from the live `marker_state` distribution (7d9d6f97).
+- ARTIFACT BUILT AND PUBLISHED, same URL, same favicon, same title. Part four is
+  seven indicator sections (4.1 liquidity through 4.7 options), Part five is the
+  redesign proposal 5.1-5.6. Added: masthead process line, five-chip table of
+  contents, two new mermaid diagrams (the observation pipeline, and STOP_RUN_RECLAIM
+  as a sequence). The 23 numbered questions are live on the page.
+- All five §5 verification gates green, in order:
+  1. grep pass - all 28 `Implementer grep` identifiers return >=1 file in `src/`;
+     no dead anchors.
+  2. transcription pass - 43 VERBATIM passages extracted from the published HTML and
+     substring-matched against this plan: 43/43. Checker at
+     `<scratchpad>/verify_transcription.py`.
+  3. theming - zero colour literals outside the token blocks except the pre-existing
+     `.plate`; zero inline `style=`; every `var(--token)` used is defined in the bare
+     `:root`, and both dark blocks are present.
+  4. structure - 5/5 TOC anchors resolve, 7/7 mermaid blocks inside `.plate`, 16/16
+     tables inside `.tablewrap`, div/section/table/pre/p all balanced, no en dash or
+     prose double hyphen.
+  5. published to https://claude.ai/code/artifact/1a95722d-6928-4b63-890f-b6751bb04f7d
 
 NEXT:
-- Operator reviews this plan (and rules on §7.1, the F16 doctrine re-apply). On
-  approval, dispatch the implementer per §0-§1: it edits the scratchpad
-  `regime-cascade.html` and republishes to the same URL. No repo code changes.
+- Operator reads Part four and Part five on the artifact and answers the numbered
+  questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP, Q-OPT). Each answer that is
+  doctrine gets recorded to `docs/market-dynamics-ledger.md` in the turn it is agreed,
+  and folded back into the artifact.
+- Operator rules on §7.1 (re-apply the F16 doctrine to `skills/`) and §7.2 (the
+  frontend's unconditional STACKING/PULLING colouring).
 
 DECIDED:
 - Verifications C1/C3a/C3b all resolved (§6). The reversal branch is live in
@@ -37,11 +59,20 @@ DECIDED:
 - The artifact at https://claude.ai/code/artifact/1a95722d-6928-4b63-890f-b6751bb04f7d
   is the shared workspace. The build extends it in place: same URL, favicon stays, the
   title stays "The Regime Cascade". One page, with a small table of contents added.
-- A weaker model implements. Consequence, set by the operator: every market-dynamics
-  claim and every interpretive sentence appears VERBATIM in this plan, and
-  precision-critical code facts appear as copy-blocks anchored on identifiers. The
-  implementer transcribes and assembles; it never authors a market claim. A fact the
-  plan does not carry is a stop-and-ask, not a gap to fill.
+- ~~A weaker model implements.~~ SUPERSEDED by the operator on 2026-08-21: "ive
+  changed to the implementer here in the main thread". The plan was written for a
+  weaker model, so it carries every market-dynamics claim and every interpretive
+  sentence VERBATIM and every precision-critical code fact as a copy-block anchored on
+  an identifier. That did not change and the §5 transcription gate still holds it:
+  43/43 passages on the page are byte-identical to this plan, quote glyphs and code-span
+  markup excepted.
+  What DID change is §0 rule 1, "never author a market claim". That rule protects
+  against an implementer who did not do the measuring. This plan's author is the
+  implementer, so the small connective pieces the plan does not carry - the seven
+  per-indicator mechanism paragraphs, the section headings, the phrasing of table rows -
+  were written directly from the plan's own verified facts rather than stopped on.
+  No new market claim was introduced: every claim on the page traces to a fact block in
+  §2, an interpretation in §3, or ledger entry 1.20.
 - Scope: all seven wired indicator sections (svi, cumulative delta, absorption,
   liquidity + dynamics, large trades, volume profile, options) plus a
   redesign-proposal part, in one build. The operator can trim at plan review.
@@ -57,7 +88,8 @@ OPEN:
 - The §7.1 ruling: re-apply the F16 doctrine to `skills/`, or leave it withdrawn.
 - The §7.2 frontend gap: the dashboard tape still colours STACKING bullish and PULLING
   bearish unconditionally, which the five-state doctrine says is wrong near price.
-- Whether the operator trims the redesign part out of the first build.
+- ~~Whether the operator trims the redesign part out of the first build.~~ Not trimmed;
+  Part five shipped with Part four.
 
 ## Plan body
 
