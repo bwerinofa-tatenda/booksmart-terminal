@@ -32,6 +32,23 @@ public sealed class RithmicConnection : IAsyncDisposable
     private volatile bool _authenticated;
     private bool _disposed;
 
+    // Hoisted out of ReadFrameAsync: one 64 KiB scratch buffer and one
+    // MemoryStream for the life of the connection instead of a fresh pair per
+    // inbound frame. Safe because reads on this socket are strictly sequential -
+    // ReadSingleFrameAsync is awaited during login and ReadLoopAsync runs only
+    // after it returns, so the two never overlap. If a second reader is ever
+    // added, this has to go back to per-call locals or take a lock.
+    private readonly byte[] _readBuffer = new byte[65536];
+    private readonly MemoryStream _readStream = new(65536);
+
+    // MessageType declares template_id and nothing else, but message_type.proto
+    // is proto2 and the C# runtime retains unknown fields by default, so parsing
+    // a full market-data frame here built an UnknownFieldSet holding every other
+    // field just to read one int and drop it. The payload is parsed again by its
+    // real parser downstream, so that retention was pure waste on every frame.
+    private static readonly MessageParser<Rti.MessageType> TemplateIdParser =
+        Rti.MessageType.Parser.WithDiscardUnknownFields(true);
+
     public bool IsConnected => _ws?.State == WebSocketState.Open;
 
     /// <summary>True only while logged in with the heartbeat loop running.</summary>
@@ -420,24 +437,29 @@ public sealed class RithmicConnection : IAsyncDisposable
     /// </summary>
     private async Task<(int TemplateId, byte[] Payload)> ReadFrameAsync(CancellationToken ct)
     {
-        var buffer = new byte[65536];
-        using var ms = new MemoryStream();
+        _readStream.SetLength(0);
 
         WebSocketReceiveResult result;
         do
         {
-            result = await _ws!.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+            result = await _ws!.ReceiveAsync(new ArraySegment<byte>(_readBuffer), ct);
 
             if (result.MessageType == WebSocketMessageType.Close)
                 throw new WebSocketException("Server closed connection");
 
-            ms.Write(buffer, 0, result.Count);
+            _readStream.Write(_readBuffer, 0, result.Count);
         } while (!result.EndOfMessage);
 
-        var raw = ms.ToArray();
-        if (raw.Length < 4)
-            throw new InvalidOperationException($"Frame too short: {raw.Length} bytes");
-        var payload = raw.AsSpan(4).ToArray();
+        var length = (int)_readStream.Length;
+        if (length < 4)
+            throw new InvalidOperationException($"Frame too short: {length} bytes");
+
+        // One copy where there were two: the old code materialised the whole
+        // frame with ToArray() and then copied it again to strip the 4-byte
+        // length prefix. GetBuffer() is safe on a MemoryStream built from a
+        // capacity - that constructor leaves the buffer publicly visible.
+        var payload = new byte[length - 4];
+        Buffer.BlockCopy(_readStream.GetBuffer(), 4, payload, 0, payload.Length);
 
         // Every inbound frame, whatever its template, is proof the link is alive. This
         // is the single choke point for reads on this socket, so it is the one place
@@ -445,7 +467,7 @@ public sealed class RithmicConnection : IAsyncDisposable
         _heartbeat.NotifyFrameReceived();
 
         // Parse just the template_id using the lightweight MessageType message
-        var msgType = Rti.MessageType.Parser.ParseFrom(payload);
+        var msgType = TemplateIdParser.ParseFrom(payload);
         return (msgType.TemplateId, payload);
     }
 
@@ -555,6 +577,7 @@ public sealed class RithmicConnection : IAsyncDisposable
         _heartbeat.Stop();
         await DisposeWebSocketAsync();
         _sendLock.Dispose();
+        _readStream.Dispose();
         _caCert?.Dispose();
     }
 }
