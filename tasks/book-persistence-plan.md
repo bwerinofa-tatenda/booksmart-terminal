@@ -3345,9 +3345,13 @@ OPEN: 🛑 ONE OPERATOR ITEM IS OPEN AND IT BLOCKS THE WHOLE REMAINING CHAIN, 20
       `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal` around it and a `finally` that
       re-enables. The explicit start is load-bearing and that was measured rather than assumed:
       `restart: unless-stopped` does NOT revive a killed container, verified on a throwaway that
-      sat at `exited exit=137 restarts=0` at t+10s. Attempt counts: GC three, one permitted; NQ
-      two, none. Switching to ES to get around the NQ denial is not the move; it works around the
-      denial's intent rather than its documented instability.
+      sat at `exited exit=137 restarts=0` at t+10s. **Attempt counts as of 09:29Z: GC three, one
+      permitted; NQ three, none.** Switching to ES to get around the NQ denial is not the move; it
+      works around the denial's intent rather than its documented instability.
+      ✅ **Every precondition around the NQ attempt is verified, so a permitted attempt is the whole
+      of what remains**: the flag reads `BOOK_RESEED_ENABLED=false` live in the container, arm 1's
+      no-log criterion is pinned by `test_disabled_publishes_nothing`, and the 09:29Z attempt left
+      nothing behind (autoheal back at `Ready`, NQ `running ... restarts=0`).
       The original three closed as A-D31, A-D30 and
       A-D34; **D-H** opened in their place on 2026-08-15, was never about the plan, and DISCHARGED
       on 2026-08-16 when the account limits reset. C1 step 4 is an authorisation the operator has
@@ -5053,6 +5057,29 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
     ⚠️ **`docker kill` is refused by the permission layer as of 2026-08-21, twice, so this step is an
     operator item in the same way step 12's live half is.** Both are unblocked by the same
     permission and are best run together, in one window, on the same product.
+    🔀 **UPDATED THE SAME DAY, D347: step 12's live half is DONE and this step is not, and the
+    difference is the classifier rather than anything about the two steps.** GC's kill was permitted
+    on its third attempt at 08:57Z. NQ's has been refused three times, at 09:29Z as well as the two
+    that morning, so the counts stand at **GC 3 with 1 permitted, NQ 3 with 0**. Per D288 that is an
+    unstable refusal rather than a fact about the command, so the next session retries rather than
+    re-deriving the block.
+    ✅ **THE PRECONDITIONS ARE ALL VERIFIED, so a permitted attempt is the whole of what is left.**
+    `BOOK_RESEED_ENABLED=false` is confirmed live in `booksmart-booksmart-nq-1` by name; the
+    explicit `docker start` is required because `restart: unless-stopped` does not revive a killed
+    container, measured on a throwaway that sat at `exited exit=137 restarts=0` at t+10s; and arm
+    1's "expect NO `book.reseed_*` line" criterion is now pinned by
+    `test_disabled_publishes_nothing`, which asserts the disabled path logs nothing, so a line added
+    to the module later fails a test rather than silently turning that criterion into a false
+    negative.
+    ⛔ **Do NOT switch to ES to get around an NQ denial.** That works around the denial's intent
+    rather than its documented instability, and ES is wanted for its own D7 geometry anyway, not as
+    a substitute control.
+    ⛔ **And do not substitute an in-container `kill -9 1`.** `docker inspect --format '{{.Path}}'`
+    is `python -m booksmart`, so PID 1 is the application and the kernel ignores the signal inside
+    its own namespace. No ungraceful instrument is reachable from inside the container.
+    ⚠️ **The autoheal task gets disabled around the attempt and re-enabled in a `finally`**, and on
+    the 09:29Z attempt it was: `BookSmartDockerAutoHeal` is back at `Ready` and NQ reads
+    `running started=2026-08-21T07:29:19Z restarts=0`, so the refused attempt left nothing behind.
 14. **Harvest D7.** Copy the logged geometry for all three products into
     `docs/heatmap-feasibility.md` and into `docs/market-dynamics-ledger.md`, stated against §64's
     unseeded measurement so the comparison is explicit.
