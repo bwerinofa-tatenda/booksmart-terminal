@@ -104,3 +104,122 @@ class TestNatsOptionsStatus:
 
         assert first_callback_events == [(False, "Waiting for first live options quote")]
         assert second_callback_events == [(False, "Waiting for first live options quote")]
+
+
+_SYMBOL = "OGJ6C2800"
+
+
+class _Msg:
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+
+
+def _pack_trade(symbol: str = _SYMBOL):
+    """An option trade exactly as the bridge publishes it, integer-keyed."""
+    import msgpack
+
+    return msgpack.packb(
+        {
+            0: 1,  # _K_TYPE, trade
+            1: symbol,  # _K_SYMBOL
+            2: "COMEX",  # _K_EXCHANGE
+            3: 1_787_000_000,  # _K_SSBOE
+            4: 0,  # _K_USECS
+            5: 12.5,  # _K_TRADE_PRICE
+            6: 3,  # _K_TRADE_SIZE
+            7: 1,  # _K_AGGRESSOR, buy
+            8: 41,  # _K_TRADE_VOLUME
+            24: 1_200,  # _K_OPEN_INTEREST
+        },
+        use_bin_type=True,
+    )
+
+
+def _pack_bbo(symbol: str = _SYMBOL):
+    import msgpack
+
+    return msgpack.packb(
+        {
+            0: 2,  # _K_TYPE, BBO
+            1: symbol,
+            2: "COMEX",
+            3: 1_787_000_000,
+            4: 0,
+            9: 12.0,  # _K_BID_PRICE
+            10: 20,  # _K_BID_SIZE
+            11: 13.0,  # _K_ASK_PRICE
+            12: 25,  # _K_ASK_SIZE
+        },
+        use_bin_type=True,
+    )
+
+
+class TestTradeOnlyTapReportsHealthyOnTradesAlone:
+    """A tap that gets trades and no quotes must not report itself dark.
+
+    Fix A drops the BBO bit for the ES and NQ trade-only taps, so those feeds
+    will see option TRADES and no quotes at all. Today that would strand them:
+    ``_on_option_bbo`` is the only path that clears ``_awaiting_first_quote``
+    (``nats_options_feed.py:1604-1606``), while ``_on_option_trade`` populates
+    ``_quotes`` and ``_last_update`` and leaves the flag standing (``:1687-1688``).
+    The health check reads that flag first (``:491``), so the feed would answer
+    "Waiting for first live options quote" for as long as it ran, with UOA
+    working perfectly off the trades underneath it.
+
+    That is a dark-feed report on a feed that is not dark, which is the same
+    failure this task started from, so it is pinned before Fix A goes near it.
+    """
+
+    def _make_trade_only_feed(self):
+        from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
+
+        feed = NatsOptionsFeed(trade_only=True)
+        feed._connected = True
+        feed._shared_nc = MagicMock()
+        feed._shared_nc.is_connected = True
+        feed._subscribe_requested_underlying = "GC"
+        feed._last_discovered_count = 32
+        feed._last_matched_count = 18
+        feed._subscribed_symbols = {_SYMBOL}
+        # Exactly the state _do_subscribe_chain leaves behind at :967-968.
+        feed._awaiting_first_quote = True
+        return feed
+
+    async def test_a_trade_alone_clears_the_first_quote_gate(self):
+        feed = self._make_trade_only_feed()
+        assert feed.current_options_status() == (
+            False,
+            "Waiting for first live options quote",
+        )
+
+        await feed._on_option_trade(_Msg(_pack_trade()))
+
+        assert feed._quotes, "the trade must have been accepted into the quote map"
+        assert feed.current_options_status() == (True, "")
+
+    async def test_an_unparseable_trade_does_not_clear_it(self):
+        """The gate still means something: garbage must not flip it healthy.
+
+        Without this, clearing the flag in the trade path could be done before
+        the parse check and nothing would notice.
+        """
+        feed = self._make_trade_only_feed()
+
+        await feed._on_option_trade(_Msg(_pack_trade("ESU6")))
+
+        assert not feed._quotes
+        assert feed.current_options_status() == (
+            False,
+            "Waiting for first live options quote",
+        )
+
+    async def test_the_bbo_path_still_clears_it(self):
+        """The control. The quoted tap is the configuration that works today,
+        and it has to keep working: this is the arm that would stay green if the
+        fix were written into the wrong handler.
+        """
+        feed = self._make_trade_only_feed()
+
+        await feed._on_option_bbo(_Msg(_pack_bbo()))
+
+        assert feed.current_options_status() == (True, "")
