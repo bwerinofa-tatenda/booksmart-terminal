@@ -289,6 +289,38 @@ def _heartbeat_age_seconds(last_heartbeat_utc: str | None) -> float | None:
     return max(0.0, (datetime.now(timezone.utc) - stamped).total_seconds())
 
 
+def _feed_age_seconds(last_trade_ssboe: object) -> float | None:
+    """Seconds between the exchange stamp on the last trade and now.
+
+    The gauge above answers "is the link alive". This one answers "is the data
+    current", and the 2026-08-21 lag showed those are different questions: the
+    bridge held its connection, answered every heartbeat and drained its queue
+    while serving a tape 470-489s behind the market. It had fallen to ~38% of
+    real time under the ES/NQ option chains, so it was reading every frame,
+    just far too slowly. Nothing that reports on the bridge's own activity can
+    see that; only the age of the data can.
+
+    ``ssboe`` is the exchange's own epoch second, carried on the trade and
+    republished on ``rithmic.status`` every 5s
+    (``services/rithmic-bridge/src/Metrics/BridgeMetrics.cs:130``).
+
+    ``None``, never ``0.0``, when the value is absent or unreadable, and zero
+    is one of those: the field is a C# ``long``, so a bridge that has not seen
+    a trade yet publishes 0 rather than omitting the key. Read literally that
+    is a trade from 1970, which would alarm on every cold start; read as an age
+    it is "traded this instant", which is the blindness this function exists to
+    remove. It is neither.
+    """
+    try:
+        stamp = int(last_trade_ssboe)  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        return None
+    if stamp <= 0:
+        return None
+    # Clamp, as above: an exchange clock ahead of this process reads as fresh.
+    return max(0.0, datetime.now(timezone.utc).timestamp() - stamp)
+
+
 class NatsFeedConfig(BaseSettings):
     """Configuration for NatsFeed, loaded from NATS_* env vars."""
 
@@ -643,6 +675,12 @@ class NatsFeed(BaseFeed):
             # fresh-looking zero.
             "bridge.heartbeat_age_seconds": _heartbeat_age_seconds(
                 bridge_status.get("last_heartbeat_utc")
+            ),
+            # One level out from the pair above: those two say the LINK is
+            # alive, this says the DATA is current. A bridge that has fallen
+            # behind real time reads healthy on both of them. See D351.
+            "bridge.feed_age_seconds": _feed_age_seconds(
+                bridge_status.get("last_trade_ssboe")
             ),
             "bridge.reconnects": bridge_status.get("reconnects", 0),
             "bridge.trade_count": bridge_status.get("trade_count", 0),
