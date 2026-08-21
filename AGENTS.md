@@ -80,11 +80,19 @@ owns the doctrinal rules. Three things an agent will otherwise get wrong here:
   returned **3**. Install with `npm i -g @vvago/vale` then `vale sync`; the npm package creates **no
   shim** on this host, so copy `%APPDATA%\npm\node_modules\@vvago\vale\bin\vale.exe` up into
   `%APPDATA%\npm\` and run it from **PowerShell**, because Git Bash will not resolve it.
-- **The scope is five tiers and they are mechanical**, in the `.vale.ini` sections. The one that
+- **The scope is five tiers and they are mechanical**, in the `.vale.ini` sections. ⚠️ **Counting
+  those sections gives four, not five, and that is not a drift to fix**: tier D is `src/**/*.py`
+  docstrings, held on convention with no linter until tiers A to C are quiet, so it has no section
+  by design. `docs/style-guide.md:55-61` is the table that decides. The one that
   surprises: at tier C (plans, decision logs, task specs, `AGENTS.md`, `.claude/agents/`) the
   timeless-documentation, first-person and "avoid *will*" rules are **off**, because those files are
   dated records in an internal voice and those rules are written for timeless product documentation.
-  `skills/` is not governed at all.
+  `skills/` is not governed at all. ⚠️ **And tier C reaches `.claude/agents/` only four times in
+  nine.** Vale parses the YAML frontmatter, and an unquoted `description:` carrying a colon and a
+  space is invalid YAML, so five of the nine definitions return `E201:yaml:` instead of alerts, all
+  three engineering reviewers among them. Editing one gets you a parser error rather than a lint,
+  and that is expected. Measured 2026-08-21, recorded and deliberately not fixed, in
+  `docs/style-guide.md`.
 - **It is deliberately not a skill.** A drafting skill reproduces the `write-ste` failure of turning
   judgement into a checklist, and a skill only loads when invoked or description-matched, so it
   misses most writing. Vale runs on the file whoever wrote it, including the other session on this
@@ -97,8 +105,9 @@ the form is Google's **unspaced** one (`like—this`, which `Google.EmDash` enfo
 dash and the prose double hyphen stay banned** (`BookSmart.EnDash`; Google bans the en dash too, so
 both agree). ⚠️ **Two gates stay CLOSED and neither is a bug to fix:**
 `scripts/hooks/commit_msg_check.py:133` still rejects an em dash in a commit message, because a
-subject caps at 72 characters where a dash never earns its place; and `scripts/manual_check.py:70`
-still flags one in a trader or risk manual chapter, because that is the register written for a
+subject caps at 72 characters where a dash never earns its place; and `scripts/manual_check.py:72`
+(from `:70`, re-measured 2026-08-21) still flags one in a trader or risk manual chapter, because
+that is the register written for a
 third-language reader and the dash is the most common way a long sentence gets smuggled past the
 short-sentence rule. So the relaxation lands everywhere **except** commit messages and manual
 chapters. Semicolons remain allowed, unchanged.

@@ -60,6 +60,22 @@ The tiers are mechanical, in `.vale.ini` sections. Change that file and this tab
 | **D. Convention only, no linter yet** | `src/**/*.py` docstrings and comments | Google's [API reference code comments](https://developers.google.com/style/api-reference-comments) page is the convention. Nothing governed docstrings before. Turning Vale on source comments waits until tiers A to C are quiet |
 | **E. Not governed** | `skills/**`, `telegram/formatters.py`, `docs/trader-manual/sources/**`, `docs/archive/**`, `graphify-out/**`, `signal_lab/**` | Prompt text has its own emphatic register and is a live bind mount, so an edit there is a deploy. Sources are third-party. Archives are superseded by definition |
 
+⚠️ **Measured 2026-08-21: Vale cannot read five of the nine files in `.claude/agents/`, so tier C's
+coverage of that directory is four ninths in practice.** Vale parses a Markdown file's YAML
+frontmatter, and an unquoted `description:` value containing a colon followed by a space is invalid
+YAML, so the file comes back as `E201:yaml: mapping values are not allowed in this context` instead
+of alerts. The five are `manual-harvester`, `manual-triage`, `opus-phase-reviewer`, `opus-planner`
+and `opus-reviewer`, which is all three engineering reviewers. The four that pass do so only because
+their descriptions happen to carry no colon, not because anything protects them.
+
+**This is recorded rather than fixed, deliberately.** Quoting the five values would satisfy Vale, but
+no file in the repo quotes one today, so it would be an untested change to the frontmatter of five
+agents that get dispatched, bought for word choice and formatting on internal definition files that
+no reader sees as product prose. The gate itself is sound: `scripts/vale_changed.py:73-76` keeps any
+output line its alert regex cannot parse, on the reasoning that turning a config error into silence
+is the one failure a gate must not have, and the `E201` line carries no column so it falls through to
+exactly that branch. **The failure is therefore loud, not silent**, which is the safe direction.
+
 ## Deviations from Google
 
 Every row here is a deliberate departure. Each one was measured against this corpus rather than
