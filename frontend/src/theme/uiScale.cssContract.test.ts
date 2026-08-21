@@ -19,6 +19,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FS_MAP } from '../features/chart/engine/types';
 import { pxToRem } from './uiScale';
 
 const SRC = join(process.cwd(), 'src');
@@ -130,5 +131,65 @@ describe('every chrome font-size is on the UI scale', () => {
     for (const [selector, px] of Object.entries(CHART_CHROME)) {
       expect(bySelector.get(selector)).toContain(`font-size: ${pxToRem(px)};`);
     }
+  });
+});
+
+/**
+ * The labels column is always smaller than the rest of the chart's text (operator, 2026-08-21:
+ * "if main text is large, it must be medium or small").
+ *
+ * This is enforced here rather than left to the five px values because the two ladders live in
+ * different files and neither one mentions the other. `FS_MAP` sizes the canvas and `chart.css`
+ * sizes the DOM chips, and until this case they crossed: `.lvl .p` ran 8 / 9 / 10 / 11.5 / 13
+ * against a canvas of 7.5 / 8.5 / 9.5 / 11 / 12.5, so the column was the LARGEST text on the
+ * chart at every one of the five settings. Nothing could have caught that. It is valid CSS and a
+ * valid record, they are never compared at runtime, and a render test at the default step sees
+ * two numbers that look deliberate.
+ *
+ * The rule has two clauses and both are mechanical: the price line takes the size of the next
+ * step DOWN the same ladder, and at the bottom step, where there is no next one, it goes half a
+ * pixel under the canvas size; the descriptor is one pixel under the price. So at `l` the column
+ * renders at 9.5, which IS `FS_MAP.m`, and the operator's sentence is satisfied exactly rather
+ * than approximately.
+ */
+const STEPS = ['xs', 's', 'm', 'l', 'xl'] as const;
+
+/** The px size `chart.css` gives one half of the chip at one step. `m` is the base rule, which
+ *  is why it has no `[data-chtext]` arm of its own. Throws rather than returning a default: a
+ *  missing rule means the selector was renamed, and a default would pass this file silently. */
+function labelPx(bySelector: Map<string, string>, step: (typeof STEPS)[number], part: 'p' | 'd'): number {
+  const selector = step === 'm' ? `.lvl .${part}` : `:root[data-chtext='${step}'] .lvl .${part}`;
+  const body = bySelector.get(selector);
+  if (body === undefined) throw new Error(`chart.css has no rule for \`${selector}\``);
+  const px = /font-size:\s*([\d.]+)px/.exec(body);
+  if (px === null) throw new Error(`\`${selector}\` declares no px font-size`);
+  return Number(px[1]);
+}
+
+describe('the labels column is smaller than the rest of the chart', () => {
+  it('sets both halves of the chip under the canvas size for that same step', () => {
+    const bySelector = chartRules();
+    for (const step of STEPS) {
+      expect(labelPx(bySelector, step, 'p')).toBeLessThan(FS_MAP[step]);
+      expect(labelPx(bySelector, step, 'd')).toBeLessThan(FS_MAP[step]);
+    }
+  });
+
+  it('keeps the price line above the descriptor inside the chip', () => {
+    // The hierarchy the column had before, and the reason the descriptor has to move down with
+    // the price rather than stay where it was: it already cleared the canvas at every step, so
+    // a change that dropped only the price would have collapsed the two onto one size.
+    const bySelector = chartRules();
+    for (const step of STEPS) {
+      expect(labelPx(bySelector, step, 'd')).toBe(labelPx(bySelector, step, 'p') - 1);
+    }
+  });
+
+  it('takes the price line one whole step down the same ladder', () => {
+    const bySelector = chartRules();
+    STEPS.forEach((step, i) => {
+      const expected = i === 0 ? FS_MAP.xs - 0.5 : FS_MAP[STEPS[i - 1]];
+      expect(labelPx(bySelector, step, 'p')).toBe(expected);
+    });
   });
 });

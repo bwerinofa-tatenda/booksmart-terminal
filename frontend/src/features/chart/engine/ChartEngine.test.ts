@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartEngine } from './ChartEngine';
 import { isMajorRow } from './axes';
-import { bands } from './bands';
+import { PROFILE_W, bands } from './bands';
 import { defaultOverlayFlags } from './types';
 import type { LevelsData, MinuteBar, OverlayFlags } from './types';
 import type { SessionSpec } from '../../../types/hello';
@@ -1535,6 +1535,10 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     '--bear': '#0d0e0f',
     '--line-soft': '#101112',
     '--bg3': '#131415',
+    // The pane's own ground, which is what the band paints since the operator asked for the
+    // two to match. It has to be set here or `C.bg` resolves to the empty string in jsdom and
+    // the ground draws with an unidentifiable fill.
+    '--bg0': '#161718',
   };
   const RGB = {
     acc: '1,2,3',
@@ -1853,7 +1857,7 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
       expect(r.x).toBeGreaterThanOrEqual(b.profileX0);
     }
     // And nothing left anchored to the plot's own right edge. The band's GROUND is
-    // excluded by tone the same way the bars are selected by it: it paints in `bg3`, and
+    // excluded by tone the same way the bars are selected by it: it paints in `bg`, and
     // on this arm it is the one rect that spans the whole column.
     expect(ops.filter((o) => atRight(o, b.plotW))).toHaveLength(0);
   });
@@ -1898,11 +1902,12 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
       expect(alphaOf(d.fill)).toBeCloseTo(alphaOf(vol.fill), 9);
     }
     expect(new Set(tips.map((d) => alphaOf(d.fill))).size).toBe(2); // and they differ
-    // The band's ground, which exists on THIS arm only. It is the study's `--plot-2`, and
-    // it is painted flat rather than through `mix`, so it carries no alpha to assert.
+    // The band's ground, which exists on THIS arm only. It was the study's `--plot-2` until
+    // the operator asked for the column to match the chart, and it is the pane's own `--bg0`
+    // now. Painted flat rather than through `mix`, so it carries no alpha to assert.
     const ground = ops.filter(
       (o): o is Rect =>
-        o.op === 'fillRect' && o.w === b.profileX1 - b.profileX0 && o.fill === TOKEN['--bg3'],
+        o.op === 'fillRect' && o.w === b.profileX1 - b.profileX0 && o.fill === TOKEN['--bg0'],
     );
     expect(ground).toHaveLength(1);
     expect(ground[0].x).toBeCloseTo(b.profileX0, 9);
@@ -1937,7 +1942,7 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
     expect(volBars(ops)).toHaveLength(0); // premise: nothing was in range, so nothing drew
     const ground = ops.filter(
       (o): o is Rect =>
-        o.op === 'fillRect' && o.w === b.profileX1 - b.profileX0 && o.fill === TOKEN['--bg3'],
+        o.op === 'fillRect' && o.w === b.profileX1 - b.profileX0 && o.fill === TOKEN['--bg0'],
     );
     expect(ground).toHaveLength(1);
     expect(ground[0].h).toBe(H - PAD_T - PAD_B);
@@ -1951,8 +1956,17 @@ describe('ChartEngine — the VP/DP band (V6)', () => {
    * alpha one: a ground painted on the narrow arm blanks 105 px of chart.
    */
   it('paints no ground on the in-plot arm, where it would hide the candles', () => {
+    // Identified by WIDTH as well as colour, and that is not belt-and-braces. While the
+    // ground was `bg3` the colour alone was enough, because nothing else on the canvas took
+    // it flat. Now that it is `bg`, the tag backings are `bg` fillRects too on both arms, so
+    // a colour-only filter would count three of them here and this case would fail for a
+    // reason that has nothing to do with a ground. The ground is the one rect that spans the
+    // whole band; a three-letter name is 18 px.
     const ops = drawWith(BAND);
-    expect(ops.filter((o) => o.op === 'fillRect' && o.fill === TOKEN['--bg3'])).toHaveLength(0);
+    const wide = ops.filter(
+      (o) => o.op === 'fillRect' && o.fill === TOKEN['--bg0'] && o.w === PROFILE_W,
+    );
+    expect(wide).toHaveLength(0);
     expect(volBars(ops)).toHaveLength(3); // control: the band did draw on this arm
   });
 });

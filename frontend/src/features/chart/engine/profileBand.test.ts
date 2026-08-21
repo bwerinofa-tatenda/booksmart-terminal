@@ -21,10 +21,19 @@ const BAND = { x: 800, y: 0, w: 105, h: 800 };
 const BAND_RIGHT = BAND.x + BAND.w; // 905
 const px2y = (price: number) => (2700 - price) * 8;
 
-/** Three bins, POC at 2650, value area [2650, 2651] so 2649 is outside it. */
+/**
+ * Three bins, POC at 2650, value area [2650, 2651] so 2649 is outside it.
+ *
+ * The two deltas are 20 % and 17 % of their own bins, which is deliberate and is where the
+ * tape actually sits: per-bin `|buy-sell|/volume` over 21 days of stored snapshots reads a
+ * median of 0.047 (ESU6), 0.071 (GCZ6) and 0.048 (NQU6), with p90 at 0.170 / 0.239 / 0.187.
+ * They were 60 % and 67 % until `DELTA_SCALE` landed, at which point both saturated against
+ * the clamp and every "the grey remainder continues left" assertion in this file went
+ * vacuously true. A fixture past the saturation threshold cannot see the tip's length at all.
+ */
 const BINS: VpBin[] = [
-  { price: 2649, volume: 10, delta: -6 },
-  { price: 2650, volume: 30, delta: 20 },
+  { price: 2649, volume: 10, delta: -2 },
+  { price: 2650, volume: 30, delta: 5 },
   { price: 2651, volume: 20, delta: 0 },
 ];
 
@@ -100,9 +109,13 @@ describe('profileBandLayout', () => {
     // clamped every bar would pass the loop above and destroy the profile's whole point.
     expect(vol[1].w).toBeCloseTo(0.9 * PROFILE_W, 9);
 
-    // The tip is NOT floored. Ruling 1 draws it at `|delta|`, and flooring it would make a
-    // near-balanced row read as a lean. It stays inside its own bar either way, because
-    // `|delta| <= volume` and the bar is the one that grew.
+    // The tip is NOT floored. Ruling 1 draws it at `|delta|`, now times `DELTA_SCALE`, and
+    // flooring it would make a near-balanced row read as a lean. It stays inside its own bar
+    // either way, because the clamp is what puts it there.
+    //
+    // 0.1 against a maximum of 30 is 0.945 px even at 3x, so the multiplier does NOT rescue a
+    // tip this thin, and that is the point: the scale exists to make an ordinary tip legible,
+    // not to give the tail a floor by the back door.
     const delta = deltaBars(bars);
     expect(delta[0].w).toBeLessThan(floor);
     expect(delta[0].w).toBeLessThanOrEqual(vol[0].w);
@@ -152,10 +165,17 @@ describe('profileBandLayout', () => {
     for (const d of delta) expect(d.x + d.w).toBeCloseTo(BAND_RIGHT, 9);
 
     const perContract = (0.9 * PROFILE_W) / 30;
-    expect(delta[0].w).toBeCloseTo(6 * perContract, 9); // |-6|
-    expect(delta[1].w).toBeCloseTo(20 * perContract, 9);
+    expect(delta[0].w).toBeCloseTo(2 * perContract * 3, 9); // |-2|, at DELTA_SCALE
+    expect(delta[1].w).toBeCloseTo(5 * perContract * 3, 9);
 
-    // The tip is shorter than its own bar, so the grey remainder continues left.
+    // And the multiplier itself, stated as the ratio rather than as two more numbers, so
+    // dropping `* DELTA_SCALE` fails here and not only on the two magnitudes above. It is
+    // exactly three times what the shared volume scale alone would give the same bin.
+    expect(delta[0].w / (2 * perContract)).toBeCloseTo(3, 9);
+    expect(delta[1].w / (5 * perContract)).toBeCloseTo(3, 9);
+
+    // The tip is shorter than its own bar, so the grey remainder continues left. Both bins
+    // are under the one-third threshold where the clamp takes over; the case below owns that.
     expect(delta[0].w).toBeLessThan(vol[0].w);
     expect(delta[1].w).toBeLessThan(vol[1].w);
     // Same row: the delta shares the volume bar's y and height exactly.
@@ -205,9 +225,14 @@ describe('profileBandLayout', () => {
     expect(deltaBars(bars).map((b) => b.strong)).toEqual([false, true]);
   });
 
-  // VD3 survives the redraw: both profiles are drawn at ONE scale, set by the volume
-  // maximum. Normalising the delta by its own maximum would make a balanced session draw
-  // a large lean, and here it would also draw a tip longer than the bar holding it.
+  // VD3 survives the redraw and survives `DELTA_SCALE` too, because the two are different
+  // things and only one of them was ever the decision. VD3 forbids normalising the delta by
+  // its OWN maximum, which is what would make a balanced session draw a large lean: under
+  // that rule the largest tip in the window fills its bar whatever the session did. A
+  // constant multiplier is not that. It preserves every ratio between one row and the next,
+  // so the profile still says which rows leaned hardest and by how much relative to each
+  // other, and it is set once rather than per window. What it costs is the top of the range,
+  // which the case below owns.
   it('scales both profiles by the volume maximum', () => {
     // Two ONE-SIDED bins: |delta| === volume, so each delta segment covers its whole bar
     // and the grey remainder disappears. That is the true reading of a one-sided bin.
@@ -224,6 +249,32 @@ describe('profileBandLayout', () => {
     expect(bigVol.w).toBeCloseTo(0.9 * PROFILE_W, 9);
     // Under independent normalisation the small bin would draw at 6/6 of the band.
     expect(smallDelta.w).toBeLessThan(bigDelta.w);
+  });
+
+  // The price of `DELTA_SCALE`, asserted rather than left in a comment, because it is the one
+  // thing the multiplier gives up: past one-third imbalance the clamp binds and two rows that
+  // leaned differently draw the same. The threshold is `1 / DELTA_SCALE` by construction, so
+  // this case moves the moment the constant does and says so when it fails.
+  //
+  // It is measured to be cheap rather than assumed to be: over 21 days of stored snapshots,
+  // the share of bins at or past one third is 3.4 % (ESU6), 5.8 % (GCZ6) and 3.7 % (NQU6).
+  // A row that far one-sided reading as a full bar is close to the truth anyway.
+  it('saturates a tip at its own bar once the row is one-third one-sided', () => {
+    const atAndUnder: VpBin[] = [
+      { price: 2649, volume: 30, delta: 9 }, // 0.30, under the threshold
+      { price: 2650, volume: 30, delta: 10 }, // 0.333..., exactly on it
+    ];
+    const { bars } = profileBandLayout(
+      input({ bins: atAndUnder, poc: 2650, val: 2649, vah: 2650 }),
+    );
+    const [underVol, atVol] = volBars(bars);
+    const [underDelta, atDelta] = deltaBars(bars);
+
+    // On the threshold the tip IS the bar, so the grey remainder is gone.
+    expect(atDelta.w).toBeCloseTo(atVol.w, 9);
+    // Just under it the tip is still a share: 0.30 * 3 = 0.90 of the bar.
+    expect(underDelta.w).toBeLessThan(underVol.w);
+    expect(underDelta.w / underVol.w).toBeCloseTo(0.9, 9);
   });
 
   // The containment is what "drawn coincident inside it" MEANS, so it is asserted rather

@@ -1062,8 +1062,8 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
 
   it('paints the backing centred on the name, wider than the text', () => {
     // Not decoration: the backing is what punches the hole the dashed line reads through,
-    // which is why the study gives the tag no border. `dc()` is the INLINE arm, where D273
-    // paints it `bg`, the plot's own ground: there is no band ground on this arm for a hole
+    // which is why the study gives the tag no border. `dc()` is the INLINE arm, where the
+    // backing is `bg`, the plot's own ground: there is no band ground on this arm for a hole
     // to be punched in, so the colour that matches what the name sits on is the pane
     // background. Identified by that colour, which no bar can take because every bar fill
     // goes through `mix` and comes back `rgba(...)`, and which the band's own ground cannot
@@ -1081,24 +1081,27 @@ describe('drawLevelLines + drawProfileBand: the trio is named in the band (V9)',
     });
   });
 
-  it('paints the backing in the band ground on the reserved arm, not the pane ground', () => {
-    // The other half of D273, and the pair is what makes the arm test load-bearing: with
-    // one colour on both arms, one of these two cases fails whichever colour is chosen.
-    // Here the band HAS a ground and it is `bg3`, so a `bg3` backing is invisible as a box
-    // and leaves only the hole in the dashed line, which is the whole job. `bg` here would
-    // be the defect `6e0f4be` fixed: a dark rectangle punched in the profile column.
-    // Separated from the ground by WIDTH rather than by colour, since both are `bg3` on
-    // this arm: the ground spans the band and a backing spans a three-letter name.
+  it('paints the backing in the band ground on the reserved arm, which is now the pane ground', () => {
+    // The other half of the pair, and D273's arm split is GONE from it. That decision was
+    // "the backing matches whichever ground it sits on", and the two arms had two grounds:
+    // `bg3` in the reserved column, nothing (so `bg`) in the plot. The operator's ruling puts
+    // the column on the chart's own background, so both arms have one ground and the rule
+    // that produced two colours now produces one. The rule is unchanged; only its input is.
+    //
+    // What the case still has to prove is the rule and not the constant, so it asserts the
+    // ground and the backings share a fill and that `bg3` is painted NOWHERE. Separated from
+    // the ground by WIDTH, exactly as before: the ground spans the band and a backing spans a
+    // three-letter name.
     const s = tagSpy();
     const d = { ...dc(s.ctx, { kl: true }), W: 1384, bands: bands(1384, true) };
     d.levels = { kl: trio(), gex: [], zg: null, cob: [], lqm: [], lts: [], vpBand: band() };
     const tags = drawProfileTags(d, drawProfileBand(d));
-    const bg3 = s.rects.filter((r) => r.fill === '#222222');
-    expect(bg3.filter((r) => r.w === PROFILE_W)).toHaveLength(1); // the band ground
-    const backs = bg3.filter((r) => r.w < PROFILE_W);
+    const pane = s.rects.filter((r) => r.fill === '#000000');
+    expect(pane.filter((r) => r.w === PROFILE_W)).toHaveLength(1); // the band ground
+    const backs = pane.filter((r) => r.w < PROFILE_W);
     expect(backs).toHaveLength(3);
     backs.forEach((r, i) => expect(r.x).toBe(tags[i].x));
-    expect(s.rects.some((r) => r.fill === '#000000')).toBe(false);
+    expect(s.rects.some((r) => r.fill === '#222222')).toBe(false);
   });
 
   it('paints the names AFTER the dashed lines, not under them', () => {
