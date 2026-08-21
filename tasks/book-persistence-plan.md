@@ -3021,6 +3021,25 @@ LAST UPDATED: THE PER-REVISION CHANGE LIST, newest first, and the field a change
 DONE (committed, newest first; a resume trusts THIS field and the shas in it, not the prose above,
       because prose describing a revision goes stale the revision after it and a sha never does):
 
+      c406168  STEP 14's HARVEST FOR GC. docs/heatmap-feasibility.md gains section 72 and
+               docs/market-dynamics-ledger.md gains 1.19, both stated against section 64's
+               unseeded measurement: 673 in-band levels against 192.3 passive (3.50x) and
+               48.6% out of band against 1.397% (34.8x). Four consequences, three of them
+               predicted by the plan's own lower-bound bullet: the sizing table's measured
+               case moves to N = 673, the TOAST threshold at N = 480 is crossed, A-D15's two
+               caps swap over at N = 502. The unpredicted fourth is A-D21's headroom, now
+               6.365 GiB uncompressed at 7 days against an 8 GiB ceiling. D347.
+      d798192  THE DISABLED PATH'S LOG SILENCE PINNED, which is step 13's arm-1 precondition
+               rather than a property of this module anyone had asserted. Its flag-off arm
+               expects no book.reseed_* line at all, and that holds only while the enabled
+               guard returns above every logging call. Mutation: a logger.info above the
+               guard's return fails this arm and only this arm, 13 others passing. D347.
+      d5dbc28  STEP 12 CLOSED ON THE LIVE WIRE, task text only. The kill was permitted on the
+               third attempt at 08:57Z, so the live half closed by measurement rather than by
+               an operator decision: no unsubscribe at the stop, no Information-level
+               subscribe_market_data on the boot, book at level_count=118, then the bare
+               GCZ6 published and book.reseed_seeded back in 1.390 s at 840 bids by 470 asks.
+               That confirms D309 on the wire. D347.
       f54f95e  THE LEVER DOCSTRING NARROWED TO HARD STOPS, comment-only, no behaviour to pin. It
                claimed a Python-only restart never receives another image as a property of EVERY
                restart; measured on GC 2026-08-21 it is a property of an ungraceful one only,
@@ -3316,6 +3335,19 @@ OPEN: 🛑 ONE OPERATOR ITEM IS OPEN AND IT BLOCKS THE WHOLE REMAINING CHAIN, 20
       What it does NOT gate: step 12 itself, which closed on its red-first unit pin at `9fb6964`.
       One permission unblocks three steps, and they are best run together in one window on one
       product, inside 07:00Z-12:00Z.
+      🔀 **NARROWED THE SAME DAY, AND IT IS A RETRY ITEM RATHER THAN A HANDOFF. D347.** Per D288 a
+      refusal is a retryable event and not a fact about the command, so a third attempt was made
+      and **it was permitted on GC at 08:57Z**. That one run closed step 12's live confirmation on
+      its own criterion and harvested step 14's geometry for GC, so **two of the three things this
+      item gated are DONE.** What is left is step 13's two arms, whose kill on the NQ container was
+      then refused twice, plus ES's own geometry. The exact pair is `docker kill
+      booksmart-booksmart-nq-1` then `docker start booksmart-booksmart-nq-1`, with
+      `Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal` around it and a `finally` that
+      re-enables. The explicit start is load-bearing and that was measured rather than assumed:
+      `restart: unless-stopped` does NOT revive a killed container, verified on a throwaway that
+      sat at `exited exit=137 restarts=0` at t+10s. Attempt counts: GC three, one permitted; NQ
+      two, none. Switching to ES to get around the NQ denial is not the move; it works around the
+      denial's intent rather than its documented instability.
       The original three closed as A-D31, A-D30 and
       A-D34; **D-H** opened in their place on 2026-08-15, was never about the plan, and DISCHARGED
       on 2026-08-16 when the account limits reset. C1 step 4 is an authorisation the operator has
