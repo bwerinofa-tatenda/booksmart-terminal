@@ -167,7 +167,20 @@ class ColumnSampler:
             flags=flags,
         )
 
-        self._accumulate(now_ms, keyed, mid_tick, flags, state, emit)
+        # Council major M5. Every path in _accumulate with an effect outside
+        # self._states is already behind an emit check, and self._states is read
+        # by accumulator() alone, which nothing outside the tests calls. So with
+        # no store consumer this whole ladder is work whose output is discarded,
+        # measured at 36.6% of the sampler's CPU. That is the configuration the
+        # POC deploys, and B2 gates the no-subscriber case away, so the case
+        # that remains is a live subscriber watching with the store off.
+        #
+        # emit cannot change under a running sampler: main.py binds it once from
+        # heatmap_writer and hands it to run() once, and the setting is read at
+        # boot. Turning the store on means a new process and a fresh ladder, so
+        # there is no warm-across-the-flag case to lose.
+        if emit is not None:
+            self._accumulate(now_ms, keyed, mid_tick, flags, state, emit)
         return frame
 
     async def run(
