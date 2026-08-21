@@ -197,8 +197,42 @@ type WorkerConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'rec
 export type WorkerMessage =
   | { type: 'status'; status: WorkerConnectionStatus; protocol?: string }
   | { type: 'event'; event: Record<string, unknown> }
+  // One BKH2 column, still encoded. The buffer is TRANSFERRED rather than
+  // cloned, so the worker's view of it is detached the moment this is posted
+  // and the main thread owns the only copy. Decoding is the receiver's job:
+  // `decodeBkh2` produces a `HeatmapHistoryColumn`, which is the same type the
+  // history fetch returns, so live and stored columns join with no adapter.
+  | { type: 'heat'; frame: ArrayBuffer }
   | { type: 'error'; message: string }
   // Socket closed before it ever opened = rejected WS upgrade (auth/connection
   // failure surfaces as a generic 1006, not an observable 401). The worker stops
   // retrying; the main thread routes to login.
   | { type: 'unauthorized' };
+
+/** A message to post, with the buffers to hand over rather than copy. */
+export interface RoutedFrame {
+  msg: WorkerMessage;
+  transfer?: Transferable[];
+}
+
+/**
+ * Route one decoded frame to the message the worker posts, or `null` for
+ * nothing postable.
+ *
+ * Extracted from `sock.onmessage` because the ORDER of the two branches is the
+ * defect worth pinning and a worker's own handler cannot be reached from a
+ * test. A `Uint8Array` satisfies `typeof x === 'object'`, so a column reaching
+ * the event branch first is not a type error and not a crash: it is posted as
+ * an event, its bytes copied instead of transferred, and the column silently
+ * never arrives.
+ */
+export function frameToWorkerMessage(
+  decoded: Record<string, unknown> | Uint8Array,
+): RoutedFrame | null {
+  // STUB for the red commit (S7), carrying only today's behaviour: the object
+  // branch, which a column also satisfies.
+  if (decoded && typeof decoded === 'object') {
+    return { msg: { type: 'event', event: normalizeFrame(decoded as Record<string, unknown>) } };
+  }
+  return null;
+}

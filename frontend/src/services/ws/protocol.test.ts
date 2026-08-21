@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildConnectionSubprotocols,
   buildRequestFrame,
+  frameToWorkerMessage,
   isoToEpochSeconds,
   isReplyFrame,
   normalizeFrame,
@@ -203,5 +204,60 @@ describe('restoredDataEpoch (S43 — the age the badge DISPLAYS)', () => {
     // A frame cannot have been produced after the file that stored it; if it claims
     // to have been, the stamp is the trustworthy bound.
     expect(restoredDataEpoch({ restored_from: FRI_CLOSE, ts: SAVED_AT })).toBe(FRI_CLOSE);
+  });
+});
+
+describe('frameToWorkerMessage', () => {
+  function column(): Uint8Array {
+    const frame = new Uint8Array(44);
+    frame.set([0x42, 0x4b, 0x48, 0x32]);
+    return frame;
+  }
+
+  it('routes a column frame to a heat message', () => {
+    const routed = frameToWorkerMessage(column());
+
+    expect(routed?.msg.type).toBe('heat');
+  });
+
+  it('hands the column buffer over rather than copying it', () => {
+    const frame = column();
+
+    const routed = frameToWorkerMessage(frame);
+
+    // Identity on both, and the same object in each: postMessage copies a
+    // buffer that is not in the transfer list, which at 20 Hz is the cost the
+    // binary format was chosen to avoid.
+    const msg = routed?.msg as { type: 'heat'; frame: ArrayBuffer };
+    expect(msg.frame).toBe(frame.buffer);
+    expect(routed?.transfer).toEqual([frame.buffer]);
+  });
+
+  it('routes an event frame to an event message, normalized', () => {
+    const routed = frameToWorkerMessage({ eventType: 'HELLO', data: { product: 'GC' } });
+
+    expect(routed?.msg).toEqual({
+      type: 'event',
+      event: { eventType: 'HELLO', product: 'GC' },
+    });
+  });
+
+  it('transfers nothing for an event frame', () => {
+    const routed = frameToWorkerMessage({ eventType: 'signal.new' });
+
+    expect(routed?.transfer).toBeUndefined();
+  });
+
+  it('routes a column BEFORE the object branch', () => {
+    // The ordering arm, and the reason this function exists. A Uint8Array is
+    // an object, so a column reaching the event branch is posted as an event
+    // with no error anywhere: the frames simply stop arriving.
+    const routed = frameToWorkerMessage(column());
+
+    expect(routed?.msg.type).not.toBe('event');
+  });
+
+  it('routes a decoded scalar to nothing', () => {
+    expect(frameToWorkerMessage(66 as unknown as Record<string, unknown>)).toBeNull();
   });
 });

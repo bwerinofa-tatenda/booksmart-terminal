@@ -160,6 +160,10 @@ function connect(): void {
     sock.onmessage = (evt: MessageEvent) => {
       try {
         const decoded = decodeFrame(evt.data as string | ArrayBuffer);
+        // Narrowed but not yet routed: a column is dropped here rather than
+        // posted, which is what the worker did before the codec learned the
+        // format. The heat branch arrives with its test.
+        if (decoded instanceof Uint8Array) return;
         if (decoded && typeof decoded === 'object') {
           post({ type: 'event', event: normalizeFrame(decoded) });
         }
