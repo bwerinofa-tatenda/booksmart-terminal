@@ -23,6 +23,10 @@ rather than leaving to a default that a later edit could flip.
 It deliberately does NOT pin the VALUES. Those move at every step of a staged
 rollout, and a test that had to be edited on each step would be edited without
 being read.
+
+The live column tail is a fourth staged flag and is handled separately at the
+bottom, because it is the one that is deliberately NOT on every product: it is
+the heatmap POC, on NQ alone. Re-review opus F2.
 """
 
 from __future__ import annotations
@@ -63,3 +67,89 @@ def test_staged_flag_is_declared_on_every_product(service: str, flag: str) -> No
         f"{service}'s {flag} is {env[flag]!r}. Compose reads an unquoted YAML "
         f"boolean as true/false but pydantic wants the string, so quote it."
     )
+
+
+# ---------------------------------------------------------------------------
+# The live column tail, heatmap POC Phase 2, re-review opus F2.
+#
+# The plan rolled this out with an .env.prod write. That file is shared by all
+# three products, so it cannot express a one-product rollout at all, and it is
+# the DELAYED-ACTION path (D305): a container reads env_file only at CREATE, so
+# the edit sits inert for as long as the containers happen to live and then
+# fires on all three at the next recreate, in a different session from the one
+# that wrote it. Declaring it per service removes the hazard rather than
+# mitigating it.
+#
+# What is pinned is the PAIRING and the FORMAT, not which products carry it,
+# for the same reason the block above gives: which product is being rolled
+# moves at every step.
+# ---------------------------------------------------------------------------
+
+LIVE_FLAG = "HEATMAP_LIVE_ENABLED"
+LIVE_INTERVAL = "HEATMAP_SAMPLE_INTERVAL_MS"
+
+
+@pytest.mark.parametrize("service", PRODUCT_SERVICES)
+def test_the_live_tail_and_its_cadence_are_declared_together(service: str) -> None:
+    """Two settings under D345, and half of either pair is a defect.
+
+    A product with the flag and no interval runs the tail at the 1000 ms
+    default, which is not the POC and reads as one: the frames arrive, the
+    dashboard renders, and it is 1 Hz. A product with the interval and no flag
+    walks the book at 20 Hz with the wire off, which is the exact cost B2 exists
+    to not pay.
+    """
+    env = _compose()["services"][service].get("environment") or {}
+    assert (LIVE_FLAG in env) == (LIVE_INTERVAL in env), (
+        f"{service} declares {LIVE_FLAG in env and LIVE_FLAG or LIVE_INTERVAL} "
+        f"without the other. Under D345 the wire and its cadence are separate "
+        f"settings, so half a pair falls through to a default that is silent "
+        f"either way: 1 Hz frames that look like the POC, or a 20 Hz book walk "
+        f"with nothing on the wire."
+    )
+
+
+def test_the_live_tail_is_declared_somewhere() -> None:
+    """The control. Without it every case above passes on a file that omits both.
+
+    This is the whole of what F2 asked for: the rollout is expressible in the
+    tree, on one service, rather than in the file all three share.
+    """
+    services = _compose()["services"]
+    carriers = [
+        name
+        for name in PRODUCT_SERVICES
+        if LIVE_FLAG in (services[name].get("environment") or {})
+    ]
+    assert carriers, (
+        f"no product service declares {LIVE_FLAG}. Staging it in .env.prod "
+        f"instead would arm all three on the next recreate, whenever that is."
+    )
+
+
+def test_the_declared_cadence_divides_a_second_exactly() -> None:
+    """N1/N2's guard, moved one gate earlier than the sampler's constructor.
+
+    That guard fires at container boot, which under `restart: unless-stopped` is
+    a crash loop, and F3's containment now costs the product its heatmap rather
+    than its life. Both are recoveries from a typo that is one character wide
+    and visible right here, in the diff that introduces it.
+    """
+    services = _compose()["services"]
+    declared = {
+        name: (services[name].get("environment") or {})[LIVE_INTERVAL]
+        for name in PRODUCT_SERVICES
+        if LIVE_INTERVAL in (services[name].get("environment") or {})
+    }
+
+    for name, raw in declared.items():
+        assert isinstance(raw, str), (
+            f"{name}'s {LIVE_INTERVAL} is {raw!r}. Quote it: compose hands "
+            f"pydantic a string and an unquoted YAML int is a different type."
+        )
+        interval = int(raw)
+        assert interval > 0 and 1000 % interval == 0, (
+            f"{name} declares {LIVE_INTERVAL}={raw}, which does not divide 1000 "
+            f"exactly. ColumnSampler refuses it at construct, so this ships a "
+            f"product whose heatmap cannot start."
+        )
