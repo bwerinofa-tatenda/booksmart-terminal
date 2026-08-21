@@ -481,6 +481,36 @@ def test_scale_ref_follows_seconds_not_columns() -> None:
     assert sampler.scale_window_seconds == 60
 
 
+@pytest.mark.parametrize("interval_ms", [1000, 50])
+def test_scale_window_holds_one_entry_per_second_at_any_cadence(interval_ms: int) -> None:
+    """B1. A-D11 says SECONDS, not columns, and that has to hold off the 1 Hz grid.
+
+    The 1000 ms arm is the control and passes today. It is the whole reason the
+    defect survived review: at 1 Hz one sample IS one second, so
+    ``test_scale_ref_follows_seconds_not_columns`` above asserts this property by
+    name at the single cadence where it cannot fail. Parametrising it is what
+    makes the assertion load-bearing.
+
+    ``_scale_samples`` is reached directly because the invariant is structural:
+    the window is the thing that is meant to be bounded by seconds, and the
+    class exposes only the recompute COUNT, which is identical in both arms and
+    so cannot see this. The pool that ``_recompute_scale_ref`` sorts on the event
+    loop is the concatenation of these entries, so entry count is the defect.
+    """
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, interval_ms=interval_ms)
+
+    step_ms = interval_ms
+    for index in range(60_000 // step_ms):
+        sampler.sample(index * step_ms)
+
+    assert len(sampler._scale_samples) <= 60, (
+        f"at {interval_ms} ms the 60 s scale window holds "
+        f"{len(sampler._scale_samples)} entries; A-D11 bounds it by SECONDS, so "
+        "60 is the ceiling at every cadence"
+    )
+
+
 @pytest.mark.parametrize(
     ("state", "bit"),
     [(SeedState.SEEDED, 0), (SeedState.UNCONFIRMED, FLAG_UNCONFIRMED),
