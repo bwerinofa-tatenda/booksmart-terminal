@@ -19,8 +19,15 @@ import { describe, expect, it } from 'vitest';
 
 import { decodeFrame } from './codec';
 
-/** The first four bytes of a BKH2 frame, then filler. Only the magic is read here. */
-function bkh2Frame(): Uint8Array {
+/**
+ * The first four bytes of a BKH2 frame, then filler. Only the magic is read here.
+ *
+ * The return is `Uint8Array<ArrayBuffer>` rather than a bare `Uint8Array`,
+ * because the bare form's buffer is `ArrayBufferLike`, which admits
+ * `SharedArrayBuffer` and so does not satisfy `decodeFrame`. A socket delivers
+ * an `ArrayBuffer`, which is what this arm is meant to exercise.
+ */
+function bkh2Frame(): Uint8Array<ArrayBuffer> {
   const frame = new Uint8Array(40 + 4);
   frame.set([0x42, 0x4b, 0x48, 0x32]); // "BKH2"
   frame[4] = 2; // version, so the filler is not uniformly zero
