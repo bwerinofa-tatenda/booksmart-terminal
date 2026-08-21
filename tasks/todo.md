@@ -88,9 +88,9 @@ constraint and nothing here is a deploy.
 `refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
 struck in place, annotated with their correction, or correct as history. The widened form from D323,
 stale **mechanisms** rather than stale labels, is now running by bounded target rather than by grep,
-because it has no finite hit list. Five targets are done: `AGENTS.md`, `.claude/agents/`,
-`tasks/operator-rulings.md`, `docs/implementation-order-2026-08-15.md`, and
-`tasks/book-persistence-plan.md`. Non-deploy-blocked by
+because it has no finite hit list. Six targets are done: `AGENTS.md`, `.claude/agents/`,
+`tasks/operator-rulings.md`, `docs/implementation-order-2026-08-15.md`,
+`tasks/book-persistence-plan.md`, and `docs/vp-dp-sprint-plan.md`. Non-deploy-blocked by
 design, and nothing in it touches the deploy that cron `a91b624f` owns at 07:11Z today.
 **LAST UPDATED:** 2026-08-21
 
@@ -194,17 +194,28 @@ the one already on the page.
       this document.** Precision is zero on a plan by construction, because naming a file that does
       not exist yet is what a plan is for. One real tool defect fell out of it and is fixed.
 
+- [x] `30ae902` — **D336. `docs/vp-dp-sprint-plan.md`: one of the four READ FIRST findings has
+      inverted, and it is the one naming the first work item.** Finding 2 says the live wire carries
+      no per-bin profile shape. It carries `price_buckets` at `serializers.py:727`, put there under
+      **VD8, this plan's own decision**, so the work shipped under this plan and the finding that
+      motivated it was never struck. Finding 1 holds on substance (still no canvas reference) and
+      not on measurement (244 lines, not 184; seven returned fields, not five numbers), and the
+      growth in that file IS the item finding 2 calls unstarted. 🛑 **Line 5 told the reader to
+      allocate a `Dnnn` by the retired three-file grep, naming a file now CLOSED to new numbers.**
+      Finding 3's anchor lands on F12b revision 5, a different ruling, and resolves inside the file
+      so the checker cannot catch it. Finding 4 exact. `profileBand.ts` exists at `fdcd293`.
+
 **NEXT**, for a cold reader. No agent is running and nothing is dispatched.
 1. Continue the widened sweep for stale **mechanisms** (D323): a recorded *cause* decays exactly as a
    recorded *refusal* does, and nothing about it looks parked. There is no finite grep for this half,
    so it proceeds by bounded target. **Done so far: `AGENTS.md` (D329), `.claude/agents/` (D330),
    `tasks/operator-rulings.md` (D333), `docs/implementation-order-2026-08-15.md` (D334), and
-   `tasks/book-persistence-plan.md` (D335).** Next target: **`docs/vp-dp-sprint-plan.md`**, the
-   remaining sprint document that owns a live surface, and it is chosen for the same reason the
-   last one was. It shares the chart gutter with `docs/heatmap-poc-plan.md`, AGENTS.md records that
-   the two referenced each other in neither direction while both owned the same 105 px, and a plan
-   whose neighbour is invisible to it is the exact shape that lets a live-state claim go stale
-   unnoticed. After that, `docs/heatmap-poc-plan.md` itself.
+   `tasks/book-persistence-plan.md` (D335), and `docs/vp-dp-sprint-plan.md` (D336).** Next target:
+   **`docs/heatmap-poc-plan.md`**, the other half of the gutter pair, 555 lines. D336 makes it the
+   obvious one: its neighbour's READ FIRST section had inverted on whether the wire carries
+   `price_buckets`, the two plans referenced each other in neither direction until 2026-08-14, and
+   this is the document AGENTS.md says gets opened when chart work starts. Check first whether its
+   own §3.4 cross-link still describes the neighbour correctly now that the neighbour has moved.
    🔑 **Do NOT run `check_doc_paths.py` on either of them as the first move.** D335 measured 269
    alerts and zero findings on a plan document: naming a file that does not exist yet is what a
    plan is for, so both its verdicts are noise there. Both of D335's real findings came from
