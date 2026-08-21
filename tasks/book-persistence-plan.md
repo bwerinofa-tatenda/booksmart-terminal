@@ -1510,6 +1510,20 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       step 5 is **A-D30**, which requires the harvest be read before the turn-on, so row 9a sits
       behind row 8, and row 8 sits behind step 13's control and step 12's deploy. The chain is
       linear and the deploy is its single blocker.
+      ⚠️ TWO CLAIMS ABOVE ARE SUPERSEDED, RE-MEASURED 2026-08-21, AND THE FIRST IS A PREMISE ABOUT
+      ANOTHER PLAN THAT EXPIRED WITHOUT ANYTHING HERE NOTICING. `HEATMAP_STORE_ENABLED` no longer
+      "appears nowhere in `docs/heatmap-poc-plan.md`": it is at `:2405` and `:2496`, and that plan's
+      phase 2, `tasks/heatmap-phase-2-2026-08-21.md`, built the flag's PRODUCER at step 2.4b on the
+      finding that "D21's flag had no producer, so the step is a module and its wiring". So the
+      other session's heatmap work DOES touch step 5, and the 08-20 reading that it does not is
+      history rather than a live clearance. The failure shape is the one `AGENTS.md` names: a
+      premise about a document that another session owns, recorded once and never re-read.
+      🔑 ROW 9a THEREFORE HAS A SECOND GATE, AND "THE DEPLOY IS ITS SINGLE BLOCKER" IS NO LONGER
+      TRUE. The producer is committed but is NOT in the running image, and that plan's STATUS block
+      reads "IN PROGRESS, step 2.8 ... deploy not started". Flipping `docker-compose.yml:165` ahead
+      of their deploy would arm a flag whose producer is not live, which is the edit-ahead-of-image
+      shape of the 2026-08-14 incident rather than a fresh hazard. Read their STATUS before step 5,
+      not this file's alone.
       ✅ THE ONE-VARIABLE CHECK FOR STEP 5 IS ALREADY DONE AND KEEPS, so the step is one edit when
       its turn comes: NQ's container and `docker-compose.yml:165`, `:169`, `:174` agree on
       `HEATMAP_STORE_ENABLED=false`, `BOOK_RESEED_ENABLED=false` and `ROLL_GATE_ENABLED=false`, so
