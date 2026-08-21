@@ -4,6 +4,53 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-21: A measurement carries the scope it was taken at, and I quoted two of them into the wrong scope in one turn
+
+**What happened.** Two wrong claims about the same plan row, about two hours apart, and the second
+one changed what I did rather than only what I wrote.
+
+1. **The flag conflation.** I recorded that heatmap phase 2's step 2.4b built
+   `HEATMAP_STORE_ENABLED`'s producer, and built a gate on it. It built `FLAG_DIVERGED`'s. The step
+   heading is "D21's flag had no producer" and its commit reads "give the DIVERGED flag a producer",
+   so the source named the right flag twice. What beat both was that **the two flags shared a
+   description**: each was a flag with no producer. I matched on the description and never checked
+   the name.
+2. **The scope transplant.** Deciding whether to run a `docker kill` on one container, I quoted
+   **921,489 dropped events** and concluded the hour blocked it. That number is a THREE-product
+   recreate. The same document holds a control showing a ONE-product recreate in the same expensive
+   hour dropped **zero**, and states the conclusion outright: the cost is history-plant contention,
+   not the hour. I reached the headline figure before the control, stated it, and had to correct it.
+
+**The rule. A number is not portable. It carries the scope, the population, and the moment it was
+measured at, and moving it to a different scope is a NEW claim that needs its own evidence.**
+
+The two failures look unrelated and are the same move: substituting a resemblance for an identity. A
+flag that resembles the flag I want is not that flag. A recreate that resembles the recreate I am
+about to do is not that recreate. In both cases the correct information was in the same file, a few
+hundred lines from where I stopped reading.
+
+- **The tell for the scope transplant is a document that warns you.** The hour bullet says to read
+  its numbers "rather than from any figure quoted elsewhere". That sentence exists precisely because
+  an out-of-scope figure had already misled somebody. When a document tells you not to quote a
+  number from elsewhere, the number you are holding is probably the one it means.
+- **The tell for the conflation is a match on a description rather than on an identifier.** "The
+  flag with no producer", "the timeout", "the sampler" are descriptions. `FLAG_DIVERGED` and
+  `HEATMAP_STORE_ENABLED` are identifiers. AGENTS.md already says to anchor on the identifier and
+  not the line number; this is the same rule one level up, because a description is even less stable
+  than a line number.
+- **Both were caught by continuing to read, not by re-checking.** Neither correction needed a new
+  instrument. The evidence was already written down, further into the same two files.
+
+**How to apply.** Before quoting a measurement into a decision, say out loud what population it was
+taken over and confirm the thing you are about to do belongs to it. Before acting on "the X that has
+no Y", grep the identifier and confirm the document means the same X you do. And when a plan is long
+enough that its conclusion and its control sit hundreds of lines apart, read to the control before
+stating the conclusion; the figure that comes first is often the one the file was written to correct.
+Related: [[feedback-no-claim-without-a-command]], [[deploy-verify-the-premise-not-just-the-code]],
+[[ctime-is-worthless-after-an-edit]].
+
+---
+
 ## 2026-08-21: I blamed my own sweep for a broken anchor that was never right, and the pin next to it is what proved otherwise
 
 **What happened.** Sweeping `docs/vp-dp-sprint-plan.md` (D336) shifted lines in it. A section of
