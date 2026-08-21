@@ -148,6 +148,36 @@ class TestProhibitions:
         assert "attribution" in _one(message)
 
 
+class TestFileReading:
+    """The hook is handed a PATH by git, so how it decodes that file is a guard too.
+
+    These go through main() rather than check(), because the defect they pin
+    lives in the read and is invisible to a string-in test.
+    """
+
+    def test_bom_prefixed_message_is_accepted(self, tmp_path):
+        # PowerShell 5.1's `Set-Content -Encoding utf8` writes a BOM, so a
+        # message composed the documented way on this host arrives with U+FEFF
+        # in front of the prefix. Decoded as plain utf-8 that lands inside the
+        # subject and the hook refuses it for a missing `type(scope): ` prefix,
+        # which is both wrong and the most misleading answer available.
+        path = tmp_path / "COMMIT_EDITMSG"
+        path.write_text(GOOD_TERSE, encoding="utf-8-sig")
+        assert path.read_bytes().startswith(b"\xef\xbb\xbf")
+        assert commit_msg_check.main(["commit-msg", str(path)]) == 0
+
+    def test_plain_message_still_passes_through_main(self, tmp_path):
+        path = tmp_path / "COMMIT_EDITMSG"
+        path.write_text(GOOD, encoding="utf-8")
+        assert not path.read_bytes().startswith(b"\xef\xbb\xbf")
+        assert commit_msg_check.main(["commit-msg", str(path)]) == 0
+
+    def test_main_still_refuses_a_bad_message_from_a_file(self, tmp_path):
+        path = tmp_path / "COMMIT_EDITMSG"
+        path.write_text("Record the probe result\n", encoding="utf-8")
+        assert commit_msg_check.main(["commit-msg", str(path)]) == 1
+
+
 class TestExemptions:
     def test_merge_commit_is_exempt(self):
         assert check("Merge branch 'symbol-agnostic' into main to pick up the ladder work\n") == []
