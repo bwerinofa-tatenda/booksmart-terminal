@@ -582,6 +582,40 @@ def test_tier_zero_rollup_is_an_average_not_a_sum() -> None:
     assert _by_tier(out, 0)[0][0].levels[(0, 100)] == 5
 
 
+def test_a_short_tier_zero_bucket_dips_and_is_flagged_partial() -> None:
+    """Arm 6, and it is not in the plan's four either.
+
+    Found by mutation, not by reading: leaving FLAG_PARTIAL's threshold at the
+    tier PERIOD survived all five arms above. At 1 Hz a tier-0 bucket has one
+    expected source and the threshold is unreachable either way, so the bug is
+    invisible until the sample grid moves. At 50 ms a bucket that lost three of
+    its twenty samples reads sources 17 against a threshold of 1 and is
+    reported COMPLETE, which is the exact failure A-D5's divisor exists to
+    prevent, one field over.
+
+    The size assertion is the other half of A-D5 and pins the divisor as
+    EXPECTED rather than actual: 85 // 20 is 4, a visible dip, where 85 // 17
+    is 5 and the dropout has been rescaled into invisibility.
+    """
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, interval_ms=50)
+
+    out: list[tuple[bytes, int, int]] = []
+    base = 1_750_000_000_000
+    for k in range(20):
+        if k in (5, 9, 13):
+            continue  # these three samples never happened
+        sampler.sample(base + k * 50, emit=lambda f, ts, t: out.append((f, ts, t)))
+
+    tier0 = _by_tier(out, 0)
+    assert len(tier0) == 1
+    column, ts = tier0[0]
+    assert ts == base + 1000
+    assert column.source_count == 17
+    assert column.flags & FLAG_PARTIAL
+    assert column.levels[(0, 100)] == 4
+
+
 def test_one_hertz_tier_zero_is_unchanged() -> None:
     """Arm 3, the positive control, built from part A's own assertions.
 
