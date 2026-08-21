@@ -9,11 +9,13 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: §9 BUILDING. Steps 1 to 5 committed and green: the refill tracker, the
-clip statistic and the persistence path are all in the tree behind no flag, and
-the mutation pass kills 18 of 18. Step 6 (the full suite) is the last one, and
-its run is in flight
-LAST UPDATED: 2026-08-21, §9.5 step 5 close
+STATUS: §9 BUILT. All six steps of §9.5 are committed and green. The refill
+tracker, the clip statistic and the persistence path are in the tree behind no
+flag, the mutation pass kills 18 of 18, and the full suite is 6324 passed / 27
+skipped at bbd05515. NOT DEPLOYED, by design: it joins the §9.6 queue rather
+than forcing its own recreate, and migration 0038 must go with or ahead of that
+image, never after it
+LAST UPDATED: 2026-08-22, §9.5 step 6 close
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -187,12 +189,40 @@ DONE:
   session, so stale samples would have opened the next episode at that price
   reporting a clip profile describing prints that were not part of it.
 
+- §9.5 step 6 DONE. Four gates, all at bbd05515:
+  - `PYTHONPATH=src python -m pytest tests -q` = **6324 passed, 27 skipped**,
+    exit 0, 595s.
+  - `python -m ruff check src scripts tests` = **All checks passed!**
+  - Emoji sweep: `refill.py`, `metrics.py`, `clusterer.py`,
+    `0038_refill_episodes.py`, `test_refill_persistence.py` and
+    `test_meta_order_clip_sizes.py` are **pure ASCII**.
+    `test_refill_tracker.py` carries U+2500 x421, which is the box-drawing
+    section rule the sibling test files already use, and no emoji.
+    `test_core_postgres_migration.py`'s U+00A7 and U+2014 are on pre-existing
+    lines; the two lines this build added there are ASCII.
+  - `python scripts/vale_changed.py --base 8d4a1e3e~1 -- tasks alembic` = 5
+    alerts on changed lines, **none in any file this build touched** (all five
+    are the other session's `heatmap-phase-2`, `lessons.md` and
+    `mech-input-path-diagnosis`).
+
 NEXT:
-- §9.5 step 6: full `PYTHONPATH=src python -m pytest tests -q` and
-  `python -m ruff check src scripts tests`, output shown. Ruff is already
-  green at bbd05515. The build joins the existing deploy queue at §9.6 rather
-  than forcing its own, and migration 0038 goes with or ahead of that image,
-  never after it.
+- **DEPLOY, and it is the only thing left on §9.** The build sits in the tree
+  and reaches nothing until an image carries it. It joins the existing §9.6
+  queue (F1 `e4c4eb7`, F2 `e0d5637`, F3a `69f9716`, F7 `da45b9f` + `a63cb16`,
+  F8a `0c8ad7b` + `3bfecee`) rather than forcing its own recreate. Ordering
+  that is not negotiable: **migration 0038 goes WITH or AHEAD of that image,
+  never after it.** Early is safe, because it creates a table nothing yet
+  writes. Late is silent data loss, because `main.py` already subscribes
+  `_persist_liquidity_refill`, so every episode queues against a missing table,
+  the flush raises, and `batch_writer` swallows it as a logged
+  `recorder.batch_write_failed` with no crash to notice it by. `deploy.ps1`
+  already runs migrations from the freshly built image before it recreates
+  (`:477-559`), so the script's own order is correct and must not be taken
+  apart.
+- **A recreate detonates any staged `.env.prod` edit** (D305). Run the cheap
+  discriminator before deploying: if `(Get-Item .env.prod).LastWriteTimeUtc` is
+  earlier than `docker inspect <c> --format '{{.Created}}'` for every
+  container, nothing is staged and no diff is needed.
 - Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
   Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
   to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
