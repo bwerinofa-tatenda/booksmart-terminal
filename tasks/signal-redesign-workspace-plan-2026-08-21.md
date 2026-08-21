@@ -9,9 +9,13 @@ it indicator by indicator. This file is the plan and the progress log for that b
 
 ## STATUS
 
-STATUS: §9 BUILDING. Steps 1 and 2 committed and green, the refill tracker is in
-the tree behind no flag; step 3 (clusterer clip statistic) is next
-LAST UPDATED: 2026-08-21, §9.5 step 2 close
+STATUS: §9 BUILDING. Steps 1 to 4 committed and green: the refill tracker, the
+clip statistic and the persistence path are all in the tree behind no flag. The
+full suite has NOT yet been run at 7a568b2c: the run that found the migration
+gate predates the fix for it, so step 6 owns that evidence. Step 5 (the
+mutation pass) is running, and it edits source, so no background suite may run
+across it
+LAST UPDATED: 2026-08-21, §9.5 step 4 close and step 5 dispatch
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -101,14 +105,56 @@ DONE:
      since nothing to nothing is flat. Surfaced by the robustness test, pinned by
      `test_a_level_that_rests_nothing_opens_nothing`.
 
+- §9.5 step 3 DONE (1660058f red, c25e7d23 green). `clip_profile` lives in
+  `concentration/metrics.py` beside `concentration_hhi` and `top_burst_share`,
+  and BOTH placements call it, so the price-level reading and the burst reading
+  cannot drift. The refill tracker's private copy is deleted in the same change.
+  `_Burst` carries a 512-deep print-size deque (memory only, `prints` still
+  counts every trade) and `completed_bursts()` is new.
+- §9.5 step 4 DONE (f694dbd1 red, 7a568b2c green).
+  `LiquidityRefillEpisodeModel` plus `liquidity_refill_event_to_row_dict` in
+  `core/models.py`, the `refill_episodes` key in `batch_writer._TABLES`,
+  `_persist_liquidity_refill` and its subscription in `main.py`, and migration
+  `0038_refill_episodes` on the 0037 head.
+- The first full-suite run after step 4 came back 1 failed, 6319 passed, and
+  the one failure was a pre-existing gate catching this change correctly:
+  `test_0005_covers_all_core_model_tables_not_already_migrated` asserts that
+  every public-schema model on the shared `Base` is named by migration 0005,
+  and `refill_episodes` is owned by 0038. Closed by adding it to that test's
+  `PREEXISTING_MIGRATION_TABLES` with the owning migration in the comment,
+  which is exactly the shape of the two entries above it (`heatmap_columns`
+  from 0035, `active_contract` from 0036). Worth recording because the gate is
+  the only thing in the suite that would have caught a model shipped with no
+  DDL anywhere, and it fires on the model rather than on the migration.
+- `at_key_level` verified live rather than assumed. `refill.py` reads
+  `kl.get("bucket_start", 0) <= price <= kl.get("bucket_end", 0)`, which is
+  silently always False if the key-level dicts lack those keys.
+  `clustering.py:535-536` (`_build_resting_level`) and `:829-830` both set
+  them, and `dynamics.py:448` indexes `matched_kl["bucket_start"]` unguarded
+  on every marker flush in production, so the keys are present by proof rather
+  than by convention. The idiom is copied from the shipped path, not invented.
+- One §9.4 spec item deliberately NOT built, taken as a coding decision: the
+  separate `refill.persist_failed` log. Measured, the existing writer already
+  holds that contract: `batch_writer.add` returns a bool and never raises, and
+  the flush path catches every exception, logs `recorder.batch_write_failed
+  table=refill_episodes` and calls `on_loss`. A second log key on top would be a
+  second answer to a solved question, and mirroring the marker exactly is what
+  §9.4's own primary instruction asks for.
+- The migration is safe to apply EARLY and MUST NOT be applied late. It creates
+  a table nothing yet writes, so it can go ahead of the image; but once the
+  image carrying the subscription ships without it, every episode is queued
+  against a missing table, the batch flush raises, and the writer swallows it as
+  a logged drop. That is silent loss with no crash, on the one signal that
+  cannot be recovered from history. Recorded in the migration docstring.
+
 NEXT:
-- §9.5 step 3: the clusterer clip statistic. RED first, in
-  `tests/test_meta_order_clip_sizes.py`, then `concentration/clusterer.py`:
-  `_Burst` gains a bounded print-size deque, and `active_meta_order()` plus the
-  completed-burst record gain `modal_clip_share`, `mode_size`, `distinct_sizes`.
-  Then step 4 (persistence plus the `refill_episodes` migration), step 5 (the
-  mutation pass), step 6 (full suite and ruff). The build joins the existing
-  deploy queue at §9.6.
+- §9.5 step 5: the mutation pass, per `pin-the-defect`. Mutate and confirm a
+  named test kills each of: `ratio_floor`, `net_flat_fraction`, the
+  rests-nothing gate, the near cut, the gap tolerance, each of the four
+  `end_reason` branches, `clip_profile`'s tie-break and its non-positive
+  filter, and the burst deque cap. Apply, kill, revert, report the killing test
+  by name for each. Then step 6 (full suite and ruff, output shown). The build
+  joins the existing deploy queue at §9.6.
 - Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
   Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
   to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
