@@ -23,6 +23,7 @@ from ...core.types import (
     classify_horizon,
 )
 from .config import HeatmapConfig
+from .refill import RefillTracker
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,11 @@ class LiquidityMarker:
         self._mbo_add_count: int = 0
         self._mbo_delete_count: int = 0
         self._mbo_modify_count: int = 0
+
+        # D358. Reads the same window the marker path reads and answers a
+        # different question: not which way the book leans, but whether a level
+        # keeps absorbing without going anywhere.
+        self._refill = RefillTracker(config, event_bus)
 
         self._comparison_window_seconds = float(config.comparison_window_seconds)
         self._sub_comparison_seconds = float(config.sub_comparison_seconds)
@@ -207,6 +213,22 @@ class LiquidityMarker:
         tick = self.config.tick_size or 0.01
         return round(round(price / tick) * tick, 6)
 
+    def _snap_levels(
+        self, bids: dict[float, int], asks: dict[float, int]
+    ) -> dict[float, int]:
+        """Both books onto the tick grid, so a level can be joined to its tape.
+
+        Summed across the two sides at one price, matching the `vol_before` and
+        `vol_after` idiom the flush already uses: at any one price only one side
+        rests, and a crossed book is not this class's problem to arbitrate.
+        """
+        snapped: dict[float, int] = {}
+        for levels in (bids, asks):
+            for price, volume in levels.items():
+                key = self._tick_key(price)
+                snapped[key] = snapped.get(key, 0) + volume
+        return snapped
+
     def _distance_ticks(self, price: float) -> int:
         """How far this level sits from the mid, in ticks.
 
@@ -290,6 +312,8 @@ class LiquidityMarker:
             self._window_trade_volume[key] = (
                 self._window_trade_volume.get(key, 0) + volume
             )
+            # Already snapped, so the sensor never runs a second tick grid.
+            self._refill.on_trade(key, volume)
         except Exception:
             logger.debug("liquidity.on_trade failed", exc_info=True)
 
@@ -378,6 +402,27 @@ class LiquidityMarker:
             (abs(acc.net_impact) for acc in self._accumulators.values()), default=0
         )
         markers_emitted = 0
+
+        # D358, and it runs BEFORE the threshold gate below on purpose. That
+        # gate skips every level whose net book change is small, which is what a
+        # refilling level is by construction. The sensor is also driven by the
+        # TRADE map rather than by the accumulators, because a level restored
+        # between two sub-comparisons produces no delta and so appears in
+        # `_accumulators` not at all.
+        self._refill.observe_window(
+            instrument=instrument,
+            timestamp=timestamp,
+            mid_price=self._last_mid_price,
+            size_start=self._snap_levels(self._window_bid, self._window_ask),
+            size_now=self._snap_levels(bid_levels, ask_levels),
+            traded_volume=dict(self._window_trade_volume),
+            oscillation={
+                self._tick_key(price): (acc.stacking_count, acc.pulling_count)
+                for price, acc in self._accumulators.items()
+            },
+            key_levels=key_levels,
+            window_seconds=window_seconds,
+        )
 
         for price, acc in self._accumulators.items():
             if abs(acc.net_impact) < threshold:
@@ -675,6 +720,7 @@ class LiquidityMarker:
         self._accumulators.clear()
         self._window_trade_count.clear()
         self._window_trade_volume.clear()
+        self._refill.reset()
         self._recent_stacking.clear()
         self._recent_pulling.clear()
         self._magnitude_history.clear()

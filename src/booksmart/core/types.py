@@ -540,6 +540,71 @@ class LiquidityMarkerEvent:
 
 
 @dataclass
+class LiquidityRefillEvent:
+    """A level that keeps absorbing without going anywhere (D358).
+
+    Separate from ``LiquidityMarkerEvent`` rather than a sixth ``marker_state``,
+    because the two answer different questions over one sampler: the marker says
+    which way the book is leaning, this says whether someone is hiding size. The
+    marker path cannot carry it in any case, since its flush gates on net book
+    change and a refilling level nets to about zero by construction.
+
+    Emitted three times per episode: ``OPEN`` on the first qualifying window,
+    ``EXTEND`` on each further one, and ``END`` with an ``end_reason``. The time
+    series is what calibration consumes, so all three are published.
+    """
+
+    instrument: str
+    timestamp: datetime
+    price_level: float
+    side: str
+    """"BUY" (a bid, below the mid at open) / "SELL". Fixed when the episode
+    opens and never re-derived: a passive buyer stays a passive buyer when price
+    trades down through them, which is exactly when the defence is being tested.
+    """
+    phase: str  # "OPEN" / "EXTEND" / "END"
+    refill_windows: int = 0
+    consumed_total: int = 0
+    """Contracts absorbed across every qualifying window of the episode."""
+    consumed_window: int = 0
+    display_size: int = 0
+    """What the level showed. The ratio of the two is the iceberg question."""
+    replenishment_ratio: float = 0.0
+    max_replenishment_ratio: float = 0.0
+    book_oscillation: bool = False
+    """Whether the size visibly dipped and recovered inside the window.
+
+    Confidence, never a gate. A refill faster than the sub-comparison cadence
+    restores the size between two samples and so shows no oscillation at all,
+    while the trade counters still catch it. Gating on this would blind the
+    sensor to the fastest and most mechanical refills.
+    """
+    stacking_count: int = 0
+    pulling_count: int = 0
+    modal_clip_share: float = 0.0
+    """Share of prints at this level carrying the single most common size.
+
+    An iceberg's display quantity is constant, so its prints cluster at one
+    size. This reads the trade stream, independent of the book measurement
+    beside it, so the two corroborate rather than restate each other.
+    """
+    mode_size: int = 0
+    distinct_sizes: int = 0
+    distance_ticks: int = 0
+    at_key_level: bool = False
+    mid_price: float | None = None
+    duration_seconds: float = 0.0
+    end_reason: str = ""
+    """Empty unless ``phase`` is END. One of CONSUMED_THROUGH (overwhelmed, the
+    strongest break confirmation), PULLED (withdrawn untouched), PRICE_LEFT (the
+    defence worked) or FADED (nothing decisive). How an episode ends is the
+    trade, so it ships from the first commit.
+    """
+    near_max_ticks: int | None = None
+    window_seconds: float = 60.0
+
+
+@dataclass
 class LiquidityRegimeEvent:
     """Emitted when liquidity regime shifts (range <-> trend <-> breakout).
 

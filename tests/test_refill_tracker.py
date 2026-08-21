@@ -198,6 +198,22 @@ async def test_a_level_that_is_eaten_and_not_replaced_opens_nothing():
     assert events == []
 
 
+async def test_a_level_that_rests_nothing_opens_nothing():
+    """A price the book never showed is not a refilling level, however much traded.
+
+    A traded price can be absent from the snapshot for ordinary reasons: the
+    distance clip, the depth limit, or a level consumed and never replaced. The
+    ratio is against displayed size, and the divisor carries a floor of 1 so it
+    cannot divide by zero, so without an explicit gate every such print clears a
+    ratio of 1.0 and the level qualifies on the flat-net test as well, since
+    nothing to nothing is flat.
+    """
+    tape = _Tape()
+    tape.prime({}, {_ASK: 100}, _MID)
+    events = await tape.window({}, {_ASK: 100}, _MID, trades=((_BID, 400),))
+    assert events == []
+
+
 async def test_the_key_level_flag_rides_along():
     tape = _Tape()
     tape.prime({_BID: 100}, {_ASK: 100}, _MID)
@@ -400,11 +416,32 @@ async def test_malformed_input_never_reaches_the_feed_loop():
     tape = _Tape()
     tape.prime({_BID: 100}, {_ASK: 100}, _MID)
 
+    # Through the production path, which is where these shapes actually arrive.
     tape.dyn.on_trade(_trade(_BID, 0))
     tape.dyn.on_trade(_trade(float("nan"), 10))
-    await tape.window({}, {}, float("nan"))
+    await tape.window({}, {}, _MID)
     await tape.window({_BID: -5}, {_ASK: 100}, _MID, trades=((_BID, 400),))
     await tape.window({_BID: 100}, {_ASK: 100}, 0.0, trades=((_BID, 400),))
+
+    # And straight into the sensor's own entry points, for the shapes the
+    # sampler's own guard absorbs before they ever get this far. A non-finite
+    # mid is one of them: `_tick_key` raises on it inside `on_trade`, and
+    # `HeatmapCalculator` builds the mid as `(bid + ask) / 2`, so nothing on
+    # this tape can deliver one. The guard is still the sensor's to hold,
+    # because it is what keeps the call site's contract local to this file.
+    tape.dyn._refill.on_trade(float("nan"), 10)
+    tape.dyn._refill.on_trade(_BID, -3)
+    tape.dyn._refill.observe_window(
+        instrument=_INSTRUMENT,
+        timestamp=datetime.now(timezone.utc),
+        mid_price=float("nan"),
+        size_start={_BID: 100},
+        size_now={_BID: 100},
+        traded_volume={_BID: 400},
+        oscillation={},
+        key_levels=[],
+        window_seconds=1.0,
+    )
 
     # And the chain still works afterwards, which is what proves the guard
     # swallowed the bad input rather than the whole sensor.
