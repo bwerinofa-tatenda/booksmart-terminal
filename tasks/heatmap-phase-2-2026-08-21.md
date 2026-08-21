@@ -321,6 +321,49 @@
   mutant to revert with `git checkout -- <path>` on that path alone, never a bare
   `git checkout .`, and never `git stash`.
 
+  ✅ **CODEX LEG REPORTED 2026-08-21: REJECT, 1 blocker / 2 major / 0 minor. Report committed at
+  `56eed27d`, 293 lines, `docs/heatmap-poc-phase-2-rereview-codex.md`.** It audits all 22 prior
+  findings for closure in a table and refutes 21 candidates of its own in another, and those two
+  tables are what make the three survivors readable. It ran read-only throughout, so it could not
+  build a worktree and ran no suite; its one reproduction went through stdin with bytecode
+  generation off and wrote nothing.
+
+  **Both majors CONFIRMED here by my own measurement, per the rule that another agent's finding is
+  a hypothesis until a command says otherwise.**
+
+  | finding | claim | my measurement | verdict |
+  | --- | --- | --- | --- |
+  | MAJOR 1 | a tier-0 store callback that raises leaves `_accumulate` early, so tiers 1 to 4 never see that slot | `clean (5, [(4000, 4, False, 5)])` against `failed (6, [(4000, 3, True, 3)])` | **CONFIRMED**, the report's numbers exactly |
+  | MAJOR 2 | the live predicate is read per slot by design and no arm moves it false to true, so a capture-once mutant survives | mutant applied in a detached worktree at `0f1ae357`: **392 passed** across `tests/heatmap` and `tests/websocket` | **CONFIRMED**, scope complete: `live_wanted` is in two test files only |
+  | BLOCKER 1 | no production frontend route can subscribe to `HEAT_COLUMN`, so the per-slot gate can never be true through a browser | `grep -rn "HEAT_COLUMN\|onHeatFrame\|new HeatMailbox" frontend/src` excluding tests returns **only `ConnectionManager`'s own plumbing**; no production `onHeatFrame` is passed, no production `new HeatMailbox`, and `HEAT_COLUMN` is in neither `BASE_TOPICS` nor `SECTION_TOPICS` | **CONFIRMED as fact** |
+
+  🔴 **MAJOR 1 is a defect THIS FIX SET INTRODUCED, and that is the part worth naming.** N4 was
+  asked to stop one bad slot ending the stream, and it does. But the containment boundary went
+  around the whole of `sample()`, and `_accumulate` calls the store callback from inside each tier
+  in turn, so a tier-0 failure now returns quietly and tiers 1 to 4 silently lose that slot. Before
+  the fix the same failure killed the sampler, which is worse for liveness and **better for the
+  store**, because a dead sampler writes nothing rather than writing wrong numbers. N4 converted a
+  loud failure into a silent data corruption, and the new test cannot see it because it records
+  `(tier, ts_ms)` and never decodes a frame.
+
+  🛑 **BLOCKER 1 is NOT a defect and NOT mine to resolve alone, because it is a contradiction
+  between two sentences of the plan and the resolution is a scope decision.** Phase 2's own header
+  at `docs/heatmap-poc-plan.md:2360` reads *"Ends with verified BKH2 columns arriving in the
+  browser at 20 Hz"*; the same document at `:2610` reads *"nothing under `frontend/` subscribes to
+  `HEAT_COLUMN` until Step 3.5"*. Both cannot hold. **This is B2's shape one level up**: two
+  internally consistent halves that nothing read together until a gate was given both. The two
+  ways out are not equivalent and neither is a coding call:
+  - **(a) Pull step 3.5's subscription forward into Phase 2**, so the phase meets the exit
+    criterion it states. Widens Phase 2 by a route, a `WebSocketDataSource` callback, a
+    product-keyed mailbox and an integration test.
+  - **(b) Amend Phase 2's exit criterion** to end at the server and the decoder, and move
+    "arriving in the browser" to Phase 3.
+  **Recommendation: (a).** The operator's own framing of this phase was *"transport, the 50 ms live
+  tail, and a decoded column in the browser"*, so (b) narrows the deliverable as it was given to
+  me, and a deploy under (b) turns `HEATMAP_LIVE_ENABLED=true` on for a path no browser can reach,
+  which buys a measurement of nothing. **Carried to the operator rather than taken**, per the line
+  that a coding decision is mine while a decision whose product is text a human reads is not.
+
   Then 2.8 part 3, the deploy, which is still BLOCKED and unchanged: Python image FIRST, frontend
   second, `scripts/deploy.ps1` only, then the POC rollout on **NQ only**, which is an `.env.prod`
   write and therefore a STAGED deploy that fires on the next recreate.
