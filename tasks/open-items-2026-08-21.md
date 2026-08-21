@@ -115,16 +115,28 @@ is not in the image build at all - the Dockerfile copies `src/` alone - so **the
 compiles the bridge and never runs its tests either way.** A and E ship with their six new
 xUnit tests unexecuted unless the suite is run deliberately.
 
-**The obvious command does not work, and the reason is not the SDK.** The container came back
-with
+**~~The container has no network.~~ REFUTED 2026-08-21 20:52Z, measured twice.** A single
 `NU1301: Unable to load the service index for source https://api.nuget.org/v3/index.json`
-before it compiled anything. Whether that is permanent or was a transient WSL network state is
-**not established** - it was seen once and never re-tested, and `docker compose build` restores
-the same packages over the network on every deploy, so the bridge image plainly can reach
-nuget.org from inside Docker. Test it before assuming, with
-`docker run --rm --memory=256m mcr.microsoft.com/dotnet/sdk:8.0 sh -c "getent hosts api.nuget.org"`.
+earlier in the session was written up as a property of the container. It is not one:
 
-**The offline fallback does not close it either, and the gap is exactly one package.** The host
+```
+docker run --rm --memory=256m mcr.microsoft.com/dotnet/sdk:8.0 sh -c "getent hosts api.nuget.org"
+-> 2.20.13.132 / 2.20.13.137, resolved
+docker run --rm --memory=256m mcr.microsoft.com/dotnet/sdk:8.0 \
+  sh -c "curl -s -o /dev/null -w 'HTTP=%{http_code}' --max-time 25 https://api.nuget.org/v3/index.json"
+-> HTTP=200
+```
+
+DNS and TLS both work, so `dotnet restore` has a live feed and **the cache mount below is not
+needed.** The NU1301 was transient, which was the wrong half of a right instinct: it was
+correctly reported as observed and incorrectly generalised into "the container has no network"
+off one observation. This is the same shape as the blocked-probe list in AGENTS.md - re-test a
+"blocked" thing before repeating that it is blocked.
+
+**The one remaining gate on the xUnit run is therefore memory alone**, which is blocker 3.
+
+**The offline fallback would not have closed it either, and the gap is exactly one package.**
+Kept here because it is the fallback if the network goes again. The host
 cache at `C:\Users\<user>\.nuget\packages` holds 45 packages covering every direct and
 transitive reference of both projects at the right version, with one exception:
 
@@ -145,11 +157,9 @@ docker run --rm --memory=2g --memory-swap=3g \
   -w /src/services/rithmic-bridge mcr.microsoft.com/dotnet/sdk:8.0 dotnet test --nologo
 ```
 
-**Untested, and expected to fail as written.** It was never started, because it costs the same
-order of memory as blocker 3 and the guard fired first every time. The order to try things in
-is: network first, because if the container can reach nuget.org none of this matters; then the
-mount, accepting that MessagePack has to come down; then the deploy build, which compiles the
-`src` project either way and is the only compile the C# is otherwise guaranteed.
+Drop the second `-v` now that the network is measured working; keep it only if a restore fails
+again. **Neither form has been started**, because the memory guard fired every time: 514, 649,
+686, 688 and 714 MB across the attempts, against an abort floor of 1,800.
 
 ### The bridge layers are no longer cached, so the cheap route has closed
 
