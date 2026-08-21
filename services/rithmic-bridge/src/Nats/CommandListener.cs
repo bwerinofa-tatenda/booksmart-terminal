@@ -16,7 +16,28 @@ public sealed class CommandListener : IAsyncDisposable
 {
     // LAST_TRADE | BBO | OPEN_INTEREST — open interest flows on this gateway via the
     // dedicated OpenInterest carrier (template 158), so request it alongside trades+BBO.
+    // This is the DEFAULT now, not the only option: see ResolveOptionUpdateBits.
     private const uint OptionUpdateBits = 1 | 2 | 2048;
+
+    /// <summary>
+    /// Resolve the update bits for an options chain subscription.
+    ///
+    /// Template 105 subscribes a whole chain per underlying and expiration, so
+    /// the bits decide the traffic. Measured 2026-08-21 over 90s on the live
+    /// stream: 745,552 option BBO messages against 74 option trades. A consumer
+    /// that only reads prints therefore asks for LAST_TRADE | OPEN_INTEREST
+    /// (2049) and sheds the rest, keeping every strike and every expiration.
+    ///
+    /// Absent means the caller did not ask, so keep today's behaviour: an older
+    /// publisher must not silently lose its quotes on a bridge upgrade.
+    ///
+    /// Zero is rejected rather than honoured. It requests no updates at all,
+    /// which is a chain that subscribes successfully and then stays silent, and
+    /// a feed that looks subscribed while delivering nothing is the failure this
+    /// change exists to prevent.
+    /// </summary>
+    internal static uint ResolveOptionUpdateBits(uint? requested) =>
+        requested is > 0 ? requested.Value : OptionUpdateBits;
 
     private readonly ILogger _log = Log.ForContext<CommandListener>();
     private readonly NatsConnection _nats;
@@ -161,8 +182,15 @@ public sealed class CommandListener : IAsyncDisposable
                 if (!string.IsNullOrEmpty(cmd.Underlying) && !string.IsNullOrEmpty(cmd.Exchange)
                     && !string.IsNullOrEmpty(cmd.ExpirationDate))
                 {
+                    var optionBits = ResolveOptionUpdateBits(cmd.UpdateBits);
+                    if (optionBits != OptionUpdateBits)
+                    {
+                        _log.Information("{Event} {Underlying} {Expiration} {UpdateBits}",
+                            "nats.option_update_bits_override",
+                            cmd.Underlying, cmd.ExpirationDate, optionBits);
+                    }
                     await _subscriptions.SubscribeOptionsByUnderlyingAsync(
-                        cmd.Underlying, cmd.Exchange, cmd.ExpirationDate, OptionUpdateBits, ct);
+                        cmd.Underlying, cmd.Exchange, cmd.ExpirationDate, optionBits, ct);
                 }
                 break;
 
@@ -641,6 +669,15 @@ internal sealed class BridgeCommand
     // subscribe_options_underlying / unsubscribe_options_underlying command field
     [JsonPropertyName("expiration_date")]
     public string? ExpirationDate { get; set; }
+
+    // Optional Rithmic UpdateBits for subscribe_options_underlying. Absent keeps
+    // the LAST_TRADE | BBO | OPEN_INTEREST default; a trade-only consumer sends
+    // 2049 to shed the quote firehose. Nullable for the DelayMs reason above and
+    // not merely for symmetry: the parse runs upstream of DispatchCommand, so a
+    // bare uint turns an explicit "update_bits": null - which is what a Python
+    // publisher sends for a setting that is None - into a dropped SUBSCRIBE.
+    [JsonPropertyName("update_bits")]
+    public uint? UpdateBits { get; set; }
 
     // history_replay command fields
     [JsonPropertyName("request_id")]
