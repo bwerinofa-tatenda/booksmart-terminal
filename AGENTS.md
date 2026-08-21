@@ -213,8 +213,23 @@ anything.
   file at the moment of writing along with what it does when it fires, and diff the running
   environment against the file before any recreate. Names only, per the secrets rule: `(docker
   inspect <container> | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'PREFIX*' }` against
-  `grep -n "PREFIX" .env.prod | sed 's/=.*/=<redacted>/'`. Any key where the two disagree is a
-  change that is about to ship, whether or not the recreate was about it.
+  `grep -n "PREFIX" .env.prod | sed 's/=.*/=<redacted>/'`.
+  ⚠️ **The sentence that used to close this bullet, "any key where the two disagree is a change that
+  is about to ship", is wrong in both directions, and it cried wolf on 2026-08-21. A raw text diff of
+  the two has two independent sources of false positives, and on that day it returned seven keys of
+  which none was pending.** First, compose `environment:` beats `env_file`, so a key set in both is
+  pinned by the compose file and its disagreement is permanent rather than staged; six of the seven
+  were this, all from the service's own block at `docker-compose.yml:27-41`. Second, **a value
+  containing `$` is stored escaped as `$$` and reaches the container collapsed**, so it disagrees
+  textually while being the same value. The seventh was `WS_AUTH_PASSPHRASE_HASH`, an scrypt hash
+  carrying five `$`, and `docker-compose.yml:37-40` warns about that exact collapse three lines above
+  the key it applies to. It was written up as a pending dashboard lockout before it was measured.
+  🔑 **So collapse before you compare** (`$fileValue.Replace('$$','$')`), clear every remaining hit
+  against the service's `environment:` block, and compare by SHA-256 fingerprint rather than by
+  printing either side. **And run the cheap discriminator first, because it settles the whole
+  question with no diff at all:** if `(Get-Item .env.prod).LastWriteTimeUtc` is earlier than
+  `docker inspect <c> --format '{{.Created}}'` for every container, then nothing is staged, because
+  each container already booted on the file as it now stands. D340.
 - **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile, and since 2026-08-15 so does every
   other reader, so a config edit now lands in one place. Read the rest of this bullet as the record of
   a defect that is closed, not as a live trap; what survives is the closing paragraph's warning about
