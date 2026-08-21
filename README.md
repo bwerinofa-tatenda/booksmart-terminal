@@ -485,9 +485,17 @@ The app connects to one WebSocket endpoint per product: `/ws/gc`, `/ws/es`, `/ws
 
 ```bash
 cd frontend
-npm test          # vitest
-npx tsc --noEmit  # typecheck
+npx vitest run     # tests, one pass
+npm run typecheck  # tsc -b --noEmit
 ```
+
+Both commands are written that way for a reason. `npm test` is bare `vitest`,
+which is watch mode and never exits. And `npx tsc --noEmit` checks **zero
+files** here: `tsconfig.json` is solution-style, with `"files": []` and project
+references, and plain `tsc` does not follow references. Measured with
+`--listFiles` on 2026-08-21: 0 files for `npx tsc --noEmit`, 0 for the same
+command with `-p tsconfig.json`, 1,225 for `tsc -b`. So a typecheck run the
+first way passes on a tree that does not compile.
 
 **Production:** run `scripts/deploy.ps1`. It builds the SPA and restarts Caddy, which serves the built `frontend/dist` and reverse-proxies each `/ws/{product}` to the matching container.
 
