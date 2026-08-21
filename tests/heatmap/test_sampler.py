@@ -1214,6 +1214,34 @@ async def test_a_raising_extra_flags_does_not_end_the_run_on_a_skipped_slot(capl
     assert len(tracebacks) == 1, "one traceback, then the count, per N4's second half"
 
 
+async def test_a_skipped_slot_is_clean_when_no_monitor_is_wired(caplog) -> None:
+    """``extra_flags`` is optional, so F1's poll needs its None guard pinned.
+
+    Found by mutation: dropping the guard leaves the poll on a path that now
+    runs for every skipped slot, and the ``TypeError`` lands inside N4's
+    containment, so the sampler survives and nothing fails. What it costs is
+    the instrument. Every skipped slot counts as a failed slot and the one
+    traceback N4 allows is spent on a typo, so the next real failure recovers
+    silently and the log names the wrong thing. That is invisible to every
+    other arm here, because they all wire a monitor.
+
+    ``_gated_sampler`` wires none, which is what GC and ES run.
+    """
+    book = _CountingBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    sampler = _gated_sampler(book)
+
+    with caplog.at_level(logging.ERROR, logger="booksmart.heatmap.sampler"):
+        with pytest.raises(_StopRun):
+            await sampler.run(live=lambda frame: None, live_wanted=lambda: False)
+
+    tracebacks = [r for r in caplog.records if r.exc_info is not None]
+    assert not tracebacks, (
+        f"skipping a slot with no monitor logged {len(tracebacks)} tracebacks and "
+        "burned N4's one-traceback budget on a slot that did nothing"
+    )
+    assert book.walks == 0
+
+
 async def test_the_store_path_is_not_gated_on_a_wire_subscriber() -> None:
     """B2's second control, and the one that decides the shape of the fix.
 
