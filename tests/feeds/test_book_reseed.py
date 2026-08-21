@@ -25,6 +25,7 @@ ms an escape hatch for the probe; it is the required setting for the lever.
 
 import asyncio
 import json
+import logging
 import time
 
 import pytest
@@ -168,11 +169,20 @@ async def test_reseed_attempted_once() -> None:
     assert len(nats.published) == 1
 
 
-async def test_disabled_publishes_nothing() -> None:
-    """Disabled returns at once and never touches the drain or the wire."""
+async def test_disabled_publishes_nothing(caplog) -> None:
+    """Disabled returns at once and never touches the drain, the wire, or the log.
+
+    The log clause is the one step 13's control reads. Its flag-off arm expects
+    no ``book.reseed_*`` line at all, and that is only correct while the guard
+    returns above every logging call in this module. A line added here would
+    change no behaviour, break no other test, and turn that arm's criterion into
+    a false negative. Measured 2026-08-21 as part of D347.
+    """
+    caplog.set_level(logging.INFO, logger="booksmart.feeds.book_reseed")
     nats, book = FakeNats(), FakeBook(seeded=False)
     drain = asyncio.Event()
 
     await asyncio.wait_for(_call(nats, book, drain, enabled=False), timeout=WAIT_S * 6)
 
     assert nats.published == []
+    assert [r.getMessage() for r in caplog.records if r.name == "booksmart.feeds.book_reseed"] == []
