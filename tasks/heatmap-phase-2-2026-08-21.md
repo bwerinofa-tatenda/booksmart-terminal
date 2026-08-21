@@ -2,12 +2,13 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.8, **fixing the council's findings**. Both legs REJECTED.
-  **Every blocker, every major and every CODE minor is CLOSED** (B1, B2, M1 to M6, N1, N2, N3, N4,
-  N6, N7, N9, and codex's unique minor 1), each red-first and mutation-pinned. The two left are
-  not code: **N5** is a measurement to take in the container with 2.9 BENCH 3, and **N8** is a
-  deploy-time fact for 2.8 part 3. What is left here is a re-run of the gate and a re-review.
-- **LAST UPDATED:** 2026-08-21
+- **STATUS:** IN PROGRESS, step 2.8 part 3, **fixing the RE-REVIEW council's findings**. The first
+  council's findings are all closed (B1, B2, M1 to M6, N1 to N4, N6, N7, N9 and codex minor 1), each
+  red-first and mutation-pinned. **The re-review then found nine more**, consolidated from both legs
+  in NEXT below: 1 deploy blocker, 4 majors, 3 minors, plus a scope decision the operator has now
+  ruled. Two of the majors are defects THIS fix set introduced. **N5** and **N8** are still carried
+  and still not code.
+- **LAST UPDATED:** 2026-08-21, both re-review legs in and consolidated; fixes starting
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -364,9 +365,75 @@
   which buys a measurement of nothing. **Carried to the operator rather than taken**, per the line
   that a coding decision is mine while a decision whose product is text a human reads is not.
 
-  Then 2.8 part 3, the deploy, which is still BLOCKED and unchanged: Python image FIRST, frontend
-  second, `scripts/deploy.ps1` only, then the POC rollout on **NQ only**, which is an `.env.prod`
-  write and therefore a STAGED deploy that fires on the next recreate.
+  ✅ **OPUS LEG REPORTED 2026-08-21: ACCEPT-WITH-FIXES for the fix set, DEPLOY BLOCKED. 1 blocker /
+  2 major / 3 minor, from 19 raw candidates culled to 6. Report committed at `9126b416`, 756 lines,
+  `docs/heatmap-poc-phase-2-rereview-opus.md`.** Unlike the Codex leg it had Bash, and it used it:
+  every test and every mutation ran in a **detached worktree at `0f1ae357`**, it killed 17 of 18
+  Python mutants and 5 of 6 TypeScript mutants and proved both survivors equivalent rather than
+  uncovered, and it re-checked the main tree's `git diff -- src frontend/src` fingerprint before and
+  after at `ed08a9a18f6cba9c4e4c2f84b91b52f6d2cde9a9`, unchanged. It found and fixed **two harness
+  faults before taking any verdict from them** (a Windows 8.3 short-path breaking vite's setup-file
+  resolution, and the cp1252 crash on vitest's box-drawing summary), which is why its verdicts key
+  on the process exit code alone.
+
+  **Its findings, each CONFIRMED here by my own command rather than taken on the report's word.**
+
+  | id | severity | claim | my measurement | verdict |
+  | --- | --- | --- | --- | --- |
+  | **F2** | blocker, against the DEPLOY | `.env.prod` is shared by all three product services, so the two heatmap keys written there arm GC and ES as well as NQ | `grep -n "env_file\|HEATMAP\|restart:" docker-compose.yml`: `env_file: .env.prod` at `:4`, `:88`, `:140`; the only `HEATMAP` lines are the three `HEATMAP_STORE_ENABLED: "false"`; `restart: unless-stopped` on all three | **CONFIRMED**, and the repo's own comment at `:162-163` states the rule being violated |
+  | **F1** | major | B2's gate skips `sample()`, which skips `_extra_flags()`, so `BboDivergenceMonitor` freezes mid-episode and the first column after a subscriber returns can carry a false `FLAG_DIVERGED` | the leg's own two-arm probe, reproduced in its appendix: control 0 firings, gated arm 1 firing with a 0 ms-old disagreement | **CONFIRMED** by the leg; probe preserved in the report because its scratchpad does not survive |
+  | **F3** | major | the N1/N2 `ValueError` raises out of `main()` with nothing catching it, and `restart: unless-stopped` makes that a crash loop | `main.py:6387-6395` is the bare call; the next `try:` at function-body indent is `:6429`; `capture_recorder`'s correct shape sits at `:6398-6403`, nine lines below | **CONFIRMED**, read directly |
+  | **F4** | minor | `broadcast_heat_column`'s docstring at `server.py:1135-1137` still asserts the model B2 refuted | carried forward for the fix pass | accepted |
+  | **F5** | minor | two `emit is not None` guards in `_accumulate` can never be false | `grep -rn "_accumulate" src/ tests/` returns exactly one call, `sampler.py:211`, already inside `if emit is not None:` at `:210`; no test calls it directly | **CONFIRMED**, read directly |
+  | **F6** | minor | N4's containment has no ceiling, no re-log and no counter, and it silently unpinned A-D32's shutdown report | carried forward for the fix pass | accepted |
+
+  ---
+
+  ### THE CONSOLIDATION, which the opus leg explicitly left to me
+
+  Its closing line: *"the codex re-review leg ran concurrently and I did not open it, so the caller
+  still owes the consolidation."* Blindness is the property the council is bought for, so neither
+  leg deduplicated against the other. Merged, **the two legs overlap on exactly one subject and it
+  is NOT a duplicate finding**:
+
+  - Codex **MAJOR 1** is `_accumulate` losing tiers 1 to 4 when tier 0's callback raises. That is a
+    **data-correctness** defect inside the containment.
+  - Opus **F6** is that the same containment is uncapped, uncounted, and killed A-D32's shutdown
+    report. That is an **observability** defect around the containment.
+
+  They share a cause (N4's boundary went around the whole of `sample()`) and have different fixes.
+  Both are kept. Nothing else collides: the Codex leg found no minors, and the opus leg's blocker
+  is against the deploy procedure, which the Codex leg's read-only sandbox could not examine.
+
+  **The merged fix list, nine items.**
+
+  | # | source | severity | what |
+  | --- | --- | --- | --- |
+  | 1 | codex BLOCKER 1 | **scope, RULED** | no production frontend `HEAT_COLUMN` consumer. **Operator went with my recommendation: pull the subscription into Phase 2.** D357 |
+  | 2 | opus F2 | **blocker** | move `HEATMAP_LIVE_ENABLED` and `HEATMAP_SAMPLE_INTERVAL_MS` into `booksmart-nq`'s own `environment:` block, next to `HEATMAP_STORE_ENABLED` at `docker-compose.yml:165`. **This removes the `.env.prod` write entirely** |
+  | 3 | codex MAJOR 1 | **major** | per-tier isolation in `_accumulate`. **Operator went with my recommendation.** Regression test must DECODE frame contents |
+  | 4 | codex MAJOR 2 | **major** | no arm moves `live_wanted` false to true, so a capture-once mutant survives |
+  | 5 | opus F1 | **major, now ESCALATED** | the divergence monitor freezes across a subscriber gap. The leg priced this as dormant *because nothing subscribes until Step 3.5*; **item 1 removes that mitigation in this same fix set**, so it lands live and is fixed here |
+  | 6 | opus F3 | **major** | catch the N1/N2 `ValueError` at the call site, `capture_recorder`-shaped, so a config typo costs the heatmap and not the product |
+  | 7 | opus F4 | minor | rewrite the stale `broadcast_heat_column` docstring |
+  | 8 | opus F5 | minor | drop the two dead `emit is not None` guards |
+  | 9 | opus F6 | minor | bound N4's silence, expose `failed_slots`, give A-D32 something to report again |
+
+  🔑 **Item 5 is the one a careless merge loses, and it is worth naming.** The opus leg downgraded
+  F1 from blocker to major on a measured reachability argument, and that argument is correct at the
+  moment it was made. The operator's scope ruling then landed on the other leg's blocker and
+  invalidated it. **Neither leg could have seen this, because it needs both reports and a decision
+  taken after both.** That is exactly what a consolidation step is for.
+
+  ### 2.8 part 3, the deploy, still BLOCKED
+
+  Unchanged in ordering: Python image FIRST, frontend second, `scripts/deploy.ps1` only, with N8's
+  precondition (`git status --porcelain -- src frontend/src` and `git rev-parse HEAD` in the same
+  turn as the build). ⚠️ **What DID change is the rollout mechanism.** It was written as an
+  `.env.prod` write, and therefore as a STAGED deploy firing on the next recreate. Item 2 replaces
+  that with a per-service `environment:` block, so the rollout becomes expressible on NQ alone, GC
+  and ES are provably untouched by inspection rather than by container age, and **the D305
+  delayed-action hazard is removed rather than mitigated**.
 
   ⚠️ **`docs/heatmap-poc-plan.md:1532-1535` is the sharper version of B2 and it changes the lesson.**
   The council wrote B2 up as Step 2.4a's design contradicting Step 2.8's deploy argument. **D23 is

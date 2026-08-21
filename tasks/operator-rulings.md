@@ -1124,3 +1124,42 @@ conviction AND a fresh confirming episode.
 | Loading alone never emits; it arms only | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.0 row 1 |
 | Decay: loading hours, shakeouts minutes, acceptance-against cuts at once | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.0 row 2, and `docs/market-dynamics-ledger.md` 1.21 |
 | Iceberg disposition pending; ship-gate on the artifact block | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.0 row 3 |
+
+---
+
+## 2026-08-21. Phase 2 gains the frontend `HEAT_COLUMN` subscription, and MAJOR 1 is fixed by per-tier isolation
+
+**Both are ratifications of a recommendation I made, so per D298 they stay MINE.** Record them as
+*the operator went with a decision I recommended*, never as *the operator decided*. They arrived as
+answers to a two-question `AskUserQuestion` raised at the close of step 2.8's re-review council, and
+in both cases the option chosen was the one marked Recommended.
+
+**Ruling 1, scope.** Phase 2's header at `docs/heatmap-poc-plan.md:2360` ends the phase with
+*"verified BKH2 columns arriving in the browser at 20 Hz"*, and the same document at `:2610` defers
+the first frontend `HEAT_COLUMN` subscription to Step 3.5. Both cannot hold. The Codex re-review leg
+filed the contradiction as its blocker; the opus leg reached the same fact independently and reported
+it under question 6, noting that the step's own acceptance read *"in the browser console, frames
+arriving at ~20 Hz"* is unreachable as written. **Resolution: pull the subscription into Phase 2**,
+rather than weaken the exit criterion. Phase 2 therefore also builds a `HEAT_COLUMN` subscription, a
+`WebSocketDataSource.onHeatFrame` callback, a product-keyed `HeatMailbox` and an integration test, and
+`:2360` and `:2610` stop contradicting each other.
+
+**This is a scope decision and not a coding one**, which is why it went to the operator at all rather
+than being taken under the autonomous-fix rule: the alternative was to change what Phase 2 *claims to
+deliver*, which is text a human reads as the product.
+
+**Ruling 2, the MAJOR 1 fix shape.** A tier-0 store callback that raises leaves `_accumulate` early,
+so tiers 1 to 4 never see that slot, and N4's containment then swallows the failure. Of the three
+shapes offered, **per-tier isolation** was taken: a failed tier keeps its pending row for retry while
+the remaining tiers still ingest the current slot, and the first failure is re-raised afterwards so
+the outer loop still logs and counts it. The regression test must **decode frame contents** rather
+than compare `(tier, ts_ms)`, because comparing the pair is precisely what let the existing test miss
+this.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| Phase 2 builds the frontend `HEAT_COLUMN` subscription | `docs/work-inventory.md` **D357**, and the plan amendment at `docs/heatmap-poc-plan.md` Phase 2 |
+| Phase 2's exit criterion stands; the plan's `:2360` / `:2610` contradiction is closed by widening the phase | `docs/heatmap-poc-plan.md` Phase 2 header amendment |
+| MAJOR 1 is fixed by per-tier isolation, with a content-decoding regression test | `tasks/heatmap-phase-2-2026-08-21.md` step 2.8 part 3, and its `Dnnn` row once measured |
