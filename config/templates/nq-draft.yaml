@@ -125,16 +125,25 @@ options_engine:
                                  #  cycle. Must exceed ES's run length, and is taken modulo the
                                  #  interval — at a full interval it would be no shift at all.]
 
-price_regime:                    # [120d NQU6 CDF 2026-03-30..07-28; tapered anchors p85->p63 drift / p96->p86.5 trend — #129/D118]
-  "5m":  { drift: 35.0, trend: 65.0 }
-  "10m": { drift: 45.0, trend: 80.0 }
-  "15m": { drift: 55.0, trend: 95.0 }
-  "30m": { drift: 70.0, trend: 125.0 }
-  "1h":  { drift: 90.0, trend: 165.0 }
-  "4h":  { drift: 160.0, trend: 280.0 }
-  "8h":  { drift: 210.0, trend: 375.0 }
-  "12h": { drift: 275.0, trend: 435.0 }
-  "24h": { drift: 395.0, trend: 650.0 }
+price_regime:                    # [D289, 2026-08-21: re-measured on NQU6 tape under D118's OWN taper
+                                 #  (p85->p63 drift / p96->p86.5 trend). The anchors did not move; the
+                                 #  rungs did, because the ladder they were first cut from was the 120d
+                                 #  CDF of 2026-03-30..07-28 and the tape since is quieter. Every rung
+                                 #  falls, so NQ labels a given move as drift or trend sooner than it
+                                 #  did. No test pins this ladder, unlike GC's, so this comment and
+                                 #  tasks/apply-d289-d291-2026-08-20.md are its only protection.
+                                 #  Superseded rungs, in tf order: drift 35.0 45.0 55.0 70.0 90.0 160.0
+                                 #  210.0 275.0 395.0, trend 65.0 80.0 95.0 125.0 165.0 280.0 375.0
+                                 #  435.0 650.0]
+  "5m":  { drift: 29.3, trend: 53.8 }
+  "10m": { drift: 37.8, trend: 68.8 }
+  "15m": { drift: 44.3, trend: 81.0 }
+  "30m": { drift: 58.3, trend: 106.8 }
+  "1h":  { drift: 77.3, trend: 143.5 }
+  "4h":  { drift: 138.8, trend: 253.5 }
+  "8h":  { drift: 194.5, trend: 358.3 }
+  "12h": { drift: 250.1, trend: 416.5 }
+  "24h": { drift: 352.3, trend: 617.0 }
 
 vol_regime:                      # [same 120d window/anchors on the NQU6 RANGE CDF — #129/D118]
   "5m":  { elevated: 60.0, expanded: 105.0 }

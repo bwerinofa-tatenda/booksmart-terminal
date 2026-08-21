@@ -118,16 +118,24 @@ options_policy:                  # LIVE (§7 parameter table)
 options_engine:
   fetch_interval_min: 10         # [§7 poll cadence; GC omits → default 30 (WP7b wires OptionsEngineConfig)]
 
-price_regime:                    # [120d ESU6 CDF 2026-03-30..07-28; tapered anchors p85->p63 drift / p96->p86.5 trend — #129/D118]
-  "5m":  { drift: 5.0, trend: 10.0 }
-  "10m": { drift: 6.5, trend: 12.0 }
-  "15m": { drift: 8.0, trend: 14.0 }
-  "30m": { drift: 10.0, trend: 18.0 }
-  "1h":  { drift: 13.0, trend: 24.0 }
-  "4h":  { drift: 22.0, trend: 41.0 }
-  "8h":  { drift: 29.0, trend: 50.0 }
-  "12h": { drift: 34.0, trend: 59.0 }
-  "24h": { drift: 46.0, trend: 84.0 }
+price_regime:                    # [D289, 2026-08-21: re-measured on ESU6 tape under D118's OWN taper
+                                 #  (p85->p63 drift / p96->p86.5 trend). The anchors did not move; the
+                                 #  rungs did, because the ladder they were first cut from was the 120d
+                                 #  CDF of 2026-03-30..07-28 and the tape since is quieter. Every rung
+                                 #  falls, so ES labels a given move as drift or trend sooner than it
+                                 #  did. No test pins this ladder, unlike GC's, so this comment and
+                                 #  tasks/apply-d289-d291-2026-08-20.md are its only protection.
+                                 #  Superseded rungs, in tf order: drift 5.0 6.5 8.0 10.0 13.0 22.0
+                                 #  29.0 34.0 46.0, trend 10.0 12.0 14.0 18.0 24.0 41.0 50.0 59.0 84.0]
+  "5m":  { drift: 4.0, trend: 7.8 }
+  "10m": { drift: 5.3, trend: 9.8 }
+  "15m": { drift: 6.0, trend: 11.3 }
+  "30m": { drift: 8.0, trend: 15.0 }
+  "1h":  { drift: 10.5, trend: 20.5 }
+  "4h":  { drift: 18.8, trend: 35.0 }
+  "8h":  { drift: 26.0, trend: 46.8 }
+  "12h": { drift: 32.3, trend: 54.5 }
+  "24h": { drift: 45.8, trend: 82.8 }
 
 vol_regime:                      # [same 120d window/anchors on the ESU6 RANGE CDF — #129/D118]
   "5m":  { elevated: 9.5, expanded: 16.0 }
