@@ -40,6 +40,7 @@ from datetime import datetime
 
 from ...core.event_bus import EventBus
 from ...core.types import LiquidityRefillEvent
+from ..concentration.metrics import clip_profile
 from .config import HeatmapConfig
 
 logger = logging.getLogger(__name__)
@@ -459,14 +460,8 @@ class RefillTracker:
         self.event_bus.publish_sync(event)
 
     def _clip_stats(self, price: float) -> tuple[int, float, int]:
-        clips = self._clips.get(price)
-        if not clips:
-            return 0, 0.0, 0
-        counts: dict[int, int] = {}
-        for size in clips:
-            counts[size] = counts.get(size, 0) + 1
-        mode_size = max(counts, key=lambda size: counts[size])
-        return mode_size, round(counts[mode_size] / len(clips), 4), len(counts)
+        """Shared with the burst placement, so the two cannot drift apart."""
+        return clip_profile(self._clips.get(price) or ())
 
     # -- Housekeeping ---------------------------------------------------------
 

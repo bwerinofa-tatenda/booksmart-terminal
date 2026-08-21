@@ -7,7 +7,12 @@ from datetime import datetime, timedelta
 from booksmart.core.types import Side
 
 from .config import ConcentrationConfig
-from .metrics import concentration_hhi, top_burst_share
+from .metrics import clip_profile, concentration_hhi, top_burst_share
+
+# A burst on a busy session can run to thousands of prints, and this lives on
+# the live tape, so the sample is bounded. It bounds MEMORY only: `prints`
+# still counts every trade, and the modal share is read off the recent sample.
+MAX_CLIP_SAMPLES = 512
 
 
 @dataclass
@@ -21,6 +26,15 @@ class _Burst:
     last_timestamp: datetime
     volume: int = 0
     prints: int = 0
+    clips: deque[int] = field(
+        default_factory=lambda: deque(maxlen=MAX_CLIP_SAMPLES)
+    )
+    """Individual print sizes, for the clip profile (D358).
+
+    Kept per burst rather than per side, because the question is whether ONE
+    participant is working size, and a burst is the closest thing here to one
+    participant.
+    """
 
     @property
     def duration_seconds(self) -> float:
@@ -31,6 +45,9 @@ class _Burst:
 class _CompletedBurst:
     volume: int
     end_timestamp: datetime
+    mode_size: int = 0
+    modal_clip_share: float = 0.0
+    distinct_sizes: int = 0
 
 
 @dataclass
@@ -100,6 +117,7 @@ class MetaOrderClusterer:
 
         burst.volume += volume
         burst.prints += 1
+        burst.clips.append(int(volume))
 
         # Time-bound the completed-burst history on every trade. Without this,
         # the deque is pruned only lazily inside _window_volumes() and can grow
@@ -141,12 +159,26 @@ class MetaOrderClusterer:
         if state is None or state.open_burst is None:
             return None
         burst = state.open_burst
+        mode_size, modal_share, distinct = clip_profile(burst.clips)
         return {
             "volume": burst.volume,
             "prints": burst.prints,
             "duration_seconds": burst.duration_seconds,
             "first_price": burst.first_price,
+            "mode_size": mode_size,
+            "modal_clip_share": modal_share,
+            "distinct_sizes": distinct,
         }
+
+    def completed_bursts(self, side: Side) -> list[_CompletedBurst]:
+        """The closed bursts still inside the window, oldest first.
+
+        The clip profile of a burst that has already closed is what a sequencing
+        question runs over, and while the burst is open that question cannot be
+        asked yet.
+        """
+        state = self._sides.get(side)
+        return list(state.completed) if state is not None else []
 
     def reset(self) -> None:
         self._sides.clear()
@@ -156,7 +188,16 @@ class MetaOrderClusterer:
         burst = state.open_burst
         if burst is None:
             return
-        state.completed.append(_CompletedBurst(volume=burst.volume, end_timestamp=end_timestamp))
+        mode_size, modal_share, distinct = clip_profile(burst.clips)
+        state.completed.append(
+            _CompletedBurst(
+                volume=burst.volume,
+                end_timestamp=end_timestamp,
+                mode_size=mode_size,
+                modal_clip_share=modal_share,
+                distinct_sizes=distinct,
+            )
+        )
         state.open_burst = None
 
     def _resolve_side(
