@@ -1,9 +1,22 @@
 """D21's mechanism 3: the reconstructed book against the independent quote.
 
-STUB, standing in for the red commit only, per S7: the arms in
-``tests/heatmap/test_divergence.py`` have to fail on their own assertions rather
-than on an ImportError, or the red state in git history says nothing about what
-the module is supposed to do.
+The other two mechanisms count messages that arrived and were then dropped, so
+neither can see a loss where nothing arrives at all. The one real loss event on
+record is a NATS restart, 51,750.8 ms of a book drifting away from the tape with
+all three of D12's counters reading clean. What separates that from health is
+that ``rithmic.bbo`` keeps arriving on its own subject and stops agreeing with
+what ``rithmic.mbp`` let us rebuild.
+
+Two numbers here are not the ones D21's body carries. The dwell is **100 ms**,
+ruled 2026-08-14, superseding the 750 that paragraph still states. And the
+suppression is M8's, on two counters rather than one: under queue overflow an
+incoming quote is shed and the queue left alone, while an MBP evicts the oldest
+event and is enqueued, so the book stays current while the quote goes stale and
+the monitor's false-positive mode is precisely the moment of maximum load.
+
+Sampled at the column cadence rather than per BBO event, per D21. At 50 ms the
+dwell is two samples, so nothing is lost by not watching every quote, and there
+is no second task to own.
 """
 
 from __future__ import annotations
@@ -11,9 +24,17 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
+from .column import FLAG_DIVERGED
+
 
 class BboDivergenceMonitor:
-    """Flags a book that has drifted away from the quote and stayed there."""
+    """Flags a book that has drifted away from the quote and stayed there.
+
+    ``drop_counts`` returns M8's pair, ``(mbp_dropped_from_queue,
+    bbo_queue_overflow)``, read fresh on every sample. It is optional so the
+    monitor stays testable and so a feed that exposes neither counter, which is
+    every feed except NatsFeed, simply never suppresses.
+    """
 
     def __init__(
         self,
@@ -27,9 +48,94 @@ class BboDivergenceMonitor:
         self._dwell_ms = dwell_ms
         self._drop_counts = drop_counts
         self._monotonic = monotonic
+
+        self._since_ms: int | None = None
+        self._last_counts: tuple[int, ...] | None = None
+        # Episode-scoped, so one 51 second event counts once. Reset by
+        # agreement, which is the only thing that ends an episode.
+        self._counted_firing = False
+        self._counted_suppression = False
+
+        # D21: the false-positive rate has to be observable in production
+        # rather than inferred from a table, and a suppression that left no
+        # trace would make M8 itself unfalsifiable.
         self.firings = 0
         self.suppressions = 0
 
     def check(self) -> int:
         """Return ``FLAG_DIVERGED`` or 0 for the sample happening now."""
-        return 0
+        # First, and unconditionally: the counters have to be read on every
+        # sample or a rise that lands while the book agrees is invisible, and
+        # the next disagreement then reads it as a fresh rise.
+        rising = self._counters_rising()
+
+        quote = self._book.get_bbo()
+        bid, ask = self._book.best_bid_ask()
+        if not _comparable(quote, bid, ask):
+            # No quote, or a side the book has not filled, is no evidence
+            # either way. UNSEEDED and UNCONFIRMED already carry that state.
+            self._end_episode()
+            return 0
+
+        if quote.bid == bid and quote.ask == ask:
+            self._end_episode()
+            return 0
+
+        now_ms = round(self._monotonic() * 1000)
+        if self._since_ms is None:
+            self._since_ms = now_ms
+        if now_ms - self._since_ms < self._dwell_ms:
+            # The dwell is the whole mechanism. A healthy 900 seconds of NQ
+            # carries about 10,200 disagreements that resolve inside 466 ms,
+            # because a quote update and a book update are two messages.
+            return 0
+
+        if rising:
+            if not self._counted_suppression:
+                self.suppressions += 1
+                self._counted_suppression = True
+            return 0
+
+        if not self._counted_firing:
+            self.firings += 1
+            self._counted_firing = True
+        return FLAG_DIVERGED
+
+    def _counters_rising(self) -> bool:
+        """M8, read per key and never in aggregate.
+
+        Nothing before the first sample can be a rise: there is no earlier
+        read to compare against, so a counter that was already high when the
+        process started must not suppress the first episode of the day.
+        """
+        if self._drop_counts is None:
+            return False
+        counts = tuple(self._drop_counts())
+        previous, self._last_counts = self._last_counts, counts
+        if previous is None:
+            return False
+        # strict: a reader that changed shape between samples would otherwise
+        # compare the keys it still has and drop the rest silently, and dropping
+        # the BBO key is the exact case M8 exists for.
+        return any(new > old for new, old in zip(counts, previous, strict=True))
+
+    def _end_episode(self) -> None:
+        """Agreement is the only thing that ends one, so it clears all three."""
+        self._since_ms = None
+        self._counted_firing = False
+        self._counted_suppression = False
+
+
+def _comparable(quote, bid: float | None, ask: float | None) -> bool:
+    """Both sides present on both readings.
+
+    ``BBO(bid=0.0)`` is how an unpopulated side arrives rather than a price of
+    zero, which is the same reading ``ColumnSampler._resolve_mid`` takes.
+    """
+    return (
+        quote is not None
+        and quote.bid > 0
+        and quote.ask > 0
+        and bid is not None
+        and ask is not None
+    )

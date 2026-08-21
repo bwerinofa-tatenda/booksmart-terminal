@@ -395,8 +395,16 @@ class OrderBook:
         return self._bbo
 
     def best_bid_ask(self) -> tuple[float | None, float | None]:
-        """STUB for the red commit. The touch, read with no sort."""
-        return None, None
+        """The touch, walked once per side with no sort.
+
+        ``get_depth(1)`` answers the same question by sorting both whole sides
+        and taking one level off each, which is O(n log n) for an O(n) question.
+        That is fine at the depth cadence it was written for and wrong at the
+        heatmap's column cadence, which reads the touch 20 times a second.
+        """
+        bid = max((price for price, side in self._levels if side == "BUY"), default=None)
+        ask = min((price for price, side in self._levels if side == "SELL"), default=None)
+        return bid, ask
 
     def get_level_volume(self, price: float, side: str) -> int:
         level = self._levels.get((price, side))

@@ -210,6 +210,26 @@ def test_a_counter_that_was_already_high_at_construction_is_not_rising() -> None
     assert monitor.check() == FLAG_DIVERGED
 
 
+def test_a_burst_that_ends_before_the_dwell_does_not_suppress() -> None:
+    """The counters are read on every sample, including the ones that return
+
+    early under the dwell. A reader that only looked when it was about to fire
+    would compare against a snapshot from several samples back and suppress a
+    burst that was already over by the time the dwell elapsed.
+    """
+    clock = _Clock()
+    counters = _Counters()
+    monitor = _monitor(_disagreeing_book(), clock, drop_counts=counters)
+
+    assert monitor.check() == 0
+    counters.bbo += 1  # a burst that lands inside the dwell
+    clock.advance_ms(50)
+    assert monitor.check() == 0  # under the dwell, and the rise is consumed here
+    clock.advance_ms(50)
+
+    assert monitor.check() == FLAG_DIVERGED
+
+
 def test_suppression_lifts_once_the_counters_settle() -> None:
     """Suppression tracks the rise, not the episode. A load spike that passes
 
@@ -275,6 +295,14 @@ def test_a_suppressed_episode_is_counted_and_not_fired() -> None:
     clock.advance_ms(100)
     counters.mbp += 1
     assert monitor.check() == 0
+
+    # The load keeps climbing sample after sample, inside one episode. A
+    # per-sample count would report a single 250 ms squeeze as six of them,
+    # which is the same defect the firing counter avoids for the same reason.
+    for _ in range(5):
+        clock.advance_ms(50)
+        counters.mbp += 1
+        assert monitor.check() == 0
 
     assert monitor.suppressions == 1
     assert monitor.firings == 0
