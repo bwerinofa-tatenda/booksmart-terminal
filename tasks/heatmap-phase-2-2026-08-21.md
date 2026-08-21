@@ -9,11 +9,12 @@
   carried rather than closed, both deliberately: N5 is a measurement that belongs in the container
   with 2.9 BENCH 3, and N8 is a deploy-time precondition written into DECIDED and **widened under
   D363 after it was found blind to the one path that could reach production**. **2.8 part 1 is
-  closed and fully green.** What is left is the deploy and then BENCH 3, and **the deploy is
-  blocked on another session's just-landed migration and its in-flight `src/` work**, so the phase
-  closes at the gate in this session.
+  closed and fully green.** What is left is the deploy and then BENCH 3. **The deploy is CLEAR**:
+  D363's second reading, which called it blocked by another session's just-landed migration, is
+  corrected below, because their own plan says that work rides the next deploy.
 - **LAST UPDATED:** 2026-08-22, item 1 closed with 17 of 17 mutants killed; D361, D362, and D363
-  allocated; the plan amended; the gate re-run green at 6320 passed; the deploy stopped on D363
+  allocated; the plan amended; the gate re-run green at 6320 passed; D363's deploy block corrected
+  to CLEAR
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -339,15 +340,20 @@
   ruff, vitest, typecheck, the legacy-client gate, eslint, and Vale all green on the same tree
   state. The old table stays below the new one as history.
 
-  ⛔ **The deploy stops on D363 and the widened N8 precondition, and the reason GREW rather than
-  cleared.** It was written against an untracked `alembic/versions/0038_refill_episodes.py` that
-  chains onto the tracked head. **That cleared on its own three minutes later**, in `7a568b2c` at
-  `23:46:26+02:00`, which committed the migration with its `src/` work. So the migration is now
-  tracked, and `alembic upgrade head` in a deploy would apply **another session's freshly landed
-  migration to production**, with the image carrying their new feature besides. A Phase 2 deploy no
-  longer has a Phase 2 blast radius. `src/booksmart/indicators/liquidity/refill.py` is also still
-  uncommitted, so the widened command stops the build on its own terms as well. Re-run it in the
-  same turn as any future build:
+  ✅ **The deploy is NOT blocked, and this reverses my own second reading of D363.** The row was
+  written against an untracked `alembic/versions/0038_refill_episodes.py` chaining onto the tracked
+  head; that cleared three minutes later in `7a568b2c` at `23:46:26+02:00`, which committed the
+  migration with its `src/` work. I then wrote that the deploy was stopped **harder**, because
+  `alembic upgrade head` would apply another session's freshly landed migration and the image would
+  carry their feature. ❌ **Wrong, and their intent was written down rather than needing to be
+  inferred.** `tasks/signal-redesign-workspace-plan-2026-08-21.md:1478-1483` is their §9.6: the
+  migration "applies from the freshly built image inside `deploy.ps1`'s own ordering", and the build
+  **"joins the existing deploy queue rather than forcing its own"**; their `:193-195` adds that 0038
+  "goes with or ahead of that image, never after it", which is exactly `deploy.ps1`'s ordering. So
+  riding this deploy is what they designed for, and their post-deploy check is an RTH-hour
+  observation rather than a precondition. `refill.py` is committed too. **The widened precondition
+  now PASSES**: at `433ecf93` it returns three frontend test paths and nothing else. Re-run it in
+  the same turn as the build rather than trusting this line, because the tree is shared:
 
   ```
   git status --porcelain -- src frontend/src alembic config skills scripts Dockerfile pyproject.toml alembic.ini
@@ -612,17 +618,28 @@
   `alembic/versions/0038_refill_episodes.py` chaining onto the tracked head, which `deploy.ps1`'s
   migration step would have applied to production.
 
-  ✅ **Second reading, 23:47Z, and it inverts the shape of the problem without removing it.**
-  `7a568b2c feat(refill): persist refill episodes to their own table` committed the migration and
-  the `src/` work together, so the untracked file is gone and `git ls-files --error-unmatch`
-  resolves it. **The deploy is stopped harder, not less.** The migration is now at `HEAD`, so
-  `alembic upgrade head` would run **their** migration against production and the image would carry
-  **their** new feature. A Phase 2 deploy no longer has a Phase 2 blast radius, and that is not a
-  call this task gets to make. One non-test path, `src/booksmart/indicators/liquidity/refill.py`,
-  is still in flight on top.
+  ✅ **Second reading, 23:47Z.** `7a568b2c feat(refill): persist refill episodes to their own
+  table` committed the migration and the `src/` work together, so the untracked file is gone and
+  `git ls-files --error-unmatch` resolves it. I then wrote that the deploy was **stopped harder**,
+  because `alembic upgrade head` would run their migration against production and the image would
+  carry their new feature.
 
-  🔑 **The lesson is the gate, not the incident.** The blocker cleared on its own in three minutes;
-  the precondition that could not see it was a standing defect, and that is what got fixed.
+  ❌ **That conclusion is WRONG and is corrected here. The facts under it are right; the inference
+  about the other session's intent was not, and their intent was written down.**
+  `tasks/signal-redesign-workspace-plan-2026-08-21.md:1478-1483` is their §9.6: the migration
+  "applies from the freshly built image inside `deploy.ps1`'s own ordering, so the mech-sprint 0028
+  hazard is handled by riding that script", and the build **"joins the existing deploy queue rather
+  than forcing its own"**. Their `:193-195` adds that 0038 "goes with or ahead of that image, never
+  after it", which is precisely `deploy.ps1`'s ordering. **So there is no gate of theirs I would be
+  skipping**, and their post-deploy check is an RTH-hour observation rather than a precondition.
+  `refill.py` is committed as well, so **no non-test path is dirty and the widened precondition
+  PASSES**.
+
+  🔑 **Two things survive, and the second is the uncomfortable one.** The widened precondition is a
+  real fix to a standing defect and is worth more than either reading of the instance. And the
+  wrong turn is D298's failure repeated: I verified what the command showed, then **inferred** what
+  the other session wanted rather than reading the file where they had written it. That cost one
+  grep.
 
   **Everything else in Phase 2 is done.** 2.9 BENCH 3 waits behind the deploy for a real reason
   rather than an ordering habit: it measures the sampler in the container, and the running image
@@ -807,16 +824,25 @@
   `HeatMailbox` instance or `HEAT_COLUMN` subscription."* Two legs converging on one finding from
   separate searches is what a council is for, and it is why this one is not arguable.
 
-  **2.8 part 3, DEPLOY, BLOCKED. Do not run it.** Was "not started"; it is now blocked on the two
+  ~~**2.8 part 3, DEPLOY, BLOCKED. Do not run it.** Was "not started"; it is now blocked on the two
   blockers above and on the plan amendment B2 forces. Consolidation waits for the codex leg, which
-  is still running: fixing against one leg throws away the second opinion that has not landed yet.
-  When it does, the order is consolidate both reports, then fix, then re-run the gate, then
-  re-review. The original deploy instructions stand once that is done: Python image FIRST and
+  is still running: fixing against one leg throws away the second opinion that has not landed
+  yet.~~ **SUPERSEDED.** Both legs landed, both were consolidated, every finding from both councils
+  and from the re-review is fixed and mutation-pinned, and the gate was re-run green at `433ecf93`.
+  The current deploy state is the one at the top of NEXT, not this line.
+  When the codex leg landed, the order was consolidate both reports, then fix, then re-run the
+  gate, then re-review. The original deploy instructions stand once that is done: Python image
+  FIRST and
   frontend second, via
-  `scripts/deploy.ps1` only. Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and
+  `scripts/deploy.ps1` only. ~~Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and
   `HEATMAP_LIVE_ENABLED=true` for **NQ only**. That is an `.env.prod` write, so it is a STAGED
   deploy that fires on the next recreate, and it goes through a targeted `sed -i` or the operator,
-  never a Read.
+  never a Read.~~ **SUPERSEDED by re-review opus F2's fix, `8f7f6604`.** Both keys are in
+  `booksmart-nq`'s own `environment:` block at `docker-compose.yml:182-183`, not in `.env.prod`,
+  because that file is shared by all three services and cannot express a one-product rollout at
+  all. **So there is no separate rollout step and no `.env.prod` write**: the recreate inside
+  `deploy.ps1` arms NQ's live tail and leaves GC and ES untouched. The D305 staged-deploy hazard is
+  absent here rather than mitigated.
 - **DECIDED:**
   - The spec is `docs/heatmap-poc-plan.md` §Phase 2 at rev 4 (`:2331-2581`). This file is the
     progress log, not a second spec. Where the two differ the plan wins.
@@ -854,11 +880,13 @@
     route. **`??` entries count**, which the old wording did not say and which is half of why this
     nearly went through: an untracked file is not a path *change*.
 
-    🔑 **The near miss is the lesson, not the fix.** The narrow command stops the deploy today
-    anyway, because that session also has three ordinary `src/` edits in flight. So the gate fires
-    by luck rather than by design, and had they happened to commit the `src/` work and not the
-    migration, it would have read clean. **A precondition that passes for the wrong reason is
-    indistinguishable from one that works.**
+    🔑 **The near miss is the lesson, not the fix.** At the moment it was written the narrow
+    command stopped the deploy anyway, because that session also had three ordinary `src/` edits in
+    flight. So the gate fired by luck rather than by design, and had they happened to commit the
+    `src/` work and not the migration, it would have read clean. **A precondition that passes for
+    the wrong reason is indistinguishable from one that works.** ✅ Both halves are committed now
+    (`7a568b2c`, `c5b5c754`) and **the widened command PASSES** at `433ecf93`, returning three
+    frontend test paths and nothing else, so the deploy is clear on this precondition.
   - **The gate for this phase is a two-model COUNCIL, and it runs at step 2.8 BEFORE the deploy.**
     Operator question 2026-08-21. Phase 2 ends with two irreversible production actions on two
     clocks, a Python image on the live emission path and a `deploy.ps1` frontend deploy to the
