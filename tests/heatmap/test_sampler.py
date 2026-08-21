@@ -31,6 +31,7 @@ from booksmart.heatmap.column import (
     FLAG_UNSEEDED,
     decode_column,
 )
+from booksmart.heatmap.divergence import BboDivergenceMonitor
 from booksmart.heatmap.sampler import TIER_SECONDS, ColumnSampler
 
 
@@ -1069,6 +1070,97 @@ async def test_a_subscriber_arriving_mid_run_resumes_on_the_shared_grid() -> Non
     assert [decode_column(f).epoch_ms for f in live] == [
         first_ms + (k + 1) * 50 for k in (2, 3, 4)
     ], "the resumed sampler stayed on the absolute grid instead of re-anchoring"
+
+
+class _DivergingBook(_StubBook):
+    """Carries all four surfaces this arm needs on one object.
+
+    The sampler wants ``get_resting_levels``/``get_bbo``/``seed_state``; the
+    monitor wants ``get_bbo``/``best_bid_ask``. ``disagreeing`` is the tape.
+    """
+
+    def __init__(self) -> None:
+        super().__init__([(100.0, "BUY", 5)], bbo=_BBO(100.0, 101.0))
+        self.disagreeing = True
+
+    def best_bid_ask(self) -> tuple[float | None, float | None]:
+        return (99.9 if self.disagreeing else 100.0, 101.0)
+
+
+async def test_the_subscriber_gate_does_not_freeze_the_divergence_monitor() -> None:
+    """Re-review opus F1, a defect B2's own gate introduced.
+
+    ``BboDivergenceMonitor.check`` IS the sampler's ``extra_flags``
+    (``main.py:2054-2063``), so it is polled once per SAMPLED slot and from
+    nowhere else. B2's gate skips ``sample()``, which skips ``check()`` with it,
+    and ``_end_episode`` - the only thing that clears ``_since_ms`` - lives
+    inside ``check()``. So while nobody is subscribed the monitor is frozen
+    mid-episode, and on the next subscribe it measures a fresh disagreement
+    against a timestamp that can be hours old.
+
+    Two arms, identical tape, identical clock. The ONLY difference is whether
+    anybody was subscribed for the middle slots. The disagreement on the last
+    slot is 0 ms old, so the correct answer is "no flag" in BOTH arms, and the
+    dwell exists precisely to separate that from the one real event on record,
+    a 51,750.8 ms book drift.
+
+    This was dormant when the leg filed it, because nothing subscribed to
+    HEAT_COLUMN until Step 3.5. D357 pulled that subscription into Phase 2, so
+    it lands live in the same fix set and is fixed here rather than deferred.
+    """
+    gap_start, last = 2, 6
+
+    async def arm(gated: bool) -> tuple[bool | None, int]:
+        book = _DivergingBook()
+        clock = _Clock()
+        monitor = BboDivergenceMonitor(book, monotonic=clock.monotonic, dwell_ms=100)
+        slot = {"k": -1}
+        frames: dict[int, bytes] = {}
+
+        async def sleep(seconds: float) -> None:
+            if slot["k"] >= last:
+                raise _StopRun
+            clock.slept.append(seconds)
+            clock.now += seconds
+            slot["k"] += 1
+            # Disagree on slots 0, 1 and `last`; agree on everything between,
+            # so the first episode is genuinely over before the gap ends.
+            book.disagreeing = slot["k"] in (0, 1, last)
+
+        sampler = _sampler(
+            book,
+            interval_ms=50,
+            monotonic=clock.monotonic,
+            sleep=sleep,
+            epoch_ms=lambda: 1_750_000_000_000,
+            extra_flags=monitor.check,
+        )
+
+        def live(frame: bytes) -> None:
+            frames[slot["k"]] = frame
+
+        def live_wanted() -> bool:
+            if not gated:
+                return True
+            return not (gap_start <= slot["k"] < last)
+
+        with pytest.raises(_StopRun):
+            await sampler.run(live=live, live_wanted=live_wanted)
+
+        final = frames.get(last)
+        flagged = None if final is None else bool(decode_column(final).flags & FLAG_DIVERGED)
+        return flagged, monitor.firings
+
+    control_flag, control_firings = await arm(gated=False)
+    gated_flag, gated_firings = await arm(gated=True)
+
+    # The control has to reach the last slot at all, or both arms agree on None
+    # and the comparison below passes by observing nothing.
+    assert control_flag is False, "the control saw a 0 ms-old disagreement and did not flag"
+    assert control_firings == 0
+
+    assert gated_flag is False, "a subscriber gap must not manufacture a DIVERGED column"
+    assert gated_firings == 0, "nor count a firing that never happened"
 
 
 async def test_the_store_path_is_not_gated_on_a_wire_subscriber() -> None:
