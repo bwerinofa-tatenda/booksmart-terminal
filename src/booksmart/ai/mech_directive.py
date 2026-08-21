@@ -640,6 +640,26 @@ def synthesize_directive(
     ):
         r8_raw = True
 
+    # F7. The CONTINUATION clause above is the escape R8 was designed with, and
+    # it is dead: classify_volume_profile has no non-DEFER path, a DEFER is
+    # degraded, and _fstate returns None for a degraded finding, so the vp state
+    # is never CONTINUATION on a live read. R8 is WAIT-class, so with no escape
+    # it refuses every trend that carries out of value, at the one moment the
+    # move is worth taking. Same failure F2 fixed one rule earlier in R6.
+    #
+    # The trend supplies the escape instead, PAIRED to the side price left value
+    # on: a falling trend explains a move below value and says nothing about one
+    # above it. Non-opposition is deliberately not enough here, unlike the
+    # continuation branch in _select_regime, because the whole of R8 is that
+    # price has gone too far - only a trend running the same way makes that
+    # ordinary, and an absent label must leave the veto standing.
+    #
+    # r8_raw itself is left alone so the reversal-candidate suspension below
+    # still sees the raw condition and reports it.
+    r8_trend_carries = r8_raw and (
+        (price > vah and pt in _TREND_UP) or (price < val and pt in _TREND_DOWN)
+    )
+
     # ── Assemble fired rules + WAIT-class outcome (§1.2). ─────────────────────
     fired: list[tuple[str, str]] = []
     wait_class = False
@@ -676,9 +696,12 @@ def synthesize_directive(
     if r7:
         fired.append(("R7", "sweep into emptiness, no book confirmation — cap WEAK, block continuation"))
 
-    if r8_raw and not reversal_candidate:
+    if r8_raw and not reversal_candidate and not r8_trend_carries:
         wait_class = True
         fired.append(("R8", "overextension from value — WAIT, fade-to-value"))
+
+    if r8_trend_carries and not reversal_candidate:
+        fired.append(("R8", "suspended (price trend carries the excursion)"))
 
     if reversal_candidate and (r3_raw or r8_raw):
         fired.append(("R3/R8", "suspended (reversal candidate)"))

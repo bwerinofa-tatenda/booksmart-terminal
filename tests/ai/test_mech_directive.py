@@ -747,14 +747,14 @@ def test_r8_fires_and_absent_when_inside_value():
     assert not any(r.startswith("R8") for r in synth(continuation_up()).rules_fired)
 
 
-def trend_down_out_of_value(price: float):
-    """A short trend day whose price has left the value area.
+def short_out_of_value(price: float, trend: str | None = "TRENDING_DOWN"):
+    """A short-dominant panel whose price has left the value area.
 
-    ``pt`` agrees with the dominant side, so ``pt_opposes`` is false and this is
-    NOT a reversal candidate. The existing R3/R8 suspension gate therefore
-    cannot reach it, which is what leaves R8 unopposed. Only ``price`` varies
-    between the two tests below, so the direction of the excursion is the single
-    free variable.
+    With the default trend ``pt`` agrees with the dominant side, so
+    ``pt_opposes`` is false and this is NOT a reversal candidate. The existing
+    R3/R8 suspension gate therefore cannot reach it, which is what leaves R8
+    unopposed. ``price`` and ``trend`` are the only free variables across the
+    tests below.
     """
     return base_inputs(
         dominant_side="SHORT",
@@ -770,7 +770,7 @@ def trend_down_out_of_value(price: float):
         vah=2350.0,
         val=2340.0,
         poc=2345.0,
-        trend_1h="TRENDING_DOWN",
+        trend_1h=trend,
     )
 
 
@@ -789,7 +789,7 @@ def test_r8_stands_down_when_the_trend_carries_the_excursion():
     trend explains the excursion. Predicted by
     ``docs/mech-dimension-feasibility.md:485`` before it was observed.
     """
-    d = synth(trend_down_out_of_value(2325.0))
+    d = synth(short_out_of_value(2325.0))
 
     assert d.regime == "CONTINUATION_DOWN"
     assert d.bias == "SHORT"
@@ -806,10 +806,41 @@ def test_r8_still_vetoes_an_excursion_the_trend_opposes():
     would read as "any labelled trend disarms R8", which is a different and much
     larger change.
     """
-    d = synth(trend_down_out_of_value(2365.0))
+    d = synth(short_out_of_value(2365.0))
 
     assert d.conviction == "WAIT"
     assert any(r.startswith("R8") and "suspended" not in r for r in d.rules_fired)
+
+
+def test_r8_still_vetoes_an_excursion_with_no_trend_label():
+    """An absent label must leave the veto standing, and mutation found this.
+
+    The escape tests AGREEMENT with the excursion, not non-opposition, and the
+    two differ only where ``pt`` is None. Both trend inputs are optional, so a
+    non-opposition test would disarm R8 on every panel that carries no trend
+    label at all - which is most of them, and a far larger change than this fix.
+    The mutant swapping ``pt in _TREND_UP`` for ``pt not in _TREND_DOWN`` passed
+    the whole set until this test existed.
+    """
+    d = synth(short_out_of_value(2365.0, trend=None))
+
+    assert d.conviction == "WAIT"
+    assert any(r.startswith("R8") and "suspended" not in r for r in d.rules_fired)
+
+
+def test_a_reversal_candidate_reports_one_r8_suspension():
+    """Two suspension routes now reach the same excursion; only one may report.
+
+    ``reversal_bottom`` is long-dominant under a falling hourly trend with price
+    below value, so the trend carries the excursion AND the reversal-candidate
+    gate applies. The reversal gate is the older and more specific reason, so it
+    keeps the line. Without the guard both fire and the card carries the same
+    suspension twice under two different names. Found by mutation.
+    """
+    d = synth(reversal_bottom())
+
+    assert not any(r.startswith("R8") for r in d.rules_fired)
+    assert any("suspended (reversal candidate)" in r for r in d.rules_fired)
 
 
 def test_r6_fires_on_choppy_svi():
