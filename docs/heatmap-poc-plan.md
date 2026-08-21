@@ -2060,7 +2060,20 @@ columns. Verify: 0.6 and 0.6a pass;
 `PYTHONPATH=src python -m pytest tests/websocket/test_frontend_contract.py tests/test_liquidity_indicator.py -q`
 passes; `cd frontend && npx vitest run && npx tsc --noEmit` clean. ⚠️ **Rev 4 replaces `npm run test`
 here and everywhere: `package.json:11` is `"test": "vitest"`, which is WATCH mode and hangs a gate.**
-`npx vitest run` is the one-shot form. ~~Mutate `sample_count` back to the MBO
+`npx vitest run` is the one-shot form.
+
+⚠️ **And `npx tsc --noEmit` is VACUOUS, measured 2026-08-21. Read every occurrence of it in this plan
+as `npm run typecheck`.** `frontend/tsconfig.json` is solution-style, `"files": []` plus
+`references`, and plain `tsc` does not follow project references, so it typechecks nothing at all
+and exits 0. Counted with `--listFiles`: **0** files bare, **0** with `-p tsconfig.json`, **1,001**
+with `-p tsconfig.app.json`, **1,225** under `tsc -b`. This is the same shape as the `npm run test`
+trap one line above, and worse in one way: watch mode hangs and is noticed, while a typecheck of
+nothing is silent and looks like a pass. **Every "tsc clean" recorded in this plan before that date
+is evidence of nothing**, and a real error was sitting under Phase 2's: `codec.test.ts:35` handed
+`decodeFrame` an `ArrayBufferLike`, fixed in `9ba7620b`. The gate is `npm run typecheck`
+(`tsc -b --noEmit`), which is what `package.json` already ships and what AGENTS.md already named.
+
+~~Mutate `sample_count` back to the MBO
 sum and 0.6a's arm fails.~~ **The field is gone, so the mutation that pins 0.6a's replacement arm is
 to re-add `sample_count` to `LiquidityMarkerEvent` and to either mapper.**
 
@@ -2564,7 +2577,9 @@ head of §4: a bare `npm run build` writes straight into the live caddy mount an
 tree.
 
 Gate: `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff check src scripts tests`;
-`cd frontend && npx vitest run && npx tsc --noEmit && npm run check:no-legacy-client`.
+`cd frontend && npx vitest run && npm run typecheck && npm run check:no-legacy-client`.
+**`npm run typecheck` and not `npx tsc --noEmit`**, per the correction at §0.6: the bare form
+typechecks zero files and exits 0, so it would have passed this gate on a tree that does not compile.
 
 Then deploy. Two artifacts on two clocks, and the order is the point: **the Python image first, the
 frontend second.** A Python image carrying `HEAT_COLUMN` with no client to subscribe emits nothing,
