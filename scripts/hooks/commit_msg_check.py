@@ -145,7 +145,11 @@ def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print("commit-msg: no message file given", file=sys.stderr)
         return 1
-    with open(argv[1], encoding="utf-8") as handle:
+    # utf-8-sig, not utf-8: PowerShell 5.1's `Set-Content -Encoding utf8` writes a
+    # BOM, and plain utf-8 decodes it into U+FEFF at the head of the subject. The
+    # prefix check then fails on a subject whose prefix is right there, which sends
+    # you to rewrite a correct line. The codec is a no-op when no BOM is present.
+    with open(argv[1], encoding="utf-8-sig") as handle:
         problems = check(handle.read())
     if not problems:
         return 0
