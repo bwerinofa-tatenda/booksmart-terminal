@@ -3,9 +3,10 @@
 ## STATUS
 
 - **STATUS:** IN PROGRESS, step 2.8, **fixing the council's findings**. Both legs REJECTED.
-  **Every blocker and every major is CLOSED** (B1, B2, M1 to M6), each red-first and
-  mutation-pinned, and so are minors N1, N2, N3, N4, and N7. What is left before the deploy is
-  minors N5, N6, N8, N9, and codex's unique minor 1, then a re-run of the gate and a re-review.
+  **Every blocker, every major and every CODE minor is CLOSED** (B1, B2, M1 to M6, N1, N2, N3, N4,
+  N6, N7, N9, and codex's unique minor 1), each red-first and mutation-pinned. The two left are
+  not code: **N5** is a measurement to take in the container with 2.9 BENCH 3, and **N8** is a
+  deploy-time fact for 2.8 part 3. What is left here is a re-run of the gate and a re-review.
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -187,20 +188,52 @@
     rather than an identity. Half a period separates both. The third, `continue` becoming `pass`, is
     equivalent in effect, because after the floor `delay` is always inside `(-period, 0]`, which is
     branch 3 anyway.
-- **NEXT:** step 2.8, part 2 of 3, **fixing the council's findings**. Every blocker and major is
-  closed, and so are minors N1, N2, N3, N4, and N7.
+  - `39ccb3da` this log through N4.
+  - `6f9671e5` **N6 red.** Two arms in `protocol.test.ts`. A column that is a view into a larger
+    buffer is posted as 120 bytes instead of 44, and the second arm is the half a widening fix
+    would pass and still be wrong: transfer DETACHES, so handing the backing buffer over takes out
+    every other view onto it.
+  - `b8e179cc` **N6 green.** The whole-buffer case stays zero-copy and is the live one; a partial
+    view takes `slice()`. One check and not two, because a view cannot end past its buffer, so a
+    `byteLength` equal to the buffer's already forces `byteOffset` to zero and naming both would
+    ship a condition no test can pin. `HeatMailbox.accept` takes an `ArrayBuffer`, so its view
+    spans all of it by construction and the defect was entirely producer-side; comment only there.
+    Seven mutants, seven killed, and the whole-buffer arm always copying dies on the existing
+    zero-copy identity test alone, which is the control that the fast path survived.
+  - `ac56a9f3` **N9.** No red commit, because `ConnectionManager`'s per-connection closure is
+    correct as written and a failing test could only be got by breaking working code first. The
+    mutation before and after IS the evidence: a mutant reporting `PRODUCTS[0].id` and a mutant
+    reporting the peer both **survived all 116 tests**, and both die on the new two-product arm.
+    A second fake-worker registry keyed by URL comes with it, because the existing helper hands the
+    same handle to every connection and the second one built overwrites the first's callback.
+  - `5e15ec67` **codex minor 1 red.** Three arms, one red: the queued column is still in the slot
+    after `HEAT_COLUMN` leaves the topic set. The other two are controls, for the two ways a fix
+    goes wrong - clearing on every subscribe, and clearing before the unknown-topic rejection.
+  - `749cabf8` **codex minor 1 green.** `_handle_subscribe` empties the heat slot when the new set
+    does not carry `HEAT_COLUMN`. Only that slot and only on the way out: the hot and control
+    deques carry JSON a client already ignores, and filtering a mixed deque at drain would also
+    drop the replay, which is unfiltered by design. Six mutants, six killed, three of them by one
+    arm each.
+- **NEXT:** step 2.8, part 2 of 3. **Every code finding from both council legs is closed.** The two
+  that remain are not code changes and are carried forward to where they can actually be taken:
 
-  What is left, in order:
-  1. **N6**, `frameToWorkerMessage` and `HeatMailbox.accept` discard `byteOffset`/`byteLength`
-     (`protocol.ts:229-238`, `heatMailbox.ts`). Latent today, two lines to close.
-  2. **N9**, `heatMailbox.test.ts` has only a single-product arm.
-  3. **Codex's unique minor 1**, a queued frame delivered after `HEAT_COLUMN` is unsubscribed.
-  4. **N5**, 3.7% of grid slots missed at 20 Hz (1,541 frames against 1,600 in 80 s). A
-     MEASUREMENT and not a code change, and it has to be taken **in the container** before the
-     deploy, so it belongs with 2.9 BENCH 3 rather than here.
-  5. **N8**, the deploy builds from the shared working tree rather than from `fa38f5bd`. A
-     deploy-time fact, recorded against 2.8 part 3.
-  6. Re-run the full 2.8 gate, then re-review.
+  1. **N5**, 3.7% of grid slots missed at 20 Hz (1,541 frames against 1,600 in 80 s). A
+     MEASUREMENT, to be taken **in the container** before the deploy, so it belongs with
+     2.9 BENCH 3 rather than here.
+  2. **N8**, the deploy builds from the shared working tree rather than from a fixed revision.
+     A deploy-time fact, recorded against 2.8 part 3.
+
+  So the next action here is the gate, then the re-review:
+
+  ```
+  PYTHONPATH=src python -m pytest tests -q
+  python -m ruff check src scripts tests
+  python scripts/vale_changed.py
+  cd frontend && npx vitest run && npm run typecheck && npm run check:no-legacy-client
+  ```
+
+  **`npm run typecheck`, never `npx tsc --noEmit`** (D349). Never `npm run build` (it writes
+  straight into the live caddy mount), never `npm run test` (watch mode, never exits).
 
   Then 2.8 part 3, the deploy, which is still BLOCKED and unchanged: Python image FIRST, frontend
   second, `scripts/deploy.ps1` only, then the POC rollout on **NQ only**, which is an `.env.prod`
