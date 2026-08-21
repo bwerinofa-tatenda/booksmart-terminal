@@ -2,15 +2,15 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.8 part 3, **fixing the RE-REVIEW council's findings**. The first
-  council's findings are all closed (B1, B2, M1 to M6, N1 to N4, N6, N7, N9 and codex minor 1), each
-  red-first and mutation-pinned. **The re-review then found nine more**, consolidated from both legs
-  in NEXT below: 1 deploy blocker, 4 majors, 3 minors, plus a scope decision the operator has now
-  ruled. Two of the majors are defects THIS fix set introduced. **N5** and **N8** are still carried
-  and still not code. **Items 2 to 9 are all closed and mutation-pinned. Item 1 is the only code
-  left**, and it is the scope ruling: the frontend `HEAT_COLUMN` subscription.
-- **LAST UPDATED:** 2026-08-21, re-review items 2, 6, 7 and 9 closed and mutation-pinned. The
-  deploy blocker is cleared
+- **STATUS:** IN PROGRESS, step 2.8, **all nine RE-REVIEW items are closed and every one is
+  mutation-pinned**, as are the first council's (B1, B2, M1 to M6, N1 to N4, N6, N7, N9, and codex
+  minor 1). **There is no code left in this phase.** The decision rows are allocated (D361, D362)
+  and the plan is amended in the four places that still read the old way. **N5** and **N8** are
+  carried rather than closed, both deliberately: N5 is a measurement that belongs in the container
+  with 2.9 BENCH 3, and N8 is a deploy-time precondition written into DECIDED. What is left is the
+  gate re-run, then the deploy, then BENCH 3.
+- **LAST UPDATED:** 2026-08-21, item 1 closed with 17 of 17 mutants killed; D361 and D362
+  allocated; the plan amended
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -294,8 +294,50 @@
     being one clause rather than two, the codex minor dropping only the heat slot and only after
     validation, and N9 having no red commit. Same shape as **D355**. The mutation counts and N9's
     before-and-after are the evidence in the row.
-- **NEXT:** step 2.8, part 2 of 3. **Every code finding from both council legs is closed.** The two
-  that remain are not code changes and are carried forward to where they can actually be taken:
+  - `fb7b61e8` **item 1 red.** Three new frontend test files, 20 arms, committed on their own so the
+    red state is in history: `services/ws/topics.test.ts` (7, the `?heat=1` opt-in and the
+    active-product set), `features/heatmap/heatMailboxes.test.ts` (8, one mailbox per product,
+    containment, and the report cadence as an identity rather than a ceiling), and
+    `features/heatmap/liveHeatWiring.test.tsx` (5, the integration arm codex BLOCKER 1 asked for).
+  - `1ed55c8c` **item 1 green, the D357 scope ruling.** Four files. `topics.ts` gains `HEAT_TOPIC`,
+    `liveHeatRequested` and `activeProductTopics`; `features/heatmap/heatMailboxes.ts` is the new
+    product-keyed registry with F6's containment shape; `WebSocketDataSource` forwards `onHeatFrame`
+    undecoded; `providers.tsx` and `ProductProvider.tsx` wire the two ends. **Seventeen mutants,
+    seventeen killed, no survivors**, including the two that restore the finding itself and the two
+    that break the default in each direction. `npm run typecheck` clean, `check:no-legacy-client`
+    clean, 27 files and 312 passed across `services`, `features/heatmap`, `app` and `products`.
+  - **Two bad mutants were caught before they ran, and both would have scored a false kill.**
+    `K-drain-does-not-empty` was equivalent, because two spreads of a draining call return the same
+    list either way; it became `K-drain-assumes-a-mailbox`, dropping the `?? []` so an unwritten
+    product throws. `Q` referenced `HEAT_TOPIC`, which `ProductProvider.tsx` does not import, so it
+    would have died on a `ReferenceError` rather than on the guard.
+  - `2150f2fd` **D361 and D362.** D361 is re-review opus F3's departure: the guard sits inside
+    `_start_column_sampler` rather than at the call site the review named, because the call site is
+    in `main()` and no test can reach it. D362 is item 1's four design calls. ⚠️ **D362's services
+    boundary was measured twice and the first measurement was too narrow**: the quoted-prefix grep
+    returns 0, the wider `features/` grep returns 2, both test files. The row states the tighter
+    number, because a row that claims a cleaner boundary than the tree has is the thing a later
+    reader would build on.
+  - `950e314c` **the plan amended in four places**, every superseded sentence left visible: the
+    Phase 2 header carries the rev 5 widening, `:2610`'s "not until Step 3.5" clause is marked
+    superseded with the deploy order it argues for explicitly unchanged, Step 2.8's browser read
+    gains NQ and `?heat=1`, and Step 3.5 is inverted to owe the renderer alone.
+  - **Step 2.8's live read is HALF observable and the plan now says so.** `heatMailboxes` is a
+    module singleton attached to `window` nowhere, so no console in a built bundle can drain it.
+    Arrival is visible in the Network panel; the decode is carried by the integration test.
+    Exposing the registry was considered and declined: the `import.meta.env.DEV` form is false in
+    the deployed build and would not help at all, and the unconditional form adds a global to
+    production for a POC read.
+- **NEXT:** step 2.8, **part 1 re-run, then part 3**. Every code finding from both council legs is
+  closed and there is nothing left to write in this phase. The gate below was last run at
+  `83f70338` and **eight commits have landed since**, four of them code (`fb7b61e8`, `1ed55c8c` and
+  the item-2 pair), so it is re-run in full at the current `HEAD` before the deploy rather than
+  trusted. The table under it is the OLD state and stays until the new one replaces it.
+
+  ⛔ **STOP AFTER 2.9. The operator's instruction is to implement up to Phase 3 and stop just
+  before it**, so Step 3.0 is not started in this session whatever the gate says.
+
+  The two carried items are not code changes and go where they can actually be taken:
 
   1. **N5**, 3.7% of grid slots missed at 20 Hz (1,541 frames against 1,600 in 80 s). A
      MEASUREMENT, to be taken **in the container** before the deploy, so it belongs with
