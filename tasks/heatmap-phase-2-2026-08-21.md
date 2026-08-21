@@ -8,11 +8,12 @@
   and the plan is amended in the four places that still read the old way. **N5** and **N8** are
   carried rather than closed, both deliberately: N5 is a measurement that belongs in the container
   with 2.9 BENCH 3, and N8 is a deploy-time precondition written into DECIDED and **widened under
-  D363 after it was found blind to the one path that could reach production**. What is left is the
-  gate re-run, then the deploy, then BENCH 3, and **the deploy is blocked on another session's
-  untracked migration**, so the phase closes at the gate in this session.
-- **LAST UPDATED:** 2026-08-21, item 1 closed with 17 of 17 mutants killed; D361, D362, and D363
-  allocated; the plan amended; the deploy stopped on D363
+  D363 after it was found blind to the one path that could reach production**. **2.8 part 1 is
+  closed and fully green.** What is left is the deploy and then BENCH 3, and **the deploy is
+  blocked on another session's just-landed migration and its in-flight `src/` work**, so the phase
+  closes at the gate in this session.
+- **LAST UPDATED:** 2026-08-22, item 1 closed with 17 of 17 mutants killed; D361, D362, and D363
+  allocated; the plan amended; the gate re-run green at 6320 passed; the deploy stopped on D363
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -330,13 +331,13 @@
     Exposing the registry was considered and declined: the `import.meta.env.DEV` form is false in
     the deployed build and would not help at all, and the unconditional form adds a global to
     production for a POC read.
-- **NEXT:** step 2.8, **part 1 re-run is running; part 3 is BLOCKED and the blocker is not mine.**
-  Every code finding from both council legs is closed and there is nothing left to write in this
-  phase. The gate below was last run at `83f70338` and **eight commits have landed since**, four of
-  them code (`fb7b61e8`, `1ed55c8c` and the item-2 pair), so it is re-run in full at the current
-  `HEAD` rather than trusted. The table under it is the OLD state and stays until the new one
-  replaces it. The four code commits are `fb7b61e8` and `8f7f6604` for item 2, `5a6061f2` and
-  `1ed55c8c` for item 1.
+- **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 3 is BLOCKED and the blocker is not
+  mine.** Every code finding from both council legs is closed and there is nothing left to write in
+  this phase. The gate was re-run in full because the old table was measured at `83f70338` and
+  eight commits landed after it, four of them code: `fb7b61e8` and `8f7f6604` for item 2,
+  `5a6061f2` and `1ed55c8c` for item 1. **The re-run is `6320 passed, 27 skipped, 0 failed`** with
+  ruff, vitest, typecheck, the legacy-client gate, eslint, and Vale all green on the same tree
+  state. The old table stays below the new one as history.
 
   ⛔ **The deploy stops on D363 and the widened N8 precondition, and the reason GREW rather than
   cleared.** It was written against an untracked `alembic/versions/0038_refill_episodes.py` that
@@ -437,6 +438,13 @@
   🔑 **So the run was repeated rather than explained away.** A gate whose red is attributed to
   someone else is still a gate that did not pass, and the log would otherwise carry a green claim
   resting on an argument instead of on a run.
+
+  ✅ **THE RE-RUN IS FULLY GREEN.** `PYTHONPATH=src python -m pytest tests -q` ->
+  **`6320 passed, 27 skipped, 12952 warnings in 593.74s`**, background task `b4ztuuw0o`. **Zero
+  failures, so D348 passed too**, which is consistent with its diagnosis as load-sensitive rather
+  than as a defect, and is two more passing tests than the contaminated run because `7a568b2c`
+  landed with its own arms. **Every command in the gate is now green at once, on one tree state,
+  measured rather than argued. 2.8 part 1 is CLOSED.**
 
   **2.8 part 2, the RE-REVIEW COUNCIL, DISPATCHED 2026-08-21 as two concurrent legs.** A resume
   cannot rebuild a running agent, so the four facts that cannot be re-derived afterwards:
