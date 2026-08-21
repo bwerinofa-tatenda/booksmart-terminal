@@ -2,8 +2,10 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, step 2.8. Gate green, **council RUNNING on both legs**, deploy not
-  started and blocked until both report.
+- **STATUS:** IN PROGRESS, step 2.8. Gate green, **council REJECTED on the opus leg with 2
+  blockers**, codex leg still running. **The deploy is now blocked on FIXES, not merely on the
+  gate**, and the plan itself needs an amendment: 2.4a's design and 2.8's deploy-safety argument
+  contradict each other.
 - **LAST UPDATED:** 2026-08-21
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
@@ -198,7 +200,49 @@
   leg did not write its own file. Do NOT summarise it into the report, and do not supply a finding
   the leg did not make.
 
-  **2.8 part 3, DEPLOY, not started.** Python image FIRST and frontend second, via
+  ✅ **OPUS LEG REPORTED 2026-08-21: REJECT, 2 blockers. Report committed at `f0798ded`,
+  588 lines, `docs/heatmap-poc-phase-2-council-opus.md`.** It culled 27 raw candidates to 17
+  verified and refuted 10 of its own, with the reason for each refusal in a table, which is the
+  half that makes the surviving 17 worth reading. Counts: 2 blockers, 6 major, 9 minor. It ran the
+  suite in a **detached worktree** at `fa38f5bd` (6215 passed / 27 skipped), which is the correct
+  answer to shared-tree ownership, and it modified no source: verified independently here, since
+  `git diff -- src frontend/src` after it finished shows only the OTHER session's two test files.
+
+  - **B1, live path, measured.** `sampler.py:256-282`. `_recompute_scale_ref` appends per SAMPLE,
+    not per second, so at 50 ms the 60 s window holds 1,200 entries instead of 60 and the periodic
+    `sorted()` runs on the event loop over an **807,600-element** pool. Against a 1 Hz control on a
+    real loop with a co-resident 10 ms heartbeat: heartbeat p99 lateness **17.85 ms -> 334.72 ms**,
+    heartbeats over 100 ms late **1/8001 -> 381/8000**, CPU **1.11% -> 20.43%**. On that loop sit
+    the NATS consumers, the scheduler, the Telegram sender and the signal path, on a
+    signal-emitting product. It also measured the sampler missing **3.7%** of its own 50 ms grid
+    slots, which is Step 2.9's own metric failing before the deploy.
+    🔑 **Why per-phase review missed it: the plan costs the change at `:2500-2502` naming
+    `get_resting_levels()` and `_to_ticks()`, and those are ~18% of the cost and 0% of the stall.**
+    `_recompute_scale_ref` is named nowhere as a cost, and `_accumulate`, the largest single
+    consumer at 36.6%, is named nowhere either.
+  - **B2, and it is a PLAN contradiction rather than only a code defect.** Nothing in `frontend/`
+    mentions `HEAT_COLUMN` at `fa38f5bd`, and `WebSocketDataSource.ts:26` is the only app-code
+    `new ConnectionManager` and passes no `onHeatFrame`. So `has_heat_subscribers()` is
+    permanently False, `broadcast_heat_column` early-returns on all 20 frames a second, and B1's
+    cost buys **zero delivered frames**. The plan's deploy-safety argument at `:2585-2587` says
+    the half-landed state is "inert" because D23 gates the loop on a subscriber; `main.py:2075-2077`
+    says in its own comment that D23 sits at the flag, so "the book walk happens either way".
+    **Both are internally consistent, which is exactly why a per-phase review passed each.** The
+    subscription is Phase **3.5** work by the plan's own text (`:2769-2771`).
+
+  ⚠️ **INDEPENDENT CONFIRMATION, and it is the strongest signal in this gate.** The codex leg,
+  running detached in a separate context that could not see the opus leg, reported the same B2
+  mechanism at 12:41 from its own search: *"the production `WebSocketDataSource` constructs
+  `ConnectionManager` without `onHeatFrame`, and revision-wide non-test search finds no
+  `HeatMailbox` instance or `HEAT_COLUMN` subscription."* Two legs converging on one finding from
+  separate searches is what a council is for, and it is why this one is not arguable.
+
+  **2.8 part 3, DEPLOY, BLOCKED. Do not run it.** Was "not started"; it is now blocked on the two
+  blockers above and on the plan amendment B2 forces. Consolidation waits for the codex leg, which
+  is still running: fixing against one leg throws away the second opinion that has not landed yet.
+  When it does, the order is consolidate both reports, then fix, then re-run the gate, then
+  re-review. The original deploy instructions stand once that is done: Python image FIRST and
+  frontend second, via
   `scripts/deploy.ps1` only. Then the POC rollout: `HEATMAP_SAMPLE_INTERVAL_MS=50` and
   `HEATMAP_LIVE_ENABLED=true` for **NQ only**. That is an `.env.prod` write, so it is a STAGED
   deploy that fires on the next recreate, and it goes through a targeted `sed -i` or the operator,
