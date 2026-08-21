@@ -127,8 +127,9 @@
     `Agent(subagent_type: "opus-phase-reviewer", model: "opus", effort: "max", ...)`; without that
     argument the review silently runs a tier low.
 - **OPEN:**
-  - Whether `permessage-deflate` is worth paying at 20 Hz. Measured at 2.8, not assumed
-    (rev 3's "compresses hard" reasoning inverts under BKH2, which has no zero run).
+  - ~~Whether `permessage-deflate` is worth paying at 20 Hz.~~ **ANSWERED, measured 2026-08-21:
+    keep it, leave `compression` unset.** The section below has the table and the control that
+    decides it. Still to confirm on live tape at BENCH 3, since the frames were synthetic.
   - Whether 1,024 rows is the right band. BENCH 3 at 2.9 decides it, before any GPU work depends
     on it.
 
@@ -409,6 +410,49 @@ stopping there leaves the column decoded, mailed, and unreachable from a browser
 throws out of `decodeBkh2` uncaught: the codec has already matched the magic, so what is left to
 fail means the two codecs disagree, and rendering a plausible half-empty column is what that decoder
 refuses by design.
+
+## Step 2.8: permessage-deflate stays on, and the plan's reasoning was half right
+
+The plan says to measure this rather than assume it, and warns that rev 3's expectation ("a 4 KB
+mostly-zero payload compresses hard") inverts under BKH2, which is dense sparse entries with no zero
+run. `server.py:496-508` passes no `compression=` to `websockets.serve`, so the library default
+applies and the extension **is** active.
+
+Measured on frames from the real encoder, `encode_column`, at the deflate parameters the extension
+uses (raw stream, `wbits=-15`), 1,200 frames per case, which is 60 seconds at 20 Hz. `%CPU` is one
+core's share if every frame is compressed on the event loop.
+
+| Case | bytes/frame | ratio, ctx on | us, ctx on | ratio, ctx OFF | us, ctx OFF | %CPU |
+|---|---|---|---|---|---|---|
+| thin (120 levels), still | 520 | **0.118** | 10.8 | 0.833 | 39.4 | 0.02% |
+| thin (120 levels), drifting | 520 | **0.120** | 10.4 | 0.833 | 32.2 | 0.02% |
+| typical (400 levels), still | 1,640 | **0.110** | 24.2 | 0.768 | 52.4 | 0.05% |
+| typical (400 levels), drifting | 1,640 | **0.111** | 26.5 | 0.768 | 57.1 | 0.05% |
+| fat (900 levels), still | 3,640 | **0.107** | 57.2 | 0.753 | 122.9 | 0.11% |
+| fat (900 levels), drifting | 3,640 | **0.107** | 51.1 | 0.753 | 139.9 | 0.10% |
+
+**The control is the finding, and it is what makes the plan's prediction half right.** The
+intra-frame reasoning is exactly correct: with a fresh compressor per frame, a BKH2 column
+compresses only to **0.75 to 0.83**, because there is no zero run to exploit and the sparse entries
+are close to incompressible on their own. What the plan does not account for is **context
+takeover**, which is the default the extension negotiates and which keeps the LZ77 window across
+frames. At 20 Hz two consecutive columns are nearly identical, so the previous frame IS the
+dictionary, and the ratio falls to **0.107 to 0.120**, a roughly ninefold reduction. Turning
+context takeover off is worse on both axes at once: it gives up seven eighths of the saving and
+costs two to three times the CPU, because the compressor rebuilds its dictionary every frame.
+
+**Decision, a coding call and therefore mine: leave `compression` unset.** Ninefold bandwidth for
+about a tenth of one percent of a core per client at the fat end is not a close question, and the
+default is already what delivers it. The knob to NOT reach for is `compression=None`, which the plan
+named as the likely answer.
+
+Two honest limits on this number. The frames are **synthetic**, built by perturbing a tenth of the
+level sizes per frame and drifting the mid every four frames; a real book at 50 ms may change less,
+which would make the ratio better, or gap in a way that makes it worse. And the cost is **per
+client**, since each connection carries its own compressor, so CPU and the roughly 256 KB of window
+scale with subscriber count rather than being paid once. BENCH 3 at 2.9 is where both get a live
+number. *Not measured and it matters:* the browser-side inflate cost, which lands on the same main
+thread that has to decode and upload the column.
 
 ## Step log
 
