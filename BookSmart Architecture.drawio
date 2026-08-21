@@ -88,7 +88,7 @@
         <mxCell id="ff-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="EventBus.publish(&#xa;TradeEvent/OrderBookEvent)" vertex="1">
           <mxGeometry height="50" width="160" x="40" y="170" as="geometry" />
         </mxCell>
-        <mxCell id="ff-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="AbsorptionDetector&lt;br&gt;DeltaTracker&lt;br&gt;DetectionManager&lt;br&gt;LiquidityHeatmap&lt;br&gt;LiquidityMarker&lt;div&gt;VPIN&lt;br&gt;[parallel]&lt;/div&gt;" vertex="1">
+        <mxCell id="ff-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="AbsorptionDetector&lt;br&gt;DeltaTracker&lt;br&gt;DetectionManager&lt;br&gt;LiquidityHeatmap&lt;br&gt;LiquidityMarker&lt;div&gt;SVI&lt;br&gt;[parallel]&lt;/div&gt;" vertex="1">
           <mxGeometry height="105" width="160" x="40" y="250" as="geometry" />
         </mxCell>
         <mxCell id="ff-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="ContextEngine.build_context()" vertex="1">
@@ -463,7 +463,7 @@
         <mxCell id="HHHTBRJ81rQqFewg9uQ--7" edge="1" parent="1" source="HHHTBRJ81rQqFewg9uQ--5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="oa-8">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <UserObject label="VPINCalculator" id="HHHTBRJ81rQqFewg9uQ--5">
+        <UserObject label="SVITracker" id="HHHTBRJ81rQqFewg9uQ--5">
           <mxCell parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1">
             <mxGeometry height="55" width="140" x="827.5" y="300" as="geometry" />
           </mxCell>
@@ -1261,12 +1261,12 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="nu5UdXAUw7laoQapsqu9" name="VPIN">
+  <diagram id="nu5UdXAUw7laoQapsqu9" name="SVI">
     <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-2" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="&lt;b&gt;VPINCalculator&lt;/b&gt;" vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-2" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="&lt;b&gt;SVITracker&lt;/b&gt;" vertex="1">
           <mxGeometry height="120" width="320" x="655" y="370" as="geometry" />
         </mxCell>
         <mxCell id="O0WwOhIjD0seHkyOZvEo-3" parent="O0WwOhIjD0seHkyOZvEo-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="+ on_trade(trade: TradeEvent)" vertex="1">
@@ -1286,7 +1286,7 @@
             <mxGeometry height="45" width="130" x="410" y="545" as="geometry" />
           </mxCell>
         </UserObject>
-        <UserObject label="VPINConfig" id="O0WwOhIjD0seHkyOZvEo-8">
+        <UserObject label="SVIConfig" id="O0WwOhIjD0seHkyOZvEo-8">
           <mxCell parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1">
             <mxGeometry height="45" width="130" x="555" y="545" as="geometry" />
           </mxCell>
@@ -1308,7 +1308,7 @@
         <mxCell id="O0WwOhIjD0seHkyOZvEo-12" parent="O0WwOhIjD0seHkyOZvEo-10" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;b&gt;Description:&lt;/b&gt;" vertex="1">
           <mxGeometry height="30" width="90" x="10" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-13" parent="O0WwOhIjD0seHkyOZvEo-10" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="Add trade volume to current bucket. If bucket fills: close it, append to deque, compute exact VPIN, check alert thresholds, conditionally emit VPINAlert, emit VPINUpdate, open new bucket." vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-13" parent="O0WwOhIjD0seHkyOZvEo-10" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="Add trade volume to current bucket. If bucket fills: close it, append to deque, compute the signed imbalance and the window pressures, advance the confirmed-regime machine, conditionally emit SVIAlert on a confirmed transition, emit SVIUpdate, open new bucket." vertex="1">
           <mxGeometry height="40" width="690" x="100" y="35" as="geometry" />
         </mxCell>
         <mxCell id="O0WwOhIjD0seHkyOZvEo-14" edge="1" parent="O0WwOhIjD0seHkyOZvEo-10" style="endArrow=none;html=1;rounded=0;">
@@ -1326,7 +1326,7 @@
         <mxCell id="O0WwOhIjD0seHkyOZvEo-17" parent="O0WwOhIjD0seHkyOZvEo-16" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="instrument: str | exchange_timestamp: datetime | price: float | volume: int | side: Side" vertex="1">
           <mxGeometry height="30" width="274" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-18" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Output&lt;/b&gt;&#xa;None&#xa;(publishes VPINUpdate &amp; VPINAlert)" vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-18" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Output&lt;/b&gt;&#xa;None&#xa;(publishes SVIUpdate &amp; SVIAlert)" vertex="1">
           <mxGeometry height="70" width="220" x="460" y="140" as="geometry" />
         </mxCell>
         <mxCell id="O0WwOhIjD0seHkyOZvEo-19" parent="O0WwOhIjD0seHkyOZvEo-10" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;b&gt;Flow:&lt;/b&gt;" vertex="1">
@@ -1344,16 +1344,16 @@
         <mxCell id="O0WwOhIjD0seHkyOZvEo-23" parent="O0WwOhIjD0seHkyOZvEo-10" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.start_2;whiteSpace=wrap;" value="" vertex="1">
           <mxGeometry height="26" width="26" x="10" y="417" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-24" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;" value="Close bucket, compute VPIN" vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-24" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;" value="Close bucket, compute pressure" vertex="1">
           <mxGeometry height="40" width="160" x="320" y="415" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-25" parent="O0WwOhIjD0seHkyOZvEo-10" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Cross Alert?" vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-25" parent="O0WwOhIjD0seHkyOZvEo-10" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Regime confirmed?" vertex="1">
           <mxGeometry height="60" width="100" x="350" y="530" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-26" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Emit VPINAlert" vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-26" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Emit SVIAlert" vertex="1">
           <mxGeometry height="30" width="120" x="530" y="545" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-27" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Emit VPINUpdate" vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-27" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Emit SVIUpdate" vertex="1">
           <mxGeometry height="40" width="120" x="200" y="640" as="geometry" />
         </mxCell>
         <mxCell id="O0WwOhIjD0seHkyOZvEo-28" parent="O0WwOhIjD0seHkyOZvEo-10" style="rounded=1;whiteSpace=wrap;html=1;" value="Open new bucket" vertex="1">
@@ -1395,13 +1395,13 @@
         <mxCell id="O0WwOhIjD0seHkyOZvEo-40" parent="1" style="swimlane;whiteSpace=wrap;html=1;align=left;" value="&amp;nbsp; &amp;nbsp; &amp;nbsp;&amp;nbsp;get_current_state(instrument)" vertex="1">
           <mxGeometry height="330" width="805" x="410" y="1520" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-41" parent="O0WwOhIjD0seHkyOZvEo-40" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;b&gt;Description:&lt;/b&gt; Provide the live ContextEngine snapshot vector representing flow toxicity." vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-41" parent="O0WwOhIjD0seHkyOZvEo-40" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;b&gt;Description:&lt;/b&gt; Provide the live ContextEngine snapshot vector representing signed volume imbalance." vertex="1">
           <mxGeometry height="30" width="690" x="10" y="40" as="geometry" />
         </mxCell>
         <mxCell id="O0WwOhIjD0seHkyOZvEo-42" parent="O0WwOhIjD0seHkyOZvEo-40" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Input&lt;/b&gt;: instrument" vertex="1">
           <mxGeometry height="40" width="140" x="26" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="O0WwOhIjD0seHkyOZvEo-43" parent="O0WwOhIjD0seHkyOZvEo-40" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Output&lt;/b&gt;: dict (VPIN stats)" vertex="1">
+        <mxCell id="O0WwOhIjD0seHkyOZvEo-43" parent="O0WwOhIjD0seHkyOZvEo-40" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Output&lt;/b&gt;: dict (SVI stats)" vertex="1">
           <mxGeometry height="40" width="160" x="460" y="80" as="geometry" />
         </mxCell>
         <mxCell id="O0WwOhIjD0seHkyOZvEo-44" parent="O0WwOhIjD0seHkyOZvEo-40" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.start_2;whiteSpace=wrap;" value="" vertex="1">
@@ -1777,7 +1777,7 @@
         <mxCell id="ce-sw1-dsc-lbl" parent="ce-sw1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;" value="&lt;b&gt;Description:&lt;/b&gt;" vertex="1">
           <mxGeometry height="30" width="90" x="10" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="ce-sw1-dsc" parent="ce-sw1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;" value="Aggregate data from all system components into a single context dict for the AI pipeline. Collects delta/absorption/program/vpin, liquidity marker + heatmap analytics, options snapshot + hedging pressure, calendar, macro holiday context, killzone/session state, derived analytics, and prior-session snapshot (if available)." vertex="1">
+        <mxCell id="ce-sw1-dsc" parent="ce-sw1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;" value="Aggregate data from all system components into a single context dict for the AI pipeline. Collects delta/absorption/program/svi, liquidity marker + heatmap analytics, options snapshot + hedging pressure, calendar, macro holiday context, killzone/session state, derived analytics, and prior-session snapshot (if available)." vertex="1">
           <mxGeometry height="60" width="680" x="110" y="25" as="geometry" />
         </mxCell>
         <mxCell id="ce-sw1-div1" edge="1" parent="ce-sw1" style="endArrow=none;html=1;rounded=0;" value="">
@@ -1834,7 +1834,7 @@
         <mxCell id="ce-sw1-res-3" parent="ce-sw1-res" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=4;whiteSpace=wrap;html=1;" value="absorption: List[AbsorptionEvent]  (last 10)" vertex="1">
           <mxGeometry height="25" width="400" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="ce-sw1-res-4" parent="ce-sw1-res" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=4;whiteSpace=wrap;html=1;" value="program: dict | None  |  vpin: dict | None" vertex="1">
+        <mxCell id="ce-sw1-res-4" parent="ce-sw1-res" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=4;whiteSpace=wrap;html=1;" value="program: dict | None  |  svi: dict | None" vertex="1">
           <mxGeometry height="25" width="400" y="105" as="geometry" />
         </mxCell>
         <mxCell id="ce-sw1-res-5" parent="ce-sw1-res" style="text;strokeColor=none;fillColor=none;align=left;spacingLeft=4;whiteSpace=wrap;html=1;" value="liquidity_markers: List[dict]  |  max_levels: List[dict]" vertex="1">
@@ -1910,7 +1910,7 @@
         <mxCell id="ce-sw1-e8" edge="1" parent="ce-sw1" source="ce-sw1-f8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="ce-sw1-fe" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="vgnjiWv7Ql30GTzUQ-HM-1" parent="ce-sw1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="VPINCalculator.get_current_state()" vertex="1">
+        <mxCell id="vgnjiWv7Ql30GTzUQ-HM-1" parent="ce-sw1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="SVITracker.get_current_state()" vertex="1">
           <mxGeometry height="30" width="210" x="485" y="775" as="geometry" />
         </mxCell>
         <mxCell id="vgnjiWv7Ql30GTzUQ-HM-2" edge="1" parent="ce-sw1" source="ce-sw1-f4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="vgnjiWv7Ql30GTzUQ-HM-1" value="">
@@ -2171,7 +2171,7 @@
         <mxCell id="tb-m8" parent="tb-cls" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;" value="- _handle_large_trade_input() / _handle_liquidity_input()" vertex="1">
           <mxGeometry height="30" width="360" y="240" as="geometry" />
         </mxCell>
-        <mxCell id="tb-threads" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=10;" value="&lt;b&gt;Thread IDs:&lt;/b&gt; signals=4, buysell=1033, vpin=1035, liquidity=1037, large_trades=1039, delta=1041, spoofing=1043, hedging=1046, absorption=1050, monitoring=1, uoa=2, briefs=3" vertex="1">
+        <mxCell id="tb-threads" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=10;" value="&lt;b&gt;Thread IDs:&lt;/b&gt; signals=4, buysell=1033, svi=1035, liquidity=1037, large_trades=1039, delta=1041, spoofing=1043, hedging=1046, absorption=1050, monitoring=1, uoa=2, briefs=3" vertex="1">
           <mxGeometry height="50" width="800" x="20" y="320" as="geometry" />
         </mxCell>
         <UserObject label="AIOrchestrator" link="data:page/id,ao1234567890qr" id="tb-dep-ao">
@@ -2627,7 +2627,7 @@
         <mxCell id="fd-store" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Zustand Store&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;ConnectionSlice&lt;br&gt;ChartSlice · UiSlice · UOASlice&lt;/font&gt;" vertex="1">
           <mxGeometry height="70" width="160" x="500" y="400" as="geometry" />
         </mxCell>
-        <mxCell id="fd-panels" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Panels&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;PriceChart · VPINMonitor · HedgingPressure&lt;br&gt;ProgramGauge · UOAPanel · ConnectionStatus&lt;/font&gt;" vertex="1">
+        <mxCell id="fd-panels" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Panels&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;PriceChart · SviModule · HedgingPressure&lt;br&gt;ProgramGauge · UOAPanel · ConnectionStatus&lt;/font&gt;" vertex="1">
           <mxGeometry height="70" width="320" x="700" y="530" as="geometry" />
         </mxCell>
         <mxCell id="fd-skeleton" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="PanelSkeleton&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;connection-aware: &quot;Reconnecting...&quot;&lt;br&gt;vs &quot;Waiting for data...&quot;&lt;/font&gt;" vertex="1">
@@ -2636,7 +2636,7 @@
         <mxCell id="fd-status" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="OPTIONS_STATUS&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;server.py sends on every WS connect&lt;br&gt;HedgingPressure subscribes, shows offline&lt;/font&gt;" vertex="1">
           <mxGeometry height="60" width="200" x="760" y="240" as="geometry" />
         </mxCell>
-        <mxCell id="fd-warmup" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="VPIN Warming Up&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;progress bar: buckets_completed / 10&lt;br&gt;shows &quot;--&quot; until 10 buckets filled&lt;/font&gt;" vertex="1">
+        <mxCell id="fd-warmup" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="SVI Warming Up&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;progress bar: buckets_completed / warm_up_buckets&lt;br&gt;shows &quot;--&quot; until the window fills&lt;/font&gt;" vertex="1">
           <mxGeometry height="60" width="180" x="530" y="240" as="geometry" />
         </mxCell>
         <mxCell id="fd-edge1" edge="1" parent="1" source="fd-ws" style="edgeStyle=orthogonalEdgeStyle;" target="fd-app">
@@ -2682,7 +2682,7 @@
         <mxCell id="ti-ch-signals" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Thread 4: Signals&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;AI trade entries (LONG/SHORT)&lt;/font&gt;" vertex="1">
           <mxGeometry height="50" width="200" x="50" y="160" as="geometry" />
         </mxCell>
-        <mxCell id="ti-ch-info" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Threads 1033-1050: Programs&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;buysell · vpin · liquidity · large_trades · delta · spoofing · hedging · absorption&lt;/font&gt;" vertex="1">
+        <mxCell id="ti-ch-info" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Threads 1033-1050: Programs&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;buysell · svi · liquidity · large_trades · delta · spoofing · hedging · absorption&lt;/font&gt;" vertex="1">
           <mxGeometry height="50" width="200" x="50" y="230" as="geometry" />
         </mxCell>
         <mxCell id="ti-ch-briefs" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Thread 3: Briefs&lt;br&gt;&lt;font style=&#39;font-size:10px;&#39;&gt;Positioning summaries&lt;/font&gt;" vertex="1">
@@ -2706,7 +2706,7 @@
         <mxCell id="ti-e1" edge="1" parent="1" source="ti-bot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=9;" target="ti-ch-signals" value="broadcast_signal()">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="ti-e2" edge="1" parent="1" source="ti-bot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=9;" target="ti-ch-info" value="broadcast_buysell()/vpin/liquidity/delta/...">
+        <mxCell id="ti-e2" edge="1" parent="1" source="ti-bot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=9;" target="ti-ch-info" value="broadcast_buysell()/svi/liquidity/delta/...">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="ti-e3" edge="1" parent="1" source="ti-bot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=9;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="ti-ch-briefs" value="broadcast_brief()">
@@ -3327,10 +3327,10 @@
         <mxCell id="cm-evt8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;OptionsUpdate&lt;/b&gt;&#xa;snapshot: OptionsSnapshot&#xa;hedging: HedgingPressureUpdate" vertex="1">
           <mxGeometry height="70" width="175" x="590" y="1110" as="geometry" />
         </mxCell>
-        <mxCell id="Y-j96rzsOW3_pmnoO27B-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;VPINUpdate&lt;/b&gt;&#xa;instrument, timestamp&#xa;vpin, vpin_previous&#xa;bucket_imbalance, direction&#xa;duration_sec, buckets_completed" vertex="1">
+        <mxCell id="Y-j96rzsOW3_pmnoO27B-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;SVIUpdate&lt;/b&gt;&#xa;instrument, timestamp&#xa;signed_imbalance, signed_pressure_short&#xa;flow_regime, instant_regime&#xa;buckets_completed, snr" vertex="1">
           <mxGeometry height="90" width="200" x="25" y="1220" as="geometry" />
         </mxCell>
-        <mxCell id="Y-j96rzsOW3_pmnoO27B-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;VPINAlert&lt;/b&gt;&#xa;instrument, timestamp&#xa;vpin, alert_level&#xa;previous_level, direction&#xa;message" vertex="1">
+        <mxCell id="Y-j96rzsOW3_pmnoO27B-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;SVIAlert&lt;/b&gt;&#xa;instrument, timestamp&#xa;flow_regime, previous_regime&#xa;signed_pressure_short, persistence_lag1&#xa;message" vertex="1">
           <mxGeometry height="90" width="180" x="245" y="1220" as="geometry" />
         </mxCell>
       </root>
@@ -3605,8 +3605,8 @@
         <mxCell id="ar-cvd-5" parent="ar-cvd" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="sell_volume BIGINT" vertex="1">
           <mxGeometry height="30" width="340" y="145" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-2" parent="1" style="swimlane;fontStyle=1;startSize=25;fillColor=#d5e8d4;strokeColor=#82b366;" value="VPINMetricModel" vertex="1">
-          <mxGeometry height="355" width="320" x="730" y="815" as="geometry" />
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-2" parent="1" style="swimlane;fontStyle=1;startSize=25;fillColor=#d5e8d4;strokeColor=#82b366;" value="SVIMetricModel" vertex="1">
+          <mxGeometry height="710" width="320" x="730" y="815" as="geometry" />
         </mxCell>
         <mxCell id="cvpJXzVs27m1DmwaBwMU-3" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="timestamp TIMESTAMPTZ PK" vertex="1">
           <mxGeometry height="30" width="320" y="25" as="geometry" />
@@ -3614,32 +3614,68 @@
         <mxCell id="cvpJXzVs27m1DmwaBwMU-4" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="instrument TEXT PK" vertex="1">
           <mxGeometry height="30" width="320" y="55" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-5" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="vpin NUMERIC(5,4) NOT NULL" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-5" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="bucket_volume INT NOT NULL" vertex="1">
           <mxGeometry height="30" width="320" y="85" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-6" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="bucket_imbalance NUMERIC(5,4) NOT NULL" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-6" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="buckets_completed INT PK" vertex="1">
           <mxGeometry height="30" width="320" y="115" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-7" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="bucket_direction TEXT NOT NULL" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-7" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="bucket_duration_seconds NUMERIC(8,2) NOT NULL" vertex="1">
           <mxGeometry height="30" width="320" y="145" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-8" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="bucket_buy_volume INT NOT NULL" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-8" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="signed_imbalance NUMERIC(6,5) NOT NULL" vertex="1">
           <mxGeometry height="30" width="320" y="175" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-9" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="bucket_sell_volume INT NOT NULL" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-9" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="signed_pressure_short NUMERIC(6,5) NOT NULL" vertex="1">
           <mxGeometry height="30" width="320" y="205" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-10" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="bucket_duration_seconds NUMERIC(8,2)" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-10" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="signed_pressure_long NUMERIC(6,5) NOT NULL" vertex="1">
           <mxGeometry height="30" width="320" y="235" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-11" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="alert_level TEXT" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-11" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="signed_pressure_ema NUMERIC(6,5)" vertex="1">
           <mxGeometry height="30" width="320" y="265" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-12" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="buckets_completed INT" vertex="1">
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-12" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="cum_signed_volume BIGINT NOT NULL" vertex="1">
           <mxGeometry height="30" width="320" y="295" as="geometry" />
         </mxCell>
-        <mxCell id="cvpJXzVs27m1DmwaBwMU-13" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;fontStyle=2;" value="TimescaleDB hypertable on timestamp" vertex="1">
-          <mxGeometry height="25" width="320" y="325" as="geometry" />
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-13" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="persistence_lag1 NUMERIC(6,5) NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-14" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="persistence_lag_k JSONB NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-15" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="run_length INT NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-16" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="sign_flip_rate NUMERIC(5,4) NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="415" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-17" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="imbalance_dispersion NUMERIC(6,5) NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-18" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="lead_corr_k NUMERIC(6,5) NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="475" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-19" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="pressure_price_divergence BOOLEAN NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-20" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="flow_regime TEXT NOT NULL" vertex="1">
+          <mxGeometry height="30" width="320" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-21" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="snr NUMERIC(8,4)" vertex="1">
+          <mxGeometry height="30" width="320" y="565" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-22" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="instant_regime TEXT" vertex="1">
+          <mxGeometry height="30" width="320" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-23" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="regime_age_seconds NUMERIC(10,2)" vertex="1">
+          <mxGeometry height="30" width="320" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-24" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;" value="composition_buy_pct NUMERIC(5,4)" vertex="1">
+          <mxGeometry height="30" width="320" y="655" as="geometry" />
+        </mxCell>
+        <mxCell id="cvpJXzVs27m1DmwaBwMU-25" parent="cvpJXzVs27m1DmwaBwMU-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;fontStyle=2;" value="TimescaleDB hypertable on timestamp; 30-day retention (migration 0016)" vertex="1">
+          <mxGeometry height="25" width="320" y="685" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
