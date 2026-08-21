@@ -1067,3 +1067,38 @@ memory or record saying *not started* about finished work is not merely inaccura
 manufactures work, and it does so in every future session rather than once. **When something is
 ruled parked, the thing to fix is whatever will re-raise it**, not only the document that describes
 it. Here that was a memory file, which no sweep of the repo would ever have reached.
+
+---
+
+## 2026-08-21 — the Phase 3 phase reviewer runs at `max`, not `xhigh`
+
+**The ruling, in the operator's words:** *"I want us to make the phase reviewer for phase 3
+specifically to max effort"*, given while Phase 2 step 2.3 was being written.
+
+**Scope, and it is deliberately narrow.** This raises the effort for **Phase 3 of the heatmap POC
+only**. It does not change `.claude/agents/opus-phase-reviewer.md`, whose `xhigh` stays the default
+for every other phase and every other plan, and it does not make Phase 3 a council. It is the
+existing reviewer, one leg, at a higher tier.
+
+**How it binds, because this is the part that gets lost.** ⚠️ **Effort binds on the `agent()` call,
+not on the agent definition and not on the session loop.** A Phase 3 review dispatched without
+`effort: 'max'` in the call runs at the definition's `xhigh` and nothing reports the difference. So
+the dispatch is:
+
+```
+Agent(subagent_type: "opus-phase-reviewer", model: "opus", effort: "max", ...)
+```
+
+**Why it is worth the tier.** Phase 3 is `HeatmapEngine`, WebGL2 and the live ring: the first phase
+whose output is a rendered picture rather than a value a test can assert on, so a defect there is
+one a suite structurally cannot catch. The gate policy answered the same day put Phase 3 on the
+phase reviewer rather than the council because it rebuilds no image and deploys through
+`deploy.ps1` alone; this ruling raises the one leg it does get.
+
+**Destinations, so an empty one is the alarm:**
+
+| what was ruled | where it lives now |
+|---|---|
+| Phase 3's reviewer runs at `max` effort, on the `agent()` call | `docs/heatmap-poc-plan.md`, at the head of the Phase 3 section |
+| The same, with the dispatch form, for whoever resumes mid-phase | `tasks/heatmap-phase-2-2026-08-21.md` under DECIDED, beside the gate policy it amends |
+| The gate policy this amends: council after Phase 2 before the deploy, phase reviewer after Phase 3, council at the plan close | `tasks/heatmap-phase-2-2026-08-21.md` under DECIDED |

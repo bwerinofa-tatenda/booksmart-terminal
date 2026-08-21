@@ -2584,6 +2584,15 @@ GPU work depends on it.
 
 Ends with a rendered live heatmap and BENCH 4. Frontend only, no image rebuild.
 
+> 🎚️ **This phase's gate is `opus-phase-reviewer` at `max` effort, not the definition's `xhigh`.**
+> Operator ruling 2026-08-21, registered in `tasks/operator-rulings.md`. It stays a single leg and
+> does not become a council: Phase 3 rebuilds no image and deploys through `deploy.ps1` alone, which
+> is what put it below the council bar in the first place. What the ruling raises is the tier of the
+> one leg it gets, because Phase 3 is the first phase whose output is a rendered picture rather than
+> a value a test can assert on, so a defect here is one the suite structurally cannot catch.
+> ⚠️ **Effort binds on the `agent()` call, not on the agent definition**, so a dispatch that omits
+> `effort: "max"` runs at `xhigh` and nothing reports the difference.
+
 > 🔑 **THIS IS THE PHASE THE OPERATOR RULING GOVERNS. Live only.** No store query, no tier selection from
 > the visible span, no paging on zoom, no LOD pyramid. The ring is the live tail and ruling 2 says so.
 > **The one thing Phase 3 owes the future is Step 3.0**: the engine takes a *column*, not a socket frame,

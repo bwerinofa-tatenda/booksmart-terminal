@@ -27,7 +27,12 @@
     clocks, a Python image on the live emission path and a `deploy.ps1` frontend deploy to the
     public TLS edge, so it clears the high-blast-radius bar that reserves the council. A gate that
     runs after the deploy is a post-mortem. Phase 3 is frontend only with no image rebuild, so it
-    gets `opus-phase-reviewer` at xhigh instead; the whole-plan close gets a council again.
+    gets `opus-phase-reviewer` instead; the whole-plan close gets a council again.
+  - **Phase 3's phase reviewer runs at `max`, not the definition's `xhigh`.** Operator ruling
+    2026-08-21, recorded in `tasks/operator-rulings.md`. It stays one leg and does not become a
+    council. Effort binds on the `agent()` call, so the dispatch is
+    `Agent(subagent_type: "opus-phase-reviewer", model: "opus", effort: "max", ...)`; without that
+    argument the review silently runs a tier low.
 - **OPEN:**
   - Whether `permessage-deflate` is worth paying at 20 Hz. Measured at 2.8, not assumed
     (rev 3's "compresses hard" reasoning inverts under BKH2, which has no zero run).
