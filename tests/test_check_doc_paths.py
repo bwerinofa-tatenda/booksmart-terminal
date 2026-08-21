@@ -119,6 +119,13 @@ class TestWhatIsIgnored:
         _tree(tmp_path)
         assert check(tmp_path, "run `/app/scripts/probe.py` inside it\n") == []
 
+    def test_a_home_relative_path_is_ignored(self, tmp_path):
+        # `~/.claude/...` is the machine-local memory store. It is a real
+        # destination and it is by definition not on this tree, so probing for
+        # it can only ever produce a false absence.
+        _tree(tmp_path)
+        assert check(tmp_path, "the memory at `~/.claude/agents/thing.md`\n", strict=True) == []
+
     def test_a_placeholder_is_ignored(self, tmp_path):
         _tree(tmp_path)
         assert check(tmp_path, "write `path/to/file.md` here\n") == []

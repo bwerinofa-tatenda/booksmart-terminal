@@ -81,17 +81,34 @@ def _ignored(path: str) -> bool:
     return path.startswith(IGNORED_PREFIXES) or path in IGNORED_EXACT
 
 
+_INDEX_CACHE: dict[Path, dict[str, list[str]]] = {}
+
+
+def _index(root: Path) -> dict[str, list[str]]:
+    """Map every filename on the tree to the paths carrying it, walked once.
+
+    Built lazily and cached per root. The first version called `rglob` once per
+    unresolved reference, which is fine on a short document and quadratic on a
+    long one: `docs/work-inventory.md` names hundreds of paths and the check did
+    not finish inside two minutes. One walk answers all of them.
+    """
+    cached = _INDEX_CACHE.get(root)
+    if cached is not None:
+        return cached
+    index: dict[str, list[str]] = {}
+    for found in root.rglob("*"):
+        relative = found.relative_to(root)
+        if NOISY_DIRS.intersection(relative.parts) or not found.is_file():
+            continue
+        index.setdefault(found.name, []).append(relative.as_posix())
+    _INDEX_CACHE[root] = index
+    return index
+
+
 def _alternates(root: Path, path: str) -> list[str]:
     """Paths on the tree carrying the same filename, for the moved verdict."""
     name = path.rsplit("/", 1)[-1]
-    hits = []
-    for found in root.rglob(name):
-        relative = found.relative_to(root).as_posix()
-        if not found.is_file() or relative == path:
-            continue
-        if NOISY_DIRS.intersection(found.relative_to(root).parts):
-            continue
-        hits.append(relative)
+    hits = [found for found in _index(root).get(name, ()) if found != path]
     return sorted(hits)[:4]
 
 
