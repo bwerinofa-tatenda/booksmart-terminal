@@ -229,10 +229,15 @@ export interface RoutedFrame {
 export function frameToWorkerMessage(
   decoded: Record<string, unknown> | Uint8Array,
 ): RoutedFrame | null {
-  // STUB for the red commit (S7), carrying only today's behaviour: the object
-  // branch, which a column also satisfies.
+  if (decoded instanceof Uint8Array) {
+    // `decodeFrame` builds its view over the whole buffer, so this is the
+    // buffer the socket delivered and transferring it detaches the worker's
+    // only reference. Nothing in the worker reads the frame afterwards.
+    const frame = decoded.buffer as ArrayBuffer;
+    return { msg: { type: 'heat', frame }, transfer: [frame] };
+  }
   if (decoded && typeof decoded === 'object') {
-    return { msg: { type: 'event', event: normalizeFrame(decoded as Record<string, unknown>) } };
+    return { msg: { type: 'event', event: normalizeFrame(decoded) } };
   }
   return null;
 }

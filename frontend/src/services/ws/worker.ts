@@ -4,7 +4,11 @@
  * Owns ONE live `WebSocket` so JSON.parse + msgpack.decode run off the main
  * thread. Handles subprotocol negotiation, reconnect/backoff, and the
  * close-before-open → unauthorized route. Decoded events are forwarded via
- * `postMessage`; HELLO is unwrapped (`.data`) so subscribers see it flat.
+ * `postMessage`; HELLO is unwrapped (`.data`) so subscribers see it flat. A
+ * BKH2 column is forwarded whole and TRANSFERRED, not copied. Which of the two
+ * a frame becomes is `frameToWorkerMessage`'s decision, in `protocol.ts`,
+ * because the branch order matters and this handler cannot be reached from a
+ * test.
  *
  *   main → worker: WorkerCommand
  *   worker → main: WorkerMessage
@@ -16,7 +20,7 @@ import { classifyClose, classifyProbeResult } from './reconnectPolicy';
 import {
   buildConnectionSubprotocols,
   buildRequestFrame,
-  normalizeFrame,
+  frameToWorkerMessage,
   type WorkerCommand,
   type WorkerMessage,
 } from './protocol';
@@ -42,13 +46,20 @@ let sessionEverOpened = false;
 // `DedicatedWorkerGlobalScope` isn't in the app tsconfig `lib` (which excludes
 // `WebWorker` to keep the main-bundle types clean); cast to the minimum shape.
 interface WorkerPostTarget {
-  postMessage(msg: WorkerMessage): void;
+  postMessage(msg: WorkerMessage, transfer?: Transferable[]): void;
   addEventListener(type: 'message', handler: (evt: MessageEvent) => void): void;
 }
 const workerSelf = self as unknown as WorkerPostTarget;
 
-function post(msg: WorkerMessage): void {
-  workerSelf.postMessage(msg);
+function post(msg: WorkerMessage, transfer?: Transferable[]): void {
+  // Two calls rather than passing `undefined`: a postMessage given an empty or
+  // undefined transfer list is spec-legal, but the two-argument form is what
+  // the older Worker shims narrow on, and every existing caller posts nothing.
+  if (transfer === undefined) {
+    workerSelf.postMessage(msg);
+    return;
+  }
+  workerSelf.postMessage(msg, transfer);
 }
 
 function clearReconnectTimer(): void {
@@ -159,13 +170,9 @@ function connect(): void {
 
     sock.onmessage = (evt: MessageEvent) => {
       try {
-        const decoded = decodeFrame(evt.data as string | ArrayBuffer);
-        // Narrowed but not yet routed: a column is dropped here rather than
-        // posted, which is what the worker did before the codec learned the
-        // format. The heat branch arrives with its test.
-        if (decoded instanceof Uint8Array) return;
-        if (decoded && typeof decoded === 'object') {
-          post({ type: 'event', event: normalizeFrame(decoded) });
+        const routed = frameToWorkerMessage(decodeFrame(evt.data as string | ArrayBuffer));
+        if (routed !== null) {
+          post(routed.msg, routed.transfer);
         }
       } catch (err) {
         // Log with the raw error here too (cold-open review 2026-07-20) — the
