@@ -4,6 +4,46 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-21: A gate named a rule I could see was satisfied, and I rewrote my text instead of suspecting the gate
+
+**What happened.** The commit-msg hook refused a message with `rule 3 (local form): the subject needs
+a `type(scope): ` prefix`. The subject was `tasks(todo): log the two sweep targets and the next
+ones`. The prefix is right there. My first move was to rewrite the subject, and the rewrite failed
+the same way. Only then did I write the file with a different tool and it passed on the first try.
+
+**The cause was the read, not the text.** I had written the message with `Set-Content -Encoding
+utf8`, which on PowerShell 5.1 writes a UTF-8 **BOM**. The hook opened the file as plain `utf-8`, so
+the BOM decoded to `U+FEFF` and sat at the head of the subject, in front of the prefix. Identical
+bytes pass without it and fail with it, which is the whole diagnosis and takes one command. Fixed at
+`scripts/hooks/commit_msg_check.py:152`, `utf-8` to `utf-8-sig`, recorded as **D331**.
+
+**Why this is worth an entry rather than a shrug.**
+
+- **The error was not merely unhelpful, it was actively misdirecting.** It named a rule, and the rule
+  it named was the one my text satisfied. That is the most expensive shape an error can have,
+  because it sends you to change the thing that is already correct, and every attempt fails
+  identically. Two more rounds of that and the obvious move is `--no-verify`, on a gate whose own
+  output says that is not the answer.
+- **The advice that produced the BOM is advice this host gives on purpose.** `Set-Content` defaults
+  to the ANSI codepage, so "pass `-Encoding utf8` when another tool will read the file" is correct
+  and I was following it. PowerShell 5.1 has no `utf8NoBOM`. So the trap is not carelessness, it is
+  two correct pieces of guidance meeting.
+
+**How to apply.**
+
+- **When a gate names a rule you can see is satisfied, suspect the gate's INPUT HANDLING before your
+  text.** Encoding, BOM, line endings, trailing whitespace, the wrong file. Rewriting is the
+  expensive branch and it is the one that feels productive.
+- **Two identical payloads that differ in one property are the cheapest control there is.** Write
+  the same bytes twice, vary only the suspected property, run the gate on both. It converts a theory
+  into a verdict in a single command.
+- **On this host, compose a commit message with the `Write` tool, not with `Set-Content`.** A
+  here-string plus `Set-Content -Encoding utf8` puts a BOM at the front of your subject.
+- **A gate that lies is worse than a gate that is missing**, so a misleading gate message is a
+  defect to fix, not a quirk to route around.
+
+---
+
 ## 2026-08-20: I proposed a new mechanism instead of reading the one already on the page, and my correction was wrong within hours
 
 **What happened.** Correcting a stale "blocked" label, I found a document contradicting itself: a
