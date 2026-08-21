@@ -394,6 +394,10 @@ class OrderBook:
     def get_bbo(self) -> BBO | None:
         return self._bbo
 
+    def best_bid_ask(self) -> tuple[float | None, float | None]:
+        """STUB for the red commit. The touch, read with no sort."""
+        return None, None
+
     def get_level_volume(self, price: float, side: str) -> int:
         level = self._levels.get((price, side))
         return level.total_size if level else 0
