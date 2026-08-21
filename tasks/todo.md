@@ -68,8 +68,8 @@ the text in the rest of the chart, if main text is large, it must be medium or s
 - [x] `52bacfb` - this plan.
 - [x] `771467b` - the red commit. Eight cases failing, each for the reason it states, committed on
       its own so the red state is in git history.
-- [x] `<green>` - the three changes, `docs/work-inventory.md` D341/D342/D343, the ledger entry, and
-      this block.
+- [x] `1211e7e` - the three changes, `docs/work-inventory.md` D341/D342/D343, the ledger entry 7.10,
+      and this block.
 
 **Verification**, run from `frontend/` with absolute paths, never a bare `npm run build`:
 - `npx tsc -b` exit 0; `npx eslint` clean on the five touched files.
