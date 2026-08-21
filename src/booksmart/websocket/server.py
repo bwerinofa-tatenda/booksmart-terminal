@@ -1352,6 +1352,25 @@ class WebSocketServer:
             )
             return
         self._client_topics[websocket] = frozenset(topics)
+        if HEAT_EVENT_TYPE not in self._client_topics[websocket]:
+            # Codex council leg, minor 1. The heat mailbox is the one queue
+            # holding a message across the gap between enqueue and drain, and
+            # _enqueue_for_client filters on the topic set as it stood at
+            # enqueue. This handler runs on the read loop while the drain runs
+            # on its own task, so without this a column queued a moment ago is
+            # sent after the client asked for no more of them, as one binary
+            # frame a JSON client cannot parse.
+            #
+            # Only the heat slot, and only on the way out. The hot and control
+            # deques carry JSON a client already knows how to ignore, and
+            # filtering a mixed deque at drain would also drop the replay,
+            # which is unfiltered by design for a client that never subscribed.
+            #
+            # After the validation above, not before: an unknown topic rejects
+            # the whole request and leaves the set untouched, so a drop up
+            # there would discard a column for a subscription that never
+            # changed.
+            self._client_heat[websocket] = None
         await self._send_reply(
             websocket, req_id, ok=True, data={"topics": sorted(set(topics))}
         )
