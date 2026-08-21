@@ -213,6 +213,25 @@ class TestTradeOnlyTapReportsHealthyOnTradesAlone:
             "Waiting for first live options quote",
         )
 
+    async def test_the_transition_is_announced_not_just_recorded(self):
+        """Clearing the flag silently is not enough.
+
+        ``_publish_status`` is how everything downstream learns the feed came
+        up; the flag alone is internal. Dropping the publish from the fix and
+        keeping the assignment left every other test in this file green, so
+        this is the arm that pins it.
+        """
+        feed = self._make_trade_only_feed()
+        transitions: list[tuple[bool, str]] = []
+        feed.set_status_callback(
+            lambda connected, message: transitions.append((connected, message))
+        )
+        assert transitions == [(False, "Waiting for first live options quote")]
+
+        await feed._on_option_trade(_Msg(_pack_trade()))
+
+        assert transitions[-1] == (True, "")
+
     async def test_the_bbo_path_still_clears_it(self):
         """The control. The quoted tap is the configuration that works today,
         and it has to keep working: this is the arm that would stay green if the

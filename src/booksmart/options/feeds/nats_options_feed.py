@@ -1687,6 +1687,18 @@ class NatsOptionsFeed(BaseOptionsFeed):
             self._quotes[symbol] = quote
             self._last_update = ts
 
+            # A trade is a live quote for this purpose, so it clears the gate the
+            # same way a BBO does. This used to be the BBO path's job alone, which
+            # was harmless only while every tap also received quotes: a trade-only
+            # tap with the BBO bit dropped fills _quotes and _last_update here and
+            # then reports "Waiting for first live options quote" forever, because
+            # current_options_status reads the flag before it looks at _quotes.
+            # Placed after the parse check above on purpose - an unsupported symbol
+            # must not clear it.
+            if self._awaiting_first_quote:
+                self._awaiting_first_quote = False
+                self._publish_status()
+
         except Exception as e:
             logger.debug("Failed to handle option trade: %s", e)
             return
