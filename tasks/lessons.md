@@ -4316,3 +4316,53 @@ whose output has not moved is not. Ask what this process WRITES, then watch that
 
 Related: [[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]],
 [[feedback-use-the-existing-instrument]], [[feedback-log-progress-for-resume]].
+
+## 2026-08-21. A constraint that bounds more than you meant is the same bug as an agent that cannot do the job
+
+Second capability mismatch in one dispatch, and it cost the Codex council leg's entire report.
+
+The brief said *"Review only. Do not modify any source file, and do not let Codex apply edits. Use a
+read-only/suggest mode if the CLI offers one."* Two sentences later the same brief said *"WRITE THE
+FULL REPORT TO `docs/heatmap-poc-phase-2-council-codex.md` BEFORE returning."* The runtime honoured
+the first by putting the process in a read-only **filesystem** sandbox, which of course also covers
+the report path. The leg completed the review, converged on a verdict, tried to write, and was
+refused. Its own turn: *"the required artifact write was rejected by the environment's read-only
+sandbox before any file changed. This is a durability incident under the project rule, not a review
+ambiguity. I will not use a shell write workaround because the task and workspace policy forbid
+it."* It then reported REJECT with one blocker and ended, having behaved correctly at every step.
+
+The detailed report - every `file:line`, every failure scenario, every evidence command - is gone.
+What survived is fifteen progress messages emitted between tool calls, enough to recover the verdict
+and the finding counts and nothing else. The same sandbox also blocked the full pytest run (the
+plugin stack needs a writable tmpdir, so it fails before collection) and vitest (esbuild cannot
+cross the sandbox boundary loading `vitest.config.ts`).
+
+**The shape, and it is the same as the forwarder mistake earlier the same day.** I wrote a
+constraint meaning *do not let it edit the code under review* and it was implemented as *it may
+write nothing at all*. "Read-only" is not one thing: read-only-to-the-repo, read-only-to-the-
+workspace and read-only-to-the-filesystem are three different policies, and the tool picks. Both
+failures came from stating an intent and never checking what the runtime would bind it to.
+
+**The rule.** When a task is constrained AND has an artifact, name the write that must remain
+possible, and check the constraint's actual scope before dispatch. Concretely for Codex, now that
+the CLI surface is measured: `codex exec -C <dir> -s read-only -o <report path>`. Sandbox modes are
+`read-only`, `workspace-write`, `danger-full-access`; `-o/--output-last-message` writes the final
+message **outside** the sandbox, which is exactly the escape hatch this needed. `-C/--cd` also
+prevents the working-directory failure that cost this run its first four turns.
+
+**Two things not to conclude from it.** The leg did not fail, and blaming it would have hidden my
+error twice over: it refused the shell workaround that would have "fixed" the symptom, and it
+labelled its blocked gates as blocked rather than letting them read as passes. And a salvaged
+verdict is not a review: transcribe what the leg actually said, label it partial, and do not fill
+the missing evidence from the other leg's report, which would manufacture the independent agreement
+the council exists to test.
+
+**The bit worth keeping for its own sake.** The two legs disagreed on the sampler's cost, opus
+measuring a 305 ms spike and codex a 27.2 ms maximum on a comparable book, and the disagreement is
+not a wash: the spike only occurs once a 60 s window has filled and a 10 s recompute boundary is
+reached, so a short benchmark reports the steady state honestly and never sees the fault. **A
+benchmark can understate a defect by construction, and the honest lower number is the more
+dangerous one**, because it looks like a measurement clearing the code.
+
+Related: [[feedback-agent-file-ownership]], [[feedback-no-claim-without-a-command]],
+[[feedback-use-the-existing-instrument]], [[deploy-verify-the-premise-not-just-the-code]].
