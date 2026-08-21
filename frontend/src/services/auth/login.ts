@@ -77,7 +77,12 @@ export function login(url: string, passphrase: string): Promise<LoginResult> {
     sock.onmessage = (evt: MessageEvent) => {
       let frame: Record<string, unknown>;
       try {
-        frame = decodeFrame(evt.data as string | ArrayBuffer);
+        const decoded = decodeFrame(evt.data as string | ArrayBuffer);
+        // A BKH2 column cannot be a login reply: this socket subscribes to
+        // nothing and closes on the REPLY. Narrowed rather than assumed,
+        // because `decodeFrame` now has two return shapes (D15).
+        if (decoded instanceof Uint8Array) return;
+        frame = decoded;
       } catch {
         return; // ignore undecodable frames; wait for the REPLY or timeout
       }
