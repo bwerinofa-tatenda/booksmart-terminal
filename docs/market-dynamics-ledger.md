@@ -733,6 +733,52 @@ a passive count makes the book look far more concentrated around price than it i
 whether the ratio is larger at the open, or whether the S&P and the Nasdaq sit anywhere near it.
 Each of those needs one more image on that product.
 
+## 1.20 All five readings occur on live tape, and the near-price ones are seven in ten
+
+**Manual:** trader. **Evidence:** *measured*, on the production record, pooled across all three
+products. **Source:** `SELECT marker_state, count(*) FROM public.liquidity_dynamics GROUP BY 1`
+against the production Timescale instance, run 2026-08-21. **Date:** 2026-08-21.
+
+Entries 1.1 to 1.4 ruled how a stack or a pull should be read, and that ruling was made before
+anything had produced the five readings at scale. The production record now carries **8,306**
+classified markers, and the split says the scheme divides live tape rather than collapsing onto
+one label.
+
+| Reading | Markers | Share |
+| --- | ---: | ---: |
+| Defended level (stack, near price) | 2,912 | 35.1% |
+| Pull unfilled (pull, near price, nothing traded) | 2,140 | 25.8% |
+| Magnet target (stack, far from price) | 1,303 | 15.7% |
+| Interest fading (pull, far from price) | 1,068 | 12.9% |
+| Absorption (pull, near price, traded) | 883 | 10.6% |
+
+Three things in it are worth a trader's attention.
+
+**Stacking and pulling arrive in almost equal number.** 4,215 stacks against 4,091 pulls, which is
+50.7% to 49.3%. Neither side of the book's behaviour is the exception.
+
+**Near price is where most of it happens.** The three near-price readings are 5,935 of 8,306, or
+**71.5%**. The distance test is therefore carrying most of the load. Had "near" been a rare
+qualifier, four fifths of the record would have been far-book activity and the distinction 1.1
+turns on would rarely have applied to anything.
+
+**A pull near price usually leaves nothing behind.** Of the 3,023 near-price pulls, 883 had trades
+against the disappearing side and 2,140 did not: **29.2% traded against 70.8% untouched**. The
+ratio matters because the two readings point opposite ways. An offer above price that vanishes
+untouched says the sellers left; the same offer vanishing after buyers traded into it says the
+buying was absorbed there. So the inverted case is the minority at roughly three in ten, and a
+trader who skipped the fill test and read every near-price pull the simple way would have the
+direction backwards about three times in ten across just over half of what the book does near
+price.
+
+*Not measured and it matters:* this pools all three products and every session since the
+classifier shipped, so it is a share of events and not a rate per hour, and stack and pull arrive
+in bursts rather than evenly (1.14). It is not broken out per product, and "near" is a different
+number of ticks on each of them (1.4), so a change in which product is busiest would move the
+near-versus-far split on its own. It says nothing about whether any reading was correct, only
+about how often each occurs. The 54,928 older rows that carry no reading are history from before
+the classifier shipped; they are not a sixth state.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
