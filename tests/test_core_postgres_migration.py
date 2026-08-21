@@ -31,6 +31,8 @@ PREEXISTING_MIGRATION_TABLES = {
     "heatmap_columns",
     # The confirmed front-month contract is owned by migration 0036.
     "active_contract",
+    # Refill episodes (D358) are owned by migration 0038.
+    "refill_episodes",
 }
 
 # Tables that migration 0005 still lists in CORE_TABLE_NAMES for historical

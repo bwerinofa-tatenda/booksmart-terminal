@@ -31,6 +31,7 @@ from .types import (
     HedgingPressureUpdate,
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
+    LiquidityRefillEvent,
     LiquidityRegimeEvent,
     SVIAlert,
     SVIUpdate,
@@ -202,6 +203,60 @@ class LiquidityDynamicsModel(Base):
     # split the two schemes; the writer stopped supplying the key rather than
     # sending a second copy of order_count. Same device as marker_state.
     sample_count = Column(Integer)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class LiquidityRefillEpisodeModel(Base):
+    """A level that kept absorbing without going anywhere (D358).
+
+    Not a `liquidity_dynamics` row type. That table's writer is fed by a flush
+    that gates on net book change, and a refilling level nets to about zero by
+    construction, so no refill window has ever reached it. These rows are
+    therefore the ONLY source the ratio, duration and ending distributions can
+    be calibrated from, which is why all three phases are stored rather than
+    just the close: the shape of an episode over time is the measurement.
+
+    Plain table with a timestamp index, mirroring `liquidity_dynamics` rather
+    than the high-rate repository tables. It is not a hypertable, and the rate
+    is the reason: one row per qualifying window per level, not per tick.
+    """
+
+    __tablename__ = "refill_episodes"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    instrument = Column(Text, nullable=False)
+    price_level = Column(Numeric(12, 4), nullable=False)
+    side = Column(Text, nullable=False)
+    phase = Column(Text, nullable=False)  # OPEN / EXTEND / END
+    refill_windows = Column(Integer)
+    consumed_total = Column(Integer)
+    consumed_window = Column(Integer)
+    display_size = Column(Integer)
+    replenishment_ratio = Column(Numeric(10, 4))
+    max_replenishment_ratio = Column(Numeric(10, 4))
+    # Confidence, never a gate. A refill faster than the sub-comparison cadence
+    # restores the size between two samples and shows no oscillation at all, so
+    # FALSE here does not mean the level held still.
+    book_oscillation = Column(Boolean, default=False)
+    stacking_count = Column(Integer, default=0)
+    pulling_count = Column(Integer, default=0)
+    # Read off the trade stream, independent of the book measurement beside it,
+    # so the two corroborate rather than restate each other.
+    modal_clip_share = Column(Numeric(6, 4))
+    mode_size = Column(Integer)
+    distinct_sizes = Column(Integer)
+    distance_ticks = Column(Integer)
+    # The other side of the near/far comparison, same reasoning as
+    # `liquidity_dynamics.near_max_ticks`: it is per-product config on a bind
+    # mount, so it differs across products in one query and moves on a restart.
+    near_max_ticks = Column(Integer)
+    at_key_level = Column(Boolean, default=False)
+    mid_price = Column(Numeric(12, 4), nullable=True)
+    duration_seconds = Column(Numeric(10, 2))
+    # Empty on OPEN and EXTEND. CONSUMED_THROUGH / PULLED / PRICE_LEFT / FADED.
+    end_reason = Column(Text, nullable=True)
+    window_seconds = Column(Numeric(8, 2))
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
@@ -634,6 +689,35 @@ def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:
         # sample_count is deliberately absent, so the column reads NULL on
         # every row this writes. See LiquidityDynamicsModel.sample_count for
         # what the NULL means.
+    }
+
+
+def liquidity_refill_event_to_row_dict(event: LiquidityRefillEvent) -> dict:
+    return {
+        "timestamp": event.timestamp,
+        "instrument": event.instrument,
+        "price_level": event.price_level,
+        "side": event.side,
+        "phase": event.phase,
+        "refill_windows": event.refill_windows,
+        "consumed_total": event.consumed_total,
+        "consumed_window": event.consumed_window,
+        "display_size": event.display_size,
+        "replenishment_ratio": event.replenishment_ratio,
+        "max_replenishment_ratio": event.max_replenishment_ratio,
+        "book_oscillation": event.book_oscillation,
+        "stacking_count": event.stacking_count,
+        "pulling_count": event.pulling_count,
+        "modal_clip_share": event.modal_clip_share,
+        "mode_size": event.mode_size,
+        "distinct_sizes": event.distinct_sizes,
+        "distance_ticks": event.distance_ticks,
+        "near_max_ticks": event.near_max_ticks,
+        "at_key_level": event.at_key_level,
+        "mid_price": event.mid_price,
+        "duration_seconds": event.duration_seconds,
+        "end_reason": event.end_reason,
+        "window_seconds": event.window_seconds,
     }
 
 

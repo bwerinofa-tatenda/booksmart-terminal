@@ -17,7 +17,10 @@ failed. A set comparison here is free and closes the code half of it.
 from __future__ import annotations
 
 import asyncio
+import importlib.util
+import re
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 
@@ -29,7 +32,7 @@ from booksmart.core.models import (
 )
 from booksmart.core.types import LiquidityRefillEvent
 from booksmart.main import register_indicator_output_handlers
-from booksmart.recorder.batch_writer import TABLE_MODELS
+from booksmart.recorder.batch_writer import _TABLES
 
 _BASE_TS = datetime(2026, 6, 14, 12, 0, tzinfo=timezone.utc)
 
@@ -123,7 +126,7 @@ def test_the_row_dict_writes_only_columns_the_model_has():
 
 def test_the_table_key_resolves_to_the_model():
     """`batch_writer.add` takes a key, not a model, so an unmapped key drops rows."""
-    assert TABLE_MODELS["refill_episodes"] is LiquidityRefillEpisodeModel
+    assert _TABLES["refill_episodes"] is LiquidityRefillEpisodeModel
     assert LiquidityRefillEpisodeModel.__tablename__ == "refill_episodes"
 
 
@@ -154,6 +157,53 @@ def test_the_row_carries_every_reading_the_episode_measured():
     assert row["mid_price"] == 3350.7
     assert row["duration_seconds"] == 27.5
     assert row["end_reason"] == ""
+
+
+def test_the_migration_creates_every_column_the_model_declares():
+    """The other half of the same failure, one layer down.
+
+    The row-versus-model check above cannot see the DDL, so a column present on
+    the model and absent from the migration passes it and still fails at the
+    first flush against a real database. Read from the file text rather than by
+    executing `upgrade`, because that is the DDL that actually ships.
+    """
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "alembic"
+        / "versions"
+        / "0038_refill_episodes.py"
+    )
+    source = path.read_text(encoding="utf-8")
+    body = re.search(
+        r"CREATE TABLE IF NOT EXISTS refill_episodes \((.*?)\);", source, re.DOTALL
+    )
+    assert body is not None, "0038 no longer creates refill_episodes"
+    declared = {
+        match.group(1)
+        for line in body.group(1).splitlines()
+        if (match := re.match(r"\s*([a-z_]+)\s+[A-Z]", line))
+    }
+    model_columns = {c.name for c in LiquidityRefillEpisodeModel.__table__.columns}
+    assert model_columns - declared == set(), (
+        f"model columns with no DDL: {sorted(model_columns - declared)}"
+    )
+    assert declared - model_columns == set(), (
+        f"DDL columns the model does not know: {sorted(declared - model_columns)}"
+    )
+
+
+def test_the_migration_sits_on_the_chain_head_it_claims():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "alembic"
+        / "versions"
+        / "0038_refill_episodes.py"
+    )
+    spec = importlib.util.spec_from_file_location("migration_0038", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.revision == "0038"
+    assert module.down_revision == "0037"
 
 
 # -- Routing ------------------------------------------------------------------

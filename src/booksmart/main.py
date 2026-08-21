@@ -1463,6 +1463,7 @@ def register_indicator_output_handlers(
         large_trade_followthrough_to_row_dict,
         liquidity_key_level_event_to_row_dict,
         liquidity_marker_event_to_row_dict,
+        liquidity_refill_event_to_row_dict,
         liquidity_regime_event_to_row_dict,
         svi_alert_to_row_dict,
         svi_update_to_row_dict,
@@ -1476,6 +1477,7 @@ def register_indicator_output_handlers(
         HedgingPressureUpdate,
         LiquidityKeyLevelEvent,
         LiquidityMarkerEvent,
+        LiquidityRefillEvent,
         LiquidityRegimeEvent,
         SignalUpdated,
         SVIAlert,
@@ -1578,6 +1580,14 @@ def register_indicator_output_handlers(
         batch_writer.add(
             "liquidity_dynamics",
             liquidity_marker_event_to_row_dict(event),
+        )
+
+    async def _persist_liquidity_refill(event: LiquidityRefillEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "refill_episodes",
+            liquidity_refill_event_to_row_dict(event),
         )
 
     async def _persist_liquidity_key_level(event: LiquidityKeyLevelEvent):
@@ -1706,6 +1716,9 @@ def register_indicator_output_handlers(
     )
     event_bus.subscribe(LiquidityMarkerEvent, on_liquidity_marker)
     event_bus.subscribe(LiquidityMarkerEvent, _persist_liquidity_marker)
+    # D358. Persist only: no Telegram handler, because the operator ruled that
+    # loading never emits on its own.
+    event_bus.subscribe(LiquidityRefillEvent, _persist_liquidity_refill)
     event_bus.subscribe(LiquidityKeyLevelEvent, _persist_liquidity_key_level)
     event_bus.subscribe(LiquidityRegimeEvent, _persist_liquidity_regime)
     event_bus.subscribe(AbsorptionEvent, on_absorption)
