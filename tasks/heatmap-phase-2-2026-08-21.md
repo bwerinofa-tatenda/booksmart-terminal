@@ -19,9 +19,13 @@
   1's 28-row closure audit at `8f427223` before a session limit killed leg 2; leg 3 is reordered to
   reach the browser consumer first, since that is the largest part of the fix set and no leg has
   reviewed it at any severity.
-- **LAST UPDATED:** 2026-08-22, both codex fixes applied and mutation-pinned with the frontend gate
-  green at 1,597 tests, opus leg 2's slice 1 committed and banner-marked as carrying no verdict,
-  and leg 3 dispatched with the frontend consumer promoted ahead of B1
+- **LAST UPDATED:** 2026-08-22, the backend gate re-run at the head that carries every council fix
+  (**6324 passed, 27 skipped**, ruff clean) and N8's widened deploy precondition measured rather
+  than assumed, which found the other session's three dirty paths unreachable from the bundle but
+  inside the typecheck the build runs first. Before that: both codex fixes applied and
+  mutation-pinned with the frontend gate green at 1,597 tests, opus leg 2's slice 1 committed and
+  banner-marked as carrying no verdict, and leg 3 dispatched with the frontend consumer promoted
+  ahead of B1
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -339,6 +343,32 @@
     Exposing the registry was considered and declined: the `import.meta.env.DEV` form is false in
     the deployed build and would not help at all, and the unconditional form adds a global to
     production for a POC read.
+  - **The backend gate re-run at `0116c047`, which is the head that carries every council fix.**
+    `PYTHONPATH=src python -m pytest tests -q` is **6324 passed, 27 skipped** in 8m59s, exit 0, and
+    `python -m ruff check src scripts tests` is `All checks passed!`. The count is up 4 on the
+    `6320` recorded above, which is the four arms `39b86cb4` and `28e5dc72` added to
+    `tests/test_vale_changed.py`. ⚠️ **This run was started before those four arms were finished and
+    `scripts/vale_changed.py` was edited four times underneath it**, which on a tree two sessions
+    share is a real way to get a spurious failure; it is recorded because the run is only usable
+    evidence if that is stated. It reported no failure in that file, and the file is green
+    standalone at 15 passed, so the hazard did not land. **A failure there would have been the
+    artefact; a failure anywhere else would have been real.**
+  - **N8's widened precondition, measured at `0116c047` rather than assumed.** The check returns
+    three dirty paths and **none of them is mine**: all three were already in `git status` when this
+    session opened, so they are the other session's in-progress work. The question N8 exists to ask
+    is whether they reach the bundle, because `deploy.ps1` builds the **working tree** and not
+    `HEAD`, and the answer is no, by a closed-graph argument rather than by the extension:
+    `frontend/src/test/must.ts` is imported by `optionsHistory.test.tsx:14` and `lastSession.test.ts:2`
+    and by nothing else, neither test file is imported by anything at all, and `vite.config.ts` sets
+    no `rollupOptions.input`, so the only entry is `index.html:11` -> `/src/main.tsx` and the island
+    is unreachable from it.
+    🔑 **What the extension test WOULD have missed, and it is the reason to run this rather than
+    wave it through: `build` is `tsc -b && vite build`, so the typecheck runs FIRST and covers the
+    test files the bundler excludes.** Their in-progress state cannot contaminate the bundle but can
+    absolutely fail the deploy, which is a different failure with the same cause. `npm run
+    typecheck` is clean on the tree as it stands, so the build is currently safe. **It is only safe
+    as of this measurement**: the other session can edit those files at any time, so this is
+    re-measured in the same turn as the build, which is what D363 already requires.
 - **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is RUNNING; part 3,
   the deploy, waits on it.** Every code finding from both council legs is closed and there is
   nothing left to write in this phase. The gate was re-run in full because the old table was
