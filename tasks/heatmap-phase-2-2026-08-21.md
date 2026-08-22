@@ -12,11 +12,15 @@
   closed and fully green.** What is left is the final council, the deploy, and then BENCH 3. **The
   deploy is CLEAR of D363**, whose second reading called it blocked by another session's
   just-landed migration and is corrected below, because their own plan says that work rides the
-  next deploy. **It now waits only on the council**, dispatched 2026-08-22 on `2f44f7e6`, both legs
-  running, because item 1's browser consumer is the largest part of the fix set and no leg has
-  reviewed it at any severity.
-- **LAST UPDATED:** 2026-08-22, D363's deploy block corrected to CLEAR in all four places, and the
-  final council dispatched on `2f44f7e6` with both report paths un-ignored
+  next deploy. **The council's codex leg is IN and reported accept-with-fixes**, 0 blockers, 1
+  major, 2 minor; its two fixes are the caller's current work and both are red-first. **The opus
+  leg is on its THIRD dispatch** (`a73d6c8c7ccfbe644`), having banked slice 1's 28-row closure
+  audit at `8f427223` before a session limit killed leg 2; leg 3 is reordered to reach the browser
+  consumer first, since that is the largest part of the fix set and no leg has reviewed it at any
+  severity.
+- **LAST UPDATED:** 2026-08-22, opus leg 2's slice 1 committed and banner-marked as carrying no
+  verdict, leg 3 dispatched with the frontend consumer promoted ahead of B1, and the codex leg's
+  two fixes started
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -483,6 +487,63 @@
   ⚠️ **`wt-final` is now shared between a dead agent and a live one on paper.** It is not in
   practice, because the dead one is abandoned. **Do not resume `a93087743b9e77dfc`**, and remove
   the worktree only after `ac6f5790462b66779` reports.
+
+  ### The fresh leg banked slice 1 and then died on a different failure, 2026-08-22
+
+  ✅ **The re-dispatch worked, and the slicing instruction is what made it work.** Leg 2
+  (`ac6f5790462b66779`) wrote **11,373 bytes across 104 lines** before it was killed, against 1,608
+  bytes from three attempts at the resume path. That is the hypothesis above confirmed from the
+  other side: a fresh dispatch with an inherited setup gets real work done where a resume of an
+  accumulated context does not.
+
+  ⛔ **It died on `You've hit your session limit, resets 2:40am (Africa/Harare)`, which is a
+  DIFFERENT failure from the three before it and must not be treated the same way.** A 529 is
+  transient, server-side and retryable within seconds. A session limit is capacity exhaustion on
+  this account and is **time-gated**: retrying before the reset cannot succeed, and retrying after
+  it costs nothing. The distinction matters because the correct response to the first is an
+  immediate resume and the correct response to the second is to wait and do other work, and reading
+  one as the other either burns attempts or stalls the gate for no reason.
+
+  ✅ **What leg 2 delivered, committed at `8f427223` before anything else was done with it:** slice
+  1 in full, a **28-row prior-finding closure audit against the code** at `2f44f7e6`, concluding
+  **25 of 28 closed** with M2 / codex-1 MAJOR (BENCH 3), N5 (the 3.7% slot miss) and N8 (the build
+  reads the working tree) carried deliberately. Plus two refuted candidates, R1 on a login-only
+  socket arming the 20 Hz book walk permanently and R2 on `stop()` clearing `_client_heat` before
+  `_client_topics`. Its own note that the brief's "22 findings" undercounts is right: there are 28
+  ids once the two codex rounds' same-named ids are separated.
+
+  ⚠️ **The report carries NO verdict and a banner now says so.** "25 of 28 closed" is a closure
+  audit, not a gate result, and the Findings section is empty because findings started at slice 2.
+  A cold reader who skims the table would otherwise read the leg as having passed the fix set.
+
+  ⚠️ **Leg 2's final result line called the main tree moving past `2f44f7e6` "critical". It is
+  not, and leg 3 is told so explicitly.** It is prior finding **N8**, which leg 2's own slice 1
+  records four rows above as carried and converted into a deploy-time precondition. A leg that
+  spends a slice re-discovering a carried finding as a blocker is a leg that does not reach the
+  frontend consumer, which is the half no leg has examined at any severity.
+
+  ### Leg 3 dispatched 2026-08-22, and this block is its resume record
+
+  | fact | value |
+  | --- | --- |
+  | agent id | `a73d6c8c7ccfbe644` |
+  | revision under review | `2f44f7e6dcdc8c28ddc4b9b578c9f6bd6838411b` |
+  | scope | 17 commits `0f1ae357..2f44f7e6`, restricted to the same 15 paths |
+  | brief | `scratchpad\final_brief_opus3.md` |
+  | report path | `docs/heatmap-poc-phase-2-final-opus.md`, un-ignored and now tracked |
+  | inherited work | slice 1, committed at `8f427223`; the `wt-final` worktree; both green subsets |
+  | left-behind check | `git diff --stat HEAD -- docs/heatmap-poc-phase-2-final-opus.md` |
+
+  🔑 **The left-behind check changed shape and that is the improvement worth carrying.** For legs 1
+  and 2 it was `ls docs/heatmap-poc-phase-2-final-*.md`, which answers only whether a file exists.
+  The file now exists and is tracked, so the question is no longer whether the leg started but how
+  far it got, and a diff against HEAD answers that in one command whatever kills it.
+
+  **Slice order was reordered for leg 3, deliberately.** Leg 2's order put the B1 re-measurement
+  third and the frontend consumer last, so two kills in a row have now spent their whole budget on
+  the backend half that two prior councils already mutation-pinned. Leg 3 runs deploy order, then
+  **the frontend consumer**, then B1, then the mutation battery. If it dies at the same point as
+  leg 2 the council still gains the pass that nothing has had.
 
   ### Deploy readiness, measured 2026-08-22 while the council runs
 
