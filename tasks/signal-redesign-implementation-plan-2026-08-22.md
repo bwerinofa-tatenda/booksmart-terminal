@@ -20,12 +20,10 @@ before the deploy; touches nothing.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator.
-OPEN: which Telegram thread P7 emits to. Recommended is the existing staging
-thread first, promoted to the main signals thread once live outcomes exist;
-the operator confirms, because it decides what the trader sees. Setting
-`TELEGRAM_SIGNALS_STAGING_THREAD_ID` is the one `.env.prod` write this plan
-needs, and it rides the deploy that ships the code. The explanation document
-stays paused behind an explicit go-ahead.
+OPEN: nothing on the emission route. The thread question is settled: each
+product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
+config change and no `.env.prod` write. The explanation document stays paused
+behind an explicit go-ahead.
 
 ---
 
@@ -350,27 +348,51 @@ paid rather than described.
   at emit and the ledger state, so the improvement discussions argue from the
   record instead of from memory of what the chart looked like.
 
-**Which thread. Recommended below; the operator confirms, because it decides
-what the trader sees.** The supergroup already carries a staging signals thread
-(78468 per `config.py`), reached by `broadcast_signal_staging` in
-`telegram/bot.py`, which hard-suppresses while its id is unset. Measured
-2026-08-22 by redacted grep: `TELEGRAM_SIGNALS_STAGING_THREAD_ID` is **not set
-in `.env.prod`**, so that method is silent today.
+**Which thread. Settled by the operator 2026-08-22: each product's episode
+emissions go to that product's own Signals thread.** No new thread, no
+provisioning, no config change, and no `.env.prod` write.
 
-Recommendation: emit there for the first stretch, then promote to the main
-signals thread once the scorer has live outcomes to set beside the stored-tape
-ones. Both are live Telegram watched in real time, so this is not a shadow
-period by another name; it keeps a new mechanism's first sessions out of the
-thread the trader already trusts, and the promotion is one config line.
+Measured the same day against `config/profiles/*.yaml`, and it matches the
+group the operator photographed exactly:
 
-⚠️ **Setting that thread id is an `.env.prod` write, which is a staged deploy.**
-The file is read at container CREATE, so the edit lies inert for as long as the
-containers happen to live and then fires in full on the next recreate (D305,
-which cost 35 hours of tape). Two consequences: the write is a targeted `sed -i`
-on that one key or an operator action. It is never a file rewrite and never
-reached through the file tools. It should also ride the deploy that ships the code, so the
-edit and its effect land together instead of leaving a dormant gap for a later
-session to detonate.
+| product | profile | signals thread | briefs | news | monitoring |
+|---|---|---|---|---|---|
+| GC | `gc.yaml` | **14** | 12 | 6 | 1 |
+| ES | `es-draft.yaml` | **4** | 2 | 6 | 1 |
+| NQ | `nq-draft.yaml` | **10** | 8 | 6 | 1 |
+
+All three carry `chat_id: "-1004419477368"`, which is the one supergroup that
+exists. NQ's signals thread reads 10, and the screenshot's NQ Signals topic link
+is `t.me/c/4419477368/10`, so the file and the live group agree.
+
+⚠️ **Two residue traps this correction removes, both of which the plan's first
+revision walked into.** Neither is a live defect; both are stale infrastructure
+that reads as available.
+
+- **The "staging signals thread 78468" does not exist in this group.** It is
+  named in a `config.py` comment and reachable through
+  `broadcast_signal_staging`, and the plan's first revision recommended emitting
+  there. It fails twice over:  `TELEGRAM_SIGNALS_STAGING_THREAD_ID` is unset, so
+  the method hard-suppresses, and `signals_staging` is absent from every
+  profile's whitelist, so the choke point would suppress it even if the id were
+  set. Do not build on it.
+- **`.env.prod` sets no thread ids at all.** Line 136 of that file is a comment
+  saying so in as many words: topic routing lives in the profile YAMLs. So the
+  staged-deploy hazard the first revision attached to this step (D305, the
+  edit-lies-inert-then-detonates trap) does not apply, because there is no env
+  write. If a thread map ever does change, it changes under `config/`, which is
+  a **live bind mount**, so the hazard is the opposite one: live on the next
+  read, cached in every process already running.
+
+**A consequence worth stating, because it is the operator's call and it is
+now made.** Episode emissions land in the same thread as the existing signals
+rather than a segregated one. The `threads` map is a delivery whitelist and a
+category absent from it is suppressed at the send choke point, so this is also
+the only route that reaches a trader at all without a config change.
+Recommendation, and it is only a recommendation because the wording is text a
+human reads: give episode-sourced messages a distinguishing label, the way the
+existing posts already use `REGIME WATCH` and `NOT A SIGNAL`, so P8 can separate
+the two populations when it scores them.
 
 **The operational bar, which is what the raised pre-launch bar actually buys:**
 
@@ -411,9 +433,9 @@ session to detonate.
   <paths>`; commit and push per completed step; the STATUS block here updates
   with every state-changing step, dispatches included.
 - Migrations ride the 0038 rule; `config/` and `skills/` are live bind mounts
-  with the ordering check. **`.env.prod` is never opened**, and exactly one step
-  needs it changed: P7's staging thread id, which is a targeted `sed -i` on that
-  single key or an operator action, riding the deploy that ships the code.
+  with the ordering check, and `config/profiles/*.yaml` is one of them.
+  **`.env.prod` is never opened, and no step in this plan changes it.** Topic
+  routing is not in that file.
 - **From P7 onward the system is live to a human's phone.** Any change to the
   ledger, a weight, a detector or the emission predicate is a change to what
   the trader receives, so it carries the kill switch and the budget in its
