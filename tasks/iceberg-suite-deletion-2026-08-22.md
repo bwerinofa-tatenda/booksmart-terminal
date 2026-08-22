@@ -35,10 +35,12 @@ DONE:
   (all 64,050 rows are BULLISH/BEARISH/NEUTRAL). Gates: `npx tsc -b` clean,
   `npx vitest run` 1598 passed across 143 files. No `npm run build` was run.
 - **Close**: D368, D369, D370 in `docs/work-inventory.md` (`8107b745`).
-NEXT: nothing, and NOT a deploy. Operator ruling 2026-08-22, "dont deploy from
-here": this session and any session resuming from this file run no `deploy.ps1`,
-no `up -d`, and no container recreate. The D358 build and Item C's frontend
-change both sit in the tree until somebody else ships them. When that happens,
+NEXT: the deploy, HELD not cancelled. Operator ruling 2026-08-22, "dont deploy
+from here", clarified in the same turn: the hold exists because other sessions
+have work in flight, and "when that work is done we can deploy". So the release
+condition is theirs, the call is the operator's, and a resuming session asks
+rather than assuming a quiet tree means the hold lifted. The D358 build and
+Item C's frontend change both sit in the tree until then. When it goes,
 migration 0038 must land with or ahead of the image and never after, because
 `main.py` already subscribes `_persist_liquidity_refill` and a missing table
 fails the batch flush silently as a logged `recorder.batch_write_failed`. That

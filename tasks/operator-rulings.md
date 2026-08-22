@@ -1214,13 +1214,36 @@ implementor run carries deletion + both items.
 **All three executed the same day**, in `1fe5828a`, `5e88a18d`, and `e2711f69` plus `384e3761`.
 The destinations above are filled, so nothing here is an empty row.
 
-## 2026-08-22 - do not deploy from this session
+## 2026-08-22 - do not deploy YET, and the reason is other sessions, not this one
 
 **"dont deploy from here."** Given at the close of the three-item run above, in answer to that
 close naming the next `deploy.ps1` as what carries the D358 build and the frontend change.
-**This session does not run `deploy.ps1`, `docker compose up -d`, or any container recreate**,
-and neither does a session resuming from its files. The work stays in the tree and ships on a
-deploy somebody else runs.
+
+⚠️ **First written here as an absolute "this session does not deploy", and that was wrong.
+Corrected the same turn, on the operator's own clarification: "the do not deploy from here was
+an instruction because the other sessions are busy with work still, when that work is done we
+can deploy."** So it is a HOLD with a stated release condition, not a standing prohibition on
+this session. The condition is other sessions' in-flight work finishing, and the operator, not
+this session, calls when that is.
+
+**Why the misreading is worth recording rather than just fixing.** A hold and a prohibition
+look identical at the moment they are given and diverge completely afterwards: a prohibition
+means a resuming session should route the deploy elsewhere forever, while a hold means it
+should re-ask. Recorded as a prohibition, the release condition never gets checked, and the
+work sits in the tree indefinitely with every task file saying somebody else ships it. **The
+tell was available and I did not take it: the instruction gave no reason, and an instruction
+with no reason has an unstated scope.** One question would have settled it. This is the same
+shape as D298's diligence half, one level down - the property to verify before recording a
+ruling is what it is conditioned on.
+
+🔑 **What actually binds, then: do not deploy while another session has work in flight, and
+that is a shared-tree rule rather than a rule about this session.** `deploy.ps1` recreates
+every service, so a deploy run mid-flight ships whatever any session has committed, and any
+fault afterwards is unattributable between them. That is exactly the confound D366 parked the
+NQ reseed lever to avoid. The book-persistence session's remaining work is market-blocked
+until the Globex reopen at 2026-08-23 22:00Z, which is a Sunday; the heatmap Phase 2 session's
+deploy is its own gate. **Confirm with the operator before deploying, rather than inferring
+from a quiet tree that the hold has lifted.**
 
 Two reasons it needs a file rather than an acknowledgement. First, the standing rule since
 2026-08-16 is that deploying is the agent's to run when a task calls for it, so a cold reader
@@ -1237,6 +1260,6 @@ this session's job.
 
 | what was ruled | where it lives now |
 |---|---|
-| This session runs no deploy or recreate | this row |
+| The deploy is HELD until other sessions' work lands, then it goes | this row |
 | The `NEXT` that named the deploy, three-item plan | `tasks/iceberg-suite-deletion-2026-08-22.md` STATUS |
 | The `NEXT` that named the deploy, D358 build | `tasks/signal-redesign-workspace-plan-2026-08-21.md` STATUS |

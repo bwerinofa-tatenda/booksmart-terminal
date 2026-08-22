@@ -206,12 +206,14 @@ DONE:
     `mech-input-path-diagnosis`).
 
 NEXT:
-- **DEPLOY, and it is the only thing left on §9. NOT FROM THIS SESSION.**
-  Operator ruling 2026-08-22, "dont deploy from here", recorded in
-  `tasks/operator-rulings.md`: the session that built this runs no `deploy.ps1`,
-  no `up -d` and no recreate, and neither does a session resuming from this
-  file. Everything below is what the deploy has to get right, handed to whoever
-  runs it. It is not a work item to pick up here.
+- **DEPLOY, and it is the only thing left on §9. HELD, not cancelled.**
+  Operator ruling 2026-08-22, "dont deploy from here", clarified the same turn
+  and recorded in `tasks/operator-rulings.md`: the hold is because other
+  sessions have work in flight, and "when that work is done we can deploy".
+  A deploy recreates every service, so one run mid-flight ships whatever any
+  session has committed and makes any later fault unattributable between them.
+  **Confirm with the operator before running it**; a quiet tree is not the
+  release signal.
   The build sits in the tree
   and reaches nothing until an image carries it. It joins the existing §9.6
   queue (F1 `e4c4eb7`, F2 `e0d5637`, F3a `69f9716`, F7 `da45b9f` + `a63cb16`,
