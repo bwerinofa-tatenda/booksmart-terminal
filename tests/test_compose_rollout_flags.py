@@ -109,11 +109,18 @@ def test_the_live_tail_and_its_cadence_are_declared_together(service: str) -> No
     )
 
 
-def test_the_live_tail_is_declared_somewhere() -> None:
-    """The control. Without it every case above passes on a file that omits both.
+def test_exactly_one_product_carries_the_live_tail() -> None:
+    """The control, and it counts rather than merely checking for one.
 
-    This is the whole of what F2 asked for: the rollout is expressible in the
-    tree, on one service, rather than in the file all three share.
+    Without it every case above passes on a file that omits both. Asserting
+    only that SOME service carries the flag is half a control: it catches the
+    rollout vanishing and misses it spreading, so a second product picking up
+    the pair, which is the whole risk of a one-product rollout, passes.
+
+    It counts instead of naming a service on purpose. Which product is being
+    rolled moves at every step, per the block above, and a test that must be
+    edited at every step is a test that gets edited without being read. One is
+    the property the rollout has; NQ is only today's value of it.
     """
     services = _compose()["services"]
     carriers = [
@@ -121,9 +128,11 @@ def test_the_live_tail_is_declared_somewhere() -> None:
         for name in PRODUCT_SERVICES
         if LIVE_FLAG in (services[name].get("environment") or {})
     ]
-    assert carriers, (
-        f"no product service declares {LIVE_FLAG}. Staging it in .env.prod "
-        f"instead would arm all three on the next recreate, whenever that is."
+    assert len(carriers) == 1, (
+        f"{len(carriers)} product services declare {LIVE_FLAG} ({carriers or 'none'}), "
+        f"and the POC rolls one. None means it was staged in .env.prod instead, "
+        f"which arms all three on the next recreate, whenever that is. More than "
+        f"one means the rollout widened without the plan saying so."
     )
 
 
