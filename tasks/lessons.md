@@ -4,6 +4,32 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-22: A tier claim is not a measurement; check the board before routing models
+
+**What happened.** Asked to advise on model routing for the redesign implementation, I
+recommended Fable 5 high over Opus 5 xhigh for the two hardest phases, on the strength of
+Anthropic's own tier positioning (Mythos-class above Opus) plus my judgment that a tier gap beats
+an effort notch. I flagged the price as unknown and recommended anyway. The operator brought the
+measurement: Artificial Analysis scores Opus 5 xhigh at 63 against Fable 5's 62, at $1.80 against
+$3.14 to run their index. Capability parity at 74 percent more cost; the recommendation is dead,
+and one WebFetch would have killed it before it was offered.
+
+**The rule.** A model-routing recommendation turns on exactly two properties, measured capability
+and total cost at the tested configuration, and both are checkable in one fetch of a public
+leaderboard. Verify both before offering. Vendor tier positioning is marketing until measured,
+and that includes the vendor's positioning of the model doing the recommending.
+
+**Two reading notes on the board itself.** The Artificial Analysis price column is cost to run
+their eval, not per-token price, so it already folds in each config's token volume; that makes it
+the right single number for routing, better than a price sheet. And a model listed without an
+effort label (Fable 5 appears once, as "with fallback") means the exact config you are pricing
+may not be on the board; reason from the direction that is robust (a higher-effort config of the
+same model costs more, never less).
+
+**Same shape as D298's diligence half:** verify the property the recommendation turns on, for
+every item, before the message is sent. The property here was "better and worth the premium" and
+neither half had been measured.
+
 ## 2026-08-22: A path-scoped commit can commit NOTHING for a path and still exit 0, leaving a subject that is false about its own diff
 
 **This is the mirror of the entry below dated 2026-08-20** ("`git log -N` is not a containment
