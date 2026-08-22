@@ -115,9 +115,9 @@ Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 2 ``ConcentrationConfig`` sites in ``large_trades/tracker.py`` (the
     ``detection_manager.py`` site was deleted with buysell — only 2 remain).
   - GC indicator configs: ``HeatmapConfig``, ``TierConfig``, ``CobConfig``
-    (+ its ``heatmap.py`` derivation site), ``VolumeProfileConfig``,
-    ``IcebergConfig`` (the GC values are now the dataclass field defaults — the
-    ``for_gold`` presets were retired in WP2).
+    (+ its ``heatmap.py`` derivation site), ``VolumeProfileConfig`` (the GC
+    values are now the dataclass field defaults — the ``for_gold`` presets were
+    retired in WP2).
   - ``CALIBRATED_UOA_CONFIG`` + the ADV seeds.
   - ``OptionsConfig`` + ``RithmicOptionsConfig`` (see EXCLUSIONS below).
   - Module tunables: ``PRICE_REGIME_THRESHOLDS``, ``REWARD_DELTA_FLOOR`` /
@@ -227,7 +227,6 @@ def _build_snapshot() -> dict:
     from booksmart.indicators.concentration import ConcentrationConfig
     from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
     from booksmart.indicators.delta.vol_regime import VOL_REGIME_THRESHOLDS
-    from booksmart.indicators.iceberg.config import IcebergConfig
     from booksmart.indicators.liquidity.cob import CobConfig
     from booksmart.indicators.liquidity.config import HeatmapConfig
     from booksmart.indicators.liquidity.tiering import TierConfig
@@ -283,7 +282,6 @@ def _build_snapshot() -> dict:
         "cob_config_default": _normalize(CobConfig()),
         "cob_config_heatmap_gc_site": _normalize(cob_heatmap_site),
         "volume_profile_config_gc": _normalize(VolumeProfileConfig()),
-        "iceberg_config": _normalize(IcebergConfig()),
         # ── UOA calibration + ADV seeds ─────────────────────────────────────
         "calibrated_uoa_config": _normalize(CALIBRATED_UOA_CONFIG),
         "gc_futures_adv_seed": FUTURES_ADV_SEED,

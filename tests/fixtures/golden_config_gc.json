@@ -188,14 +188,6 @@
     "trend_shift_lookback_frames": 12000,
     "verified_band_dollars": 50.0
   },
-  "iceberg_config": {
-    "dt_ns": 300000000,
-    "evaluation_history_limit": 50,
-    "k_modes_native": 3,
-    "km_decimal_precision": 50,
-    "min_tranches_synthetic": 3,
-    "synthetic_max_chains": 1000
-  },
   "load_absorption_config": {
     "accumulation_max_age_ms": 45000,
     "break_band_ticks": 5.0,

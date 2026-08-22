@@ -1,8 +1,7 @@
 """Async repository for persisted volume-profile session snapshots.
 
-Mirrors the iceberg evaluation repository: it accepts either an explicit
-``AsyncSession`` or an ``async_sessionmaker``-style factory, and brackets each
-operation in a transaction.  Reads degrade gracefully — if PostgreSQL is
+It accepts either an explicit ``AsyncSession`` or an ``async_sessionmaker``-style
+factory, and brackets each operation in a transaction.  Reads degrade gracefully — if PostgreSQL is
 unavailable, :meth:`get_latest` logs and returns ``None`` rather than raising,
 so the prior-day seed is best-effort and never blocks startup.
 """
