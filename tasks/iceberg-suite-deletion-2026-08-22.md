@@ -13,11 +13,16 @@ them in order A, B, C; each gets its own commits and gates.
 
 ## STATUS
 
-STATUS: NOT STARTED. Plan complete, awaiting the implementor
-LAST UPDATED: 2026-08-22, plan extended to three items by operator order
+STATUS: IN PROGRESS. Item A done, Item B next
+LAST UPDATED: 2026-08-22, after Item A
 DONE:
-- (nothing; the sections below are the work)
-NEXT: Item A step 1, the pre-flight re-verification block
+- Item A, the whole of it, in `1fe5828a` (pushed). Pre-flight grep returned only
+  the two known test files plus the suite's own 34 files; `main.py` had zero
+  mentions. 38 files changed, 3,814 deletions. Gates: full suite
+  `6319 passed, 27 skipped` (baseline 6324 minus `test_iceberg.py`'s five),
+  ruff `All checks passed!`, golden-config `4 passed`.
+NEXT: Item B step 1 - run the deployed-emitter check (the psql query in "B:
+hazard"), then `git revert --no-commit 1ecdc01f 6c25e41e`
 DECIDED: See each item's "Authorization" and "Decisions already taken" - do not
 re-argue them
 OPEN: none
