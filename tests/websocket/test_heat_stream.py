@@ -18,8 +18,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections import deque
 from dataclasses import dataclass, field
+
+import pytest
 
 from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
@@ -416,3 +419,110 @@ async def test_a_rejected_subscribe_leaves_the_pending_column_alone() -> None:
 
     assert server._client_topics[websocket] == frozenset({"HEAT_COLUMN"})
     assert server._client_heat[websocket] is not None
+
+
+# --- the eviction counter has to leave the process -------------------------
+#
+# ``_client_heat_evictions`` is incremented at ``server.py:927`` and read by
+# nothing outside this file. Its own comment at ``:392`` says the count "is kept
+# so a slow client is measurable rather than merely served late", and a counter
+# no production path reads is measurable only from a debugger. S3's bounds table
+# asks for "server-side heat evictions: reported, and 0 with one healthy
+# client", and ``scripts/probe_column_stream.py`` tells its reader to get the
+# number from a product log line, because a probe that runs no server cannot
+# produce it.
+#
+# The three arms below pin the three separate things that makes true, and each
+# one kills a different wrong implementation: log nothing (arm 1), log only when
+# non-zero (arm 1), log the wrong total (arm 2), log per eviction (arm 3).
+
+_SERVER_LOGGER = "booksmart.websocket.server"
+_EVICTION_KEY = "websocket.heat_evictions"
+
+
+def _eviction_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.getMessage().startswith(_EVICTION_KEY)
+    ]
+
+
+async def test_a_healthy_client_reports_zero_evictions_when_it_leaves(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The departure line is UNCONDITIONAL, so zero is a positive record.
+
+    This is the arm S3 needs and it is the one that is easy to get wrong. A
+    line emitted only when the count is non-zero makes "no evictions" and "the
+    line was refactored away" the same observation: an empty grep, read as a
+    pass. The bound is "reported, and 0", not "nothing was reported", so a
+    healthy run has to leave ``total=0`` behind in the log to be checkable.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN"])
+
+    server.broadcast_heat_column(_frame(1_750_000_000_000))
+    # What a healthy client does: the drain empties the slot before the next
+    # column lands, so nothing is ever overwritten.
+    server._client_heat[websocket] = None
+
+    with caplog.at_level(logging.INFO, logger=_SERVER_LOGGER):
+        server._forget_client(websocket)
+
+    lines = _eviction_lines(caplog)
+    assert len(lines) == 1, f"expected exactly one departure line, got {lines}"
+    assert "total=0" in lines[0], lines[0]
+
+
+async def test_the_eviction_total_reaches_the_log_when_the_client_leaves(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Three columns into a stalled client is two evictions, and the log says 2.
+
+    ``test_heat_mailbox_keeps_the_newest`` above already pins the counter's
+    arithmetic by reading the attribute directly. This pins that the number
+    survives the process, which is the half that did not exist: ``_forget_client``
+    popped the entry and the count went with it.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN"])
+
+    for i in (1, 2, 3):
+        server.broadcast_heat_column(_frame(1_750_000_000_000 + i))
+
+    with caplog.at_level(logging.INFO, logger=_SERVER_LOGGER):
+        server._forget_client(websocket)
+
+    lines = _eviction_lines(caplog)
+    assert len(lines) == 1, f"expected exactly one departure line, got {lines}"
+    assert "total=2" in lines[0], lines[0]
+
+
+async def test_the_first_eviction_is_logged_once_while_the_client_is_still_slow(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A slow client is visible DURING the run, and costs exactly one line.
+
+    The departure line alone would be too late for the case the counter exists
+    to serve: a dashboard left open for a day never departs, so a client
+    shedding columns right now would be recorded only after it stops mattering.
+    The 0 -> 1 transition fires once per client per connection, so it needs no
+    throttle; logging every eviction would put 20 lines a second into the log
+    for exactly the client that is already struggling.
+    """
+    server = _make_server()
+    websocket = FakeWebSocket()
+    _attach(server, websocket, topics=["HEAT_COLUMN"])
+
+    with caplog.at_level(logging.INFO, logger=_SERVER_LOGGER):
+        for i in range(6):
+            server.broadcast_heat_column(_frame(1_750_000_000_000 + i))
+
+    started = [line for line in _eviction_lines(caplog) if "state=started" in line]
+    assert len(started) == 1, (
+        f"five evictions should announce themselves once, not {len(started)} times: "
+        f"{started}"
+    )
