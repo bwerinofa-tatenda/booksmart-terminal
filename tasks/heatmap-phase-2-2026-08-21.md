@@ -405,6 +405,51 @@
   - **`Dnnn` allocation has moved underneath this log: `8107b745` took D368, D369 and D370, so the
     next free number is D371.** Recorded because the allocator is a shared counter and reading the
     highest row is only valid at the moment you read it.
+  - 🔴 **THE FRONTEND BUILD WAS BROKEN AND EVERY GATE I HAD RUN SAID OTHERWISE. Found and fixed
+    while staging the deploy.** `npm run typecheck` answered `'tsc' is not recognized as an internal
+    or external command`, which reads as a PATH problem and is not one:
+    `ls frontend/node_modules/.bin/ | wc -l` returned **0** while `node_modules/typescript` was
+    present, and `node_modules/.package-lock.json` was absent. So the packages were on disk and the
+    shim directory that makes them runnable was empty. `npm install` restored **93** shims (added
+    41 packages, changed 27, audited 384) and `npm run typecheck` is clean afterwards.
+    🔑 **The reason this was invisible is the part worth carrying: `npx` does not use `.bin`.** It
+    resolves a package's own `bin` field, which is why `npx vitest run` and `npx tsc -b` had been
+    answering correctly the whole time, and those are exactly the two commands AGENTS.md tells you
+    to use instead of a bare build. **Every frontend check in this phase ran through `npx` and
+    therefore could not see it.** The one command that would have caught it is the one that is
+    forbidden here for a different reason.
+    📏 **Where it would have fired: `deploy.ps1:307` runs `npm run build -- --outDir dist.next`,
+    which is `tsc -b && vite build`, and `npm run` resolves both through `.bin`.** The frontend leg
+    of the deploy would have failed outright. It would have failed **safely**, because the
+    `dist.next` indirection aborts before any container is touched, but only after the Python image
+    build had already been paid for.
+    ✅ **The lock file did NOT move, checked rather than assumed.** `npm install` rewrote
+    `frontend/package-lock.json` with LF endings, which shows as ` M` in `git status`, but
+    `git hash-object --path frontend/package-lock.json frontend/package-lock.json` and
+    `git rev-parse HEAD:frontend/package-lock.json` are the same object,
+    `939f7d9602936f0d0f23673f3179b902f47838a7`. The content is identical and only the endings
+    differ, so nothing about the dependency set changed; restored with `git checkout --` to leave
+    the tree clean for N8.
+    ⚠️ **`npm install` did NOT finish the repair, and the second symptom is why the fix escalated
+    to `npm ci`.** With `.bin` restored and the typecheck green, `npx eslint .` still died on
+    `Cannot find module ...@eslint-community/eslint-utils/index.js`. So the damage was not only the
+    shim directory: package contents were missing too, and a partially repaired tree that passes
+    two gates is exactly the state that ships a broken build. **`npm ci` is the right instrument
+    because it is the deterministic one**: it wipes `node_modules`, installs 383 packages straight
+    from the lock, and by construction cannot rewrite the lock. Confirmed after it:
+    `git status --porcelain -- frontend/package-lock.json` is empty, `.bin` holds 93 shims.
+  - **Every gate re-run on the clean install, and the frontend one moved in a direction worth
+    recording.** Backend `PYTHONPATH=src python -m pytest tests -q` is **6319 passed, 27 skipped**,
+    exit 0, in 10m18s, which is the count ed measured after the iceberg deletion and is 5 below the
+    `6324` this log carried, exactly `tests/test_iceberg.py` leaving the tree. `ruff check src
+    scripts tests` is `All checks passed!`. `npm run typecheck` clean, `npm run
+    check:no-legacy-client` CLEAN, `npx vitest run` **143 files / 1598 tests passed**.
+    ✅ **`npx eslint .` is now CLEAN at exit 0**, and this supersedes the standing note that the
+    frontend carries 16 pre-existing eslint errors. They were 7 in `optionsHistory.test.tsx`, 8
+    `no-non-null-assertion` in `lastSession.test.ts` and one `react-hooks/set-state-in-effect` at
+    `TapePage.tsx:132`; the other session's `must.ts` work closed the first two groups. **None of
+    them was mine and none of the fixes is mine either**, recorded so that the improvement is not
+    read as this phase's doing.
 - **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
   legs ACCEPT-WITH-FIXES; part 3, the deploy, is UNBLOCKED.** ⚠️ **The sentence that used to sit
   here, that the deploy is blocked on another session's 35 staged deletions, is superseded rather

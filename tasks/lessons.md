@@ -4734,3 +4734,59 @@ thing that separates my hunks from theirs.
 
 Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
 [[feedback-agent-file-ownership]].
+
+## 2026-08-22 - `npx` and `npm run` resolve binaries differently, so a green check can hide a dead toolchain
+
+Found while staging the heatmap Phase 2 deploy. `npm run typecheck` answered `'tsc' is not
+recognized as an internal or external command`. That error reads as a PATH problem and is not one:
+`ls frontend/node_modules/.bin/ | wc -l` returned **0** while `node_modules/typescript` was sitting
+right there, and `node_modules/.package-lock.json` was missing. The packages were installed and the
+shim directory that makes them runnable was empty. `npm install` restored 93 shims and the
+typecheck went clean.
+
+**Why every check I had run said the frontend was fine, and this is the whole lesson.** `npx` does
+not use `node_modules/.bin`. It resolves the package's own `bin` field out of `node_modules`
+directly. `npm run` does the opposite: it prepends `.bin` to `PATH` and lets the shell find the
+name. So with `.bin` empty, `npx vitest run` and `npx tsc -b` both keep working perfectly while
+every `npm run <script>` is dead. **Two commands that look interchangeable were reading different
+halves of the install**, and I had been running only the half that could not fail.
+
+**The trap has a local sharp edge, which is why it survived so long here.** AGENTS.md tells you to
+use `npx tsc -b` and `npx vitest run` and forbids a bare `npm run build`, for an unrelated and
+completely correct reason: `frontend/dist` is bind-mounted into the live caddy container, so only
+`deploy.ps1` may produce a `dist`. The effect is that **the one command class that would have
+caught this is the one the project bans**, and every permitted check routes around the fault. That
+is not an argument for relaxing the ban. It is an argument for knowing that the permitted checks
+cover less than they appear to.
+
+**Where it would have fired:** `scripts/deploy.ps1:307` is `npm run build -- --outDir dist.next`,
+which is `tsc -b && vite build`, resolved through `.bin`. The frontend leg would have failed
+outright. It would have failed **safely**, because the `dist.next` indirection aborts before any
+container is touched, but only after the Python image build had already been paid for.
+
+**So the rule is: before a deploy that runs `npm run` anything, run one `npm run` script yourself.**
+`npm run typecheck` is free and it exercises the resolution path the deploy actually uses. A green
+`npx` check is evidence about the package, not about the install.
+
+**And `npm install` was not enough, which is the second half of the repair.** With `.bin` restored
+and both the typecheck and the 1,598-test vitest run green, `npx eslint .` still died on `Cannot
+find module ...@eslint-community/eslint-utils/index.js`. So package *contents* were missing as
+well, and a partially repaired tree that passes two gates is precisely the state that goes on to
+ship a broken build. **Reach for `npm ci` rather than `npm install` when repairing a damaged
+`node_modules`**: it wipes the directory, installs from the lock, and by construction cannot
+rewrite the lock, so it is the only one of the two whose result you can state without checking.
+Here it installed 383 packages in 16 seconds and left `git status` on the lock empty.
+
+**The generalisable shape: a partial repair is more dangerous than the original fault**, because
+the fault announced itself on the first command and the partial repair answers green to the next
+two. Do not stop repairing an install because the check you happened to run went quiet.
+
+**And check the lock did not move rather than assuming it.** `npm install` rewrote
+`package-lock.json` with LF endings, so `git status` reported it modified. It was not:
+`git hash-object --path <path> <path>` matched `git rev-parse HEAD:<path>` exactly, so the content
+was identical and only the endings had flipped. Restored with `git checkout --`. Reading the status
+letter alone would have turned a line-ending flip into a phantom dependency change in the deploy
+record.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[write-text-flips-line-endings]], [[deploy-verify-the-premise-not-just-the-code]].
