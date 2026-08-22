@@ -129,6 +129,23 @@ usually is not: the other session commits and re-dirties continuously, so the ch
 of whether *this instant* is safe, and it is only meaningful when run in the same turn as the
 build. Do not chase the named file. Re-run the command.
 
+**Readings four and five, 2026-08-22 at `HEAD=783782ff`, and they settle it.** Four was 35 staged
+deletions under `src/booksmart/indicators/iceberg/` plus four dirty `indicators/` paths; five, an
+hour later, is `src/` clean and four dirty non-test frontend paths (`features/orderflow/
+tapeEvent.ts`, `services/mock/fixtures/events.ts`, `services/mock/history.ts`, `types/events.ts`)
+from the tape/marker work around `e2711f69`. **Five readings, five different sets, and not once a
+pass.** The iceberg set was resolved by its own owner in `1fe5828a` (38 files, 3,814 deletions,
+written up in `tasks/iceberg-suite-deletion-2026-08-22.md`), which is the right outcome and also
+the illustration: the way a dirty path clears is that the session holding it commits, not that
+anyone waits.
+
+⚠️ **AGENTS.md says "two sessions share this working tree" and that is now an undercount.** Three
+were active on it simultaneously on 2026-08-22: this one, the heatmap Phase 2 session, and the
+book-persistence / D358 build session, which reached me by cross-session message asking whether
+the staged deletions were mine. Nothing about the hazard changes except its rate, which is the
+part that matters for a snapshot check: with three writers a clean N8 reading is perishable
+inside a single turn.
+
 **3. Memory. Still binding, though it has recovered.** 1,625 MB on the last reading, 1,481 MB at
 21:09Z, against 714 MB at 20:44Z and 579 MB at its worst. The full Python suite was holding roughly 1.4 GB of that and
 released it on finishing. This binds hard now that A is written: `CommandListener.cs` and `RithmicConnection.cs`
