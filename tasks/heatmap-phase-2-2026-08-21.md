@@ -42,9 +42,33 @@
   order the migration itself requires. ⛔ **What remains is NOT on this tree**: the operator hold
   relayed by ed, whose stated reason is deploying a shared tree while sessions have work in flight,
   and `deploy.ps1` builds every service from this one tree. That is a production-timing call across
-  sessions, so it is the operator's. ⚠️ **And 2.9 BENCH 3 is separately blocked because the market
-  is closed**, so this phase cannot close on the clock either.
-- **LAST UPDATED:** 2026-08-22, **the operator ruled on the orphaned set and went with the
+  sessions, so it is the operator's. ⛔ **AND THE OPERATOR HAS NOW RULED ON IT, 2026-08-22, relayed
+  by `booksmart-terminal-25`: DO NOT DEPLOY, hand it over, and "i want the other session to be aware
+  of your notes before deployment". That condition names me, it is met, and section 5 of
+  `tasks/deploy-handoff-2026-08-22.md` now carries my half of the verification** rather than listing
+  the heatmap column as uncovered. ⚠️ **A precondition in that handoff is currently FAILING and it
+  is a host property rather than anyone's work:** `Memory\Available MBytes` read 1,491 against the
+  1,800 abort floor, and both bridge fixes invalidate the `COPY src/ ./` layer so `dotnet publish`
+  reruns from scratch. ✅ **2.9's instrument is now BUILT and validated** (`6a9c52b6`), which clears
+  the one real debt Phase 1 handed forward and the thing both council legs named as unbuilt.
+  ✅ **One defect found while building it is fixed, red first**: `_client_heat_evictions` was
+  write-only, so S3's eviction row could not be satisfied at all (`4d8af3bc` red, `79ab7414` green,
+  six mutations applied and all six killed). ✅ **D373's new DEFERRED EVALUATIONS table has this
+  phase's three rows**, DE-10 to DE-12. ⚠️ **2.9 BENCH 3 itself is still blocked twice over**: the
+  market is closed until **2026-08-23 22:00Z**, and the running image cannot import
+  `booksmart.heatmap.divergence`, which is measured rather than assumed. So this phase cannot close
+  on the clock either.
+- **LAST UPDATED:** 2026-08-22, **step 2.9's instrument is built, validated and committed**
+  (`6a9c52b6`, `scripts/probe_column_stream.py`, 518 lines), which is the one real debt Phase 1
+  handed forward and what council findings FINAL-O1 and codex MAJOR both named. It drives the
+  production objects rather than a model of them, evaluates S3's four bounded rows and exits
+  non-zero on any failure. **A write-only counter found while building it is fixed red-first**
+  (`4d8af3bc` red, `79ab7414` green): `_client_heat_evictions` was incremented and never read, so
+  S3's "evictions reported, and 0 with one healthy client" row was unsatisfiable. Six mutations
+  applied in a **detached worktree**, all six killed. **The operator ruled DO NOT DEPLOY** and made
+  awareness of `tasks/deploy-handoff-2026-08-22.md` the condition; that is met and my half of its
+  section 5 is written. **Three DE rows opened under D373.** Before that: **the operator ruled on the
+  orphaned set and went with the
   recommendation I made** ("I'll go with your recommendations for the fixes"), so the second deploy
   blocker has a cleared path: commit the eight as recovered orphaned work, frontend three
   all-or-none. Measured in the same turn, off the operator's own question: **the council audited
@@ -504,6 +528,54 @@
     depth, and synthetic frames are exactly what N5 and the codex MAJOR said were not good enough.
     So even with the tree clean, **2.9 cannot complete before the CME reopen**, and "everything
     before Phase 3 is clean" is not reachable in this session on the clock alone.
+  - `6a9c52b6` **step 2.9's instrument, BENCH 3.** `scripts/probe_column_stream.py`, 518 lines,
+    ruff clean. Passive NATS only, publishes nothing, exits 1 if the symbol is not already live.
+    Drives the real `OrderBook`, the real `ColumnSampler` through `run(live=..., live_wanted=...)`
+    rather than a loop of its own, which is **gate G10**, and the real `BboDivergenceMonitor` on
+    the `extra_flags` seam. `emit=None`, per D345.
+    **M2's row is the reason the timing half looks the way it does**: the row it replaces measured
+    `get_resting_levels` and `_to_ticks`, under 20 percent of the cost, while `_recompute_scale_ref`
+    stalled the loop, so the criterion as written would have passed with the loop 196 ms late. It is
+    now whole-`sample()` wall time, a per-method breakdown, and the lateness of a co-resident 10 ms
+    ticker, with N5's 3.7 percent harness floor printed beside the measured slot loss.
+    **M4 needs three out-of-band statistics and the BKH2 header carries only the count**, so size and
+    distance are computed from the same tick-keyed dict the encoder was handed; reading the book a
+    second time would race and would answer about a later book.
+    **Sustained is the worst 10 s window, not the mean**: 25/s for half a run and 14/s for the other
+    half averages 19.5 and is not sustained.
+    ✅ **Validated end to end against a THROWAWAY nats and a synthetic tape on a THROWAWAY network**,
+    because the market is shut and an unrun instrument is the debt this commit exists to clear. 500
+    columns in 25 s, every branch reached including the out-of-band path, which needs levels outside
+    the band to execute at all. All four bounded rows passed (rate 20.00/s, period p99 51.08 ms, max
+    51.25 ms, missing slots 0.000 percent). **That run measures the INSTRUMENT, not production.**
+    Harness torn down and all eight production containers confirmed untouched.
+    ⚠️ **And the smoke run produced a real finding rather than a pass**: the running image fails with
+    `ModuleNotFoundError: No module named 'booksmart.heatmap.divergence'`, because it was built
+    `2026-08-21T07:28:43Z` and the module postdates it. That is the deploy-first ordering as a
+    measurement instead of an argument, and it is now the first line of my half of the handoff.
+  - `4d8af3bc` red, `79ab7414` green. **`_client_heat_evictions` was write-only.** Initialised at
+    `server.py:614`, cleared at `:551`, popped at `:884`, incremented at `:927`, and read by nothing
+    outside that file, while the comment introducing it at `:392` claimed the count "is kept so a
+    slow client is measurable rather than merely served late". S3 asks for evictions "reported, and 0
+    with one healthy client", and `probe_column_stream.py` tells its reader to take the number off a
+    product log line, so that row of the acceptance table could not be satisfied at all.
+    Fixed with two lines on the stable key `websocket.heat_evictions`: `state=started` on the 0 to 1
+    edge, which is the only line a dashboard left open for a day ever produces, and `total=N` at
+    `_forget_client`, **unconditional so a healthy run leaves `total=0` behind**. A line emitted only
+    when non-zero makes "nothing was evicted" and "the line was refactored away" the same empty grep.
+    ✅ **Six mutations, all six killed**, run in a **detached git worktree** rather than in the shared
+    tree, because three sessions write this tree with no branches and a mutated `server.py` sitting
+    there even for seconds can be read mid-edit by somebody else's suite. Two arms were strengthened
+    in the green commit and both corrections are named in it: the departure arm had conflated its own
+    two lines because caplog's handler spans the whole test, and the edge arm asserted only at
+    saturation, where an edge moved to the second eviction still counts one announcement.
+  - **DE-10, DE-11, DE-12 in `docs/work-inventory.md`**, under D373's new DEFERRED EVALUATIONS table.
+    D7's +/-512 tick band width, which only BENCH 3's out-of-band distance can falsify; D21's dwell,
+    ruled at 100 ms off NQ on one connection and never re-measured on ES or GC; and the tier ladder,
+    which `sampler.py:222` gates on `emit is not None` and which therefore **has never executed in
+    the shipped configuration at all**, so its cost and its compression ratio are both unmeasured.
+  - **My half of `tasks/deploy-handoff-2026-08-22.md` section 5**, which that file had listed as
+    uncovered. The import check first, because it is measured to fail on the running image today.
 - **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
   legs ACCEPT-WITH-FIXES; part 3, the deploy, has EVERY TREE BLOCKER CLEARED as of 2026-08-22.**
 
@@ -528,14 +600,26 @@
   the writer, and `deploy.ps1` builds, then migrates from the fresh image, then recreates, which is
   that ordering exactly. **Unreviewed is not the same as unsafe, and this one is safe.**
 
-  ⛔ **WHAT ACTUALLY REMAINS IS ONE THING AND IT IS NOT ON THIS TREE: the operator hold**, relayed
-  second-hand by ed and labelled as such below. It was said to them, not to me, so it is context and
-  not an instruction to me, but its stated reason bears directly here and points the same way: the
-  concern is deploying a shared tree while other sessions have work in flight, and **`deploy.ps1`
-  builds every service from this one tree**, so this deploy would ship the refill feature, the
-  iceberg deletion and whatever else has landed since, not only Phase 2. Three sessions are queued
-  on it. That is a decision whose product is a call about production timing across sessions, so it
-  is the operator's rather than mine.
+  ⛔ **THE OPERATOR HAS RULED AND THE DEPLOY IS NOT HAPPENING FROM HERE. 2026-08-22.** The hold was
+  relayed second-hand by ed first and then explicitly by `booksmart-terminal-25`, which put the
+  deploy up as four options and recommended going that night while the market is shut. The operator
+  chose option 4: **do not deploy, hand it over**, and attached a condition in their own words,
+  *"i want the other session to be aware of your notes before deployment"*. **That condition names
+  this session.** The notes are `tasks/deploy-handoff-2026-08-22.md` (`6e864a93`), they are read,
+  and section 5 now carries my half of the verification rather than listing the heatmap column as
+  uncovered. **So step 2.8 part 3 is CLOSED here as handed over, not as blocked.** Nothing about
+  the tree is holding it: the whole-tree gate is empty, the migration is read, and every finding is
+  fixed. What decides the timing is that `deploy.ps1` builds every service from one shared tree, so
+  one run ships 57 commits from three sessions, and the residual risk is attribution rather than
+  quality. That is a production-timing call across sessions, which makes it the operator's.
+
+  ⚠️ **One precondition in that handoff is FAILING right now and it belongs to nobody's work.**
+  `Memory\Available MBytes` read **1,491** against the script's 1,800 abort floor. Both bridge fixes
+  invalidate the `COPY src/ ./` layer at `services/rithmic-bridge/Dockerfile:9`, so `dotnet publish`
+  reruns from scratch, and a build of that order bounced the Docker engine mid-RTH on 2026-08-18.
+  ed's reading is worth carrying: three sessions holding contexts on one host is plausibly part of
+  that number, which would make it partly ours to clear rather than something to wait out. Re-measure
+  at the moment of the deploy; do not read the recorded value as the answer.
 
   ⚠️ **Two stale headings in THIS file were corrected the same day and the reason is worth keeping.**
   `### 2.8 part 3, the deploy, still BLOCKED` sat over a body stating the blockers were gone, and a

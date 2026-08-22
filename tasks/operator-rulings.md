@@ -1377,6 +1377,8 @@ recommendation with the fourth check unread.
 | The other sessions read the notes before anyone deploys | `tasks/deploy-handoff-2026-08-22.md`, path sent to both |
 | The checklist itself: what ships, the four preconditions, the migration, the verification | `tasks/deploy-handoff-2026-08-22.md` |
 | That the recommendation to deploy now was MINE and was not taken | this row |
+| ✅ The condition, MET for the heatmap Phase 2 session (`ab`) on 2026-08-22 | Notes read; `tasks/heatmap-phase-2-2026-08-21.md` STATUS and NEXT record the ruling, and step 2.8 part 3 is closed there as **handed over** rather than blocked. That session's half of the handoff's section 5 verification is written into `tasks/deploy-handoff-2026-08-22.md`, which had listed the heatmap column as uncovered |
+| ⚠️ Precondition 3, re-measured after the handoff was written | **2,928 MB at 2026-08-22T07:37:43Z**, against 1,491 MB at 04:15Z and an abort floor of 1,800, so the one failing check now PASSES. It is perishable and the handoff's own instruction stands: re-run section 3 at the moment of the deploy rather than reading either value as the answer |
 
 ---
 
@@ -1437,6 +1439,7 @@ their reasoning in `docs/work-inventory.md` D372, and both became rows in the ne
 | Q-SVI.3 as the operator's own departure, and its blocking definitional gap | `docs/work-inventory.md` D372 and DE-1 |
 | The rule: a deferred evaluation gets a row in the turn the decision is taken | `docs/work-inventory.md` D373 |
 | The register itself, seeded with the nine deferrals this batch generated | `docs/work-inventory.md`, section DEFERRED EVALUATIONS |
+| ✅ The rule applied outside the batch that created it, by the heatmap Phase 2 session | `docs/work-inventory.md` **DE-10, DE-11, DE-12**: D7's +/-512 tick band width, D21's 100 ms dwell measured on NQ alone, and the tier ladder, which `sampler.py:222` gates on `emit is not None` and which has therefore never executed in the shipped configuration at all |
 | The doctrine half of the answers, as ledger claims | `docs/market-dynamics-ledger.md` section 8 |
 | The answers annotated against the questions themselves | `tasks/signal-redesign-workspace-plan-2026-08-21.md` |
 | Do not implement yet | this row |

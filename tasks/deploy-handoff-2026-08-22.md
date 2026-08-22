@@ -167,9 +167,37 @@ so both are checkable the moment the recreate finishes:
   failing to normalise, not a live one. Scroll the tape back past the F16 deploy boundary and
   confirm older markers still render.
 
-**Not mine, and named here only so nobody assumes it was covered:** the heatmap live column
-end to end, and the first rows arriving in `refill_episodes`. Those belong to their own sessions'
-verification steps.
+**The heatmap Phase 2 session's, added 2026-08-22 after reading these notes.** The first check
+needs nothing but the recreate; the rest need the reopen.
+
+- **The import check is the cheapest one here and it is a real gate, not a formality.** Measured
+  2026-08-22: the running image cannot import `booksmart.heatmap.divergence` at all, because it
+  was built `2026-08-21T07:28:43Z` and the module landed after that. Everything below depends on
+  this passing, and it is the deploy-first ordering as a measurement rather than an argument.
+  From PowerShell, not the Bash tool:
+  `docker compose exec -T booksmart python -c "import booksmart.heatmap.divergence; print('ok')"`
+- **The live column, end to end.** Subscribe a browser to `HEAT_COLUMN` and confirm BKH2 frames
+  arrive on the binary subprotocol. A JSON client must receive none: `_enqueue_for_client`
+  requires explicit membership rather than `_topics_allow`, because a client inside its connect
+  window has no recorded topic set and the back-compat rule would otherwise hand it twenty binary
+  frames a second it cannot parse.
+- **Nothing should log `heatmap sampler slot failed`.** That line is rate limited to one traceback
+  a minute at 50 ms, so one occurrence is not one failure; read `failed_slots` rather than
+  counting lines.
+- **The eviction reporting is new as of `79ab7414` and postdates the rest of this file.** The
+  stable key is `websocket.heat_evictions`. A healthy dashboard that connects and leaves emits
+  exactly one line, `total=0`, and no `state=started`. The zero is deliberately positive rather
+  than silent, because an empty grep otherwise means both "nothing was evicted" and "the line was
+  removed". A `state=started` line means that client is shedding columns now.
+- **BENCH 3, `scripts/probe_column_stream.py`, is the S3 acceptance gate** and needs live tape as
+  well as this image, so it lands after the reopen. It is passive, publishes nothing, and exits 1
+  if the symbol is not already live. Note that `scripts/` enters the image on this deploy
+  (`2a051f1`), so after it runs the probe is reachable through `docker compose exec` as well as
+  through a mounted throwaway container.
+
+**Not mine either, and named here only so nobody assumes it was covered:** the first rows arriving
+in `refill_episodes`. That belongs to the book-persistence session, which is the one that could
+not be reached.
 
 **Known non-issues, recorded so they are not re-raised as findings:** `docker-compose.yml:54`
 carries `BOOK_RESEED_ENABLED: "true"` on `booksmart`, which is GC. It is deliberate, from
