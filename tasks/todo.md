@@ -17,10 +17,20 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 **LAST UPDATED:** 2026-08-22
 **DONE:** baseline green 44/44 on the three existing files; red tests for all four
 changes `07ff1fc1` — 5 failures, each for the stated reason ('#0ff' vs '#eee',
-placements absent); green edits in the five source files (this commit), targeted
-run 48/48.
-**NEXT:** step 3 — mutation pass on the three new guards, then `npx tsc -b`, full
-`npx vitest run`, eslint on touched files, `graphify update .`, push.
+placements absent); green edits in the five source files `c69ec170`, targeted run
+48/48; mutation pass — all three guards kill (ink->acc: 2 drawings tests fail;
+toolbar seg deleted: toolbar test fails; popover section deleted: SettingsPopover
+test fails), reverts confirmed by empty diff; `npx tsc -b` clean; full
+`npx vitest run` 144 files / 1602 tests green; eslint clean on the nine touched
+files; `graphify update .` run.
+**NEXT:** opus-phase-reviewer DISPATCHED (operator asked for an xhigh review of
+this work). Report path: `docs/frontend-settings-relocation-review-2026-08-22.md`
+(+ `.gitignore` negation to land with it). Commits under review: `07ff1fc1` (red)
+and `c69ec170` (green); citations resolve with `git show c69ec170:<path>`. Scope:
+the two commits only — the four operator asks, red-before-green integrity, guard
+quality, blast radius. Check for its output: `ls
+docs/frontend-settings-relocation-review-2026-08-22.md`. On return: write/keep
+the report tracked, fix real findings, push, trace-to-request, close.
 **DECIDED:** custom SVG gear + icon-only wheel seg (operator chose via question);
 `dc.colors.ink` for drawing strokes instead of a literal `#f0f0f5` (my recommendation,
 operator approved with the plan). Full plan:
