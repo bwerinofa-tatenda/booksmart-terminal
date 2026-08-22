@@ -14,8 +14,10 @@ tracker, the clip statistic and the persistence path are in the tree behind no
 flag, the mutation pass kills 18 of 18, and the full suite is 6324 passed / 27
 skipped at bbd05515. NOT DEPLOYED, by design: it joins the §9.6 queue rather
 than forcing its own recreate, and migration 0038 must go with or ahead of that
-image, never after it
-LAST UPDATED: 2026-08-22, §9.5 step 6 close
+image, never after it. ALL 25 OPERATOR QUESTIONS ARE ANSWERED (D372); the
+artifact fold is the only piece of that item still open, and it is gated on the
+operator choosing between the page and the paused explanation document
+LAST UPDATED: 2026-08-22, the 25 answers recorded
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -255,10 +257,35 @@ NEXT:
   discriminator before deploying: if `(Get-Item .env.prod).LastWriteTimeUtc` is
   earlier than `docker inspect <c> --format '{{.Created}}'` for every
   container, nothing is staged and no diff is needed.
-- Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ, Q-VP,
-  Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
-  to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
-  the artifact.
+- ~~Operator answers the Part-four questions (Q-SVI, Q-DLT, Q-ABS, Q-LGT, Q-LIQ,
+  Q-VP, Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets
+  recorded to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded
+  back into the artifact.~~ **ANSWERED 2026-08-22, all 25.** Recorded in
+  `docs/work-inventory.md` **D372**, in `tasks/operator-rulings.md` under that date,
+  and the doctrine half as eleven entries in `docs/market-dynamics-ledger.md`
+  section 8. The answers are annotated in place at the head of §3 and at §8.5.
+  Twenty-four are ratified desk recommendations and stay the desk's per D298;
+  **Q-SVI.3 is the operator's own departure** and is blocked on a definition of
+  "optimal" before it is blocked on data (**DE-1**).
+- **PENDING, and it is the unfinished half of the item above: fold the answers back
+  into the published artifact.** The 25 questions are live on the page as open
+  questions and are now answered, so the page currently misrepresents the state.
+  URL, favicon and title are unchanged; the §5 gates re-run.
+  ⚠️ **Settle the overlap first.** The operator is considering a separate document
+  recording each question with an explanation of its chosen answer and **PAUSED it in
+  the same message** ("pause on this though"), so the artifact fold and that document
+  would carry the same reasoning to the same reader. Do not start the document, and
+  do not republish before the operator says which surface carries the explanations.
+- **NEW STANDING RULE, D373: any decision taken now that depends on an evaluation
+  later gets a row in the `DEFERRED EVALUATIONS` table in `docs/work-inventory.md`,
+  in the turn the decision is taken.** Operator ruling 2026-08-22, generalised by
+  them from Q-ABS.4 in the same sentence that raised it. The table is seeded with the
+  nine deferrals D372 generated. ⚡ **Three are runnable today with no gate at all:
+  DE-4** (does `max(static floor, session percentile)` ever bind on both arms, or is
+  the hybrid a constant in costume), **DE-9** (re-express the delta divergence floors
+  as measured percentiles), and the first half of **DE-5** (what fraction of 60 s
+  follow-through windows contain zero prints, by session, since a window with no
+  prints labels "no follow-through" when the fact is "no data").
 - ~~Operator rules on §7.1 and §7.2.~~ RULED 2026-08-22: both go ahead ("S7.1 and
   S7.2: I'll go with your recommendations on this, 7.2 is quite important"),
   ratifying desk recommendations per D298. Folded into
@@ -806,6 +833,50 @@ all."
 
 These are interpretation, not measurement, and the artifact styles them as such.
 Each ends with its numbered questions.
+
+> ✅ **ALL 23 QUESTIONS IN THIS SECTION ARE ANSWERED, 2026-08-22, together with the
+> two in §8.5. Full text and reasoning: `docs/work-inventory.md` **D372**. Ruling
+> register: `tasks/operator-rulings.md`, section dated 2026-08-22. Doctrine half:
+> `docs/market-dynamics-ledger.md` section 8.**
+>
+> **Twenty-four of the 25 are the operator going with the desk recommendation**, so
+> per **D298** the reasoning stays this session's to answer for; do not record them
+> as the operator deciding. ⚖️ **Q-SVI.3 is the operator's OWN decision and departs
+> from both options offered**: not a fixed 400-contract clock and not a killzone
+> sub-clock, but *"session specific: measure and decide the most optimal bucket size
+> for each session for each product."* ⚠️ **It is blocked on a DEFINITION before it
+> is blocked on data**, because "optimal" has several candidate objective functions
+> that disagree and a volume clock is already session-adaptive by construction. See
+> **DE-1**.
+>
+> **The answers in one line each.** SVI: 1 event not clock, 2 instant for episode
+> timestamps and confirmed for bias, 3 the departure above. DLT: 1 floors become
+> measured percentiles per session bucket, 2 session CVD gets a seat and stays
+> day-anchored, 3 firmness on the card over the window the divergence read already
+> uses. ABS: 1 ship a stated reclaim prior and fit from replay, 2 REJECTED is worth
+> about double a HELD, 3 fizzle counts do reach the context as a base rate, 4 fold
+> flow-absorption in log-only then evaluate whether it adds anything. LGT: 1 hybrid
+> `max(static floor, session percentile)`, 2 high-HHI burst beats one large print
+> beats a low-HHI crowd burst, 3 clocks scale with the session, log both, and fit
+> later. LIQ: 1 weights as the lean, with the two far states carrying location only,
+> 2 holding time is the right normalizer and the episode layer takes a tighter near
+> cut, 3 far stacks join `heatmap_targets_ranked`, 4 generalize the S1-S6 machine
+> rather than grow a parallel one. VP: 1 acceptance is consecutive closes outside
+> plus volume built, and the reaction machine keeps its 120 s / 150 for the
+> S-patterns, 2 session-anchored beats rolling once the session is mature, 3 value
+> stays VOTELESS. OPT: 1 keep the fade-only asymmetry, no mirror, 2 walls join the
+> shared level grid, 3 weight the options dimension per product.
+>
+> 🔑 **Nine of the answers depend on an evaluation that has not run**, and each has a
+> row in the new `DEFERRED EVALUATIONS` table in `docs/work-inventory.md` (**D373**,
+> the operator's standing rule, given while answering Q-ABS.4). Three of the nine are
+> runnable today with no gate: **DE-4**, **DE-9**, and the first half of **DE-5**.
+>
+> ⚠️ **NOT IMPLEMENTED, deliberately.** The operator's scope was *"record the
+> decisions and do the follow through, dont implement yet"*. A separate document
+> recording each question with an explanation of its chosen answer is **PAUSED at
+> their instruction** and is not started; it overlaps the published artifact, and
+> that overlap should be settled before either moves.
 
 #### 3.1 How I'd read SVI
 
@@ -1380,6 +1451,19 @@ sequenceDiagram
 
 **8.5 Numbered questions for the page** (same structure as Part four; the
 Q-regex in the transcription checker already matches them):
+
+> ✅ **BOTH ANSWERED 2026-08-22, as the operator going with the desk
+> recommendation. Reasoning: `docs/work-inventory.md` **D372**.**
+> **Q-LOAD.1: arming requires TWO OR MORE same-side bursts within a window.** A
+> campaign is repeated by definition, and single-burst arming admits every one-off
+> into the population, which poisons the base rate the logged episodes exist to
+> establish. This is the log-mode prior only; both definitions are measured from the
+> same logs, tracked as **DE-8**.
+> **Q-LOAD.2: the DASHBOARD TAPE, not Telegram, while the detectors run log-only.**
+> This follows §8.0 rather than negotiating with it. A chart is read when the trader
+> looks, which is what "loading never emits on its own" describes; a Telegram push
+> arrives whether or not they look and reads as something to act on, which is
+> emission in everything but name. Same line as D371 draws for the refill surface.
 
 - Q-LOAD.1—What counts as a campaign: does one qualifying burst arm the
   ledger, or does arming require two or more same-side bursts within a window?

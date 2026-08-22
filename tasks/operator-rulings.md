@@ -1377,3 +1377,67 @@ recommendation with the fourth check unread.
 | The other sessions read the notes before anyone deploys | `tasks/deploy-handoff-2026-08-22.md`, path sent to both |
 | The checklist itself: what ships, the four preconditions, the migration, the verification | `tasks/deploy-handoff-2026-08-22.md` |
 | That the recommendation to deploy now was MINE and was not taken | this row |
+
+---
+
+## 2026-08-22 - the 25 design answers, and a new rule for deferred evaluations
+
+**One message carried three separable things, and the second is the one that outlives the batch.**
+The operator answered all 25 open design questions in
+`tasks/signal-redesign-workspace-plan-2026-08-21.md`, marked 24 of them **R** (go with the
+recommendation), departed on one, and while answering Q-ABS.4 invented a general rule about how
+deferred evaluations are tracked. They also drew a scope boundary a resume must not overrun.
+
+🔑 **The 24 R answers are recorded per D298 as the operator going with decisions this session
+recommended, NOT as the operator deciding.** They were given against a 25-row table this session
+wrote, which stated each option and named the recommended one with its reason. Agreeing to that is
+agreeing to reasoning this session claimed to have already done; it is neither authoring nor review.
+The substance is in `docs/work-inventory.md` D372 and is not repeated here.
+
+⚖️ **Q-SVI.3 is the operator's OWN decision and departs from both options offered.** Asked whether a
+400-contract bucket is the right SVI clock for GC or whether the episode layer should read a faster
+sub-clock during killzones, they answered neither: *"Can we make it session specific? measure and
+decide the most optimal bucket size for each session for each product."* ⚠️ **It is a measurement
+task standing in front of an implementation task, and it is blocked on a DEFINITION before it is
+blocked on data.** "Optimal" has several candidate objective functions that disagree, and a volume
+clock is already session-adaptive by construction, so the live question is whether it adapts
+*enough*. That definitional gap is the first thing whoever picks this up has to settle.
+
+⚖️ **THE NEW STANDING RULE, and the generalisation is the operator's own.** Given while answering
+Q-ABS.4: *"the evaluation of 'adds nothing' must be added into our work inventory as an open item we
+will need to do at a later date (I want this as a rule for any decision that is made now that
+depends on future evaluation, its easy to forget we wanted to evaluate something in a week if we've
+had work throughout the week)."* They named one evaluation and then made it a rule for all of them
+in the same sentence. 🔑 **The failure mode they named is why it cannot live in the decision row it
+belongs to**: a `Dnnn` row is read when someone asks about that decision, and a deferred evaluation
+has the opposite access pattern, because the decision it hangs off reads as settled and nobody looks
+behind it. A week of unrelated work is exactly what makes a buried clause unreachable. It now lives
+in a `DEFERRED EVALUATIONS` table in `docs/work-inventory.md`, seeded with the nine deferrals this
+batch generated, so the rule fires on the batch that created it.
+
+⚠️ **The scope boundary was explicit, and both halves are stops rather than steps.** *"for now lets
+record the decisions and do the follow through, dont implement yet"* - no code. And *"Im considering
+a document that records these questions and an explanation of the chosen answer (pause on this
+though)"* - the document is PAUSED, not deferred and not forgotten, and it is not started. 🔑 **It
+overlaps the published artifact, and that overlap is what should be settled before either moves**,
+since both would carry the same reasoning to the same human reader.
+
+**Two answers came back with questions attached, and both were answered at the desk.** On Q-LGT.1
+(*"will this need measurement?"*) the answer is yes, three ways, and the third can kill the design
+before any code exists: whether both arms of `max(static floor, session percentile)` ever bind. On
+Q-LGT.3 (*"I did not measure them, its just what made sense at the time ... chime in here"*) the
+answer is that the instinct is right and the clocks do not need fitting, because a follow-through
+window is a sampling choice rather than a threshold - but a nearby validity question does matter,
+which is whether an overnight 60-second window contains any prints at all. Both are recorded with
+their reasoning in `docs/work-inventory.md` D372, and both became rows in the new table.
+
+| what was ruled | where it lives now |
+|---|---|
+| All 25 answers, 24 of them ratified recommendations that stay this session's | `docs/work-inventory.md` D372 |
+| Q-SVI.3 as the operator's own departure, and its blocking definitional gap | `docs/work-inventory.md` D372 and DE-1 |
+| The rule: a deferred evaluation gets a row in the turn the decision is taken | `docs/work-inventory.md` D373 |
+| The register itself, seeded with the nine deferrals this batch generated | `docs/work-inventory.md`, section DEFERRED EVALUATIONS |
+| The doctrine half of the answers, as ledger claims | `docs/market-dynamics-ledger.md` section 8 |
+| The answers annotated against the questions themselves | `tasks/signal-redesign-workspace-plan-2026-08-21.md` |
+| Do not implement yet | this row |
+| The explanation document is PAUSED and not started, and overlaps the artifact | this row |

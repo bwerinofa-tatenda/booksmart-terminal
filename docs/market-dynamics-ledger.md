@@ -3507,3 +3507,171 @@ is followed by continuation, rejection, or neither is the question a trader woul
 answered, and no part of this touches it. One artefact was found and excluded rather than averaged
 in: GCQ6 returns a median of 0.861 over 18 bins, which is the residue of a contract that had already
 rolled away, not a gold session behaving differently.
+
+---
+
+# 8. How the streams are read
+
+Eleven doctrine rulings settled on 2026-08-22 when the operator answered the 25 open design questions
+in `tasks/signal-redesign-workspace-plan-2026-08-21.md`. They are *convention* rather than *measured*:
+each is a decision about what an event MEANS, taken so that the code has something to be right or
+wrong about, and several carry a deferred measurement that may revise them. The engineering half of
+those answers is in `docs/work-inventory.md` D372 and does not belong here; what follows is only the
+part that is a claim about the tape. Where an answer has a measurement pending, the row that tracks it
+is named.
+
+## 8.1 The flip from continuation loading to a trap being set is resolved by an event, not by a clock
+
+**Manual:** trader. **Evidence:** *convention*. **Date:** 2026-08-22.
+
+One-sided pressure that runs for many buckets with no price progress is the same reading at minute two
+and at minute forty. What changes it is not elapsed time and not the magnitude of the pressure, but a
+level breaking or a level holding. So no timeout constant enters the design, and no pressure threshold
+gets to declare a trap on its own.
+
+The reason to prefer the event is that the alternative encodes an assumption nobody can defend: a
+duration cutoff asserts that pressure decays into a trap at a particular age, which is a claim about
+patience that varies by session, by product and by what else is on the tape. The event is observable,
+the clock is a guess wearing a number.
+
+*Not measured and it matters:* whether the resolving event arrives often enough for this to be
+actionable. If a large fraction of loading episodes end without either a break or a defended hold, the
+design has no verdict for them and the honest label is unresolved rather than trap.
+
+## 8.2 Session cumulative delta is day-anchored, and a killzone reset erases exactly what it exists to carry
+
+**Manual:** trader. **Evidence:** *convention*. **Date:** 2026-08-22.
+
+Session CVD earns a seat as a running conviction input because the classifier reads only rolling
+windows, so "buyers have been net long all day" is invisible to the vote even though the tracker
+computes it. The anchoring is the whole of the input. A CVD reset at each killzone boundary produces a
+number that is accurate and useless: it says what happened since the last reset, which is what the
+rolling windows already say.
+
+The claim is that a session has one accumulation story, not four, and the value of the input is that it
+spans the boundaries the other inputs stop at.
+
+## 8.3 A rejection is worth about double a hold as reversal evidence, because surplus outranks sufficiency
+
+**Manual:** trader. **Evidence:** *convention*. **Date:** 2026-08-22.
+
+A HELD absorption event proves the defenders had ENOUGH size to stop the aggression. A REJECTED event
+proves they had MORE than enough, because price was pushed back through the aggressor's own level. The
+two are not degrees of the same fact: one is a boundary condition and the other is evidence of surplus
+capacity that was not needed to hold and was spent anyway.
+
+The doubling is a prior, not a measurement, and it is deliberately coarse. What it encodes is only the
+ordering plus a rough sense that the gap is large rather than marginal.
+
+*Not measured and it matters:* whether the follow-through after REJECTED actually differs from HELD by
+anything like a factor of two, and whether the difference survives conditioning on distance from value.
+
+## 8.4 The absorption stream is all drama and no denominator, so any probability attached to it is conditioned on firing
+
+**Manual:** trader and risk. **Evidence:** *mechanism*. **Date:** 2026-08-22.
+
+Fizzles, the bursts that resolved into nothing, never reach the AI at all. Only events that fired are
+delivered. So "absorption at this level" carries no base rate: the model sees the numerator and never
+the denominator, and every probability it forms is implicitly conditioned on an event having occurred
+rather than on how often occurrence means anything.
+
+The fix ruled on is to deliver fizzle counts as context, which turns a stream of verdicts into a
+frequency. Six bursts that died at this level before this one held is a different fact from a hold with
+no history, and today the two are indistinguishable downstream.
+
+This is a property of the delivery path rather than of the market, which is why it is labelled
+*mechanism*. It is recorded here because it silently biases every reading built on the stream.
+
+## 8.5 Concentration outranks size: a high-HHI burst says more than a single large print, and a low-HHI burst of the same volume says least
+
+**Manual:** trader. **Evidence:** *convention*. **Date:** 2026-08-22.
+
+Given the same traded volume, the ordering is a concentrated burst first, one large print second, a
+diffuse burst last. A concentration index near one means a single actor is working a meta-order, which
+is persistent intent and tends to continue. The same volume spread thinly across many participants is a
+crowd event, usually news-driven, and usually mean-reverting once the crowd is finished.
+
+The single large print sits between them because it demonstrates one actor with size, but says nothing
+about whether that actor is still working. The burst says the actor is still there.
+
+*Not measured and it matters:* where the concentration cut actually falls on gold. The ordering is
+defensible without a number; acting on it needs one.
+
+## 8.6 A level price will not reach carries location only, because its stacking and pulling cannot be tested
+
+**Manual:** trader. **Evidence:** *convention*, resting on a *measured* boundary. **Date:** 2026-08-22.
+
+The book shows intent before it trades, and the price of that privilege is that intent can be withdrawn
+for free. Distance is what decides whether the intent is testable. On all three products the near cut
+lands within four per cent of the median half-hour's travel, so near operationally means reachable
+inside about thirty minutes. Beyond that, size sitting on the book is scenery: it can be stacked or
+pulled at no cost and nothing will come to ask whether it was real.
+
+So far states contribute LOCATION and nothing else. They mark where a level is, not what anyone at that
+level intends. Near states carry the fill-versus-cancel question, which is the part that is worth
+weighting, and among them the rarest and best evidenced ranks highest: absorption is prints-confirmed
+and cannot be faked, a defended level or an unfilled pull is inference from the book alone.
+
+*Not measured and it matters:* whether the episode layer's own near cut should be tighter than the
+marker's. The primitives are persisted so the boundary is fittable by query, and that fit is DE-6.
+
+## 8.7 The session-anchored profile is the market's memory; a rolling window forgets the morning
+
+**Manual:** trader. **Evidence:** *convention*. **Date:** 2026-08-22.
+
+Once a session is mature, the session-anchored volume profile matters more than the rolling
+120-minute developing window. The rolling window is the right instrument early, when there is nothing
+else, and the wrong one late, because it discards the part of the session that established where
+business actually got done.
+
+Value exists to answer where the market last agreed on fair. A window that forgets the morning answers
+a narrower question, which is where it has agreed recently, and that is a question the flow streams
+already answer better.
+
+## 8.8 Value does not vote, because a map should not vote
+
+**Manual:** trader. **Evidence:** *convention*. **Date:** 2026-08-22.
+
+Value stays voteless by design even once it has a real classifier available. It is the slowest and most
+load-bearing stream in the stack, and it is the only one with no vote, which reads as a defect until the
+question is put plainly: value tells you WHERE YOU ARE, not what to do.
+
+Every other stream describes behaviour relative to the agreement value records. Giving the map a vote
+in the same tally as the behaviour it provides the frame for double-counts the frame, and it makes the
+geometry compete with the flow rather than locate it.
+
+## 8.9 A blunt regime call may subtract conviction without being trusted to add it
+
+**Manual:** trader and risk. **Evidence:** *convention*, resting on a *mechanism*. **Date:** 2026-08-22.
+
+The options regime call is literally the sign of one number, total gamma exposure. It is a climate
+reading with wide error bars, not a signal. The asymmetry ruled on follows directly: a mean-reversion
+regime fades continuation conviction, and a momentum regime gets NO mirror that adds conviction back.
+
+The general form is worth carrying past this one case. An instrument accurate enough to warn is not
+automatically accurate enough to encourage, because the two errors cost differently: a false damp
+forgoes a trade, a false boost takes one.
+
+## 8.10 Gold's options field is structurally poorer than the index products', so the dimension is weighted per product
+
+**Manual:** trader. **Evidence:** *mechanism*. **Date:** 2026-08-22.
+
+Two facts about the plumbing, not about gold's behaviour. The GC chain carries monthly expiries only and is thin, so its
+walls move slowly and carry less information than ES and NQ walls of nominally the same shape. And the
+dealer-flow enrichment, vanna and charm, exists only on the CBOE path, which serves ES and NQ; GC runs
+on the Rithmic path and never sees it.
+
+So a uniform weight across products does not treat them equally, it overweights the product with the
+worst data. The per-product weight is what makes the treatment equal.
+
+## 8.11 A campaign is repeated by definition, so one burst does not arm the ledger
+
+**Manual:** trader. **Evidence:** *convention*. **Date:** 2026-08-22.
+
+Arming the loading ledger requires two or more same-side bursts within a window rather than one. A
+single burst is an event; a campaign is a pattern, and the word carries the repetition. Arming on one
+burst admits every one-off into the population and poisons whatever base rate the logged episodes are
+supposed to establish.
+
+This is the log-mode prior only. Both definitions are measured from the same logged episodes and the
+prior is what the fit moves away from, which is DE-8.
