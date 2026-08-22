@@ -779,6 +779,18 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       a graceful boot fills the book, so the lever would then log `book.reseed_skipped_seeded` and
       arm 2 would have to be set up again. Nothing was killed and NQ still reads
       `BOOK_RESEED_ENABLED=false` live.
+      ✅ **THE HAZARD IS CLOSED, 2026-08-22, AND IT CLOSED TWICE OVER.** The edit was committed as
+      `d336d2f3` and pushed, which ended the uncommitted half; the flag was then PARKED BACK to
+      `"false"` under **D366**, which ends the other half. 🔑 **The commit did NOT make it safe, and
+      that is the part worth carrying**: committing turned an invisible hazard into a visible one
+      and left the actual risk untouched, because `scripts/deploy.ps1` names `docker-compose.yml` in
+      `$ComposeFiles` at `:16` and recreates at `:585` whatever that file's state in git. ⚠️ **The
+      other session's N8 precondition cannot see either half.** It is `git status --porcelain -- src
+      frontend/src alembic config skills scripts Dockerfile pyproject.toml alembic.ini`, which omits
+      `docker-compose.yml` and reports only UNCOMMITTED paths, so a committed compose change made
+      after the reviewed revision is invisible to it twice over. That list was widened under D363
+      from the Dockerfile's `COPY` set, which answers what enters the IMAGE; a deploy also
+      recreates, and the compose file is the recreate's input.
       🔑 **WHY THE GATE WAS RE-DERIVED RATHER THAN REUSED, because reusing it would have refused the
       best window of the day.** Arm 1's `1.5 to 10 min since the last drop` was built for a metronome
       and the loop stopped being one: episodes at 18:43:50Z, 18:57Z (six attempts over 54 s) and
@@ -828,9 +840,17 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       major G11-A, one level down: a structural claim about the document's own state that the
       document falsifies. **The command pair it carries is still correct and is arm 2's instrument
       too**, because both arms use the same ungraceful stop and differ only in the lever.
-      ▶ **THE SINGLE NEXT ACTION is step 13's ARM 2 on NQ, with the lever ON**, in two moves: the
-      graceful recreate that picks the compose value up, which is plumbing and proves nothing, then
-      the same kill-and-start below, which is the measurement.
+      ▶ **THE SINGLE NEXT ACTION is step 13's ARM 2 on NQ, and it is THREE moves rather than two,
+      because the lever was PARKED BACK to `"false"` under D366.** Move 0 is re-flipping
+      `BOOK_RESEED_ENABLED` to `"true"` on `booksmart-nq` in `docker-compose.yml` and committing it;
+      move 1 is the graceful recreate that picks the compose value up, which is plumbing and proves
+      nothing; move 2 is the kill-and-start below, which is the measurement. **Do all three inside
+      one session.** The park exists so the flag is never armed in a tree another session may deploy
+      from, and re-flipping it early recreates exactly the hazard it closed.
+      🛑 **AND IT CANNOT RUN BEFORE THE GLOBEX REOPEN AT 2026-08-22 22:00Z**, because arm 2's
+      criterion is a level count rising from near 0 to steady state, which needs live flow. Monday
+      2026-08-24 is the fallback. This is the same day-versus-hour error the block above records, so
+      check the date and not only the clock.
       ▶ **THE SINGLE NEXT ACTION is step 13's arm 1 on NQ, and it is HELD until the bridge is
       reconnect-quiet.** Re-check with the two greps in step 13's new precondition before any
       attempt; if today's session goes quiet before about 21:00Z the run is available today, and
