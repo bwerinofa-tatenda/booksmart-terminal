@@ -779,9 +779,22 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       a graceful boot fills the book, so the lever would then log `book.reseed_skipped_seeded` and
       arm 2 would have to be set up again. Nothing was killed and NQ still reads
       `BOOK_RESEED_ENABLED=false` live.
-      ✅ **THE HAZARD IS CLOSED, 2026-08-22, AND IT CLOSED TWICE OVER.** The edit was committed as
-      `d336d2f3` and pushed, which ended the uncommitted half; the flag was then PARKED BACK to
-      `"false"` under **D366**, which ends the other half. 🔑 **The commit did NOT make it safe, and
+      ✅ **THE HAZARD IS CLOSED, 2026-08-22, AND IT CLOSED TWICE OVER.** The edit reached `HEAD` and
+      was pushed, which ended the uncommitted half; the flag was then PARKED BACK to `"false"` under
+      **D366**, which ends the other half.
+      ❌ **THIS BLOCK FIRST SAID THE EDIT "WAS COMMITTED AS `d336d2f3`", AND THAT IS FALSE.** `git
+      show --stat d336d2f3` is one file, this plan, 59 insertions, and no compose change. The arming
+      reached `HEAD` in **`8f7f6604 feat(compose): stage the live column tail on NQ`**, the OTHER
+      session's commit, which swept my working-tree compose edit before my own path-scoped commit
+      ran. Mine then found `docker-compose.yml` already clean, committed the plan file alone, and
+      exited 0 under a subject describing work it does not contain.
+      📏 **THE TELL WAS ON SCREEN AND IT IS FREE: two paths named, `1 file changed` reported.** Read
+      the file count against the number of paths you named on the command line; the difference is
+      exactly what another session already took. 🔑 **This is the known sweep hazard running one step
+      further than recorded, and the extra step is the dangerous one:** the recorded form is that my
+      uncommitted work rides their commit, which is merely untidy, while this form makes MY OWN
+      commit subject false about its own diff, with no warning from git and nothing in the log to
+      show it. `git log -S` on a string from the change is what recovers the truth. 🔑 **The commit did NOT make it safe, and
       that is the part worth carrying**: committing turned an invisible hazard into a visible one
       and left the actual risk untouched, because `scripts/deploy.ps1` names `docker-compose.yml` in
       `$ComposeFiles` at `:16` and recreates at `:585` whatever that file's state in git. ⚠️ **The
