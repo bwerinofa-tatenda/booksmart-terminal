@@ -27,8 +27,10 @@ describe('OverlayPopover', () => {
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
-    expect(screen.getByText('CHART TEXT')).toBeInTheDocument();
-    expect(screen.getByText('SCROLL WHEEL')).toBeInTheDocument();
+    // Moved out 2026-08-22: CHART TEXT to the settings popover, SCROLL WHEEL to the
+    // chart toolbar. Absence here is the pin on that move.
+    expect(screen.queryByText('CHART TEXT')).toBeNull();
+    expect(screen.queryByText('SCROLL WHEEL')).toBeNull();
   });
 
   it('a master checkbox writes the per-product slice', () => {

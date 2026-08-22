@@ -383,3 +383,29 @@ describe('drawings overlay — hit-test reads the painted geometry (§1/§2)', (
     expect(layer.hitTest(after, spy.segments[1].y1)).toEqual({ id: 't', part: 'a' });
   });
 });
+
+describe('drawings overlay — stroke colour (operator 2026-08-22)', () => {
+  const vb = bars(T0, 60, 40);
+
+  it('lines stroke with ink, not the accent', () => {
+    const spy = spyCtx();
+    const d: Drawing = { id: 'h', kind: 'hline', a: { ts: T0, px: 50 } };
+    makeDrawingsOverlay(() => state({ drawings: [d] })).draw(makeDc(vb, spy.ctx));
+    expect(spy.ctx.strokeStyle).toBe('#eee'); // colors.ink; the accent fixture is '#0ff'
+  });
+
+  it('selected-trend handles fill with ink and outline in bg', () => {
+    const spy = spyCtx();
+    const trend: Drawing = {
+      id: 't',
+      kind: 'trend',
+      a: { ts: T0 + 5 * 60, px: 40 },
+      b: { ts: T0 + 25 * 60, px: 60 },
+    };
+    makeDrawingsOverlay(() => state({ drawings: [trend], selectedId: 't' })).draw(
+      makeDc(vb, spy.ctx),
+    );
+    expect(spy.ctx.fillStyle).toBe('#eee'); // colors.ink
+    expect(spy.ctx.strokeStyle).toBe('#000'); // colors.bg — the handle outline, set last
+  });
+});

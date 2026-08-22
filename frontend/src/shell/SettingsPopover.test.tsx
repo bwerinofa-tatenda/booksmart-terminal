@@ -107,3 +107,22 @@ describe('SettingsPopover — green accent swatch (round-4 FIX 4)', () => {
     expect(useThemeStore.getState().scheme).toBe('house');
   });
 });
+
+describe('SettingsPopover — chart text size (moved from the overlays popover)', () => {
+  beforeEach(reset);
+  afterEach(reset);
+
+  it('renders the CHART TEXT seg and writes the app-wide chtext slice', () => {
+    const ds = createFakeDataSource();
+    const anchorRef = createRef<HTMLElement>();
+    renderShell(<SettingsPopover open onClose={() => undefined} anchorRef={anchorRef} />, {
+      ds,
+      product: { active: 'gc' },
+    });
+
+    expect(screen.getByText('CHART TEXT')).toBeInTheDocument();
+    // getByText, not getByRole — see the CUSTOM test above for why (portal a11y-hidden).
+    fireEvent.click(screen.getByText('XL'));
+    expect(useThemeStore.getState().chtext).toBe('xl');
+  });
+});

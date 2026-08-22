@@ -11,6 +11,41 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Frontend UI: settings relocation, gear icon, ink drawings (2026-08-22)
+
+**STATUS:** IN PROGRESS
+**LAST UPDATED:** 2026-08-22
+**DONE:** baseline green 44/44 on the three existing files; red tests for all four
+changes (this commit) — 5 failures, each for the stated reason ('#0ff' vs '#eee',
+placements absent).
+**NEXT:** green commit — the edits in step 2 below, then re-run the same four files.
+**DECIDED:** custom SVG gear + icon-only wheel seg (operator chose via question);
+`dc.colors.ink` for drawing strokes instead of a literal `#f0f0f5` (my recommendation,
+operator approved with the plan). Full plan:
+`~/.claude/plans/i-want-to-make-humble-hanrahan.md`.
+**OPEN:** none.
+
+**The request**, operator, verbatim: *"move text size out of overlay settings into main
+settings / move pan/zoom for scroll out of overlay into chart toolbar / change main
+settings icon to gear / make the line drawing white (a variant of light that fits into
+the theme such as #f0f0f5 - for example) for dark themes and black (a variant of dark)
+for light themes"* — plus a gear image (squared teeth, inner ring, center circle).
+
+**Steps.**
+1. Red commit: OverlayPopover.test absence assertions; SettingsPopover.test CHART TEXT
+   write test; new ChartToolbar.test.tsx wheel-seg write test; drawings.test ink
+   assertion (`'#eee'`, currently `'#0ff'`).
+2. Green commit: move chtext seg to SettingsPopover; move wheel seg to ChartToolbar
+   (ZoomIn / MoveHorizontal icons); GearIcon SVG in TopBar; `acc` -> `ink` at
+   drawings.ts:132,157.
+3. Mutation pass on the three new guards, then tsc, targeted vitest, full vitest,
+   eslint on touched files, graphify update, push.
+
+**Out of scope:** SettingsPage duplicates, per-row overlay gears, KitchenSink, stores,
+settingsSync.
+
+---
+
 ### Three chart changes: band ground, delta scale, label text size
 
 **STATUS:** DONE
