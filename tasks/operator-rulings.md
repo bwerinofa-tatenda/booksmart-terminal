@@ -1217,7 +1217,7 @@ The destinations above are filled, so nothing here is an empty row.
 ## 2026-08-22 - do not deploy YET, and the reason is other sessions, not this one
 
 **"dont deploy from here."** Given at the close of the three-item run above, in answer to that
-close naming the next `deploy.ps1` as what carries the D358 build and the frontend change.
+close naming the next `scripts/deploy.ps1` as what carries the D358 build and the frontend change.
 
 ⚠️ **First written here as an absolute "this session does not deploy", and that was wrong.
 Corrected the same turn, on the operator's own clarification: "the do not deploy from here was
@@ -1237,7 +1237,7 @@ shape as D298's diligence half, one level down - the property to verify before r
 ruling is what it is conditioned on.
 
 🔑 **What actually binds, then: do not deploy while another session has work in flight, and
-that is a shared-tree rule rather than a rule about this session.** `deploy.ps1` recreates
+that is a shared-tree rule rather than a rule about this session.** `scripts/deploy.ps1` recreates
 every service, so a deploy run mid-flight ships whatever any session has committed, and any
 fault afterwards is unattributable between them. That is exactly the confound D366 parked the
 NQ reseed lever to avoid. The book-persistence session's remaining work is market-blocked
@@ -1253,7 +1253,8 @@ amended in the same turn as this row, so the instruction reaches whoever resumes
 than only whoever read the message.
 
 ⚠️ **This is scoped to running a deploy, not to the ordering facts around one.** Migration 0038
-must still land with or ahead of the image and never after, because `main.py` already subscribes
+must still land with or ahead of the image and never after, because `src/booksmart/main.py`
+already subscribes
 `_persist_liquidity_refill` and a missing table makes the batch flush fail silently as a logged
 `recorder.batch_write_failed`. That constraint belongs to whoever deploys; recording it is still
 this session's job.
@@ -1263,3 +1264,40 @@ this session's job.
 | The deploy is HELD until other sessions' work lands, then it goes | this row |
 | The `NEXT` that named the deploy, three-item plan | `tasks/iceberg-suite-deletion-2026-08-22.md` STATUS |
 | The `NEXT` that named the deploy, D358 build | `tasks/signal-redesign-workspace-plan-2026-08-21.md` STATUS |
+
+## 2026-08-22 - deploy first, pick the refill surface later
+
+**"ok noted, we'll deploy first and pick later, record this somewhere as open work. FYI: the
+market is closed right now."** Given in answer to a desk answer on the operator's own question of
+the previous turn, *"perhaps we can add refills as a marker on the main chat?"*
+
+🔑 **Recorded per D298 as the operator going with a decision this session recommended, not as the
+operator deciding.** The recommendation was to deploy first and let `refill_episodes` fill before
+choosing a surface, on the ground that every version of the question turns on the episode rate and
+the `EXTEND` count per episode, and neither number exists: production is at alembic **0037** and
+`to_regclass('booksmart_data.refill_episodes')` returns **NULL**, so the D358 sensor has run
+nowhere. Ratifying is not authoring and it is not review either, so the reasoning stays this
+session's to answer for.
+
+**Why the question came back to the operator at all rather than being taken as a coding call.**
+The surface collides with the operator's own §8.0 ruling that loading never emits on its own,
+which is why `src/booksmart/main.py:1719-1720` wires refill persist-only with no Telegram handler
+and says so in a comment. A delivery surface is also text a human reads as the product, which `AGENTS.md` puts on
+the operator's side of the line. The substance of the three candidate surfaces, the recommendation
+attached to each, and the fourth option that is ruled out by construction rather than deferred are
+all in D371; they are not repeated here, because this register is an index.
+
+⚠️ **The "market is closed" note is a fact about the window and is NOT the release condition, and
+the two are easy to collapse because they arrived in the same sentence.** The deploy hold above is
+on other sessions' in-flight work and lifts on the operator's word. A closed market makes the
+window favourable and says nothing about whether those sessions are done. It is also perishable:
+Globex reopens 2026-08-23 22:00Z, a Sunday, so a resume reading this after that point should treat
+the note as expired rather than as standing state.
+
+| what was ruled | where it lives now |
+|---|---|
+| Deploy first; the refill surface is deferred until the sensor has run | `docs/work-inventory.md` D371 |
+| The gate on the later pick is a measurement, not a date | `docs/work-inventory.md` D371 |
+| Folding refill into the existing marker message is ruled OUT, not deferred | `docs/work-inventory.md` D371 |
+| The open item, carrying the three candidates forward | `tasks/signal-redesign-workspace-plan-2026-08-21.md` NEXT |
+| The market-closed note, and that it is not the release condition | this row |

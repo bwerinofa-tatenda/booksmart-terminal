@@ -227,6 +227,30 @@ NEXT:
   already runs migrations from the freshly built image before it recreates
   (`:477-559`), so the script's own order is correct and must not be taken
   apart.
+- **OPEN WORK: pick a surface for refill, AFTER the deploy and after the table has filled.**
+  D371, operator ruling 2026-08-22 going with the recommendation to deploy first
+  ("ok noted, we'll deploy first and pick later, record this somewhere as open
+  work"), in answer to their question *"perhaps we can add refills as a marker on
+  the main chat?"* 🔑 **The gate is a measurement, not a date.** Query the episode
+  rate and the per-episode `EXTEND` count out of `refill_episodes` before choosing,
+  because both are unmeasured today and both decide whether a push surface is
+  tolerable: `OPEN` / `EXTEND` / `END` is three messages minimum per episode at an
+  unknown frequency. Candidates, each carrying the desk recommendation that stays
+  the desk's per D298: **(A) a chart overlay** at the price level for the episode's
+  life, recommended, costing a WS event type, a serializer, a `ws_contract.json`
+  entry, a history route and an overlay module shaped like
+  `frontend/src/features/chart/overlays/stackPull.ts`; **(B) Telegram**, one
+  formatter plus one `subscribe`, and the only candidate that reopens §8.0, bounded
+  to `END` phase only and into the existing `liquidity_marker` thread if it is taken
+  at all; **(C) an annotation on the next event at that level**, which honours §8.0
+  in its own words at the cost of a level-keyed live store. ⚖️ **Do not re-propose
+  folding refill into the `LiquidityMarkerEvent` message.** It is ruled out by
+  construction, not on cost: `core/types.py:548-550` records that the marker flush
+  gates on net book change and a refilling level nets to about zero, so there is no
+  marker to attach to, and that blindness is why this sensor exists. ⚠️ Refill
+  currently reaches **no** surface - four files under `src/booksmart` and neither
+  `websocket/serializers.py` nor anything under `telegram/` - so every candidate is
+  new wiring rather than a config change.
 - **A recreate detonates any staged `.env.prod` edit** (D305). Run the cheap
   discriminator before deploying: if `(Get-Item .env.prod).LastWriteTimeUtc` is
   earlier than `docker inspect <c> --format '{{.Created}}'` for every
