@@ -278,7 +278,7 @@ Nine tracked files are modified, so `deploy.ps1:466-472` **exits 1 and refuses t
 `-Force` is passed. Seven of the nine are `docs/` and `tasks/` and cannot reach either artifact. See
 FINAL-O4.
 
-### 2e. Slice 2 findings
+### Slice 2 findings (2e)
 
 **FINAL-O2 [major] `docker-compose.yml:190` (commit `8f7f6604`): the heatmap compose commit also
 flips an unrelated production lever on the same product, and its message does not say so.**
@@ -317,7 +317,7 @@ armed since 08-18. And the deploy itself will not fire the lever, which I checke
 assumed: `src/booksmart/feeds/book_reseed.py:12-21` records that a GRACEFUL stop publishes an
 unsubscribe, so the next boot's subscribe is a first subscription Rithmic owes an image to, the book
 seeds on its own, and `ensure_book_seeded` takes the skip branch. `up -d` is graceful. So the deploy
-is benign and the lever acts only on the next SIGKILL, OOM or hard crash of NQ. **Major, not
+is benign and the lever acts only on the next SIGKILL, OOM, or hard crash of NQ. **Major, not
 blocker.** The defect is that a gate authorising a production action is being asked to authorise one
 more thing than the commit record discloses.
 
@@ -487,7 +487,7 @@ column. The second is one word and removes the two-answers-to-one-question shape
 
 ### 3c. Can the mailbox registry grow without bound, leak across a product switch, or survive a reconnect wrongly? No, no, and it survives correctly
 
-Refuted in all three directions; see R4, R5 and R6 in the table. The short of it: `HeatMailbox` is
+Refuted in all three directions; see R4, R5, and R6 in the table. The short of it: `HeatMailbox` is
 capacity 4 newest-wins (`heatMailbox.ts:20,42-44`), `HeatMailboxes.byProduct` is keyed by a
 three-member `ProductId` union so it has three reachable keys, and the ceiling for the whole registry
 is 3 x 4 x (2048 x 2 bytes) = about 48 KB. `decodeBkh2` copies into a freshly allocated
@@ -513,7 +513,7 @@ It is also barely reachable: the topic is only ever requested when a human types
 route, link or headless script does (`grep -rln "heat=1" frontend/scripts` returns nothing). **This
 is what makes FINAL-O3's mixed-version window benign**, and it is the answer slice 2 deferred here.
 
-### 3e. Slice 3 findings
+### Slice 3 findings (3e)
 
 **FINAL-O5 [minor] `frontend/src/app/providers.tsx:113`: the boot connection asks
 `DEFAULT_PRODUCT` for `HEAT_COLUMN`, not the routed product.** Full write-up and measurement at 3b.
@@ -543,19 +543,19 @@ second frame at `1_284` closes the step. **Two assertions.** Minor rather than m
 production-facing is wrong - what is wrong is that the phase cannot demonstrate its own exit
 criterion, which is what this deploy is for.
 
-### Slice 3 refuted candidates (R3 to R8)
+### Slice 3 refuted candidates
 
-Kept in full with the reason, per the gate contract. Six raised, six refuted, and three of them were
-refuted by the code doing the right thing for a reason I had not expected.
+Kept in full with the reason, per the gate contract. R3 to R8: six raised, six refuted, and three of
+them were refuted by the code doing the right thing for a reason I had not expected.
 
 | id | candidate | why it is refuted |
 |---|---|---|
-| R3 | The phase's exit criterion has no operator-reachable observation point: `heatMailboxes` is a module singleton (`heatMailboxes.ts:73`), is attached to `window` nowhere (`grep -rn "__booksmart\|window\.booksmart" frontend/src` returns 0), logs nothing on success, and in a vite production build module scope is unreachable from the console. So "verify a decoded column in the browser" would again pass by observing nothing, which is the exact failure D357 says it fixed. | Refuted as a FINDING, because the plan already knows and has ruled on it. `docs/heatmap-poc-plan.md:2688-2700` states it in terms: *"the console cannot see the decode either, which halves this read"*, names DevTools Network binary frames as what the browser CAN show, and rejects a `window` hook explicitly (*"a one-line `import.meta.env.DEV` hook is false in the deployed build ... an unconditional one adds a global to production for a POC read"*). It is a recorded decision, not a gap. What survives of it is narrower and is filed as FINAL-O6: the test the plan delegates the other half to does not perform it. |
+| R3 | The phase's exit criterion has no operator-reachable observation point: `heatMailboxes` is a module singleton (`heatMailboxes.ts:73`), is attached to `window` nowhere (`grep -rn "__booksmart\|window\.booksmart" frontend/src` returns 0), logs nothing on success, and in a vite production build module scope is unreachable from the console. So "verify a decoded column in the browser" would again pass by observing nothing, which is the exact failure D357 says it fixed. | Refuted as a FINDING, because the plan already knows and has ruled on it. `docs/heatmap-poc-plan.md:2688-2700` states it in terms: *"the console cannot see the decode either, which halves this read"*, names DevTools Network binary frames as what the browser CAN show, and rejects a `window` hook explicitly (*"a one-line `import.meta.env.DEV` hook is false in the deployed build"* and *"an unconditional one adds a global to production for a POC read"*). It is a recorded decision, not a gap. What survives of it is narrower and is filed as FINAL-O6: the test the plan delegates the other half to does not perform it. |
 | R4 | `heatMailboxes` is a module singleton filled at 20 Hz and drained by nothing until Phase 3, so a tab left open on `?heat=1` grows without bound, and `byProduct` accumulates an entry per product ever seen. | Refuted twice over. `heatMailbox.ts:20` is `HEAT_MAILBOX_CAPACITY = 4` and `:42-44` slices to the newest four on every accept, so a mailbox holds four columns whether or not anything drains. `byProduct` is `Map<ProductId, HeatMailbox>` and `ProductId` is a three-member union (`registry.ts:6-11`), so it has three reachable keys. Ceiling for the whole registry is 3 x 4 x 4,096 bytes = about 48 KB, and `providers.tsx:100` clears it on teardown. |
 | R5 | A held column is a view onto the ArrayBuffer the worker transferred. `protocol.ts:255` hands over `decoded.buffer` zero-copy on the whole-buffer path, and if the socket reader reuses that buffer, all four held columns would silently show the newest data. | Refuted: `decodeBkh2` does not retain the input. `bkh2.ts:98` allocates `const dense = new Uint16Array(header.row_count * 2)` and `:114` copies each level into it; the header is read field by field into a plain object at `:73-86`. Nothing in `DecodedColumn` references `frame.buffer`. The transfer is also genuinely a transfer (`transfer: [frame]`, `protocol.ts:256`), so the worker's reference is detached and there is no writer left. |
 | R6 | `?heat=1` is lost silently on a reconnect: `replaceTopics` is driven by a React effect that does not re-run on a socket drop, so after a reconnect the operator's tab looks armed and is not. | Refuted at `ConnectionManager.ts:210-216` and `:126`. `replaceTopics` writes `this.desiredTopics` FIRST, before any connectivity check, and returns optimistically when not connected; the reconnect path is `if (this.desiredTopics.length > 0) this.sendSubscribe(this.desiredTopics)`. So the desired set is re-asserted on every reconnect without the effect re-running, which is what `subscribeSafety.ts:14-15` claims and, unusually, is true. |
 | R7 | The boot subscribe and `ProductProvider`'s corrective subscribe race, so on a fast connect the wrong product could be left permanently armed with `HEAT_COLUMN`. | Refuted structurally, not by timing. `providers.tsx:150` is `if (!ds) return <div className="ds-boot" aria-hidden="true" />;`, so `ProductProvider` is not mounted at all until `setDs` has run, which is inside the boot effect AFTER `replaceTopics`. The order is therefore fixed by the component tree rather than by scheduling. Both calls are local `desiredTopics` writes (R6), and the socket cannot be `connected` within the same render pass. The residual timing gap is stated under FINAL-O5 point 2 rather than dropped. |
-| R8 | A new SPA against an older server breaks the dashboard: the server rejects the whole `subscribe` on an unknown topic, so the client ends with no topics at all and the board goes dark. | Refuted in both halves. The rejection is whole-request and leaves the previous set untouched (`server.py:1337-1359`, and its docstring says so), but on a fresh connection there IS no previous set, so `_client_topics` holds no entry and `_topics_allow` returns True for `topics is None` (`:890-892`) - the client gets the unfiltered firehose rather than nothing. `tolerateTopicError` (`subscribeSafety.ts:22`) swallows exactly this rejection and `:9-13` documents the fallback. And the path needs a human to type `?heat=1`: no route, link or headless script uses it. |
+| R8 | A new SPA against an older server breaks the dashboard: the server rejects the whole `subscribe` on an unknown topic, so the client ends with no topics at all and the board goes dark. | Refuted in both halves. The rejection is whole-request and leaves the previous set untouched (`server.py:1337-1359`, and its docstring says so), but on a fresh connection there IS no previous set, so `_client_topics` holds no entry and `_topics_allow` returns True for `topics is None` (`:890-892`) - the client gets the unfiltered firehose rather than nothing. `tolerateTopicError` (`subscribeSafety.ts:22`) swallows exactly this rejection and `:9-13` documents the fallback. And the path needs a human to type `?heat=1`: no route, link, or headless script uses it. |
 
 ---
 
@@ -617,7 +617,7 @@ at most `row_count` sizes and the pool is bounded by `scale_window_seconds * row
 would not move it. So the worst case for the spike is about **4 to 5.5 ms, once every 10 s**, at any
 book size, and it is a spike rather than a stall.
 
-### 4b. What runs per sample at 20 Hz, priced
+### What runs per sample at 20 Hz, priced (4b)
 
 Median and worst of 400 timed calls per cell, microseconds:
 
@@ -637,7 +637,7 @@ Read the columns in this order:
 - **`sample()` is the cost, and it is the book walk.** At 500 levels 728.9 us x 20 Hz = 14.6 ms per
   second, **1.46% of one core**; at 2,000 levels 3.1 ms x 20 = 62 ms/s, **6.2%**. The worst single
   call is 2.5 ms and 7.4 ms respectively, and that is the number the event loop feels, because the
-  loop carrying this also carries the NATS consumers, the scheduler, the Telegram sender and the
+  loop carrying this also carries the NATS consumers, the scheduler, the Telegram sender, and the
   signal path. A 7.4 ms slot is not a stall on the B1 scale, but it is not free either.
 - **Nothing NEW runs inside `sample()`.** `git diff 0f1ae357 2f44f7e6 -- src/booksmart/heatmap/
   sampler.py` changes `run()` (the try/except, the streak counter, the `finally` report, the
@@ -652,7 +652,7 @@ Read the columns in this order:
   deployed by about a third**. That error is in the safe direction and is not a defect; it is stated
   here so nobody reconciles a live reading against it and goes hunting the difference.
 
-### 4c. The skipped-slot path is O(levels), not O(1), and the comment says otherwise
+### The skipped-slot path is O(levels), not O(1), and the comment says otherwise (4c)
 
 This is FINAL-O9 and it is the only thing in this slice that is wrong in code rather than in a
 document.
@@ -721,7 +721,7 @@ CPU by a measured multiple, against no agreed ceiling, and the phase that would 
 That is a fine thing to accept deliberately for a POC on one product. It should be accepted
 deliberately.
 
-### 4f. Slice 4 verdict on B1
+### Slice 4 verdict on B1 (4f)
 
 **B1 is closed.** The append is per second, the deque holds 60 entries at any cadence, the pool is
 bounded by `scale_window_seconds * row_count` independently of book depth, the `sorted()` fires 11
@@ -751,10 +751,10 @@ A mutant is **KILLED** when a test fails and the failure names the mutated behav
 | M1 | `sampler.py:426`, the B1 gate `if not self._scale_samples or self._scale_samples[-1][0] != epoch_s:` becomes `if True:`, which is the exact pre-fix per-sample append | **KILLED.** `tests/heatmap/test_sampler.py::test_scale_window_holds_one_entry_per_second_at_any_cadence[50]` fails; 1 failed, 145 passed. The blocker fix is pinned by a test named after the property, and it is parameterised on cadence so it fails on the 50 ms arm specifically rather than on both. |
 | M2 | `docker-compose.yml:190`, NQ `BOOK_RESEED_ENABLED: "true"` becomes `"false"`, which is the exact reversal of the undeclared change in commit `8f7f6604` | **SURVIVES.** 15 passed, 0.36s. And it is definitive rather than a gap in the arm I chose: `grep -rln "BOOK_RESEED" tests/` returns `tests/test_compose_rollout_flags.py` and nothing else, so no test anywhere reads the value. This is FINAL-O2 confirmed by mutation. The test's own docstring at `:24-26` says it deliberately does not pin values, so the survival is by design; what is not by design is that the one flag whose value changed silently in this fix set is inside the set it declines to pin. |
 | M3 | `docker-compose.yml:183`, delete `HEATMAP_SAMPLE_INTERVAL_MS: "50"` from NQ, leaving `HEATMAP_LIVE_ENABLED` unpaired | **KILLED.** `test_the_live_tail_and_its_cadence_are_declared_together[booksmart-nq]` fails; 1 failed, 14 passed. The pairing guard is load-bearing and it names the product in the parameter id. |
-| M4 | `docker-compose.yml:117`, arm ES as a SECOND live carrier by adding `HEATMAP_LIVE_ENABLED: "true"` and `HEATMAP_SAMPLE_INTERVAL_MS: "50"` to its block | **SURVIVES, and by design.** 15 passed, 0.28s. I raised this as a candidate and then refuted it against the file: `tests/test_compose_rollout_flags.py:84-86` states in a comment *"What is pinned is the PAIRING and the FORMAT, not which products carry it, for the same reason the block above gives: which product is being rolled moves at every step."* The guard that does exist is `test_the_live_tail_is_declared_somewhere`, which is at-least-one and not exactly-one. That is the right call for a test that has to survive every step of a rollout. Recorded because the cost is not free: slice 4 measures a second carrier at 1.5 to 6.2% of a core, so the review of the compose diff is the only thing standing between one carrier and two. |
+| M4 | `docker-compose.yml:117`, arm ES as a SECOND live carrier by adding `HEATMAP_LIVE_ENABLED: "true"` and `HEATMAP_SAMPLE_INTERVAL_MS: "50"` to its block | **SURVIVES, and by design.** 15 passed, 0.28s. I raised this as a candidate and then refuted it against the file: `tests/test_compose_rollout_flags.py:84-86` states in a comment *"What is pinned is the PAIRING and the FORMAT, not which products carry it, for the same reason the block above gives: which product is being rolled moves at every step."* The guard that does exist is `test_the_live_tail_is_declared_somewhere`, which is at-least-one and not exactly one. That is the right call for a test that has to survive every step of a rollout. Recorded because the cost is not free: slice 4 measures a second carrier at 1.5 to 6.2% of a core, so the review of the compose diff is the only thing standing between one carrier and two. |
 | M5 | `docker-compose.yml:46`, GC `HEATMAP_STORE_ENABLED: "false"` becomes unquoted `false`, which compose reads as a YAML boolean | **KILLED.** `test_staged_flag_is_declared_on_every_product[HEATMAP_STORE_ENABLED-booksmart]` fails; 1 failed, 14 passed. |
 | M6 | `docker-compose.yml:183`, cadence `"50"` becomes `"30"`, which does not divide 1000 | **KILLED.** `test_the_declared_cadence_divides_a_second_exactly` fails; 1 failed, 14 passed. This is the compose-side half of the `ColumnSampler.__init__` guard at `sampler.py:117-121`, so the bad value is caught before a container is created rather than at boot. |
-| M7 | `docker-compose.yml:182-183`, delete the live tail from NQ entirely, leaving no product carrying it | **KILLED.** `test_the_live_tail_is_declared_somewhere` fails; 1 failed, 14 passed. So the file cannot silently lose the whole rollout, which is the property M4 shows is pinned in place of exactly-one. |
+| M7 | `docker-compose.yml:182-183`, delete the live tail from NQ entirely, leaving no product carrying it | **KILLED.** `test_the_live_tail_is_declared_somewhere` fails; 1 failed, 14 passed. So the file cannot silently lose the whole rollout, which is the property M4 shows is pinned in place of exactly one. |
 | M8 | `sampler.py:205`, the LIVE frame's `tier=0` becomes `tier=1` | **SURVIVES.** `tests/heatmap` 131 passed, 6.83s, nothing failed. This is the mutant FINAL-O6 predicted and it lands on the BACKEND side as well as the frontend one. The tier assertions that do exist are elsewhere and none of them reaches this line: `test_column.py:81,210` encode a frame directly with `tier=0` passed in, `test_column_repository.py:155` reads tier off STORED rows, and `test_sampler.py`'s `_by_tier` filters on the tier ARGUMENT `_accumulate` hands to `emit`, not on the header byte `:205` writes. So `header.tier == 0` on the live wire, which `docs/heatmap-poc-plan.md:2677-2679` names as a Phase 2 acceptance condition, is pinned by no test on either side of the socket. FINAL-O6 is upgraded from *the plan's named instrument does not check it* to *nothing anywhere checks it, and a mutation proves it*. |
 | M9 | `sampler.py:324`, delete the `self._extra_flags()` call on the SKIPPED slot, which is the whole of re-review F1 | **KILLED, twice.** `test_the_subscriber_gate_does_not_freeze_the_divergence_monitor` and `test_a_raising_extra_flags_does_not_end_the_run_on_a_skipped_slot` both fail; 2 failed, 129 passed. Two arms for two different properties: that the monitor keeps being polled, and that a raise from it is contained. The second arm exists because the call was deliberately placed INSIDE the try, and it is pinned separately from the first. |
 | M10 | `websocket/server.py:1121`, `has_heat_subscribers` returns `True` unconditionally, defeating the B2 per-slot gate | **KILLED, three times.** `test_a_lone_unsubscribed_client_does_not_open_the_gate`, `test_a_departing_client_stops_subscribing_before_it_loses_its_mailbox` and `test_live_emit_is_not_called_with_zero_subscribers` all fail; 3 failed, 401 passed over `tests/heatmap tests/websocket`. The third arm is the one that matters, since it asserts the absence of a call rather than the presence of a value, and the second covers the ordering case a naive gate would miss. B2 is the best-pinned fix in the set. |
@@ -847,7 +847,7 @@ tree, and assert `heatMailboxes.drain('gc')` is empty. `render()` already return
 
 ## Slice 6 - the brief's three closing questions
 
-### 6a. Is the compose change right under D345? Yes, and M22 pins it
+### The compose change is right under D345, and M22 pins it (6a)
 
 D345 puts the STORE (`HEATMAP_STORE_ENABLED`) and the WIRE (`HEATMAP_LIVE_ENABLED` plus
 `HEATMAP_SAMPLE_INTERVAL_MS`) behind separate settings, neither implying the other. The NQ block
@@ -885,7 +885,7 @@ Four states were checked rather than reasoned about in the abstract.
    the new code with `heatmap_live_enabled` False and `heatmap_writer` None, so
    `_start_column_sampler` returns None and no sampler exists on them. That is the same state they
    are in now.
-3. **There is no cross-product state to corrupt.** The sampler, the WebSocket server and the
+3. **There is no cross-product state to corrupt.** The sampler, the WebSocket server, and the
    divergence monitor are per process; NATS subjects are per symbol; the heatmap store is off on all
    three, so no product writes a heatmap row. The only shared surface is the SPA bundle and the
    database, and neither carries per-product heatmap state.
