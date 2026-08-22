@@ -198,10 +198,26 @@ def _sha(text: str) -> str:
 # The other five are unchanged and deliberately not re-pinned. No other specialist
 # body states a grid width and none substitutes {{vp_grid}}, so a second hash moving
 # here would mean the token reached a file it has no business in.
+#
+# Re-pinned 2026-08-22: LIQUIDITY only, the F16 five-state doctrine RE-APPLIED
+# (reverting 6c25e41e). This is the re-apply that commit was written to trigger.
+# d98be626 taught the specialist the five marker states on 2026-08-13 and 6c25e41e
+# withdrew them the same day, because the DEPLOYED image still ran the four-way
+# stacking/pulling producer and the prompt would have named a vocabulary absent from
+# its own input. The producer has since deployed: measured 2026-08-22,
+# public.liquidity_dynamics carries all five states over the last three days with no
+# NULLs, so the withdrawal's stated condition is met.
+# The edit adds NO new {{token}}, which is what makes it safe on a live mount in both
+# directions: a new token the deployed image cannot fill raises `unresolved skill
+# token(s)` on the next restart, and that hazard is absent here. Verified by grepping
+# the staged diff for added lines carrying `{{`, which returned nothing.
+# The other five stay unchanged and are deliberately not re-pinned. Only the liquidity
+# specialist describes the marker states, so a second hash moving here would mean the
+# doctrine reached a file it has no business in.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
     "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
-    "liquidity": "f3d28df8359ea34dcafa52e1af49ca0b81512a9c95e6eb23092e6859e57aeae8",
+    "liquidity": "e6874c146f0d28653b265b39efea89ce290ab23595d3ce38afd90a0d3e2a7400",
     "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
     "svi": "42ae9163589b1fdecd89de417858ee6c2a2c57b67c023b17f46540910903bbf2",
     "volume_profile": "d81588223278edcffc87ab2a697a8ab473ebf345b94d301e1ba2463d50290883",

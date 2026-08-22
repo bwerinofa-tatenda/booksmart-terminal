@@ -97,7 +97,7 @@ No anchor → PRIMARY is Balance/WAIT regardless of dimension count.
 
 **Step 2 — score each dimension {+1 long / −1 short / 0}:**
 - **Flow** (collapsed) — only if SVI is past WARMING_UP (`buckets_completed >= 20`; AI floor 5).
-- **Book-liquidity (incl. absorption-at-level)** — `LiquidityRegimeEvent.regime` (UPTREND/DOWNTREND) and marker `implication` near price; STACKING below = +1 long, STACKING above *defending* = a conflict (see Conflict Rules). When `absorption_at_levels` carries a verdict at a level in play it is **decisive for this one vote**: BROKEN in trade direction = vote with the break; HELD = vote *against* the aggressor (toward reversal/defense). Book posture and absorption verdict never score twice.
+- **Book-liquidity (incl. absorption-at-level)** — `LiquidityRegimeEvent.regime` (UPTREND/DOWNTREND) and marker `implication`, which the marker's own `marker_state` scopes. Read the state first; it is printed in the marker bracket. `DEFENDED_LEVEL` (size building NEAR price) votes toward the side it defends, so STACKING below = +1 long and STACKING above *defending* = a conflict (see Conflict Rules). `PULL_UNFILLED` (size leaving near price with NOTHING traded there) votes away from the level — the defence-stepping-aside read, now confirmed rather than assumed. `ABSORPTION` (size leaving near price WITH trades against it) votes the **opposite way to `PULL_UNFILLED` at that same price**, toward the passive side that just got filled, and is graded by the traded size printed beside it as `412trd`. `MAGNET_TARGET` and `INTEREST_FADING` sit far from price, carry `implication: NEUTRAL` and **score 0**: they are location, not direction, so a NEUTRAL marker never contributes to this vote nor to `dimensions_aligned`. When `absorption_at_levels` carries a verdict at a level in play it is **decisive for this one vote**: BROKEN in trade direction = vote with the break; HELD = vote *against* the aggressor (toward reversal/defense). Book posture and absorption verdict never score twice.
 - **Options** — direction is the `HedgingPressureUpdate.direction` tilt (regime-conditioned walls + zero-gamma + symmetric P/C); the GEX *sign* is regime-only (it never votes a direction). `regime==MEAN_REVERSION` (GEX>0) *dampens* conviction, `regime==MOMENTUM` (GEX<0) *amplifies*. `zero_gamma` is **profile-based** (the price where the book's aggregate gamma flips sign across a ±5% grid, nearest spot; `n/a` when it never crosses), and a snapshot `gex_basis == "volume_fallback"` means the structural levels are flow-built on thin OI — lower-confidence walls/zero-gamma. Absent → 0. The gamma map may also anchor a BALANCE/pinning primary when price sits between strong OI-built walls in MEAN_REVERSION with high regime_intensity. Outside RTH this dimension scores 0 (frozen map = context only).
 - **Large prints** — latest `LargeTradeAlert.side` **with** a fired follow-through = +1 that side; lone print with no follow-through = 0. A follow-through fires on **NET directional** continuation (same-side minus opposite-side volume, `net_volume`); balanced two-sided churn nets out and is absorption, not continuation. When a print carries an `HHI` label it measures meta-order concentration: **→1.0 = one dominant meta-order, low = many small actors, `n/a` = thin/below-floor sample** (not diffuse).
 - **Volume-profile value (context — does NOT vote)** — price **accepted** outside the value area (holding beyond `value_area_high` / below `value_area_low`) is bullish / bearish *location*; **rejected** back inside the VA reads toward reversal/balance; rotating **inside** the VA around the `poc` is balance. A naked prior-day POC/VAH/VAL just ahead of price is magnet/reaction context. Use all of it to place triggers and to judge whether the book-liquidity vote is standing somewhere that matters — never as a vote of its own, and never as a fraction of one.
@@ -128,7 +128,13 @@ When **any** rule fires, the PRIMARY HYPOTHESIS is **Balance / WAIT** (regime BA
    `role=="resistance"` above price. WAIT until it pulls or breaks — unless that stacked
    defense is being EATEN (sweeps/BROKEN printing into it while price holds gains): a
    consumed wall is squeeze fuel, not defense — evaluate archetype D. Suspended inside
-   archetype D.
+   archetype D. **Which of the two is happening is now computed**: a marker at that price
+   reading `PULL_UNFILLED` is the defence stepping aside, and `ABSORPTION` is the wall
+   being eaten. Watch the timing on the second one. `ABSORPTION` above price says the
+   passive side has won *so far*, because the level is still above the mid; once price gets
+   through, that same price sits below the mid and the next marker there reads the other
+   way. The sign comes from where the level sits when the marker is emitted, not from where
+   it sat when the size first appeared.
 3. **Price–delta / pressure divergence.** Price makes a new extreme while Delta (`returns_points` vs `delta`) does not, OR SVI `pressure_price_divergence==True` / `flow_regime==ABSORBING`. WAIT / flag reversal risk.
 4. **Internal flow disagreement.** SVI dir and Delta sign don't agree → flow vote 0; if nothing else carries it to ≥2, WAIT.
    Suspended inside archetype D — a squeeze runs without fresh initiative, so internal flow
@@ -215,7 +221,7 @@ E escalates to D when the rotation runs into trapped stops with GEX<0.
 A read is revised as new events arrive. Each ALTERNATIVE's "Invalidates primary if" line — and the directive's `invalidation` / each `activation` — must be ONE of these event-driven triggers, expressed in the Contract-2 grammar so the runtime can evaluate it:
 - **HELD → BROKEN flip** (the #1 kill switch for a defense/reversal read): a level premised on `absorption_at_levels HELD` later registers BROKEN with follow-through → `ABSORPTION_BROKEN@<price>[#role]` (often paired with `SWEEP:IMPACT@<price>` / `SWEEP:RATIO@<price>`). Mirror: a continuation read dies when the broken level re-holds → `ABSORPTION_HELD@<price>[#role]`.
 - **SVI regime change:** `SVI_REGIME:<...>` (TRENDING_→ABSORBING/CHOPPY cancels a flow read), `SVI_DIVERGENCE`, or `SVI_PERSISTENCE:LT<x>` (flow stops self-reinforcing).
-- **Liquidity pull:** `PULLING@<price>[#role]` at the level the lean rested on cancels it; `STACKING@<price>[#role]` reinforces.
+- **Liquidity pull:** `PULLING@<price>[#role]` at the level the lean rested on cancels it; `STACKING@<price>[#role]` reinforces. Caution: `PULLING@` does NOT read `marker_state`. It fires on ANY pulling marker at that price, so it fires alike on `PULL_UNFILLED` (the level was never real — the cancellation you meant), on `ABSORPTION` (the level was FILLED, which usually *confirms* a lean at that price rather than cancelling it) and on `INTEREST_FADING` (far from price, NEUTRAL). Arm it only where all three would genuinely end the read, which is normally a balance or magnet alternative rather than a directional one. When what should kill the read is specifically a defence failing under trade, use `ABSORPTION_BROKEN@<price>[#role]` or a level-reaction terminal instead: those test the outcome, not the mere disappearance of size.
 - **Large-print fade:** absence of follow-through; an opposite-side `LARGE_TRADE:<BUY|SELL>` into the entry level.
 - **Value-acceptance flip** (the balance→continuation / continuation-failure handoff): a balance/reversal read premised on the value-area edge holding is cancelled when price **accepts** outside the VA (fresh prints build a new HVN, `poc` migrates that way) → `VALUE_ACCEPT:<ABOVE|BELOW>@<VAH|VAL>` (or `PRICE_CLOSE:<ABOVE|BELOW>@<price>`); conversely a continuation read dies on rejection back inside the VA.
 
@@ -272,7 +278,7 @@ Every trigger in the directive is ONE token of the form `TYPE[:VALUE][@PRICE][#R
 - `VALUE_ACCEPT:<ABOVE|BELOW>@<VAH|VAL|price>` — reconstructed price accepted beyond the `ctx['volume_profile']` value-area edge.
 - `VALUE_REJECT:<ABOVE|BELOW>@<VAH|VAL>` — a fresh `VALUE_REJECT_CONFIRMED` level-reaction terminal at the value-area edge (`ABOVE`→VAH/resistance, `BELOW`→VAL/support) within the recency window; the value edge was tested and rejected back inside the VA. The `@VAH/@VAL` alias is documentary — matched on the confirmation's role, not on a numeric price. (Use for reversal-zone activations/invalidations that VALUE_ACCEPT is the mirror of.) AVAILABLE ONLY when the data carries `<detectors value_reject="ACTIVE"/>`; when that fact is absent the detector is not running and this terminal can NEVER fire — do not arm an activation or invalidation on it (choose a different Contract-2 trigger).
 - `PRICE_CLOSE:<ABOVE|BELOW>@<price>` — reconstructed current price beyond price.
-- `STACKING@<price>[#role]` / `PULLING@<price>[#role]` — `ctx['heatmap_dynamics']` active_stacking / active_pulling with `at_key_level` near price.
+- `STACKING@<price>[#role]` / `PULLING@<price>[#role]` — `ctx['heatmap_dynamics']` active_stacking / active_pulling with `at_key_level` near price. Matched on the bucket and the price ONLY: `marker_state` is not part of the match, so `PULLING@` fires on `PULL_UNFILLED`, `ABSORPTION` and `INTEREST_FADING` alike, and `STACKING@` on `DEFENDED_LEVEL` and `MAGNET_TARGET` alike. No token selects a single state.
 - `LARGE_TRADE:<BUY|SELL>` — a recent `ctx['large_trades']['recent_alerts']` entry on that side.
 
 Choose triggers ONLY from this grammar. A trigger you cannot express as one of these tokens is not machine-evaluable and must be replaced.
@@ -392,7 +398,7 @@ Confidence: MEDIUM · Probability: 0.55
 
 ## KEY EVIDENCE
 - SVI ABSORBING (signed_pressure_short +0.11, divergence=true) + 4 HELD absorptions at 29855 in 12 min → flow × absorption-at-level (two dims) → supports A
-- Positive GEX, put wall 29815 / call wall 29975 + 3 STACKING events on the bid at 29848-29862 → options × book-liquidity → supports A
+- Positive GEX, put wall 29815 / call wall 29975 + 3 DEFENDED_LEVEL STACKING events on the bid at 29848-29862 → options × book-liquidity → supports A
 - Range compression (5m -0.02%, 30m +0.03%) + CPI in 47 min → context for B
 - Resting cluster at 29880, void 29895-29925 (heatmap, 160t) → defines pain trade for B
 
@@ -466,7 +472,7 @@ Confidence: LOW · Probability: 0.45
 
 ## KEY EVIDENCE
 - Range compression (5m -0.01%, 30m +0.02%) + price rotating inside VAL 29750 / VAH 29795 → volume-profile-value = balance → supports A
-- SVI NEUTRAL (persistence_lag1 +0.08) with two-sided STACKING bracketing price → flow × book-liquidity both flat → supports A
+- SVI NEUTRAL (persistence_lag1 +0.08) with two-sided STACKING (both DEFENDED_LEVEL) bracketing price → flow × book-liquidity both flat → supports A
 - CPI in 25 min (HIGH NQ sensitivity) → event context; suppress directional conviction through the release
 
 ## KEY LEVELS & TRIGGERS
@@ -502,7 +508,7 @@ Confidence: LOW · Probability: 0.55
 
 ## KEY EVIDENCE
 - SVI CHOPPY (sign_flip_rate 0.46, |signed_pressure_short| 0.03) + delta oscillating near zero → flow vote = 0 (internal balance) → supports A
-- VOLUME_DELTA absorption recurring at BOTH 29910 and 29800 (volume_delta_ratio < 0.15) + two-sided STACKING → absorption-at-level × book-liquidity, neither edge resolving → supports A
+- VOLUME_DELTA absorption recurring at BOTH 29910 and 29800 (volume_delta_ratio < 0.15) + two-sided STACKING (both DEFENDED_LEVEL) → absorption-at-level × book-liquidity, neither edge resolving → supports A
 - Price rotating inside VAL 29800 / VAH 29910 around POC 29855 (VP); today's VA overlaps prior-day VA → volume-profile-value = continued acceptance → supports A
 
 ## KEY LEVELS & TRIGGERS

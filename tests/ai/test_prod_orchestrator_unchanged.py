@@ -425,9 +425,37 @@ def _golden_ctx() -> dict:
 #     after. _load_skill re-reads the file per prompt build with no cache
 #     (prompt_builder.py:342, called at :418 and :762), so it goes live on the
 #     next build either way.
-_GOLDEN_BRIEF_SYS = "6418d523fa97f7c50c31d0eb7485f1680aec549e28429d8baf4b3f0c70bfd959"
+# Re-pinned 2026-08-22 (the F16 five-state doctrine RE-APPLIED to the product
+# prompts, reverting 1ecdc01f). BOTH SYS hashes move, neither USR:
+#   * This is the re-apply the withdrawal commits were written to trigger. On
+#     2026-08-13 d98be626 taught the prompts the five marker states, and the same
+#     day 1ecdc01f took them back out because the DEPLOYED image still ran the
+#     four-way producer, so the prompts would have described a vocabulary the
+#     model never saw in its input. Both withdrawal commits recorded the trigger
+#     as "re-apply at deploy". The producer has since deployed: measured
+#     2026-08-22, public.liquidity_dynamics carries all five states in the last
+#     three days (MAGNET_TARGET 685, DEFENDED_LEVEL 660, INTEREST_FADING 517,
+#     PULL_UNFILLED 335, ABSORPTION 329) with no NULLs in that window. So the
+#     condition the withdrawal named is met and the text is true of the running
+#     system.
+#   * BRIEF_SYS moves because the doctrine lands in market_macro.md; SIGNAL_SYS
+#     because it lands in trader_expert.md. Byte-identical across gc/es/nq.
+#   * BOTH USR HASHES WERE COMPUTED BY HAND and are unchanged, for the reason the
+#     08-20 and 08-21 notes above record: the failing SYS assert short-circuits
+#     the USR assert on the next line, so a moved USR would hide inside the same
+#     failure. Measured directly through the builder: BRIEF_USR and SIGNAL_USR
+#     both hold. That is the expected result - doctrine belongs to the system
+#     prompt, and a USR move would have meant the revert reached a render.
+#   * This edit needs NO deploy window and is not sequenced against the rebuild.
+#     skills/ is a live bind mount and _load_skill re-reads the file per prompt
+#     build with no cache, so the text is live for every new prompt the moment
+#     the write lands. It is safe in both directions BECAUSE the producer already
+#     deployed: the running image emits the five states, so the doctrine is true
+#     of the current build and of every build after it. That is exactly the fact
+#     that was false on 08-13 and is what the withdrawal was waiting on.
+_GOLDEN_BRIEF_SYS = "d316f7046063ebb3837a6f286a76e989d1a929ca15fbab6dabcbcda27fdd03c2"
 _GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
-_GOLDEN_SIGNAL_SYS = "7eac2396ad335148fd030801beae6dc78c3fcef82cc4f24366012964b172a4d3"
+_GOLDEN_SIGNAL_SYS = "e5b75f93aaf2dc40ddcba89cab2793354e779e2a789d3ceb66deaec874272707"
 _GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
 
 
