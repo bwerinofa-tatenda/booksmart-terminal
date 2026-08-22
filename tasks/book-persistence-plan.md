@@ -739,6 +739,55 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       run, three readings.** ⚠️ Arm 2 needs `BOOK_RESEED_ENABLED=true` on NQ, which is a compose or
       `.env.prod` change plus a recreate, so it is NOT the same cheap action as arm 1 and the
       operator's granted permission does not obviously reach it. That is the next decision.
+      ✅ **ANSWERED 2026-08-21 20:2xZ: the operator said "push and continue with the work", which is
+      the answer to that question and nothing else.** It was the only decision this field carried.
+      🔑 **AND THE "compose OR `.env.prod`" IN THAT SENTENCE IS A FALSE ALTERNATIVE, MEASURED RATHER
+      THAN ASSUMED, WHICH IS WHAT MAKES THIS CHEAP.** The flag is NOT in `.env.prod` at all: it is
+      declared per service in `docker-compose.yml`, at `:54` for GC, `:117` for ES and `:169` for NQ,
+      and the file's own comment at `:47-53` records why, which is that all three products share one
+      `.env.prod` and it therefore cannot express a one-product rollout. **So arm 2 is a tracked-file
+      edit plus a recreate, and the STOP condition on writing `.env` never fires.** Had it been an
+      `.env.prod` key it would also have been a STAGED deploy under the delayed-action trap, firing
+      on whatever recreate happened to come next. It is not.
+      ⚠️ **The two flag lines are not distinguishable by their own text.** ES's and NQ's blocks are
+      byte-identical for nine lines, comments included, so an edit anchored on
+      `BOOK_RESEED_ENABLED: "false"` matches twice and an anchor of a few lines around it still
+      matches twice. The nearest unique line above is `DATA_ROOT: /app/data/nq`. This is the same
+      trap step 12 stage 2 recorded at `:1821` and it is still live.
+      🛑 **THE ARM 2 RUN IS PREPARED AND BLOCKED, 2026-08-21 20:41Z, AND IS FINISHED-BUT-UNAPPLIED
+      RATHER THAN NOT STARTED. Six classifier denials: four on `git commit` and two on the runner.**
+      `git commit` had succeeded six times earlier the SAME session, so per D288 this reads as the
+      unstable refusal rather than a rule; six in a row is weak evidence for that and the honest
+      position is that it is not settled. **Everything except the production action is done.**
+      📍 **THE ONE COMMAND THE OPERATOR RUNS**, self-gating on four preconditions and re-enabling
+      autoheal in a `finally` even on a refusal:
+      `& '<scratchpad>/step13_arm2.ps1'`. It does the graceful recreate first, which is plumbing,
+      verifies the lever came up armed, waits out the boot, then does the kill and start that are the
+      measurement. Its recreate line is
+      `docker compose --env-file .env.prod -p booksmart -f docker-compose.yml -f
+      deploy/docker-compose.caddy.yml up -d --no-deps booksmart-nq`, and both `-f` files and
+      `--no-deps` are load-bearing: the overlay carries `ports: !reset []` on nats and timescaledb
+      (D323) and `--no-deps` is what stops nats being recreated under every consumer.
+      📍 **AND THE COMMIT, which is the same one that was refused four times:**
+      `git commit -F <scratchpad>/msg-arm2flag.txt -- docker-compose.yml tasks/book-persistence-plan.md`
+      plus `docs/work-inventory.md` for D359.
+      ⚠️ **THE UNCOMMITTED COMPOSE EDIT IS A CROSS-SESSION HAZARD AND IS THE REASON THIS PARAGRAPH IS
+      HERE RATHER THAN ONLY IN THE REPLY.** `docker-compose.yml` carries NQ at `"true"` on disk and
+      uncommitted, in a tree two sessions share, so any `deploy.ps1` or `up -d` from the other
+      session arms NQ's lever without meaning to. **The failure is benign but it COSTS THE
+      MEASUREMENT**: arming NQ is the intended next step anyway and GC has run armed since 08-18, but
+      a graceful boot fills the book, so the lever would then log `book.reseed_skipped_seeded` and
+      arm 2 would have to be set up again. Nothing was killed and NQ still reads
+      `BOOK_RESEED_ENABLED=false` live.
+      🔑 **WHY THE GATE WAS RE-DERIVED RATHER THAN REUSED, because reusing it would have refused the
+      best window of the day.** Arm 1's `1.5 to 10 min since the last drop` was built for a metronome
+      and the loop stopped being one: episodes at 18:43:50Z, 18:57Z (six attempts over 54 s) and
+      19:51:41Z (four over 19 s), so the spacing ran 13.5 min and then 54 min. An upper bound on age
+      is now meaningless, and at 20:41Z the bridge had been quiet 49.5 minutes, the longest stretch
+      measured, which arm 1's ceiling would have rejected outright. The replacement is a 12-minute
+      FLOOR plus the post-hoc voider, and the script says in its own header that a floor measures the
+      past and cannot bound the future of an irregular loop. **The post-hoc check is the real
+      guarantee; the floor only improves the odds.**
       ⚠️ **THE FIRST ATTEMPT AT THIS WATCH FAILED SILENTLY AND THE FAILURE IS WORTH THE LINE.** It
       was armed through the `Monitor` tool, which runs its script under Bash, and Bash on this host
       had stopped returning output entirely - a bare `echo` produced nothing. The monitor therefore
@@ -772,6 +821,16 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       takes the heartbeat request or its reply and leaves market data alone, which argues against a
       dead socket and for something upstream of the reply path. It is also why the watch treats a
       quiet-but-deaf bridge as a hold rather than a go.
+      🔻 **THE ▶ BELOW IS SUPERSEDED AND IS KEPT ONLY FOR ITS COMMAND PAIR. ARM 1 RAN AT 14:50:01Z.**
+      It was written while arm 1 was held, and it went false the moment the run happened, which was
+      the same session and my own doing. It is corrected here rather than left standing because a
+      present-tense "THE SINGLE NEXT ACTION" that names a step already done is exactly gate 11's
+      major G11-A, one level down: a structural claim about the document's own state that the
+      document falsifies. **The command pair it carries is still correct and is arm 2's instrument
+      too**, because both arms use the same ungraceful stop and differ only in the lever.
+      ▶ **THE SINGLE NEXT ACTION is step 13's ARM 2 on NQ, with the lever ON**, in two moves: the
+      graceful recreate that picks the compose value up, which is plumbing and proves nothing, then
+      the same kill-and-start below, which is the measurement.
       ▶ **THE SINGLE NEXT ACTION is step 13's arm 1 on NQ, and it is HELD until the bridge is
       reconnect-quiet.** Re-check with the two greps in step 13's new precondition before any
       attempt; if today's session goes quiet before about 21:00Z the run is available today, and
