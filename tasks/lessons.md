@@ -4790,3 +4790,44 @@ record.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
 [[write-text-flips-line-endings]], [[deploy-verify-the-premise-not-just-the-code]].
+
+## 2026-08-22 - I built a gate that models the deploy and never ran the deploy's own gate
+
+Same deploy, minutes later. The heatmap phase carried a precondition called N8, widened twice under
+D363 and D367, which asks `git status --porcelain -- <the shipping paths>` and then
+`git log --oneline <reviewed-sha>..HEAD -- <the same paths>`. Both halves passed. I was one command
+from building when I read `scripts/deploy.ps1:466` and found its own gate:
+
+```
+git status --porcelain --untracked-files=no
+```
+
+**Whole tree, tracked only.** It returns eight modified files and exits 1 unless `-Force`. So the
+deploy had been blocked the entire time and my gate could not see it, because I had spent two
+rounds of design making N8 *more precise about what ships* and the script does not care what ships.
+It cares whether the image corresponds to a commit.
+
+**Both gates are right, and that is the uncomfortable part.** N8 answers "what am I about to put in
+production that nobody reviewed", which is the question a review process needs. `deploy.ps1`
+answers "does this image correspond to any commit at all", which is the question a build needs.
+Neither subsumes the other, and mine was strictly narrower than the one that actually runs. **A
+precondition you wrote is a model of the gate. The gate is the gate.**
+
+**The tell I should have caught, and it was available on day one:** D363 and D367 both derived the
+path list from the *Dockerfile COPY set* and the *compose files*. Both derivations start from what
+the deploy consumes. Neither started from the script, and the script was open in front of me while
+I wrote D367, because I quoted `:16` and `:585` out of it in that very row. **I read the script for
+the two lines that supported my model and not for the line that contradicted it.**
+
+**So the rule is: when a script is going to run the gate, read the script's gate and run it
+verbatim, before and in addition to whatever you designed.** One line, and it is the authority. Put
+it in the precondition block next to yours rather than instead of yours, since they ask different
+questions, and put the script's one FIRST, because it is the one that can stop the command.
+
+**The generalisation, which is [[feedback-use-the-existing-instrument]] wearing a different hat:**
+a self-composed check that models a tool's behaviour is a hypothesis about that tool. It is worth
+writing when it asks something the tool does not, and it is never a substitute for running the
+tool's own.
+
+Related: [[feedback-use-the-existing-instrument]], [[feedback-no-claim-without-a-command]],
+[[deploy-verify-the-premise-not-just-the-code]], [[two-sessions-one-working-tree]].

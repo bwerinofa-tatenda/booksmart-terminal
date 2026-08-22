@@ -20,10 +20,23 @@
   working tree. Three independent instruments agreed on it, the opus leg, a peer session's message
   and my own measurement, which is why it was settled rather than re-argued. ✅ **O12 IS NOW
   CLEARED**, by its owner: `booksmart-terminal-ed` committed the deletion as `1fe5828a` and pushed
-  `384e3761` on top, which also clears the four dirty non-test frontend paths. **The deploy is
-  unblocked and nothing in this phase is waiting on another session.**
-- **LAST UPDATED:** 2026-08-22, **the O12 blocker is CLEARED by its owner** (`1fe5828a` plus
-  `384e3761`) so the deploy is unblocked, and **my own `8f7f6604` is recorded as having swept
+  `384e3761` on top, which also clears the four dirty non-test frontend paths. 🔴 **A SECOND
+  DEPLOY BLOCKER REPLACED IT, found by running `deploy.ps1`'s own gate rather than my proxy for
+  it.** The script gates the WHOLE tree (`git status --porcelain --untracked-files=no`) while N8
+  gates only the shipping paths, so N8 read clean while eight tracked files were dirty: six
+  documentation and task files five days stale, and two frontend test files. **None is mine and
+  none changes what ships**; the block is the gate, which is right to be whole-tree. The only flag
+  that clears it is `-Force`, which the council named as a blocker in its own right. **Owners have
+  been asked; the unblocking action is theirs or the operator's, not mine.** ⚠️ **And 2.9 BENCH 3
+  is separately blocked because the market is closed**, so this phase cannot close on the clock
+  either.
+- **LAST UPDATED:** 2026-08-22, **the deploy is blocked a second time and on a different thing**:
+  `deploy.ps1:466` gates the WHOLE tree while N8 gates the shipping paths, and eight tracked files
+  are dirty, none of them mine and six of them five days stale. **`frontend/node_modules` was found
+  broken and repaired with `npm ci`**, which would have failed the deploy's frontend leg. All other
+  preconditions measured and passing, every gate green at `982fdc2a`. **The market is closed, so
+  2.9 BENCH 3 cannot run either.** Before that: **the O12 blocker is CLEARED by its owner**
+  (`1fe5828a` plus `384e3761`), and **my own `8f7f6604` is recorded as having swept
   another session's compose edit**, with the free stat-sign tell written into `tasks/lessons.md`
   and the deploy consequence folded into D367. Before that: **the council is COMPLETE and
   consolidated** (both legs accept-with-fixes, one blocker and it is on the deploy action) and
@@ -450,17 +463,134 @@
     `TapePage.tsx:132`; the other session's `must.ts` work closed the first two groups. **None of
     them was mine and none of the fixes is mine either**, recorded so that the improvement is not
     read as this phase's doing.
+  - **Every deploy precondition except the tree itself is MEASURED and PASSING**, all in one turn so
+    none of it is a quoted reading. Widened N8 first half returns the three frontend test paths and
+    nothing else; second half returns eight commits on shipping paths since the council's
+    `2f44f7e6`, **all eight attributed**: `991ea153` and `2c0466e3` are mine (the boot-product fix),
+    `28e5dc72` is mine (the Vale untracked-Markdown arm), `39ced495` and `5e88a18d` are the
+    book-persistence session (parking the NQ lever, re-applying the skills doctrine), and
+    `1fe5828a`, `e2711f69` and `384e3761` are ed (iceberg deletion, then the tape marker badge red
+    and green). Nothing unexplained. HEAD `982fdc2a`. Host `Memory\Available MBytes` **2742**
+    against the ~1,800 floor. All eight containers up.
+    ✅ **`.env.prod` holds NOTHING staged, checked with the cheap discriminator rather than a diff.**
+    Its `LastWriteTimeUtc` is `2026-08-20T12:09:59.89Z` and every one of the six product containers
+    was created `2026-08-21T07:28:5xZ`, so each already booted on the file as it now stands and the
+    recreate carries no surprise from it. This is D340's rule: run the timestamp comparison first,
+    because it settles the question with no diff at all, and a raw text diff of the two has two
+    independent sources of false positives.
+  - **The market is CLOSED (operator, 2026-08-22), which cuts both ways and both are worth stating.**
+    For the deploy it is the best possible window: a recreate costs no tape. **For step 2.9 BENCH 3
+    it is a hard block**, because that bench measures the live 50 ms column tail against S3 on real
+    depth, and synthetic frames are exactly what N5 and the codex MAJOR said were not good enough.
+    So even with the tree clean, **2.9 cannot complete before the CME reopen**, and "everything
+    before Phase 3 is clean" is not reachable in this session on the clock alone.
 - **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
-  legs ACCEPT-WITH-FIXES; part 3, the deploy, is UNBLOCKED.** ⚠️ **The sentence that used to sit
-  here, that the deploy is blocked on another session's 35 staged deletions, is superseded rather
-  than softened**: their owner committed them as `1fe5828a` and pushed `384e3761` on top. The
-  remaining sequence is one turn and the order inside it matters. **In the same turn as the build**,
-  re-run both halves of the widened N8 plus `git rev-parse HEAD`, read host `Memory\Available
-  MBytes` against the ~1,800 floor, then run `scripts/deploy.ps1` and nothing else. Python image
-  first, frontend second. **Do not clear a dirty gate with `deploy.ps1 -Force`**, which is the opus
-  leg's FINAL-O3/O4 finding: the dirty gate names `-Force` as its own remedy, so the script offers
-  a one-flag way to ship exactly what the gate exists to stop. **The classifier may refuse
-  `deploy.ps1`; that refusal is unstable and retryable, so record the attempt count.** The full
+  legs ACCEPT-WITH-FIXES; part 3, the deploy, is BLOCKED AGAIN, on a DIFFERENT thing, and this one
+  is not mine to clear.** ⚠️ **The O12 blocker (35 staged iceberg deletions) is genuinely gone**,
+  committed by its owner as `1fe5828a` with `384e3761` on top, so the sentence that used to sit
+  here is superseded rather than softened. **What replaced it was found by running the script's own
+  gate instead of my proxy for it, and that is the lesson: N8 checks the SHIPPING paths, and
+  `deploy.ps1:466` checks the WHOLE TREE.**
+
+  ```
+  git status --porcelain --untracked-files=no      # deploy.ps1's literal gate
+  ```
+
+  returns **eight tracked modified files and none of them is mine**: six documentation and task
+  files at mtime `2026-08-17T04:24:26.98Z`, identical to the millisecond and therefore one pass,
+  five days stale (`docs/documentation/developer-manual/dm-18-prompt-builder.md`,
+  `docs/prompt-pack.md`, `docs/risk-manual/PLAN.md`, `docs/trader-manual/PLAN-v2-restructure.md`,
+  `docs/trader-manual/RESUME-STATE.md`, `tasks/mech-input-path-diagnosis-2026-08-11.md`), plus
+  `frontend/src/features/options/optionsHistory.test.tsx` and
+  `frontend/src/features/orderflow/lastSession.test.ts` at `2026-08-20T03:17:17.36Z`. The gate is
+  `--untracked-files=no`, so `frontend/src/test/must.ts` does not count toward it.
+
+  🔑 **None of the eight changes what ships**, which is why the widened N8 read clean and this did
+  not. `docs/` and `tasks/` are not in the Dockerfile COPY set at all, and the two frontend test
+  files are unreachable from the only bundle entry. **The block is the gate, not the payload**, and
+  the gate is right to be whole-tree: an image built from a dirty tree corresponds to no commit.
+
+  **The one flag that clears it is the one I will not pass.** `-Force` is the opus leg's FINAL-O3
+  and O4 finding: the error message names `-Force` as its own remedy, so the script hands the
+  operator a one-flag way to ship exactly what the gate exists to stop, and it would tag the image
+  `<sha>-dirty` to say so. Using it here would also ship six abandoned documentation edits that
+  nobody living can confirm are finished.
+
+  **So this is a bin 2 hand-back: finished but unapplied.** Everything this phase owns is done and
+  green. Two live peers were asked whether they own their halves. ✅ **`booksmart-terminal-ed`
+  answered NO to both frontend files, on three independent checks**: they were already ` M` in that
+  session's opening snapshot, none of its eleven commits touches either path, and its own frontend
+  work is two days later than the `2026-08-20T03:17Z` mtime. It points at `booksmart-terminal-25`,
+  which is the third live session and has been asked. ✅ **`booksmart-terminal-25` answered NO to
+  the six documentation files as well, so THE SET IS ORPHANED: no living session authored it.**
+  Same shape of evidence, all six already ` M` in that session's opening snapshot and zero hits
+  across all 24 of its commits. 🔑 **And it supplied the discriminator my own timestamp caveat
+  needed, which turns "one pass" from a reading into a measurement.** mtime is identical to the
+  millisecond across all six, but **ctime is not**: 08-09 09:43 and 09:45 for the two manual plans,
+  08-11 15:10 for `dm-18` and `prompt-pack`, 08-12 11:53 for the mech diagnosis. Since an `Edit`
+  rewrites the file and resets the Windows creation stamp, `ctime != mtime` proves the 08-17 write
+  was **not** the `Edit` tool: it preserved the inode, so it was a `write_text`, `sed -i` or script
+  pass iterating a list, and the distinct ctimes show the six files were created days apart by
+  different work. **The unblocking action is an operator ruling on the orphaned set.**
+
+  📊 **What the six contain, sampled by `booksmart-terminal-25`, because it decides which way the
+  ruling should go.** `tasks/mech-input-path-diagnosis-2026-08-11.md` (+130) is a measured floor
+  calibration dated 2026-08-12, two psql probes over 30 days of `public.delta_metrics`, carrying
+  its own same-day correction withdrawing a units-error claim; **that measurement exists nowhere
+  else in the tree, so a revert destroys it and a commit is recoverable**. `dm-18-prompt-builder.md`
+  rewrites the documented `_load_skill` from warn-and-return-empty to raising `FileNotFoundError`,
+  which matches the shipped code and this repo's own correction. `RESUME-STATE.md` deletes the
+  ASD-STE100 section, which is the 2026-08-09 retirement being propagated. All three finished and
+  correct rather than half-typed. **The asymmetry is the argument**: committing is reversible with
+  `git revert`, reverting the files is not.
+
+  ⚠️ **AT LEAST THREE SESSIONS ARE NOW STOPPED ON THE SAME EIGHT FILES**, which is part of the cost
+  and was not visible from here. `booksmart-terminal-25`'s own deploy (Fix A, Fix E, the
+  `bridge.feed_age_seconds` alarm) is behind them too, for exactly the reason this phase's is:
+  `deploy.ps1:466` is whole-tree, so it catches `docs/` and `tasks/` that a shipping-path gate
+  never sees. That session is putting the ruling to the operator in parallel with this log.
+
+  ✅ **The two frontend files are orphaned as well: all three live sessions have now answered NO to
+  the whole set, each on recorded evidence rather than recollection.** And the timestamps turn my
+  all-three-or-none hazard into something firmer than a hazard. Measured by
+  `booksmart-terminal-25`: `must.ts` has ctime and mtime **3 milliseconds apart**, so by this
+  repo's own discriminator its stamp was minted at creation and it has never been rewritten; it was
+  created `2026-08-12T06:53:46Z` and its two consumers were created **11 and 26 seconds later**.
+  **The helper and both call sites are one sitting, so they are a unit by construction rather than
+  by inspection**, and the reverse move is as unbalanced as the forward one: reverting the two
+  tests without deleting `must.ts` strands an untracked file nothing imports, invisible to the same
+  gate for the same reason. `grep -rln "test/must" frontend/src` returns exactly those two files.
+
+  ⚠️ **AND THE PATTERN ACROSS BOTH SETS IS THE THING TO NAME, rather than two incidents to tidy.**
+  Six files at mtime `2026-08-17T04:24:26.98Z` with ctimes spread over 08-09 to 08-12; two files at
+  mtime `2026-08-20T03:17:17.36Z` with ctimes on 08-12. **Both are in-place rewrites that preserved
+  the inode, so neither was the `Edit` tool**, and both left finished work uncommitted. One orphan
+  is a session that died. Two with the same signature three days apart says something on this tree
+  rewrites files in place and does not commit, and that is worth finding rather than cleaning up
+  twice.
+
+  ⚠️ **AND WHOEVER CLEARS IT MUST COMMIT `frontend/src/test/must.ts` WITH THEM.** Found by ed and
+  it is a hole in the script's own gate rather than in mine: `must.ts` is **untracked** and is
+  imported by both modified test files, so a path-scoped commit naming only the two files leaves a
+  tree that fails `tsc -b` on the next clean checkout, while `--untracked-files=no` reports clean
+  throughout because the missing half is untracked. **Same blindness class as the `alembic/` case
+  D363 widened for**, one directory over. Also recorded in D367. What the diff is, per ed: a
+  `no-non-null-assertion` cleanup replacing `expect(s).not.toBeNull(); ... s!.rows` with
+  `must(...)`, coherent and finished-looking rather than an abandoned half-edit.
+
+  📎 **Second-hand operator context, relayed by ed and labelled as such because it was said to
+  THEM and not to me.** The operator held ed's deploy on 2026-08-22 with "dont deploy from here",
+  clarified in the same turn as a hold rather than a prohibition, the reason being that other
+  sessions have work in flight and "when that work is done we can deploy". **This is not
+  authorisation for this deploy and ed says so explicitly**, but it bears on it in one direction
+  worth writing down: the operator's stated concern is deploying a shared tree while work is in
+  flight, and this phase's deploy is one of the things in flight. It argues for the hand-back
+  rather than against it. After it clears, the sequence is one turn:
+  **in the same turn as the build**, re-run both halves of the widened N8, `deploy.ps1`'s own
+  whole-tree gate, and `git rev-parse HEAD`; read host `Memory\Available MBytes` against the ~1,800
+  floor; then run `scripts/deploy.ps1` and nothing else. Python image first, frontend second.
+  **The classifier may refuse `deploy.ps1`; that refusal is unstable and retryable, so record the
+  attempt count.** The full
   backend suite is re-run before building because `tests/test_iceberg.py` left the tree after the
   `6324 passed` run, so that number describes a tree that no longer exists. Every code finding from
   both council legs is closed and there is
