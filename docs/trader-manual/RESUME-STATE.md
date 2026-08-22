@@ -266,29 +266,19 @@ All ten chapters exist. `README.md` is the index.
 
 ## Outstanding, in priority order
 
-0. ~~**The STE sweep: queued, not started.**~~ **DECLINED 2026-08-07, after a measured sample.**
-   Operator ruling 2026-08-07 adopted ASD-STE100 Simplified Technical English as the house standard
-   for every project. `PLAN-v2-restructure.md` §4 carries the ruling, the five house deviations and
-   the measured gap. The `write-ste` skill carries the 53 rules, both dictionaries and
-   `ste_check.py`.
+0. ~~**The STE sweep: queued, not started.**~~ ~~**DECLINED 2026-08-07, after a measured sample.**~~
+   **MOOT. The standard itself was retired on 2026-08-09.** ASD-STE100 was adopted on 2026-08-07,
+   amended on 2026-08-08 and removed on 2026-08-09, because the prose it produced reads as odd and
+   its punctuation bans made the grammar shaky. The `write-ste` skill, both dictionaries and
+   `ste_check.py` are deleted, so the reproduction command that used to sit here no longer runs.
+   Nothing under this manual is measured against anything. The twelve chapters and the front page
+   stand as written, which is what the 2026-08-07 ruling had already decided for a different reason.
 
-   **The retrofit does not happen.** `ste-tense-sample-2026-08-07.md` rewrote 25 real complex tenses
-   as tense-only changes. The result moved 565 words to 547, which is -3.19 percent. The operator
-   read the sample and judged the existing prose already human-readable and clear. **The twelve
-   chapters stand as written.**
-
-   **The exemption covers the twelve chapters only.** A later ruling the same day put all open work
-   under STE. That sweep covers this document, `PLAN-v2-restructure.md`, `STRUCTURE.md` and the
-   manual `README.md`, because we still act on them. A chapter that we rewrite for another reason
-   becomes compliant then. The rule that governs any such rewrite is this: simplify the sentence,
-   never the claim. A hedge that reports real uncertainty is content, and the manual's value rests
-   on saying plainly what nobody measured.
-
-   **The measured gap, kept as a record rather than a workload.** Screened 2026-08-07: 1309 items.
-   458 possible passives (some permitted by rule 3.6), 392 complex tenses (about 5 percent false
-   positives, so near 373 real), 375 sentences over 25 words, 47 paragraphs over six sentences, 20
-   phrasal verbs, 17 semicolons, and zero dash violations. Reproduce with:
-   `python ~/.claude/skills/write-ste/references/ste_check.py --summary chapters/0*.md chapters/1*.md`
+   **Two things outlived it.** The em dash stays banned outright, because that ruling is older and
+   separate. And any rewrite still simplifies the sentence, never the claim: a hedge that reports
+   real uncertainty is content, and the manual's value rests on saying plainly what nobody measured.
+   Semicolons are allowed again. The measured sample that settled the 2026-08-07 decision survives
+   in `ste-tense-sample-2026-08-07.md` as a record.
 
 1. ~~**Adversarial doctrine review: not run.**~~ **RUN and APPLIED 2026-08-04.** Five reviewers in
    fresh context; findings consolidated in `reviews/doctrine-review-2026-08-04.md` and applied

@@ -206,9 +206,137 @@ option 3 unlocks at this stage and not a prediction of emissions. The emitted-si
 stays open. The replay also scores the base doctrine only: `emerging_enabled` and
 `emerging_counts_lone_leg` default False and were not modelled.
 
+## The floor calibration, measured 2026-08-12
+
+This answers the first "Not measured" item below, and it **refutes the premise of option 1**. Both
+probes read `public.delta_metrics` over 30 days through
+`docker compose -p booksmart exec -T timescaledb psql -U booksmart -d booksmart`, bucketed with
+`time_bucket('5 minutes', timestamp)` and `last(delta, timestamp)` per bucket, so consecutive rows
+are not the same rolling window resampled at the tracker's ~1.7 s cadence.
+
+### 1. The floors are almost never cleared. The size of the gap is NOT established.
+
+> ⚠️ **CORRECTED 2026-08-12, same day, before anything was built on it.** This section first claimed
+> "ES and NQ are over-floored against their own tape by two to four times". **Withdraw the multiples.**
+> They compare quantities in different units, and the correction is large enough to flip the sign of
+> the claim. What survives is the clear rate, which is unit-free and is the operationally important
+> half. Detail in "The units error" below. Nothing downstream was built on the withdrawn version.
+
+All three templates label the `delta` block `[p95 rule]`, but only GC's was measured on GC. The other
+two say how they were derived: `interim ADV x8.5` (`config/templates/es-draft.yaml:127`) and
+`interim ADV x3.1` (`config/templates/nq-draft.yaml:134`), both scaled off GC's 200, and both label
+themselves `interim`.
+
+| tf | ES cfg | ES p95 | over | NQ cfg | NQ p95 | over | GC cfg | GCZ6 p95 | over |
+|---|---|---|---|---|---|---|---|---|---|
+| 5m | 1750 | 560 | 3.1x | 600 | 272 | 2.2x | 200 | 168 | 1.2x |
+| 10m | 3500 | 795 | 4.4x | 1250 | 403 | 3.1x | 400 | 234 | 1.7x |
+| 15m | 4250 | 966 | 4.4x | 1500 | 499 | 3.0x | 500 | 301 | 1.7x |
+| 30m | 5000 | 1318 | 3.8x | 1750 | 687 | 2.6x | 600 | 461 | 1.3x |
+| 1h | 7000 | 1843 | 3.8x | 2500 | 955 | 2.6x | 800 | 605 | 1.3x |
+| 4h | 13500 | 4663 | 2.9x | 5000 | 1683 | 3.0x | 1600 | 1027 | 1.6x |
+| 8h | 13500 | 5467 | 2.5x | 5000 | 2159 | 2.3x | 1600 | 1624 | 1.0x |
+
+n = 3398 (ESU6), 3498 (NQU6), 1255 (GCZ6), 2058 (GCQ6). The non-5m rows are overlapping windows
+sampled every 5 minutes, so their effective n is far below that; the percentile is still the right
+quantity here, because the question is what the classifier reads at a random instant.
+
+#### The units error, and why the `over` column is withdrawn
+
+`docs/work-inventory.md:44-48` is the control I failed to run: **the tick tape reaching Python carries
+25 to 31 percent of the volume `minute_bars` reports for the same instrument and window** (GC 31.1 %,
+NQ 28.0 %, ES 25.0 %, measured over 24 h). `delta_metrics` is computed from that received tape.
+
+So the `over` column compares two different things. GC's 200 was locked from `delta_metrics`, which
+puts it in **received-tape** units. ES and NQ then took that number and scaled it by an **exchange
+volume** ADV ratio. The measured p95 in the table is received-tape. The comparison is not valid, and
+the direction of the correction is not small:
+
+- Gross ES's 560 up by 1/0.25 and you get 2240 against a configured 1750, which is **under**-floored.
+- Gross it up by 1/sqrt(0.25) instead and you get 1120, which is 1.6x **over**.
+
+Which is right depends on whether the delta under sampling is signal-dominated (scales linearly) or
+noise-dominated (scales as the square root), and **that is not measured**. GC's row is not a control
+for the same reason. Separately, the per-product loss differential makes the ADV ratio itself wrong:
+ES/GC by exchange volume is 8.5, but by received tape it is 8.5 x (0.250/0.311) = 6.83, so the ES seed
+should have been about 1366 rather than 1750 even on the seed's own logic. That is a 1.28x correction,
+not a 3.1x one, so it explains part of the gap and not all of it.
+
+**What survives without any assumption**: the clear rate below. It is measured on exactly the series
+the classifier reads, so no tape-loss factor touches it. Section 2 also survives intact, because
+"does the received-tape delta's sign predict anything" is a self-contained question.
+
+**The share of 5m windows that actually clear the floor**, which is the number the classifier turns
+into a verdict: ES **0.29 %**, NQ **0.69 %**, GCQ6 **0.83 %**, GCZ6 **3.11 %**. That is the mechanism
+behind the dose response recorded above (GC 69/81 BALANCED, ES 78/78, NQ 71/71): GC clears its own
+floor four to ten times more often than the other two, so GC is the only product where the branch is
+sometimes reached at all. It is not that all three are "p95 by design"; two of them are p99.7.
+
+### 2. No |delta| magnitude carries a directional read, so a lower floor recovers nothing
+
+Option 1 assumes a lower floor admits a delta that "has a sign". Tested two ways, and it does not.
+
+**Sign persistence**, adjacent non-overlapping 5m windows, by |delta| decile: flat at 41.6 % to
+61.0 % across all ten deciles on all four instruments, with no trend in decile. The top decile is the
+worst cell for GCQ6 (50.3 %) and at chance for NQU6 (52.5 %).
+
+**Sign against forward price**, `sign(delta)` vs `sign(close(t+h) - close(t))` joined to
+`minute_bars` filtered `source='live'`, top decile against the rest:
+
+| instrument | group | n | +5m | +15m | +30m | +60m |
+|---|---|---|---|---|---|---|
+| ESU6 | top decile | 308 | 48.9 | 48.9 | 50.0 | 52.9 |
+| ESU6 | deciles 1-9 | 2781 | 50.8 | 50.5 | 51.3 | 52.6 |
+| GCQ6 | top decile | 127 | 51.6 | 49.6 | 42.2 | 45.5 |
+| GCQ6 | deciles 1-9 | 1150 | 49.7 | 48.0 | 49.1 | 50.7 |
+| GCZ6 | top decile | 116 | 51.3 | 49.5 | 48.2 | 45.7 |
+| GCZ6 | deciles 1-9 | 1052 | 48.0 | 47.9 | 51.3 | 48.6 |
+| NQU6 | top decile | 249 | 47.1 | 44.2 | 43.0 | 41.5 |
+| NQU6 | deciles 1-9 | 2241 | 50.6 | 51.1 | 49.9 | 49.6 |
+
+The top decile is **no better than deciles 1 to 9 in 13 of 16 cells**, and on NQ it degrades
+monotonically with horizon. Across the 40-cell decile table the chance-survivor expectation at 2 SE
+is about 1.8 cells; one was observed (NQU6 decile 6). That is the expectation, not a signal.
+
+**Caveats, stated so the next session re-measures rather than re-argues.** This tests one leg in
+isolation against close-to-close price; a leg can be uninformative alone and informative conditioned
+on the other five, and that is not tested here. The price join keeps only minutes with a live bar,
+about 42 % of the window, which biases toward periods when the feed was up. Thirty days only, and
+GCQ6 is thin post-roll tape.
+
+### What this rules out, and what it leaves
+
+- **Option 1 should not ship as framed.** Dropping ES from p95 to p65 moves it from clearing the
+  floor 0.29 % of the time to about 35 %, and every sign it then admits is a coin flip at every
+  magnitude measured. That converts a silent BALANCED artifact into an active directional one, which
+  is the direction the no-shadow-launch rule flags hardest.
+- **Option 2 is refuted by the same numbers**, and more directly: it returns the majority delta sign
+  precisely in the case where the measurement says the sign is noise.
+- **Re-deriving the floors is already planned, and it is gated. Do not start it.** The lock step is
+  written down in three places: `docs/calibration-guide.md:114` ("Locks the reward delta floors :=
+  p95"), `docs/es-calibration-plan.md:225` ("Interim seed = x8.5 ADV ratio; lock = measured ES p95
+  from `delta_metrics`") and `docs/nq-calibration-plan.md:209`. Only the seed half ever ran. The lock
+  half is **T1-gated**: `docs/work-inventory.md:44-48` rules that "T1 gates T5 through T11 and any
+  recalibration done before it is fitting to a moving input", which is exactly what the units error
+  above demonstrates. The measurement in this section is the *input* to that step, recorded so it does
+  not have to be re-run, not a licence to run the step.
+- The separate question of whether the below-floor branch should assert BALANCED **or DEFER** is
+  still open, and the measurement leans toward DEFER, since there is no directional content to
+  assert in either direction. **Untested here:** whether an absent `cumulative_delta` leg lets
+  `fuse_flow_vote` cohere where a present-NEUTRAL one vetoes. Read `fusion.py` before assuming it.
+
 ## Not measured
 
-- Whether ES and NQ are over-floored relative to their own tape (see the caveat above).
+- Whether ES and NQ are over-floored relative to their own tape. **PARTLY measured 2026-08-12, above,
+  and it stays open.** What is now measured and unit-free: the floors are cleared on 0.29 % (ES),
+  0.69 % (NQ) and 3.11 % (GCZ6) of 5m windows. What is NOT established, and cannot be until T1: the
+  size or even the sign of the gap between the configured floor and a correctly-scaled one, because
+  the configured ES/NQ values are in exchange-volume units and every measurement available is in
+  received-tape units at 25 to 31 percent.
+- **New, and not previously on any list:** how |delta| scales with tape sampling, linearly or as the
+  square root. One measurement, and it is what converts the clear rates into a floor. It can be done
+  by resampling the received tape at a further known fraction and re-measuring p95, which needs no
+  answer from T1 and could be done now if this becomes the blocker.
 - Whether `options`, BALANCE on 27 of 27 in the 08-06 window, is structurally dead like
   `volume_profile`.
 - What the emitted signal RATE would become under each candidate fix. This is the number that decides

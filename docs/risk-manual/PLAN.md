@@ -209,9 +209,11 @@ reading of his contract. See RM-032 and chapter 11 section 11.9.
 
 - Every number in a chapter traces to an executed calculation, a registered claim, or a labelled
   external source. No number is reasoned.
-- `ste_check.py` clean on new chapters. This is open work and STE binds.
-- No em dash, no en dash, no semicolon. Checked with the byte-escape form, because the literal form
-  silently reports a false pass.
+- ~~`ste_check.py` clean on new chapters. This is open work and STE binds.~~ **Void 2026-08-09.**
+  ASD-STE100 was retired and the checker is deleted. Nothing is measured against it.
+- No em dash and no en dash. That ban stands, and it is older than the retired standard. **The
+  semicolon ban went with the standard on 2026-08-09**, so a semicolon is allowed. Check dashes with
+  the byte-escape form, because the literal form silently reports a false pass.
 - Cross-references resolve, both directions, including into the trader manual.
 - The propagation check the trader manual needed late: when a number changes, every chapter carrying
   it changes in the same commit. The register is the index for that.

@@ -49,7 +49,13 @@ Implementation: each site formats with `spec.prose.*`. The table gives the exact
 | 8 | `eval.py:277` (signal judge) | `an expert evaluator of gold-futures (GC) trade signals` | `…of {spec.prose.noun_hyphen} trade signals` |
 | 9 | `orchestrator.py:2380` (veto auditor) | `a risk-management auditor for gold futures (GC) signals` | `…for {spec.prose.noun} signals` |
 
-`_default_macro_system` / `_default_trader_system` become instance methods (or take the spec) — mechanical; the rest of each docstring/system text is unchanged.
+`_default_macro_system` / `_default_trader_system` become instance methods (or take the spec); mechanical, and the rest of each docstring/system text is unchanged.
+
+**Sites 5 and 6 no longer exist.** Both methods were deleted on 2026-08-11. They were
+the fallback personas the macro and signal sites used when a skills file failed to
+load, and `_load_skill` raises on a missing or empty file now, so nothing reached
+them. Rows 5 and 6 stay above as the record of what WP4 changed; they are not a map
+of today's code. The other seven sites are unaffected.
 
 ### 2.3 `output_quality.py` `_MARKET_TOKENS`
 

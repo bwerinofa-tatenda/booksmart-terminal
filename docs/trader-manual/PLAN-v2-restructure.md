@@ -136,71 +136,28 @@ the paragraph's fault.
   The reason to keep it rationed: the dash is the most common way a long sentence gets smuggled past
   the short-sentence rule above.
 
-**The specification behind these rules: ASD-STE100.** Operator ruling, 2026-08-07. Simplified
-Technical English is now the house standard for all technical writing, and it governs this manual.
-It does not replace the rules above. It gives them a specification, a rule number and a numeric
-test, which they did not have.
+**There is no specification behind these rules, and there will not be one.** ASD-STE100 was adopted
+on 2026-08-07 to give the rules above a rule number and a numeric test. It was amended on 2026-08-08
+and retired on 2026-08-09, because the prose it produced reads as odd and its punctuation bans made
+the grammar shaky. The skill, the two dictionaries and the checker are deleted. The rules above are
+the contract in full; they are judgement, and they were always meant to be. The chapter sweep it
+would have implied was declined on 2026-08-07 and is now moot. The measurement that settled it
+survives in `ste-tense-sample-2026-08-07.md`.
 
-STE exists for exactly this reader. The airline industry commissioned it so that engineers whose
-English is a second or third language could read maintenance instructions. The full rule set and the
-two dictionaries live in the `write-ste` skill.
+**One name per thing, and these are the names.** This survives the retirement because it is a
+decision about this manual's vocabulary, not a rule from a standard: **stop** not stop-loss,
+**offer** not ask, **state** not regime, **level** not price level, **signal** for what the system
+emits, **marker** for one piece of evidence.
 
-What STE adds that the contract did not carry:
+**Semicolons are allowed.** The ban went with the standard on 2026-08-09. The em dash ban above is
+separate, older and absolute, and it did not go with it.
 
-- **A word limit.** 25 words per sentence in chapter prose, which is descriptive writing. 20 words
-  in a checklist, a scenario step or any instruction. "Short sentences" is now countable.
-- **A paragraph limit.** One topic, six sentences at most.
-- **Tense restriction.** Simple present, simple past, simple future, infinitive, imperative, and the
-  past participle used as an adjective. Nothing else. This removes the present perfect and the
-  progressive, which are the two hardest forms for a non-native reader.
-- **No phrasal verbs.** "The price came off" becomes "the price decreased". This closes the largest
-  remaining hole in the no-idiom rule. A phrasal verb reads as plain English to a native speaker
-  and is opaque to everyone else.
-- **One name per thing, written down.** The house dictionary records which name won and why. The
-  rulings taken from this corpus: **stop** not stop-loss, **offer** not ask, **state** not regime,
-  **level** not price level, **signal** for what the system emits, **marker** for one piece of
-  evidence.
-- **No Latin abbreviations, no contractions, no omitted articles, no semicolons.**
+**The one real danger, named.** Nothing may simplify a claim while it simplifies a sentence. A hedge
+that reports genuine uncertainty is content, not decoration. The manual's whole value rests on
+saying plainly what has not been measured. Shorten around the hedge, never through it.
 
-What outranks STE here. The no-code-references rule is stricter and stands. British spelling is kept
-against STE rule 1.14, which permits a local directive to override it. The em dash ban is stricter
-than STE's punctuation section and stands. The four evidence labels are fixed vocabulary and STE
-does not touch them.
-
-**The one real danger, named.** STE must not be allowed to simplify a claim while simplifying a
-sentence. A hedge that reports genuine uncertainty is content, not decoration. The manual's whole
-value rests on saying plainly what has not been measured. Shorten around the hedge, never through
-it.
-
-**The sweep is measured, sampled and declined.** We wrote the chapters before this ruling.
-`ste_check.py` in the `write-ste` skill screened all twelve on 2026-08-07. It found 1309 items.
-
-| Rule | Items | What it is |
-|---|---|---|
-| 3.6 | 458 | Possible passive voice, some of it permitted |
-| 3.2 | 392 | Present perfect, progressive, or a modal stack |
-| 6.3 | 375 | Sentence over 25 words |
-| 6.6 | 47 | Paragraph over six sentences |
-| 9.3 | 20 | Phrasal verb |
-| 8.1 | 17 | Semicolon |
-| D2 | 0 | Dash. The operator's ban is already fully honoured |
-
-**Operator ruling, 2026-08-07, after a 25-sentence sample.** `ste-tense-sample-2026-08-07.md`
-rewrote 25 real complex tenses as tense-only changes. The result moved 565 words to 547, which is
--3.19 percent. The sample showed that the gain is precision, not brevity. The operator judged the
-existing prose already human-readable and clear, and ruled the retrofit not worth its value.
-
-**The existing chapters stand as written.** A chapter that we rewrite for another reason becomes
-STE-compliant then. A chapter nobody touches keeps its items, and that is the decision rather than a
-debt.
-
-**The exception covers the chapters only.** A later ruling on the same day put all open work under
-STE, and it swept the live plans and trackers of this project. This document is one of them. The
-chapters are the one carve-out, and the sample is why.
-
-Read the table as a record of the gap, not as a workload. The 458 passive items include cases rule
-3.6 permits. Rule 3.2 carries about 5 percent false positives, measured, so its real count is near
-373. The checker also cannot judge whether a word is approved.
+**The existing chapters stand as written**, and so does the front page. Nothing about the retirement
+is a reason to open either.
 
 **Adopted from the two style sources, with judgement.** Both repos are direction rather than law, and
 the same reading applies to them as to everything else. Taken:

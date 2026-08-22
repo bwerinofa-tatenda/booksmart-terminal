@@ -42,16 +42,32 @@ Skills files are loaded lazily and cached in `_skills_cache`:
 def _load_skill(self, name: str) -> str:
     if name in self._skills_cache:
         return self._skills_cache[name]
-    path = SKILLS_DIR / f"{name}.md"
-    if path.exists():
-        content = path.read_text(encoding="utf-8")
-        self._skills_cache[name] = content
-        return content
-    logger.warning("Skills file not found: %s", path)
-    return ""
+
+    rel = self._skills_paths.get(name)
+    path = (_REPO_ROOT / rel) if rel else (SKILLS_DIR / f"{name}.md")
+    if not path.exists():
+        raise FileNotFoundError(
+            f"skills file for {name!r} not found at {path} "
+            f"(template ai.skills path: {rel!r})"
+        )
+    content = self._substitute_skill_tokens(path.read_text(encoding="utf-8"))
+    if not content.strip():
+        raise FileNotFoundError(f"skills file for {name!r} at {path} is empty")
+    self._skills_cache[name] = content
+    return content
 ```
 
-If a skills file is missing, `_load_skill()` returns `""` and `PromptBuilder` falls back to a hard-coded default system prompt via `_default_macro_system()` or `_default_trader_system()`. This is a safety fallback — the skills files should always exist in the repository.
+A missing or empty skills file raises `FileNotFoundError`. There is no fallback: an
+empty prompt must never ship. Until 2026-08-11 this returned `""` and the persona
+sites substituted a short hard-coded prompt, which on GC cut the signal system
+prompt from 83,461 characters to 628 while still emitting, so a mis-pathed
+`ai.skills` entry reached the live signal path as quietly weaker output. Those
+defaults are deleted.
+
+Note the path resolution above: the skill is resolved from the product's template
+(`ai.skills.macro` / `.trader` / `.options`, repo-root-relative), not from a
+top-level file named after the skill. The three prompt skills are forked per
+product under `skills/{es,gc,nq}/`.
 
 **Warning:** The skills files are the primary tuning mechanism for model behaviour. Editing `trader_expert.md` is the first action to take when signal quality degrades. The skills files are read at runtime, not at startup — changes take effect on the next prompt call without restarting the process.
 
