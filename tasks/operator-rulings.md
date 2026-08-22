@@ -1478,3 +1478,42 @@ blanket assignment.
 | Lessons from the run | `tasks/lessons.md`, 2026-08-22, "Run the gateless rows" |
 | The implementation plan, with per-phase model routing | `tasks/signal-redesign-implementation-plan-2026-08-22.md` |
 | The explanation document stays paused behind an explicit go-ahead | this row |
+
+## 2026-08-22 - Implementation is tomorrow, and the two crucial phases get a Codex review
+
+**"Forget the token efficient approach for now. I have decided to implement tomorrow. Now I want you
+to advise on the model routing that would yeild the best results, while not being unnecessarily
+costly, fable included. The model routing in your plan looks solid"**, then, after the advice was
+measured and corrected: **"ok one change in the plan: this - P2 framework + STOP_RUN_RECLAIM core,
+and this - P4 ledger: decay, emission, predicate, weight plumbing: to be reviewed independently by
+codex at xhigh effort since they are crucial."**
+
+**Three things were ruled.** Implementation starts **2026-08-23**, so the plan stops being a
+document and becomes a schedule. The token-efficiency lean is lifted for this stretch, which is what
+made the advisory turn worth taking at all. And the routing in the committed plan is ratified as it
+stood, with one addition.
+
+**The addition, and it is the operator's own, not a ratified recommendation of mine.** P2's
+framework and STOP_RUN_RECLAIM core, and P4's decay, emission predicate and weight plumbing, each
+get a second review by Codex `gpt-5.6-sol` at xhigh, independent of `opus-phase-reviewer`, on the
+grounds that those two surfaces are crucial. Independent is implemented as blind and concurrent:
+both reviewers see the same phase diff, neither sees the other's findings, and both report before
+any fix lands. The reasoning is sound on its own terms and matches why the final gate is a council:
+a second reviewer inside the same family shares the first one's blind spots, and Codex bills to the
+ChatGPT account rather than the Claude quota, so the depth is close to free here.
+
+**The Fable question, settled by measurement against my own recommendation.** Asked to advise with
+Fable included, I recommended Fable 5 high over Opus 5 xhigh for these same two phases, arguing from
+tier positioning while flagging the price as unmeasured. The operator brought the Artificial
+Analysis board: Opus 5 xhigh scores **63** to Fable's **62** at **$1.80** against **$3.14** to run
+the index, so it is better and cheaper at once. The recommendation is withdrawn, Fable stays out of
+the implementation routing, and the plan records the numbers so it is not reopened from memory.
+Per D298 that failed recommendation is mine, and the diligence half of D298 is exactly what was
+skipped: one fetch would have settled both halves before the message was sent.
+
+| what was ruled | where it lives now |
+|---|---|
+| Implementation starts 2026-08-23 | the plan's STATUS block |
+| Codex `gpt-5.6-sol` xhigh as a second blind reviewer on P2 and P4 | the plan, §2 routing table and new §2.1 |
+| The four report paths, and the ARGV-token invocation gotcha | the plan, §2.1 |
+| Fable withdrawn on measured parity-at-higher-cost | the plan, §2 note; `tasks/lessons.md`, 2026-08-22, "A tier claim is not a measurement" |

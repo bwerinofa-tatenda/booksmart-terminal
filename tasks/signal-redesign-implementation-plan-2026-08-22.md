@@ -6,13 +6,17 @@ STATUS: PLAN WRITTEN, IMPLEMENTATION NOT STARTED. Operator ordered the plan ahea
 of the paused explanation document; implementation itself waits for the deploy
 handoff (`tasks/deploy-handoff-2026-08-22.md`) to clear, because migration 0038
 and 57 commits ride that image and this sprint's first migration is 0039.
-LAST UPDATED: 2026-08-22, plan written.
+LAST UPDATED: 2026-08-22. Routing settled, then amended. **The operator has set
+implementation for 2026-08-23.**
 DONE:
 - Plan authored and committed (this file; sha in the log).
+- Routing settled: Fable withdrawn on measurement, Codex added as a second
+  blind reviewer on P2 and P4 (§2 and §2.1).
 NEXT: Phase 0 step 1, the DE-9 percentile query (section 4, P0). Runnable
 before the deploy; touches nothing.
-DECIDED: everything under "Locked decisions" (section 3). Do not re-argue them
-at implementation; reopen only through the operator.
+DECIDED: everything under "Locked decisions" (section 3), plus the whole of
+section 2. Do not re-argue them at implementation; reopen only through the
+operator.
 OPEN: the arming gate (P7) is an operator decision by construction. The
 explanation document stays paused behind an explicit go-ahead.
 
@@ -56,12 +60,56 @@ high-xhigh, Sonnet mechanical-only). Concretely:
 | All production code, tests, migrations | Opus 5 high | correctness and design judgment |
 | P2 framework and P4 ledger (hardest design surface) | Opus 5 xhigh | decay/emission logic is where subtle wrongness hides |
 | Per-phase review | `opus-phase-reviewer` (xhigh) | standing default |
+| **P2 core and P4 ledger, SECOND independent review** | **Codex `gpt-5.6-sol` at xhigh** | **operator ruling 2026-08-22: these two are crucial, so they get a reviewer from another family, blind to the first** |
 | Final close | `opus-reviewer` council | whole-plan close, high blast radius |
 | DB query execution, fixture extraction from stored tape, grep sweeps, contract plumbing after the shape exists, running suites | Sonnet | mechanical, verifiable by inspection |
 | Bulk triage only if a sweep needs it | Haiku | do not force a use; none is planned |
 
 Rule of thumb from §5 of the global instructions: when unsure whether a step is
 simple enough for Sonnet, it is not.
+
+**Fable 5 is not in this table, and the reason is measured rather than assumed.**
+On 2026-08-22 I recommended Fable 5 high over Opus 5 xhigh for exactly the two
+phases the row above now doubles up on, arguing from tier positioning with the
+price unknown. Artificial Analysis scores Opus 5 xhigh at **63** against Fable 5
+at **62**, costing **$1.80** against **$3.14** to run their index: parity in
+capability at 74 percent more spend. The recommendation is withdrawn and the
+lesson is in `tasks/lessons.md`. Do not reopen this without new numbers.
+
+### 2.1 The two crucial-phase Codex reviews
+
+Operator ruling, 2026-08-22. P2's framework and STOP_RUN_RECLAIM core, and P4's
+decay, emission predicate and weight plumbing, each get a **second review by
+Codex `gpt-5.6-sol` at xhigh**, independent of `opus-phase-reviewer`.
+
+- **Independent means blind and concurrent.** Launch both reviewers on the same
+  phase diff before either has reported, and never hand one the other's
+  findings. Blindness is a property of the harness, not of a promise, which is
+  the same reason the final council is composed by its caller.
+- **Both report before any fix.** The two finding sets are consolidated after
+  both land, so an agreement between them is real corroboration. A finding only
+  Codex raises is not outranked by the phase reviewer's silence, and the reverse
+  holds too; disagreement is adjudicated on the code, by me, and recorded.
+- **Reports are tracked files, written before the next action** (the standing
+  gate-report rule): `docs/signal-redesign-p2-codex.md` and
+  `docs/signal-redesign-p2-phase.md`, and the same pair with `p4`. Add the
+  matching `!docs/…` lines, because `docs/*` is ignored.
+- **Scope handed to Codex is the phase diff plus the design authority**, meaning
+  this plan's locked decisions and the workspace plan's Part five. Name the
+  commit it is reading in the report header: findings cite lines against that
+  revision, so a citation resolves with `git show <sha>:<path>`.
+- ⚠️ **Invocation gotcha. It was burned once already; it fails silently.** The
+  companion parses `--model` and `--effort` from **ARGV tokens**, so flags
+  inside the quoted prompt string are ignored and the run quietly uses the
+  default model at the default effort while still returning a plausible review.
+  Correct shape, flags as separate tokens before the positional prompt:
+  `node codex-companion.mjs task --model gpt-5.6-sol --effort xhigh "<prompt>"`.
+  Read-only is right for a review, so no `--write`. Bare `gpt-5.6` is
+  400-blocked on the ChatGPT tier; the model name is `gpt-5.6-sol`. **Record the
+  invocation line in the report header**, because a routing claim is not
+  checkable afterwards from the findings alone.
+- **Billing note:** Codex runs on the ChatGPT account, not the Claude quota, so
+  this addition costs nothing against the budget the rest of the table spends.
 
 ## 3. Locked decisions (the plan phase's output)
 
@@ -186,7 +234,10 @@ The smallest version that works end to end, per the design principles:
 Verify: the replayed fixture is the red test (captured from stored tape,
 committed failing first); mutations on every phase-transition guard; the
 episode row round-trips through the store on in-memory SQLite (`bd_session`
-fixture); suite green.
+fixture); suite green. **Then the dual review of §2.1.** `opus-phase-reviewer`
+and Codex `gpt-5.6-sol` xhigh both run against the framework plus the
+STOP_RUN_RECLAIM core; launch them blind and concurrent; file both reports
+before any fix is applied.
 
 ### P3. The remaining detectors (Opus 5 high; fixtures extracted by Sonnet)
 
@@ -219,6 +270,9 @@ DE-8's both-definitions logging confirmed by a query against the episode log.
 Verify: decay and the emission predicate are property-tested (a statistic
 asserted only at saturation is the known trap: assert exact mid-range values,
 not only inequalities); the flag default is pinned by a test; suite green.
+**Then the dual review of §2.1**, `opus-phase-reviewer` and Codex `gpt-5.6-sol`
+xhigh, launched blind and concurrent on the decay, the emission predicate and
+the weight plumbing, both reports filed before any fix is applied.
 
 ### P5. The outcome scorer (5.5) (Opus 5 high; Sonnet runs the replays)
 
@@ -260,7 +314,8 @@ build.
   `docs/market-dynamics-ledger.md` in the turn it is learned.
 - A phase is closed by its stated verification, run and shown, then
   `opus-phase-reviewer`; findings written to a tracked file before the next
-  action.
+  action. **P2 and P4 close on the dual review of §2.1 instead**, which is the
+  same gate with a second, blind, out-of-family reviewer beside it.
 
 ## 6. Completion criteria (binary, checked at close)
 
@@ -271,5 +326,8 @@ build.
 4. Ledger shadow-running with the changelog visible in logs; emission flag
    default-off, pinned by a test.
 5. Scorer table exists with evidence labels; DE rows updated.
-6. Council review on the whole close; findings filed; arming decision handed
+6. **Four review reports exist for the two crucial phases** (§2.1): a phase
+   report and a Codex report for P2, the same pair for P4, each carrying its
+   reviewed commit and, for the Codex pair, its verbatim invocation line.
+7. Council review on the whole close; findings filed; arming decision handed
    to the operator with the evidence attached.
