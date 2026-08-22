@@ -1189,3 +1189,4 @@ stays retired, and the plan extracts nothing from it.
 | The three readings are wanted ("sounds like we need it") and a build plan exists | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §9, and the page block "What the iceberg leaves behind" in artifact 5.7 |
 | Separate event, not a sixth marker state, and the other five design calls | `docs/work-inventory.md` **D358**, and §9.0 rows 1-6 |
 | Reload sequencing is deferred to the loading-family build | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §9.6 last sentence |
+| The retired iceberg suite is DELETED, replaced by nothing: the D358 refill sensor already lives in the liquidity suite ("ok write the plan for the deletion", 2026-08-22, ratifying a desk recommendation per D298) | `tasks/iceberg-suite-deletion-2026-08-22.md`, and the `Dnnn` row the implementor allocates at close |
