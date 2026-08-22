@@ -150,8 +150,13 @@ blocker set that was too small for five readings running.
 `2026-08-17T04:24:26.98Z`, and `frontend/src/test/must.ts` plus its two consumers at
 `2026-08-20T03:17:17.36Z`. Within each set every mtime is identical to the millisecond while the
 ctimes are days apart and distinct, so the write preserved the inode and was a script pass rather
-than the `Edit` tool. Three sessions each cleared themselves against their own commits and their
-session-start snapshots. **Committed on the operator's ruling of 2026-08-22 as `e99b578a` and
+than the `Edit` tool. 🔑 **And `must.ts` itself has ctime and mtime 3 ms apart while both of its
+consumers were rewritten two days later, which reads as created once and never touched since.** So
+the listing already answered both questions the three-session inquiry was opened to settle - one
+unit or three files, and written by a tool or by a session - before anyone was asked. Read the two
+stamps ACROSS a set and not only within one file; the tell already in `AGENTS.md`'s premise-trap
+list covers a single file, and the set-level form is what was missing. Three sessions each cleared
+themselves against their own commits and their session-start snapshots. **Committed on the operator's ruling of 2026-08-22 as `e99b578a` and
 `d2d04f02`**, recommendation mine; register row in `tasks/operator-rulings.md`.
 
 ⚠️ **Two things the gate could not have told anyone, and both are worth carrying.** First,
