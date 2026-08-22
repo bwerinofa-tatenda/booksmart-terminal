@@ -82,8 +82,21 @@ condition that never blocked anything. The four real blockers, in the order they
 no external gate, and it is the only one I could close alone. A and E are committed through
 `896ed79f`. Every remaining blocker belongs to someone or something else.
 
-**2. The other session has the deploy explicitly blocked, and it is not separable from mine.**
-`tasks/heatmap-phase-2-2026-08-21.md:539` reads *"2.8 part 3, DEPLOY, BLOCKED. Do not run it"*,
+**2. ~~The other session has the deploy explicitly blocked, and it is not separable from mine.~~
+❌ CLOSED 2026-08-22, and it was never live by the time it was first quoted here.** The heatmap
+session read both candidate lines in its own file and neither held: the heading
+`### 2.8 part 3, the deploy, still BLOCKED` sat over a body whose first sentence said both
+reasons were gone, and the second instance was inside `~~strikethrough~~` with its supersession
+four lines below it. Corrected in **`033911fa`**, which moves the supersession into the heading
+and above the dead text. Both council legs are ACCEPT-WITH-FIXES with every finding closed and
+mutation-pinned; the last blocker of any kind was opus FINAL-O12, on the DEPLOY ACTION rather
+than on that phase's code, cleared by `1fe5828a` plus `384e3761`. 🔑 **A heading is where a
+searcher stops and `~~strikethrough~~` does not survive a grep**, so five citations of a dead
+block cost the same as five readings of a too-small gate, two paragraphs down: both are a
+document reporting a state it no longer holds, and neither is caught by re-reading the line.
+The separability argument below still stands and is now the whole of what remains. Recorded as
+originally written:
+`tasks/heatmap-phase-2-2026-08-21.md:539` read *"2.8 part 3, DEPLOY, BLOCKED. Do not run it"*,
 held on two council blockers and a plan amendment. That reaches this work because
 `scripts/deploy.ps1:511` is `docker compose ... build` with **no service argument**, and the
 Python image is built from the shared working tree at whatever `HEAD` is. So a deploy run for
@@ -166,6 +179,10 @@ a gate that passes `--untracked-files=no`. Second, `npx eslint .` reading **exit
 conditional on that uncommitted work: 15 of the 16 standing errors were closed only in the working
 tree, so a clean checkout still had them. **A green lint reading is a claim about the tree, not
 about the repository**, and the discriminator is free, which is `git status` next to it.
+✅ **That conditionality is now PERMANENTLY closed rather than merely satisfied, because
+`d2d04f02` tracked `must.ts`**: the reading no longer depends on anything uncommitted, so it
+survives a clean checkout. Stated the same way in the shared memory `booksmart-terminal-test-env`
+so "conditional" cannot be read there as still-perishable.
 
 Gate now, verbatim: `git status --porcelain --untracked-files=no` returns empty. `npm run
 typecheck` exit 0, `npx eslint .` exit 0.
