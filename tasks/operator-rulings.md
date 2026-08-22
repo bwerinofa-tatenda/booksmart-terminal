@@ -1213,3 +1213,30 @@ implementor run carries deletion + both items.
 
 **All three executed the same day**, in `1fe5828a`, `5e88a18d`, and `e2711f69` plus `384e3761`.
 The destinations above are filled, so nothing here is an empty row.
+
+## 2026-08-22 - do not deploy from this session
+
+**"dont deploy from here."** Given at the close of the three-item run above, in answer to that
+close naming the next `deploy.ps1` as what carries the D358 build and the frontend change.
+**This session does not run `deploy.ps1`, `docker compose up -d`, or any container recreate**,
+and neither does a session resuming from its files. The work stays in the tree and ships on a
+deploy somebody else runs.
+
+Two reasons it needs a file rather than an acknowledgement. First, the standing rule since
+2026-08-16 is that deploying is the agent's to run when a task calls for it, so a cold reader
+finds permission in `AGENTS.md` and no trace of this unless it is written down. Second, and more
+immediate, two task files carried `NEXT` lines naming the deploy as the next action; both are
+amended in the same turn as this row, so the instruction reaches whoever resumes them rather
+than only whoever read the message.
+
+⚠️ **This is scoped to running a deploy, not to the ordering facts around one.** Migration 0038
+must still land with or ahead of the image and never after, because `main.py` already subscribes
+`_persist_liquidity_refill` and a missing table makes the batch flush fail silently as a logged
+`recorder.batch_write_failed`. That constraint belongs to whoever deploys; recording it is still
+this session's job.
+
+| what was ruled | where it lives now |
+|---|---|
+| This session runs no deploy or recreate | this row |
+| The `NEXT` that named the deploy, three-item plan | `tasks/iceberg-suite-deletion-2026-08-22.md` STATUS |
+| The `NEXT` that named the deploy, D358 build | `tasks/signal-redesign-workspace-plan-2026-08-21.md` STATUS |

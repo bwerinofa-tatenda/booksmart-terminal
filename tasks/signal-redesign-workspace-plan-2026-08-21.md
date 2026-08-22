@@ -206,7 +206,13 @@ DONE:
     `mech-input-path-diagnosis`).
 
 NEXT:
-- **DEPLOY, and it is the only thing left on §9.** The build sits in the tree
+- **DEPLOY, and it is the only thing left on §9. NOT FROM THIS SESSION.**
+  Operator ruling 2026-08-22, "dont deploy from here", recorded in
+  `tasks/operator-rulings.md`: the session that built this runs no `deploy.ps1`,
+  no `up -d` and no recreate, and neither does a session resuming from this
+  file. Everything below is what the deploy has to get right, handed to whoever
+  runs it. It is not a work item to pick up here.
+  The build sits in the tree
   and reaches nothing until an image carries it. It joins the existing §9.6
   queue (F1 `e4c4eb7`, F2 `e0d5637`, F3a `69f9716`, F7 `da45b9f` + `a63cb16`,
   F8a `0c8ad7b` + `3bfecee`) rather than forcing its own recreate. Ordering
