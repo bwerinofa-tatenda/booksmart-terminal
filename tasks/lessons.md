@@ -4,6 +4,71 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-08-22: A path-scoped commit can commit NOTHING for a path and still exit 0, leaving a subject that is false about its own diff
+
+**This is the mirror of the entry below dated 2026-08-20** ("`git log -N` is not a containment
+test"), which recorded my commit swallowing another session's hunks. This is the same shared-tree
+mechanism running the other way, and the consequence is worse, because the previous form corrupts
+the *record* while this one also makes my own commit message lie.
+
+**What happened.** I edited `docker-compose.yml` to arm NQ's re-seed lever, then committed with
+`git commit -F <msg> -- docker-compose.yml tasks/book-persistence-plan.md`. The commit succeeded as
+`d336d2f3` under the subject "arm the book lever on nq for arm 2". **It contains no compose change.**
+`8f7f6604`, the **heatmap Phase 2 session's** commit, had swept my working-tree compose edit moments
+earlier, so by the time my pathspec was evaluated `docker-compose.yml` was already clean. Git
+committed the one path that still had content, exited 0, and said nothing.
+
+⚠️ **Name the sweeping session, because "another session" is not good enough on a three-session
+tree.** I first recorded this as "the other session's commit" and a third session read that as
+*theirs* and went looking through their own ten commits to refute it, which cost them a `git show
+--stat` over each one. On a shared tree an unattributed sha sends the next reader to the wrong
+history. `git show 8f7f6604 -- docker-compose.yml` settles it in one command: the added lines carry
+"heatmap POC Phase 2", D345 and `HEATMAP_LIVE_ENABLED`, which is that session's vocabulary and
+review chain.
+
+🔑 **And naming it correctly makes the shape worse, which is why it is worth the paragraph.** The
+session that swept my flag is the same session whose deploy would then have recreated NQ against it.
+So this was never two sessions colliding by accident. It was one session's path-scoped commit
+picking up a live lever it would later deploy, under a subject naming only its own heatmap change,
+with nothing in that commit message recording that `BOOK_RESEED_ENABLED` had moved at all.
+
+**Why nothing caught it.** A pathspec that matches a clean file is not an error. There is no warning,
+no non-zero exit, and no log entry. `git log --oneline` shows a plausible subject; `git show
+d336d2f3` shows a plausible plan-file diff. For an hour I then wrote that commit's sha into a
+decision-log row (D366) and a plan block as the thing my park was reversing. Both were wrong, and I
+had verified neither, because the commit output had *looked* like a success.
+
+**The tell is free and it was on my screen.** The output was `1 file changed, 59 insertions(+)`
+against **two** paths named on the command line. **Name N paths, read the file count. N named, N-k
+changed, and k is exactly what another session already took.** That count is the only signal git
+gives here and it costs nothing to read.
+
+**How I actually found out:** another session checked my claim instead of taking it on report, and
+`git log -S '<a string from my own comment block>' -- docker-compose.yml` returned *their* commit.
+That is the recovery tool, and it works because the swept text survives verbatim in whichever commit
+took it.
+
+**Two consequences beyond the wrong sha, both of which changed what I did.** First, neither commit
+is a safe `git revert` target: reverting `d336d2f3` restores nothing, and reverting `8f7f6604` would
+take that session's unrelated live-column staging with it. So the park had to be a forward edit, and
+D366 now says so. Second, and this is the part a cold resume would have believed, my plan's own
+record cited a sha that does not hold the change it was cited for.
+
+**The rule, and it pairs with the existing one rather than replacing it.** The standing check is
+`git diff HEAD -- <file>`, confirm every hunk is yours, *before* committing. Add the other half:
+**after committing, read the file count against the number of paths you named.** The before-check
+catches their work riding my commit; only the after-check catches my work having already ridden
+theirs. Both are two seconds.
+
+**The generalisation, which is the same shape as the last one:** I trusted an exit code to mean
+"did what I asked" when it only means "encountered no error". A command that ran is not a command
+that did the thing, and on a shared tree the gap between those two is where the whole failure lives.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[feedback-log-progress-for-resume]].
+
+---
+
 ## 2026-08-21: A measurement carries the scope it was taken at, and I quoted two of them into the wrong scope in one turn
 
 **What happened.** Two wrong claims about the same plan row, about two hours apart, and the second

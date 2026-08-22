@@ -784,10 +784,19 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       **D366**, which ends the other half.
       ❌ **THIS BLOCK FIRST SAID THE EDIT "WAS COMMITTED AS `d336d2f3`", AND THAT IS FALSE.** `git
       show --stat d336d2f3` is one file, this plan, 59 insertions, and no compose change. The arming
-      reached `HEAD` in **`8f7f6604 feat(compose): stage the live column tail on NQ`**, the OTHER
-      session's commit, which swept my working-tree compose edit before my own path-scoped commit
-      ran. Mine then found `docker-compose.yml` already clean, committed the plan file alone, and
-      exited 0 under a subject describing work it does not contain.
+      reached `HEAD` in **`8f7f6604 feat(compose): stage the live column tail on NQ`**, the **HEATMAP
+      PHASE 2 session's** commit, which swept my working-tree compose edit before my own path-scoped
+      commit ran. Mine then found `docker-compose.yml` already clean, committed the plan file alone,
+      and exited 0 under a subject describing work it does not contain.
+      ⚠️ **This first read "the OTHER session's commit", which on a three-session tree names nobody:
+      a third session read it as theirs and ran `git show --stat` over all ten of their commits to
+      refute it.** `git show 8f7f6604 -- docker-compose.yml` settles it in one command, since the
+      added lines carry "heatmap POC Phase 2", D345 and `HEATMAP_LIVE_ENABLED`.
+      🔑 **AND THE CORRECT ATTRIBUTION MAKES THE SHAPE WORSE, NOT TIDIER.** The session that swept
+      the flag is the same session whose deploy would then have recreated NQ against it. This was
+      not two sessions colliding by accident; it was one session's path-scoped commit picking up a
+      live lever it would later deploy, under a subject naming only its own heatmap change, with
+      nothing in that message recording that `BOOK_RESEED_ENABLED` had moved.
       📏 **THE TELL WAS ON SCREEN AND IT IS FREE: two paths named, `1 file changed` reported.** Read
       the file count against the number of paths you named on the command line; the difference is
       exactly what another session already took. 🔑 **This is the known sweep hazard running one step
