@@ -13,14 +13,15 @@
   deploy is CLEAR of D363**, whose second reading called it blocked by another session's
   just-landed migration and is corrected below, because their own plan says that work rides the
   next deploy. **The council's codex leg is IN and reported accept-with-fixes**, 0 blockers, 1
-  major, 2 minor; its two fixes are the caller's current work and both are red-first. **The opus
-  leg is on its THIRD dispatch** (`a73d6c8c7ccfbe644`), having banked slice 1's 28-row closure
-  audit at `8f427223` before a session limit killed leg 2; leg 3 is reordered to reach the browser
-  consumer first, since that is the largest part of the fix set and no leg has reviewed it at any
-  severity.
-- **LAST UPDATED:** 2026-08-22, opus leg 2's slice 1 committed and banner-marked as carrying no
-  verdict, leg 3 dispatched with the frontend consumer promoted ahead of B1, and the codex leg's
-  two fixes started
+  major, 2 minor, and **both of its fixes are now APPLIED and mutation-pinned** (`8fa85c6b` for
+  M1, `991ea153` red plus `2c0466e3` green for N1; N2 is a history defect recorded rather than
+  patched). **The opus leg is on its THIRD dispatch** (`a73d6c8c7ccfbe644`), having banked slice
+  1's 28-row closure audit at `8f427223` before a session limit killed leg 2; leg 3 is reordered to
+  reach the browser consumer first, since that is the largest part of the fix set and no leg has
+  reviewed it at any severity.
+- **LAST UPDATED:** 2026-08-22, both codex fixes applied and mutation-pinned with the frontend gate
+  green at 1,597 tests, opus leg 2's slice 1 committed and banner-marked as carrying no verdict,
+  and leg 3 dispatched with the frontend consumer promoted ahead of B1
 - **DONE:**
   - Phase 0 closed and deployed: `84ff070` (D312), `b4e7e2e` (D316), `df9d8a7` (D337), `8effa30`.
     F14 complete in the running image (`subscribe_depth_by_order` 3 -> 0), image built
@@ -430,6 +431,43 @@
   codex's returns **False**, and mine returns **False**. It kills what codex's kills, it needs no
   edit when the rollout moves NQ to ES, and it still fails on a file that omits the pair
   altogether, which is the control the current assertion was there for.
+
+  ### Both codex fixes are APPLIED, 2026-08-22, and both are mutation-pinned
+
+  | id | commits | shape of the fix |
+  | --- | --- | --- |
+  | **FINAL-M1** | `8fa85c6b` | `assert carriers` becomes `assert len(carriers) == 1`; the test is renamed `test_exactly_one_product_carries_the_live_tail`, because the old name described the weaker rule |
+  | **FINAL-N1** | `991ea153` red, `2c0466e3` green | `routeProduct` and `DEFAULT_PRODUCT` move into `products/registry.ts`; the boot heat opt-in is `liveHeatRequested(...) && routeProduct(params.product) === DEFAULT_PRODUCT`; `ProductProvider` drops its inline derivation |
+  | **FINAL-N2** | `7b57bd36` | a history defect with no forward repair, recorded in `tasks/lessons.md` rather than patched |
+
+  🔑 **M1's mutation was run in memory and never on `docker-compose.yml`, and that is a rule rather
+  than a preference.** The obvious way to test it is to add the pair to GC, run the suite and
+  revert, which is a few seconds. `scripts/docker_autoheal.ps1` runs docker every five minutes off
+  a Windows scheduled task, so those few seconds are a window in which a compose command can read a
+  file that arms GOLD with `HEATMAP_LIVE_ENABLED` at 20 Hz. `scratchpad\mutate_final_m1.py`
+  monkeypatches `_compose` and calls **the real test function**, which is the same mutation with no
+  window. Results: the real file passes; the pair added to GC takes carriers to
+  `['booksmart', 'booksmart-nq']`, **passes the old assertion and fails the new one**; the flag
+  removed everywhere fails both, so the original control survives the strengthening.
+
+  ⚠️ **N1 is filed minor and the window it opens is not small in the way "minor" suggests.** The
+  boot connection asks GC for `HEAT_COLUMN` and `ProductProvider` replaces the set one effect
+  later, so the standard reading is that it self-corrects within a frame. **The correction is a
+  REPLACE, not a cancel**, so whatever delays that effect holds a live 20 Hz book walk open on
+  gold for exactly that long: a slow first paint, a suspended route, an error boundary retry. The
+  test therefore asserts that **no call ever carried it**, not that the last call is clean, which
+  is the distinction between pinning the fix and pinning the symptom.
+
+  🔑 **The fix moved `DEFAULT_PRODUCT` into the registry, and that is load-bearing rather than
+  tidying.** `providers.tsx` declared the constant while `ProductProvider.tsx:41` fell back to a
+  bare `'gc'` literal. A guard that compares the route's product against the boot product would
+  otherwise be comparing two values maintained independently, so the day one moved the guard would
+  silently stop matching. Three mutants killed on the frontend half: the condition dropped (the
+  defect returns), the comparison inverted (the GC arm dies too, so the positive control binds),
+  and `routeProduct` returning the default unconditionally.
+
+  **Frontend gate after both fixes: 143 files, 1,597 tests, all passing; `npm run typecheck` and
+  `check:no-legacy-client` clean.**
 
   ### Opus leg died on a 529 and was RESUMED, not re-dispatched, 2026-08-22
 
