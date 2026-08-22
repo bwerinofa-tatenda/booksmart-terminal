@@ -5,6 +5,7 @@ silent about the 2.4M words around them. Both halves fail silently if the parsin
 wrong: a filter that drops everything looks exactly like a clean run, and a filter that
 keeps everything looks exactly like a legacy file nobody can fix.
 """
+import subprocess
 import sys
 from pathlib import Path
 
@@ -103,6 +104,24 @@ def test_an_untracked_non_markdown_file_is_never_read():
     # Only Markdown reaches Vale, so counting the lines of anything else is a file read
     # with no consumer, and the untracked set is exactly where a binary turns up.
     assert vale_changed.untracked_added_lines(["scratch/blob.png"], _explode) == {}
+
+
+def test_a_commit_range_never_asks_for_untracked_files(monkeypatch, capsys):
+    # An untracked file belongs to no revision, so a `--base HEAD~3` question about what
+    # a RANGE OF COMMITS changed cannot be answered with one. The guard is a single
+    # condition in main(), which is the shape that gets deleted as redundant.
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(vale_changed.subprocess, "run", fake_run)
+    monkeypatch.setattr(sys, "argv", ["vale_changed.py", "--base", "HEAD~3"])
+
+    assert vale_changed.main() == 0
+    assert [cmd[1] for cmd in calls] == ["diff"]
+    assert "no changed Markdown lines" in capsys.readouterr().out
 
 
 def test_an_added_body_line_is_not_read_as_a_file_header():

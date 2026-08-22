@@ -26,6 +26,7 @@ import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 # git always emits `--- a/<path>` immediately before `+++ b/<path>`. Requiring the pair is
 # what keeps an ADDED LINE of body text that itself begins "++ " from being read as a file
@@ -65,6 +66,36 @@ def added_lines(diff_text):
     return added
 
 
+def count_lines(name):
+    """Line count of a file on disk, decoded the way Read decodes it.
+
+    utf-8 with replacement, because this repo's Markdown carries emoji and the Windows
+    shell's cp1252 default raises on them rather than mis-counting.
+    """
+    return len(Path(name).read_text(encoding="utf-8", errors="replace").splitlines())
+
+
+def untracked_added_lines(names, line_count):
+    """Map each untracked Markdown path to every one of its line numbers.
+
+    A new file is entirely new prose, so all of it is "added". `git diff` cannot say
+    so, because an untracked file is in no revision and no index, which is how a
+    brand-new document came to be the one thing a forward-only gate never checked.
+
+    Non-Markdown is dropped before `line_count` is called rather than after. Vale is
+    given Markdown only, so counting anything else is a read with no consumer, and the
+    untracked set is precisely where a binary turns up.
+    """
+    added = {}
+    for name in names:
+        if not name.endswith(".md"):
+            continue
+        count = line_count(name)
+        if count:
+            added[name] = set(range(1, count + 1))
+    return added
+
+
 def filter_alerts(alerts, added):
     """Keep the alerts that land on an added line, and anything that is not an alert."""
     kept = []
@@ -96,6 +127,23 @@ def main():
         check=True,
     ).stdout
     added = added_lines(diff)
+
+    # Only when comparing the working tree against HEAD. With an explicit --base the
+    # question is what a RANGE OF COMMITS changed, and an untracked file is in none of
+    # them. `--exclude-standard` honours .gitignore, so a file under the ignored docs/
+    # tree is skipped until its `!docs/...` exception exists, which is the same moment
+    # it becomes something that will be committed.
+    if args.base == "HEAD":
+        names = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard", "--", *args.paths],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=True,
+        ).stdout.splitlines()
+        added.update(untracked_added_lines(names, count_lines))
+
     files = sorted(path for path in added if path.endswith(".md"))
     if not files:
         print("vale_changed: no changed Markdown lines")
