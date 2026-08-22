@@ -4,8 +4,15 @@
 sessions are to be aware of these notes before anyone does.
 **LAST UPDATED:** 2026-08-22 04:15Z.
 **OWNER OF THIS DOCUMENT:** the feed-lag task (`tasks/feed-lag-2026-08-21.md`).
-**WHO ELSE HAS WORK IN THIS DEPLOY:** the heatmap Phase 2 session and the book-persistence /
-D358 session. Both have been sent this path.
+**WHO ELSE HAS WORK IN THIS DEPLOY:** the heatmap Phase 2 session (`booksmart-terminal-ab`), the
+session that committed the iceberg deletion and the marker-badge fix (`booksmart-terminal-ed`),
+and the book-persistence / D358 session.
+⚠️ **Two of the three have been sent this path and the third could not be reached.** The
+book-persistence session's pipe returned `ENOINBOX` and it is absent from `ListAgents`, so its
+session has ended. **Its work rides this deploy anyway** - `8d4a1e3e`, `7a568b2c` and migration
+`0038` - so the operator's condition is satisfied for `ab` and `ed` and is OPEN for D358's owner.
+Whoever resumes that plan should read this file before the deploy runs, and the trigger is
+`tasks/book-persistence-plan.md`.
 
 Nothing here is a blocker. Every gate that was ever named against this deploy is closed, and the
 last one closed by being read rather than by anything moving. What this file exists to do is make
