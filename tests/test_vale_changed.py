@@ -80,6 +80,31 @@ def test_a_line_vale_did_not_format_is_kept_rather_than_swallowed():
     assert vale_changed.filter_alerts(alerts, {"docs/a.md": {9}}) == alerts
 
 
+def _explode(name):
+    raise AssertionError(f"{name} was read, and only Markdown should be")
+
+
+def test_an_untracked_file_contributes_every_line():
+    # The gap this closes is the worst one a FORWARD-only gate can have. `git diff HEAD`
+    # never lists an untracked file, so a brand-new document, which is entirely lines
+    # nobody has linted, reported "no changed Markdown lines" and passed. Measured on
+    # docs/heatmap-poc-phase-2-final-opus.md, which returned zero alerts until it was
+    # `git add -N`ed and then returned one.
+    assert vale_changed.untracked_added_lines(["docs/new.md"], lambda _: 3) == {
+        "docs/new.md": {1, 2, 3}
+    }
+
+
+def test_an_empty_untracked_file_contributes_nothing():
+    assert vale_changed.untracked_added_lines(["docs/empty.md"], lambda _: 0) == {}
+
+
+def test_an_untracked_non_markdown_file_is_never_read():
+    # Only Markdown reaches Vale, so counting the lines of anything else is a file read
+    # with no consumer, and the untracked set is exactly where a binary turns up.
+    assert vale_changed.untracked_added_lines(["scratch/blob.png"], _explode) == {}
+
+
 def test_an_added_body_line_is_not_read_as_a_file_header():
     # With --unified=0 a NEW line of prose that begins "++ " renders as "+++ ...", which
     # matches the file-header shape on its own. git always writes "--- a/x" first, so the
