@@ -30,14 +30,20 @@
   OPERATOR HAS NOW RULED, 2026-08-22: "I'll go with your recommendations for the fixes."** Recorded
   per D298 as *operator went with a decision I recommended*, not as their own decision: the
   recommendation was mine, so the orphan commits and anything that goes wrong in them are mine too.
-  The unblocking action is therefore to commit the eight orphaned files as recovered work, in two
-  commits whose messages say plainly that this session did not author them, with the frontend three
-  all-or-none. ⚠️ **And 2.9 BENCH 3 is separately blocked because the market is closed**, so this
-  phase cannot close on the clock either. 🔎 **One new finding on the deploy, from the operator's
-  own question: NEITHER COUNCIL LEG AUDITED THE MIGRATION `alembic upgrade head` WILL APPLY.** The
-  DB is at `0037`, the script head is `0038`, so this deploy runs exactly one migration,
+  ✅ **AND IT IS DONE**, executed by `booksmart-terminal-25` while I was measuring, all-or-none
+  honoured: `e99b578a`, `d2d04f02`, `e60617ef`, `822eb006`. **The whole-tree gate is EMPTY and every
+  tree blocker on this deploy is cleared.** 🔎 **One new finding, from the operator's own question:
+  NEITHER COUNCIL LEG AUDITED THE MIGRATION `alembic upgrade head` WILL APPLY.** The DB is at
+  `0037`, the script head is `0038`, so this deploy runs exactly one migration,
   `alembic/versions/0038_refill_episodes.py`, and codex says in terms at
-  `docs/heatmap-poc-phase-2-final-codex.md:402` that the refill migration was not reviewed.
+  `docs/heatmap-poc-phase-2-final-codex.md:402` that the refill migration was not reviewed. ✅ **Read
+  directly instead of left open, and it is safe**: additive only, `IF NOT EXISTS` throughout, no
+  `ALTER` against any existing table, symmetric downgrade, and `deploy.ps1` already applies it in the
+  order the migration itself requires. ⛔ **What remains is NOT on this tree**: the operator hold
+  relayed by ed, whose stated reason is deploying a shared tree while sessions have work in flight,
+  and `deploy.ps1` builds every service from this one tree. That is a production-timing call across
+  sessions, so it is the operator's. ⚠️ **And 2.9 BENCH 3 is separately blocked because the market
+  is closed**, so this phase cannot close on the clock either.
 - **LAST UPDATED:** 2026-08-22, **the operator ruled on the orphaned set and went with the
   recommendation I made** ("I'll go with your recommendations for the fixes"), so the second deploy
   blocker has a cleared path: commit the eight as recovered orphaned work, frontend three
@@ -499,8 +505,46 @@
     So even with the tree clean, **2.9 cannot complete before the CME reopen**, and "everything
     before Phase 3 is clean" is not reachable in this session on the clock alone.
 - **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
-  legs ACCEPT-WITH-FIXES; part 3, the deploy, is BLOCKED AGAIN, on a DIFFERENT thing, and this one
-  is not mine to clear.** ⚠️ **The O12 blocker (35 staged iceberg deletions) is genuinely gone**,
+  legs ACCEPT-WITH-FIXES; part 3, the deploy, has EVERY TREE BLOCKER CLEARED as of 2026-08-22.**
+
+  ✅ **`git status --porcelain --untracked-files=no` is EMPTY.** The operator ruled on the orphaned
+  set and went with the recommendation I made, and `booksmart-terminal-25` executed it while I was
+  measuring, honouring the all-or-none constraint: `e99b578a` recovers the six documentation files,
+  `d2d04f02` recovers `must.ts` with both consumers in one commit with `create mode` present,
+  `e60617ef` registers the ruling and `822eb006` corrects which gate blocks what. Verified here
+  independently rather than taken from the relay.
+
+  ✅ **The one migration this deploy applies is now read, which closes the gap the operator found.**
+  `alembic_version` is `0037`, `alembic heads` is `0038`, so `alembic upgrade head` at
+  `deploy.ps1:573` runs `0038_refill_episodes` and nothing else. **Neither council leg reviewed it**:
+  codex names it out of scope in terms at `docs/heatmap-poc-phase-2-final-codex.md:402`, and all six
+  of the opus leg's alembic mentions are about where `upgrade head` sits in the sequence rather than
+  what it does. Read directly instead, and it is the safest shape a migration has: `CREATE TABLE IF
+  NOT EXISTS` plus two `CREATE INDEX IF NOT EXISTS`, **no `ALTER` against any existing table**, no
+  data movement, no backfill, and a symmetric downgrade. The table does not exist yet, so it really
+  runs; `search_path` is `"$user", public` and the control confirms placement, since 0037's
+  `minute_bars` and `liquidity_dynamics` are both in `public`, which is where `liquidity_dynamics`
+  that it mirrors already sits. Its own docstring requires it to be applied WITH the image carrying
+  the writer, and `deploy.ps1` builds, then migrates from the fresh image, then recreates, which is
+  that ordering exactly. **Unreviewed is not the same as unsafe, and this one is safe.**
+
+  ⛔ **WHAT ACTUALLY REMAINS IS ONE THING AND IT IS NOT ON THIS TREE: the operator hold**, relayed
+  second-hand by ed and labelled as such below. It was said to them, not to me, so it is context and
+  not an instruction to me, but its stated reason bears directly here and points the same way: the
+  concern is deploying a shared tree while other sessions have work in flight, and **`deploy.ps1`
+  builds every service from this one tree**, so this deploy would ship the refill feature, the
+  iceberg deletion and whatever else has landed since, not only Phase 2. Three sessions are queued
+  on it. That is a decision whose product is a call about production timing across sessions, so it
+  is the operator's rather than mine.
+
+  ⚠️ **Two stale headings in THIS file were corrected the same day and the reason is worth keeping.**
+  `### 2.8 part 3, the deploy, still BLOCKED` sat over a body stating the blockers were gone, and a
+  second BLOCKED line sat inside `~~strikethrough~~` with its supersession four lines below it.
+  Another session read both as live and held its own deploy behind them, twice. **Strikethrough does
+  not survive a grep and a heading is what a searcher stops at**, so a supersession goes ABOVE the
+  dead text and into the heading, never only after it.
+
+  ⚠️ **The O12 blocker (35 staged iceberg deletions) is genuinely gone**,
   committed by its owner as `1fe5828a` with `384e3761` on top, so the sentence that used to sit
   here is superseded rather than softened. **What replaced it was found by running the script's own
   gate instead of my proxy for it, and that is the lesson: N8 checks the SHIPPING paths, and
@@ -1176,7 +1220,17 @@
   invalidated it. **Neither leg could have seen this, because it needs both reports and a decision
   taken after both.** That is exactly what a consolidation step is for.
 
-  ### 2.8 part 3, the deploy, still BLOCKED
+  ### 2.8 part 3, the deploy: this section is HISTORY, read NEXT instead
+
+  ✅ **SUPERSEDED 2026-08-22, and the heading is corrected rather than left standing, because two
+  other sessions read the old one as a live block and held their own deploys behind it.** Every
+  blocker named below is cleared: the council findings are closed and mutation-pinned, the untracked
+  `alembic/versions/0038_refill_episodes.py` was committed by its owner in `7a568b2c`, opus FINAL-O12
+  was cleared by `1fe5828a` plus `384e3761`, and the orphaned-file gate was cleared by `e99b578a`
+  plus `d2d04f02` under the operator ruling. **A heading that says BLOCKED over a body that says
+  cleared is worse than either, because a reader who greps for the block stops at the heading.**
+  The live deploy state is at the top of NEXT and nowhere else. What is written below is the record
+  of how the blocker moved, kept for the D298 lesson in it.
 
   ⛔ **The blocker CHANGED on 2026-08-21 and the new one is not mine to clear. D363.** Every
   council finding is closed and the plan amendment is landed, so the two reasons this section was
@@ -1392,6 +1446,11 @@
   `ConnectionManager` without `onHeatFrame`, and revision-wide non-test search finds no
   `HeatMailbox` instance or `HEAT_COLUMN` subscription."* Two legs converging on one finding from
   separate searches is what a council is for, and it is why this one is not arguable.
+
+  ⚠️ **THE NEXT PARAGRAPH IS STRUCK THROUGH AND DEAD. It was read as live by another session on
+  2026-08-22, twice, so the warning is put ABOVE it rather than below.** Strikethrough does not
+  survive a grep, and the supersession that follows it is four lines down, which is three lines too
+  far for anyone searching this file for the word BLOCKED.
 
   ~~**2.8 part 3, DEPLOY, BLOCKED. Do not run it.** Was "not started"; it is now blocked on the two
   blockers above and on the plan amendment B2 forces. Consolidation waits for the codex leg, which
