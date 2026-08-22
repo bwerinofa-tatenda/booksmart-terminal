@@ -3508,6 +3508,52 @@ answered, and no part of this touches it. One artefact was found and excluded ra
 in: GCQ6 returns a median of 0.861 over 18 bins, which is the residue of a contract that had already
 rolled away, not a gold session behaving differently.
 
+## 7.11 The tape is one-lot in every session, and a 20-lot print is past the 99.9th percentile in all of them
+
+**Manual:** trader. **Evidence:** *measured*, three products, 21 days to 2026-08-22. **Date:** 2026-08-22.
+
+**Source:** `public.trades`, `source='live'`, front months GCZ6 / ESU6 / NQU6, sessions bucketed in
+UTC as ASIA 22:00-07:00, LONDON 07:00-13:00, NY 13:00-21:00, CME break excluded. Run the same day
+DE-4 and the DE-5 validity check were opened, which closed both.
+
+| product | session | mean lot | p50 | p99 | p99.75 | % of prints >= 20 | contracts/min | minutes per 400 |
+|---|---|---|---|---|---|---|---|---|
+| ESU6 | ASIA | 1.20 | 1 | 4 | 9 | 0.061 | 98.4 | 4.1 |
+| ESU6 | LONDON | 1.25 | 1 | 5 | 11 | 0.092 | 245.0 | 1.6 |
+| ESU6 | NY | 1.40 | 1 | 7 | 13 | 0.112 | 1,506.3 | 0.3 |
+| GCZ6 | ASIA | 1.12 | 1 | 4 | 8 | 0.039 | 65.0 | 6.2 |
+| GCZ6 | LONDON | 1.17 | 1 | 5 | 10 | 0.061 | 103.3 | 3.9 |
+| GCZ6 | NY | 1.14 | 1 | 4 | 9 | 0.059 | 99.9 | 4.0 |
+| NQU6 | ASIA | 1.09 | 1 | 3 | 6 | 0.037 | 97.2 | 4.1 |
+| NQU6 | LONDON | 1.11 | 1 | 4 | 7 | 0.048 | 123.2 | 3.2 |
+| NQU6 | NY | 1.08 | 1 | 3 | 6 | 0.030 | 590.8 | 0.7 |
+
+Four findings, and each one killed a design idea the same day it was measured.
+
+First, the tape is one-lot dominated everywhere: the median print is 1 contract in every session on
+all three products, and the mean never leaves 1.1 to 1.4. Second, sessions barely differ in print
+SIZE. The prediction going in was that gold's Asia p99 would land well under 20 while NY sat over
+it, meaning the 20-lot floor masked a smaller Asian institutional tail. Measured: GC p99 is 4 in
+Asia and 4 in NY, and 20 sits at roughly p99.95 in every session. There is no hidden Asian tail,
+and a session percentile at p99 would never reach the floor, so `max(20, p99)` equals 20 always: the
+proposed hybrid threshold is a constant in costume, and a percentile high enough to ever bind would
+be estimated from the top handful of prints in a session, which is noise. Third, what sessions DO
+differ in is RATE, and the spread is a property of the product: GC runs 65 contracts a minute in
+Asia against about 100 in London and NY (1.5x), while ES runs 98 against 1,506 (15x) and NQ 97
+against 591 (6x). A 400-contract bucket therefore carries a near-constant 340 to 370 prints in
+every session on GC and NQ, so the volume clock already delivers constant information per bucket
+and the participant-mix case for per-session bucket sizes is refuted; what stretches overnight is
+only the bucket's wall-clock duration. Fourth, of the 487 GC prints of 20 lots or more in the
+window, not one - in any session - was followed by an empty 60-second window, or even an empty
+10-second window, so the follow-through clocks are never data-starved at this threshold and the
+worry that overnight labels pool "no follow-through" with "no data" is refuted.
+
+*Not measured and it matters:* `public.trades` has permanent RTH holes and the lost minutes are 21%
+busier than the kept ones, so the NY tail shares may be understated; that biases the percent-at-20
+comparison between sessions but cannot move a p99 of 4 anywhere near 20. And nothing here is
+outcome-conditioned: whether a 20-lot print in Asia predicts anything different from the same print
+in NY is untouched, and that is the question the episode logs exist to answer.
+
 ---
 
 # 8. How the streams are read
