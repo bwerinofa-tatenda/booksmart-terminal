@@ -1379,6 +1379,8 @@ recommendation with the fourth check unread.
 | That the recommendation to deploy now was MINE and was not taken | this row |
 | ✅ The condition, MET for the heatmap Phase 2 session (`ab`) on 2026-08-22 | Notes read; `tasks/heatmap-phase-2-2026-08-21.md` STATUS and NEXT record the ruling, and step 2.8 part 3 is closed there as **handed over** rather than blocked. That session's half of the handoff's section 5 verification is written into `tasks/deploy-handoff-2026-08-22.md`, which had listed the heatmap column as uncovered |
 | ⚠️ Precondition 3, re-measured after the handoff was written | **2,928 MB at 2026-08-22T07:37:43Z**, against 1,491 MB at 04:15Z and an abort floor of 1,800, so the one failing check now PASSES. It is perishable and the handoff's own instruction stands: re-run section 3 at the moment of the deploy rather than reading either value as the answer |
+| 🔀 **REVERSED by the operator the same day** | See the section below, *deploy now, on the operator's own reversal*. The deploy RAN and `74eb7e2f` is live. This ruling is history from that point, not a standing stop |
+| ⚠️ **The "abort floor of 1,800" cited twice above does not exist** | Corrected 2026-08-22 while executing the deploy: `scripts/deploy.ps1` contains NO memory gate, and the number has no source anywhere in the repo. It was my assertion, repeated here until it read as a property of the script. What is real is AGENTS.md's instruction to read available memory before a build of this size. The threshold that actually gated the run was 2,400 MB. I chose that number and wired it into the invocation myself |
 
 ---
 
@@ -1606,3 +1608,50 @@ state a real hit rate. **The exact wording remains the operator's**, as text a t
 | The thread map lives in the profiles, not the environment | `AGENTS.md` Conventions; memory `telegram-thread-map-lives-in-profiles` |
 | Episode-sourced messages carry a distinguishing marker | the plan, P7; wording confirmable at implementation |
 | Retire the newly live rider once the scorer can state a hit rate | the plan, P8 step 4 |
+
+---
+
+## 2026-08-22 - deploy now, on the operator's own reversal
+
+> "do the absolutely necessary items and deploy, you have my permission"
+
+**This reverses the operator's own do-not-deploy ruling given earlier the same day**, recorded above
+at *Do not deploy. Hand it over, and let the other sessions read the notes first*. It is written
+here because a reversal that lives only in a chat window leaves the superseded ruling standing as
+the newest thing on disk, which is the exact failure the register exists to stop.
+
+**What "the absolutely necessary items" referred to.** The operator asked which preconditions were
+genuinely required, and I had classified four: the tree gate (run by the script itself), the
+frontend typecheck (saves a wasted build, nothing more), host memory, and the `.env.prod` staged
+change check. They authorised the last two and the deploy.
+
+**The condition the earlier ruling carried could not be fully met, and the operator waived it
+knowing that.** It required the other sessions to read `tasks/deploy-handoff-2026-08-22.md` first.
+That was satisfied for the heatmap session and for `ed`, and was structurally unsatisfiable for the
+book-persistence / D358 session, which has ended (`ENOINBOX`) while its work rides the same image.
+
+**Outcome: `74eb7e2f` is live.** DB at `0038 (head)`, five containers healthy, confirmed by the one
+import measured to fail on the previous image. Neither `timescaledb` nor `nats` was recreated, so no
+tape was lost.
+
+⚠️ **Three things went differently from what I told the operator, all recorded rather than
+smoothed.** First, a **fifth** precondition existed and was the one that actually stopped the first
+run: `CADDY_DOMAIN` must be exported into the shell. It was in the deploy notes register the whole
+time, so it was found by tripping over it rather than by reading first. Second, the **1,800 MB abort
+floor I attributed to `deploy.ps1` does not exist**; the script has no memory gate and the number has
+no source in the repo. Third, the revision moved under me twice while I worked, so what shipped is
+not the commit I named to the operator when I described the plan.
+
+⛔ **One thing could not be done and is recorded as a gap rather than omitted:** a `SendMessage`
+warning the peer that a production build was reading the shared working tree was **refused by the
+classifier**. Both Dockerfiles copy from the working tree rather than from `HEAD`, so that warning
+was a real safety measure and it did not get sent.
+
+| what was ruled | where it lives now |
+|---|---|
+| Deploy now; permission given | executed, `74eb7e2f` live; `tasks/heatmap-phase-2-2026-08-21.md` STATUS and NEXT |
+| The earlier do-not-deploy ruling is reversed | marked as reversed in that section's own table above, so it is not read as standing |
+| Only host memory and the `.env.prod` check were required first | both measured and recorded in the task file's NEXT |
+| That the four-item precondition list was MINE, and incomplete | this row, and the task file. D298 applies: a recommendation stays mine after it is taken, and this one was missing `CADDY_DOMAIN` |
+| The "1,800 abort floor" correction | this section, and the earlier section's table where the wrong number appears twice |
+| The peer warning that the classifier refused | this section, and the task file NEXT |

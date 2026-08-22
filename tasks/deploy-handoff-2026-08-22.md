@@ -1,8 +1,17 @@
 # Deploy handoff: feed-lag fixes, and everything riding with them (2026-08-22)
 
-**STATUS:** HANDED OVER, NOT RUN. Operator ruling 2026-08-22: do not deploy, and the other
-sessions are to be aware of these notes before anyone does.
-**LAST UPDATED:** 2026-08-22 04:15Z.
+**STATUS:** ✅ **RUN. `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, five containers healthy,
+market closed at the time.** The do-not-deploy ruling this file was written under was **reversed by
+the operator the same day** ("do the absolutely necessary items and deploy, you have my
+permission"). Executed by the heatmap Phase 2 session (`booksmart-terminal-ab`), which is also the
+author of this status line; the document itself still belongs to the feed-lag task.
+⚠️ **This file's section 3 preconditions are now HISTORY, not a checklist.** Two notes for anyone
+reading them: a **fifth** precondition exists and is the one that actually blocked the first run,
+`CADDY_DOMAIN` must be exported into the shell before `deploy.ps1` (it is in the deploy notes
+register, not in section 3); and the **"1,800 MB abort floor" cited there does not exist** - grep
+`deploy.ps1`, there is no memory gate and the number has no source in the repo. Available memory
+swung 2,728 to 1,187 to 3,307 MB inside fifteen minutes, so read the minimum of three samples.
+**LAST UPDATED:** 2026-08-22, after the deploy. Previously 04:15Z.
 **OWNER OF THIS DOCUMENT:** the feed-lag task (`tasks/feed-lag-2026-08-21.md`).
 **WHO ELSE HAS WORK IN THIS DEPLOY:** the heatmap Phase 2 session (`booksmart-terminal-ab`), the
 session that committed the iceberg deletion and the marker-badge fix (`booksmart-terminal-ed`),
@@ -169,13 +178,24 @@ so both are checkable the moment the recreate finishes:
 
 **The heatmap Phase 2 session's, added 2026-08-22 after reading these notes.** The first check
 needs nothing but the recreate; the rest need the reopen.
+✅ **RESULTS, filled in after the deploy ran on 2026-08-22.** Everything that does not need live
+tape is done and passed; the three that need the reopen are still open and unchanged.
 
-- **The import check is the cheapest one here and it is a real gate, not a formality.** Measured
-  2026-08-22: the running image cannot import `booksmart.heatmap.divergence` at all, because it
-  was built `2026-08-21T07:28:43Z` and the module landed after that. Everything below depends on
-  this passing, and it is the deploy-first ordering as a measurement rather than an argument.
-  From PowerShell, not the Bash tool:
-  `docker compose exec -T booksmart python -c "import booksmart.heatmap.divergence; print('ok')"`
+- ✅ **The import check is the cheapest one here and it is a real gate, not a formality. PASSED.**
+  Measured before the deploy: the old image could not import `booksmart.heatmap.divergence` at all,
+  because it was built `2026-08-21T07:28:43Z` and the module landed after that. Measured after:
+  `divergence import ok`, and `booksmart.heatmap.sampler` plus `booksmart.websocket.server` import
+  too. This is what proves the new image is running, rather than the script merely reporting
+  success. From PowerShell, not the Bash tool, and note the flag the original line here omitted:
+  `docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "import booksmart.heatmap.divergence; print('ok')"`
+  ⚠️ **`--env-file .env.prod` is mandatory even for a single service**, because compose interpolates
+  the whole file and the three per-product `*_TELEGRAM_BOT_TOKEN` are error-if-unset. Without it the
+  command fails with an interpolation error that reads like an application fault and is not one.
+- ✅ **The flags bind as designed, read out of the three RUNNING processes** rather than off the
+  compose file: NQ `heatmap_live_enabled=True` and `heatmap_sample_interval_ms=50`; GC and ES
+  `False` at the 1000 ms default; `heatmap_store_enabled=False` on all three, which is D345's
+  wire-versus-store split holding. The field names carry the `heatmap_` prefix and hang off
+  `Settings()` directly, so `Settings().heatmap` raises and is the wrong probe.
 - **The live column, end to end.** Subscribe a browser to `HEAT_COLUMN` and confirm BKH2 frames
   arrive on the binary subprotocol. A JSON client must receive none: `_enqueue_for_client`
   requires explicit membership rather than `_topics_allow`, because a client inside its connect
