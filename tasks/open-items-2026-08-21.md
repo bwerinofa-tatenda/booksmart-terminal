@@ -139,6 +139,32 @@ written up in `tasks/iceberg-suite-deletion-2026-08-22.md`), which is the right 
 the illustration: the way a dirty path clears is that the session holding it commits, not that
 anyone waits.
 
+🔑 **AND N8 WAS NEVER THE GATE THAT MATTERED. Corrected 2026-08-22, and this is the correction
+that actually moved the deploy.** N8 is the heatmap session's own precondition, scoped
+`-- src frontend/src`. The binding gate is `scripts/deploy.ps1:466`, which is
+`git status --porcelain --untracked-files=no` over the **whole tree**, exiting 1 unless `-Force`.
+So it catches `docs/` and `tasks/`, which N8 cannot see, and reading N8 alone had me reporting a
+blocker set that was too small for five readings running.
+
+**Nine files failed it, and none belonged to any live session.** Six documentation files at mtime
+`2026-08-17T04:24:26.98Z`, and `frontend/src/test/must.ts` plus its two consumers at
+`2026-08-20T03:17:17.36Z`. Within each set every mtime is identical to the millisecond while the
+ctimes are days apart and distinct, so the write preserved the inode and was a script pass rather
+than the `Edit` tool. Three sessions each cleared themselves against their own commits and their
+session-start snapshots. **Committed on the operator's ruling of 2026-08-22 as `e99b578a` and
+`d2d04f02`**, recommendation mine; register row in `tasks/operator-rulings.md`.
+
+⚠️ **Two things the gate could not have told anyone, and both are worth carrying.** First,
+`must.ts` was **untracked** and is imported by exactly its two consumers, so committing the
+tracked pair alone would have shipped a tree that fails `tsc -b` on a clean checkout, invisible to
+a gate that passes `--untracked-files=no`. Second, `npx eslint .` reading **exit 0** was
+conditional on that uncommitted work: 15 of the 16 standing errors were closed only in the working
+tree, so a clean checkout still had them. **A green lint reading is a claim about the tree, not
+about the repository**, and the discriminator is free, which is `git status` next to it.
+
+Gate now, verbatim: `git status --porcelain --untracked-files=no` returns empty. `npm run
+typecheck` exit 0, `npx eslint .` exit 0.
+
 ⚠️ **AGENTS.md says "two sessions share this working tree" and that is now an undercount.** Three
 were active on it simultaneously on 2026-08-22: this one, the heatmap Phase 2 session, and the
 book-persistence / D358 build session, which reached me by cross-session message asking whether
