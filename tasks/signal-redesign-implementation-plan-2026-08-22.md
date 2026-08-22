@@ -389,10 +389,41 @@ now made.** Episode emissions land in the same thread as the existing signals
 rather than a segregated one. The `threads` map is a delivery whitelist and a
 category absent from it is suppressed at the send choke point, so this is also
 the only route that reaches a trader at all without a config change.
-Recommendation, and it is only a recommendation because the wording is text a
-human reads: give episode-sourced messages a distinguishing label, the way the
-existing posts already use `REGIME WATCH` and `NOT A SIGNAL`, so P8 can separate
-the two populations when it scores them.
+
+**Episode-sourced messages carry a distinguishing marker. Operator ruling
+2026-08-22.** Two corrections to how this was first put, both mine:
+
+- ⚠️ **The marker is NOT what lets P8 separate the two populations**, which is
+  what the first revision claimed. Every emission persists through
+  `save_signal` carrying its episode id, so the scorer separates them in the
+  database and never parses message text. Text parsing as a data path would be
+  a defect. **The marker's job is trader-facing**: telling someone reading their
+  phone that this came from a mechanism still earning its record, so they can
+  weight it accordingly.
+- **It is not a new formatting path.** `format_signal`
+  (`telegram/formatters.py:525-551`) already implements exactly this idea, with
+  a documented precedence: `REVERSAL {type} SIGNAL` outranks `LOW SIGNAL`
+  outranks `SIGNAL`, and the LOW tier carries a behavioural rider line
+  ("EXPLORATORY - half size; stop at the trigger's invalidation; no averaging
+  in"). Extend that hierarchy. Do not build a second one.
+
+**Recommended form; the wording is the operator's to confirm at implementation,
+since it is text a trader reads.** Keep the existing tier prefix, because
+confidence still matters, and add the mechanism beside it rather than in place
+of it. The episode type is the informative part and belongs in the header,
+because a Telegram thread list previews the header alone: a line further down is
+invisible until the message is opened. So `STOP RUN RECLAIM - LOW SIGNAL 412 -
+LONG GC` rather than a generic `EPISODE SIGNAL`, which is internal vocabulary
+that names the plumbing instead of what happened. Two alternatives, if the
+operator prefers them: a bare `EPISODE` prefix composed onto the tier, which is
+uniform but uninformative; or the header left untouched with a `Source:` field
+added, which reads best in an opened message and disappears in the list preview.
+
+Carry the LOW tier's precedent one step further while the mechanism is new: a
+short rider line under the header saying the pattern is newly live and its
+record is still being built. Retire that line when P8's scorer has enough live
+outcomes to state a real hit rate, and make retiring it an explicit step rather
+than something that lapses by being forgotten.
 
 **The operational bar, which is what the raised pre-launch bar actually buys:**
 
@@ -426,6 +457,9 @@ the two populations when it scores them.
    disagreement is the finding and goes to the ledger.
 3. The improvement discussions the operator armed for happen here, with the
    record in hand: what fired, what it was worth, which weight was wrong.
+4. **Retire the newly live rider line** from the message format once the live
+   sample supports a stated hit rate. This is a step, not a lapse: a caution
+   that outlives its reason trains the reader to skip the header.
 
 ## 5. Cross-cutting rules the implementer re-reads
 

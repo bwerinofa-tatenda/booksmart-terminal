@@ -1553,4 +1553,40 @@ deploy that ships the code so it cannot lie dormant and detonate later.
 | Emission armed inside the sprint, Telegram included | the plan, §1 and P7 (go-live), P8 (fits) |
 | Q-LOAD.2's "dashboard tape, not Telegram" struck, its premise withdrawn | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.5 |
 | Kill switch, emission budget, outcome persistence, one-product-first rollout | the plan, P7 |
-| Which thread, and the `.env.prod` write it needs | the plan's STATUS OPEN field; awaiting the operator |
+| Which thread, and the `.env.prod` write it needs | SETTLED below; no env write is needed |
+
+## 2026-08-22 - The three Signals threads, and a marker on episode-sourced messages
+
+**"this is the group I am referring to, its the only telegram group that exists and signals will be
+going to the 3 signal threads respectively. Any other telegram group you are seeing is likely a
+residue from a long time ago, correct this."** Then, on the label recommendation: **"yes - this
+would be wise"**.
+
+**The routing is settled and it needed no decision from me at all, only a measurement I had not
+run.** Episode emissions go to each product's own Signals thread. Measured against
+`config/profiles/*.yaml`: GC signals 14, ES 4, NQ 10, all on chat `-1004419477368`, with NQ's 10
+matching the live topic link in the operator's screenshot. That needs no provisioning, no config
+change and **no `.env.prod` write**, which deletes a precondition rather than adding one.
+
+**My staging-thread recommendation was residue I had not checked, and it is the second unmeasured
+recommendation in one day.** I proposed emitting to "staging signals thread 78468" on the strength
+of a `config.py` comment. It fails twice over: its env id is unset, and `signals_staging` is absent
+from every profile's delivery whitelist, so the send choke point would suppress it even if the id
+were set. The same class as the Fable recommendation earlier: a property the recommendation turned
+on, asserted rather than measured. `AGENTS.md` asserted the same wrong picture and is corrected.
+
+**The marker on episode-sourced messages is approved.** Two things I had stated wrongly and have
+corrected in the plan: the marker is NOT how P8 separates the populations, since every emission
+persists through `save_signal` with its episode id and the scorer works from the database rather
+than from message text; and it is not a new formatting path, because `format_signal` already
+implements this idea as a documented prefix precedence, with the LOW tier carrying a behavioural
+rider line. The recommendation is to extend that hierarchy, put the episode type in the header
+because a thread list previews the header alone, and carry a newly live rider until the scorer can
+state a real hit rate. **The exact wording remains the operator's**, as text a trader reads.
+
+| what was ruled | where it lives now |
+|---|---|
+| Emit to each product's own Signals thread; no env write | the plan, P7, with the measured map |
+| The thread map lives in the profiles, not the environment | `AGENTS.md` Conventions; memory `telegram-thread-map-lives-in-profiles` |
+| Episode-sourced messages carry a distinguishing marker | the plan, P7; wording confirmable at implementation |
+| Retire the newly live rider once the scorer can state a hit rate | the plan, P8 step 4 |
