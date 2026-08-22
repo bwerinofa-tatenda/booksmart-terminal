@@ -1190,3 +1190,23 @@ stays retired, and the plan extracts nothing from it.
 | Separate event, not a sixth marker state, and the other five design calls | `docs/work-inventory.md` **D358**, and §9.0 rows 1-6 |
 | Reload sequencing is deferred to the loading-family build | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §9.6 last sentence |
 | The retired iceberg suite is DELETED, replaced by nothing: the D358 refill sensor already lives in the liquidity suite ("ok write the plan for the deletion", 2026-08-22, ratifying a desk recommendation per D298) | `tasks/iceberg-suite-deletion-2026-08-22.md`, and the `Dnnn` row the implementor allocates at close |
+
+## 2026-08-22 - §7.1 and §7.2 go ahead, folded into the deletion plan
+
+**"S7.1 and S7.2: I'll go with your recommendations on this, 7.2 is quite important. Perhaps we
+can fold these changes into the plan you just wrote so the implementation carries everything
+through."** Both are ratified desk recommendations, so per D298 each stays MINE: §7.1 re-applies
+the F16 five-state doctrine to `skills/` (the withdrawal commits' own re-apply trigger, "at
+deploy", has fired - the producer ships and 8,306 rows carry the five states), and §7.2 teaches
+the frontend F16, coloured from the producer's `implication` rather than the unconditional
+STACKING/PULLING ternary. The operator weighted §7.2 ("quite important"). The fold means ONE
+implementor run carries deletion + both items.
+
+**Destinations:**
+
+| what was ruled | where it lives now |
+|---|---|
+| §7.1 go-ahead and its exact change (revert `6c25e41e` `1ecdc01f`, manual fallback from `d98be626`, pin regeneration, live-mount deploy semantics) | `tasks/iceberg-suite-deletion-2026-08-22.md` Item B |
+| §7.2 go-ahead and its scope boundary (colour by `implication`, contract/types gain `marker_state`/`distance_ticks`, NO new UI surface without the operator) | `tasks/iceberg-suite-deletion-2026-08-22.md` Item C |
+| The workspace plan's §7.1/§7.2 open items marked ruled | `tasks/signal-redesign-workspace-plan-2026-08-21.md` NEXT/DECIDED/OPEN |
+| Decision rows | the `Dnnn` rows the implementor allocates at close, one per item |

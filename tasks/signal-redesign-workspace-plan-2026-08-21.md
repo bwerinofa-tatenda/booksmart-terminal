@@ -227,14 +227,18 @@ NEXT:
   Q-OPT) and, once 5.7 is up, Q-LOAD.1-2. Each answer that is doctrine gets recorded
   to `docs/market-dynamics-ledger.md` in the turn it is agreed and folded back into
   the artifact.
-- Operator rules on §7.1 (re-apply the F16 doctrine to `skills/`) and §7.2 (the
-  frontend's unconditional STACKING/PULLING colouring).
+- ~~Operator rules on §7.1 and §7.2.~~ RULED 2026-08-22: both go ahead ("S7.1 and
+  S7.2: I'll go with your recommendations on this, 7.2 is quite important"),
+  ratifying desk recommendations per D298. Folded into
+  `tasks/iceberg-suite-deletion-2026-08-22.md` as Items B and C so one implementor
+  run carries them with the deletion.
 
 DECIDED:
 - Verifications C1/C3a/C3b all resolved (§6). The reversal branch is live in
   production; no defect there.
-- §7.1 (re-apply the F16 doctrine to `skills/`) is the operator's decision: doctrine
-  text on a live bind mount. Exact change recorded in §7.1.
+- §7.1 (re-apply the F16 doctrine to `skills/`) was the operator's decision:
+  doctrine text on a live bind mount. RULED 2026-08-22, go ahead; the implementor
+  spec is Item B of `tasks/iceberg-suite-deletion-2026-08-22.md`.
 - The artifact at https://claude.ai/code/artifact/1a95722d-6928-4b63-890f-b6751bb04f7d
   is the shared workspace. The build extends it in place: same URL, favicon stays, the
   title stays "The Regime Cascade". One page, with a small table of contents added.
@@ -264,15 +268,14 @@ DECIDED:
   per the standing ledger rule, in the turn it is agreed.
 
 OPEN:
-- Whether to DELETE the retired iceberg suite (3,472 lines). D353 rules it retired
-  and deliberately does not delete it: that needs an explicit order, being
-  substantial implemented logic that is not ours.
+- ~~Whether to DELETE the retired iceberg suite (3,472 lines).~~ ORDERED deleted
+  2026-08-22; Item A of `tasks/iceberg-suite-deletion-2026-08-22.md`.
 - The operator's answers to the numbered questions in §3 (Q-SVI, Q-DLT, Q-ABS, Q-LGT,
   Q-LIQ, Q-VP, Q-OPT) and §8.5 (Q-LOAD.1-2). They are the point of the artifact, not a
   blocker on building it.
-- The §7.1 ruling: re-apply the F16 doctrine to `skills/`, or leave it withdrawn.
-- The §7.2 frontend gap: the dashboard tape still colours STACKING bullish and PULLING
-  bearish unconditionally, which the five-state doctrine says is wrong near price.
+- ~~The §7.1 ruling.~~ RULED 2026-08-22: re-apply (Item B of the deletion plan).
+- ~~The §7.2 frontend gap.~~ RULED 2026-08-22: fix it (Item C of the deletion plan,
+  colour from `implication`, contract + types gain `marker_state`/`distance_ticks`).
 - ~~Whether the operator trims the redesign part out of the first build.~~ Not trimmed;
   Part five shipped with Part four.
 
