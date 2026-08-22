@@ -17,7 +17,7 @@ than forcing its own recreate, and migration 0038 must go with or ahead of that
 image, never after it. ALL 25 OPERATOR QUESTIONS ARE ANSWERED (D372); the
 artifact fold is the only piece of that item still open, and it is gated on the
 operator choosing between the page and the paused explanation document
-LAST UPDATED: 2026-08-22, the 25 answers recorded
+LAST UPDATED: 2026-08-22, the 25 answers recorded, then folded into the artifact
 
 DONE:
 - Spec opened and committed (4aaeb84f).
@@ -267,15 +267,28 @@ NEXT:
   Twenty-four are ratified desk recommendations and stay the desk's per D298;
   **Q-SVI.3 is the operator's own departure** and is blocked on a definition of
   "optimal" before it is blocked on data (**DE-1**).
-- **PENDING, and it is the unfinished half of the item above: fold the answers back
-  into the published artifact.** The 25 questions are live on the page as open
-  questions and are now answered, so the page currently misrepresents the state.
-  URL, favicon and title are unchanged; the §5 gates re-run.
-  ⚠️ **Settle the overlap first.** The operator is considering a separate document
-  recording each question with an explanation of its chosen answer and **PAUSED it in
-  the same message** ("pause on this though"), so the artifact fold and that document
-  would carry the same reasoning to the same reader. Do not start the document, and
-  do not republish before the operator says which surface carries the explanations.
+- ~~**PENDING, and it is the unfinished half of the item above: fold the answers back
+  into the published artifact.**~~ ✅ **DONE 2026-08-22.** All 25 questions on the page
+  now carry their ruling directly beneath them, the framing line no longer asks the
+  reader to answer them in chat, and a status block at the head states the 24/1
+  attribution split. The two superseded answers, **Q-LGT.1** and **Q-LOAD.2**, are
+  marked in place rather than rewritten. The stale *log first, emit later* passage in
+  part five is struck and replaced with the raised pre-launch bar the arming ruling
+  actually bought. Same URL and same title.
+  ⚠️ **The favicon could NOT be preserved and may have changed.** It is set at publish
+  time and is not in the page source, so it is unrecoverable from the saved copy of the
+  live page; the republish set 🪜. If the tab icon looks wrong to the operator, that is
+  why, and it is one republish to correct.
+  🔑 **How the overlap was settled, stated so one word can overrule it.** This bullet
+  used to say *do not republish before the operator says which surface carries the
+  explanations*. Their instruction of 2026-08-22 - *"now that the plan is done, move
+  onto the grooming we paused earlier. the explanation doc will come after but pause
+  before this"* - sequences a separate document after the grooming, which only makes
+  sense if that document is the surface carrying the explanations. So the split taken
+  is: **the artifact states WHAT was ruled, the paused document explains WHY.** No
+  reasoning was folded into the page, and the document is still not started. If the
+  operator wanted the page to carry the explanations instead, the fold is one
+  republish away and nothing is lost.
 - **NEW STANDING RULE, D373: any decision taken now that depends on an evaluation
   later gets a row in the `DEFERRED EVALUATIONS` table in `docs/work-inventory.md`,
   in the turn the decision is taken.** Operator ruling 2026-08-22, generalised by
@@ -329,9 +342,12 @@ DECIDED:
 OPEN:
 - ~~Whether to DELETE the retired iceberg suite (3,472 lines).~~ ORDERED deleted
   2026-08-22; Item A of `tasks/iceberg-suite-deletion-2026-08-22.md`.
-- The operator's answers to the numbered questions in §3 (Q-SVI, Q-DLT, Q-ABS, Q-LGT,
+- ~~The operator's answers to the numbered questions in §3 (Q-SVI, Q-DLT, Q-ABS, Q-LGT,
   Q-LIQ, Q-VP, Q-OPT) and §8.5 (Q-LOAD.1-2). They are the point of the artifact, not a
-  blocker on building it.
+  blocker on building it.~~ **ANSWERED 2026-08-22, all 25** (D372), and folded back into
+  the artifact the same day. Nine of the answers opened deferred evaluations, DE-1 to
+  DE-9; two of those, DE-1 and DE-4, have already run and closed, and both closures
+  overturned the answer they were opened against rather than confirming it.
 - ~~The §7.1 ruling.~~ RULED 2026-08-22: re-apply (Item B of the deletion plan).
 - ~~The §7.2 frontend gap.~~ RULED 2026-08-22: fix it (Item C of the deletion plan,
   colour from `implication`, contract + types gain `marker_state`/`distance_ticks`).

@@ -15,6 +15,11 @@ DONE:
 - **Scope widened by operator ruling: emission is armed inside this sprint,
   Telegram included.** P7 became the go-live phase, P8 now carries the fits,
   and D372's LOAD.2 answer is struck (§1).
+- **Grooming pass closed (2026-08-22).** D372's LOAD.2 answer struck in the
+  inventory itself; the artifact republished with all 25 questions carrying
+  their rulings; **DE-14, DE-15 and DE-16** opened for the three decisions this
+  sprint took that depend on a later evaluation (rider retirement, emission
+  budget, ES/NQ extension), and cited from P7 and P8 above.
 NEXT: Phase 0 step 1, the DE-9 percentile query (section 4, P0). Runnable
 before the deploy; touches nothing.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
@@ -435,7 +440,9 @@ than something that lapses by being forgotten.
 - **An emission budget per product per session**, so a misfiring detector costs
   the trader a handful of messages rather than a flooded phone. The cap is a
   config value, and hitting it logs loudly, because a silent cap and a quiet
-  market look identical afterwards.
+  market look identical afterwards. **DE-15**, and it is fittable from the P4
+  counterfactual counts before P7 arms anything, so do that rather than
+  discovering the cap by hitting it.
 - **A message on a phone cannot be recalled.** The record is reversible and the
   delivery is not, and that asymmetry is the reason for both the budget and the
   calibration. Worth stating rather than assuming.
@@ -445,7 +452,9 @@ than something that lapses by being forgotten.
 1. Flip the flag for ONE product first, GC, which has the richest episode
    history, and watch one full session.
 2. Report what it emitted against what the ledger said and what the tape did.
-3. Extend to ES and NQ on the operator's word.
+3. Extend to ES and NQ on the operator's word (**DE-16**), which is a gate and
+   not a formality: the two products carry thinner episode history and a
+   per-product options weight, so GC passing does not carry them.
 
 ### P8. Fits, evaluations, and tuning from live behaviour
 
@@ -458,8 +467,8 @@ than something that lapses by being forgotten.
 3. The improvement discussions the operator armed for happen here, with the
    record in hand: what fired, what it was worth, which weight was wrong.
 4. **Retire the newly live rider line** from the message format once the live
-   sample supports a stated hit rate. This is a step, not a lapse: a caution
-   that outlives its reason trains the reader to skip the header.
+   sample supports a stated hit rate (**DE-14**). This is a step, not a lapse:
+   a caution that outlives its reason trains the reader to skip the header.
 
 ## 5. Cross-cutting rules the implementer re-reads
 
