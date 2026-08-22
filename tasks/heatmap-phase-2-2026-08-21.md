@@ -54,7 +54,9 @@
   ✅ **One defect found while building it is fixed, red first**: `_client_heat_evictions` was
   write-only, so S3's eviction row could not be satisfied at all (`4d8af3bc` red, `79ab7414` green,
   six mutations applied and all six killed). ✅ **D373's new DEFERRED EVALUATIONS table has this
-  phase's three rows**, DE-10 to DE-12. ⚠️ **2.9 BENCH 3 itself is still blocked twice over**: the
+  phase's four rows**, DE-10 to DE-13: D7's band width, D21's dwell measured on NQ alone, the tier
+  ladder that has never executed in the shipped configuration, and step 2.8's compression ratio,
+  which was measured on synthetic frames and at one client. ⚠️ **2.9 BENCH 3 itself is still blocked twice over**: the
   market is closed until **2026-08-23 22:00Z**, and the running image cannot import
   `booksmart.heatmap.divergence`, which is measured rather than assumed. So this phase cannot close
   on the clock either.
@@ -67,7 +69,7 @@
   S3's "evictions reported, and 0 with one healthy client" row was unsatisfiable. Six mutations
   applied in a **detached worktree**, all six killed. **The operator ruled DO NOT DEPLOY** and made
   awareness of `tasks/deploy-handoff-2026-08-22.md` the condition; that is met and my half of its
-  section 5 is written. **Three DE rows opened under D373.** Before that: **the operator ruled on the
+  section 5 is written. **Four DE rows opened under D373**, DE-10 to DE-13. Before that: **the operator ruled on the
   orphaned set and went with the
   recommendation I made** ("I'll go with your recommendations for the fixes"), so the second deploy
   blocker has a cleared path: commit the eight as recovered orphaned work, frontend three
