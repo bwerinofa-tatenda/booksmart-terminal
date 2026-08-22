@@ -1301,3 +1301,43 @@ the note as expired rather than as standing state.
 | Folding refill into the existing marker message is ruled OUT, not deferred | `docs/work-inventory.md` D371 |
 | The open item, carrying the three candidates forward | `tasks/signal-redesign-workspace-plan-2026-08-21.md` NEXT |
 | The market-closed note, and that it is not the release condition | this row |
+
+---
+
+## 2026-08-22 - Commit the nine orphaned working-tree files, do not revert them
+
+**Ruled on a recommendation this session made, so the reasoning stays this session's to answer
+for.** Nine files sat modified or untracked in the shared tree, owned by nobody: six documentation
+files at mtime `2026-08-17T04:24:26.98Z` and, three days later, `frontend/src/test/must.ts` plus
+its two consumers at `2026-08-20T03:17:17.36Z`. Both sets share one signature. Every mtime in a
+set is identical to the millisecond while the ctimes are days apart and distinct, which means the
+write preserved the inode and was therefore a script pass rather than the `Edit` tool.
+
+**Three sessions each cleared themselves with records rather than recollection** - their own
+commits checked path by path, and their session-start `git status` snapshots - so there was no
+live owner to ask, and two of the three had already declined to commit work they did not write.
+
+**Why it went to the operator rather than being taken as a coding call.** The files are other
+people's prose and other people's measurements, and `AGENTS.md` puts text a human reads as the
+product on the operator's side of the line. The recommendation attached to it was to commit rather
+than revert, on the ground that a commit is reversible with `git revert` and a discarded
+working-tree change is not, and that
+`tasks/mech-input-path-diagnosis-2026-08-11.md` carries a 30-day calibration over
+`public.delta_metrics` that exists nowhere else in the tree.
+
+⚠️ **The frontend three are all-or-none, and that is a constraint rather than a preference.**
+`must.ts` was untracked and is imported by exactly its two consumers, so a commit naming only the
+tracked pair ships a tree that fails `tsc -b` on a clean checkout. `scripts/deploy.ps1:466` cannot
+see that, because `--untracked-files=no` means an untracked file is not a change and nothing
+looking for changes finds it. Same blindness class as D363.
+
+**What it unblocked.** The gate at `deploy.ps1:466` is whole-tree and tracked-only, so it catches
+`docs/` and `tasks/` that the heatmap session's N8 check never looks at. It now returns empty.
+Three sessions were stopped behind those nine files.
+
+| what was ruled | where it lives now |
+|---|---|
+| Commit the nine, do not revert and do not use `-Force` | `e99b578a` (six docs) and `d2d04f02` (the frontend three) |
+| The commit message names who did NOT author the work, since no session can claim it | the two commit messages |
+| The frontend three commit together or not at all | `d2d04f02`, and the reasoning in this row |
+| The blocker analysis and the five N8 readings behind it | `tasks/open-items-2026-08-21.md` |
