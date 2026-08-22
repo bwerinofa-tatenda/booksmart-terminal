@@ -138,6 +138,36 @@ describe('the app asking for the live column', () => {
     expect(others.length).toBeGreaterThan(0);
     for (const call of others) expect(call[1]).not.toContain('HEAT_COLUMN');
   });
+
+  it('asks the routed product and no other when the route is not the default', async () => {
+    // Every arm above routes to `/gc`, which is also the product the boot
+    // connection opens. That makes them all blind to the same thing: the
+    // bootstrap reads the route's SECTION and its `?heat=1`, and never its
+    // PRODUCT, so it arms the default with whatever the query string asked
+    // for. On `/nq/chart?heat=1` the browser therefore asks GOLD to walk its
+    // book twenty times a second, for a page that renders NQ.
+    //
+    // ProductProvider corrects it one effect later, which makes the window
+    // short rather than absent, and short is not a property this can rest on:
+    // the correction is a REPLACE, so anything that delays it (a slow first
+    // paint, a suspended route, an error boundary retry) holds the wrong
+    // subscription open for exactly that long on a product the POC is not
+    // rolling.
+    const spy = vi.spyOn(MockDataSource.prototype, 'replaceTopics');
+    renderAt('/nq/chart?heat=1');
+    await screen.findByText(/BOOKSMART/);
+
+    const nq = spy.mock.calls.filter((call) => call[0] === 'nq');
+    expect(nq.length).toBeGreaterThan(0);
+    for (const call of nq) expect(call[1]).toContain('HEAT_COLUMN');
+
+    // The half that fails today. Not "the last call is clean" but "no call
+    // ever carried it", because the defect is a subscription that exists for
+    // a window and is then replaced.
+    const others = spy.mock.calls.filter((call) => call[0] !== 'nq');
+    expect(others.length).toBeGreaterThan(0);
+    for (const call of others) expect(call[1]).not.toContain('HEAT_COLUMN');
+  });
 });
 
 describe('a live column arriving in the browser', () => {
