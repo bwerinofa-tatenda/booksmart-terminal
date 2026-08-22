@@ -1341,3 +1341,39 @@ Three sessions were stopped behind those nine files.
 | The commit message names who did NOT author the work, since no session can claim it | the two commit messages |
 | The frontend three commit together or not at all | `d2d04f02`, and the reasoning in this row |
 | The blocker analysis and the five N8 readings behind it | `tasks/open-items-2026-08-21.md` |
+
+---
+
+## 2026-08-22 - Do not deploy. Hand it over, and let the other sessions read the notes first
+
+**Ruled against a recommendation this session made, and the recommendation was mine, so the fact
+that it was not taken is recorded here rather than softened.** With every gate closed I put four
+options up and recommended deploying immediately, on the argument that Globex is shut until
+2026-08-23 22:00Z so a deploy would cost no tape and would place the `bridge.feed_age_seconds`
+alarm before the reopen rather than after the first cash session it exists to watch. The operator
+chose the handoff, with the reason stated: **the other session is to be aware of these notes
+before deployment.**
+
+**Why the ruling is better than the recommendation, stated plainly because I argued the other
+way.** One run of `scripts/deploy.ps1` ships 57 commits from three sessions in one image, and
+`:511` builds with no service argument so there is no mechanism that splits it. My case rested on
+each session's own review gate being closed, which is a claim about REVIEW rather than about
+READINESS TO SHIP: a closed gate says the work was checked, not that its owner has finished, is
+watching, or wants it live tonight. The operator's condition repairs exactly that gap, and it
+costs a message rather than a sprint.
+
+⚠️ **And one precondition was failing while I was recommending we go, which I had not measured
+when I made the recommendation.** Host memory read **1,491 MB against an abort floor of 1,800**,
+and both bridge fixes invalidate the `COPY src/ ./` layer at
+`services/rithmic-bridge/Dockerfile:9`, so `dotnet publish` reruns from scratch; a build of that
+order bounced the Docker engine mid-RTH on 2026-08-18. **This is D298 again, one week on**: verify
+what every item takes effect on BEFORE offering an order, and for every item rather than the first
+one. I verified the tree gate, the council state, the migration and `.env.prod`, and offered the
+recommendation with the fourth check unread.
+
+| what was ruled | where it lives now |
+|---|---|
+| Do not deploy. Hand it over | `tasks/feed-lag-2026-08-21.md` NEXT item 1, now a stop rather than a step |
+| The other sessions read the notes before anyone deploys | `tasks/deploy-handoff-2026-08-22.md`, path sent to both |
+| The checklist itself: what ships, the four preconditions, the migration, the verification | `tasks/deploy-handoff-2026-08-22.md` |
+| That the recommendation to deploy now was MINE and was not taken | this row |

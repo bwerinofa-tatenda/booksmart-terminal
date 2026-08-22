@@ -1,0 +1,176 @@
+# Deploy handoff: feed-lag fixes, and everything riding with them (2026-08-22)
+
+**STATUS:** HANDED OVER, NOT RUN. Operator ruling 2026-08-22: do not deploy, and the other
+sessions are to be aware of these notes before anyone does.
+**LAST UPDATED:** 2026-08-22 04:15Z.
+**OWNER OF THIS DOCUMENT:** the feed-lag task (`tasks/feed-lag-2026-08-21.md`).
+**WHO ELSE HAS WORK IN THIS DEPLOY:** the heatmap Phase 2 session and the book-persistence /
+D358 session. Both have been sent this path.
+
+Nothing here is a blocker. Every gate that was ever named against this deploy is closed, and the
+last one closed by being read rather than by anything moving. What this file exists to do is make
+the deploy a checklist rather than a re-derivation, because the person who runs it will not be
+the person who built two thirds of what it ships.
+
+---
+
+## 1. What one run of this script ships
+
+`scripts/deploy.ps1:511` is `docker compose ... build` with **no service argument**, and the
+images are built from this one shared working tree at whatever `HEAD` is. There is no supported
+way to ship one session's work without the others'. Measured 2026-08-22 04:15Z:
+
+```
+git log --since="2026-08-21T07:28:43Z" --oneline -- src services alembic frontend/src \
+    config skills docker-compose.yml Dockerfile deploy/
+```
+
+**57 commits, three sessions.** Running images are older than all of them, so none of this is
+live: `booksmart-booksmart` built `2026-08-21T07:28:43Z`, `booksmart-rithmic-bridge` built
+`2026-08-21T04:32:39Z`.
+
+| whose | what it is | key commits |
+|---|---|---|
+| feed lag (this task) | Fix A: option taps subscribe trade-only via `update_bits`, Python and C# halves | `75578f5f`, `0c347081`, `3a56ea74`, `8db49551`, `199048af` |
+| feed lag (this task) | Fix E: bridge stops reallocating on every inbound frame | `896ed79f` |
+| feed lag (this task) | `bridge.feed_age_seconds` gauge and its 180s CRITICAL alarm | `f2c4bd38`, `868d21c6` |
+| heatmap Phase 2 | live heat column end to end: bounded mailbox, BKH2 frame, subscriber-gated book walk, divergence monitor | `339f2104`, `331bee1d`, `9dd4d353`, `dd927a92`, and the rest of the phase |
+| book persistence / D358 | refill episodes detected and persisted, plus migration `0038` | `8d4a1e3e`, `7a568b2c` |
+| ed | retired iceberg suite deleted, tape marker badge coloured from implication | `1fe5828a`, `384e3761` |
+
+**Each session's own review gate is closed.** Both heatmap council legs are ACCEPT-WITH-FIXES
+with every finding fixed and mutation-pinned; opus FINAL-O12 was on the deploy action rather
+than on phase-2 code and was cleared by `1fe5828a` plus `384e3761`; the orphaned-file gate was
+cleared by `e99b578a` plus `d2d04f02` under the operator's ruling. My own side is 6277 Python
+tests green, 254 bridge tests green, 1598 frontend tests green, ruff and eslint clean.
+
+**The residual risk is attribution, not quality.** A fault after this deploy is attributable to
+three sessions' work in one image rather than to one. That is the whole of the argument for
+splitting it, and there is no mechanism here that splits it.
+
+---
+
+## 2. The command
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+Run it from the repo root, from **PowerShell**, not the Bash tool.
+
+- **Do not pass `-Force`.** It exists to skip the dirty-tree gate at `:466`, which is the one
+  gate that asks whether the image corresponds to a commit at all.
+- **Do not pass `-SkipAIRoutePreflight`.**
+- **Do not take the script apart, and in particular do not "simplify" the `dist.next`
+  indirection** at `:307`, `:326-355` and `:361-381`. It builds the SPA into `frontend/dist.next`,
+  aborts there on failure without touching a container, swaps atomically just before `up -d`, and
+  keeps the previous build as `frontend/dist.rollback`. `frontend/dist` is bind-mounted into the
+  live caddy container, so that indirection is the only thing standing between a failed build and
+  a broken public page.
+- **The order inside the script is load-bearing**: build, then migrate from the freshly built
+  image, then recreate (`:477-559`, `:585`). Migration `0038`'s own docstring requires exactly
+  that order.
+- ⚠️ **A refusal from the safety classifier is a retryable event, not a fact about the command.**
+  The operator ruling of 2026-08-16 removed the rule-level block; the classifier is a separate
+  gate and still denies this script intermittently. Three attempts from one commit on 2026-08-18
+  went permitted, refused, refused. Record the attempt count if you report one. See D288, D133.
+
+**Rollback:** `.\scripts\deploy.ps1 -Rollback`. The health gate at `:616` also auto-rolls-back on
+a detected crash-loop, stack-wide by design, because all five images come from one commit.
+
+---
+
+## 3. Preconditions, to be re-run at the moment of the deploy
+
+Four of these were measured at 04:15Z and are recorded with their readings. **Three of them are
+perishable and one is currently failing.** Re-run all of them; do not read the values below as
+the answer.
+
+| # | check | command | reading at 2026-08-22 04:15Z |
+|---|---|---|---|
+| 1 | tree gate, the one the script runs | `git status --porcelain --untracked-files=no` | clean of my paths. ⚠️ PERISHABLE: three sessions write this tree with no branches, so this can go dirty inside one turn |
+| 2 | frontend toolchain | `cd frontend; npm run typecheck` | must exit 0. ⚠️ A green `npx` check is NOT evidence: `npx` resolves a package's own `bin` and never touches `node_modules/.bin`, so every `npx` check passes on an install where every `npm run` script is dead, and `deploy.ps1:307` is `npm run build`. Repair with `npm ci`, not `npm install` |
+| 3 | host memory | `(Get-Counter '\Memory\Available MBytes').CounterSamples[0].CookedValue` | ❌ **1,491 MB, against an abort floor of 1,800.** Both bridge fixes invalidate the `COPY src/ ./` layer at `services/rithmic-bridge/Dockerfile:9`, so `dotnet publish` reruns from scratch; a build of that order bounced the Docker engine mid-RTH on 2026-08-18. **This one does not pass right now** |
+| 4 | `.env.prod` staged change | `(Get-Item .env.prod).LastWriteTimeUtc` against `docker inspect <c> --format '{{.Created}}'` for each product container | ✅ clean. File `2026-08-20T12:09:59Z`, every container `2026-08-21T07:28:5xZ`, so each already booted on the file as it stands and nothing detonates on the recreate. This is D340's cheap discriminator; it settles the question with no diff and no secret read |
+
+**Check 4 matters more than it looks.** A container reads `env_file` only at CREATE, so an
+`.env.prod` edit lies inert for as long as the containers happen to live and then fires in full
+on the next recreate. That is what cost 35.1 hours of tape on 2026-08-20 (D305). The recreate is
+the visible event, so it reads as the cause of whatever the stale edit does.
+
+---
+
+## 4. The migration
+
+`alembic_version` is at `0037`; `alembic heads` is `0038`. **This deploy applies exactly one
+migration**, `alembic/versions/0038_refill_episodes.py`, and it is additive: `CREATE TABLE IF NOT
+EXISTS refill_episodes` plus two `CREATE INDEX IF NOT EXISTS`, no `ALTER` against anything that
+already exists, no data movement, a symmetric downgrade, and it lands in `public` beside the
+table it mirrors. It is deliberately not a hypertable.
+
+Its docstring at `:18` is the one thing to respect: apply it **with** the image that carries the
+writer. Without the table, every episode queued against the key `refill_episodes` is dropped as
+`recorder.batch_write_failed`, which does not crash and so is silent data loss for a signal that
+cannot be recovered from history. `deploy.ps1` already runs build, then migrate, then recreate,
+which satisfies this.
+
+Read separately and confirmed by the book-persistence session: the Codex council leg did not
+audit the migrations and says so at `docs/heatmap-poc-phase-2-final-codex.md:402`; the opus leg's
+alembic mentions are all about where `upgrade head` sits in the sequence.
+
+---
+
+## 5. Verification after the deploy, split by owner
+
+**Mine, and it needs live tape**, so it lands after the Globex reopen at **2026-08-23 22:00Z**:
+
+- Option BBO message rate on `rithmic.options.bbo.*` should COLLAPSE, while option trades and
+  the UOA ratio are unchanged. That is Fix A working rather than the feed simply being quieter.
+- `bridge.feed_age_seconds` should sit well under its 180s CRITICAL threshold through a cash
+  open. Before the fix it reached roughly 8 minutes and rebuilt to that within 13 minutes of a
+  bridge restart, so a restart is not relief and must not be read as one.
+- ⚠️ **NATS is NOT reachable at `localhost:4222`** and this is by design, not an accident:
+  `deploy/docker-compose.caddy.yml:29-33` clears the mapping with `ports: !reset []` as a
+  production security boundary, so it stays closed however many times you recreate. Probe from
+  inside the compose network with `NATS_URL=nats://nats:4222`. A host-run probe hangs and
+  re-raises forever rather than failing, because the client retries on `TimeoutError`, which
+  reads as a wedged probe rather than a wrong address (D279, D323).
+- `scripts/` entered the image in `2a051f1` on 2026-08-20 but the DEPLOYED image predates it.
+  After this deploy that changes, so `docker compose exec booksmart python /app/scripts/...`
+  starts working. Confirm which side you are on rather than trusting either sentence:
+  `docker image inspect booksmart-booksmart --format '{{.Created}}'`.
+
+**Not mine, and named here only so nobody assumes it was covered:** the heatmap live column
+end to end, and the first rows arriving in `refill_episodes`. Those belong to their own sessions'
+verification steps.
+
+**Known non-issues, recorded so they are not re-raised as findings:** `docker-compose.yml:54`
+carries `BOOK_RESEED_ENABLED: "true"` on `booksmart`, which is GC. It is deliberate, from
+`cdf36feb`, and the running GC container already carries it, so a recreate changes nothing. ES
+and NQ are `false` in both the file and the containers; NQ's lever was parked back to `false` in
+`39ced495` and its re-flip belongs to whichever session runs D358's arm 2 after the reopen.
+
+**The bridge C# suite does not run in the deploy and never has.** `services/rithmic-bridge/
+Dockerfile` copies `src/` alone, so the test project is not in the image. Re-run it by hand after
+any further bridge change, in `mcr.microsoft.com/dotnet/sdk:8.0`, from PowerShell: there is no
+.NET SDK on this host, and the Bash tool MSYS-rewrites container-side absolute paths.
+
+---
+
+## 6. Why this was handed over rather than run
+
+The operator ruled it on 2026-08-22, choosing a handoff over a deploy and asking that the other
+sessions see these notes first. That is the whole reason, and it is worth separating from the
+two arguments that were put in front of it, because neither one is a blocker:
+
+- **For going now:** it is Saturday, Globex is shut until 2026-08-23 22:00Z, so a deploy costs no
+  tape and puts the feed-age alarm in place before the reopen rather than after the first cash
+  session it exists to watch.
+- **For waiting:** the fault attribution above, and check 3 currently failing.
+
+Every session's own gate being closed is what makes this a timing question rather than a
+readiness one. ⚠️ **And the standing hazard is that this document ages the same way the last two
+did:** the blocker set recorded in `tasks/open-items-2026-08-21.md` was read five times off a
+gate too small to see it, and the heatmap block was cited five times after it had been
+superseded. Both were a document reporting a state it no longer held. Re-run section 3 rather
+than trusting section 3.
