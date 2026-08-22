@@ -4680,3 +4680,57 @@ indistinguishable from a history that was correct.
 
 Related: [[feedback-tests-that-pin-the-defect]], [[new-guard-unpins-the-old-guard]],
 [[positive-control-can-be-the-defect]].
+
+## 2026-08-22 - A path-scoped commit does not protect a file another session is editing
+
+Found by the book-persistence session and confirmed here. `8f7f6604`, "feat(compose): stage the
+live column tail on NQ", carried that session's `BOOK_RESEED_ENABLED` change to
+`docker-compose.yml` into my commit, ahead of their own path-scoped commit for it. Their edit was
+sitting in the working tree; mine landed in the same file minutes later; `git commit -- <paths>`
+staged the file, which means all of it.
+
+**Why the existing rule did not catch this, and the distinction is the whole lesson.**
+[[two-sessions-one-working-tree]] says to use `git commit -- <paths>` rather than a scoped `add`,
+and I did. That rule protects against sweeping in a file you never touched. It does nothing at
+all when both sessions are editing the SAME file, because the unit of staging is the file and not
+the hunk. So the protection I was relying on was aimed at a different failure than the one that
+occurred, and following it correctly still produced the sweep. **Only reading the staged diff
+before committing distinguishes the two.**
+
+**The tell was free and it was already on screen.** My change to that file was purely additive:
+two new environment keys under the NQ service. The commit stat read `1 file changed, 22
+insertions(+), 1 deletion(-)`. A deletion cannot come from an additive change, so that single
+digit named the intrusion with no extra command run and no diff read. **If your change adds and
+the stat reports a deletion, something else is in your commit**, and the same holds in reverse
+for a pure deletion that reports insertions. It costs nothing because the stat prints itself.
+
+**The second tell, weaker but also free:** the subject named NQ, and the hunk touched the GC
+service block as well. A subject that describes less than the diff is worth one look before
+pushing.
+
+**The third tell is the same instrument read from the victim's side, and it is the one that
+exits 0.** Supplied by the book-persistence session from their half of this collision. Their
+repair commit named two paths, `git commit -F <msg> -- docker-compose.yml
+tasks/book-persistence-plan.md`, and reported **1 file changed**. It succeeded, it returned
+zero, and the compose file was simply not in it, because I had already taken that content. So
+**read the file count in the stat against the number of paths you named; the difference is what
+somebody else took.** A path-scoped commit that silently drops a path is indistinguishable from
+a successful one unless you do that subtraction, and the natural reading of exit 0 is that all
+of it landed.
+
+**And the sweep is worse when the sweeper is also the deployer, which it was here.** This was
+not two sessions colliding at random. `scripts/deploy.ps1` builds the image from the tree and
+recreates from the compose file, so my own pending deploy would have recreated NQ against a 20 Hz
+book walk **and** an armed re-seed lever, under a subject naming only the first. The only record
+that the second thing moved would have been a diff nobody had reason to re-read. That is also
+the sharpest argument for the widened gate in D367: a `git diff --stat <reviewed-sha>..HEAD`
+over the shipping paths catches a lever you swept into your **own** commit, which no
+dirty-tree check ever can, because after your own commit the tree is clean.
+
+**So the rule is: on any file a second session could be in, read the staged diff before the
+commit, not the stat alone**, and treat a stat whose sign does not match the change you made as a
+stop rather than a curiosity. `git diff --cached -- <path>` is one command and it is the only
+thing that separates my hunks from theirs.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[feedback-agent-file-ownership]].

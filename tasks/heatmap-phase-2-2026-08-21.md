@@ -14,17 +14,21 @@
   ACCEPT-WITH-FIXES**, codex at 0 blockers / 1 major / 2 minor (`4ba35756`) and opus at 1 blocker /
   2 major / 9 minor (`2a171aa5`), and **all three codex findings are applied and mutation-pinned**
   (`8fa85c6b` for M1 under D364, `991ea153` red plus `2c0466e3` green for N1; N2 is a history
-  defect recorded rather than patched). **The single blocker, opus FINAL-O12, is on the DEPLOY
-  ACTION and not on this phase's code**: another session has 35 staged uncommitted deletions under
+  defect recorded rather than patched). **The single blocker, opus FINAL-O12, was on the DEPLOY
+  ACTION and not on this phase's code**: another session had 35 staged uncommitted deletions under
   `src/booksmart/indicators/iceberg/**` plus `tests/test_iceberg.py`, and the build copies the
-  working tree. **So the deploy is BLOCKED, and not on anything this phase owns.** Three
-  independent instruments agree on it: the opus leg, a peer session's message, and my own
-  measurement, which is why it is settled rather than re-argued.
-- **LAST UPDATED:** 2026-08-22, **the council is COMPLETE and consolidated** (both legs
-  accept-with-fixes, one blocker and it is on the deploy action), **the deploy is BLOCKED on
-  another session's 35 staged deletions**, and **N8 is widened a second time under D367** after a
-  peer session found it blind to the compose files and to anything committed since the reviewed
-  revision. Before that: the backend gate re-run at the head that carries every council fix
+  working tree. Three independent instruments agreed on it, the opus leg, a peer session's message
+  and my own measurement, which is why it was settled rather than re-argued. ✅ **O12 IS NOW
+  CLEARED**, by its owner: `booksmart-terminal-ed` committed the deletion as `1fe5828a` and pushed
+  `384e3761` on top, which also clears the four dirty non-test frontend paths. **The deploy is
+  unblocked and nothing in this phase is waiting on another session.**
+- **LAST UPDATED:** 2026-08-22, **the O12 blocker is CLEARED by its owner** (`1fe5828a` plus
+  `384e3761`) so the deploy is unblocked, and **my own `8f7f6604` is recorded as having swept
+  another session's compose edit**, with the free stat-sign tell written into `tasks/lessons.md`
+  and the deploy consequence folded into D367. Before that: **the council is COMPLETE and
+  consolidated** (both legs accept-with-fixes, one blocker and it is on the deploy action) and
+  **N8 is widened a second time under D367** after a peer session found it blind to the compose
+  files and to anything committed since the reviewed revision. Before that: the backend gate re-run at the head that carries every council fix
   (**6324 passed, 27 skipped**, ruff clean) and N8's widened deploy precondition measured rather
   than assumed, which found the other session's three dirty paths unreachable from the bundle but
   inside the typecheck the build runs first. Before that: both codex fixes applied and
@@ -374,15 +378,47 @@
     typecheck` is clean on the tree as it stands, so the build is currently safe. **It is only safe
     as of this measurement**: the other session can edit those files at any time, so this is
     re-measured in the same turn as the build, which is what D363 already requires.
+  - **`8f7f6604` is MINE and it swept another session's compose edit**, found by the
+    book-persistence session and confirmed here. My change to `docker-compose.yml` was purely
+    additive, two env keys under the NQ service, and the stat printed `22 insertions(+), 1
+    deletion(-)`: that single deletion was their `BOOK_RESEED_ENABLED: "false" -> "true"` flip plus
+    a six-line comment block, sitting in the working tree ahead of their own path-scoped commit.
+    🔑 **The tell cost nothing and was already on screen. A deletion cannot come out of an additive
+    change**, so the sign of the stat named the intrusion with no command run. Second tell, weaker:
+    the subject says NQ and the diff also touches the GC service block. Third tell, from their side
+    of the same collision and the one that exits 0: their repair commit named two paths and reported
+    `1 file changed`, so **the file count read against the number of paths named is the difference
+    somebody else took**. Written up in `tasks/lessons.md` under 2026-08-22 and folded into D367,
+    because the deploy consequence is the sharp one: **the sweeper and the deployer are the same
+    session here**, so my own deploy would have recreated NQ with an armed reseed lever that no
+    dirty-tree check could ever have surfaced, the tree being clean after my own commit.
+  - **The O12 blocker is CLEARED, and by its owner rather than by me.** `booksmart-terminal-ed`
+    owns the iceberg deletion, it was operator-ordered, planned in
+    `tasks/iceberg-suite-deletion-2026-08-22.md`, and landed as `1fe5828a`, 38 files and 3,814
+    deletions, gated at 6319 passed / 27 skipped with ruff clean. It had to be one commit because
+    `tests/test_config_golden_snapshot.py` imported `IcebergConfig`. They then pushed `384e3761`,
+    which clears the four dirty non-test frontend paths that were blocking N8 at `783782ff`, and
+    state their remaining work is documentation only. The book-persistence session's remaining work
+    is market-blocked until Sunday 22:00Z and touches none of the shipping paths. **Neither
+    statement is a gate**: N8 is perishable within the turn and is re-run against the tree, not
+    against a promise.
+  - **`Dnnn` allocation has moved underneath this log: `8107b745` took D368, D369 and D370, so the
+    next free number is D371.** Recorded because the allocator is a shared counter and reading the
+    highest row is only valid at the moment you read it.
 - **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
-  legs ACCEPT-WITH-FIXES; part 3, the deploy, is BLOCKED on work that is not mine.** The one
-  command that unblocks it belongs to the session that owns the staged deletions, and it is
-  `git commit -- src/booksmart/indicators/iceberg tests/test_iceberg.py` or an equivalent hand-back.
-  **Do not clear it with `deploy.ps1 -Force`**, which is the opus leg's FINAL-O3/O4 finding: the
-  dirty gate names `-Force` as its own remedy, so the script offers the operator a one-flag way to
-  ship exactly what the gate exists to stop. **After it clears, re-run the full backend suite
-  before building**, because `tests/test_iceberg.py` left the tree after the `6324 passed` run, so
-  that number describes a tree that no longer exists. Every code finding from both council legs is closed and there is
+  legs ACCEPT-WITH-FIXES; part 3, the deploy, is UNBLOCKED.** ⚠️ **The sentence that used to sit
+  here, that the deploy is blocked on another session's 35 staged deletions, is superseded rather
+  than softened**: their owner committed them as `1fe5828a` and pushed `384e3761` on top. The
+  remaining sequence is one turn and the order inside it matters. **In the same turn as the build**,
+  re-run both halves of the widened N8 plus `git rev-parse HEAD`, read host `Memory\Available
+  MBytes` against the ~1,800 floor, then run `scripts/deploy.ps1` and nothing else. Python image
+  first, frontend second. **Do not clear a dirty gate with `deploy.ps1 -Force`**, which is the opus
+  leg's FINAL-O3/O4 finding: the dirty gate names `-Force` as its own remedy, so the script offers
+  a one-flag way to ship exactly what the gate exists to stop. **The classifier may refuse
+  `deploy.ps1`; that refusal is unstable and retryable, so record the attempt count.** The full
+  backend suite is re-run before building because `tests/test_iceberg.py` left the tree after the
+  `6324 passed` run, so that number describes a tree that no longer exists. Every code finding from
+  both council legs is closed and there is
   nothing left to write in this phase. The gate was re-run in full because the old table was
   measured at `83f70338` and eight commits landed after it, four of them code: `fb7b61e8` and
   `8f7f6604` for item 2, `5a6061f2` and `1ed55c8c` for item 1. **The re-run is `6320 passed,
@@ -1282,6 +1318,24 @@
     on all three products and a recreate changes nothing here. Recorded because the peer's message
     reads as though the compose file is now clear of reseed arming, and it is not; the survivor is
     just intended and already live. Do not re-raise it as a pending change.
+
+    ⚠️ **The widened list mixes TWO CLOCKS, and reading it as one is how it gets misjudged.**
+    `src/`, `alembic/`, `Dockerfile` and the two compose files describe what this deploy is ABOUT TO
+    ship. `config/`, `skills/` and `frontend/dist` are live from the tree, so for those the same
+    diff describes what the running stack **already has**, sometimes for hours: `5e88a18d` touched
+    `skills/` and was inside the containers the instant the `Edit` returned. That is a different
+    clock rather than a hole in the gate, but it inverts how a clean reading is interpreted, so
+    **a clean compose-and-skills diff must not be read as "nothing has changed in the running
+    stack"**, because for half the list it means the opposite. Raised by the book-persistence
+    session.
+
+    🔑 **And the sharpest argument for hole 2 arrived after the row was written: THE SWEEPER AND THE
+    DEPLOYER WERE THE SAME SESSION.** The reseed lever reached HEAD inside my own `8f7f6604`, whose
+    subject names only this phase's NQ change, and `deploy.ps1` builds from the tree and recreates
+    from the compose file. My own deploy would have brought NQ up with a 20 Hz book walk **and** an
+    armed lever, the second recorded nowhere but a diff nobody had reason to re-read. **No
+    dirty-tree check can catch that at all**, because after your own commit the tree is clean, which
+    is exactly why the second command compares against the reviewed revision instead.
   - **The gate for this phase is a two-model COUNCIL, and it runs at step 2.8 BEFORE the deploy.**
     Operator question 2026-08-21. Phase 2 ends with two irreversible production actions on two
     clocks, a Python image on the live emission path and a `deploy.ps1` frontend deploy to the
