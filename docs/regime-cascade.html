@@ -1,0 +1,2241 @@
+<title>The Regime Cascade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<style>
+:root {
+  --ground:      #FAFAF7;
+  --surface:     #FFFFFF;
+  --band:        #EFEFE7;
+  --rule:        #DCDCD1;
+  --ink:         #16191C;
+  --ink-soft:    #555B5F;
+  --ink-faint:   #838A8E;
+  --brass:       #8A6516;
+  --brass-tint:  #F5EEDC;
+  --pine:        #2C6349;
+  --pine-tint:   #E5EFE9;
+  --oxblood:     #9B3A2C;
+  --oxblood-tint:#F6E7E3;
+  --slate:       #2F5F66;
+  --slate-tint:  #E4EEEF;
+  --shadow:      0 1px 2px rgba(22,25,28,.06), 0 8px 24px -16px rgba(22,25,28,.28);
+
+  --measure: 68ch;
+  --wide: 62rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:      #101316;
+    --surface:     #171B1F;
+    --band:        #1E2328;
+    --rule:        #2C3238;
+    --ink:         #E6E8E5;
+    --ink-soft:    #A3ABAF;
+    --ink-faint:   #767E83;
+    --brass:       #D2A445;
+    --brass-tint:  #2A2416;
+    --pine:        #5FAE85;
+    --pine-tint:   #16261F;
+    --oxblood:     #D07360;
+    --oxblood-tint:#2A1A17;
+    --slate:       #6FB3BC;
+    --slate-tint:  #152426;
+    --shadow:      0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.7);
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground:      #101316;
+  --surface:     #171B1F;
+  --band:        #1E2328;
+  --rule:        #2C3238;
+  --ink:         #E6E8E5;
+  --ink-soft:    #A3ABAF;
+  --ink-faint:   #767E83;
+  --brass:       #D2A445;
+  --brass-tint:  #2A2416;
+  --pine:        #5FAE85;
+  --pine-tint:   #16261F;
+  --oxblood:     #D07360;
+  --oxblood-tint:#2A1A17;
+  --slate:       #6FB3BC;
+  --slate-tint:  #152426;
+  --shadow:      0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.7);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 17px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 4rem 1.5rem 7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+}
+
+.col { max-width: var(--measure); }
+
+h1, h2, h3 {
+  font-family: Newsreader, ui-serif, Georgia, serif;
+  font-weight: 500;
+  text-wrap: balance;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+h1 { font-size: clamp(2.4rem, 5.5vw, 3.4rem); line-height: 1.08; }
+h2 { font-size: clamp(1.6rem, 3.2vw, 2.05rem); line-height: 1.18; }
+h3 { font-size: 1.18rem; line-height: 1.3; font-weight: 600; }
+
+p { margin: 0; }
+.col > * + * { margin-top: 1.05rem; }
+
+.eyebrow {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .705rem;
+  font-weight: 500;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+code, .m {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .86em;
+  font-variant-ligatures: none;
+}
+code {
+  background: var(--band);
+  padding: .12em .38em;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+/* ── header ───────────────────────────────────────────── */
+.masthead { display: flex; flex-direction: column; gap: 1.4rem; }
+.masthead .lede {
+  font-family: Newsreader, ui-serif, Georgia, serif;
+  font-size: 1.32rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  max-width: 58ch;
+}
+.sourceline {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .74rem;
+  color: var(--ink-faint);
+  border-top: 1px solid var(--rule);
+  padding-top: .85rem;
+  letter-spacing: .01em;
+}
+
+/* ── callout ──────────────────────────────────────────── */
+.callout {
+  border-left: 3px solid var(--brass);
+  background: var(--brass-tint);
+  padding: 1.15rem 1.35rem;
+  border-radius: 0 4px 4px 0;
+  max-width: var(--measure);
+}
+.callout .q {
+  font-family: Newsreader, ui-serif, Georgia, serif;
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+  margin-bottom: .5rem;
+}
+.callout p + p { margin-top: .7rem; }
+
+/* ── pyramid ──────────────────────────────────────────── */
+.pyramid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+}
+.tier {
+  width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  border-radius: 5px;
+  padding: .85rem 1.1rem;
+  display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  column-gap: .95rem;
+  align-items: start;
+  box-shadow: var(--shadow);
+}
+.tier--1 { width: 100%; }
+.tier--2 { width: 87%; }
+.tier--3 { width: 74%; }
+.tier--4 { width: 61%; }
+.tier--5 { width: 48%; }
+
+.tier__n {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--brass);
+  line-height: 1.5;
+  text-align: center;
+}
+.tier__name {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.tier__sub { font-size: .855rem; color: var(--ink-faint); margin-top: .12rem; }
+.tier__chips { display: flex; flex-wrap: wrap; gap: .32rem; margin-top: .5rem; }
+.chip {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .72rem;
+  padding: .16rem .45rem;
+  border-radius: 3px;
+  background: var(--band);
+  color: var(--ink);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.chip--slate { background: var(--slate-tint); color: var(--slate); border-color: currentColor; }
+.chip--pine  { background: var(--pine-tint);  color: var(--pine);  border-color: currentColor; }
+.chip--dead  { background: transparent; color: var(--ink-faint); border: 1px dashed var(--rule); }
+
+/* ── mermaid plate ────────────────────────────────────── */
+.plate {
+  background: #12171c;
+  border: 1px solid #262e36;
+  border-radius: 6px;
+  padding: 1.4rem 1rem;
+  overflow-x: auto;
+  box-shadow: var(--shadow);
+}
+.plate pre.mermaid {
+  margin: 0;
+  background: transparent;
+  text-align: center;
+  min-width: 30rem;
+}
+.platecap {
+  font-size: .84rem;
+  color: var(--ink-faint);
+  margin-top: .6rem;
+  max-width: var(--measure);
+}
+.platecap .m { color: var(--ink-soft); }
+
+/* ── matrix ───────────────────────────────────────────── */
+.matrix td.cell { text-align: center; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .74rem; white-space: nowrap; }
+.matrix td.own  { background: var(--pine-tint);  color: var(--pine);  font-weight: 700; }
+.matrix td.ctx  { background: var(--slate-tint);  color: var(--slate); }
+.matrix td.cor  { background: var(--brass-tint);  color: var(--brass); }
+.matrix td.gua  { background: var(--oxblood-tint); color: var(--oxblood); }
+.matrix td.non  { color: var(--ink-faint); }
+.matrix th.rot  { font-size: .66rem; letter-spacing: .06em; }
+.matrix th.rowh { white-space: nowrap; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .76rem; font-weight: 500; }
+
+.legend { display: flex; flex-wrap: wrap; gap: .55rem 1.1rem; margin-top: .7rem; font-size: .82rem; color: var(--ink-soft); }
+.legend span.k {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .7rem; font-weight: 700; padding: .1rem .38rem; border-radius: 3px; margin-right: .35rem;
+}
+.k--own { background: var(--pine-tint); color: var(--pine); }
+.k--ctx { background: var(--slate-tint); color: var(--slate); }
+.k--cor { background: var(--brass-tint); color: var(--brass); }
+.k--gua { background: var(--oxblood-tint); color: var(--oxblood); }
+
+/* ── derived-variable cards ───────────────────────────── */
+.vars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.var { background: var(--surface); padding: 1.05rem 1.15rem; }
+.var__name {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--slate);
+  margin-bottom: .4rem;
+  word-break: break-word;
+}
+.var__def { font-size: .895rem; line-height: 1.5; color: var(--ink); }
+.var__def .m { color: var(--ink-soft); }
+
+/* ── annotated gate notes ─────────────────────────────── */
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.note { background: var(--surface); padding: 1rem 1.15rem; }
+.note__code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--band);
+  border-radius: 3px;
+  padding: .3rem .48rem;
+  display: block;
+  overflow-x: auto;
+  white-space: pre;
+}
+.note__why {
+  margin-top: .55rem;
+  font-family: Newsreader, ui-serif, Georgia, serif;
+  font-style: italic;
+  font-size: .99rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.note__why strong { font-style: normal; font-weight: 600; color: var(--ink); }
+
+/* ── tables ───────────────────────────────────────────── */
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 5px; }
+table { border-collapse: collapse; width: 100%; font-size: .89rem; background: var(--surface); }
+th, td { text-align: left; padding: .72rem .9rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th {
+  background: var(--band);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .705rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: none; }
+td .m { color: var(--slate); font-weight: 500; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.tag {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .69rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  padding: .13rem .42rem;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.tag--strict { background: var(--oxblood-tint); color: var(--oxblood); }
+.tag--loose  { background: var(--slate-tint);  color: var(--slate); }
+.tag--absent { background: var(--brass-tint);  color: var(--brass); }
+
+/* ── section rhythm ───────────────────────────────────── */
+.section { display: flex; flex-direction: column; gap: 1.4rem; }
+.section > .col { margin: 0; }
+
+hr.div { border: none; border-top: 1px solid var(--rule); margin: 0; }
+
+.footnote {
+  font-size: .85rem;
+  color: var(--ink-faint);
+  max-width: var(--measure);
+}
+
+/* ── working-page furniture ───────────────────────────── */
+.processline {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .735rem;
+  line-height: 1.72;
+  color: var(--ink-soft);
+  max-width: 66ch;
+}
+
+.toc { display: flex; flex-wrap: wrap; align-items: center; gap: .42rem .6rem; }
+.toc a.chip { text-decoration: none; color: var(--ink-soft); }
+.toc a.chip:hover, .toc a.chip:focus-visible { color: var(--brass); border-color: var(--brass); }
+
+/* ── interpretation callout ───────────────────────────── */
+.callout--read { border-left-color: var(--slate); background: var(--slate-tint); }
+.callout--read .q { color: var(--slate); font-style: normal; font-weight: 600; font-size: .95rem; }
+
+/* ── verbatim decision logic ──────────────────────────── */
+.codeblock {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .765rem;
+  line-height: 1.72;
+  color: var(--ink);
+  background: var(--band);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: .95rem 1.05rem;
+  margin: 0;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* ── quoted doctrine ──────────────────────────────────── */
+.quote {
+  border-left: 2px solid var(--rule);
+  padding-left: 1.15rem;
+  max-width: var(--measure);
+  font-family: Newsreader, ui-serif, Georgia, serif;
+  font-size: 1.04rem;
+  line-height: 1.58;
+  color: var(--ink-soft);
+}
+.quote strong { color: var(--ink); font-weight: 600; }
+.quote em { color: var(--ink); }
+.quote p + p { margin-top: .78rem; }
+.quote__src {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .69rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: .5rem;
+}
+
+/* ── operator questions ───────────────────────────────── */
+.qs { display: flex; flex-direction: column; gap: .82rem; max-width: var(--measure); }
+.qrow { display: grid; grid-template-columns: 5.4rem 1fr; column-gap: .9rem; align-items: start; }
+.qid {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .705rem;
+  font-weight: 700;
+  color: var(--brass);
+  padding-top: .32rem;
+  white-space: nowrap;
+}
+.qrow p { font-size: .945rem; }
+.qrow > div { min-width: 0; }
+.qrow .qa {
+  margin-top: .5rem;
+  font-size: .875rem;
+  line-height: 1.56;
+  color: var(--ink-soft);
+  border-left: 2px solid var(--rule);
+  padding-left: .78rem;
+}
+.qrow .qa em { font-style: normal; font-weight: 600; color: var(--ink); }
+.qa__k {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .645rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: .1rem .38rem;
+  border-radius: 3px;
+  margin-right: .45rem;
+  white-space: nowrap;
+}
+.qa__k--ruled { background: var(--pine-tint);    color: var(--pine); }
+.qa__k--own   { background: var(--brass-tint);   color: var(--brass); }
+.qa__k--sup   { background: var(--oxblood-tint); color: var(--oxblood); }
+
+.qwhy {
+  margin-top: .55rem;
+  border-left: 2px solid var(--slate);
+  padding-left: .78rem;
+}
+.qwhy > summary {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .645rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--slate);
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  border-radius: 3px;
+}
+.qwhy > summary::-webkit-details-marker { display: none; }
+.qwhy > summary::before {
+  content: "+";
+  font-size: .78rem;
+  line-height: 1;
+  width: .9rem;
+  height: .9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--slate);
+  border-radius: 2px;
+  background: var(--slate-tint);
+}
+.qwhy[open] > summary::before { content: "\2212"; }
+.qwhy > summary:focus-visible { outline: 2px solid var(--slate); outline-offset: 3px; }
+.qwhy__body {
+  margin-top: .55rem;
+  display: flex;
+  flex-direction: column;
+  gap: .58rem;
+}
+.qwhy__body p {
+  font-size: .855rem;
+  line-height: 1.56;
+  color: var(--ink-soft);
+}
+.qwhy__body strong { color: var(--ink); font-weight: 600; }
+.qwhy__body em { color: var(--ink); font-style: italic; }
+.qwhy__body .m { color: var(--ink); }
+.qwhy__l {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--slate);
+  margin-right: .42rem;
+  white-space: nowrap;
+}
+.qwhy__l--warn { color: var(--oxblood); }
+
+
+.subhead { display: flex; flex-direction: column; gap: .35rem; max-width: var(--measure); }
+.subhead p { font-size: .95rem; color: var(--ink-soft); }
+
+@media (max-width: 46rem) {
+  .tier--1, .tier--2, .tier--3, .tier--4, .tier--5 { width: 100%; }
+}
+
+@media (max-width: 34rem) {
+  body { font-size: 16px; }
+  .page { padding: 2.5rem 1.1rem 4rem; gap: 2.75rem; }
+  .plate { padding: 1rem .6rem; }
+  .qrow { grid-template-columns: 1fr; row-gap: .15rem; }
+  .qid { padding-top: 0; }
+}
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="eyebrow">BookSmart &middot; indicators to signal card</div>
+    <h1>The Regime Cascade</h1>
+    <p class="lede">The whole chain, in order: eight indicator suites, six specialists, four votes, one directive, one card. Then the two decision trees that set the direction on it.</p>
+    <div class="sourceline">read at 45695ca &nbsp;·&nbsp; specialists/registry.py, specialists/fusion.py, ai/context_engine.py, ai/mech_directive.py</div>
+    <p class="processline">Working page, and its questions are now closed. All 25 were answered on 2026-08-22, and each one carries its ruling directly underneath it. Part four is the inventory, part five is the proposal that has since become a phased implementation plan. Open <em>Why this answer</em> under any ruling for the reasoning behind it.</p>
+
+    <nav class="toc">
+      <span class="eyebrow">Contents</span>
+      <a class="chip" href="#part-one">One &middot; the stack</a>
+      <a class="chip" href="#part-two">Two &middot; the cascade</a>
+      <a class="chip" href="#part-three">Three &middot; and beyond</a>
+      <a class="chip chip--slate" href="#part-four">Four &middot; the raw material</a>
+      <a class="chip chip--pine" href="#part-five">Five &middot; proposal</a>
+    </nav>
+  </header>
+
+  <div class="callout callout--read">
+    <div class="q">Status &middot; 2026-08-22 &middot; all 25 questions answered</div>
+    <p>Each question in parts four and five now carries its ruling beneath it. Twenty-four are the desk recommendation ratified, which leaves the reasoning with the desk rather than with the operator; <strong>Q-SVI.3</strong> is the operator's own call and a third option neither side had listed.</p>
+    <p><strong>Two answers have already been superseded</strong>, and both are marked in place rather than rewritten, because in each case what failed is worth more than the replacement. <strong>Q-LGT.1</strong> fell to a measurement that showed one arm of the proposed hybrid could never bind. <strong>Q-LOAD.2</strong> fell because its premise was withdrawn: the detectors will not run log-only, so emission arms inside the sprint and reaches Telegram.</p>
+    <p><strong>Nine of the answers depend on an evaluation that has not run yet</strong>, tracked as DE-1 to DE-9 in the repository's deferred-evaluations table; two of those nine have since run and closed. Five of the nine share one shape, which is why they read alike: state the prior, ship it, log both definitions, fit it later. <strong>Every answer now carries its own reasoning</strong>, folded in beneath it and collapsed by default: why this and not the alternative, what the alternative was, and what would reopen it.</p>
+  </div>
+
+
+  <!-- ══ PART ONE: THE STACK ══════════════════════════════ -->
+
+  <section class="section" id="part-one">
+    <div class="col">
+      <div class="eyebrow">Part one &middot; the stack</div>
+      <h2>Eight suites narrow to one card</h2>
+      <p>Each tier below is strictly narrower than the one above it, and every narrowing is a deliberate collapse rather than a loss. The two that surprise people are tier four, where six findings become four votes, and tier three, where the model writes the words but not the numbers.</p>
+    </div>
+
+    <div class="pyramid">
+      <div class="tier tier--1">
+        <div class="tier__n">1</div>
+        <div>
+          <div class="tier__name">Indicator suites</div>
+          <div class="tier__sub">Eight directories under <span class="m">indicators/</span>, plus the options feed. Seven of the eight are wired.</div>
+          <div class="tier__chips">
+            <span class="chip">svi</span>
+            <span class="chip">delta</span>
+            <span class="chip">absorption</span>
+            <span class="chip">liquidity</span>
+            <span class="chip">large_trades</span>
+            <span class="chip">volume_profile</span>
+            <span class="chip">concentration</span>
+            <span class="chip chip--dead">iceberg &mdash; not wired</span>
+            <span class="chip chip--slate">options feed</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tier tier--2">
+        <div class="tier__n">2</div>
+        <div>
+          <div class="tier__name">Specialists</div>
+          <div class="tier__sub">Six keys. Absorption has no key of its own; it ships inside liquidity.</div>
+          <div class="tier__chips">
+            <span class="chip chip--slate">SVI</span>
+            <span class="chip chip--slate">CUMULATIVE DELTA</span>
+            <span class="chip chip--slate">LIQUIDITY</span>
+            <span class="chip chip--slate">VOLUME PROFILE</span>
+            <span class="chip chip--slate">LARGE TRADES</span>
+            <span class="chip chip--slate">OPTIONS</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tier tier--3">
+        <div class="tier__n">3</div>
+        <div>
+          <div class="tier__name">The panel</div>
+          <div class="tier__sub">Six findings, always all six. A key that could not answer is a typed DEFER, never a gap.</div>
+          <div class="tier__chips">
+            <span class="chip">LLM writes the prose</span>
+            <span class="chip chip--pine">classifiers write the votes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tier tier--4">
+        <div class="tier__n">4</div>
+        <div>
+          <div class="tier__name">Votable dimensions</div>
+          <div class="tier__sub">Four. Volume profile is not one of them.</div>
+          <div class="tier__chips">
+            <span class="chip chip--pine">FLOW</span>
+            <span class="chip chip--pine">BOOK-LIQUIDITY</span>
+            <span class="chip chip--pine">LARGE-PRINTS</span>
+            <span class="chip chip--pine">OPTIONS/GAMMA</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tier tier--5">
+        <div class="tier__n">5</div>
+        <div>
+          <div class="tier__name">Directive</div>
+          <div class="tier__sub">One regime, one bias, one conviction.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="footnote">Two of the tier-one chips are not what they look like. <span class="m">concentration</span> is not a suite of its own: it is a meta-order clusterer constructed inside the large-trades tracker, and its Herfindahl score rides on each large-print alert. <span class="m">iceberg</span> is a full package with a detector, an estimator and a test file, and nothing in <span class="m">src/</span> imports it, so it reaches no prompt and no vote.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── the spine ───────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">The spine</div>
+      <h2>Which suite owns which specialist</h2>
+      <p>Solid edges are ownership. A specialist is gated on its own suite: if that input is missing the key does not call at all and returns a DEFER. Dashed edges are the two routes that skip the vote entirely and reach the directive directly.</p>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","secondaryColor":"#2b3540","tertiaryColor":"#1d242b","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px","clusterBkg":"#171e24","clusterBorder":"#333d47"}}}%%
+flowchart TB
+  subgraph SRC["TIER 1 - INDICATOR SUITES"]
+    direction LR
+    n_svi["svi"]
+    n_dlt["delta"]
+    n_abs["absorption"]
+    n_liq["liquidity"]
+    n_lgt["large_trades&lt;br/&gt;+ concentration"]
+    n_vp["volume_profile"]
+    n_opt["options feed"]
+    n_ice["iceberg"]
+  end
+
+  subgraph SPEC["TIER 2 - SPECIALISTS"]
+    direction LR
+    s_svi["SVI"]
+    s_dlt["CUM DELTA"]
+    s_liq["LIQUIDITY"]
+    s_vp["VOLUME PROFILE"]
+    s_lgt["LARGE TRADES"]
+    s_opt["OPTIONS"]
+  end
+
+  n_svi --> s_svi
+  n_dlt --> s_dlt
+  n_liq --> s_liq
+  n_abs --> s_liq
+  n_vp  --> s_vp
+  n_lgt --> s_lgt
+  n_opt --> s_opt
+
+  s_svi --> v_flow{{"FLOW"}}
+  s_dlt --> v_flow
+  s_liq --> v_book{{"BOOK-LIQUIDITY"}}
+  s_lgt --> v_prn{{"LARGE-PRINTS"}}
+  s_opt --> v_gam{{"OPTIONS / GAMMA"}}
+
+  v_flow --> dir["MECH DIRECTIVE&lt;br/&gt;R1 to R8 + cascade"]
+  v_book --> dir
+  v_prn  --> dir
+  v_gam  --> dir
+
+  s_vp -. "state only, no vote" .-> dir
+  n_abs -. "raw events to R1 R2 R7" .-> dir
+
+  dir --> card(["SIGNAL CARD"])
+
+  classDef dead fill:#161c22,stroke:#39424c,color:#6f7a86,stroke-dasharray:4 3
+  classDef vote fill:#1c3327,stroke:#4a8c68,color:#d6ecdf
+  classDef out  fill:#2a2416,stroke:#9c7a2c,color:#eddcb4
+  class n_ice dead
+  class v_flow,v_book,v_prn,v_gam vote
+  class dir,card out
+</pre>
+    </div>
+    <p class="platecap"><span class="m">iceberg</span> has no outgoing edge because nothing imports it. <span class="m">absorption</span> has two: it is folded into the liquidity specialist as that specialist's decisive sub-stream, and its raw events are also handed to the directive, where R1, R2 and R7 read them without any specialist in between.</p>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── ownership table ─────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Ownership</div>
+      <h2>The gate, and the rest of the suite</h2>
+      <p>Each specialist has one gate field and a wider payload. The distinction matters: the gate decides whether the key calls at all, and the payload is what gets rendered into the prompt and hashed for the cache.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Specialist</th><th>Gate field</th><th>Full owned payload</th><th>Produced by</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">svi</span></td>
+            <td><span class="m">svi</span></td>
+            <td><span class="m">svi</span></td>
+            <td>SVI tracker</td>
+          </tr>
+          <tr>
+            <td><span class="m">cumulative_delta</span></td>
+            <td><span class="m">delta</span></td>
+            <td><span class="m">delta</span></td>
+            <td>Delta tracker</td>
+          </tr>
+          <tr>
+            <td><span class="m">liquidity</span></td>
+            <td><span class="m">heatmap_key_levels</span></td>
+            <td>Nine keys: the five <span class="m">heatmap_*</span> fields, <span class="m">heatmap_targets_ranked</span>, <span class="m">cob_blocks</span>, <span class="m">level_reaction</span>, and both absorption fields</td>
+            <td>Liquidity heatmap + COB, cross-referenced against the absorption detector</td>
+          </tr>
+          <tr>
+            <td><span class="m">volume_profile</span></td>
+            <td><span class="m">volume_profile</span></td>
+            <td><span class="m">volume_profile</span></td>
+            <td>Volume profile tracker</td>
+          </tr>
+          <tr>
+            <td><span class="m">large_trades</span></td>
+            <td><span class="m">large_trades</span></td>
+            <td><span class="m">large_trades</span></td>
+            <td>Large-trade tracker, with the meta-order clusterer inside it</td>
+          </tr>
+          <tr>
+            <td><span class="m">options</span></td>
+            <td><span class="m">hedging_pressure</span></td>
+            <td><span class="m">hedging_pressure</span>, <span class="m">options</span>, <span class="m">options_0dte</span></td>
+            <td>Options feed &mdash; Rithmic on gold, CBOE on ES and NQ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p class="footnote">No specialist's payload may contain another specialist's gate field. That rule keeps the per-key caches disjoint, so one suite going quiet cannot invalidate a sibling's cached answer.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── cross-input matrix ──────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Cross-reads</div>
+      <h2>What each specialist is allowed to look at</h2>
+      <p>Owning one suite does not mean reading only that suite. Each specialist also gets a fixed, code-owned list of borrowed inputs, and the list is machine-checked on every run against the matrix it was transcribed from. Rows are the specialist doing the reading; columns are the suite being read.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th>reads &rarr;</th>
+            <th class="rot">SVI</th>
+            <th class="rot">DLT</th>
+            <th class="rot">LIQ</th>
+            <th class="rot">ABS</th>
+            <th class="rot">VP</th>
+            <th class="rot">LGT</th>
+            <th class="rot">OPT</th>
+            <th class="rot">BAR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th class="rowh">svi</th>
+            <td class="cell own">own</td>
+            <td class="cell cor">corr</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell cor">corr</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell non">&middot;</td>
+          </tr>
+          <tr>
+            <th class="rowh">cumulative_delta</th>
+            <td class="cell gua">guard</td>
+            <td class="cell own">own</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell cor">corr</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell ctx">ctx</td>
+          </tr>
+          <tr>
+            <th class="rowh">liquidity</th>
+            <td class="cell non">&middot;</td>
+            <td class="cell cor">corr</td>
+            <td class="cell own">own</td>
+            <td class="cell own">own</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell non">gap</td>
+            <td class="cell non">&middot;</td>
+          </tr>
+          <tr>
+            <th class="rowh">volume_profile</th>
+            <td class="cell non">&middot;</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell cor">corr</td>
+            <td class="cell own">own</td>
+            <td class="cell cor">corr</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell ctx">ctx</td>
+          </tr>
+          <tr>
+            <th class="rowh">large_trades</th>
+            <td class="cell cor">corr</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell cor">corr</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell own">own</td>
+            <td class="cell non">&middot;</td>
+            <td class="cell non">&middot;</td>
+          </tr>
+          <tr>
+            <th class="rowh">options</th>
+            <td class="cell cor">corr</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell cor">corr</td>
+            <td class="cell cor">corr</td>
+            <td class="cell ctx">ctx</td>
+            <td class="cell cor">corr</td>
+            <td class="cell own">own</td>
+            <td class="cell non">&middot;</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legend">
+      <div><span class="k k--own">own</span>the suite this key is gated on</div>
+      <div><span class="k k--ctx">ctx</span>borrowed to locate or time its own read</div>
+      <div><span class="k k--cor">corr</span>borrowed to confirm or contradict it</div>
+      <div><span class="k k--gua">guard</span>collinearity guard, never a direction vote</div>
+      <div><span class="m">&middot;</span> &nbsp;deliberately excluded</div>
+    </div>
+
+    <div class="col">
+      <p>Three of the exclusions carry the design. <strong>SVI cannot read volume profile or options</strong>, so the flow read stays a flow read. <strong>Liquidity cannot read SVI</strong>, because the book and the flow would otherwise agree by construction and produce two votes from one observation. And <strong>cumulative delta reads SVI only as a collinearity guard</strong>: the two are transforms of the same signed-volume series, so delta is allowed to notice its sibling and forbidden to agree with it.</p>
+      <p>The one blank that is not a decision is <span class="m">liquidity &larr; options</span>. It is a named gap, specified and not built, and the spec says degrade to own fields until it is.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── who authors the panel ───────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Tier three, in detail</div>
+      <h2>The model writes the words. The classifiers write the votes.</h2>
+      <p>This is the part of the stack that is easiest to get backwards, so it is worth stating plainly.</p>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px"}}}%%
+flowchart LR
+  ctx["assembled context"] --> llm["LLM specialist runtime&lt;br/&gt;one paid call per key"]
+  ctx --> mech["mechanical classifiers&lt;br/&gt;classify_panel_findings"]
+  llm --> panel["panel of 6 findings"]
+  mech --> cmp{{"compare and log parity"}}
+  panel --> cmp
+  cmp --> sw{"AI_BRIEF_MODE"}
+  sw -->|"mech - live on all 3"| repl["findings replaced&lt;br/&gt;by the mechanical set"]
+  sw -->|"any other mode"| keep["LLM findings stand"]
+  repl --> fuse["fusion"]
+  keep --> fuse
+
+  classDef live fill:#1c3327,stroke:#4a8c68,color:#d6ecdf
+  classDef off  fill:#161c22,stroke:#39424c,color:#6f7a86,stroke-dasharray:4 3
+  class repl live
+  class keep off
+</pre>
+    </div>
+    <p class="platecap">Measured inside all three running containers: <span class="m">AI_BRIEF_MODE=mech</span> and <span class="m">AI_MECH_DIMENSIONS_ENABLED=true</span>. So the right-hand branch is dead in production today.</p>
+
+    <div class="col">
+      <p>The specialists are still called, and still paid for. What survives from them is the narrative on the brief. Every state, bias and level that the directive then reasons over is recomputed deterministically from the same context, and the two versions are compared and logged so the divergence is visible rather than assumed.</p>
+      <p>One consequence is worth carrying: <strong>a defect in a specialist prompt cannot change the direction on the card today.</strong> It can only change how the card reads. Direction defects live in the classifiers and in the rules below.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── fusion ─────────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Tier four</div>
+      <h2>Six findings, four votes</h2>
+      <p>Confluence is only meaningful over independent dimensions, so two of the six collapse and one is removed outright.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Dimension</th><th>Built from</th><th>Why it is one vote</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">FLOW</span></td>
+            <td><span class="m">svi</span> + <span class="m">cumulative_delta</span></td>
+            <td>Two transforms of one signed-volume series. Counting them separately would double-count a single observation. A healthy leg reading NEUTRAL abstains and the other can carry the vote alone, unless its state is a counter-state, in which case the pair collapses to no vote.</td>
+          </tr>
+          <tr>
+            <td><span class="m">BOOK-LIQUIDITY</span></td>
+            <td><span class="m">liquidity</span>, with absorption folded in</td>
+            <td>Absorption-at-levels is the liquidity specialist's decisive sub-stream. Its HELD, BROKEN and REJECTED verdicts are already inside this vote, so listing it separately would invite the same double count.</td>
+          </tr>
+          <tr>
+            <td><span class="m">LARGE-PRINTS</span></td>
+            <td><span class="m">large_trades</span></td>
+            <td>Independent. Carries the concentration score with it.</td>
+          </tr>
+          <tr>
+            <td><span class="m">OPTIONS/GAMMA</span></td>
+            <td><span class="m">options</span></td>
+            <td>Independent.</td>
+          </tr>
+          <tr>
+            <td><span class="m">volume_profile</span></td>
+            <td>&mdash;</td>
+            <td><strong>Not votable.</strong> Removed for collinearity with book liquidity. Its classifier also has no undegraded return path, so it could not have contributed a vote in any case. It still reaches the directive through R8, which reads the finding's state rather than its vote.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p class="footnote">Four is therefore the live ceiling on the dimension count, and that ceiling is what the conviction ladder further down is scaled against.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ══ PART TWO: THE CASCADE ════════════════════════════ -->
+
+  <section class="section" id="part-two">
+    <div class="col">
+      <div class="eyebrow">Part two &middot; the cascade</div>
+      <h2>From four votes to a direction</h2>
+    </div>
+
+    <div class="callout">
+      <div class="q">&ldquo;You said previously the continuation trades only relied on flow?&rdquo;</div>
+      <p>Yes, and literally so. All four conditions in the continuation branch were flow terms: which side dominates, whether the two flow legs agree, the SVI state, and whether R3 divergence fired. Price was not read anywhere in that branch.</p>
+      <p>The price-trend label <span class="m">pt</span> was computed. Only the reversal branch read it, and that branch needs <span class="m">rev_count</span> of at least one before it can be reached at all. So coherent short flow under a rising hourly trend returned <span class="m">CONTINUATION_DOWN</span> and put a SHORT bias on the card, with nothing in the branch able to see that price disagreed.</p>
+      <p>F2 gave price a vote. It is the largest single change to direction on the card, and the first tree below shows where it sits.</p>
+    </div>
+  </section>
+
+  <!-- ── shared preamble ─────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Before any rule fires</div>
+      <h2>Six values both trees are built on</h2>
+      <p>These are worked out before R1 to R8 are evaluated. Both cascades read them, so an error here is upstream of everything else.</p>
+    </div>
+
+    <div class="vars">
+      <div class="var">
+        <div class="var__name">pt</div>
+        <div class="var__def"><span class="m">trend_1h</span> if it carries a real label, otherwise <span class="m">trend_30m</span>, otherwise <span class="m">None</span>. The labels are <span class="m">DRIFT_UP</span> and <span class="m">TRENDING_UP</span>, plus their two mirrors.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">rev_count</div>
+        <div class="var__def">One point each for SVI <span class="m">ABSORBING</span>, delta <span class="m">DIVERGENT</span>, large trades <span class="m">ABSORBED</span>&thinsp;/&thinsp;<span class="m">CLIMAX</span>, and liquidity <span class="m">ABSORPTION_WALL</span>. Four points possible.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">pt_opposes</div>
+        <div class="var__def">True when the trend runs against the dominant side: long flow under a falling trend, or short flow under a rising one.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">flow_carriers</div>
+        <div class="var__def">How many of SVI and cumulative delta are both undegraded and directional. Zero, one or two.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">lone_leg_carries_dominant</div>
+        <div class="var__def">The F1 guard. True when the dominant side exists only because one flow leg voted while its sibling stayed silent, with no other dimension backing it.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">reversal_candidate</div>
+        <div class="var__def">A real dominant side, <span class="m">rev_count</span> of at least one, <span class="m">pt_opposes</span>, and not a lone leg. This one flag decides which rules are armed.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="footnote">On ordering: <span class="m">reversal_candidate</span> is computed before R1 to R8, not after. That is deliberate. It is an input to the rules rather than a conclusion drawn from them.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── FLOW 1: CONTINUATION ────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Decision tree one</div>
+      <h2>Continuation</h2>
+      <p>The claim is that this move has participation behind it and will keep going. Every gate below is a way of refusing that claim. Read the tree first; the reasons for the three gates that are not obvious follow underneath it.</p>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px"}}}%%
+flowchart TB
+  A(["panel + derived values"]) --> B{"any WAIT-class rule fired?&lt;br/&gt;R1 R2 R3 R4 R6 R8"}
+  B -->|yes| W["BALANCE&lt;br/&gt;NEUTRAL, WAIT"]
+  B -->|no| C{"reversal_candidate?"}
+  C -->|yes| REV(["go to tree two"])
+  C -->|no| E{"R7 sweep into emptiness?"}
+  E -->|yes| COIL["coiling check"]
+  E -->|no| F{"a dominant side, and&lt;br/&gt;flow_agreement COHERENT?"}
+  F -->|no| COIL
+  F -->|yes| G{"svi_state TRENDING or DRIFT&lt;br/&gt;on that same side?"}
+  G -->|no| COIL
+  G -->|yes| H{"r3_raw divergence present?"}
+  H -->|yes| COIL
+  H -->|no| I{"price trend opposes?&lt;br/&gt;pt in _TREND_DOWN for a long"}
+  I -->|yes| COIL
+  I -->|no| J(["CONTINUATION_UP&lt;br/&gt;bias LONG"])
+  COIL --> W
+
+  classDef stop fill:#2f1d1a,stroke:#8f4a3c,color:#f0d7d1
+  classDef go   fill:#1c3327,stroke:#4a8c68,color:#d6ecdf
+  classDef side fill:#152426,stroke:#4a8b90,color:#cfe8ea
+  class W,COIL stop
+  class J go
+  class REV side
+</pre>
+    </div>
+    <p class="platecap"><span class="m">CONTINUATION_DOWN</span> is the exact mirror: dominant SHORT, SVI in <span class="m">{TRENDING_SHORT, DRIFT_SHORT}</span>, and <span class="m">pt not in _TREND_UP</span>.</p>
+
+    <div class="notes">
+      <div class="note">
+        <code class="note__code">wait_class == False</code>
+        <p class="note__why">A WAIT-class rule does not soften the card. It <strong>replaces the regime with BALANCE outright</strong>. That is why one stray veto takes the whole directive quiet, and why R8 firing unconditionally was so expensive.</p>
+      </div>
+      <div class="note">
+        <code class="note__code">not r7</code>
+        <p class="note__why">R7 blocks continuation and leaves reversal alone. That asymmetry is the point: continuation claims participation, and a sweep that hit no resting size is <strong>the absence of participation</strong>. Exhaustion, which is what reversal reads, sits perfectly well with an empty book.</p>
+      </div>
+      <div class="note">
+        <code class="note__code">not r3_raw</code>
+        <p class="note__why">This reads the raw condition rather than whether R3 fired. R3 is suspended for a reversal candidate, and <strong>that suspension must not leak into continuation</strong>. A divergence is still a divergence here, even when the other branch has decided to forgive it.</p>
+      </div>
+      <div class="note">
+        <code class="note__code">pt not in _TREND_DOWN</code>
+        <p class="note__why">Read this one closely: it asks for <strong>non-opposition, not agreement</strong>. <span class="m">pt</span> can be <span class="m">None</span> and still pass, because both trend inputs are optional and demanding agreement would have retired continuation on every panel with no label. Refusing is also not the same as taking the other side: the cascade falls through to BALANCE, so the system stands aside rather than flipping to a direction no flow leg voted for.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── FLOW 2: REVERSAL ────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Decision tree two</div>
+      <h2>Reversal</h2>
+      <p>Here the claim is the opposite one: this move is being absorbed and is about to fail. It is a harder claim to make, so it is gated differently, and two of the rules have to be switched off for it to work at all.</p>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px"}}}%%
+flowchart TB
+  A(["a dominant side exists"]) --> B{"rev_count at least 1?&lt;br/&gt;absorption or divergence"}
+  B -->|no| NC["not a candidate"]
+  B -->|yes| C{"pt_opposes?&lt;br/&gt;trend runs against that side"}
+  C -->|no| NC
+  C -->|yes| D{"lone_leg_carries_dominant?&lt;br/&gt;F1 guard"}
+  D -->|yes| NC
+  D -->|no| E(["reversal_candidate = true"])
+  E --> S["R3 and R8 SUSPENDED&lt;br/&gt;reported on the card"]
+  S --> G{"R1 R2 R4 R6 fired?&lt;br/&gt;these are not suspended"}
+  G -->|yes| W["BALANCE&lt;br/&gt;NEUTRAL, WAIT"]
+  G -->|no| H{"which way is pt running?"}
+  H -->|"_TREND_UP"| J(["REVERSAL_TOP&lt;br/&gt;bias SHORT"])
+  H -->|"_TREND_DOWN"| K(["REVERSAL_BOTTOM&lt;br/&gt;bias LONG"])
+  H -->|"unlabelled"| W
+  NC --> ARM["R3 and R8 stay ARMED&lt;br/&gt;either one forces BALANCE"]
+  ARM --> W
+
+  classDef stop fill:#2f1d1a,stroke:#8f4a3c,color:#f0d7d1
+  classDef go   fill:#1c3327,stroke:#4a8c68,color:#d6ecdf
+  classDef susp fill:#2a2416,stroke:#9c7a2c,color:#eddcb4
+  class W,NC,ARM stop
+  class J,K go
+  class S susp
+</pre>
+    </div>
+    <p class="platecap">The bias matches the dominant side here, because the thing being reversed is price rather than the flow.</p>
+
+    <div class="notes">
+      <div class="note">
+        <code class="note__code">rev_count &amp; pt_opposes</code>
+        <p class="note__why">Together these are the structural definition of a top: <strong>price still going up while initiative has already turned over</strong>. <span class="m">pt_opposes</span> is not a filter bolted on afterwards. It is half the definition, because without it there is nothing to reverse.</p>
+      </div>
+      <div class="note">
+        <code class="note__code">not lone_leg_carries_dominant</code>
+        <p class="note__why">Before F1, one directional leg beside a silent sibling could carry a COHERENT vote. That vote puts a side on the board, a side is what candidacy needs, and <strong>candidacy suspends R3 and R8</strong>. So one leg could turn an R3 WAIT into an emitting REVERSAL. The guard is narrow on purpose: a vote both legs agree on was coherent before F1 too, and neither case is touched.</p>
+      </div>
+      <div class="note">
+        <code class="note__code">R3, R8 &rarr; suspended</code>
+        <p class="note__why">R3 is divergence and R8 is overextension from value. Both are <strong>the signature of a reversal, not evidence against one</strong>. Leaving them armed would veto exactly the setup this branch exists to catch, so the branch disarms them and says so on the card rather than dropping them silently.</p>
+      </div>
+      <div class="note">
+        <code class="note__code">R1 R2 R4 R6 still armed</code>
+        <p class="note__why">Candidacy forgives the two rules whose triggers are reversal signatures. It forgives nothing else. A stacked book defence or measured chop still stands the system aside, because <strong>being right about the turn does not make this a tradeable moment</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── the asymmetry ───────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Why it is written this way</div>
+      <h2>One variable, three strictnesses</h2>
+      <p><span class="m">pt</span> is read at four places and tested differently at each. That is not inconsistency. Each place asks a different question, and the strictness follows from the question.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Site</th><th>Test</th><th>Strictness</th><th>Why that strictness</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">reversal branch</span></td>
+            <td><span class="m">pt in _TREND_UP</span></td>
+            <td><span class="tag tag--strict">agreement</span></td>
+            <td>The trend is the thing being faded. An unnamed trend gives you nothing to fade, so the label has to be there.</td>
+          </tr>
+          <tr>
+            <td><span class="m">continuation branch</span><br><span class="footnote">F2</span></td>
+            <td><span class="m">pt not in _TREND_DOWN</span></td>
+            <td><span class="tag tag--loose">non-opposition</span></td>
+            <td>Both trend inputs are optional. Requiring agreement would retire continuation on every panel with no label, which is much bigger than the change intended. Passing on <span class="m">None</span> is the deliberate cost.</td>
+          </tr>
+          <tr>
+            <td><span class="m">R6 clause 2</span><br><span class="footnote">F2</span></td>
+            <td><span class="m">pt is None</span></td>
+            <td><span class="tag tag--absent">absence</span></td>
+            <td>The clause infers rotation from position inside value. Position only means rotation while nothing else says the market is going somewhere, so any label at all falsifies the premise and the clause stands down.</td>
+          </tr>
+          <tr>
+            <td><span class="m">R8 escape</span><br><span class="footnote">F7</span></td>
+            <td><span class="m">pt in _TREND_UP</span>, paired to the side price left value on</td>
+            <td><span class="tag tag--strict">agreement</span></td>
+            <td>R8 assumes price has gone too far. Only a trend running the same way makes that ordinary. A falling trend explains a move below value and says nothing about one above it, and an absent label has to leave the veto standing.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p>The pattern underneath is simple. Where the trend is used to <strong>permit</strong> something, the label must be present. Where it is used to <strong>forbid</strong> something, absence is tolerated. Continuation is the exception: non-opposition there is a veto that fails open, and it fails open on purpose, because the alternative was retiring the branch.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── conviction ─────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">After the regime</div>
+      <h2>Regime is direction. Conviction is size.</h2>
+      <p>The cascade only decides which regime applies. Everything the trader sees on the card past the bias comes from the dimension count, which is the tier-four collapse arriving at its destination.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Dimensions on the bias side <span class="m">n</span></th><th>Conviction</th><th class="num">base p</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="num">0</td><td><span class="m">WAIT</span></td><td class="num">0.30</td><td>A bias with nothing voting for it does not emit, whatever the regime says.</td></tr>
+          <tr><td class="num">1</td><td><span class="m">WEAK</span></td><td class="num">0.40</td><td></td></tr>
+          <tr><td class="num">2</td><td><span class="m">MODERATE</span></td><td class="num">0.55</td><td></td></tr>
+          <tr><td class="num">3+</td><td><span class="m">STRONG</span></td><td class="num">0.65</td><td>The live ceiling is four: FLOW, BOOK-LIQUIDITY, LARGE-PRINTS and OPTIONS/GAMMA.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p><span class="m">primary_p</span> then adjusts: <strong>+0.05</strong> for coherent flow, <strong>+0.05</strong> at <span class="m">n</span> of four, <strong>&minus;0.05</strong> if R5 or R7 fired. The result is clamped to <span class="m">[0.30, 0.75]</span> and rounded to the nearest 0.05. R5 also downgrades conviction by one tier, and R7 caps it at WEAK outright.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── beyond ─────────────────────────────────────── -->
+  <section class="section" id="part-three">
+    <div class="col">
+      <div class="eyebrow">Part three &middot; and beyond</div>
+      <h2>What happens after the directive</h2>
+      <p>Direction and conviction are not yet a trade. The regime picks a construction recipe, the recipe offers level candidates, and geometry turns the chosen level into a stop and a set of targets.</p>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px"}}}%%
+flowchart TB
+  D["directive&lt;br/&gt;regime, bias, conviction"] --> CON["construction&lt;br/&gt;six recipes"]
+  CON --> R1["S1 DEFENDED REVERSAL"]
+  CON --> R2["S2 BREAK ACCEPT CONTINUATION"]
+  CON --> R3["S3 TRAP REVERSAL"]
+  CON --> R4["VP EDGE REJECT ROTATION"]
+  CON --> R5["ABSORPTION HELD REVERSAL"]
+  CON --> R6["ABSORPTION BROKEN CONTINUATION"]
+  R1 --> MENU["level candidate menu"]
+  R2 --> MENU
+  R3 --> MENU
+  R4 --> MENU
+  R5 --> MENU
+  R6 --> MENU
+  MENU --> GEO["geometry&lt;br/&gt;stop, ATR floor, targets"]
+  GEO --> EM{"emission gate"}
+  EM -->|"passes"| OUT(["Telegram card + dashboard"])
+  EM -->|"fails"| NO["no signal"]
+
+  classDef go   fill:#1c3327,stroke:#4a8c68,color:#d6ecdf
+  classDef stop fill:#2f1d1a,stroke:#8f4a3c,color:#f0d7d1
+  classDef out  fill:#2a2416,stroke:#9c7a2c,color:#eddcb4
+  class OUT go
+  class NO stop
+  class D,CON out
+</pre>
+    </div>
+    <p class="platecap">The level candidate menu is where volume profile re-enters after being removed as a vote: the developing POC and the two value-area edges are registered as candidates, and geometry reads a required stop off every candidate it is offered. So a dimension with no vote still moves the stop a trader acts on.</p>
+  </section>
+
+  <hr class="div">
+
+  <!-- ══ PART FOUR: THE RAW MATERIAL ══════════════════════ -->
+
+  <section class="section" id="part-four">
+    <div class="col">
+      <div class="eyebrow">Part four &middot; the raw material</div>
+      <h2>What each indicator can see</h2>
+      <p>Parts one to three read the funnel from the top. This part reads it from the bottom: for each stack, what it computes, the vocabulary it is able to speak, how much of that vocabulary survives into the vote and the directive, and how I would read it at the screen.</p>
+      <p>Two things are kept apart on purpose. The mechanism and the vocabulary are measured facts about the code as it runs today. Everything inside a <strong>How I&rsquo;d read it</strong> panel is interpretation, and it is styled differently so it can never be mistaken for the first kind. The numbered questions close each section; they are what I want your answer to.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── 4.1 the book ────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">4.1 &middot; liquidity and its dynamics</div>
+      <h2>The book: intent, shown before it trades</h2>
+      <p>The book stack watches resting size rather than trades. It clusters depth into key levels, each carrying a role, a score, a trend and a distance from price. From those levels it derives targets and tiers, a removed-levels feed, and consolidated order blocks near the mid. Two further machines sit on top: a per-level state machine that walks a level from first sighting to a named outcome, and the dynamics layer, which classifies every stack and every pull into one of five readings.</p>
+    </div>
+
+    <div class="vars">
+      <div class="var">
+        <div class="var__name">heatmap_key_levels</div>
+        <div class="var__def">Clustered resting levels. Each carries a role of <span class="m">SUPPORT</span> or <span class="m">RESISTANCE</span>, a score of resting volume &times; persistence &times; an eight-hour persistence term, a trend of building, thinning or stable at volume ratios of 1.15 and 0.85, and a distance bucket of near, medium or far.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">heatmap_targets_ranked</div>
+        <div class="var__def">A level qualifies as a target when it is medium or far away, or when it is a block and far enough out for T1. Ranking adds tier <span class="m">A</span>, <span class="m">B</span> or <span class="m">C</span>, confluence, block age and the placement price.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">heatmap_removed_levels</div>
+        <div class="var__def">A level must miss three consecutive refreshes before removal fires. The context carries the last five inside fifteen minutes, as price, role, swept flag and age.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">cob_blocks</div>
+        <div class="var__def">Consolidated resting size of twenty or more within $100 of the mid, five at most. Beyond the $50 verified band a block is flagged <span class="m">far_unverified</span>.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">level_reaction</div>
+        <div class="var__def">A per-level state machine: <span class="m">TRACKING &rarr; APPROACH &rarr; TEST</span>, then <span class="m">REVERSAL_WATCH</span> or <span class="m">BREAK_TEST</span>, then one of ten terminal states. Acceptance is 120 seconds and 150 contracts.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">heatmap_dynamics</div>
+        <div class="var__def">Every stack and pull, classified into the five readings below, carrying traded volume, trade count, distance in ticks and the near cut it was measured against.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">heatmap_regime</div>
+        <div class="var__def"><span class="m">RANGE</span>, <span class="m">UPTREND</span>, <span class="m">DOWNTREND</span>, <span class="m">BREAKOUT_IMMINENT</span> or <span class="m">TRANSITIONAL</span>, from shifts in depth skew relative to the live mid. The labels describe book pressure, not price drift.</div>
+      </div>
+    </div>
+
+    <div class="subhead">
+      <h3>The five readings, and the order of the two questions</h3>
+      <p>This is the decision the dynamics layer makes on every marker. The order of the two tests is the doctrine: distance first, fill-versus-cancel second, and only the pulling arm ever reaches the second question.</p>
+    </div>
+
+<pre class="codeblock">near = distance_ticks &lt; near_max_ticks
+
+STACKING far             &rarr; MAGNET_TARGET,   implication NEUTRAL (its own price is a target)
+STACKING near            &rarr; DEFENDED_LEVEL,  BEARISH above mid / BULLISH below
+PULLING  far             &rarr; INTEREST_FADING, NEUTRAL (carries nothing)
+PULLING  near, no trades &rarr; PULL_UNFILLED,   BULLISH above / BEARISH below (never real)
+PULLING  near, trades    &rarr; ABSORPTION,      BEARISH above / BULLISH below (INVERTS the pull read)</pre>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Marker</th><th>Fires when</th><th>Direction it publishes</th><th>Live share</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">DEFENDED_LEVEL</span></td>
+            <td>Size grows at a level inside the near cut</td>
+            <td>BEARISH above the mid, BULLISH below</td>
+            <td class="num">2,912 &middot; 35.1%</td>
+          </tr>
+          <tr>
+            <td><span class="m">PULL_UNFILLED</span></td>
+            <td>Size leaves a level inside the near cut with no prints against it</td>
+            <td>BULLISH above, BEARISH below &mdash; the level was never real</td>
+            <td class="num">2,140 &middot; 25.8%</td>
+          </tr>
+          <tr>
+            <td><span class="m">MAGNET_TARGET</span></td>
+            <td>Size grows at a level beyond the near cut</td>
+            <td>NEUTRAL &mdash; its own price is a target</td>
+            <td class="num">1,303 &middot; 15.7%</td>
+          </tr>
+          <tr>
+            <td><span class="m">INTEREST_FADING</span></td>
+            <td>Size leaves a level beyond the near cut</td>
+            <td>NEUTRAL &mdash; carries nothing</td>
+            <td class="num">1,068 &middot; 12.9%</td>
+          </tr>
+          <tr>
+            <td><span class="m">ABSORPTION</span></td>
+            <td>Size leaves a level inside the near cut <em>with</em> prints against it</td>
+            <td>BEARISH above, BULLISH below &mdash; inverts the pull read</td>
+            <td class="num">883 &middot; 10.6%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p class="footnote">The near cut is <span class="m">near_max_ticks</span>: 32 on ES, 250 on NQ, 100 on gold. Measured, and it is the fact that makes the distance test mean something: all three cuts land within 4% of that product&rsquo;s median half-hour high-low travel, so <em>near</em> operationally means reachable inside about thirty minutes. Live shares are the production record, all three products pooled, measured 2026-08-21 over 8,306 classified markers; a further 54,928 rows predate the classifier and carry no reading at all.</p>
+    </div>
+
+    <div class="subhead">
+      <h3>The doctrine, as it was ruled</h3>
+      <p>Quoted from the market-dynamics ledger, entries 1.1 to 1.4, including the hedges.</p>
+    </div>
+
+    <div class="quote">
+      <div class="quote__src">Ledger 1.1 &middot; the two events</div>
+      <p>Resting size vanishing from a price is not one event. It is two, and they point opposite ways. Either the level was <strong>filled</strong> &mdash; someone traded against it and price did not go through. Size was consumed and the price held. That is absorption, and it favours the side that did the absorbing &mdash; or the level was <strong>cancelled</strong>: it went away untouched, with no prints against it. The interest was never real, or it left before it was tested.</p>
+      <p>A bid below the mid that gets eaten while price stays put means buyers took the other side of real selling: bullish. The same bid withdrawn with nothing trading against it means the support was never there: bearish. <strong>Identical on a depth ladder. Opposite in meaning.</strong> Only the prints separate them.</p>
+      <p>And the trap: the naive reading, the one a depth display invites, is that disappearing bids are bearish and disappearing offers are bullish, full stop. That reading is right for the cancel case and exactly backwards for the fill case.</p>
+    </div>
+
+    <div class="quote">
+      <div class="quote__src">Ledger 1.2 &middot; the order of the questions</div>
+      <p>Two questions get asked of a level that changed, in this order, and the order is the doctrine. First distance: far depth is noisy, frequently spoofed, and cannot be checked by watching whether it gets deleted, because price never goes near enough to test it. A far level publishes no direction at all, whatever else is true of it. A print two hundred ticks away can never be read as absorption.</p>
+      <p>Then fill-versus-cancel, which only arises for a level that shrank. A level that grew has not gone anywhere.</p>
+      <p>And the general lesson: a neutral tag can mean &ldquo;no opinion&rdquo; or it can mean &ldquo;an opinion of a kind this column cannot hold&rdquo;, and a reader who cannot tell the two apart is losing information without knowing it.</p>
+    </div>
+
+    <div class="quote">
+      <div class="quote__src">Ledger 1.3 &middot; what the direction tag is claiming</div>
+      <p>The bullish and bearish tag on a level event is a statement about <strong>which side just proved something</strong>, not about where price will go.</p>
+      <p><em>Not measured and it matters:</em> nothing here is validated against outcomes. There is no measurement of what price did after each of the five readings, because BookSmart does not record trades and there is no outcome column to join against. Every direction above is reasoning about mechanism, and should be written as such.</p>
+    </div>
+
+    <div class="quote">
+      <div class="quote__src">Ledger 1.4 &middot; what &ldquo;near&rdquo; means</div>
+      <p>The question &ldquo;is this level near enough to matter&rdquo; is really the question &ldquo;can price plausibly reach it inside my holding time&rdquo;. A level roughly one half-hour&rsquo;s normal travel away is reachable; one several times that is scenery, and the fact that it is stacking or pulling cannot be checked, because price will not go and test it inside the window you care about.</p>
+      <p><em>Not measured and it matters:</em> whether the three cuts were chosen this way on purpose is not recorded anywhere I can find, so the agreement may be a coincidence of three separate judgement calls rather than a designed rule. The measurement stands either way; the intent behind it does not.</p>
+    </div>
+
+    <div class="quote">
+      <div class="quote__src">F16 register &middot; the asymmetry, evidence class <em>mechanism</em></div>
+      <p>A stack commits capital at a price; a pull withdraws one and withdrawal is free. In liquid futures the large majority of resting orders are cancelled rather than filled, so a cancel sits near the null event and the rarer event carries more information.</p>
+      <p>And the design rule that follows from it, kept because it is the redesign&rsquo;s rule too: <strong>persist the primitives, derive the classifications</strong> &mdash; the event rows carry <span class="m">distance_ticks</span>, the raw volume delta, the traded volume and the window, so every boundary stays fittable by query instead of being asserted forever.</p>
+    </div>
+
+    <div class="subhead">
+      <h3>The reaction machine already names sequences</h3>
+      <p>Ten terminal states, of which three never reach the confirmation feed. This is the one place in the running system where a named tactical sequence &mdash; not a snapshot &mdash; is already the output.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Terminal state</th><th>What it names</th><th>Confirmation feed</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="m">S1_CONFIRMED</span></td><td>Defended reversal &mdash; the level was tested and held</td><td><span class="tag tag--loose">carried</span></td></tr>
+          <tr><td><span class="m">S2_CONFIRMED</span></td><td>Break and accept &mdash; through the level, and business done beyond it</td><td><span class="tag tag--loose">carried</span></td></tr>
+          <tr><td><span class="m">S3_CONFIRMED</span></td><td>The trap &mdash; break, restack behind the intruder, reclaim</td><td><span class="tag tag--loose">carried</span></td></tr>
+          <tr><td><span class="m">S4_BALANCE</span></td><td>The test resolved into two-sided balance</td><td><span class="tag tag--loose">carried</span></td></tr>
+          <tr><td><span class="m">S5_WATCH</span></td><td>Decaying defence &mdash; still there, weakening</td><td><span class="tag tag--loose">carried</span></td></tr>
+          <tr><td><span class="m">S6_PHANTOM</span></td><td>Spoof &mdash; repeated pull on approach, nothing ever traded</td><td><span class="tag tag--loose">carried</span></td></tr>
+          <tr><td><span class="m">VALUE_REJECT_CONFIRMED</span></td><td>Rejection at a value-area edge</td><td><span class="tag tag--loose">carried</span></td></tr>
+          <tr><td><span class="m">NAKED_HOLD</span></td><td>An untested prior level held</td><td><span class="tag tag--absent">excluded</span></td></tr>
+          <tr><td><span class="m">NAKED_BREAK</span></td><td>An untested prior level broke</td><td><span class="tag tag--absent">excluded</span></td></tr>
+          <tr><td><span class="m">VALUE_BREAK</span></td><td>A value-area edge broke</td><td><span class="tag tag--absent">excluded</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <h3>What survives the funnel</h3>
+      <p>Of everything this stack computes, the vote hears a four-state collapse: key levels, markers, absorption verdicts, sweeps and level reactions go in; <span class="m">CONTINUATION</span>, <span class="m">ABSORPTION_WALL</span>, <span class="m">BREAKOUT</span> or <span class="m">TWO_SIDED</span> comes out &mdash; and BREAKOUT requires the stacking and pulling implications to agree, which the five-state model&rsquo;s NEUTRAL states make rarer by design. That conservatism was ruled and accepted with F16. The directive additionally reads the raw absorption events, carrying the book&rsquo;s verdict rather than their own, and the sweep stream. Targets, tiers and COB blocks skip the vote entirely and act later, in construction, where they place stops and targets; the removed-levels feed reaches only the prompt. And one thing this page must say plainly: the five marker states are computed, stored and true in production today, but the live prompts still teach the four-way model they replaced &mdash; the doctrine text was withdrawn on 2026-08-13 to wait for the producer&rsquo;s deploy, and it was never re-applied after that deploy happened.</p>
+    </div>
+
+    <div class="callout callout--read">
+      <div class="q">How I&rsquo;d read it</div>
+      <p>The book is the only stream that shows intent before it trades, and the price of that privilege is that intent can be withdrawn for free. Everything here is therefore a discipline about when to believe what you see. Distance is the first discipline, and it has a measured meaning: on all three products the near cut lands within 4% of the median half-hour&rsquo;s travel, so &ldquo;near&rdquo; operationally means reachable inside about thirty minutes &mdash; a level beyond that is scenery whose stacking and pulling cannot be tested, because price will not go and ask. The second discipline is the fill-versus-cancel question, and it is the heart of the doctrine: size vanishing near price is two opposite events wearing one costume, and only the prints tell them apart. Eaten against real aggression while price holds &mdash; absorption &mdash; favours the side that did the absorbing. Withdrawn untouched &mdash; the level was never real, and the honest read is a vacuum where the market thought a floor was. The third discipline is asymmetry: a stack commits capital at a price, a pull withdraws it for free, and in a market where most resting orders die by cancellation, the stack is the rarer and more informative act. And the sequences outrank any single marker. Pull-then-restack behind the intruder is the trap, and the reaction machine already names it S3, the strongest reversal it knows. Repeated pull-on-approach at one price with nothing ever traded is the spoof signature, S6. A defended level being eaten while price holds its gains is not defence working &mdash; it is squeeze fuel.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-LIQ.1</span><div><p>Weights for the five states as episode evidence. My lean: ABSORPTION heaviest (rarest, prints-confirmed), DEFENDED_LEVEL and PULL_UNFILLED mid, the two far states carrying location only. Where do you disagree?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Weights as leaned. ABSORPTION heaviest, because it is the rarest and is prints-confirmed; DEFENDED_LEVEL and PULL_UNFILLED mid; the two FAR states carry <em>location only</em>, since a level price will not reach cannot be tested, so its stacking and its pulling are not evidence.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The ordering falls out of two facts that are already measured, not out of taste. ABSORPTION is the rarest of the five, 883 of 8,306 classified markers at 10.6%, and it is the only one whose direction is confirmed by prints rather than inferred from the book alone. It also <strong>inverts</strong> the naive depth read: a bid vanishing near price looks bearish on any ladder, and when it was eaten rather than cancelled it is bullish. A state that carries information a depth display actively hides is worth more than one that agrees with it.</p><p><span class="qwhy__l">And</span>MAGNET_TARGET and INTEREST_FADING are far by construction, and ledger 1.2 rules that a far level publishes no direction at all. That is not modesty about our opinion, it is a claim that the opinion is untestable: price will not go near enough to ask whether the stack was real. DEFENDED_LEVEL and PULL_UNFILLED sit mid because both are near, therefore testable, and both are single-sided book facts without print confirmation.</p><p><span class="qwhy__l">Rejected</span>A flat weighting, which throws away the rarity and confirmation distinctions the detector already draws. And weighting by frequency, which is the intuitive move and is exactly backwards: it would put DEFENDED_LEVEL top at 35.1%, when frequency is the denominator, not the evidence.</p><p><span class="qwhy__l qwhy__l--warn">Caveat</span>None of the five is validated against outcomes, because BookSmart records no trades and there is no outcome column to join against. Every weight here is <em>mechanism</em>, not <em>measured</em>.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-LIQ.2</span><div><p>The near cut currently equals one half-hour of normal travel. Is holding time the right normalizer for how you trade, and should the episode layer use a tighter &ldquo;near&rdquo; than the marker does? (The primitives are persisted, so the boundary is fittable by query &mdash; the F16 register&rsquo;s own design rule.)</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Holding time is the right normalizer, and the episode layer takes a tighter near cut than the marker does, fit by query against the persisted primitives. Tracked as DE-6.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>&ldquo;Is this level near enough to matter&rdquo; is only answerable relative to how long you intend to be in the trade. A level one half-hour&rsquo;s normal travel away is reachable; one several times that is scenery. The measurement backs it: all three near cuts (ES 32, NQ 250, GC 100 ticks) land within 4% of that product&rsquo;s median half-hour high-low travel.</p><p><span class="qwhy__l">Tighter</span>The two layers do different jobs. The marker layer classifies all book activity, so its near cut is a relevance filter over everything. An episode is a claim that a tactical sequence is resolving <strong>now</strong>, and a level at the outer edge of half-hour reach cannot participate in a sequence that resolves in minutes. Same normalizer, shorter horizon.</p><p><span class="qwhy__l">Hedge</span>Ledger 1.4 records that nobody wrote down whether the three cuts were chosen that way on purpose, so the agreement across three products may be a coincidence of three separate judgement calls rather than a designed rule. The measurement stands either way; the intent behind it does not.</p><p><span class="qwhy__l">Gate</span>DE-6, and its gate is almost nothing. The F16 rows already exist, so it becomes runnable the moment the episode layer logs.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-LIQ.3</span><div><p>MAGNET_TARGET names a target at its own price, but today it feeds no target list (targets come from the clustering path). Should far stacks join <span class="m">heatmap_targets_ranked</span>?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Yes. Far stacks join <span class="m">heatmap_targets_ranked</span>. A MAGNET_TARGET that names a target at its own price while feeding no target list is a wire that was never connected.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>This is a wiring defect rather than a design choice, and it is worth being blunt about that. MAGNET_TARGET&rsquo;s definition <strong>is</strong> &ldquo;its own price is a target&rdquo;, which is the entire content of the state, and today it feeds no target list, because targets come from the clustering path instead. The system computes the fact and drops it on the floor.</p><p><span class="qwhy__l">Cost</span>Nearly free. <span class="m">heatmap_targets_ranked</span> already qualifies a level as a target when it is medium or far away, so a far stack is already the right shape for that list, plus a reason.</p><p><span class="qwhy__l">Rejected</span>Leaving it alone on the grounds that the clustering path already finds targets. It finds them by a different route. A far stack is independent evidence about the same price, and publishing it is what the state exists to do.</p><p><span class="qwhy__l qwhy__l--warn">Caution</span>Targets, tiers and COB blocks skip the vote and act later in construction, where they place stops and targets, and <span class="m">_recipe_stops</span> reads <span class="m">required_stop</span> off every offered candidate with no construction gate. So adding a target source <strong>moves live geometry</strong>, and is owed the same care F8a got.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-LIQ.4</span><div><p>The level-reaction machine (S1-S6) is a working episode detector. Do you agree the episode layer should generalize THIS machine &mdash; same shape, more patterns &mdash; rather than grow a parallel one?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Yes. The episode layer generalizes the S1-S6 machine, the same shape with more patterns, rather than growing a parallel one.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The level-reaction machine is the one place in the running system where a named tactical sequence, rather than a snapshot, is already the output. It walks TRACKING to APPROACH to TEST, then REVERSAL_WATCH or BREAK_TEST, then one of ten terminal states. That is exactly the shape the episode layer needs, and it is running in production with its acceptance semantics already worked out.</p><p><span class="qwhy__l">And</span>A parallel machine reading the same events would disagree with S1-S6 on some tape. The system would then hold two verdicts about one level with nothing to adjudicate them, and every downstream consumer would have to pick. The overlap is already visible: S3, the trap, is STOP_RUN_RECLAIM&rsquo;s cousin seen from the book&rsquo;s side, so a second machine ships two implementations of one pattern on day one.</p><p><span class="qwhy__l">Rejected</span>A clean-sheet episode engine, which is the more attractive design on paper and is precisely the trade the design principles forbid: a working product for unfinished complexity.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end 4.1 ── -->
+
+  <hr class="div">
+
+  <!-- ── 4.2 absorption ──────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">4.2 &middot; absorption</div>
+      <h2>Absorption: the one stream that returns a verdict</h2>
+      <p>Absorption watches a single price level accumulate one-sided aggression. Past a trigger of fifty contracts, or the mean plus two standard deviations once the detector is warm, the level becomes a candidate and has forty-five seconds to resolve. It resolves four ways. A fifth outcome, the burst that resolves into nothing, is discarded and never emits. Every event that does emit is then cross-referenced against the key-level map, which attaches a second verdict about the level itself &mdash; recomputed against the live book, not decided once.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Fires when</th><th>Key thresholds</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">AbsorptionEvent</span><br><span class="m">outcome=HELD</span></td>
+            <td>One-sided aggression, final displacement inside 3 ticks, never broke 5 ticks, and the defender refilled at least half of what was taken</td>
+            <td>trigger <span class="m">max(50, mean + 2&sigma;)</span>; 45 s confirmation window; refill <span class="m">&ge; 50%</span></td>
+          </tr>
+          <tr>
+            <td><span class="m">AbsorptionEvent</span><br><span class="m">outcome=REJECTED</span></td>
+            <td>One-sided aggression pushed back <em>through</em> the level, against the aggressor</td>
+            <td>same trigger and window</td>
+          </tr>
+          <tr>
+            <td><span class="m">SweepEvent</span><br><span class="m">method=IMPACT</span></td>
+            <td>Price displaced with the aggressor, beyond 5 ticks</td>
+            <td>5-tick break</td>
+          </tr>
+          <tr>
+            <td><span class="m">SweepEvent</span><br><span class="m">method=RATIO</span></td>
+            <td>One-sided volume with a lopsided delta ratio and favourable displacement, without needing the full break</td>
+            <td>volume <span class="m">&ge; 100</span>, delta ratio <span class="m">&gt; 0.70</span>, past 3 ticks</td>
+          </tr>
+          <tr>
+            <td><span class="m">fizzle</span></td>
+            <td>A balanced or sub-band burst: the candidate resolved into nothing</td>
+            <td>never emits, never reaches the context</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <div class="q">A trap for the unwary</div>
+      <p>An absorption event carries two verdicts that do not have to agree: <span class="m">outcome</span> is what happened to the AGGRESSION in its 45-second window, decided once at detection; <span class="m">level_outcome</span> is what later happened to the LEVEL, recomputed against the live book every time the context is assembled.</p>
+    </div>
+
+    <div class="vars">
+      <div class="var">
+        <div class="var__name">level_outcome</div>
+        <div class="var__def"><span class="m">HELD</span>, <span class="m">BROKEN</span> or <span class="m">UNKNOWN</span>, from baseline resting volume against current: HELD if at least half the baseline survives, UNKNOWN if the baseline has gone stale past ninety seconds. This is the verdict the directive receives.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">defender_type</div>
+        <div class="var__def"><span class="m">institutional</span> when volume-per-order exceeds twenty with fewer than five orders, otherwise <span class="m">retail</span>. It is a concentration proxy, not a per-order measurement.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">FlowAbsorptionDetector</div>
+        <div class="var__def">A sibling detector on delta against returns, over 5- and 10-minute windows. Wired to the event bus, the database and Telegram, and <strong>not read into the context at all</strong> &mdash; the AI never sees it.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3>What survives the funnel</h3>
+      <p>This stream has no classifier of its own and still reaches the decision three ways: inside the liquidity classifier, as its own contract; inside the large-trades classifier, as its cross-input; and raw into the directive as aged events carrying the book&rsquo;s verdict rather than their own. What never arrives is the fizzles &mdash; the bursts that resolved into nothing &mdash; so the model sees drama with no base rate.</p>
+    </div>
+
+    <div class="callout callout--read">
+      <div class="q">How I&rsquo;d read it</div>
+      <p>Absorption is the tape&rsquo;s lie detector, and it is the only stream here that carries a verdict rather than a measurement. A HELD event is proof that someone with size defended a price against real, one-sided aggression &mdash; the most honest bullish or bearish fact the book produces, but it decays fast: defense that mattered thirty minutes ago is a memory, not a position. A REJECTED event is stronger and rarer: the aggressor was not just stopped but pushed back through their own price. Sweeps are the opposite verdict &mdash; the aggressor won &mdash; and the sequence sweep-then-reclaim is the classic stop-run signature: aggression takes a level, finds nothing behind it, and the market closes back over it. That sequence, not either event alone, is the misdirection read. One structural blindness to keep in mind: fizzles &mdash; the bursts that resolved into nothing &mdash; never reach the AI at all, so the stream the model sees is all drama and no base rate. Any probability we attach to &ldquo;absorption at a level&rdquo; is conditioned on an event having fired, not on how often firing means anything.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-ABS.1</span><div><p>Define the reclaim for the stop-run episode: how far beyond the level must the sweep travel, and how quickly must price close back over it, before you call it a run on stops rather than a breakout pulling back?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Ship a stated prior: penetration depth as a fraction of median half-hour travel, plus a close-back deadline. Log it, then fit it from replay. Tracked as DE-2.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why a prior</span>The two open parameters are the entire difference between &ldquo;a run on stops&rdquo; and &ldquo;a breakout that pulled back&rdquo;, and there is no way to derive that boundary from mechanism. It is an empirical question about this tape, and answering it from the armchair would be inventing a number and then defending it.</p><p><span class="qwhy__l">Shape</span>Penetration depth is expressed as a fraction of median half-hour travel rather than in ticks, so it carries across products for free, the same normalizer Q-LIQ.2 just ratified. A tick constant would need three values and three future arguments.</p><p><span class="qwhy__l">Why safe</span>Both failure directions are loud. Too shallow, and every pullback from a breakout is labelled a stop run, which shows up immediately as a flood of episodes. Too deep, and the real ones are missed, which shows up as a detector that never fires. Neither error is silent, which is what makes shipping a guess acceptable. Contrast Q-LOAD.1, where a wrong prior corrupts a base rate quietly.</p><p><span class="qwhy__l">Gate</span>DE-2. Replayed absorption episodes carrying both primitives.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-ABS.2</span><div><p>How do you weigh REJECTED against HELD? My lean: REJECTED is worth roughly double as reversal evidence, since the defenders demonstrated surplus.</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>As leaned. REJECTED is worth roughly double a HELD as reversal evidence, because the defenders demonstrated surplus rather than sufficiency.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The two events prove different things about the defender&rsquo;s remaining capacity, and remaining capacity is exactly what the next test asks about. HELD proves <strong>sufficiency</strong>: the defender had enough to stop the aggression, with final displacement inside 3 ticks, never breaking 5, and at least half of what was taken refilled. REJECTED proves <strong>surplus</strong>: the aggressor was not merely stopped but pushed back through their own price. Surplus is a strictly stronger claim, and it is a claim about what is left rather than about what was spent.</p><p><span class="qwhy__l">Why double</span>It is a prior, and the honest state of knowledge is &ldquo;clearly more, not clearly much more&rdquo;. Naming 5x would assert a precision nothing here supports.</p><p><span class="qwhy__l">Rejected</span>Equal weighting, which discards a distinction the detector already draws at no cost. And a large multiple, which is unearned.</p><p><span class="qwhy__l qwhy__l--warn">Caveat</span>Both are events, so both are conditioned on having fired. Q-ABS.3 is what supplies the denominator, and without it this weighting is a ratio between two conditional quantities with no base.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-ABS.3</span><div><p>Should fizzle counts reach the context as a base rate (&ldquo;6 bursts died at this level before this one held&rdquo;)? It is one field away.</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Yes. Fizzle counts reach the context as a base rate. It is the one field that turns a stream of all drama and no denominator into a probability.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>This is the highest value per line in the absorption family. Today fizzles (bursts that qualified and then resolved into nothing) never emit and never reach the context. So the stream the model sees is <strong>all drama and no denominator</strong>, and any probability attached to &ldquo;absorption at this level&rdquo; is conditioned on an event having fired rather than on how often firing means anything.</p><p><span class="qwhy__l">And</span>&ldquo;Six bursts died at this level before this one held&rdquo; changes the read of the seventh completely, and it can move it in either direction. It can mean the level is genuinely contested and was finally paid for, or that the level is a magnet for failed pushes and this one will fail too. Both readings are useful and neither is available today.</p><p><span class="qwhy__l">Cost</span>One field. The fizzles are already detected; they are explicitly discarded.</p><p><span class="qwhy__l">Rejected</span>Nothing substantial. The only argument against is prompt volume, and the payload is one integer.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-ABS.4</span><div><p>The flow-absorption detector (delta-vs-returns on 5m/10m) currently feeds Telegram but not the AI. Fold it into the episode layer, or retire it?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Fold it in, log-only at first, then evaluate whether it adds anything the book-based detector does not, and retire it if not. Tracked as DE-3.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Not retire</span>It is a genuinely independent instrument: delta against returns on 5- and 10-minute windows, with no book input at all. The book-based detector could be blind in exactly the conditions the flow one sees, and nobody has compared them. Retiring an independent second opinion because it is currently unwired throws away the answer along with the question.</p><p><span class="qwhy__l">Not trust</span>A second absorption source that mostly agrees is a double count, which is the same error the FLOW dimension collapse exists to prevent: <span class="m">svi</span> and <span class="m">cumulative_delta</span> are one vote because they are two transforms of one signed-volume series. Adding a correlated absorption signal would manufacture confluence out of one observation.</p><p><span class="qwhy__l">So</span>The answer is the measurement, not either verdict. Fold in, log-only, measure the marginal contribution, act on the result.</p><p><span class="qwhy__l">Note</span>This is the row the operator named when making the deferred-evaluation rule. &ldquo;We will evaluate this later&rdquo; is the most reliably forgotten sentence in the repository, and it decays into &ldquo;never evaluated&rdquo; unless it has a home that gets swept on its own.</p><p><span class="qwhy__l">Gate</span>DE-3. Detector folded in, log-only, over enough sessions to separate the two.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end 4.2 ── -->
+
+  <hr class="div">
+
+  <!-- ── 4.3 svi ─────────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">4.3 &middot; svi</div>
+      <h2>SVI: who has been paying the spread</h2>
+      <p>SVI runs on a volume clock rather than a wall clock. Four hundred contracts of gold make one bucket, and each closed bucket publishes a signed imbalance: buy minus sell, over total. Short pressure is the mean of the last ten buckets, long pressure the mean of the last fifty. Eight states classify the pair, and the published regime is hysteresis-confirmed &mdash; a new label has to hold three consecutive bucket closes, two when it is escalating toward ABSORBING or TRENDING, and drift and trend of the same direction confirm as one family, so oscillation between them does not reset the count.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Fires when</th><th>Key thresholds</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">WARMING_UP</span></td>
+            <td>Fewer than 5 completed buckets</td>
+            <td><span class="m">directional_min_buckets=5</span></td>
+          </tr>
+          <tr>
+            <td><span class="m">ABSORBING</span></td>
+            <td>30-bucket pressure and 30-bucket price return move against each other, both windows warm, short and long pressure aligned and above neutral</td>
+            <td><span class="m">divergence_threshold=0.05</span>; price move floor <span class="m">max(0.10 pts, 0.25 &times; realized span SD)</span></td>
+          </tr>
+          <tr>
+            <td><span class="m">CHOPPY</span></td>
+            <td>Short pressure inside the neutral band while signs flip fast or persistence is negative</td>
+            <td><span class="m">neutral_threshold=0.05</span>, <span class="m">chop_threshold=0.55</span> flip rate, <span class="m">persistence_chop_threshold=-0.15</span></td>
+          </tr>
+          <tr>
+            <td><span class="m">TRENDING_LONG</span> / <span class="m">TRENDING_SHORT</span></td>
+            <td>Short pressure beyond the regime gate, with SNR quality and sign agreement</td>
+            <td><span class="m">regime_pressure_threshold</span> 0.145 GC &middot; 0.065 ES &middot; 0.075 NQ; <span class="m">regime_snr_threshold=0.40</span></td>
+          </tr>
+          <tr>
+            <td><span class="m">DRIFT_LONG</span> / <span class="m">DRIFT_SHORT</span></td>
+            <td>Directional pressure that fails the trending quality bar</td>
+            <td>falls through from the trending test</td>
+          </tr>
+          <tr>
+            <td><span class="m">NEUTRAL</span></td>
+            <td>None of the above</td>
+            <td>&mdash;</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p class="footnote">The rest of the payload &mdash; <span class="m">instant_regime</span>, the two pressure numbers, <span class="m">sign_flip_rate</span>, <span class="m">imbalance_dispersion</span>, <span class="m">snr</span>, <span class="m">run_length</span>, <span class="m">regime_age_seconds</span>, <span class="m">buckets_completed</span> and the current bucket&rsquo;s fill percentage &mdash; is computed and published on every cycle. None of it is classified.</p>
+    </div>
+
+    <div class="col">
+      <h3>What survives the funnel</h3>
+      <p>One field survives to the vote: <span class="m">flow_regime</span>, carried through an identity map into the FLOW dimension&rsquo;s first leg. One more survives to the directive: the divergence flag, which arms the absorption-side rules. Everything else &mdash; SNR, dispersion, flip rate, the pressure numbers themselves, run length &mdash; reaches only the prompt, which the mechanical path no longer reads.</p>
+    </div>
+
+    <div class="callout callout--read">
+      <div class="q">How I&rsquo;d read it</div>
+      <p>SVI answers one question: who has been paying the spread, and for how long. Because the published regime needs three bucket closes to confirm, it is a slow instrument by design &mdash; a confirmation stream, not a trigger. The two moments it earns its keep: ABSORBING, where heavy one-sided pressure is demonstrably not moving price, which means someone is providing the other side at scale and a resolution is coming; and a family flip after a long run, which is initiative actually changing hands rather than noise. The misread to avoid is treating DRIFT as a weak TRENDING: DRIFT means the pressure is there but its quality bar failed &mdash; the signal-to-noise gate &mdash; and pressure without quality is exactly what a grinding, trap-prone tape produces. Sequence reading: pressure building while price follows is a rewarded trend; pressure building while price stalls is absorption forming, and the side that wins the next few buckets usually keeps the session.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-SVI.1</span><div><p>When one-sided pressure runs for many buckets with no price progress, at what point does your read flip from &ldquo;continuation loading&rdquo; to &ldquo;trap being set&rdquo;? Is it a duration, a magnitude, or an event (a sweep, a wall appearing)?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>An event resolves it, a level breaking or holding, and not a duration and not a magnitude. So no timeout constant enters the design.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>A duration answer requires a timeout constant, and a timeout constant is a claim that the market has a clock. It does not. A magnitude answer has the same defect one level up: it claims there is an amount of pressure past which the meaning changes, independent of what the pressure met.</p><p><span class="qwhy__l">And</span>An <strong>event</strong> answer is falsifiable at the moment it happens, and the verdict is already computed. A level breaks or holds. HELD and BROKEN are recomputed against the live book, the S1-S6 terminal states name the resolution, and the reclaim is observable.</p><p><span class="qwhy__l">Consequence</span><strong>No timeout constant enters the design.</strong> Every constant not introduced is a future deferred evaluation not owed, and this family would otherwise have needed one per product. It also matches SVI&rsquo;s own character: ABSORBING is pressure and price return moving against each other, a standing condition rather than a countdown.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-SVI.2</span><div><p>Should episodes consume the confirmed regime (slow, 3 closes) or the instant regime (fast, noisy)? My lean: instant for episode timestamps, confirmed for bias updates.</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>As leaned. The instant regime for episode timestamps, the confirmed regime for bias updates.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why split</span>The two consumers want opposite properties, so any single answer is wrong for one of them.</p><p><span class="qwhy__l">Instant</span>An episode timestamp is a claim about <em>when</em> something happened. The confirmed regime needs three consecutive bucket closes to publish, two when escalating toward ABSORBING or TRENDING, so it is late by construction. Stamping episodes with it would place them minutes after the fact and corrupt every sequencing question the ledger asks, and sequencing is the whole point of the ledger.</p><p><span class="qwhy__l">Confirmed</span>A bias update is a claim about a standing state. There the hysteresis is the feature, not the cost: it is what stops the ledger flip-flopping. Fast clock for <em>when</em>, slow clock for <em>what is true</em>.</p><p><span class="qwhy__l">Rejected</span>One regime for both. Instant everywhere makes the bias noisy and reintroduces the flip-flop problem the decay constants exist to solve. Confirmed everywhere makes every episode late.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-SVI.3</span><div><p>Is a 400-contract bucket the right clock for GC, or should the episode layer read a faster sub-clock during killzones?</p><p class="qa"><strong class="qa__k qa__k--own">Operator's own</strong>A third option neither side listed: <em>session specific, measure and decide the most optimal bucket size for each session for each product</em>. Measured the same day and now closed (DE-1): a 400-contract bucket carries a near-constant 340 to 370 prints in every session on GC and NQ, so the volume clock already delivers constant information per bucket, and what stretches overnight is only wall-clock duration. Outcome: no per-session sizes, the 400 bucket stays, and the slower overnight clock is the volume clock doing its job.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">My error</span>Both options I listed (keep 400, or add a faster sub-clock in killzones) assumed the bucket size has to be chosen once, by argument, and shipped. Both would have produced a change. The operator&rsquo;s third option refused the framing and asked for a measurement instead.</p><p><span class="qwhy__l">Measured</span>A 400-contract bucket carries a near-constant <strong>340 to 370 prints in every session</strong> on GC and NQ. The volume clock is already doing the job a per-session size would have done, delivering constant information per bucket by construction, which is the entire reason to run on a volume clock rather than a wall clock. What stretches overnight is only wall-clock duration: GC 6.2 minutes in Asia against 3.9 to 4.0 elsewhere, ES 4.1 against 0.3.</p><p><span class="qwhy__l">Reopen</span>Only if the latency preference changes, and then explicitly as a noise-for-speed trade, not as a fairness fix. The fairness framing is the one the measurement killed.</p><p><span class="qwhy__l">Worth more</span>Two well-argued options both pointed at a change; one query said change nothing, and cost minutes. This is the cleanest example in the set of the difference between reasoning about a mechanism and measuring it.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end 4.3 ── -->
+
+  <hr class="div">
+
+  <!-- ── 4.4 cumulative delta ────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">4.4 &middot; cumulative delta</div>
+      <h2>Cumulative delta: what the volume bought</h2>
+      <p>The delta tracker keeps three separate accumulations: a killzone CVD that resets at each of the four killzone boundaries, a full-session CVD that resets once a day at the Sydney open, and rolling windows at seven timeframes from five minutes to eight hours. Only the rolling windows reach the vote. Each window&rsquo;s delta is then checked against what price did over the same window, and it is that reward check &mdash; not the delta itself &mdash; that gets classified.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Fires when</th><th>Key thresholds</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">REWARDED</span></td>
+            <td>Price moved WITH the delta by at least the returns floor</td>
+            <td rowspan="3">Both gates first: <span class="m">window_fill_pct &ge; 0.5</span> and <span class="m">|delta|</span> clears the timeframe&rsquo;s floor. Computed per timeframe, in the prompt builder.</td>
+          </tr>
+          <tr>
+            <td><span class="m">DIVERGENT(side)</span></td>
+            <td>Price moved AGAINST heavy one-sided delta</td>
+          </tr>
+          <tr>
+            <td><span class="m">UNREWARDED(side)</span></td>
+            <td>Heavy delta, price went nowhere</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p class="footnote">Gold&rsquo;s floors. Delta: <span class="m">5m 200 &middot; 10m 400 &middot; 15m 500 &middot; 30m 600 &middot; 1h 800 &middot; 4h 1600 &middot; 8h 1600</span>. Returns: 5.0 points at 5m, rising to 20.0 at 1h and 40.0 at 8h.</p>
+    </div>
+
+    <div class="vars">
+      <div class="var">
+        <div class="var__name">DIVERGENT</div>
+        <div class="var__def">Any single divergent timeframe wins outright. It is the one verdict that does not need a majority.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">TRENDING</div>
+        <div class="var__def">No divergence, and rewarded timeframes outnumber unrewarded ones.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">UNREWARDED</div>
+        <div class="var__def">No divergence, and unrewarded timeframes outnumber rewarded ones.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">BALANCED</div>
+        <div class="var__def">Neither majority carries. Also the classifier&rsquo;s DEFER state, which is why parity has to score the state and the degraded flag as a pair.</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="q">A side channel worth knowing about</div>
+      <p>The optional price-trend axis (<span class="m">BALANCED</span>, <span class="m">DRIFT_UP</span> / <span class="m">DOWN</span>, <span class="m">TRENDING_UP</span> / <span class="m">DOWN</span>) and the volatility axis (<span class="m">QUIET</span>, <span class="m">ELEVATED</span>, <span class="m">EXPANDED</span>) ride on these same rows, and both are dark in the prompt by default. The directive is unaffected. It reads the ladder from a separate call that forces both include-flags true &mdash; its own docstring says the detector must see regimes even while the stored prompt flags stay dark &mdash; and returns the 15m, 30m and 1h windows. So the trend and volatility inputs are live in production whatever the display flags say, the reversal branch can fire, and the price veto is armed.</p>
+    </div>
+
+    <div class="col">
+      <h3>What survives the funnel</h3>
+      <p>The reward verdicts survive as the FLOW dimension&rsquo;s second leg. The trend and volatility ladders survive into the directive through a side channel that forces the regime computation on even where the prompt display keeps it dark. What dies is the accumulation itself: session CVD, killzone CVD and full-session CVD are computed, persisted, and read by nothing in the decision path.</p>
+    </div>
+
+    <div class="callout callout--read">
+      <div class="q">How I&rsquo;d read it</div>
+      <p>Delta only means something against what it bought. The reward check is the whole point: heavy delta with price movement is a market agreeing; heavy delta without movement is a market refusing, and DIVERGENT &mdash; price moving against heavy one-sided delta &mdash; is the single most information-dense state in this stack, because someone absorbed all of it and pushed back. Two things the current vote cannot see. First, the true session accumulation: the classifier reads only rolling windows, never the session CVD, so &ldquo;buyers have been net long all day&rdquo; is invisible to the vote even though the tracker computes it. Second, firmness: the same 800-lot hour that moves gold four points in Asia moves it one point into a New York wall, and delta-per-point is the difference between an open door and a crowd pushing on a closed one.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-DLT.1</span><div><p>Which timeframes do you actually trust for divergence on GC? The floors gate at 5m/200 through 1h/800; do those match your instinct for &ldquo;heavy&rdquo;?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Re-express the 5m/200 through 1h/800 floors as measured percentiles per session bucket rather than as constants, and confirm which horizons are worth acting on. Tracked as DE-9.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The floors are constants doing a statistical job. &ldquo;Heavy&rdquo; is a statement about a distribution, and the distribution moves with the session: an 800-lot hour in Asia is not an 800-lot hour in New York. As constants they encode a single prior, in practice a New York one, and apply it everywhere.</p><p><span class="qwhy__l">Why it bites</span>The floor is a <strong>gate</strong>. <span class="m">|delta|</span> must clear it before the reward check runs at all. A floor too high for a quiet session means the classifier is silent exactly when a modest delta is genuinely informative; too low for a busy session and everything reads as heavy. Both failures are silent, because a classifier that did not run looks identical to one that ran and found nothing.</p><p><span class="qwhy__l">Second half</span>Seven timeframes are computed, and DIVERGENT on any single one wins outright without needing a majority. That makes the horizon set a live decision rather than a display choice: each additional horizon is another chance for one divergence to carry the whole verdict.</p><p><span class="qwhy__l">Gate</span>DE-9, and it has none. It is runnable today against stored delta history, the one deferred evaluation in this set with no precondition at all.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-DLT.2</span><div><p>Should the session CVD get a seat in the redesign (a running session-conviction input), and does the killzone reset match how you read a session&rsquo;s story?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Yes, as a running session-conviction input, and day-anchored rather than killzone-reset. A reset erases exactly the accumulation the input exists to carry.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why a seat</span>The classifier reads only the rolling windows, so &ldquo;buyers have been net long all day&rdquo; is invisible to the vote even though the tracker computes it, persists it, and nothing in the decision path reads it. That is the same computed-and-discarded shape as Q-LIQ.3, and it is the longest-memory flow fact the system holds.</p><p><span class="qwhy__l">Day-anchored</span>A killzone reset erases exactly the accumulation the input exists to carry. The input&rsquo;s entire value is that it is long-memory; resetting it four times a day turns it into a fourth instrument measuring roughly what the rolling windows already measure, which is a double count rather than a new dimension.</p><p><span class="qwhy__l">Cost</span>Both accumulations already exist. The tracker keeps a killzone CVD resetting at each of the four boundaries and a full-session CVD resetting once a day at the Sydney open.</p><p><span class="qwhy__l">Rejected</span>Killzone anchoring, defensible as &ldquo;each session has its own story&rdquo; and losing on the mechanism above. If a per-killzone view is wanted later it should be an additional column, not a reset of the day-anchored one.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-DLT.3</span><div><p>Is delta-per-point-of-progress (firmness) a number you want on the card, and over which window?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Yes, over the same window the divergence read already uses, so firmness is a second column on an existing row rather than a new clock.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>Delta only means something against what it bought. The reward check already encodes that qualitatively as REWARDED, DIVERGENT, and UNREWARDED. Firmness is the same idea as a continuous quantity: the same 800-lot hour that moves gold four points in Asia moves it one point into a New York wall. That difference is the trade, and today it is invisible because the classifier reports only which side of the floor the pair landed on.</p><p><span class="qwhy__l">Same window</span>A new window means a new set of floors, a new set of percentiles and a new deferred row; it drags Q-DLT.1&rsquo;s whole calibration problem along behind it. Reusing the divergence window makes firmness <strong>a second column on an existing row rather than a new clock</strong>, and makes the two directly comparable, which is most of the value.</p><p><span class="qwhy__l">Rejected</span>A dedicated firmness window tuned on its own. More precise in principle; buys an entire calibration problem for a number whose job is comparison.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end 4.4 ── -->
+
+  <hr class="div">
+
+  <!-- ── 4.5 large trades ────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">4.5 &middot; large trades</div>
+      <h2>Large trades, and the meta-order behind them</h2>
+      <p>Any print of twenty contracts or more raises an alert, and the tracker then watches for follow-through: a hundred net contracts on the same side inside sixty seconds, or two hundred and fifty inside five minutes. Beside each alert it computes a concentration score over same-side bursts, which separates one actor working a meta-order from a crowd arriving at once. The classification comes from none of those numbers directly. It comes from reading the latest alert against the level map: did the print fire into defence, or into air?</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Fires when</th><th>Key thresholds</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">CONTINUATION</span></td>
+            <td>The opposing level BROKE and follow-through fired. Bias goes WITH the print</td>
+            <td rowspan="3">Alert at <span class="m">threshold_contracts=20</span> (GC, static). Follow-through: 100 net contracts in 60 s, or 250 in 300 s, same side as the print</td>
+          </tr>
+          <tr>
+            <td><span class="m">ABSORBED</span></td>
+            <td>The opposing level HELD &mdash; the aggressor showed size and lost. Bias goes AGAINST the print</td>
+          </tr>
+          <tr>
+            <td><span class="m">TWO_SIDED</span></td>
+            <td>Both sides printed large, with no follow-through anywhere. Neutral</td>
+          </tr>
+          <tr>
+            <td><span class="m">NEUTRAL</span></td>
+            <td>No recent alerts</td>
+            <td>&mdash;</td>
+          </tr>
+          <tr>
+            <td><span class="m">DEFER</span></td>
+            <td>The level match or the outcome could not be resolved</td>
+            <td>typed, never a gap</td>
+          </tr>
+          <tr>
+            <td><span class="m">CLIMAX</span> <span class="tag tag--absent">unreachable</span></td>
+            <td>Named in the directive, where the reversal count tests <span class="m">ABSORBED|CLIMAX</span>, and no input can reach it</td>
+            <td>no session size distribution reaches the context, so climactic volume cannot be distinguished</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="vars">
+      <div class="var">
+        <div class="var__name">meta_order_concentration</div>
+        <div class="var__def">A Herfindahl index over same-side burst volumes in a rolling 300-second window, where a burst is trades within 5 seconds and 2 ticks of each other. Toward 1.0 it is one actor working a meta-order; toward 1/n it is a crowd of equal bursts. It reads zero below 50 contracts of windowed volume.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">the rest of the alert</div>
+        <div class="var__def">Trade volume, side and price, plus the meta-order&rsquo;s volume, print count and duration. All of it reaches the prompt. None of it enters the classification.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3>What survives the funnel</h3>
+      <p>Alerts survive only through the classifier&rsquo;s collapse against the level map: continuation when the opposing level broke with follow-through, absorbed &mdash; bias inverted &mdash; when it held, two-sided when both sides printed large. The meta-order fields &mdash; concentration, prints, duration &mdash; reach the prompt but play no part in the classification, and CLIMAX is a named state no input can reach, because no session size distribution exists in the context.</p>
+    </div>
+
+    <div class="callout callout--read">
+      <div class="q">How I&rsquo;d read it</div>
+      <p>A big print is a question, not an answer. The answer is what happens in the next sixty to three hundred seconds &mdash; did anyone join (follow-through), and did it fire into defense (the level held) or into air (the level broke)? ABSORBED is the cleanest trap-read this stack produces: an aggressor showed institutional size and lost, and the inverted bias is earned. Concentration tells you who is acting: an HHI near one is a single actor working a meta-order &mdash; persistent intent that tends to continue &mdash; while a low HHI on the same volume is a crowd event, usually news, usually mean-reverting once the crowd is done. TWO_SIDED is not noise: it says large players disagree at this price, which is information about volatility, not direction. And the stack currently cannot say &ldquo;climactic&rdquo;: CLIMAX needs the print&rsquo;s place in the session&rsquo;s size distribution, which never reaches the context &mdash; a gap the redesign should close, because exhaustion volume at an extreme is precisely the reversal input <span class="m">rev_count</span> wants.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-LGT.1</span><div><p>The 20-contract threshold is static. Percentile-of-session instead (e.g. p99 of the day&rsquo;s prints), so quiet sessions still surface intent?</p><p class="qa"><strong class="qa__k qa__k--sup">Ruled, then superseded</strong>Answered as <span class="m">max(static floor, session percentile)</span>, then superseded the same day once the check ran. The percentile arm never binds: p99 of print size is 3 to 7 lots everywhere against a floor of 20, which itself sits near p99.95, and the sessions barely differ in size at all. The static 20 stays and the hybrid is not built.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">At the time</span>A static 20 on GC means a quiet Asian session surfaces nothing, and intent expressed in a quiet session is arguably more informative rather than less, because it is a larger share of what is trading.</p><p><span class="qwhy__l">Then measured</span>p99 of print size is 3 to 7 lots on every product and every session, against a floor of 20 which itself sits at about p99.95. So <span class="m">max(20, p99)</span> is 20 always: <strong>the hybrid is a constant in costume</strong>. And a percentile set high enough to ever bind would be estimated from a session&rsquo;s top handful of prints, which is noise rather than a threshold.</p><p><span class="qwhy__l qwhy__l--warn">What was wrong</span>I assumed sessions differ in print <strong>size</strong>. They barely differ in size at all. What differs overnight is print <strong>rate</strong>, and a percentile of size cannot see a rate difference. The whole recommendation rested on a property of the distribution I had not looked at.</p><p><span class="qwhy__l qwhy__l--warn">Ownership</span>The property the recommendation depended on, whether the percentile arm ever binds, was one query away, and the recommendation went out without it. That the operator ratified it does not move any part of that to them.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-LGT.2</span><div><p>Which do you weight: one 100-lot print, or five 20-lots in the same burst? The HHI already separates them; which pattern means more to you on GC?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>A high-HHI burst outranks a single large print, which outranks a low-HHI crowd burst of the same volume. The concentration, not the size, is what says one actor is working an order.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The ordering is a claim about intent, not about size, and HHI is the instrument that separates them. A Herfindahl index near 1.0 over same-side burst volumes in a rolling 300-second window says <strong>one actor is working a meta-order</strong>: persistent intent, which tends to continue, and the only one of the three a signal can be positioned ahead of. A low HHI on the same volume is a crowd arriving at once, usually news, usually mean-reverting once the crowd is done.</p><p><span class="qwhy__l">The middle</span>The single large print is unambiguous size carrying no information about repetition. One print is one decision. A high-HHI burst is a decision being executed over time, which is a stronger statement about intent and a weaker one about urgency.</p><p><span class="qwhy__l">Note</span>The meta-order fields (concentration, prints, duration) reach the prompt today and <strong>play no part in the classification</strong>. So this is a wiring instruction as much as a weighting. It also sets up Q-LOAD.1: a campaign is repetition, and HHI is the repetition measure that is already live.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-LGT.3</span><div><p>Are 60 s and 300 s the right follow-through clocks, or should follow-through scale with the session (slower overnight)?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>The clocks scale with the session; log both 60 s and 300 s now and fit later. Tracked as DE-5. The sharper risk is not optimality but emptiness: overnight on GC a 60-second window can contain zero subsequent prints, and <em>no data</em> is then pooled into the same bucket as <em>no follow-through</em>.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why scale</span>Both are wall-clock windows on a market whose activity rate varies by session. The same window contains different amounts of tape at different hours, so &ldquo;follow-through inside 60 seconds&rdquo; is a materially different test overnight than at the New York open.</p><p><span class="qwhy__l">My sharper risk</span>I argued the real danger was emptiness rather than optimality: overnight on GC a 60-second window can contain zero subsequent prints, and <em>no data</em> then pools into the same bucket as <em>no follow-through</em>.</p><p><span class="qwhy__l qwhy__l--warn">Refuted</span>Of 487 GC prints at or past 20 lots over 21 days, zero were followed by an empty 60-second window, or even an empty 10-second window, in any session. The clocks are never data-starved at this threshold, so the sharper risk was not real and what remains is the plain optimality question.</p><p><span class="qwhy__l">Third clock</span>A 600 s clock was proposed by the operator the same day and declined on my recommendation, ratified. The starvation case is refuted, and GC&rsquo;s Asia is only about 1.5x slower than its New York, so any session stretch the fit finds is about 1.5x, which the existing 60/300 pair already brackets.</p><p><span class="qwhy__l">Gate</span>DE-5, the fit half, gated on logged episodes.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end 4.5 ── -->
+
+  <hr class="div">
+
+  <!-- ── 4.6 volume profile ──────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">4.6 &middot; volume profile</div>
+      <h2>Value: the map with no vote</h2>
+      <p>The profile counts traded volume into price bins across a session, then names the point of control, the value area holding seventy per cent of the volume around it, and the high- and low-volume nodes. A second, developing view runs on a rolling two-hour window built from half-hour slices and, unlike the settled profile, persists across the daily session reset. Below a floor of occupied bins the settled value-area boundaries publish as nothing at all, rather than as an estimate someone might read as provisional.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Fires when</th><th>Key thresholds</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">poc</span></td>
+            <td>The price bin that traded the most volume in the session</td>
+            <td>&mdash;</td>
+          </tr>
+          <tr>
+            <td><span class="m">value_area_high</span> / <span class="m">value_area_low</span></td>
+            <td>The band around the POC that contains most of the session&rsquo;s business</td>
+            <td>70% of session volume</td>
+          </tr>
+          <tr>
+            <td>HVN</td>
+            <td>A shelf where price spent volume and agreed</td>
+            <td>max 9, prominence <span class="m">&ge; 0.25</span></td>
+          </tr>
+          <tr>
+            <td>LVN</td>
+            <td>A gap price moved through without doing business</td>
+            <td><span class="m">&le; 0.40</span> of the profile peak</td>
+          </tr>
+          <tr>
+            <td>Naked POC</td>
+            <td>A prior session&rsquo;s point of control that price has not returned to</td>
+            <td>10-session lookback</td>
+          </tr>
+          <tr>
+            <td>Developing profile</td>
+            <td>A rolling 120-minute window built from 30-minute slices</td>
+            <td>publishes after 30 minutes of coverage; <strong>persists across the daily session reset</strong> and clears only on a contract roll</td>
+          </tr>
+          <tr>
+            <td>Participation floor</td>
+            <td>Too few occupied bins for the settled boundaries to mean anything</td>
+            <td><span class="m">min_occupied_bins</span> GC 16 &middot; ES 20 &middot; NQ 18; below it the boundaries publish as <span class="m">None</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <div class="q">The abstention is deliberate</div>
+      <p>The volume-profile classifier has no undegraded return path at all: every branch defers with <span class="m">degraded=True</span>, and the config records this as intentional &mdash; it still defers, only its failure class moves. The panel&rsquo;s VP slot is therefore always an abstention, by design and not by breakage.</p>
+    </div>
+
+    <div class="col">
+      <h3>What survives the funnel</h3>
+      <p>Nothing here can vote: the volume-profile classifier defers on every path by design, so the panel&rsquo;s VP slot is always a degraded abstention. The map acts anyway, twice &mdash; the directive reads VAH, VAL and POC directly for its spatial tests, the mid-value veto among them, and the value-reject detector feeds the candidate menu, where a rejection at the edge becomes tradeable geometry. The market&rsquo;s longest memory has no voice and two hands.</p>
+    </div>
+
+    <div class="callout callout--read">
+      <div class="q">How I&rsquo;d read it</div>
+      <p>Value is the market&rsquo;s memory of where business actually got done, and I read it as the map rather than the weather. POC and the value area say where the market last agreed on fair; every other stream describes how price is behaving relative to that agreement. The edges are where the information is. Acceptance outside value &mdash; time spent and volume built beyond the edge &mdash; is the market changing its mind about fair, and it is the continuation fact that outlives any flow burst. Rejection at the edge &mdash; a probe that comes back inside quickly &mdash; is the market confirming the old fair, and it points back toward POC. A naked POC from a prior session is unfinished business, and markets have long memories for unfinished business. The structural oddity to sit with: this is the slowest, most load-bearing stream in the stack, and it is the one stream with no vote &mdash; it acts only as geometry. Whether that is a defect or a wisdom is a real question: value tells you where you are, not what to do, and maybe a map should not vote.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-VP.1</span><div><p>Define acceptance for the break-accept episode: how much time or volume outside the edge before &ldquo;accepted&rdquo;? (The reaction machine&rsquo;s acceptance gate is 120 s / 150 contracts today.)</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Acceptance is consecutive closes outside the edge plus volume built. Ship the prior and fit it from replay; the reaction machine's existing 120 s / 150 contracts stays for the S-patterns rather than being unified away. Tracked as DE-7.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why closes</span>Acceptance is a claim that the market changed its mind about fair. A close outside the edge is the market&rsquo;s own periodic verdict on that question. Elapsed time outside the edge is a claim about a price path that could be a single wick, and it counts the same whether price sat there or passed through.</p><p><span class="qwhy__l">Why volume</span>A close with no business behind it is a probe, not acceptance. Value is defined by where business got done, so a definition of leaving value that does not mention volume is measuring the wrong thing.</p><p><span class="qwhy__l">Not unified</span>The S-patterns work, are tested against production tape, and their gate is tuned for a different question: did this level&rsquo;s test resolve, not has value moved. Unifying would be refactoring a working component to satisfy a symmetry nobody asked for. So two acceptance definitions coexist deliberately, each owned by the machine that needs it, and that cost in comprehension is smaller than the cost of destabilizing S1-S6.</p><p><span class="qwhy__l">Gate</span>DE-7. Replayed value-edge episodes.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-VP.2</span><div><p>The developing window is a rolling 120 minutes. For your intraday read, is that the right memory, or does the session-anchored profile matter more once the session is mature?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>The session-anchored profile matters more once the session is mature. A rolling window forgets the morning, and the morning is the memory that value exists to hold.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>A rolling window forgets the morning, and the morning is the memory that value exists to hold. Value&rsquo;s job in this stack is to be the <strong>slowest</strong> instrument, the market&rsquo;s record of where business actually got done. A two-hour rolling window is not much slower than the 1h delta window, so as the session matures it stops being a distinct instrument and starts duplicating one we already have.</p><p><span class="qwhy__l">Once mature</span>Load-bearing, not hedging. Early in a session there is no session profile worth reading, and the system already says so: below <span class="m">min_occupied_bins</span> (GC 16, ES 20, NQ 18) the settled value-area boundaries publish as <span class="m">None</span> rather than as an estimate someone might read as provisional. So the developing window is right early and wrong late, which makes this a <strong>handover</strong> rather than a replacement.</p><p><span class="qwhy__l">Rejected</span>Dropping the developing profile. It is the only value read available before the participation floor is cleared, and it persists across the daily session reset, which is exactly what makes it useful in the first hour.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-VP.3</span><div><p>F8b will give VP a real classifier. Should it vote CONTINUATION on acceptance / REVERSAL on edge rejection / BALANCE inside value &mdash; or do you want value kept voteless, a map by design?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Voteless, a map by design. It answers where you are, not what to do, and the question answers itself: a map should not vote.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>Value answers where you are, not what to do, and every other stream describes behaviour relative to the agreement that value records. A stream that is the frame should not also be a vote inside the frame.</p><p><span class="qwhy__l">Mechanical</span>Value edges and book liquidity concentrate at the same prices. A VP vote beside the BOOK-LIQUIDITY vote would frequently be one observation counted twice, the identical defect that the FLOW collapse prevents for <span class="m">svi</span> and <span class="m">cumulative_delta</span>. Four is the live ceiling on the dimension count and the conviction ladder is scaled against it, so a fifth correlated vote would inflate confluence without adding independence.</p><p><span class="qwhy__l">Costs nothing</span>The map already acts twice. The directive reads VAH, VAL, and POC directly for its spatial tests, the mid-value veto among them, and the value-reject detector feeds the candidate menu where a rejection at the edge becomes tradeable geometry. No voice and two hands.</p><p><span class="qwhy__l qwhy__l--warn">Not saying</span>This does not say F8b is unnecessary. The classifier today has no undegraded return path on any branch, so the VP slot is always a degraded abstention. VP needs a real classifier for its state and does not need a vote, and those are separate things.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end 4.6 ── -->
+
+  <hr class="div">
+
+  <!-- ── 4.7 options ─────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">4.7 &middot; options and hedging pressure</div>
+      <h2>The options field</h2>
+      <p>The options path builds a chain snapshot and a composite hedging-pressure reading from it: a score, a direction, a regime and its intensity, five component scores, the call and put walls, and buckets keyed by expiry from zero-day out to monthly. Gold&rsquo;s chain arrives through the Rithmic bridge and is monthly-only. ES and NQ arrive through CBOE with a dealer-flow enrichment &mdash; zero delta, net vanna, net charm &mdash; that gold never gets.</p>
+    </div>
+
+    <div class="subhead">
+      <h3>The regime call, in full</h3>
+      <p>This is the entire computation. It is worth seeing at its own size, because everything downstream treats it as a regime.</p>
+    </div>
+
+<pre class="codeblock">if total_gex &gt;= 0:
+    regime = "MEAN_REVERSION"
+else:
+    regime = "MOMENTUM"</pre>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Fires when</th><th>Key thresholds</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">MEAN_REVERSION</span></td>
+            <td>Net gamma is positive, so dealers lean against motion</td>
+            <td rowspan="2">the sign of <span class="m">total_gex</span>, and nothing else</td>
+          </tr>
+          <tr>
+            <td><span class="m">MOMENTUM</span></td>
+            <td>Net gamma is negative, so dealers chase</td>
+          </tr>
+          <tr>
+            <td><span class="m">None</span></td>
+            <td>No options data this cycle</td>
+            <td>not a third regime &mdash; the synth layer&rsquo;s vocabulary is exactly these three</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Direction</th><th>Composite score band</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="m">STRONG_BULLISH</span></td><td class="num">above +0.5</td></tr>
+          <tr><td><span class="m">BULLISH</span></td><td class="num">+0.2 to +0.5</td></tr>
+          <tr><td><span class="m">NEUTRAL</span></td><td class="num">&minus;0.2 to +0.2</td></tr>
+          <tr><td><span class="m">BEARISH</span></td><td class="num">&minus;0.5 to &minus;0.2</td></tr>
+          <tr><td><span class="m">STRONG_BEARISH</span></td><td class="num">below &minus;0.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="vars">
+      <div class="var">
+        <div class="var__name">call_wall / put_wall</div>
+        <div class="var__def">The strike carrying the largest aggregated call GEX, and the largest absolute put GEX, across overlapping weekly and monthly expirations. Gold&rsquo;s chains are monthly-only through the bridge, so its walls move slowly.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">component scores</div>
+        <div class="var__def">GEX regime, wall gravity, zero-gamma, put-call trend and open-interest shift. They build the composite and then reach only the prompt.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">buckets</div>
+        <div class="var__def">The same physics per expiry clock: <span class="m">0dte</span>, <span class="m">1dte</span>, <span class="m">weekly</span>, <span class="m">monthly</span>, <span class="m">all</span>. The zero-day bucket is flattened out separately for the prompt.</div>
+      </div>
+      <div class="var">
+        <div class="var__name">zero_delta, net_vanna, net_charm</div>
+        <div class="var__def">The CBOE dealer-flow enrichment. Present on ES and NQ; <strong>never populated for gold</strong>.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3>What survives the funnel</h3>
+      <p>The composite&rsquo;s direction and score survive to the vote as the OPTIONS/GAMMA dimension; the regime survives to the directive, where MEAN_REVERSION arms the fade rule; the walls survive as spatial inputs beside the value area. The component scores, the buckets and the dealer-flow enrichment reach only the prompt &mdash; and for gold the enrichment never exists at all.</p>
+    </div>
+
+    <div class="callout callout--read">
+      <div class="q">How I&rsquo;d read it</div>
+      <p>Options are the one stream describing the field price moves through rather than the players moving it. Positive net gamma means dealers lean against motion &mdash; they sell rallies and buy dips to stay hedged &mdash; so moves tend to die young; negative means dealers chase, and moves feed themselves. Respect how blunt our regime call is: it is literally the sign of one number, total GEX, so treat it as a climate reading with wide error bars, not a signal. The walls are where the field anchors &mdash; the biggest gamma strikes act like gravity, honest places to expect stalls and honest magnets into expiry &mdash; and the 0dte bucket is the same physics on today&rsquo;s clock. For gold specifically, two humilities: the chain is monthly-only and thin, so GC&rsquo;s walls move slowly and deserve less weight than the index products&rsquo;; and the dealer-flow enrichment &mdash; vanna, charm &mdash; exists only on the CBOE path, so ES and NQ see a richer field than GC ever will.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-OPT.1</span><div><p>R5 fades continuation conviction in MEAN_REVERSION. Do you want the mirror &mdash; extra conviction when the regime is MOMENTUM and flow agrees &mdash; or is the asymmetry (fade only) the right shape?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Keep the asymmetry, with no mirror. The regime call is literally the sign of one number, and a blunt instrument may subtract conviction without being trusted to add it.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The regime call is, in full, <span class="m">MEAN_REVERSION if total_gex &gt;= 0 else MOMENTUM</span>. That is the sign of one number and nothing else: a climate reading with wide error bars, not a signal.</p><p><span class="qwhy__l">Asymmetry</span>A blunt instrument may be trusted to subtract conviction and may not be trusted to add it, because the two failure modes are not symmetric. Subtracting <strong>fails safe</strong>: the worst case is a signal we did not take. Adding <strong>fails open</strong>: the worst case is a signal we took, at a size we would not otherwise have taken, on the strength of one sign bit. This generalizes past options: an input&rsquo;s required precision depends on the direction it pushes.</p><p><span class="qwhy__l">Rejected</span>The mirror, which is the symmetric and intellectually tidier answer. Symmetry is not a reason.</p><p><span class="qwhy__l">Reopen</span>If the GEX computation ever gains error bars (a magnitude, a distance from zero-gamma, a confidence), the mirror becomes arguable. Today it is one bit.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-OPT.2</span><div><p>Should the walls join the shared level grid the episodes will use, so a defended level AT the put wall scores differently from a level in open space?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Yes. The walls join the shared level grid, so a defended level at the put wall scores differently from one in open space.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The walls are already spatial inputs sitting beside the value area, so the grid is where they belong. Keeping them separate means a defended level <strong>at</strong> the put wall and a defended level in open space score identically, which is plainly wrong: the biggest gamma strikes act like gravity, so a defence there has a mechanical reason to hold that a defence in open space does not. It is a grid membership change rather than new computation.</p><p><span class="qwhy__l qwhy__l--warn">Caution</span>Same as Q-LIQ.3. The level grid feeds construction, which places stops and targets, so adding members moves live geometry.</p><p><span class="qwhy__l">And gold</span>GC&rsquo;s chains carry monthly expiries only through the bridge, so its walls move slowly. A slow-moving wall is both more stable and more stale, and those are not the same property. That is Q-OPT.3&rsquo;s subject.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-OPT.3</span><div><p>Given the thin GC chain, should the ledger weight the options dimension per product rather than uniformly?</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Per product. GC's chain carries monthly expiries only and is thin, and the vanna and charm enrichment exists only on the CBOE path, so ES and NQ see a strictly richer field.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>The two paths are not the same instrument wearing different symbols. GC arrives through the Rithmic bridge, carries monthly expiries only, and is thin. ES and NQ arrive through CBOE with a dealer-flow enrichment (zero delta, net vanna, net charm) that gold never gets at all. So ES and NQ see a <strong>strictly richer field</strong>, and a uniform weight would treat a thin chain of monthly expiries as equal evidence to an enriched one.</p><p><span class="qwhy__l">Rejected</span>Uniform weighting on grounds of simplicity. It is simpler and it is wrong in a knowable direction, which is the worst kind of simple: the error is not random, it systematically overweights the weakest chain.</p><p><span class="qwhy__l">Rollout</span>ES and NQ are not GC with a different symbol, so a good GC arming result does not transfer automatically. NQ carries a second asymmetry on top: <span class="m">rth_only=True</span>, so its options dimension is dark overnight and all weekend after any restart, while ES runs near-24x5.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end 4.7 ── -->
+
+  <hr class="div">
+
+  <!-- ══ PART FIVE: THE REDESIGN ══════════════════════════ -->
+
+  <section class="section" id="part-five">
+    <div class="col">
+      <div class="eyebrow">Part five &middot; proposal</div>
+      <h2>The redesign on the table</h2>
+      <h3>5.1 &nbsp;The gap, stated once</h3>
+      <p>Memory lives in the indicators, not in the judgment. The trackers carry windows, ages and histories; the directive that decides regime and bias is a pure function of the context as of now. It does not know what it concluded last cycle. Every brief is a cold read, and the fixes shipped so far (the price-trend veto, the lone-leg guard) are patches on the symptom. The redesign gives judgment its own memory.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── 5.2 the three layers ────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">5.2 &middot; the shape</div>
+      <h2>Three layers, and only one of them is new</h2>
+      <p>The first layer mostly exists. The second has a working precedent in production. The third is the actual proposal.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Layer</th><th>What it is</th><th>Exists today</th><th>New work</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Events</strong></td>
+            <td>Typed, timestamped occurrences with side and magnitude</td>
+            <td>Mostly exists: absorption, sweeps, prints, level transitions all emit</td>
+            <td>Promote pollable-only states to events (value-area acceptance, dynamics transitions)</td>
+          </tr>
+          <tr>
+            <td><strong>Episode detectors</strong></td>
+            <td>Small state machines that recognize named tactical sequences: stop-run-reclaim, break-accept, absorption-fail, initiative burst</td>
+            <td>One real precedent already runs in production &mdash; the level-reaction machine, TRACKING through APPROACH and TEST to a confirmed scenario, S1 to S6; R7 is a crude one; the raw material is captured</td>
+            <td>The detectors &mdash; one named pattern each, each replayable against stored tape as a fixture, generalizing the level-reaction shape rather than competing with it</td>
+          </tr>
+          <tr>
+            <td><strong>Bias ledger</strong></td>
+            <td>Per-product running state: a long case and a short case, each an evidence score; episodes add or subtract weighted evidence; everything decays on a time constant</td>
+            <td>Nothing</td>
+            <td>The accumulator, the decay, and the emission rule &mdash; fire only when conviction is high AND a fresh episode confirms, which is what fixes &ldquo;right signal, wrong timing&rdquo;</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px"}}}%%
+flowchart LR
+  EV["EVENT STREAM&lt;br/&gt;typed, timestamped,&lt;br/&gt;side and magnitude"] --> EP["EPISODE DETECTORS&lt;br/&gt;one named pattern each"]
+  EP --> BL["BIAS LEDGER&lt;br/&gt;long case + short case&lt;br/&gt;evidence scores"]
+  DEC["time decay"] -. "every cycle" .-> BL
+  BL --> GATE{"emission gate"}
+  EP -. "fresh confirming episode" .-> GATE
+  GATE -->|"conviction high AND episode fresh"| CARD(["SIGNAL CARD"])
+  GATE -->|"otherwise"| HOLD["hold, and keep accumulating"]
+
+  classDef go   fill:#1c3327,stroke:#4a8c68,color:#d6ecdf
+  classDef stop fill:#161c22,stroke:#39424c,color:#6f7a86,stroke-dasharray:4 3
+  classDef out  fill:#2a2416,stroke:#9c7a2c,color:#eddcb4
+  class CARD go
+  class HOLD stop
+  class BL out
+</pre>
+    </div>
+    <p class="platecap">The dashed edge from the detectors to the gate is the timing fix. Conviction alone never emits; it has to be met by a fresh episode in the same direction. Today the directive has neither half &mdash; it recomputes both from the current snapshot every cycle.</p>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── 5.3 mechanical ──────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">5.3 &middot; who computes it</div>
+      <h2>Why mechanical, and where the LLM still earns a seat</h2>
+      <p>Signals need determinism, replayability against stored tape, and an audit trail &mdash; a rule trace, not a story. All three say mechanical, and the mech-dimensions fork already voted that way. The story falls out for free: if bias is a ledger, the narrative is the ledger&rsquo;s changelog &mdash; &ldquo;long case 0.62, up from 0.48: sweep-reclaim at 3408 (+0.10), absorption HELD on retest (+0.08), delta divergence still open (&minus;0.04)&rdquo;. That sentence is generated by arithmetic. The LLM keeps two jobs: prose polish on the brief, and offline pattern-mining over the event history &mdash; proposing episode candidates for us to formalize, never deciding live.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── 5.4 cost ────────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">5.4 &middot; cost</div>
+      <h2>What it costs</h2>
+      <p>Machine cost is noise: events are a few hundred bytes and bounded deques cap a pessimistic day at ~10 MB per product, against a stack that already holds full depth-of-book history in memory; detector updates are microseconds beside per-tick book processing. The real costs are design costs: decay constants that keep bias from flip-flopping, a restart story (v1: in-memory, reset on restart &mdash; promoted to Postgres snapshots only once it earns it), and validation, where the replay infrastructure becomes the load-bearing asset. Every episode detector ships with a replayed fixture from the real tape, red before green.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── 5.5 probabilities ───────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">5.5 &middot; the numbers on the card</div>
+      <h2>Probabilities: calibrate, don&rsquo;t assign</h2>
+      <p>The conviction ladder on the card today (0.30 / 0.40 / 0.55 / 0.65) is a hand-assigned probability table that has never been checked against outcomes. Step zero of a decision matrix with probabilities is an outcome scorer over the stored tape &mdash; did the move reach T3-scale targets after each episode type, by regime, by session, by position in value. Operator priors seed every cell; measurement replaces them where the sample allows; and each cell carries the manual&rsquo;s evidence label &mdash; measured, mechanism, convention, or not measured and it matters &mdash; so the matrix never hides which kind of number it is showing.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── 5.6 worked example ──────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">5.6 &middot; worked example</div>
+      <h2>STOP_RUN_RECLAIM, end to end</h2>
+      <p>One episode, end to end, from fields that exist today. The pattern is the stop run: aggression takes a support, finds nothing behind it, and price closes back over the level &mdash; the market&rsquo;s most reliable misdirection, and a sequence the five marker states and the reaction machine can already half-name. Ingredients: a key level with role SUPPORT; the break &mdash; a sweep event at that price, or the level leaving the book swept with a BROKEN verdict; the character of the break &mdash; if the marker at that price read PULL_UNFILLED as price arrived, the floor was removed rather than paid for, and a vacuum break travels on air, which makes the reclaim MORE meaningful, not less; the reclaim &mdash; price closing back above the level inside the reclaim window; the confirmation &mdash; on the retest from above, an absorption event holding with the buyer as the absorbing side, or a DEFENDED_LEVEL stack building underneath. Emission: STOP_RUN_RECLAIM, side LONG, at that level, with a magnitude built from swept depth, reclaim speed and confirming volume. The ledger adds its weight to the long case and starts the decay clock, and the emission gate can now fire long precisely because a fresh confirming episode exists while conviction is high &mdash; which is the timing fix, stated mechanically. The open parameters &mdash; reclaim window, minimum sweep depth, confirmation deadline &mdash; are Q-ABS.1, and the detector ships with a replayed fixture from the stored tape before it goes live: red before green. The reaction machine&rsquo;s S3 is this episode&rsquo;s cousin seen from the book&rsquo;s side; the episode layer generalizes that machine rather than competing with it.</p>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px"}}}%%
+flowchart TB
+  A["key level&lt;br/&gt;role = SUPPORT"] --> B["THE BREAK&lt;br/&gt;sweep at that price, or the level&lt;br/&gt;leaves the book with a BROKEN verdict"]
+  B --> C{"character of the break"}
+  C -->|"marker read PULL_UNFILLED&lt;br/&gt;as price arrived"| D["VACUUM&lt;br/&gt;the floor was removed,&lt;br/&gt;not paid for"]
+  C -->|"otherwise"| E["ordinary break"]
+  D --> F{"price closes back above&lt;br/&gt;the level inside the&lt;br/&gt;reclaim window?"}
+  E --> F
+  F -->|"no"| X["not this episode"]
+  F -->|"yes"| G{"confirmation on the retest"}
+  G -->|"absorption HELD,&lt;br/&gt;buyer absorbing"| H["EMIT STOP_RUN_RECLAIM&lt;br/&gt;side LONG, at that level"]
+  G -->|"DEFENDED_LEVEL stack&lt;br/&gt;building underneath"| H
+  G -->|"neither"| X
+  H --> L["bias ledger: long case gains weight&lt;br/&gt;decay clock starts"]
+
+  classDef go   fill:#1c3327,stroke:#4a8c68,color:#d6ecdf
+  classDef stop fill:#161c22,stroke:#39424c,color:#6f7a86,stroke-dasharray:4 3
+  classDef out  fill:#2a2416,stroke:#9c7a2c,color:#eddcb4
+  class H,L go
+  class X stop
+  class D out
+</pre>
+    </div>
+    <p class="platecap">Every box on this diagram is a field that exists in the context today. What does not exist is the machine that reads them in sequence, and the ledger the emission feeds. The three open parameters are the reclaim window, the minimum sweep depth and the confirmation deadline &mdash; which is Q-ABS.1.</p>
+  </section>
+  <hr class="div">
+
+  <!-- ── 5.7 the loading family ──────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">5.7 &middot; the loading family</div>
+      <h2>Catching the move before it happens</h2>
+      <p>Catching a move before it happens cannot be prediction. Mechanically it is an armed state: loading builds latent evidence that never emits on its own, and its whole function is to change what the next event means. An unarmed system needs the move itself to light up the flow dimensions, so it is structurally late. An armed system needs only the first confirming event &mdash; the initial push, the reclaim &mdash; because the case was already mostly built. The earliness comes not from calling the origin but from needing one confirmation where the flow-only read needs three.</p>
+      <p>This drops straight into the ledger above. Loading is an episode family that writes large evidence and never satisfies the confirmation half of the emission gate. Nothing about the gate changes: high conviction AND a fresh confirming episode, exactly as before.</p>
+
+      <h3>Three episodes, not one pattern</h3>
+      <p>The trap would be one monolithic accumulation pattern: quiet, then loading, then maybe a shakeout, then the move. The optional shakeout and the variable timescale fork that pattern into a fragile grammar of special cases. The stable version is three independent, context-free detectors whose sequencing lives in the ledger&rsquo;s state and decay, not in hard-coded order.</p>
+
+      <p><span class="m">LOADING</span> &mdash; two modes, one direction rule. Aggressive: a string of large same-side prints with follow-through, arriving out of a quiet regime (NEUTRAL or CHOPPY on the confirmed-regime machine). Passive: one side keeps absorbing at a level while price stays put &mdash; aggression keeps hitting it and keeps failing. In both modes the loading side is the direction of the armed bias. The aggressive primitive is already live: the meta-order clusterer inside the large-trades tracker groups same-side prints within a time gap and a price tolerance into bursts, reports the open burst&rsquo;s volume, prints and duration, and stamps a concentration score onto every large-trade alert. What is missing is not detection but memory: the burst evidence evaporates with its rolling window, and nothing downstream treats it as a campaign.</p>
+
+      <p><span class="m">SHAKEOUT</span> &mdash; a fast move against the loaded direction into nearby resting liquidity, then a reclaim. Because it is a separate episode, &lsquo;sometimes there is a fake move, sometimes there is not&rsquo; stops being a design problem: when it does not happen, nothing was waiting for it; when it does, its resolution adjusts the ledger. A sweep against the loaded side that reclaims is an upgrade, not a contradiction &mdash; someone cleared the stops that would have been fuel against the move, and probably filled at better prices. A sweep that extends and gets accepted beyond the level refutes the loading read: the loaded bias is cut at once, not decayed. The verdict is the reclaim, and the S1-S6 machine already judges it.</p>
+
+      <p><span class="m">LEVEL_RESOLUTION</span> &mdash; large prints in trend arriving at a level with heavy resting orders is not one setup, it is a question, and the answer is the level&rsquo;s outcome. Breaks with a real sweep (<span class="m">level_swept</span> true, not mere depletion): continuation, and the far stacks beyond it are the targets. Holds repeatedly with the aggression absorbed: the trend side is being inventoried against &mdash; reversal risk; decay the trend bias and credit the other side. The deciding vocabulary is already live: HELD and BROKEN recomputed against the live book, the repetition requirement before a wall counts as a wall, and the five marker states.</p>
+    </div>
+
+    <div class="plate">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"background":"transparent","primaryColor":"#242c34","primaryTextColor":"#dfe5ec","primaryBorderColor":"#3f4b58","lineColor":"#7b8794","textColor":"#dfe5ec","edgeLabelBackground":"#12171c","fontFamily":"JetBrains Mono, ui-monospace, monospace","fontSize":"12px"}}}%%
+sequenceDiagram
+    participant T as TAPE
+    participant D as DETECTORS
+    participant L as LEDGER
+    participant G as GATE
+    T->>D: quiet regime confirmed (NEUTRAL / CHOPPY)
+    T->>D: burst of large buys, follow-through holds
+    D->>L: LOADING long. Armed, long evidence up
+    Note over L: conviction rising, no fresh&lt;br/&gt;confirming episode: nothing emits
+    T->>D: fast push down through nearby stops
+    alt reclaim confirmed (S1-S6)
+        D->>L: SHAKEOUT resolved RECLAIMED. Long upgraded
+        T->>D: push up, defended level breaks, level_swept
+        D->>L: LEVEL_RESOLUTION BROKEN. Fresh confirming episode
+        L->>G: conviction high AND fresh confirmation
+        G->>G: emit LONG
+    else accepted below the swept level
+        D->>L: SHAKEOUT resolved ACCEPTED. Loading refuted, cut
+        Note over G: nothing emits
+    end
+</pre>
+    </div>
+    <p class="platecap">The same tape, read twice. The left branch is the setup you described &mdash; load, shake, go. The right branch is the same loading read being refuted, and it costs nothing because loading never emitted on its own.</p>
+
+    <div class="col">
+      <h3>What could go wrong, and the path that answers it</h3>
+      <p>Two honest risks, and one path that answers both. Base rates are unknown: a string of large same-side prints in quiet is also a losing whale exiting, a spread leg, or roll flow. Some of that is filterable by construction &mdash; exclude roll windows, require follow-through, require repetition. But how often genuine loading precedes a trend versus precedes nothing is a number nobody has. And thresholds are per-product and per-time-of-day: quiet, large and cluster must come from measured percentiles against the session profile, not from constants. <s>So the path is log first, emit later: the detectors ship as episode loggers persisting to the database with no influence on emission, run for weeks on live tape, and the ledger weights are set from measured lift &mdash; the same way the five marker states earned trust, with thousands of stamped rows before doctrine leaned on them.</s> <strong>Superseded 2026-08-22, and the trade is worth stating exactly.</strong> The operator ruled that emission arms inside the sprint, so calibration now runs concurrently with live rather than as a gate in front of it. Neither risk above is dismissed; both are answered by raising the pre-launch bar instead. The outcome scorer and the dashboard tape become preconditions for arming rather than later phases, every threshold still ships as a logged prior fitted from the session profile rather than as a constant, the rollout starts on GC alone, and the arming carries a kill switch read once per evaluation together with an emission budget. The whole layer is pure functions over events already computed: no model call, kilobytes of state. What cannot be promised is the origin tick: the mechanical read confirms only after the reclaim or acceptance verdict, minutes behind the ideal discretionary read of the same tape. The armed ledger is what turns minutes-after-origin into well-ahead-of-the-flow-only read.</p>
+
+      <div class="callout">
+        <div class="q">Settled at the desk</div>
+        <p>Loading alone never emits. It arms; the gate still requires a fresh confirming episode.</p>
+        <p>Decay: loading on the order of hours, shakeouts on the order of minutes; acceptance against the loaded direction cuts immediately. Exact half-lives come from the logged episodes.</p>
+        <p>The dark iceberg suite stays retired; the passive mode reads the absorption wall and the marker states instead.</p>
+        <p>The refill tracker, the episode endings and the clip statistic are the iceberg's useful residue: state transitions only, log-first, no size estimation.</p>
+      </div>
+
+      <p>The retired iceberg suite chased two questions: is hidden size refilling here, and how much remains. The first is already answered by simpler machinery that is live &mdash; a repeatedly held wall under aggression, which the funnel refuses to call a wall until it repeats. The second needed an academic paper, a survival estimator and a tranche graph, and it is not load-bearing for any episode here: the tradeable fact is that the level keeps holding, not the size of what remains behind it. So passive loading is built on the absorption and marker primitives, and the suite stays retired.</p>
+    </div>
+
+    <div class="col">
+      <h3>What the iceberg leaves behind</h3>
+      <p>A smaller iceberg is possible because the hard part is already running. The dynamics sampler accumulates, per price and per window, how many sub-intervals the size grew or shrank, the size at the window's start and end, and the trades that printed at that exact price. But its flush gates on net change, and a refilling level nets to about zero by construction &mdash; consumed 400, replenished 400, skipped. The refill signature is not merely unread today, it is structurally invisible: the one component that computes every input the detector needs discards exactly the windows the detector wants. So the sensor is the opposite gate over the same accumulators: heavy volume traded into a near level whose displayed size ends where it started. Order a hundred lines, and nothing of the retired suite survives into it &mdash; measured, not asserted: even the suite's simplest file keyed everything on order identity, which the mini version does not need at all.</p>
+      <p>That a level is refilling arms us; how it stops is the trade. Every episode ends with a reason, shipped from the first commit, because the calibration question the log must answer is which ending predicts what.</p>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th>Ending</th><th>What the tape showed</th><th>What it means</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="m">CONSUMED_THROUGH</span></td><td>Prints at the level, displayed size collapsed, price crossed beyond it</td><td>The defender is overwhelmed or done. The strongest break confirmation, and the defense that just failed was measured, not guessed</td></tr>
+            <tr><td><span class="m">PULLED</span></td><td>Size withdrawn with no or few prints against it</td><td>The defender stopped voluntarily: loaded in full or abandoned. Resolved by what price does next</td></tr>
+            <tr><td><span class="m">PRICE_LEFT</span></td><td>Price moved away in the defended direction</td><td>The defense worked. The loading-to-move transition the family exists to catch</td></tr>
+            <tr><td><span class="m">FADED</span></td><td>Qualifying stopped, nothing decisive</td><td>The boring ending, logged like the rest</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Two companion readings ride the same data. Clip size: an iceberg's display quantity is constant, so the prints it generates cluster at one size &mdash; at a refilling level this corroborates the book read from the independent trade stream, and inside a directional burst it separates one algorithm slicing a parent order from a crowd piling in. And reload sequencing &mdash; the same side re-establishing a refill a few ticks along after its level breaks or withdraws, someone buying every dip with hidden size &mdash; is sequencing over these episodes in the ledger, built with the family. The dividing line that keeps the suite retired is transition versus magnitude: everything here is an observable state change; the suite's dead weight was estimating how much remains, which no decision above consumes.</p>
+    </div>
+
+    <div class="qs">
+      <div class="qrow"><span class="qid">Q-LOAD.1</span><div><p>What counts as a campaign: does one qualifying burst arm the ledger, or does arming require two or more same-side bursts within a window? The logged episodes will measure both; your prior sets the log-mode definition.</p><p class="qa"><strong class="qa__k qa__k--ruled">Ruled</strong>Arming requires two or more same-side bursts within a window. A campaign is repeated by definition, and single-burst arming poisons the base rate with every one-off. The logs measure both definitions. Tracked as DE-8.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">Why</span>A campaign is repeated by definition. One qualifying burst is an event; two same-side bursts inside a window is a pattern of behaviour, and the loading family&rsquo;s entire claim is about behaviour over time rather than about any single print.</p><p><span class="qwhy__l">And</span>Single-burst arming poisons the base rate. A string of large same-side prints in a quiet tape is also a losing whale exiting, a spread leg, or roll flow, and one-burst arming admits every one of those.</p><p><span class="qwhy__l qwhy__l--warn">Not symmetric</span>Two-burst arming is later and rarer: fewer arms, each better founded. Since loading never emits on its own and only changes what the next event means, a false arm is <strong>not</strong> a false signal, but it is a corrupted prior, and that is worse than a false signal precisely because it is silent. Nothing downstream will report it.</p><p><span class="qwhy__l">Already live</span>The measure exists; the memory does not. The meta-order clusterer groups same-side prints within a time gap and a price tolerance into bursts and stamps a concentration score onto every large-trade alert. What is missing is not detection. It is that the burst evidence evaporates with its rolling window and nothing downstream treats it as a campaign.</p><p><span class="qwhy__l">Gate</span>DE-8. The 5.7 detectors running log-only, which measure both definitions, so the prior is falsifiable rather than permanent.</p></div></details></div></div>
+      <div class="qrow"><span class="qid">Q-LOAD.2</span><div><p>While the detectors run log-only, where should the episodes render: a Telegram thread, the dashboard tape, or both?</p><p class="qa"><strong class="qa__k qa__k--sup">Ruled, then superseded</strong>Answered as the dashboard tape and not Telegram, then superseded the same day by the operator who gave it, because the <em>premise</em> was withdrawn rather than the reasoning refuted. The detectors will not run log-only: emission is armed inside the sprint, Telegram included, so the live behaviour itself feeds the next round of improvements rather than waiting on one. Episodes go to each product's own Signals thread, episode-sourced messages carry a distinguishing marker, and the dashboard tape is still built but becomes a precondition for arming rather than a substitute for it.</p><details class="qwhy"><summary>Why this answer</summary><div class="qwhy__body"><p><span class="qwhy__l">The reasoning</span>Which I still think is right. A chart is read when the trader looks. A push arrives whether or not they look, and is emission in everything but name. Rendering log-only episodes to Telegram would have been emission wearing a log-only label.</p><p><span class="qwhy__l">Then</span>The operator withdrew the premise the same day. The detectors will not run log-only. Emission arms inside the sprint, Telegram included, so live behaviour feeds the next round of improvements rather than the improvements waiting on a shadow period.</p><p><span class="qwhy__l">The distinction</span>This is why the strike is marked rather than rewritten. The reasoning was never refuted; the conditional it was answering, <em>while the detectors run log-only</em>, stopped being the case. A withdrawn premise and a refuted argument are different failures, and only one of them is a mistake. Q-LGT.1 is the other kind, and holding the two side by side is the whole value of marking both in place.</p><p><span class="qwhy__l">The trade</span>Stated exactly: calibration now runs concurrently with live rather than as a gate in front of it, and the pre-launch bar goes up to pay for that. The outcome scorer and the dashboard tape become <strong>preconditions for arming</strong> rather than trailing phases; every threshold still ships as a logged prior fitted from the session profile; the rollout starts on GC alone; and the arming carries a kill switch read once per evaluation together with a per-product per-session emission budget and persistence through <span class="m">save_signal</span>.</p></div></details></div></div>
+    </div>
+  </section>
+  <!-- ── end part five ── -->
+
+  <hr class="div">
+
+  <!-- ── correction ─────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">One correction to an earlier version of this page</div>
+      <h2>SVI is not VPIN</h2>
+      <p>An earlier draft called SVI the flow-toxicity stack and said the VPIN naming referred to it. That was wrong, and the difference is one <span class="m">abs()</span> that inverts a read.</p>
+      <p>SVI is <strong>signed</strong>: <span class="m">(buy &minus; sell) / total</span>, averaged over a window. VPIN is <strong>unsigned</strong>: <span class="m">|buy &minus; sell| / total</span>. The two disagree most sharply exactly where SVI is most decisive. Buckets alternating between all-buy and all-sell give VPIN its maximum reading of 1.0 and give SVI 0.0, which SVI labels CHOPPY and reads as stand aside. Toxicity is VPIN's term of art, so it carries the same error.</p>
+      <p>The VPIN name survives in two harmless places: an environment alias that nothing sets, and the older documentation tree, which was ruled to stand as written.</p>
+    </div>
+  </section>
+
+  <hr class="div">
+
+  <!-- ── change log ─────────────────────────────────── -->
+  <section class="section">
+    <div class="col">
+      <div class="eyebrow">Provenance</div>
+      <h2>What moved, and what it cost before it moved</h2>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Fix</th><th>Change</th><th>The failure it closed</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="m">F1</span></td>
+            <td>Lone-leg guard on <span class="m">reversal_candidate</span></td>
+            <td>One flow leg voting beside a silent sibling could manufacture candidacy, and candidacy suspends R3 and R8. That turned a WAIT into an emitting REVERSAL.</td>
+          </tr>
+          <tr>
+            <td><span class="m">F2</span></td>
+            <td>Price vote added to the continuation branch, and R6 clause 2 stands down when <span class="m">pt</span> is set</td>
+            <td>Coherent flow one way under a trend the other way emitted a directional card, with nothing able to see the disagreement. This is the wrong-direction defect.</td>
+          </tr>
+          <tr>
+            <td><span class="m">F7</span></td>
+            <td>Trend escape on R8, paired to the side price left value on</td>
+            <td>R8's own escape clause was dead code, because the volume-profile classifier has no undegraded path and so its state is never <span class="m">CONTINUATION</span>. R8 is WAIT-class, so every trend that carried price clear of value was refused outright.</td>
+          </tr>
+          <tr>
+            <td><span class="m">F8a</span></td>
+            <td>The developing value area is now computed on all three products</td>
+            <td>It had been implemented and switched off since August, so the developing POC and value-area edges were absent from the prompt and from the level candidate menu. Turning it on moves the stop, which is why it was the operator's call rather than a coding one.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p class="footnote">All four are in the repo and none is deployed yet. F7's long-side arm had no test until a seventh mutation caught it: deleting the above-value half of the escape passed all 1,452 tests, because nothing exercised a rising trend leaving value upward.</p>
+    </div>
+  </section>
+
+</div>

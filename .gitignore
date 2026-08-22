@@ -218,3 +218,7 @@ docs/archive/*
 !docs/heatmap-poc-phase-2-rereview-codex.md
 !docs/heatmap-poc-phase-2-final-opus.md
 !docs/heatmap-poc-phase-2-final-codex.md
+# Source of the published "The Regime Cascade" artifact. Tracked because the
+# published page is the only other copy, and an artifact URL is not a backup.
+# Redeploys read this file, so edit it here rather than a scratch copy.
+!docs/regime-cascade.html
