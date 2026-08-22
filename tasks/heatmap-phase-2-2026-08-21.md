@@ -578,7 +578,32 @@
     the shipped configuration at all**, so its cost and its compression ratio are both unmeasured.
   - **My half of `tasks/deploy-handoff-2026-08-22.md` section 5**, which that file had listed as
     uncovered. The import check first, because it is measured to fail on the running image today.
-- **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
+- **NEXT:** 🚀 **THE DEPLOY IS RUNNING, OR HAS JUST RUN. Written BEFORE the dispatch so an
+  interruption mid-flight is legible rather than invisible.**
+  - **Operator reversed the do-not-deploy ruling, 2026-08-22:** *"do the absolutely necessary items
+    and deploy, you have my permission"*. This supersedes the morning's option 4. The condition that
+    ruling carried is met for `ab` and `ed`, and is **structurally unsatisfiable** for the
+    book-persistence / D358 session, which has ended (`ENOINBOX`); the operator waived it knowing
+    that, and the mitigation is that `tasks/deploy-handoff-2026-08-22.md` names
+    `tasks/book-persistence-plan.md` as the trigger for whoever resumes it.
+  - **Command:** `.\scripts\deploy.ps1`, from the repo root, from PowerShell, **no flags**. Not
+    `-Force` (the council named it a blocker in its own right; it skips the one gate that asks
+    whether the image corresponds to a commit at all), not `-SkipAIRoutePreflight`.
+  - **Commit being deployed:** `4fdb8380`. Any finding cited against this deploy resolves with
+    `git show 4fdb8380:<path>`, not against the working copy, which will have moved.
+  - **What it ships:** 57 commits from three sessions in one image. `deploy.ps1:511` builds with no
+    service argument, so there is no mechanism that splits it. Residual risk is **attribution**, not
+    quality: a fault after this is attributable to three sessions' work rather than one.
+  - **Preconditions measured in the same turn as the build**, per the handoff's own instruction to
+    re-run section 3 rather than trust it. 1 and 3 are perishable.
+  - **If this record is the last thing in the file, the deploy did not report back.** Recover with
+    `docker ps --format "{{.Names}} {{.Status}}"`, `docker image inspect booksmart-booksmart
+    --format '{{.Created}}'` against `4fdb8380`'s commit time, and `frontend/dist.next` still
+    existing, which means the build finished and the swap did not. Rollback is
+    `.\scripts\deploy.ps1 -Rollback`; the health gate at `:616` also auto-rolls-back stack-wide on a
+    detected crash-loop, by design, because all five images come from one commit.
+
+  Before that: step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
   legs ACCEPT-WITH-FIXES; part 3, the deploy, has EVERY TREE BLOCKER CLEARED as of 2026-08-22.**
 
   ✅ **`git status --porcelain --untracked-files=no` is EMPTY.** The operator ruled on the orphaned
