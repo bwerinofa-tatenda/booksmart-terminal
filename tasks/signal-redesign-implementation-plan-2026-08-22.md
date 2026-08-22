@@ -12,13 +12,20 @@ DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
   blind reviewer on P2 and P4 (§2 and §2.1).
+- **Scope widened by operator ruling: emission is armed inside this sprint,
+  Telegram included.** P7 became the go-live phase, P8 now carries the fits,
+  and D372's LOAD.2 answer is struck (§1).
 NEXT: Phase 0 step 1, the DE-9 percentile query (section 4, P0). Runnable
 before the deploy; touches nothing.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator.
-OPEN: the arming gate (P7) is an operator decision by construction. The
-explanation document stays paused behind an explicit go-ahead.
+OPEN: which Telegram thread P7 emits to. Recommended is the existing staging
+thread first, promoted to the main signals thread once live outcomes exist;
+the operator confirms, because it decides what the trader sees. Setting
+`TELEGRAM_SIGNALS_STAGING_THREAD_ID` is the one `.env.prod` write this plan
+needs, and it rides the deploy that ships the code. The explanation document
+stays paused behind an explicit go-ahead.
 
 ---
 
@@ -37,12 +44,29 @@ This plan turns decided design into an execution order. It decides nothing new.
 - Where this plan and the workspace plan disagree, the workspace plan wins and
   the disagreement is a defect in this file.
 
+⚠️ **Emission is IN scope, Telegram included. Operator ruling 2026-08-22, and it
+reverses what this plan's first revision said twice.** The build no longer ends
+at a log-only shadow with an arming gate in front of it. The ledger goes live
+inside this sprint, emitting to Telegram, because the operator wants the live
+behaviour itself to be the input to the next round of improvements rather than a
+reward for finishing. P7 is now the go-live phase instead of a decision point,
+and the bar in front of the first message rises to match.
+
+**What that supersedes.** D372's LOAD.2 answer reads "dashboard tape, not
+Telegram"; it is overruled by the operator who gave it, and the strike sits in
+the decision row itself per the Q-LGT.1 precedent. This plan's own exclusion of
+arming is deleted rather than softened.
+
+**It also restores a standing ruling this plan had quietly departed from.** The
+no-shadow-launch doctrine says verification runs concurrent with live rather
+than as a gate before it, and that the pre-launch bar goes UP in exchange. A
+log-only build ending at an arming gate is precisely the shadow launch that
+ruling rejects, so the first revision was the departure and this is the
+correction. Read it as a trade, not a relaxation: P7 spends the bar it raises.
+
 **Out of scope, deliberately, each with its reason:**
 
-- Arming emission. The whole build runs log-only; going live is P7's operator
-  gate and nothing before it makes the system more active.
-- Any Telegram surface for episodes (LOAD.2: dashboard tape only) and the
-  refill surface pick (D371, gated on `refill_episodes` filling).
+- The refill surface pick (D371, gated on `refill_episodes` filling).
 - The threshold hybrid, the 600 s clock, per-session SVI buckets: all killed by
   measurement (ledger 7.11) and ratified dead. Do not resurrect.
 - A vote for value (VP.3: voteless by design) and a momentum mirror for R5
@@ -263,9 +287,12 @@ DE-8's both-definitions logging confirmed by a query against the episode log.
    absorption, marker-state weights with far-states-location-only, HHI
    ordering, per-product options weight. R5 stays fade-only; value contributes
    geometry, never a vote.
-3. **Emission rule implemented but NOT armed:** conviction high AND fresh
-   confirming episode. Behind a default-off flag whose only consumer in this
-   sprint is the log line.
+3. **The emission rule:** conviction high AND fresh confirming episode. It
+   ships behind `episodes.emission_enabled`, off at merge so P4 through P6 land
+   without changing what the trader sees, and P7 turns it on rather than never.
+   ⚠️ **The flag is the kill switch, so it must be read per evaluation and not
+   captured at construction.** A flag latched at startup cannot stop anything
+   without a restart, which is the opposite of what a kill switch is for.
 
 Verify: decay and the emission predicate are property-tested (a statistic
 asserted only at saturation is the known trap: assert exact mid-range values,
@@ -292,14 +319,91 @@ Frontend checks are `npm run typecheck` and `npx vitest run`; **never a bare
 `npm run build`** (live caddy mount); the deploy's `dist.next` swap is the only
 build.
 
-### P7. Fits, evaluations, and the arming gate
+### P7. Go live (Opus 5 xhigh; the operator holds the switch)
 
-1. Once the log has sessions in it: DE-2 (reclaim boundary), DE-5 (clock fit),
-   DE-7 (acceptance), DE-8 (arming definition), DE-3 (flow-absorption
-   retire-or-keep). Each strike updates its row per D373.
-2. **The arming decision goes to the operator** with the scorer table and the
-   ledger's shadow record in hand. Emission is the one thing this plan never
-   turns on.
+The ledger starts emitting. The no-shadow ruling trades the shadow period for a
+higher bar in front of the first message, and this phase is where that bar gets
+paid rather than described.
+
+**Preconditions, all binary, checked before the flag flips:**
+
+1. P5's scorer has run, and its table has replaced the operator priors wherever
+   the sample supports it. The calibration is offline work over stored tape, so
+   emitting on uncalibrated priors would spend the channel's credibility for no
+   schedule gain.
+2. P6's dashboard tape is live, so an emission traces back to the episode that
+   caused it without anyone opening a database.
+3. The P2 and P4 dual reviews (§2.1) are closed with no unresolved blocker.
+4. The episode log has run a full session per product with no gaps, which is
+   what proves the detectors survive a real day rather than a fixture.
+
+**The emission path reuses what exists. No second path is built.**
+
+- Deliver through the existing broadcast methods in `telegram/bot.py`.
+- Persist through `save_signal` in `signals/repository.py`, which returns the
+  signal id the existing outcome machinery keys on (`signals/outcomes.py`,
+  `signals/attempts.py`, `signals/path_metrics.py`). ⚠️ **This is the whole
+  learning loop, so it is not optional plumbing.** An emission nobody scores
+  afterwards teaches nothing, and learning from live behaviour is the entire
+  reason for arming early.
+- Every persisted row carries the episode id, the evidence case, the conviction
+  at emit and the ledger state, so the improvement discussions argue from the
+  record instead of from memory of what the chart looked like.
+
+**Which thread. Recommended below; the operator confirms, because it decides
+what the trader sees.** The supergroup already carries a staging signals thread
+(78468 per `config.py`), reached by `broadcast_signal_staging` in
+`telegram/bot.py`, which hard-suppresses while its id is unset. Measured
+2026-08-22 by redacted grep: `TELEGRAM_SIGNALS_STAGING_THREAD_ID` is **not set
+in `.env.prod`**, so that method is silent today.
+
+Recommendation: emit there for the first stretch, then promote to the main
+signals thread once the scorer has live outcomes to set beside the stored-tape
+ones. Both are live Telegram watched in real time, so this is not a shadow
+period by another name; it keeps a new mechanism's first sessions out of the
+thread the trader already trusts, and the promotion is one config line.
+
+⚠️ **Setting that thread id is an `.env.prod` write, which is a staged deploy.**
+The file is read at container CREATE, so the edit lies inert for as long as the
+containers happen to live and then fires in full on the next recreate (D305,
+which cost 35 hours of tape). Two consequences: the write is a targeted `sed -i`
+on that one key or an operator action. It is never a file rewrite and never
+reached through the file tools. It should also ride the deploy that ships the code, so the
+edit and its effect land together instead of leaving a dormant gap for a later
+session to detonate.
+
+**The operational bar, which is what the raised pre-launch bar actually buys:**
+
+- **A kill switch that is not a deploy.** `episodes.emission_enabled` lives in
+  the product template under `config/`, a live bind mount, so flipping it off
+  reaches every new evaluation the moment the edit returns. That only holds if
+  P4 read the flag per evaluation, so verify it from inside the container
+  rather than from the repo.
+- **An emission budget per product per session**, so a misfiring detector costs
+  the trader a handful of messages rather than a flooded phone. The cap is a
+  config value, and hitting it logs loudly, because a silent cap and a quiet
+  market look identical afterwards.
+- **A message on a phone cannot be recalled.** The record is reversible and the
+  delivery is not, and that asymmetry is the reason for both the budget and the
+  calibration. Worth stating rather than assuming.
+
+**Go live, in this order:**
+
+1. Flip the flag for ONE product first, GC, which has the richest episode
+   history, and watch one full session.
+2. Report what it emitted against what the ledger said and what the tape did.
+3. Extend to ES and NQ on the operator's word.
+
+### P8. Fits, evaluations, and tuning from live behaviour
+
+1. The DE rows the log can now answer: DE-2 (reclaim boundary), DE-5's fit
+   half, DE-7 (acceptance), DE-8 (arming definition), and DE-3's
+   retire-or-keep verdict. Each strike updates its row per D373.
+2. **The live emissions become evidence.** The scorer re-runs with live
+   outcomes beside the stored-tape ones, and where the two disagree, the
+   disagreement is the finding and goes to the ledger.
+3. The improvement discussions the operator armed for happen here, with the
+   record in hand: what fired, what it was worth, which weight was wrong.
 
 ## 5. Cross-cutting rules the implementer re-reads
 
@@ -307,8 +411,13 @@ build.
   <paths>`; commit and push per completed step; the STATUS block here updates
   with every state-changing step, dispatches included.
 - Migrations ride the 0038 rule; `config/` and `skills/` are live bind mounts
-  with the ordering check; `.env.prod` is never opened, and no step here needs
-  it.
+  with the ordering check. **`.env.prod` is never opened**, and exactly one step
+  needs it changed: P7's staging thread id, which is a targeted `sed -i` on that
+  single key or an operator action, riding the deploy that ships the code.
+- **From P7 onward the system is live to a human's phone.** Any change to the
+  ledger, a weight, a detector or the emission predicate is a change to what
+  the trader receives, so it carries the kill switch and the budget in its
+  blast-radius thinking, not only the test suite.
 - New `Dnnn` rows only in `docs/work-inventory.md`, allocated at the Edit.
 - Anything learned about the tape during fixtures or scoring goes to
   `docs/market-dynamics-ledger.md` in the turn it is learned.
@@ -320,14 +429,17 @@ build.
 ## 6. Completion criteria (binary, checked at close)
 
 1. All six P1-P6 surfaces merged, each with red-first history and killed
-   mutations.
+   mutations; P7 live; P8's rows struck.
 2. Migration 0039 applied-with-image on whatever deploy carries P2.
-3. Episode log filling in production for every detector, log-only.
-4. Ledger shadow-running with the changelog visible in logs; emission flag
-   default-off, pinned by a test.
-5. Scorer table exists with evidence labels; DE rows updated.
+3. Episode log filling in production for every detector.
+4. Ledger emitting live to Telegram under the budget and the kill switch, with
+   the changelog visible in logs. The flag's off-at-merge default is pinned by
+   a test, and the kill switch is verified from inside the container.
+5. Scorer table exists with evidence labels; DE rows updated. Emitted signals
+   carry outcome rows, so the live half is measurable and not merely visible.
 6. **Four review reports exist for the two crucial phases** (§2.1): a phase
    report and a Codex report for P2, the same pair for P4, each carrying its
    reviewed commit and, for the Codex pair, its verbatim invocation line.
-7. Council review on the whole close; findings filed; arming decision handed
-   to the operator with the evidence attached.
+7. Council review on the whole close, and it reviews a LIVE emission path
+   rather than a dormant one, which is the highest blast radius this plan
+   reaches; findings filed before anything else happens.

@@ -1517,3 +1517,40 @@ skipped: one fetch would have settled both halves before the message was sent.
 | Codex `gpt-5.6-sol` xhigh as a second blind reviewer on P2 and P4 | the plan, §2 routing table and new §2.1 |
 | The four report paths, and the ARGV-token invocation gotcha | the plan, §2.1 |
 | Fable withdrawn on measured parity-at-higher-cost | the plan, §2 note; `tasks/lessons.md`, 2026-08-22, "A tier claim is not a measurement" |
+
+## 2026-08-22 - Arm the emission inside the sprint, Telegram included
+
+**"one more thing I noticed from the plan: it says arming emmission is out of scope - I want this
+in the scope, I want to see how it behaves live, this can lead to further discussions that can lead
+to improvements, this includes emission to telegram. make these updates to the plan then pause"**
+
+**The ruling.** The signal redesign does not end at a log-only shadow with an arming gate in front
+of it. The ledger emits live, to Telegram, inside this sprint. The operator's reason is the part
+worth keeping: live behaviour is the INPUT to the next round of improvements, not the reward for
+finishing, so withholding it withholds the evidence that would improve the thing.
+
+**Why this is a correction rather than a concession, and I should have caught it myself.** The
+standing no-shadow-launch ruling already says verification runs concurrent with live rather than as
+a gate before it, and that the pre-launch bar goes UP in exchange. My plan's log-only build ending
+at an arming gate was exactly the shape that ruling rejects, so the first revision was the
+departure. The plan now spends the raised bar rather than describing it: the scorer's calibration
+and the dashboard tape become preconditions for arming instead of trailing phases, and the go-live
+carries a per-evaluation kill switch, a per-product per-session emission budget, and persistence
+through `save_signal` so every emission is scored afterwards. That last one is the load-bearing
+piece, because an emission nobody scores teaches nothing, which would defeat the reason for arming.
+
+**One question comes back to the operator**, because it decides what the trader sees rather than how
+the code behaves: which thread. The supergroup already carries a staging signals thread (78468) with
+a broadcast method that hard-suppresses while its id is unset, and a redacted grep confirms
+`TELEGRAM_SIGNALS_STAGING_THREAD_ID` is not set in `.env.prod`. My recommendation, and it is mine
+per D298: emit there first, promote to the main signals thread once live outcomes exist. Both are
+live Telegram; it keeps a new mechanism out of the thread the trader already trusts, and promotion
+is one config line. Setting that id is the single `.env.prod` write the plan needs, and it rides the
+deploy that ships the code so it cannot lie dormant and detonate later.
+
+| what was ruled | where it lives now |
+|---|---|
+| Emission armed inside the sprint, Telegram included | the plan, §1 and P7 (go-live), P8 (fits) |
+| Q-LOAD.2's "dashboard tape, not Telegram" struck, its premise withdrawn | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.5 |
+| Kill switch, emission budget, outcome persistence, one-product-first rollout | the plan, P7 |
+| Which thread, and the `.env.prod` write it needs | the plan's STATUS OPEN field; awaiting the operator |

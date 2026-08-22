@@ -1459,11 +1459,21 @@ Q-regex in the transcription checker already matches them):
 > into the population, which poisons the base rate the logged episodes exist to
 > establish. This is the log-mode prior only; both definitions are measured from the
 > same logs, tracked as **DE-8**.
-> **Q-LOAD.2: the DASHBOARD TAPE, not Telegram, while the detectors run log-only.**
+> ~~**Q-LOAD.2: the DASHBOARD TAPE, not Telegram, while the detectors run log-only.**
 > This follows §8.0 rather than negotiating with it. A chart is read when the trader
 > looks, which is what "loading never emits on its own" describes; a Telegram push
 > arrives whether or not they look and reads as something to act on, which is
-> emission in everything but name. Same line as D371 draws for the refill surface.
+> emission in everything but name. Same line as D371 draws for the refill surface.~~
+> ⚠️ **STRUCK 2026-08-22 by the operator who gave it, and read the reason carefully,
+> because the answer was not wrong.** Its premise was withdrawn. Every clause above is
+> conditioned on "while the detectors run log-only", and the same day the operator
+> ruled that they will NOT run log-only: emission is armed inside the sprint, Telegram
+> included, so the live behaviour can feed the next round of improvements. The
+> objection this answer raised, that a Telegram push is emission in everything but
+> name, is now the intent rather than the hazard. So the reasoning stands and simply
+> no longer applies. The dashboard tape is still built (P6) and is now a precondition
+> for arming rather than a substitute for it. Destination:
+> `tasks/signal-redesign-implementation-plan-2026-08-22.md` §1 and P7.
 
 - Q-LOAD.1—What counts as a campaign: does one qualifying burst arm the
   ledger, or does arming require two or more same-side bursts within a window?
