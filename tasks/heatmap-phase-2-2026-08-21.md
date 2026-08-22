@@ -1683,8 +1683,14 @@
   - ~~Whether `permessage-deflate` is worth paying at 20 Hz.~~ **ANSWERED, measured 2026-08-21:
     keep it, leave `compression` unset.** The section below has the table and the control that
     decides it. Still to confirm on live tape at BENCH 3, since the frames were synthetic.
+    ➡️ **Now also `docs/work-inventory.md` DE-13**, under D373. This block is where an open item goes
+    to be forgotten once the task closes, which is precisely the access pattern that table exists to
+    fix, so the row is the durable copy and this line is the pointer.
   - Whether 1,024 rows is the right band. BENCH 3 at 2.9 decides it, before any GPU work depends
-    on it.
+    on it. ➡️ **Now also DE-10.** Note what the row adds that this line does not: the BKH2 header
+    carries only a `dropped` count, which cannot tell one level a tick outside the band from a wall
+    two hundred ticks out, so **nothing shipped can falsify the width**. The probe computes the
+    out-of-band total size and max distance, which can.
 
 ## Anchor drift, measured 2026-08-21
 
