@@ -145,6 +145,7 @@ docs/*
 !docs/documentation/**
 !docs/*-review.md
 !docs/*-gate-*.md
+!docs/frontend-settings-relocation-review-2026-08-22.md
 
 # Completed work, moved out of the docs/ root on 2026-08-11. The directory is
 # un-ignored so git descends into it, then its contents are re-ignored, so the
