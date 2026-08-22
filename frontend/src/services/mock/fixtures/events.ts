@@ -248,6 +248,14 @@ function buildSweep(product: ProductId, rng: Rng): Record<string, unknown> {
   };
 }
 
+export const MARKER_STATES = [
+  'DEFENDED_LEVEL',
+  'MAGNET_TARGET',
+  'ABSORPTION',
+  'PULL_UNFILLED',
+  'INTEREST_FADING',
+] as const;
+
 function buildLiquidityMarker(product: ProductId, rng: Rng): Record<string, unknown> {
   const f = facts(product);
   const eventType = pick(rng, ['STACKING', 'PULLING'] as const);
@@ -268,9 +276,15 @@ function buildLiquidityMarker(product: ProductId, rng: Rng): Record<string, unkn
     stacking_count: randInt(rng, 0, 20),
     pulling_count: randInt(rng, 0, 20),
     dominant: pick(rng, ['BID', 'ASK'] as const),
-    implication: pick(rng, ['SUPPORT', 'RESISTANCE', 'NEUTRAL'] as const),
+    // BULLISH/BEARISH/NEUTRAL, which is what the producer emits and what the
+    // badge colours on. The old SUPPORT/RESISTANCE pair was the four-way
+    // vocabulary and no longer appears anywhere: all 64,050 stored rows carry
+    // one of these three.
+    implication: pick(rng, ['BULLISH', 'BEARISH', 'NEUTRAL'] as const),
     size_bucket: pick(rng, ['SMALL', 'MEDIUM', 'LARGE'] as const),
     window_seconds: 60,
+    marker_state: pick(rng, MARKER_STATES),
+    distance_ticks: randInt(rng, 0, 40),
   };
 }
 

@@ -67,22 +67,24 @@ describe('normalizeTapeEvent — the six wire shapes + D-H9 dedup ids', () => {
     expect(ev.fields).toBe('FT 5m · SELL 320 (from #LT77)');
   });
 
-  it('LIQUIDITY_MARKER: size=|volume_delta|, id=timestamp+price_level+event_type, STACKING→bull + AT LEVEL', () => {
+  it('LIQUIDITY_MARKER: size=|volume_delta|, id=timestamp+price_level+event_type, BULLISH→bull + AT LEVEL', () => {
     const ev = norm('LIQUIDITY_MARKER', {
       timestamp: 4000, price_level: 2648, event_type: 'STACKING', side: 'BUY',
       volume_delta: -640, size_bucket: 'LARGE', at_key_level: true,
+      implication: 'BULLISH', marker_state: 'DEFENDED_LEVEL', distance_ticks: 2,
     });
     expect(ev.size).toBe(640); // abs
     expect(ev.id).toBe('4000+2648+STACKING');
-    expect(ev.badgeVariant).toBe('bull'); // STACKING
+    expect(ev.badgeVariant).toBe('bull'); // implication
     expect(ev.badgeLabel).toBe('STACKING');
     expect(ev.fields).toBe('STACKING BUY · Δ−640 · LARGE · AT LEVEL');
 
     const pull = norm('LIQUIDITY_MARKER', {
       timestamp: 4001, price_level: 2648, event_type: 'PULLING', side: 'SELL',
       volume_delta: 200, size_bucket: 'SMALL', at_key_level: false,
+      implication: 'BEARISH', marker_state: 'PULL_UNFILLED', distance_ticks: 3,
     });
-    expect(pull.badgeVariant).toBe('bear'); // PULLING
+    expect(pull.badgeVariant).toBe('bear'); // implication
     expect(pull.fields).not.toContain('AT LEVEL');
   });
 

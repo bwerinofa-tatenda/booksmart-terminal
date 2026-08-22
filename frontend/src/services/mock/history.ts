@@ -10,7 +10,7 @@
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import { buildMockDecision } from './emissionDecision';
-import { MOCK_PRODUCT_FACTS, REGIME_COMBOS, regimeTransitionFields } from './fixtures/events';
+import { MARKER_STATES, MOCK_PRODUCT_FACTS, REGIME_COMBOS, regimeTransitionFields } from './fixtures/events';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from './prng';
 import { MOCK_SIGNAL_COUNT, mockSignalCode } from './signalIds';
 
@@ -381,10 +381,17 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       stacking_count: randInt(rng, 0, 20),
       pulling_count: randInt(rng, 0, 20),
       dominant: pick(rng, ['BID', 'ASK'] as const),
-      implication: pick(rng, ['SUPPORT', 'RESISTANCE', 'NEUTRAL'] as const),
+      // BULLISH/BEARISH/NEUTRAL, the vocabulary the producer emits and the badge
+      // colours on. SUPPORT/RESISTANCE was the four-way scheme and appears in no
+      // stored row.
+      implication: pick(rng, ['BULLISH', 'BEARISH', 'NEUTRAL'] as const),
       size_bucket: pick(rng, ['SMALL', 'MEDIUM', 'LARGE'] as const),
       window_seconds: 60,
       sample_count: randInt(rng, 5, 200),
+      // History serves both rather than defaulting them, and a pre-F16 row has
+      // neither, so the mock produces that row too.
+      marker_state: rng() < 0.1 ? null : pick(rng, MARKER_STATES),
+      distance_ticks: rng() < 0.1 ? null : randInt(rng, 0, 40),
     };
   },
   liquidity_regimes: (p, rng, ts) => ({

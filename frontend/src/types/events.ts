@@ -190,6 +190,12 @@ export interface LiquidityMarkerEvent {
   implication: string;
   size_bucket: string;
   window_seconds: number;
+  // F16's five-state read, and the distance that decides it before fill versus
+  // cancel does. Nullable because history serves the field rather than
+  // defaulting it: a NULL marker_state marks a row written by the four-way sign
+  // flip, so a client can split on the scheme instead of pooling opposite labels.
+  marker_state: string | null;
+  distance_ticks: number | null;
   // No sample_count. The live marker stopped carrying one when F14 took MBO
   // off this book; history rows keep the field, because old rows have one.
 }

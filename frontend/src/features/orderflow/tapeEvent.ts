@@ -147,7 +147,15 @@ function normLiquidityMarker(raw: Record<string, unknown>): TapeEvent | null {
   const side = str(raw.side);
   const sizeBucket = str(raw.size_bucket);
   const atLevel = raw.at_key_level === true;
-  const variant: BadgeVariant = eventType === 'STACKING' ? 'bull' : eventType === 'PULLING' ? 'bear' : 'neut';
+  // Colour from the producer's own read, not from the direction of the size
+  // change. Stacking near price and stacking forty ticks away mean opposite
+  // things, and liquidity pulled off a level that keeps refilling is bullish
+  // absorption rather than a bearish pull. The producer resolves all of that in
+  // _classify_marker_state and ships the answer as implication; anything else,
+  // including a payload that carries none, stays neutral rather than guessing.
+  const implication = str(raw.implication);
+  const variant: BadgeVariant =
+    implication === 'BULLISH' ? 'bull' : implication === 'BEARISH' ? 'bear' : 'neut';
   let fields = `${eventType} ${side ?? '—'} · Δ${vd === null ? '—' : fmtDeltaFull(vd)} · ${sizeBucket ?? '—'}`;
   if (atLevel) fields += ' · AT LEVEL';
   return {
