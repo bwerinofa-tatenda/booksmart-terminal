@@ -315,7 +315,11 @@ calibrated against, recorded in the ledger document, not a live component.
 
 ### P6. The dashboard tape surface (Opus 5 high)
 
-Episodes render on the dashboard tape while log-only (LOAD.2): WS event type,
+Episodes render on the dashboard tape. ⚠️ **Read the LOAD.2 answer's framing as
+struck: this is no longer "the tape INSTEAD of Telegram while log-only", it is
+the tape as a PRECONDITION for arming Telegram.** P7 will not flip the flag
+until this phase is done, because the tape is where a misfiring detector is
+diagnosed once messages are already going out. Scope: WS event type,
 serializer entry, `frontend/contract/ws_contract.json` addition (nullable
 fields for old rows, the D370 precedent), history route, tape rendering.
 Frontend checks are `npm run typecheck` and `npx vitest run`; **never a bare

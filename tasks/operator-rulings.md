@@ -1539,21 +1539,37 @@ carries a per-evaluation kill switch, a per-product per-session emission budget,
 through `save_signal` so every emission is scored afterwards. That last one is the load-bearing
 piece, because an emission nobody scores teaches nothing, which would defeat the reason for arming.
 
-**One question comes back to the operator**, because it decides what the trader sees rather than how
+~~**One question comes back to the operator**, because it decides what the trader sees rather than how
 the code behaves: which thread. The supergroup already carries a staging signals thread (78468) with
 a broadcast method that hard-suppresses while its id is unset, and a redacted grep confirms
 `TELEGRAM_SIGNALS_STAGING_THREAD_ID` is not set in `.env.prod`. My recommendation, and it is mine
 per D298: emit there first, promote to the main signals thread once live outcomes exist. Both are
 live Telegram; it keeps a new mechanism out of the thread the trader already trusts, and promotion
 is one config line. Setting that id is the single `.env.prod` write the plan needs, and it rides the
-deploy that ships the code so it cannot lie dormant and detonate later.
+deploy that ships the code so it cannot lie dormant and detonate later.~~
+
+⚠️ **REFUTED by the operator in the next message, and it is D298's diligence half failing exactly as
+D298 describes.** The staging thread does not exist. It is a name in a `config.py` comment, and it
+fails twice over rather than once: `TELEGRAM_SIGNALS_STAGING_THREAD_ID` is unset, *and* the
+`signals_staging` category is absent from every profile's `delivery.threads` whitelist, so the bot
+would suppress it at the send choke point even with an id. **I recommended emitting somewhere I had
+not confirmed existed**, and the property that would have settled it - is this destination actually
+reachable - was one grep of `config/profiles/*.yaml` away. The operator settled it with a screenshot:
+one supergroup, and signals go to the three Signals threads respectively.
+
+✅ **What is true instead:** each product emits to its own Signals thread (GC 14, ES 4, NQ 10), the
+map lives in `config/profiles/*.yaml` and NOT in the environment, **no `.env.prod` write is needed at
+all**, and the staged-detonation hazard that paragraph invoked does not apply here. Episode-sourced
+messages are distinguished by a marker in the signal header instead, which is what the separate
+thread was reaching for.
 
 | what was ruled | where it lives now |
 |---|---|
 | Emission armed inside the sprint, Telegram included | the plan, §1 and P7 (go-live), P8 (fits) |
-| Q-LOAD.2's "dashboard tape, not Telegram" struck, its premise withdrawn | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.5 |
-| Kill switch, emission budget, outcome persistence, one-product-first rollout | the plan, P7 |
-| Which thread, and the `.env.prod` write it needs | SETTLED below; no env write is needed |
+| Q-LOAD.2's "dashboard tape, not Telegram" struck, its premise withdrawn | `tasks/signal-redesign-workspace-plan-2026-08-21.md` §8.5 **and** `docs/work-inventory.md` D372's own row, which is where the answer was recorded and where it was still standing un-struck until the grooming pass of 2026-08-22 |
+| The "log first, emit later" passage the ruling overturns | struck in three places: the workspace plan's part-five prose, the published artifact, and P6 of the implementation plan, which had described the dashboard tape as the alternative to Telegram rather than as a precondition for it |
+| Kill switch, emission budget, outcome persistence, one-product-first rollout | the plan, P7. Three of these depend on a later evaluation and now carry rows: **DE-14** (retire the newly live rider), **DE-15** (fit the emission budget), **DE-16** (extend beyond GC) |
+| Which thread, and the `.env.prod` write it needs | SETTLED below; **no env write is needed**, and the staging-thread recommendation above it is struck as refuted |
 
 ## 2026-08-22 - The three Signals threads, and a marker on episode-sourced messages
 

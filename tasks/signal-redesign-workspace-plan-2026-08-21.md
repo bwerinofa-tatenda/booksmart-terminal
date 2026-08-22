@@ -1375,11 +1375,19 @@ roll windows, require follow-through, require repetition. But how often
 genuine loading precedes a trend versus precedes nothing is a number nobody
 has. And thresholds are per-product and per-time-of-day: quiet, large and
 cluster must come from measured percentiles against the session profile, not
-from constants. So the path is log first, emit later: the detectors ship as
+from constants. ~~So the path is log first, emit later: the detectors ship as
 episode loggers persisting to the database with no influence on emission, run
 for weeks on live tape, and the ledger weights are set from measured lift—the
 same way the five marker states earned trust, with thousands of stamped
-rows before doctrine leaned on them. The whole layer is pure functions over
+rows before doctrine leaned on them.~~ ⚠️ **SUPERSEDED 2026-08-22 by the
+emission-arming ruling, and the two risks stated above are NOT dismissed with
+it.** Calibration now runs concurrently with live rather than as a gate in
+front of it, and what pays for that is a higher pre-launch bar: the outcome
+scorer and the dashboard tape become preconditions for arming rather than
+later phases, every threshold still ships as a logged prior fitted from the
+session profile rather than as a constant, the rollout starts on GC alone, and
+the arming carries a kill switch read once per evaluation plus an emission
+budget. See `tasks/signal-redesign-implementation-plan-2026-08-22.md` P7. The whole layer is pure functions over
 events already computed: no model call, kilobytes of state. What cannot be
 promised is the origin tick: the mechanical read confirms only after the
 reclaim or acceptance verdict, minutes behind the ideal discretionary read of
