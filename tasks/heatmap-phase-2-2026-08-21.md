@@ -26,11 +26,25 @@
   gates only the shipping paths, so N8 read clean while eight tracked files were dirty: six
   documentation and task files five days stale, and two frontend test files. **None is mine and
   none changes what ships**; the block is the gate, which is right to be whole-tree. The only flag
-  that clears it is `-Force`, which the council named as a blocker in its own right. **Owners have
-  been asked; the unblocking action is theirs or the operator's, not mine.** ⚠️ **And 2.9 BENCH 3
-  is separately blocked because the market is closed**, so this phase cannot close on the clock
-  either.
-- **LAST UPDATED:** 2026-08-22, **the deploy is blocked a second time and on a different thing**:
+  that clears it is `-Force`, which the council named as a blocker in its own right. ✅ **THE
+  OPERATOR HAS NOW RULED, 2026-08-22: "I'll go with your recommendations for the fixes."** Recorded
+  per D298 as *operator went with a decision I recommended*, not as their own decision: the
+  recommendation was mine, so the orphan commits and anything that goes wrong in them are mine too.
+  The unblocking action is therefore to commit the eight orphaned files as recovered work, in two
+  commits whose messages say plainly that this session did not author them, with the frontend three
+  all-or-none. ⚠️ **And 2.9 BENCH 3 is separately blocked because the market is closed**, so this
+  phase cannot close on the clock either. 🔎 **One new finding on the deploy, from the operator's
+  own question: NEITHER COUNCIL LEG AUDITED THE MIGRATION `alembic upgrade head` WILL APPLY.** The
+  DB is at `0037`, the script head is `0038`, so this deploy runs exactly one migration,
+  `alembic/versions/0038_refill_episodes.py`, and codex says in terms at
+  `docs/heatmap-poc-phase-2-final-codex.md:402` that the refill migration was not reviewed.
+- **LAST UPDATED:** 2026-08-22, **the operator ruled on the orphaned set and went with the
+  recommendation I made** ("I'll go with your recommendations for the fixes"), so the second deploy
+  blocker has a cleared path: commit the eight as recovered orphaned work, frontend three
+  all-or-none. Measured in the same turn, off the operator's own question: **the council audited
+  neither migration**, and this deploy applies exactly one, `0038_refill_episodes` (DB at `0037`,
+  head `0038`), which codex names as out of scope at `:402`. Before that: **the deploy is blocked a
+  second time and on a different thing**:
   `deploy.ps1:466` gates the WHOLE tree while N8 gates the shipping paths, and eight tracked files
   are dirty, none of them mine and six of them five days stale. **`frontend/node_modules` was found
   broken and repaired with `npm ci`**, which would have failed the deploy's frontend leg. All other
