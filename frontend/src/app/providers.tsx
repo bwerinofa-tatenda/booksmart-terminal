@@ -3,7 +3,7 @@ import { useLocation, useParams } from 'react-router';
 import { ToastProvider } from '../components/Toast';
 import { useToast } from '../components/toastContext';
 import { isSectionId, type SectionId } from './sections';
-import type { ProductId } from '../products/registry';
+import { DEFAULT_PRODUCT, routeProduct } from '../products/registry';
 import type { DataSource } from '../services/datasource/DataSource';
 import { MockDataSource } from '../services/datasource/MockDataSource';
 import { WebSocketDataSource } from '../services/datasource/WebSocketDataSource';
@@ -17,9 +17,6 @@ import { useConnectionStore } from '../store/connection';
 import { initTheme } from '../theme/theme';
 import { initUiScale } from '../theme/uiScale';
 import { DataSourceContext } from './dataSourceContext';
-
-/** Default active product for the P2 connection bootstrap (P3 drives it by route). */
-const DEFAULT_PRODUCT: ProductId = 'gc';
 
 /** Boots the theme + UI-scale runtimes (attributes + media/observer sync). StrictMode-safe. */
 function ThemeBoot({ children }: { children: ReactNode }) {
@@ -61,10 +58,16 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
   const bootSectionRef = useRef<SectionId | undefined>(
     isSectionId(params.section) ? params.section : undefined,
   );
-  // Same capture-at-mount rule for the live column opt-in: the boot connection
-  // is opened once, and ProductProvider re-asserts the set on every later
-  // change including this one.
-  const bootHeatRef = useRef(liveHeatRequested(useLocation().search));
+  // Same capture-at-mount rule for the live column opt-in, with one extra
+  // condition the section does not need. The boot connection is always the
+  // DEFAULT product, so on `/nq/chart?heat=1` an unconditional opt-in asks GOLD
+  // to walk its book twenty times a second for a page that renders NQ.
+  // ProductProvider re-asserts the correct set an effect later, so the window is
+  // short; short is not a property to rest on, because the correction is a
+  // REPLACE and anything that delays it holds the wrong subscription open.
+  const bootHeatRef = useRef(
+    liveHeatRequested(useLocation().search) && routeProduct(params.product) === DEFAULT_PRODUCT,
+  );
 
   useEffect(() => {
     const mock = import.meta.env.VITE_USE_MOCK === 'true';

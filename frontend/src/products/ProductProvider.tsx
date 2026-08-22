@@ -12,7 +12,7 @@ import {
   liveHeatRequested,
 } from '../services/ws/topics';
 import { tolerateTopicError } from '../services/ws/subscribeSafety';
-import { isProductEnabled, isProductId, peerOf, PRODUCTS, type ProductId } from './registry';
+import { isProductEnabled, peerOf, routeProduct, PRODUCTS, type ProductId } from './registry';
 import { ProductContext, type ProductContextValue } from './productContext';
 import { sessionCloses, tradingDayStartEpoch } from './tradingDay';
 
@@ -37,8 +37,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   // one price.
   const heat = liveHeatRequested(useLocation().search);
 
-  const active: ProductId =
-    isProductId(params.product) && isProductEnabled(params.product) ? params.product : 'gc';
+  const active: ProductId = routeProduct(params.product);
   const section: SectionId | undefined = isSectionId(params.section) ? params.section : undefined;
   const peer = peerOf(active);
 

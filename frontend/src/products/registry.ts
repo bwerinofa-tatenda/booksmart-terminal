@@ -40,3 +40,19 @@ export function peerOf(id: ProductId): ProductId | null {
 export function isRoutableProduct(v: string | undefined): v is ProductId {
   return isProductId(v) && isProductEnabled(v);
 }
+
+/** The product a route resolves to when it names none, or names one that is off. */
+export const DEFAULT_PRODUCT: ProductId = 'gc';
+
+/**
+ * The product a route names, as one answer rather than two.
+ *
+ * The connection bootstrap and the product hub both need this, and they used to
+ * derive it separately: the hub inline from `params.product`, the bootstrap not
+ * at all, because it opens the default connection and had no reason to care.
+ * That gap is what let the boot topic set carry the active product's `?heat=1`
+ * opt-in onto the default product's connection.
+ */
+export function routeProduct(v: string | undefined): ProductId {
+  return isRoutableProduct(v) ? v : DEFAULT_PRODUCT;
+}
