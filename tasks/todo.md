@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### Frontend UI: settings relocation, gear icon, ink drawings (2026-08-22)
 
-**STATUS:** IN PROGRESS
+**STATUS:** DONE
 **LAST UPDATED:** 2026-08-22
 **DONE:** baseline green 44/44 on the three existing files; red tests for all four
 changes `07ff1fc1` — 5 failures, each for the stated reason ('#0ff' vs '#eee',
@@ -23,14 +23,22 @@ toolbar seg deleted: toolbar test fails; popover section deleted: SettingsPopove
 test fails), reverts confirmed by empty diff; `npx tsc -b` clean; full
 `npx vitest run` 144 files / 1602 tests green; eslint clean on the nine touched
 files; `graphify update .` run.
-**NEXT:** opus-phase-reviewer DISPATCHED (operator asked for an xhigh review of
-this work). Report path: `docs/frontend-settings-relocation-review-2026-08-22.md`
-(+ `.gitignore` negation to land with it). Commits under review: `07ff1fc1` (red)
-and `c69ec170` (green); citations resolve with `git show c69ec170:<path>`. Scope:
-the two commits only — the four operator asks, red-before-green integrity, guard
-quality, blast radius. Check for its output: `ls
-docs/frontend-settings-relocation-review-2026-08-22.md`. On return: write/keep
-the report tracked, fix real findings, push, trace-to-request, close.
+**NEXT:** nothing — task closed. Review returned: **APPROVE**, 4 minor findings
+(report at `docs/frontend-settings-relocation-review-2026-08-22.md`, reviewed
+`07ff1fc1` + `c69ec170`). All four applied same turn: F1 new `TopBar.test.tsx`
+pins the settings button's accessible name + `aria-hidden` on the gear svg; F2
+preview-only ink assertion in the `:290` drawings test; F3 `aria-pressed` read
+pins in both new control tests; F4 role-based absence pins beside the text ones.
+Mutation pass on all five new guards: each killed by exactly its own test,
+reverts confirmed by empty diff. 49/49 targeted, `tsc -b` 0, eslint 0, vale 0 on
+the report (headings restyled `Fn [minor]`, two Oxford commas). `.gitignore`
+negation committed early as `4fdb8380` on a deploy-gate request from the peer
+session.
+**OPEN:** reviewer's one open question, and it is a UI design call for the
+operator: `#chartbar` (chart.css:15) has no `flex-wrap` and gained a fifth
+control; content minimum lands near 1150px, so on a narrower viewport the bar
+would overflow. jsdom cannot settle it; needs an eyeball or an operator ruling
+if narrow layouts matter.
 **DECIDED:** custom SVG gear + icon-only wheel seg (operator chose via question);
 `dc.colors.ink` for drawing strokes instead of a literal `#f0f0f5` (my recommendation,
 operator approved with the plan). Full plan:

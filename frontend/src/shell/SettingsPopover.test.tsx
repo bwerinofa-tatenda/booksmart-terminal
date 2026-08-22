@@ -122,7 +122,10 @@ describe('SettingsPopover — chart text size (moved from the overlays popover)'
 
     expect(screen.getByText('CHART TEXT')).toBeInTheDocument();
     // getByText, not getByRole — see the CUSTOM test above for why (portal a11y-hidden).
+    // Read path: the seg must render the store's value ('m' from reset), not a constant.
+    expect(screen.getByText('M')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByText('XL'));
     expect(useThemeStore.getState().chtext).toBe('xl');
+    expect(screen.getByText('XL')).toHaveAttribute('aria-pressed', 'true');
   });
 });

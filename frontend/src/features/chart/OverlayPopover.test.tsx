@@ -28,9 +28,12 @@ describe('OverlayPopover', () => {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     // Moved out 2026-08-22: CHART TEXT to the settings popover, SCROLL WHEEL to the
-    // chart toolbar. Absence here is the pin on that move.
+    // chart toolbar. Absence here is the pin on that move — by role as well as by
+    // heading text, so a heading-less re-add of either control is still caught.
     expect(screen.queryByText('CHART TEXT')).toBeNull();
     expect(screen.queryByText('SCROLL WHEEL')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Chart text size' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Scroll wheel mode' })).toBeNull();
   });
 
   it('a master checkbox writes the per-product slice', () => {

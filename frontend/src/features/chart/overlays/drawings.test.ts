@@ -293,6 +293,9 @@ describe('drawings overlay — selection affordances (§2)', () => {
     layer.draw(makeDc(vb, spy.ctx));
     expect(spy.segments).toHaveLength(1);
     expect(spy.dashes).toEqual([[4, 3], []]); // set, then cleared for the next overlay
+    // Ink must reach a preview-ONLY draw too: the assignment sits before the
+    // committed-stroke loop, and moving it inside would leave this path unset.
+    expect(spy.ctx.strokeStyle).toBe('#eee');
     expect(layer.hitTest(300, spy.segments[0].y1)).toBeNull();
   });
 });
