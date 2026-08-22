@@ -9,17 +9,22 @@
   carried rather than closed, both deliberately: N5 is a measurement that belongs in the container
   with 2.9 BENCH 3, and N8 is a deploy-time precondition written into DECIDED and **widened under
   D363 after it was found blind to the one path that could reach production**. **2.8 part 1 is
-  closed and fully green.** What is left is the final council, the deploy, and then BENCH 3. **The
-  deploy is CLEAR of D363**, whose second reading called it blocked by another session's
-  just-landed migration and is corrected below, because their own plan says that work rides the
-  next deploy. **The council's codex leg is IN and reported accept-with-fixes**, 0 blockers, 1
-  major, 2 minor, and **both of its fixes are now APPLIED and mutation-pinned** (`8fa85c6b` for
-  M1, `991ea153` red plus `2c0466e3` green for N1; N2 is a history defect recorded rather than
-  patched). **The opus leg is on its THIRD dispatch** (`a73d6c8c7ccfbe644`), having banked slice
-  1's 28-row closure audit at `8f427223` before a session limit killed leg 2; leg 3 is reordered to
-  reach the browser consumer first, since that is the largest part of the fix set and no leg has
-  reviewed it at any severity.
-- **LAST UPDATED:** 2026-08-22, the backend gate re-run at the head that carries every council fix
+  closed and fully green.** ⚠️ **The clause that used to sit here, "the deploy is CLEAR of D363",
+  is now FALSE and is removed rather than softened.** **THE COUNCIL IS COMPLETE AND BOTH LEGS
+  ACCEPT-WITH-FIXES**, codex at 0 blockers / 1 major / 2 minor (`4ba35756`) and opus at 1 blocker /
+  2 major / 9 minor (`2a171aa5`), and **all three codex findings are applied and mutation-pinned**
+  (`8fa85c6b` for M1 under D364, `991ea153` red plus `2c0466e3` green for N1; N2 is a history
+  defect recorded rather than patched). **The single blocker, opus FINAL-O12, is on the DEPLOY
+  ACTION and not on this phase's code**: another session has 35 staged uncommitted deletions under
+  `src/booksmart/indicators/iceberg/**` plus `tests/test_iceberg.py`, and the build copies the
+  working tree. **So the deploy is BLOCKED, and not on anything this phase owns.** Three
+  independent instruments agree on it: the opus leg, a peer session's message, and my own
+  measurement, which is why it is settled rather than re-argued.
+- **LAST UPDATED:** 2026-08-22, **the council is COMPLETE and consolidated** (both legs
+  accept-with-fixes, one blocker and it is on the deploy action), **the deploy is BLOCKED on
+  another session's 35 staged deletions**, and **N8 is widened a second time under D367** after a
+  peer session found it blind to the compose files and to anything committed since the reviewed
+  revision. Before that: the backend gate re-run at the head that carries every council fix
   (**6324 passed, 27 skipped**, ruff clean) and N8's widened deploy precondition measured rather
   than assumed, which found the other session's three dirty paths unreachable from the bundle but
   inside the typecheck the build runs first. Before that: both codex fixes applied and
@@ -369,13 +374,60 @@
     typecheck` is clean on the tree as it stands, so the build is currently safe. **It is only safe
     as of this measurement**: the other session can edit those files at any time, so this is
     re-measured in the same turn as the build, which is what D363 already requires.
-- **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is RUNNING; part 3,
-  the deploy, waits on it.** Every code finding from both council legs is closed and there is
+- **NEXT:** step 2.8, **part 1 is CLOSED and GREEN; part 2, the FINAL COUNCIL, is COMPLETE and both
+  legs ACCEPT-WITH-FIXES; part 3, the deploy, is BLOCKED on work that is not mine.** The one
+  command that unblocks it belongs to the session that owns the staged deletions, and it is
+  `git commit -- src/booksmart/indicators/iceberg tests/test_iceberg.py` or an equivalent hand-back.
+  **Do not clear it with `deploy.ps1 -Force`**, which is the opus leg's FINAL-O3/O4 finding: the
+  dirty gate names `-Force` as its own remedy, so the script offers the operator a one-flag way to
+  ship exactly what the gate exists to stop. **After it clears, re-run the full backend suite
+  before building**, because `tests/test_iceberg.py` left the tree after the `6324 passed` run, so
+  that number describes a tree that no longer exists. Every code finding from both council legs is closed and there is
   nothing left to write in this phase. The gate was re-run in full because the old table was
   measured at `83f70338` and eight commits landed after it, four of them code: `fb7b61e8` and
   `8f7f6604` for item 2, `5a6061f2` and `1ed55c8c` for item 1. **The re-run is `6320 passed,
   27 skipped, 0 failed`** with ruff, vitest, typecheck, the legacy-client gate, eslint, and Vale
   all green on the same tree state. The old table stays below the new one as history.
+
+  ### COUNCIL VERDICT, CONSOLIDATED 2026-08-22
+
+  Both legs ran blind to each other by construction, and the caller composes the verdict.
+
+  | leg | report | verdict | blockers | major | minor |
+  | --- | --- | --- | --- | --- | --- |
+  | codex, gpt-5.6-sol xhigh | `4ba35756` | ACCEPT-WITH-FIXES | 0 | 1 | 2 |
+  | opus 5, max | `2a171aa5` | ACCEPT-WITH-FIXES | 1 | 2 | 9 |
+  | **council** | | **ACCEPT-WITH-FIXES** | **1, on the deploy action** | 3 | 11 |
+
+  **The two legs converged on one defect independently, which is the strongest signal in the whole
+  gate.** Codex FINAL-N1 and opus FINAL-O5 are the same finding, reached from different directions:
+  the boot connection asks `DEFAULT_PRODUCT` for the heat column rather than the routed product.
+  Neither leg could see the other. It is fixed at `991ea153` red plus `2c0466e3` green.
+
+  **Opus reviewed `2f44f7e6`, which PREDATES the codex fixes**, so its O5 arrives already closed.
+  That is expected from a blind council and is not a leg being wrong.
+
+  ⚠️ **FINAL-O10 needed checking rather than accepting, and it does not stand against what shipped.**
+  It reads as a major on my own test, saying `liveHeatWiring.test.tsx:112-113` pins the O5 defect
+  and "turns red on the fix". The leg's own M17 row is the answer: the mutant it applied was
+  **its own slice-3 suggestion** (`heat: false` on the boot call), the kill refuted that
+  suggestion, and the row says in terms that the other fix, "giving `DataSourceProvider` the routed
+  product, leaves this arm green because on `/gc/chart?heat=1` the routed product IS gc". That is
+  exactly the fix shipped at `2c0466e3`. **Measured, not read: 6 passed on the current tree.** What
+  survives of O10 is a fair brittleness critique of an arm that requires EVERY gc call to carry the
+  topic, and the leg said so itself at its `:926`, that the point is refined rather than excused.
+  Credit where it is due: the leg recorded a mutation that destroyed its own recommendation instead
+  of quietly swapping the recommendation out, which is the behaviour that made this checkable.
+
+  **Still open from opus, none of it blocking the code:** O1 (BENCH 3's instrument
+  `scripts/probe_column_stream.py` is unbuilt, which is 2.9 and already sequenced behind the
+  deploy), O10 as above, and nine minors of which O3/O4 land on `deploy.ps1` rather than on this
+  phase. O2 was corrected DOWN from major by the leg itself once it found the D354 citation in the
+  file, which is a cull working as intended: 20 raw candidates became 11 verified and 9 refuted.
+
+  **B1 is closed by measurement.** 11 `sorted()` recomputes at both 1 Hz and 20 Hz, identical pool,
+  60 deque entries, 0.30 us residual per slot, against a pre-fix counterfactual of 31 ms at 500
+  levels and 139 ms at 2,000.
 
   ### FINAL COUNCIL DISPATCHED 2026-08-22, both legs, and this block is the resume record
 
@@ -1179,6 +1231,57 @@
     the wrong reason is indistinguishable from one that works.** ✅ Both halves are committed now
     (`7a568b2c`, `c5b5c754`) and **the widened command PASSES** at `433ecf93`, returning three
     frontend test paths and nothing else, so the deploy is clear on this precondition.
+
+    ⚠️ **WIDENED AGAIN 2026-08-22 under D367, and the sentence directly above is why this block
+    keeps growing: the D363 form ALSO passed for the wrong reason.** The hole was found by a peer
+    session, not by me, and both halves are verified here rather than taken on report.
+
+    **Hole 1: the list answers "what enters the IMAGE", and a deploy does two things.** D363 built
+    it from the Dockerfile's COPY set, which is exactly right for the build and says nothing about
+    the recreate. `scripts/deploy.ps1:16` is
+    `$ComposeFiles = @("-f", "docker-compose.yml", "-f", "deploy/docker-compose.caddy.yml")`, and
+    `:585` is the `up -d` that recreates every service with both of them. **Neither file was in the
+    path list**, so a change to either was invisible to a gate whose whole purpose is to say what
+    this deploy is about to carry. Compose `environment:` takes effect on the recreate, which is the
+    fifth live-from-the-tree path in AGENTS.md, so this is the delayed-action trap wearing the one
+    disguise the gate could not see through.
+
+    **Hole 2: `git status --porcelain` reports only UNCOMMITTED work.** Anything COMMITTED after the
+    revision the council reviewed is invisible to it, however dangerous. A dirty-tree test asks "is
+    anyone mid-edit", and the question a deploy needs answered is "what am I about to ship that
+    nobody reviewed". Those are different questions and only the second one is the gate's job.
+
+    🔑 **Hole 2 fired live, and it is not a hypothetical.** Between the reviewed revision
+    `2f44f7e6` and now, another session committed `d336d2f3`, which armed `BOOK_RESEED_ENABLED` on
+    `booksmart-nq`, and then `39ced495`, which parked it. **The gate read PASS for the whole
+    window**,
+    because a committed compose change leaves the tree clean. Had the deploy run in it, `up -d`
+    would have recreated NQ carrying that session's reseed lever alongside this phase's image, and
+    any NQ fault afterwards would have been unattributable between two sessions' changes in one
+    recreate. That session parked it for exactly that reason, which is their call recorded as D366
+    and not something this gate caught.
+
+    **The corrected precondition, all three run in the same turn as the build:**
+
+    ```
+    git status --porcelain -- src frontend/src alembic config skills scripts Dockerfile pyproject.toml alembic.ini docker-compose.yml deploy/docker-compose.caddy.yml
+    git log --oneline <reviewed-sha>..HEAD -- src frontend/src alembic config skills scripts Dockerfile pyproject.toml alembic.ini docker-compose.yml deploy/docker-compose.caddy.yml
+    git rev-parse HEAD
+    ```
+
+    The first is the dirty-tree test. It is unchanged in kind, and widened by two paths. **The second is
+    new and is the one that answers the real question**: every commit that touched a shipping path
+    since the council read the tree. A non-empty second output is not automatically a stop, because
+    the other session's work legitimately rides this deploy; it is a list that has to be read and
+    attributed before the build, so that a fault afterwards has a suspect list rather than a shrug.
+
+    ✅ **Measured while writing this, and NOT a finding: `docker-compose.yml:54` carries
+    `BOOK_RESEED_ENABLED: "true"` on `booksmart` (GC).** It is deliberate, from `cdf36feb` on
+    2026-08-20, and the running GC container was created `2026-08-21T07:28:57` **already carrying
+    it**, with ES and NQ both `false` and matching the file. So compose and the running stack agree
+    on all three products and a recreate changes nothing here. Recorded because the peer's message
+    reads as though the compose file is now clear of reseed arming, and it is not; the survivor is
+    just intended and already live. Do not re-raise it as a pending change.
   - **The gate for this phase is a two-model COUNCIL, and it runs at step 2.8 BEFORE the deploy.**
     Operator question 2026-08-21. Phase 2 ends with two irreversible production actions on two
     clocks, a Python image on the live emission path and a `deploy.ps1` frontend deploy to the
