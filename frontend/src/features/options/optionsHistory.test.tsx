@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ReactNode } from 'react';
+import { must } from '../../test/must';
 import { renderHook, waitFor } from '@testing-library/react';
 import { getMockHistory } from '../../services/mock/history';
 import { normalizeHistoryRows, nextHistoryCursor } from '../../lib/historyRow';
@@ -201,20 +202,20 @@ describe('B15b: the UOA feed is hydrated, not live-only', () => {
     // so the SAME print carries different ids (D-H9). Keying on id would double it.
     // Through the SAME coercion the hook applies — an ISO `timestamp` handed
     // straight to parseUoaRow yields ts: null and would not dedup at all.
-    const hist = parseUoaRow(normalizeHistoryRows([isoRow(1_780_000_000, '300', 7)], 'timestamp')[0]);
-    const live = parseUoaRow({ ...isoRow(1_780_000_000, '300', 7), event_id: 'GLD_1780000000.0_counter42', timestamp: 1_780_000_000 });
-    expect(hist).not.toBeNull();
-    expect(live).not.toBeNull();
-    expect(hist!.id).not.toBe(live!.id); // precondition: ids genuinely differ
+    // `must` subsumes the two `expect(...).not.toBeNull()` calls that stood here: it
+    // throws on null, so reaching the assertions below already proves both parsed.
+    const hist = must(parseUoaRow(normalizeHistoryRows([isoRow(1_780_000_000, '300', 7)], 'timestamp')[0]), 'history row');
+    const live = must(parseUoaRow({ ...isoRow(1_780_000_000, '300', 7), event_id: 'GLD_1780000000.0_counter42', timestamp: 1_780_000_000 }), 'live row');
+    expect(hist.id).not.toBe(live.id); // precondition: ids genuinely differ
 
-    const merged = mergeUoaRows([live!], [hist!]);
+    const merged = mergeUoaRows([live], [hist]);
     expect(merged).toHaveLength(1);
-    expect(merged[0].id).toBe(live!.id); // live wins
+    expect(merged[0].id).toBe(live.id); // live wins
   });
 
   it('mergeUoaRows keeps distinct prints and orders newest-first', () => {
-    const a = parseUoaRow({ ...isoRow(1_780_000_000, '300', 1), timestamp: 1_780_000_000 })!;
-    const b = parseUoaRow({ ...isoRow(1_780_000_300, '305', 2), timestamp: 1_780_000_300 })!;
+    const a = must(parseUoaRow({ ...isoRow(1_780_000_000, '300', 1), timestamp: 1_780_000_000 }));
+    const b = must(parseUoaRow({ ...isoRow(1_780_000_300, '305', 2), timestamp: 1_780_000_300 }));
     const merged = mergeUoaRows([b], [a]);
     expect(merged.map((r) => r.ts)).toEqual([1_780_000_300, 1_780_000_000]);
   });
