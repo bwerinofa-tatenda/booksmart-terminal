@@ -159,6 +159,27 @@ applied before the rules run. **`TokenIgnores` splits on commas**, so a braced q
 `\d{3,}` breaks the regex with `missing closing )`; write `\d\d\d+` instead. So the order to try is
 vocabulary, then `TokenIgnores`, then disabling the rule.
 
+### An identifier in a heading takes backticks
+
+`Google.Headings` reads some all-caps tokens as a capitalized word and asks for sentence style, and
+**which tokens it accepts is not predictable from outside the tool**. Measured on 2026-08-22 across
+the 25 question headings of `tasks/signal-redesign-answers-explained-2026-08-22.md`, whose ids share
+one shape: `Q-LIQ.1` and `Q-SVI.1` pass, while `Q-ABS.1`, `Q-DLT.1`, `Q-VP.1`, `Q-LGT.1`, `Q-LOAD.1`
+and `Q-OPT.1` all fail. A bare `ABS` fails on its own, so the trigger is the token rather than the
+`Q-` prefix or the trailing number.
+
+**Two things that look like the fix and are not.** Lowercasing the rest of the heading changes
+nothing, because the flagged token is the id. Nor is the alert a signal that the heading is badly
+written: the message names the whole heading, which sends you to reword prose that was never the
+cause. That misreading cost a session one wrong hypothesis and two probe rounds.
+
+**Wrap the identifier in a code span.** Vale ignores the `code` scope by default, so
+`` ### `Q-ABS.1` How to weigh a rejection `` passes where the bare form does not, and the same
+applies to a state name or a work-item id sitting in a heading. This is the honest fix rather than a
+workaround, since these are identifiers and the markup now says so. Putting the id in brackets at
+the end of the heading also passes, and a colon after it does not. Prefer the vocabulary over either
+when the term is a real word the project owns; reach here when it is an id.
+
 ### Terms Google would flag and we keep
 
 - **"blast radius"**, which is Google's own worked example of replaceable jargon ("affected area").
