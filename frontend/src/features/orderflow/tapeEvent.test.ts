@@ -86,6 +86,35 @@ describe('normalizeTapeEvent — the six wire shapes + D-H9 dedup ids', () => {
     expect(pull.fields).not.toContain('AT LEVEL');
   });
 
+  it('LIQUIDITY_MARKER: badge colour comes from implication, not from stacking vs pulling', () => {
+    // The absorption case the five-state doctrine exists for. Liquidity is being
+    // pulled, but it is being pulled off a bid that keeps refilling at the touch,
+    // so the producer reads it bullish. Colouring off event_type alone calls this
+    // bearish, which is the opposite of what the tape says.
+    const absorbed = norm('LIQUIDITY_MARKER', {
+      timestamp: 4100, price_level: 2648, event_type: 'PULLING', side: 'BUY',
+      volume_delta: -300, size_bucket: 'LARGE', at_key_level: true,
+      implication: 'BULLISH', marker_state: 'ABSORPTION', distance_ticks: 1,
+    });
+    expect(absorbed.badgeVariant).toBe('bull');
+
+    // A stack far from price that nobody is defending. Stacking, and the producer
+    // calls it neutral, because distance decides before fill versus cancel does.
+    const far = norm('LIQUIDITY_MARKER', {
+      timestamp: 4101, price_level: 2660, event_type: 'STACKING', side: 'SELL',
+      volume_delta: 900, size_bucket: 'LARGE', at_key_level: false,
+      implication: 'NEUTRAL', marker_state: 'MAGNET_TARGET', distance_ticks: 40,
+    });
+    expect(far.badgeVariant).toBe('neut');
+
+    // A payload with no implication at all colours neutral rather than guessing.
+    const bare = norm('LIQUIDITY_MARKER', {
+      timestamp: 4102, price_level: 2648, event_type: 'STACKING', side: 'BUY',
+      volume_delta: 100, size_bucket: 'SMALL', at_key_level: false,
+    });
+    expect(bare.badgeVariant).toBe('neut');
+  });
+
   it('LEVEL_REACTION: size-less, id=ts+level_price+state, terminal S1→bull/HELD S2→bear/BROKEN', () => {
     const held = norm('LEVEL_REACTION', {
       ts: 5000, level_price: 2650, tier: 'A', kind: 'TEST', state: 'S1_CONFIRMED',
