@@ -16,9 +16,11 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 **STATUS:** IN PROGRESS
 **LAST UPDATED:** 2026-08-22
 **DONE:** baseline green 44/44 on the three existing files; red tests for all four
-changes (this commit) — 5 failures, each for the stated reason ('#0ff' vs '#eee',
-placements absent).
-**NEXT:** green commit — the edits in step 2 below, then re-run the same four files.
+changes `07ff1fc1` — 5 failures, each for the stated reason ('#0ff' vs '#eee',
+placements absent); green edits in the five source files (this commit), targeted
+run 48/48.
+**NEXT:** step 3 — mutation pass on the three new guards, then `npx tsc -b`, full
+`npx vitest run`, eslint on touched files, `graphify update .`, push.
 **DECIDED:** custom SVG gear + icon-only wheel seg (operator chose via question);
 `dc.colors.ink` for drawing strokes instead of a literal `#f0f0f5` (my recommendation,
 operator approved with the plan). Full plan:

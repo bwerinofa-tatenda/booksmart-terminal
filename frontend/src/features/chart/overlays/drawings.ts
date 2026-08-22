@@ -129,7 +129,9 @@ export function makeDrawingsOverlay(getState: () => DrawingsPaintState): Drawing
       x.beginPath();
       x.rect(0, 0, plotW, plotH);
       x.clip();
-      x.strokeStyle = dc.colors.acc;
+      // Ink, not accent (operator 2026-08-22): near-white on dark, near-black on
+      // light, in every scheme — and distinct from the accent-coloured crosshair.
+      x.strokeStyle = dc.colors.ink;
       for (const s of segs) {
         x.lineWidth = s.id === selectedId ? 2 : 1.5;
         x.beginPath();
@@ -154,7 +156,7 @@ export function makeDrawingsOverlay(getState: () => DrawingsPaintState): Drawing
       // handle, so they get none.
       const sel = selectedId ? segs.find((s) => s.id === selectedId) : undefined;
       if (sel && sel.kind === 'trend') {
-        x.fillStyle = dc.colors.acc;
+        x.fillStyle = dc.colors.ink;
         x.strokeStyle = dc.colors.bg;
         x.lineWidth = 1.5;
         for (const [hx, hy] of [

@@ -1,19 +1,20 @@
 /**
  * Chart toolbar (§5 P4a-3) — the mockup `#chartbar`: timeframe set 1M/5M/15M/1H/4H/1D
  * (1M prepended + 1D appended — the mockup lacks both, the plan governs), CANDLES/LINE, cursor mode
- * crosshair/pointer, the OHLC readout, and the OVERLAYS popover (P4a: CHART TEXT +
- * SCROLL WHEEL; overlay toggles land in P4b). Segment writes go to the SAME
- * per-product `chartSettings` slice the Settings page writes.
+ * crosshair/pointer, drawing tools, the scroll wheel mode (moved here from the
+ * OVERLAYS popover 2026-08-22; its CHART TEXT seg went to the settings popover),
+ * the OHLC readout, and the OVERLAYS popover (P4b's overlay toggles). Segment
+ * writes go to the SAME per-product `chartSettings` slice the Settings page writes.
  *
  * The OHLC readout is updated IMPERATIVELY by the engine (per-draw DOM writes via
  * `setOhlcSink`) — zero React re-renders on the hot path (the perf gate).
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Crosshair, MousePointer2, SlidersHorizontal } from 'lucide-react';
+import { Crosshair, MousePointer2, MoveHorizontal, SlidersHorizontal, ZoomIn } from 'lucide-react';
 import { Seg, type SegOption } from '../../components/Seg';
 import { Popover } from '../../components/Popover';
-import { CHART_DEFAULTS, useChartSettingsStore, type ChartTf, type ChartType, type CursorMode } from '../../store/chartSettings';
+import { CHART_DEFAULTS, useChartSettingsStore, type ChartTf, type ChartType, type CursorMode, type WheelMode } from '../../store/chartSettings';
 import type { ProductId } from '../../products/registry';
 import type { MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
@@ -36,6 +37,10 @@ const TYPE_OPTIONS: readonly SegOption<ChartType>[] = [
 const CURSOR_OPTIONS: readonly SegOption<CursorMode>[] = [
   { value: 'cross', label: <Crosshair size={12} strokeWidth={1.6} />, title: 'Crosshair' },
   { value: 'pointer', label: <MousePointer2 size={12} strokeWidth={1.6} />, title: 'Pointer' },
+];
+const WHEEL_OPTIONS: readonly SegOption<WheelMode>[] = [
+  { value: 'zoom', label: <ZoomIn size={12} strokeWidth={1.6} />, title: 'Scroll wheel zooms' },
+  { value: 'pan', label: <MoveHorizontal size={12} strokeWidth={1.6} />, title: 'Scroll wheel pans time' },
 ];
 export interface ChartToolbarProps {
   controller: ChartController | null;
@@ -91,6 +96,13 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
         onChange={(v) => setChart(product, { cursor: v })}
       />
       <ChartDrawTools product={product} />
+      <Seg
+        className="tf"
+        ariaLabel="Scroll wheel mode"
+        options={WHEEL_OPTIONS}
+        value={chart.wheel}
+        onChange={(v) => setChart(product, { wheel: v })}
+      />
       {/* The zoom pair moved to the bottom control bar (U1, `ChartControlBar.tsx`). */}
       <div id="ohlc" className="mono">
         <span>

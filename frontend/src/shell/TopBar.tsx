@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Moon, Settings2, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useProduct } from '../products/productContext';
 import { useTheme } from '../theme/theme';
 import { Clocks } from './Clocks';
@@ -72,7 +72,7 @@ export function TopBar() {
           aria-expanded={settingsOpen}
           onClick={() => setSettingsOpen((v) => !v)}
         >
-          <Settings2 size={15} strokeWidth={1.6} aria-hidden="true" />
+          <GearIcon size={15} />
         </button>
       </div>
       <SettingsPopover
@@ -81,5 +81,28 @@ export function TopBar() {
         anchorRef={settingsBtn}
       />
     </div>
+  );
+}
+
+/** The operator's gear (2026-08-22): squared teeth, an inner ring and a centre
+ *  circle. Neither lucide glyph matches — `Settings` lacks the ring, `Cog` adds
+ *  spokes — so this is a local SVG on the same stroke conventions as the lucide
+ *  icons beside it. */
+function GearIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10.87 4.89 L10.40 1.93 L13.60 1.93 L13.13 4.89 L16.23 6.18 L18.00 3.75 L20.25 6.00 L17.82 7.77 L19.11 10.87 L22.07 10.40 L22.07 13.60 L19.11 13.13 L17.82 16.23 L20.25 18.00 L18.00 20.25 L16.23 17.82 L13.13 19.11 L13.60 22.07 L10.40 22.07 L10.87 19.11 L7.77 17.82 L6.00 20.25 L3.75 18.00 L6.18 16.23 L4.89 13.13 L1.93 13.60 L1.93 10.40 L4.89 10.87 L6.18 7.77 L3.75 6.00 L6.00 3.75 L7.77 6.18 Z" />
+      <circle cx="12" cy="12" r="4.6" />
+      <circle cx="12" cy="12" r="1.8" />
+    </svg>
   );
 }

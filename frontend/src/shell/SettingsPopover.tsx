@@ -16,7 +16,8 @@ const ACCENTS: { id: Accent; label: string }[] = [
 ];
 
 /**
- * Quick-settings popover (§5 P3): theme / accent / product tint / up-down / peek.
+ * Quick-settings popover (§5 P3): theme / chart text / accent / product tint /
+ * up-down / peek.
  * Anchored to the top-bar settings button via the P0 Popover (portal, outside-click,
  * focus-trapped). Deeper settings live on the Settings PAGE (D18).
  */
@@ -29,8 +30,20 @@ export function SettingsPopover({
   onClose: () => void;
   anchorRef: RefObject<HTMLElement | null>;
 }) {
-  const { effective, scheme, accent, tint, updown, setTheme, setScheme, setAccent, setTint, setUpdown } =
-    useTheme();
+  const {
+    effective,
+    scheme,
+    accent,
+    tint,
+    updown,
+    chtext,
+    setTheme,
+    setScheme,
+    setAccent,
+    setTint,
+    setUpdown,
+    setChtext,
+  } = useTheme();
   const { show, position, setShow, setPosition } = usePeekStore();
 
   return (
@@ -54,6 +67,22 @@ export function SettingsPopover({
         options={[
           { value: 'house', label: 'HOUSE' },
           { value: 'custom', label: 'CUSTOM' },
+        ]}
+      />
+      <hr />
+      {/* Moved from the chart OVERLAYS popover 2026-08-22 — chtext is app-wide
+          (one theme-store value), so it belongs with the other appearance axes. */}
+      <h4>CHART TEXT</h4>
+      <Seg
+        ariaLabel="Chart text size"
+        value={chtext}
+        onChange={setChtext}
+        options={[
+          { value: 'xs', label: 'XS' },
+          { value: 's', label: 'S' },
+          { value: 'm', label: 'M' },
+          { value: 'l', label: 'L' },
+          { value: 'xl', label: 'XL' },
         ]}
       />
       <hr />

@@ -2,17 +2,15 @@
  * OverlayPopover (§5 P4b) — the chart OVERLAYS popover content: the seven master
  * toggles (mockup `#ovPop` rows, ORDER + LABELS verbatim) each with a gear that
  * opens its per-overlay settings via BACK-NAVIGATION inside the SAME popover (the
- * P0 `Popover` — one popover, no nested portals), then CHART TEXT + SCROLL WHEEL
- * segs. All state is the per-product `overlaySettings` slice (+ chtext / wheel,
- * the same slices the toolbar & settings page write).
+ * P0 `Popover` — one popover, no nested portals). All state is the per-product
+ * `overlaySettings` slice. The CHART TEXT and SCROLL WHEEL segs moved out
+ * 2026-08-22: text size to the settings popover, wheel mode to the chart toolbar.
  */
 
 import { useState } from 'react';
 import { ChevronLeft, Settings2 } from 'lucide-react';
 import { Seg, type SegOption } from '../../components/Seg';
 import type { ProductId } from '../../products/registry';
-import { useChartSettingsStore, type WheelMode } from '../../store/chartSettings';
-import { useThemeStore, type ChText } from '../../store/theme';
 import {
   OVERLAY_DEFAULTS,
   useOverlaySettingsStore,
@@ -51,17 +49,6 @@ const ROWS: readonly RowDef[] = [
   { key: 'pins', gear: 'pinsGear', label: 'Event + signal pins', title: 'EVENT + SIGNAL PINS' },
 ];
 
-const CHTEXT_OPTIONS: readonly SegOption<ChText>[] = [
-  { value: 'xs', label: 'XS' },
-  { value: 's', label: 'S' },
-  { value: 'm', label: 'M' },
-  { value: 'l', label: 'L' },
-  { value: 'xl', label: 'XL' },
-];
-const WHEEL_OPTIONS: readonly SegOption<WheelMode>[] = [
-  { value: 'zoom', label: 'ZOOM' },
-  { value: 'pan', label: 'PAN TIME' },
-];
 const DENSITY_OPTIONS: readonly SegOption<LabelDensity>[] = [
   { value: 'all', label: 'ALL' },
   { value: 'clustered', label: 'CLUSTERED' },
@@ -103,11 +90,6 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
   const settings = useOverlaySettingsStore((s) => s.byProduct[product] ?? OVERLAY_DEFAULTS);
   const set = useOverlaySettingsStore((s) => s.set);
   const setGear = useOverlaySettingsStore((s) => s.setGear);
-  const chtext = useThemeStore((s) => s.chtext);
-  const setChtext = useThemeStore((s) => s.setChtext);
-  const wheel = useChartSettingsStore((s) => (s.byProduct[product] ?? { wheel: 'zoom' }).wheel);
-  const setChart = useChartSettingsStore((s) => s.set);
-
   const floors = useOverlayFloors(product);
   // Read here and passed down, on the `floors` precedent: `renderGear` is a plain function
   // rather than a component, so a hook called inside it would be a hook in a branch.
@@ -152,17 +134,6 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
           </div>
         );
       })}
-      <hr />
-      <h4>CHART TEXT</h4>
-      <Seg ariaLabel="Chart text size" options={CHTEXT_OPTIONS} value={chtext} onChange={setChtext} />
-      <hr />
-      <h4>SCROLL WHEEL</h4>
-      <Seg
-        ariaLabel="Scroll wheel mode"
-        options={WHEEL_OPTIONS}
-        value={wheel}
-        onChange={(v) => setChart(product, { wheel: v })}
-      />
     </div>
   );
 }
