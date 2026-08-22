@@ -847,10 +847,18 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       nothing; move 2 is the kill-and-start below, which is the measurement. **Do all three inside
       one session.** The park exists so the flag is never armed in a tree another session may deploy
       from, and re-flipping it early recreates exactly the hazard it closed.
-      🛑 **AND IT CANNOT RUN BEFORE THE GLOBEX REOPEN AT 2026-08-22 22:00Z**, because arm 2's
-      criterion is a level count rising from near 0 to steady state, which needs live flow. Monday
-      2026-08-24 is the fallback. This is the same day-versus-hour error the block above records, so
-      check the date and not only the clock.
+      🛑 **AND IT CANNOT RUN BEFORE THE GLOBEX REOPEN AT 2026-08-23 22:00Z, WHICH IS SUNDAY NIGHT**,
+      because arm 2's criterion is a level count rising from near 0 to steady state, which needs live
+      flow. Monday 2026-08-24 in RTH is the fallback. It is 2026-08-22 03:08Z as this is written, a
+      Saturday, so the whole weekend is ahead and nothing about step 13 is available before Sunday
+      night.
+      ❌ **THIS LINE FIRST SAID 2026-08-22 22:00Z AND WAS WRONG BY A DAY, CORRECTED WITHIN THE HOUR.**
+      That is the THIRD instance of the day-versus-hour error in this plan: D350 has the first, the
+      block above has the second where the operator caught it, and this is the third, written into
+      the sentence that tells the reader to check the date. 🔑 **Naming a failure mode does not
+      inoculate against it; only running the free check does.**
+      `[datetime]::ParseExact('2026-08-23','yyyy-MM-dd',$null).DayOfWeek` returns `Sunday` and costs
+      nothing. Run it rather than reasoning about which day a date falls on.
       ▶ **THE SINGLE NEXT ACTION is step 13's arm 1 on NQ, and it is HELD until the bridge is
       reconnect-quiet.** Re-check with the two greps in step 13's new precondition before any
       attempt; if today's session goes quiet before about 21:00Z the run is available today, and
