@@ -1209,4 +1209,7 @@ implementor run carries deletion + both items.
 | §7.1 go-ahead and its exact change (revert `6c25e41e` `1ecdc01f`, manual fallback from `d98be626`, pin regeneration, live-mount deploy semantics) | `tasks/iceberg-suite-deletion-2026-08-22.md` Item B |
 | §7.2 go-ahead and its scope boundary (colour by `implication`, contract/types gain `marker_state`/`distance_ticks`, NO new UI surface without the operator) | `tasks/iceberg-suite-deletion-2026-08-22.md` Item C |
 | The workspace plan's §7.1/§7.2 open items marked ruled | `tasks/signal-redesign-workspace-plan-2026-08-21.md` NEXT/DECIDED/OPEN |
-| Decision rows | the `Dnnn` rows the implementor allocates at close, one per item |
+| Decision rows | `docs/work-inventory.md` **D368** (deletion), **D369** (doctrine re-apply), **D370** (tape badge), all written at close |
+
+**All three executed the same day**, in `1fe5828a`, `5e88a18d`, and `e2711f69` plus `384e3761`.
+The destinations above are filled, so nothing here is an empty row.

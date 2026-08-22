@@ -13,16 +13,31 @@ them in order A, B, C; each gets its own commits and gates.
 
 ## STATUS
 
-STATUS: IN PROGRESS. Item A done, Item B next
-LAST UPDATED: 2026-08-22, after Item A
+STATUS: DONE. All three items complete, committed, and pushed
+LAST UPDATED: 2026-08-22, at close
 DONE:
-- Item A, the whole of it, in `1fe5828a` (pushed). Pre-flight grep returned only
-  the two known test files plus the suite's own 34 files; `main.py` had zero
-  mentions. 38 files changed, 3,814 deletions. Gates: full suite
-  `6319 passed, 27 skipped` (baseline 6324 minus `test_iceberg.py`'s five),
-  ruff `All checks passed!`, golden-config `4 passed`.
-NEXT: Item B step 1 - run the deployed-emitter check (the psql query in "B:
-hazard"), then `git revert --no-commit 1ecdc01f 6c25e41e`
+- **Item A** in `1fe5828a`. Pre-flight grep returned only the two known test
+  files plus the suite's own 34; `main.py` had zero mentions. 38 files changed,
+  3,814 deletions, one commit. Gates: full suite `6319 passed, 27 skipped`
+  (baseline 6324 minus `test_iceberg.py`'s five), ruff `All checks passed!`,
+  golden config `4 passed`, post-delete grep zero files.
+- **Item B** in `5e88a18d`. Premise checked first against production: all five
+  states present over three days (MAGNET_TARGET 685, DEFENDED_LEVEL 660,
+  INTEREST_FADING 517, PULL_UNFILLED 335, ABSORPTION 329), no NULLs. The six
+  product files auto-merged; the two conflicts were the hash pins, regenerated.
+  Post-withdrawal corrections verified intact (no removed line names `mbo`,
+  `defender` or `abstain`). Gates: seven files carry `MAGNET_TARGET`, the added
+  `{{` grep is empty, `tests/ai` 1454 passed, ruff clean.
+- **Item C** in `e2711f69` (red) then `384e3761` (green). Red failed
+  `expected 'bear' to be 'bull'` on the absorption case. Two mutants killed.
+  Found and fixed a second defect in passing: the mock fixtures emitted the
+  four-way `SUPPORT`/`RESISTANCE` vocabulary, which no stored row has carried
+  (all 64,050 rows are BULLISH/BEARISH/NEUTRAL). Gates: `npx tsc -b` clean,
+  `npx vitest run` 1598 passed across 143 files. No `npm run build` was run.
+- **Close**: D368, D369, D370 in `docs/work-inventory.md` (`8107b745`).
+NEXT: nothing. The one thing left is not this task's: the D358 build and this
+frontend change both still ride the next `deploy.ps1`, and migration 0038 must
+land with or ahead of the image, never after.
 DECIDED: See each item's "Authorization" and "Decisions already taken" - do not
 re-argue them
 OPEN: none
