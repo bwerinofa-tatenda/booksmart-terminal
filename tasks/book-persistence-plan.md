@@ -782,6 +782,14 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ✅ **THE HAZARD IS CLOSED, 2026-08-22, AND IT CLOSED TWICE OVER.** The edit reached `HEAD` and
       was pushed, which ended the uncommitted half; the flag was then PARKED BACK to `"false"` under
       **D366**, which ends the other half.
+      🔴 **READ "the failure is benign" ABOVE AS SCOPED TO THE MEASUREMENT ONLY, BECAUSE IT WAS
+      WRITTEN BEFORE THE CONFOUND WAS KNOWN AND IT UNDERSTATES WHAT WAS ACTUALLY AT RISK.** It is
+      true that arming NQ is the intended next step and that a graceful boot merely costs a re-setup.
+      What it does not cover is the flag riding ANOTHER session's deploy, which would have recreated
+      NQ with a 20 Hz book walk and an armed re-seed lever in one go. That did not fire only because
+      that session had not yet run its deploy, and its own session corrected me when I called it "no
+      harm done". **A near-miss written up as a non-event reads, to the next person, as evidence the
+      precaution was unnecessary.**
       ❌ **THIS BLOCK FIRST SAID THE EDIT "WAS COMMITTED AS `d336d2f3`", AND THAT IS FALSE.** `git
       show --stat d336d2f3` is one file, this plan, 59 insertions, and no compose change. The arming
       reached `HEAD` in **`8f7f6604 feat(compose): stage the live column tail on NQ`**, the **HEATMAP
