@@ -96,7 +96,7 @@ the answer.
 | # | check | command | reading at 2026-08-22 04:15Z |
 |---|---|---|---|
 | 1 | tree gate, the one the script runs | `git status --porcelain --untracked-files=no` | clean of my paths. ⚠️ PERISHABLE: three sessions write this tree with no branches, so this can go dirty inside one turn |
-| 2 | frontend toolchain | `cd frontend; npm run typecheck` | must exit 0. ⚠️ A green `npx` check is NOT evidence: `npx` resolves a package's own `bin` and never touches `node_modules/.bin`, so every `npx` check passes on an install where every `npm run` script is dead, and `deploy.ps1:307` is `npm run build`. Repair with `npm ci`, not `npm install` |
+| 2 | frontend toolchain | `cd frontend; npm run typecheck` | must exit 0. ⚠️ A green `npx` check is NOT evidence: `npx` resolves a package's own `bin` and never touches `node_modules/.bin`, so every `npx` check passes on an install where every `npm run` script is dead, and `scripts/deploy.ps1:307` is `npm run build`. Repair with `npm ci`, not `npm install` |
 | 3 | host memory | `(Get-Counter '\Memory\Available MBytes').CounterSamples[0].CookedValue` | ❌ **1,491 MB, against an abort floor of 1,800.** Both bridge fixes invalidate the `COPY src/ ./` layer at `services/rithmic-bridge/Dockerfile:9`, so `dotnet publish` reruns from scratch; a build of that order bounced the Docker engine mid-RTH on 2026-08-18. **This one does not pass right now** |
 | 4 | `.env.prod` staged change | `(Get-Item .env.prod).LastWriteTimeUtc` against `docker inspect <c> --format '{{.Created}}'` for each product container | ✅ clean. File `2026-08-20T12:09:59Z`, every container `2026-08-21T07:28:5xZ`, so each already booted on the file as it stands and nothing detonates on the recreate. This is D340's cheap discriminator; it settles the question with no diff and no secret read |
 
@@ -118,7 +118,7 @@ table it mirrors. It is deliberately not a hypertable.
 Its docstring at `:18` is the one thing to respect: apply it **with** the image that carries the
 writer. Without the table, every episode queued against the key `refill_episodes` is dropped as
 `recorder.batch_write_failed`, which does not crash and so is silent data loss for a signal that
-cannot be recovered from history. `deploy.ps1` already runs build, then migrate, then recreate,
+cannot be recovered from history. `scripts/deploy.ps1` already runs build, then migrate, then recreate,
 which satisfies this.
 
 Read separately and confirmed by the book-persistence session: the Codex council leg did not
@@ -146,6 +146,26 @@ alembic mentions are all about where `upgrade head` sits in the sequence.
   After this deploy that changes, so `docker compose exec booksmart python /app/scripts/...`
   starts working. Confirm which side you are on rather than trusting either sentence:
   `docker image inspect booksmart-booksmart --format '{{.Created}}'`.
+
+**`ed`'s, added 2026-08-22 after reading these notes.** Neither of my two commits needs live tape,
+so both are checkable the moment the recreate finishes:
+
+- **`1fe5828a`, the iceberg deletion, is verified by the containers STAYING UP rather than by
+  coming up.** It removes a package, so the failure mode is an `ImportError` on a stale reference,
+  and that faults at import. Confirm all three product services are running a minute after the
+  recreate and that the image no longer carries the tree:
+  `docker compose exec -T booksmart python -c "import booksmart.indicators; print('ok')"` from
+  PowerShell, not the Bash tool, which MSYS-rewrites container-side absolute paths.
+- **`384e3761` plus `e2711f69`, the tape marker badge, is frontend only and lands through
+  `dist.next`.** After the swap, load the tape page and confirm a marker whose producer
+  `implication` is BULLISH renders bull even when size is being PULLED; that exact case rendered
+  bear before the fix and is the whole defect. Vite hashes the bundle filename, so a stale browser
+  cache cannot mask it.
+- ⚠️ **The one thing worth watching is the contract addition, not the colour.** `marker_state` and
+  `distance_ticks` went onto the wire as NULLABLE, because history serves them rather than
+  defaulting them and a pre-F16 row has neither. So the regression to look for is a HISTORY row
+  failing to normalise, not a live one. Scroll the tape back past the F16 deploy boundary and
+  confirm older markers still render.
 
 **Not mine, and named here only so nobody assumes it was covered:** the heatmap live column
 end to end, and the first rows arriving in `refill_episodes`. Those belong to their own sessions'
