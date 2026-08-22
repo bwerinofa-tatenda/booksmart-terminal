@@ -390,7 +390,11 @@ class WebSocketServer:
         # it a backlog of stale columns is worse than handing it the current one.
         # A bounded deque would deliver the oldest first, which is the opposite
         # rule. The eviction count is kept so a slow client is measurable rather
-        # than merely served late.
+        # than merely served late, and it leaves the process on the stable log
+        # key websocket.heat_evictions: state=started on the first eviction, and
+        # total=N when the client departs. Both are needed. The first is the
+        # only one a client that never disconnects ever produces, and the second
+        # is the only one that carries the magnitude.
         self._client_heat: dict[
             WebSocketServerProtocol, _QueuedOutboundMessage | None
         ] = {}
@@ -881,7 +885,19 @@ class WebSocketServer:
         self._client_control.pop(websocket, None)
         self._client_replay.pop(websocket, None)
         self._client_heat.pop(websocket, None)
-        self._client_heat_evictions.pop(websocket, None)
+        evictions = self._client_heat_evictions.pop(websocket, None)
+        if evictions is not None:
+            # Unconditional, zero included. A line emitted only for the
+            # non-zero case makes "this client evicted nothing" and "this line
+            # was refactored away" the same observation, an empty grep, and an
+            # empty grep read as a pass is how a check fails silently. S3's
+            # bound is "reported, and 0 with one healthy client", so a healthy
+            # run has to leave a positive record of the zero behind.
+            logger.info(
+                "websocket.heat_evictions client=%s total=%d",
+                websocket.remote_address,
+                evictions,
+            )
         self._client_wakeups.pop(websocket, None)
 
     def _topics_allow(self, websocket: WebSocketServerProtocol, event_type: str) -> bool:
@@ -925,6 +941,18 @@ class WebSocketServer:
             # Council gate N7.
             if self._client_heat[websocket] is not None:
                 self._client_heat_evictions[websocket] += 1
+                if self._client_heat_evictions[websocket] == 1:
+                    # The 0 -> 1 edge, so a client shedding columns is visible
+                    # WHILE it is slow. _forget_client carries the total, which
+                    # is too late on its own: a dashboard left open for a day
+                    # never departs. The edge happens exactly once per client
+                    # per connection, so this needs no throttle, where logging
+                    # every eviction would put twenty lines a second into the
+                    # log for the one client already struggling.
+                    logger.warning(
+                        "websocket.heat_evictions client=%s state=started",
+                        websocket.remote_address,
+                    )
             self._client_heat[websocket] = queued_message
         elif queued_message.hot:
             hot = self._client_hot.get(websocket)

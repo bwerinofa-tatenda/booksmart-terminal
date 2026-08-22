@@ -496,9 +496,13 @@ async def test_the_eviction_total_reaches_the_log_when_the_client_leaves(
     with caplog.at_level(logging.INFO, logger=_SERVER_LOGGER):
         server._forget_client(websocket)
 
-    lines = _eviction_lines(caplog)
-    assert len(lines) == 1, f"expected exactly one departure line, got {lines}"
-    assert "total=2" in lines[0], lines[0]
+    # The departure line specifically. caplog's handler is installed for the
+    # whole test rather than only inside the block above, so the first
+    # eviction's state=started warning is in the record list too, and this
+    # client is slow by construction so it has one.
+    departures = [line for line in _eviction_lines(caplog) if "total=" in line]
+    assert len(departures) == 1, f"expected exactly one departure line, got {departures}"
+    assert "total=2" in departures[0], departures[0]
 
 
 async def test_the_first_eviction_is_logged_once_while_the_client_is_still_slow(
@@ -518,7 +522,21 @@ async def test_the_first_eviction_is_logged_once_while_the_client_is_still_slow(
     _attach(server, websocket, topics=["HEAT_COLUMN"])
 
     with caplog.at_level(logging.INFO, logger=_SERVER_LOGGER):
-        for i in range(6):
+        # Two columns into an undrained mailbox is exactly ONE eviction, and it
+        # announces itself there. Asserting only at five would let the line fire
+        # on the second eviction instead of the first and still count one, which
+        # is a client that sheds a column and says nothing.
+        for i in (0, 1):
+            server.broadcast_heat_column(_frame(1_750_000_000_000 + i))
+        assert server._client_heat_evictions[websocket] == 1, "arm precondition"
+        started_at_one = [
+            line for line in _eviction_lines(caplog) if "state=started" in line
+        ]
+        assert len(started_at_one) == 1, (
+            f"the FIRST eviction is the one that announces, got {started_at_one}"
+        )
+
+        for i in range(2, 6):
             server.broadcast_heat_column(_frame(1_750_000_000_000 + i))
 
     started = [line for line in _eviction_lines(caplog) if "state=started" in line]
