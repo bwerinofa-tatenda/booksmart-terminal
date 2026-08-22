@@ -1444,3 +1444,37 @@ their reasoning in `docs/work-inventory.md` D372, and both became rows in the ne
 | The answers annotated against the questions themselves | `tasks/signal-redesign-workspace-plan-2026-08-21.md` |
 | Do not implement yet | this row |
 | The explanation document is PAUSED and not started, and overlaps the artifact | this row |
+
+---
+
+## 2026-08-22 - The measurement verdicts are ratified, and the plan comes before the document
+
+**"thanks I'll go with your recommendations on the above, record important lessons from the run. I
+want you to write an implementation plan, keep in mind that we are going to implement with opus 5
+at high effort - use a token efficient approach where its applicable with sonnet and haiku. After
+you write the implementation plan we will create that document I mentioned before, wait for my go
+ahead on this."**
+
+**The ratifications, per D298 the desk's to answer for.** Three verdicts from the same-day
+measurement run (ledger 7.11) were taken as recommended: the threshold hybrid is NOT built and the
+static 20 stays (DE-4's outcome, superseding the Q-LGT.1 answer inside D372 the day it was
+ratified); the 600 s follow-through clock the operator proposed is DECLINED as redundant; and
+per-session SVI bucket sizes are dropped with the 400 bucket staying, the slower overnight
+wall-clock accepted as the volume clock doing its job (DE-1 closed). The operator's own question
+"should we remove the floor?" is answered NO by the same numbers and that answer is inside DE-4's
+strike.
+
+**The order of what follows is itself ruled.** First the implementation plan, written by this
+session; then the questions-and-answers explanation document, which stays PAUSED behind an explicit
+go-ahead that has not been given. Model routing for the implementation is the operator's
+instruction: Opus 5 at high effort implements; Sonnet and Haiku take the mechanical work where that
+is token-efficient. This matches the standing routing memory (plan at max, implement high to
+xhigh, Sonnet for mechanical extraction only), so the plan carries per-phase routing rather than a
+blanket assignment.
+
+| what was ruled | where it lives now |
+|---|---|
+| Hybrid dead, static 20 stays; 600 s declined; per-session buckets dropped | `docs/work-inventory.md` DE-1, DE-4, DE-5 (struck or annotated) and D372's Q-LGT.1 |
+| Lessons from the run | `tasks/lessons.md`, 2026-08-22, "Run the gateless rows" |
+| The implementation plan, with per-phase model routing | `tasks/signal-redesign-implementation-plan-2026-08-22.md` |
+| The explanation document stays paused behind an explicit go-ahead | this row |

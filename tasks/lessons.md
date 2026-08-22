@@ -4831,3 +4831,43 @@ tool's own.
 
 Related: [[feedback-use-the-existing-instrument]], [[feedback-no-claim-without-a-command]],
 [[deploy-verify-the-premise-not-just-the-code]], [[two-sessions-one-working-tree]].
+
+## 2026-08-22 - Run the gateless rows of a deferral table the day it opens: three queries killed three designs before any code
+
+The DEFERRED EVALUATIONS table (D373) was opened in the morning with nine rows, three of them
+gated on nothing. The operator said "lets run it" on one, and the run took three queries and a few
+minutes. The numbers killed three design ideas the same day they had been ratified:
+
+- The `max(static floor, session percentile)` threshold hybrid: p99 of print size is 3-7 lots on
+  every product and session against a floor of 20, so the percentile arm could never bind and the
+  hybrid was a constant in costume (DE-4, struck).
+- The 600 s follow-through clock and the "no data vs no follow-through" pooling worry: zero of 487
+  large GC prints were followed by an empty 60 s window in any session (DE-5's validity half,
+  struck).
+- Per-session SVI bucket sizes: prints per 400-contract bucket are nearly constant across sessions,
+  so the volume clock already delivers constant information per bucket and the participant-mix
+  premise was refuted (DE-1, closed on ratification).
+
+Three lessons, each concrete:
+
+1. **A deferral whose gate is "nothing" is not deferred work, it is an unrun pre-implementation
+   check.** It was deferred because the DECISION did not need it, but the implementation does, and
+   it costs minutes. Sweep the table for gateless rows before writing any implementation plan the
+   decisions feed; the answer changes what gets built, and it is far cheaper to learn that in SQL
+   than in a red-green-review cycle.
+2. **State the prediction before running, especially when both parties share the intuition.** The
+   operator and the desk independently believed quiet sessions hide a smaller institutional tail
+   behind the static floor. Measured, GC's Asia p99 equals its NY p99. A shared intuition feels
+   like two pieces of evidence and is one; the pre-stated prediction ("Asia p99 lands at 10-15,
+   NY above 20") is what made the refutation land as a verdict instead of being explained away.
+3. **When a measurement supersedes a ratified decision, mark the supersession in the decision row
+   itself, not only in the register that tracked the evaluation.** The `Dnnn` row is what a future
+   reader reads; a strike that lives only in the DE table leaves the decision row asserting the
+   dead design. D372's Q-LGT.1 answer carries the strike inline for exactly this reason.
+
+The general form of the first query is worth keeping: for any `max()`/fallback/hybrid design, ask
+whether each arm ever binds, before building it. One GROUP BY settles it, and a hybrid with a dead
+arm is worse than either component alone because it documents an adaptivity it does not have.
+
+Related: [[feedback-deferred-evaluations-get-a-row]], [[feedback-no-claim-without-a-command]],
+[[a-statistic-asserted-only-at-saturation]].
