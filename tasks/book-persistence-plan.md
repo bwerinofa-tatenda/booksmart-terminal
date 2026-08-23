@@ -905,7 +905,17 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
         recreates every service from this one tree.
       ✅ **MOVE 1 RAN ON THE THIRD ATTEMPT, 22:31:47Z, AND THE SPLIT ABOVE IS CLOSED.** Tree and
       container now agree at `true`, which is arm 2's intended standing state and the same state GC
-      has held since 08-18, so the flag is deliberately NOT parked back while arm 2 is pending. The
+      has held since 08-18, so the flag is deliberately NOT parked back while arm 2 is pending. ⚠️
+      **"While arm 2 is pending" now means INDEFINITELY, because arm 2 is a settled operator handover
+      after five refusals, so read this as a standing state rather than a short hold. It is
+      nonetheless the right one and is NOT to be parked back.** D366's hazard was the flag riding
+      another session's deploy while UNCOMMITTED and untested; all three of those are now false. The
+      edit is committed, `tests/test_compose_rollout_flags.py` pins it at 15 passed, and NQ was
+      deliberately recreated against it at 22:31:47Z, so a future deploy that recreates NQ only
+      reproduces the state it is already in. Move 1 also proved the standing-down path live on NQ:
+      a graceful boot logs `book.reseed_skipped_seeded` and publishes nothing. Parking it back would
+      additionally make the operator's one command refuse, since PRE-1 reads the lever off the
+      container. The
       recreate was scoped by `--no-deps` and both `-f` files: nats, timescaledb and caddy were not
       touched and still read `Up 4 days` / `Up 37 hours`. Two refusals preceded the success, which
       is D288's instability signature for the third time on this plan.
