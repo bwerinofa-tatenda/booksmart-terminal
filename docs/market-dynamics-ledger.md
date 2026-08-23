@@ -2028,6 +2028,87 @@ disagreement, is the common failure of a multi-input reading.
 on the chart and that gold produces most of it. That is the book-side event; this is how much of it
 survives into the slot record as a usable input, and the answer is a small fraction.
 
+## 2.34 The S&P takes a side in one cycle of seven where gold takes one in three, and the reason is the floor rather than the gate
+
+**Manual:** trader. **Evidence:** *measured*, five days, n = 544 / 863 / 664 slot records.
+**Date:** 2026-08-24.
+
+**Source:** `public.svi_metrics` over 2026-08-17 to 2026-08-21, grouped by `instant_regime` and by
+`abs(signed_pressure_short)` percentile. Recorded as D378 with the reasoning in
+`tasks/fix-plan-2026-08-20.md` under F5.
+
+Over one week the flow state was directional, meaning drifting or trending either way, on **14.3% of
+the S&P's cycles, 22.4% of the Nasdaq's and 34.4% of gold's**. The S&P is the quietest of the three
+by a factor of 2.4 against gold.
+
+The obvious reading, that the S&P simply sits at neutral more often, is wrong and the numbers say so
+plainly. **The Nasdaq is more neutral than the S&P, at 63.3% against 57.9%, and is still more
+directional.** What separates them is chop: the S&P spends **27.2%** of its cycles in the chop state
+against the Nasdaq's 10.7%. The S&P is not quiet. It is judged to be flipping.
+
+Two thresholds decide this and they do different jobs. A floor separates chop from any directional
+reading at all, and a gate separates a drift from a trend. **The floor is a single number applied to
+all three products; the gate has a per-product value fitted to each product's own distribution.**
+Against each product's measured spread of the short-window pressure reading, that one floor lands in
+a different place: about the **78th percentile on the S&P, the 74th on the Nasdaq, and the 57th on
+gold**. The share of cycles above the floor is what is left above that percentile, which predicts
+22%, 26% and 43% against the measured 14.3%, 22.4% and 34.4%. The ordering is exact and the Nasdaq
+matches to a tenth; the two others run under because the chop test uses a damped version of the same
+reading.
+
+⚠️ **Read this with 2.16, which is the same finding one layer up and is what makes this one
+predictable.** That entry recorded a single gate of 0.13 serving all three products, correct for gold
+and beyond the S&P's own 99th percentile, and it was fixed by giving each product its own value. The
+floor underneath it was never given the same treatment, so the shape 2.16 describes survived the
+repair in the constant nobody looked at.
+
+Per the ledger's rule about disagreements: 2.16 measured the S&P's 95th percentile at **0.0647** on
+2026-08-06, and this week the same product's **90th** percentile is 0.0643. So the distribution has
+widened slightly over eighteen days and a value fitted at p95 now sits nearer p90. That drift is
+small, and it moves in the direction of more signal rather than less, so it is not what makes the S&P
+quiet.
+
+**Not measured and it matters:** whether a product taking a side more often takes it better. The
+regime reading is an input to the directive rather than an outcome anyone has scored, so nothing here
+says the S&P's silence is costing money, only that it is produced by a constant rather than by the
+tape.
+
+## 2.35 A volume bucket sized as a share of daily volume fills seventeen times slower overnight than it does in New York
+
+**Manual:** trader. **Evidence:** *measured*, five days, per session. **Date:** 2026-08-24.
+
+**Source:** `public.svi_metrics.bucket_duration_seconds` over 2026-08-17 to 2026-08-21, bucketed into
+Asia 22:00-06:00Z, London 06:00-13:00Z and New York 13:00-22:00Z. Same probe as 2.34; D378.
+
+Median time to fill one volume bucket, by session:
+
+| session | S&P | gold | Nasdaq |
+|---|---|---|---|
+| Asia | **2153 s** | 336 s | 806 s |
+| London | 824 s | 188 s | 608 s |
+| New York | 123 s | 172 s | 117 s |
+
+**The S&P's fill time varies about seventeen times across the day and gold's varies about two.** In
+five Asia sessions the S&P completed **40 buckets against gold's 238**, at a median of 36 minutes
+each, so any reading built on a window of buckets was spanning hours of clock time.
+
+The reason is that the two products' buckets were sized by different rules. The index futures' bucket
+is a fixed share of average daily volume; gold's was re-derived to land its median fill near a chosen
+number of seconds inside the cash session. **A share of a daily average is right in the session that
+carries the volume and wrong in every other one**, because volume is concentrated rather than spread,
+and the daily average is a number no individual session is near.
+
+⚠️ **This is a second, separate cause and it does not explain New York.** In the cash session the
+S&P fills in 123 seconds against the Nasdaq's 117, effectively the same, and the S&P is still chopping
+29.7% of the time against the Nasdaq's 6.5%. So the slow-bucket finding and 2.34's floor finding
+compound rather than substitute, and fixing either alone leaves part of the gap standing. They do
+interact: a larger bucket averages more trades into one imbalance ratio and so compresses the reading,
+which pushes a product further under a fixed floor. The existing gold configuration already records
+that coupling, deriving its gate as the old value times the square root of the bucket ratio.
+
+Related: **2.11** on a bucket sized in contracts against one sized in time, and **2.13** on gold's own
+bucket clock inside the cash session.
+
 ---
 
 # 3. Data and history, for anyone designing a study
