@@ -3,14 +3,18 @@
 ## Status
 
 STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
-closed. **P1 IS RUNNING: items 1 and 2 of 4 (the dynamics transition event and
-value-area acceptance) are DONE and mutation-checked; item 3 of 4 (the level grid)
-is next.** The deploy gate
+closed. **P1 IS RUNNING: item 1 of 4 is COMPLETE, both halves of it (dynamics
+transitions and value-area acceptance) DONE and mutation-checked; item 2 of 4
+(the fizzle base rate, ABS.3) is next.** ⚠️ **Numbering correction, 2026-08-24:
+this block briefly called those two halves "item 1" and "item 2", which does not
+match P1's own list at §P1 where item 1 is BOTH pollable-only events. The list
+below is P1's numbering and the earlier one is abandoned; a resume that trusted
+it would have skipped ABS.3 entirely.** The deploy gate
 is clear: `tasks/deploy-handoff-2026-08-22.md`
 reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
 is unblocked.
-LAST UPDATED: 2026-08-24. P1 item 2 closed green at `56c8137f`; nothing is
-waiting on the operator and P2's review gate is released.
+LAST UPDATED: 2026-08-24. P1 item 1 closed green in both halves, the second at
+`56c8137f`; nothing is waiting on the operator and P2's review gate is released.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -62,7 +66,8 @@ DONE:
     defect one volatility cycle later. Today's values GC 44, ES 11, NQ 85.
     `near_max_ticks` itself is untouched: this is a second, tighter cut owned by
     the episode layer, which is what Q-LIQ.2 asked for.
-- **P1 item 1, RED half committed 2026-08-23 as `4c5a7098`.**
+- **P1 item 1, FIRST HALF (dynamics transitions), RED committed 2026-08-23 as
+  `4c5a7098`.**
   `tests/test_liquidity_state_transition_event.py`, five tests, red on
   `ImportError: cannot import name 'LiquidityStateTransitionEvent'`. P0 is closed
   and needs no revisit.
@@ -75,7 +80,7 @@ DONE:
   - That repeat arm is the load-bearing one: without it, an event that merely
     mirrored every marker would pass the other four and carry no information the
     marker stream did not already have.
-- **P1 item 1, GREEN half committed 2026-08-24** (this commit).
+- **P1 item 1, FIRST HALF, GREEN committed 2026-08-24 as `16af2a36`.**
   `LiquidityStateTransitionEvent` in `core/types.py`, published from
   `LiquidityMarker._flush_window` immediately AFTER the marker it annotates, with
   `_last_marker_state` keyed on `_tick_key` and cleared by `reset_session`.
@@ -96,7 +101,8 @@ DONE:
     reporting the new state (one), geometry dropped (one). The sixth was a null
     control that changed only a comment and SURVIVED, which is what shows the
     harness was not just failing everything.
-- **P1 item 2, RED half committed 2026-08-23/24 across three commits**, because
+- **P1 item 1, SECOND HALF (value-area acceptance), RED committed across three
+  commits**, because
   the guard set grew as the implementation was mutated. `eb6a7f2d` carries the
   first ten arms, `f76a6fec` three more (a late print from a minute already
   judged, quiet below the participation floor, and a boundary that goes away),
@@ -104,7 +110,7 @@ DONE:
   by copying the final file into a **detached worktree** at that commit, where
   collection fails on the missing module. The worktree is the answer to
   "how do you show red without `git stash`" on a tree three sessions share.
-- **P1 item 2, GREEN half committed 2026-08-24 as `56c8137f`.**
+- **P1 item 1, SECOND HALF, GREEN committed 2026-08-24 as `56c8137f`.**
   `ValueAreaAcceptanceEvent` in `core/types.py`, `ValueAreaAcceptanceTracker` in
   a new `indicators/volume_profile/acceptance.py`, two config fields, and the
   wiring through `VolumeProfileTracker` plus the `event_bus` pass-through at
@@ -137,15 +143,20 @@ DONE:
     means a GC value moved, so the diff was taken leaf by leaf first: nothing
     removed, nothing changed, four keys added, all four the two new config
     fields in the two volume-profile sections. Then the four were added by hand.
-NEXT: **P1 item 3 of 4, the level grid.** Far stacks (LIQ.3) and gamma walls
-(OPT.2) join `heatmap_targets_ranked`, each entry carrying its source, so a
-consumer can tell a book stack from an options wall. Same red-then-green shape,
-and the same rule as items 1 and 2: **P1 adds, never rewires**, so the existing
-ranking must be byte-identical for the inputs it already had, and that is the
-first arm to write. `tests/test_value_area_acceptance.py` is the current best
-pattern for an end-to-end arm that goes through the real producer rather than an
-injected callable. No subagent is dispatched and none is running; nothing is
-outstanding outside this tree.
+NEXT: **P1 item 2 of 4, the fizzle base rate (ABS.3).** Carry the absorption
+detector's EXISTING fizzle counts (`indicators/absorption/detector.py`) into the
+AI context as one field, reading "N bursts died at this level before this one
+held". P1's own wording is "carry", so the counting already exists and this is a
+wiring item: find where the count lives before designing anything, because a new
+counter would be the wrong answer. Same red-then-green shape, and the rule that
+binds every item here is **P1 adds, never rewires**, so the arm to write first is
+the one asserting the existing context is unchanged apart from the new key. This
+is the first P1 item that touches a PROMPT field, so it is also the first where
+"goldens updated only where a prompt field is new" has anything to do.
+`tests/test_value_area_acceptance.py` is the current best pattern for an
+end-to-end arm that goes through the real producer rather than an injected
+callable. No subagent is dispatched and none is running; nothing is outstanding
+outside this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
@@ -161,7 +172,7 @@ the mirror control showed there is no such boundary. Added 2026-08-24, both
 ratified rather than taken alone (**D374**): **P4 acts on 1h**, 30m secondary,
 5m/10m/15m descriptive only, which is a change to what this plan originally said;
 and the **§2.1 dual review is released for P2 and P4**, those two gates only.
-Added 2026-08-24 from P1 item 2, all four coding calls and so taken alone: the
+Added 2026-08-24 from P1 item 1's second half, all four coding calls and so taken alone: the
 acceptance clock is the **trade tape** rather than the bar feed; the value area
 is judged **before** the arriving print is added to the profile; the two
 thresholds are **stated priors carried on the event** so DE-7 fits them off the
