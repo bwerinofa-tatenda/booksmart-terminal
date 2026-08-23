@@ -3,9 +3,9 @@
 ## Status
 
 STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
-closed. **P1 IS RUNNING: item 1 of 4 is COMPLETE, both halves of it (dynamics
-transitions and value-area acceptance) DONE and mutation-checked; item 2 of 4
-(the fizzle base rate, ABS.3) is next.** ⚠️ **Numbering correction, 2026-08-24:
+closed. **P1 IS RUNNING: items 1 and 2 of 4 are COMPLETE and mutation-checked
+(item 1 was both pollable-only events, item 2 the per-level fizzle base rate);
+item 3 of 4, the level grid, is next.** ⚠️ **Numbering correction, 2026-08-24:
 this block briefly called those two halves "item 1" and "item 2", which does not
 match P1's own list at §P1 where item 1 is BOTH pollable-only events. The list
 below is P1's numbering and the earlier one is abandoned; a resume that trusted
@@ -13,8 +13,12 @@ it would have skipped ABS.3 entirely.** The deploy gate
 is clear: `tasks/deploy-handoff-2026-08-22.md`
 reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
 is unblocked.
-LAST UPDATED: 2026-08-24. P1 item 1 closed green in both halves, the second at
-`56c8137f`; nothing is waiting on the operator and P2's review gate is released.
+⚠️ **Migration 0039 now EXISTS and is unapplied, and it is not inert.**
+`absorption_event_to_row` names every column it writes, so the image carrying
+item 2 fails every `absorption_events` INSERT against a `0038` database. Apply it
+WITH that image, not after. `alembic heads` reads `0039 (head)` in the tree.
+LAST UPDATED: 2026-08-24. P1 items 1 and 2 closed green, item 2 at `fab824b0`;
+nothing is waiting on the operator and P2's review gate is released.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -143,20 +147,73 @@ DONE:
     means a GC value moved, so the diff was taken leaf by leaf first: nothing
     removed, nothing changed, four keys added, all four the two new config
     fields in the two volume-profile sections. Then the four were added by hand.
-NEXT: **P1 item 2 of 4, the fizzle base rate (ABS.3).** Carry the absorption
-detector's EXISTING fizzle counts (`indicators/absorption/detector.py`) into the
-AI context as one field, reading "N bursts died at this level before this one
-held". P1's own wording is "carry", so the counting already exists and this is a
-wiring item: find where the count lives before designing anything, because a new
-counter would be the wrong answer. Same red-then-green shape, and the rule that
-binds every item here is **P1 adds, never rewires**, so the arm to write first is
-the one asserting the existing context is unchanged apart from the new key. This
-is the first P1 item that touches a PROMPT field, so it is also the first where
-"goldens updated only where a prompt field is new" has anything to do.
-`tests/test_value_area_acceptance.py` is the current best pattern for an
-end-to-end arm that goes through the real producer rather than an injected
-callable. No subagent is dispatched and none is running; nothing is outstanding
-outside this tree.
+- **P1 item 2 (the fizzle base rate, ABS.3), RED committed 2026-08-24 as
+  `a9873f06`, GREEN at `fab824b0`.** `tests/test_absorption_fizzle_base_rate.py`,
+  ten arms; nine red on the missing field and one green on both sides by design.
+  - ⚠️ **The record's premise is wrong and it is worth carrying, because it does
+    not change the answer but does change the work.** P1 says "carry", D372 says
+    "fizzle counts DO reach the context as a base rate", and both the workspace
+    plan and the explanations document call this pure wiring, one field away from
+    a counter that already exists. The counting exists, but `_fizzle_counts`
+    (`indicators/absorption/detector.py:124`) is keyed by **REASON** and pooled
+    over the whole book, so it cannot answer a question about one level. A new
+    per-level counter had to be added. Its two consumers are both tests, so this
+    is still additive: nothing was rewired.
+  - **The denominator is the design, not the plumbing, and half the arms pin what
+    stays OUT of it.** The counter earns its place only by surfacing the
+    INVISIBLE half of a level's history. Every other resolution already reaches
+    the reader as an event, so a count that swept them in would show those twice
+    while the silent deaths stayed at one apiece. Excluded, each for its own
+    reason: a **sweep** and a **rejection** because both are published events; a
+    **balanced burst** because nobody attacked the level, and a busy two-sided
+    price would otherwise carry a high number saying nothing about absorption;
+    and a burst that **lost the BBO** because that is our blindness, not the
+    level's failure.
+  - ⚠️ **REJECTED is the level WINNING, and I had it backwards for one edit.**
+    The name reads the other way at a glance. `_aggressor_sign`'s own docstring
+    settles it: `directional` is the displacement signed in the AGGRESSOR's
+    favour, so an adverse break past the band means the level pushed price back
+    against the flow. An increment had already been written on that path and was
+    removed before the suite ever ran. The arm now pins the absence, and its
+    mutant (M8, adding the increment back) is killed.
+  - **Persisted, not live-only, and this was the repo's call rather than mine.**
+    `test_absorption_every_field_has_column` fails any `AbsorptionEvent` field
+    with no column, so item 2 carries **migration 0039**, the model column and
+    the row-mapper line. That gate is a good one and it found this in the full
+    suite, not in review. Persisting is also right on the merits: a fizzle emits
+    no row anywhere, so nothing else in the table reconstructs the denominator,
+    and a base rate that exists only in a prompt cannot be checked afterwards.
+  - **Verified:** 6354 passed, 27 skipped, 0 failed, against 6343 after item 1,
+    which is exactly the ten new arms plus the one persistence arm. Ruff clean.
+    `alembic heads` reads `0039 (head)`.
+  - **Mutation-checked, twelve real mutants and two null controls, all twelve
+    killed on the first pass and both controls survived.** Detector half: the
+    one-sided gate, the no-BBO exclusion, per-level versus pooled keying, the
+    HELD read, the REJECTED read, the session clear, the context key, and the two
+    absences (REJECTED joining, a one-sided sweep joining). Persistence half: the
+    writer dropping the field, the writer pinning it to a constant, and the model
+    column.
+  - ⚠️ **One arm's red state is shown by MUTATION rather than by a commit**, and
+    it is named here rather than left in the diff. The persistence half was
+    discovered by the full suite after the red commit was already in, so
+    `test_absorption_writer_mapping_carries_prior_fizzles` went in green.
+    Isolating it as a red commit would have needed two further commits carrying
+    no behaviour, so M10 and M11 stand as its evidence instead. Every other guard
+    in this item has red in git history.
+NEXT: **P1 item 3 of 4, level grid unification (LIQ.3 and OPT.2).** Far stacks
+and gamma walls join `heatmap_targets_ranked`, with each entry carrying its
+source so a reader can tell a book level from an options level. Start by reading
+how `heatmap_targets_ranked` is built and what already ranks into it, because the
+item is about admitting two new SOURCES to an existing ranking rather than
+building a second one; a parallel list would be the wrong answer the same way a
+new reason-keyed counter was in item 2. Same red-then-green shape, and **P1 adds,
+never rewires** still binds, so the first arm to write is the one asserting the
+existing entries keep their order and their fields when the new sources are
+absent. Two things item 2 proved worth doing again: check the item's stated
+premise against the code before designing (three documents agreed ABS.3 was pure
+wiring and all three were wrong), and expect a repo gate to have an opinion about
+any new field on a persisted event. No subagent is dispatched and none is
+running; nothing is outstanding outside this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
@@ -179,6 +236,15 @@ thresholds are **stated priors carried on the event** so DE-7 fits them off the
 log rather than off a config archaeology; and acceptance **inherits the
 participation floor**, so it is silent wherever `get_state` publishes no
 boundary. None of these is a design question reopened by a later phase.
+Added 2026-08-24 from P1 item 2, again all coding calls and so taken alone: the
+per-level count is a **NEW counter**, because `_fizzle_counts` is keyed by reason
+and cannot be made to answer a per-level question; it counts **only one-sided
+silent deaths**, excluding sweeps and rejections as already-published events and
+excluding balanced and BBO-less bursts as non-attempts; **REJECTED is the level
+winning** and never joins the count; the count is **session-to-date**, cleared by
+`reset_session` and NOT by an emission, because a base rate that reset every time
+it was reported would always read zero; and the field is **persisted** through
+migration 0039 rather than left live-only.
 OPEN: nothing on the emission route. The thread question is settled: each
 product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
 config change and no `.env.prod` write. The explanation document stays paused
