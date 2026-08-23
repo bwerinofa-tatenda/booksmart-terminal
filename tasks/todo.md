@@ -291,12 +291,19 @@ text, not a coding call. Say the word and it gets drafted.
 `refused by the permission layer` hit in a tracked file has been retested; the ones that remain are
 struck in place, annotated with their correction, or correct as history. The widened form from D323,
 stale **mechanisms** rather than stale labels, is now running by bounded target rather than by grep,
-because it has no finite hit list. Seven targets are done: `AGENTS.md`, `.claude/agents/`,
+because it has no finite hit list. **Eight targets are done**: `AGENTS.md`, `.claude/agents/`,
 `tasks/operator-rulings.md`, `docs/implementation-order-2026-08-15.md`,
-`tasks/book-persistence-plan.md`, `docs/vp-dp-sprint-plan.md`, and
-`docs/chart-gutter-redesign-plan.md`. Non-deploy-blocked by
-design, and nothing in it touches the deploy that cron `a91b624f` owns at 07:11Z today.
-**LAST UPDATED:** 2026-08-21
+`tasks/book-persistence-plan.md`, `docs/vp-dp-sprint-plan.md`,
+`docs/chart-gutter-redesign-plan.md`, and `docs/open-work-inventory-2026-08-15.md` (D375, which
+closed two open items rather than only correcting claims). Non-deploy-blocked by
+design.
+⚠️ **The clause that used to close the sentence above, "nothing in it touches the deploy that cron
+`a91b624f` owns at 07:11Z today", is spent and is struck rather than softened.** That cron fired on
+2026-08-21 and a later deploy shipped `74eb7e2f` on 2026-08-22; the sentence read as a live
+constraint for two days after the thing it constrained had run. It is the same defect this task
+exists to correct, in this task's own STATUS field, which is worth noting rather than quietly
+fixing.
+**LAST UPDATED:** 2026-08-23
 
 **Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
 rather than a task: items carrying a "blocked probe" label whose refusal had expired, sometimes years
@@ -476,9 +483,21 @@ the one already on the page.
    `docs/open-work-inventory-2026-08-15.md` puts `levelsOverlay.ts` under `overlays/`;
    `git ls-tree 6aa2484` puts it under `engine/` and there has never been an `overlays/` copy. False
    on arrival, with an exact line number sitting beside it, which is what made it read as fine.
-   **Next sweep target:** `docs/open-work-inventory-2026-08-15.md` itself. Its Q2 block is corrected
-   above, but that block alone held six expired anchors and one false path out of seven checked, and
-   the rest of the document has not been read against the tree. Rank any other candidate by
+   ✅ **`docs/open-work-inventory-2026-08-15.md` was that target and is now DONE, D375**, and it is
+   the first target where the sweep CLOSED open items rather than only correcting claims. Both of
+   the document's tracked open items are shut: **C2, the svi gate token**, whose remaining half was
+   the image and the image shipped in `74eb7e2f`, measured from inside the container because the
+   whole distinction that block drew is tree-versus-image; and **"the one red"** in
+   `scripts/test_migrations_timescale.ps1`, which was fixed under A-D34 part 3 rather than expiring,
+   and whose own new comment states this sweep's thesis in its own words. Q1 is marked SUPERSEDED
+   with a comparison table rather than rewritten, since an inventory's body is a dated record; what
+   is not a record is a section answering *what is deployed* in the present tense.
+   🔑 **Fifth instance of the one pattern, and it is now the whole finding of this half of the
+   sweep.** Q1's "code drift since the deploy: **zero** at `8e1fd8f`" decayed to false at the very
+   next commit. Every other row in that table carries its own pin and survives as history because of
+   it. D334, D335, D336 and D375 have each turned up exactly this: **an unpinned state claim is the
+   only kind that rots**, and the fix is never to re-measure more often, it is to pin the revision.
+   **Next sweep target:** rank any candidate by
    `git log -1 --format='%cI' -- <file>` and prefer one that makes checkable claims about the tree
    over one that is a dated record.
    🔑 **Do NOT run `check_doc_paths.py` on either of them as the first move.** D335 measured 269

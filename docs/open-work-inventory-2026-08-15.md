@@ -10,6 +10,53 @@ the turn it arrived, and that is a lapse in the rule rather than a variation of 
 ⚠️ **One claim in this report is refuted, and it is the most consequential one. Read the correction
 below before acting on item C2 or on Q1's last paragraph.**
 
+---
+
+## ✅ Swept against the tree 2026-08-23, D375
+
+**Q1 is superseded and both of the document's open items are closed.**
+
+**This is a dated inventory, so its body is history and stays as written.** What is corrected here is
+the one part an inventory is read for, which is the state it asserts: Q1 answers *"what is already
+deployed?"* in the present tense, and it has been wrong since 2026-08-22. Nothing else in the
+document is touched, and it is not a work list.
+
+| Q1 claim, as written 2026-08-15 | measured 2026-08-23 |
+| --- | --- |
+| Alembic head on disk `0034_svi_composition_buy_pct.py` | `0038_refill_episodes.py`, through `0035` `0036` `0037` |
+| Alembic head in the DB `0034` | `0038`, read from `alembic_version` |
+| Deployed commit `7111821-dirty` | `74eb7e2f`, image built `2026-08-22T09:48:09Z` |
+| Image built `2026-08-14T22:21:35Z` | superseded by the above |
+| Code drift since the deploy: **zero** at `8e1fd8f` | meaningless as written, see below |
+
+🔑 **The drift row is the one worth reading, and it is the same lesson this sweep keeps finding.**
+"Zero drift" is a state claim pinned to `8e1fd8f`, and it decayed to false with the next commit
+rather than at some later point when someone might have noticed. Every other row above carries its
+own pin and survives as history because of it. Pin the revision and the sentence stops rotting.
+
+**C2, the svi gate token, is CLOSED**, and this closes the correction block below rather than
+merely dating it. That block ends by saying the remaining step "is not *write the code*, which is
+now done, but *ship the image*". The image shipped. Measured from inside the running container
+rather than from the tree, which is the whole point of the distinction it drew:
+`docker compose exec booksmart grep -n svi_gate /app/src/booksmart/ai/prompt_builder.py` returns the
+fill line, and `47e22aa` is an ancestor of the deployed commit. Two anchors in that block have also
+drifted seven lines and are corrected in place: the fill is at `prompt_builder.py:308`, not `:301`.
+
+**"The one red" is CLOSED, and it was fixed rather than expiring.** Q1 says
+`scripts/test_migrations_timescale.ps1` hard-codes `'0022'` as head and therefore asserts the
+opposite of the truth. `Assert-0022Applied` now opens with a comment recording that the head literal
+was removed under A-D34 part 3, precisely because "it claimed to be THE HEAD, so it went stale the
+moment the head moved past `0022` and said nothing while doing it". Every assertion is now scoped as
+a fact about one revision's objects, `Assert-0022Reverted` runs only after an explicit
+`downgrade 0021`, and the script is maintained through `0037`. It no longer gates
+`tasks/book-persistence-plan.md` A3 steps 5 and 9.
+
+⚠️ **One adjacent thing measured and deliberately NOT acted on**, so it does not read as covered:
+the script carries no assertions for `0036` or `0038`. That is a coverage gap in someone else's
+script rather than a stale claim in this document, and closing it is its own task.
+
+---
+
 ## Correction to Q1 and Q4 item 1, measured 2026-08-15 after the report landed
 
 The report states that the `{{svi_gate}}` token-*filling* half was removed by `6f5ce22` and that
@@ -45,6 +92,10 @@ all three running containers, exactly as the report warns. What changes is the r
 
 ## Q1. What is already deployed?
 
+⛔ **SUPERSEDED 2026-08-23, D375. Every row below is true of 2026-08-15 and false of today.** The
+current state is in the swept table at the head of this file. Read this section as the record of
+what was deployed on the day, not as an answer to its own question.
+
 **Everything. No deploy lag on any code path, and every written migration is applied.**
 
 | Fact | Value | Source |
@@ -62,14 +113,21 @@ all three running containers, exactly as the report warns. What changes is the r
 `{product_id}-default.yaml`; D220 `wait_for_postgres` (`src/booksmart/core/database.py:133`, via
 `e3700f6`); the T20 blocker fix (`b05eafc` plus `63370a2`).
 
-**The gate that has NOT cleared: C2, the svi gate token.** `docs/session-2026-08-14-open-items.md:1726-1727`
+✅ **C2 HAS SINCE CLEARED, 2026-08-22, and this heading is struck rather than softened.** The
+outstanding half was the image and the image shipped in `74eb7e2f`; measurement at the head of this
+file. Kept below as the record of what the gate was.
+
+**~~The gate that has NOT cleared: C2, the svi gate token.~~** `docs/session-2026-08-14-open-items.md:1726-1727`
 says the revert is safe after the image "because the code then resolves the profile's template and fills
 the token itself". The second half is false: `12c2939` fixed template *resolution* only, and the
 token-filling half was removed by `6f5ce22`, an ancestor of the deployed `7111821`.
 **See the correction at the head of this file: the filling half returned to the tree at `47e22aa` on
 2026-08-15, so the outstanding gate is the image, not the code.**
 
-**The one red.** `scripts/test_migrations_timescale.ps1` hard-codes `'0022'` as head at `:219` and `0021`
+✅ **THE ONE RED IS CLOSED**, fixed under A-D34 part 3 rather than expired; measurement and the
+reasoning at the head of this file. It no longer gates A3 steps 5 and 9. Kept as written:
+
+**~~The one red.~~** `scripts/test_migrations_timescale.ps1` hard-codes `'0022'` as head at `:219` and `0021`
 at `:240` against an alembic head of `0034`, and `:243` asserts `staging_mech_directives` and
 `regime_transitions` are dropped when nothing after `0022` drops them, so the assertion now states the
 opposite of the truth. pytest is green at 5,669 passed / 27 skipped (council gate 3), so this is one
