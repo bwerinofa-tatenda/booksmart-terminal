@@ -27,6 +27,8 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import Side, TradeEvent, ValueAreaAcceptanceEvent
 from booksmart.indicators.volume_profile.acceptance import ValueAreaAcceptanceTracker
@@ -267,6 +269,48 @@ async def test_the_value_area_going_away_clears_the_run():
     await h.feed(_trade(3, _ABOVE, 1))  # closes minute 2: outside again
 
     assert h.events == [], "the run survived a minute with no value area"
+
+
+@pytest.mark.parametrize(
+    "wipe",
+    [
+        pytest.param(lambda vp: vp.reset_session(), id="reset_session"),
+        pytest.param(lambda vp: vp.set_bin_size(2.0), id="set_bin_size"),
+    ],
+)
+async def test_a_profile_wipe_clears_the_acceptance_run(wipe):
+    """Both wipes drop the bins, so both drop the run anchored to them.
+
+    Sized past the cheap explanation. An empty profile publishes no value area,
+    so a run would clear on the no-boundary path anyway; that only holds while
+    the profile STAYS empty. Here the bins refill inside the same minute, so by
+    the time that minute closes there is a boundary again, and only the wipe
+    itself can have cleared the run. Without it the pre-wipe close still counts
+    and the last line fires.
+    """
+    bus = EventBus()
+    seen: list[ValueAreaAcceptanceEvent] = []
+
+    async def _collect(event: ValueAreaAcceptanceEvent) -> None:
+        seen.append(event)
+
+    bus.subscribe(ValueAreaAcceptanceEvent, _collect)
+    vp = VolumeProfileTracker(
+        bin_size=1.0, config=_config(min_occupied_bins=1), event_bus=bus
+    )
+
+    vp.on_trade(_trade(0, 3300.0, 10000))  # opens minute 0, one bin at 3300
+    vp.on_trade(_trade(1, 3320.0, 100))  # closes minute 0 at 3300: inside value
+    vp.on_trade(_trade(2, 3320.0, 100))  # closes minute 1 at 3320: one close out
+
+    wipe(vp)
+
+    vp.on_trade(_trade(2, 3300.0, 10000))  # same minute: the profile comes back
+    vp.on_trade(_trade(2, 3320.0, 50))  # and minute 2 still closes outside it
+    vp.on_trade(_trade(3, 3320.0, 1))  # closes minute 2
+    await asyncio.sleep(0.02)
+
+    assert seen == [], "the run survived a wipe of the bins it was judged against"
 
 
 async def test_it_is_wired_into_the_volume_profile_tracker():
