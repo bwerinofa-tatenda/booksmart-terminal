@@ -2,11 +2,11 @@
 
 ## Status
 
-STATUS: IMPLEMENTATION STARTED. P0 steps 1 and 3 are DONE; P0 step 2 (DE-6) is
-next. The deploy gate is clear: `tasks/deploy-handoff-2026-08-22.md` reads RUN,
-`74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039 is
-unblocked.
-LAST UPDATED: 2026-08-23. P0 measurement phase, two of three steps closed.
+STATUS: IMPLEMENTATION STARTED. **P0 IS COMPLETE**, all three steps run and
+closed. P1 is next. The deploy gate is clear: `tasks/deploy-handoff-2026-08-22.md`
+reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
+is unblocked.
+LAST UPDATED: 2026-08-23. P0 measurement phase closed, three of three steps.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -37,18 +37,42 @@ DONE:
     worth acting on, 1h is. Control passed in all twelve cells.
 - **P0 step 3 (anchor sweep) RUN and clean**, section 5 of the same record. No
   drift; nothing changed, per the phase instruction.
-NEXT: **P0 step 2, the DE-6 first look** (section 4, P0.2): the episode near-cut
-from the persisted F16 primitives, against the marker's half-hour-travel cut. If
-the query is decisive P2 ships the fitted cut; if not, P2 ships the marker's own
-cut as the prior and DE-6 stays open in the inventory table. No subagent is
-dispatched and none is running; nothing is outstanding outside this tree.
+- **P0 step 2 (DE-6) RUN and closed 2026-08-23. DECISIVE, so P2 ships a fitted
+  cut.** Record: `docs/de6-episode-near-cut-2026-08-23.md`; finding in the ledger
+  as **1.22**, which qualifies **1.4**; DE-6 struck in the inventory table.
+  - The inventory's gate ("runnable once the episode layer logs") was wrong: 0030,
+    0032 and 0033 persist `mid_price`, `distance_ticks` and `near_max_ticks`, so
+    stored rows are re-labelable at any threshold today.
+  - Reach inside 30 minutes decays from the first tenth of the cut and is 20-30%
+    in the outer half; beyond the cut it is 0-3%, so the FAR side is earned and
+    the NEAR side is not. Coverage control moves gold 0.0-0.3 points.
+  - **Two independent controls, both deflationary.** Mirror (reflect the level
+    through the mid, identical window): gold beats an empty price at the same
+    distance by **+0.95 points on 4,917 rows**; ES -0.88, NQ -6.91. Simulated null
+    (200,000 driftless walks): coin flip at **0.443 of the median half-hour
+    range**, matching measured within a few points on eight of gold's ten buckets.
+    A resting level is **not a magnet**; the near label is geometry.
+  - **P2 ships the FRACTION 0.44 with the median range re-derived on a rolling
+    window, NOT a tick count.** ES's cut was 0.71x its median travel in July and
+    is 1.28x now with no config changed, so a frozen integer reproduces this exact
+    defect one volatility cycle later. Today's values GC 44, ES 11, NQ 85.
+    `near_max_ticks` itself is untouched: this is a second, tighter cut owned by
+    the episode layer, which is what Q-LIQ.2 asked for.
+NEXT: **P1.** P0 is closed and needs no revisit. No subagent is dispatched and
+none is running; nothing is outstanding outside this tree. Working tree is clean
+as of the P0 step 2 commit.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
 the reward-floor target stays **p95** and only the bucketing changes (one change,
 not two); 4h and 8h keep a single pooled floor because the session effect
 attenuates once the window outgrows the bucket; gold ships from **GCZ6** with the
-GCQ6 disagreement recorded and a re-fit at the next roll.
+GCQ6 disagreement recorded and a re-fit at the next roll. Added the same day from
+P0 step 2: the episode near-cut is a **fraction (0.44) of a rolling median
+half-hour range**, never a stored tick count; it is a **second** cut owned by the
+episode layer and `near_max_ticks` is not touched; and the coin-flip target is a
+deliberate testability tradeoff, not a boundary discovered in the market, because
+the mirror control showed there is no such boundary.
 OPEN: nothing on the emission route. The thread question is settled: each
 product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
 config change and no `.env.prod` write. The explanation document stays paused

@@ -225,3 +225,6 @@ docs/archive/*
 # P0 measurement record for the signal-redesign sprint: the DE-9 queries, their
 # full output, and the P0.3 anchor sweep. Cited by ledger 6.7 and 6.8.
 !docs/de9-delta-floor-measurements-2026-08-23.md
+# P0 step 2, DE-6: the episode near-cut, its two controls and the simulated null.
+# Cited by ledger 1.22, and it qualifies 1.4.
+!docs/de6-episode-near-cut-2026-08-23.md

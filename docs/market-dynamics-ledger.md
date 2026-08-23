@@ -147,6 +147,17 @@ about.
 recorded anywhere I can find, so the agreement may be a coincidence of three separate judgement
 calls rather than a designed rule. The measurement stands either way; the intent behind it does not.
 
+⚠️ **Qualified by 1.22, 2026-08-23, and the qualification lands on the trader paragraph above rather
+than on the table.** "A level roughly one half-hour's normal travel away is reachable" was never
+measured here, and when measured it is false: at the full cut, reach inside thirty minutes is a fifth
+to a third. The reachable distance is about **half** the cut, because a range counts travel in both
+directions while reaching a level needs a one-sided move. The intent hedge is also now partly
+answered in the other direction: `docs/heatmap-architecture-decisions.md:921-924` records that gold's
+cut was calibrated for clustering rather than for travel, so the agreement this entry found is a
+coincidence rather than a designed rule, at least for gold. **And the ratios themselves have since moved**
+because volatility did, not because any cut changed. Re-running this statistic on its own window and
+source reproduces it exactly; on 2026-08-23 tape the three read 1.28, 1.31 and 1.00.
+
 ## 1.5 The book's character turns over on a clock of tens of minutes
 
 **Manual:** trader. **Evidence:** *measured*, small sample. **Source:** container logs on the
@@ -812,6 +823,69 @@ precedes nothing is unknown, and the aggressive-loading signature is shared by a
 exiting, spread legs, and roll flow. How often the shakeout intervenes between loading and move
 is also unknown. Both numbers are the point of the log-first phase: episodes persist with no
 influence on emission until the lift is measured.
+
+## 1.22 A resting level is reached no more often than an empty price the same distance away, and the near cut is about twice the distance at which reaching it is a coin flip
+
+**Manual:** trader. **Evidence:** *measured*, `public.liquidity_dynamics` joined to
+`public.minute_bars` where `source='history'`, 6,745 gold rows and 847 and 1,530 on the S&P and
+Nasdaq, 2026-08-14 to 2026-08-23. **Date:** 2026-08-23.
+
+**Source:** `docs/de6-episode-near-cut-2026-08-23.md`. Closes DE-6. Qualifies 1.4 and answers the
+question 1.4 left open.
+
+Entry 1.4 established that the near cut equals one half-hour of normal travel and read that as "a
+level this far away is reachable inside your holding time". The reachability half was never
+measured. It is now, and it does not hold.
+
+**Whether price touched the level within thirty minutes, by tenth of that product's own cut:**
+
+| tenth of the cut | gold GCZ6 | the S&P | the Nasdaq |
+|---|---:|---:|---:|
+| 0 to 1 | 89.3 | 96.4 | 89.7 |
+| 2 to 3 | 69.6 | 65.9 | 59.3 |
+| 4 to 5 | 57.4 | 41.9 | 34.8 |
+| 6 to 7 | 29.2 | 34.5 | 21.2 |
+| 8 to 9 | 25.0 | 11.1 | 15.8 |
+| beyond the cut | 3.1 | 0.0 | 1.8 |
+
+**A level sitting in the outer half of its own "near" band is reached inside half an hour between a
+fifth and a third of the time.** It is labelled near, and whether it stacks or pulls is treated as a
+testable claim, when price does not arrive to test it. Beyond the cut, reach is 0 to 3 per cent, so
+the outer boundary is real; it is the near side that does not mean what it says.
+
+**The mechanism is arithmetic, not the market.** A range is a round trip, the high minus the low, so
+it counts travel in both directions. Reaching a level needs a one-sided excursion. For a driftless
+walk the range is about twice the typical one-sided move, so a cut set at the median range sits at
+roughly twice the distance at which reaching it is a coin flip. Simulating 200,000 such walks puts
+the coin flip at **0.443 of the median range**, and the measured curve tracks that simulated null
+within a few points for eight of gold's ten buckets with no systematic sign.
+
+**The control that decides it.** Reflecting each level through the mid and testing the identical
+window gives an empty price at the same distance, same instant, same session, same volatility. Gold
+markers are reached **+0.95 percentage points** more often than their mirrors across 4,917 rows, with
+per-bucket excess running -3.6 to +6.6 and no sign structure. The S&P is -0.88 and the Nasdaq -6.91.
+**A resting liquidity level is not a magnet.** What the near/far label encodes is geometry.
+
+**What a trader takes from it, and it revises 1.4.** The right question is still "can price
+plausibly reach it inside my holding time", but the answer is at roughly **half** the distance 1.4
+implied, not the whole of it. At one half-hour's travel the coin has already been flipped and lost
+more often than not. At half that, the level is a genuine even-money proposition inside the window.
+And the level being heavy does not improve those odds; distance is the whole of the information.
+
+⚠️ **The cut is perishable in a way nothing about it advertises.** Median half-hour travel on the
+S&P fell 44 per cent and on the Nasdaq 37 per cent in the six weeks to 2026-08-23 while gold's rose
+9 per cent. The S&P's cut was 0.71 times its median travel in July and is 1.28 times it now, with no
+configuration changed. Any distance threshold written as a fixed number of ticks drifts from its own
+meaning as volatility breathes, which is how this one came to be twice as wide as it reads.
+
+❓ **Not measured and it matters.** Reach is "did price touch it at all", which is not "did the level
+do anything when price got there"; touched-and-sliced scores the same as touched-and-held, and the
+second is what a trader actually wants. Only gold has a real sample, 4,917 rows inside the cut
+against 682 and 799, and the other two sit in a low-volatility regime 40 per cent below the
+preceding six weeks, so they are read at one end of a range. The window is nine days with no roll,
+no CPI print and no FOMC, and GCQ6 contributes nothing, so there is no second gold contract to check
+against. Finally, this measures where a marker *is*, not how it *behaves*: whether stacking and
+pulling carry information is the episode layer's premise and is untouched by any of it.
 
 # 2. Flow and the volume clock
 
