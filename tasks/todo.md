@@ -542,7 +542,12 @@ the one already on the page.
 - Both untracked reports above hold substantive measurements that no clone would carry. Tracking
   them is an operator call, since they are large files this session did not author.
 
-**DO NOT TOUCH THE DEPLOY.** Cron `a91b624f` fires 07:11Z on 2026-08-21 and owns it.
+~~**DO NOT TOUCH THE DEPLOY.** Cron `a91b624f` fires 07:11Z on 2026-08-21 and owns it.~~
+✅ **SPENT, struck 2026-08-24.** That cron fired on 2026-08-21 and `74eb7e2f` deployed on 2026-08-22.
+This is the **second** copy of the same expired constraint in this one task, the first being the
+clause struck in the STATUS block above, which is worth stating plainly: an unpinned state claim
+does not rot once per document, it rots once per copy, and striking one copy does not find the
+others. `git grep -n "a91b624f"` is the check that does.
 
 ### Cut the LiquidityHeatmap frame buffer: stop retaining raw books
 
