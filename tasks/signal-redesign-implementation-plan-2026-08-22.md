@@ -8,7 +8,8 @@ mutation-checked; item 2 of 4 (value-area acceptance) is next.** The deploy gate
 is clear: `tasks/deploy-handoff-2026-08-22.md`
 reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
 is unblocked.
-LAST UPDATED: 2026-08-24. P1 item 1 closed green.
+LAST UPDATED: 2026-08-24. P1 item 1 closed green; both operator items closed as
+D374, so nothing is waiting on the operator and P2's review gate is released.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -115,22 +116,30 @@ P0 step 2: the episode near-cut is a **fraction (0.44) of a rolling median
 half-hour range**, never a stored tick count; it is a **second** cut owned by the
 episode layer and `near_max_ticks` is not touched; and the coin-flip target is a
 deliberate testability tradeoff, not a boundary discovered in the market, because
-the mirror control showed there is no such boundary.
+the mirror control showed there is no such boundary. Added 2026-08-24, both
+ratified rather than taken alone (**D374**): **P4 acts on 1h**, 30m secondary,
+5m/10m/15m descriptive only, which is a change to what this plan originally said;
+and the **§2.1 dual review is released for P2 and P4**, those two gates only.
 OPEN: nothing on the emission route. The thread question is settled: each
 product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
 config change and no `.env.prod` write. The explanation document stays paused
 behind an explicit go-ahead.
-⚠️ **Two items for the operator, neither blocking P0 or P1.**
-1. **The horizon finding contradicts this plan.** P4 is written on 15m/30m and
-   the measurement says 1h. Recommendation: act on 1h, keep 30m secondary, demote
-   5m/10m/15m to descriptive context that never carries a verdict alone. Not
-   applied: a design change to a ruled plan is text a human reads, so it comes
-   back rather than being taken here. Section 6 of the record.
-2. **§2.1 requires a dual blind review at P2 and P4** (`opus-phase-reviewer` plus
-   Codex `gpt-5.6-sol` at xhigh). This session was started with a standing
-   instruction not to call the Agent tool unless asked, so those gates cannot be
-   run here without the operator lifting it for them. Raised now rather than at
-   P2, so the choice is not made under time pressure at the gate.
+✅ **Both operator items are CLOSED, 2026-08-24, and both were taken as
+recommended (D374, `tasks/operator-rulings.md` 2026-08-24). Per D298 neither is
+"the operator decided": both are the operator going with a decision this session
+recommended, so the reasoning stays the desk's to answer for.**
+1. **The horizon finding contradicted this plan and P4 is retargeted.** DE-9
+   refuted its own question: 1h is the horizon that survives the control, in all
+   twelve cells. **1h carries the verdict, 30m is secondary, 5m/10m/15m are
+   descriptive context that never carries a verdict alone.** Applied in P4 step 2,
+   which owns the surface, and the refuted clause in P0 step 1 is struck in place.
+   The reward floors are a separate axis and are unchanged.
+2. **The §2.1 dual review is RELEASED for P2 and P4** (`opus-phase-reviewer` plus
+   Codex `gpt-5.6-sol` at xhigh, blind and concurrent). The session-level block on
+   dispatching agents is lifted for those two gates and no others. Recorded in
+   §2.1 itself. **The dispatch gets its own `NEXT` line in the turn it happens**,
+   with the report path, the commit each reviewer reads, its scope and the `ls`
+   that reveals whether it left anything behind.
 
 ---
 
@@ -239,6 +248,18 @@ Codex `gpt-5.6-sol` at xhigh**, independent of `opus-phase-reviewer`.
   checkable afterwards from the findings alone.
 - **Billing note:** Codex runs on the ChatGPT account, not the Claude quota, so
   this addition costs nothing against the budget the rest of the table spends.
+- ✅ **The session-level block on dispatching agents is LIFTED for these two
+  gates, 2026-08-24, D374.** The implementing session was started with a standing
+  instruction not to call the Agent tool unless asked, which would have made both
+  gates unrunnable; the operator released it on a recommendation from the desk.
+  It is lifted **for P2 and P4 only** - no other subagent is dispatched on that
+  authority, and this is not a general licence to fan work out.
+  🔑 **The dispatch is itself a step that changes state, so it gets its own
+  `NEXT` line in the STATUS block in the turn it happens**, carrying the four
+  things a resume cannot re-derive: the report path, the commit each reviewer is
+  reading, the scope it was given, and the one `ls` that shows whether it got far
+  enough to leave anything behind. A running agent is the one kind of state that
+  survives no interruption at all.
 
 ## 3. Locked decisions (the plan phase's output)
 
@@ -304,9 +325,14 @@ mutations per `pin-the-defect` on every guard.
 ### P0. Measurements that set shipped constants (before the deploy; Sonnet runs, Opus 5 high sets)
 
 1. **DE-9:** re-express the delta divergence floors (5m/200 through 1h/800) as
-   session-bucket percentiles from stored delta history, and confirm 15m/30m
-   are the horizons worth acting on. Output: the constants P4 ships, recorded
+   session-bucket percentiles from stored delta history, and ~~confirm 15m/30m
+   are the horizons worth acting on~~. Output: the constants P4 ships, recorded
    in the ledger with the query.
+   ✅ **RAN 2026-08-23 and the struck clause is struck because the measurement
+   REFUTED it: the horizon worth acting on is 1h.** P4 was retargeted on
+   2026-08-24 (D374); see P4 step 2. The strike is kept visible rather than
+   rewritten, so a cold reader can see the phase was asked to confirm something
+   and returned the opposite.
 2. **DE-6 first look:** the episode near-cut, from the persisted F16
    primitives. If the query is decisive, P2 ships the fitted cut; if not, P2
    ships the marker's own cut as the prior and DE-6 stays open.
@@ -392,6 +418,19 @@ DE-8's both-definitions logging confirmed by a query against the episode log.
    absorption, marker-state weights with far-states-location-only, HHI
    ordering, per-product options weight. R5 stays fade-only; value contributes
    geometry, never a vote.
+   ⚠️ **The horizon this phase acts on is 1h, not 15m/30m. Amended 2026-08-24,
+   D374, and it is a change to what this file originally said.** P0 step 1
+   (DE-9) was asked to confirm 15m and 30m were the horizons worth acting on and
+   refuted its own question instead: the control passed in all twelve cells at
+   **1h**. So **1h carries the verdict, 30m is secondary, and 5m, 10m, and 15m
+   are descriptive context that never carries a verdict alone.** Operator went with
+   this on a recommendation from this session, so the reasoning is the desk's to
+   answer for, not theirs.
+   🔑 **Do not collapse this with the floor values, which is the easy mistake.**
+   The reward floors P0 step 1 fitted are per session at p95 and are unchanged by
+   this; the floor is how far the move has to go, the horizon is how long it has
+   to get there. Section 2 of `docs/de9-delta-floor-measurements-2026-08-23.md`
+   holds the constants, section 6 holds the horizon result.
 3. **The emission rule:** conviction high AND fresh confirming episode. It
    ships behind `episodes.emission_enabled`, off at merge so P4 through P6 land
    without changing what the trader sees, and P7 turns it on rather than never.

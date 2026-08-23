@@ -1655,3 +1655,40 @@ was a real safety measure and it did not get sent.
 | That the four-item precondition list was MINE, and incomplete | this row, and the task file. D298 applies: a recommendation stays mine after it is taken, and this one was missing `CADDY_DOMAIN` |
 | The "1,800 abort floor" correction | this section, and the earlier section's table where the wrong number appears twice |
 | The peer warning that the classifier refused | this section, and the task file NEXT |
+
+---
+
+## 2026-08-24 - both signal-redesign items taken, and both were MY recommendations
+
+> "go with the recommendations. continue"
+
+Two items had been raised at the close of P1 item 1, deliberately without being applied, because
+each changes text a human reads rather than being a coding call. The operator took both in one
+line.
+
+⚠️ **D298 binds here and it is the reason this section is worded the way it is.** Neither of these
+is "the operator decided". Both are *the operator went with a decision I recommended*, and the
+diligence half of D298 says the property each turns on had to be verified before the options were
+offered. It was, for item 1: the horizon claim rests on a control that passed in all twelve cells,
+recorded in section 6 of `docs/de9-delta-floor-measurements-2026-08-23.md`. If either proves wrong,
+it is mine and not theirs.
+
+**Item 1: P4 retargets from 15m/30m to 1h.** DE-9's second half refuted the question's own
+hypothesis. The plan was written on 15m and 30m as the horizons worth acting on; the measurement
+says 1h. What ships: 1h carries the verdict, 30m stays secondary, and 5m/10m/15m are demoted to
+descriptive context that never carries a verdict alone. The reward floors themselves are unchanged
+by this, since P0 step 1 already set them per session at p95 and that is a separate axis.
+
+**Item 2: the §2.1 dual review is released for P2 and P4.** This session was started with a standing
+instruction not to call the Agent tool unless asked. §2.1 requires two blind concurrent reviewers at
+those two gates, `opus-phase-reviewer` on Opus 5 xhigh and Codex `gpt-5.6-sol` at xhigh. The
+instruction is now lifted for those gates and only those: no other subagent is dispatched, and the
+review is still the gate it always was rather than an optional extra. It was raised before P2 rather
+than at the gate so the choice was not made under time pressure, and that is the part worth
+repeating next time.
+
+| what was ruled | where it lives now |
+|---|---|
+| P4 acts on 1h, 30m secondary, 5m/10m/15m descriptive | `tasks/signal-redesign-implementation-plan-2026-08-22.md` P4 step 2, which owns the surface, plus its STATUS DECIDED block; **D374** in `docs/work-inventory.md` |
+| The §2.1 dual review runs at P2 and P4 | the same plan's §2.1 and its STATUS; dispatched when P2's code is complete, and the dispatch itself gets a NEXT line per the progress-log rule |
+| That both were MY recommendations, not the operator's calls | this section. D298: ratifying is not authoring, and it is not review either |
