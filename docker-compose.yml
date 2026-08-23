@@ -193,7 +193,11 @@ services:
       # else's gated deploy. Two changes in one recreate is what makes an NQ
       # fault afterwards unattributable between two sessions. Re-flip to "true"
       # in the same session that runs arm 2, not before.
-      BOOK_RESEED_ENABLED: "false"
+      # RE-FLIPPED for arm 2 on 2026-08-23 at the 22:00Z Globex reopen, on the
+      # operator's go. Both park reasons are spent: the market is open and
+      # 74eb7e2f is deployed, so this is no longer riding someone else's build.
+      # Park it back to "false" once arm 2's level count is harvested.
+      BOOK_RESEED_ENABLED: "true"
       # The volume-crossover roll gate. See the GC service above; this one
       # defaults to False, so the line states the staging rather than creating
       # it. This product carries no RITHMIC_CONTRACT_OVERRIDE, so arming it
