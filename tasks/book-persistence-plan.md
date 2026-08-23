@@ -877,6 +877,32 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       nothing; move 2 is the kill-and-start below, which is the measurement. **Do all three inside
       one session.** The park exists so the flag is never armed in a tree another session may deploy
       from, and re-flipping it early recreates exactly the hazard it closed.
+      🛑 **MOVE 0 IS DONE AND MOVE 1 IS BLOCKED AT THE CLASSIFIER, 2026-08-23 22:15Z. The tree is
+      therefore in the state D366's park existed to prevent, and that is the thing to act on.**
+      - **Move 0, done:** `08333f0e` flips `BOOK_RESEED_ENABLED` to `"true"` on `booksmart-nq` in
+        `docker-compose.yml`, with the comment carrying the re-flip and the park-back trigger.
+        `tests/test_compose_rollout_flags.py` green, 15 passed. The operator gave the go for moves 0
+        and 1 with the market already open, so the reopen precondition is met and is not what blocks.
+      - **Move 1, refused TWICE, byte-identical both times**, which is D288's instability signature
+        rather than a rule. The command, and it needs all four parts:
+        `$env:CADDY_DOMAIN` recovered from `booksmart-caddy-1` first, then
+        `docker compose --env-file .env.prod -p booksmart -f docker-compose.yml
+        -f deploy/docker-compose.caddy.yml up -d --no-deps booksmart-nq`.
+        Both `-f` files are mandatory: `com.docker.compose.project.config_files` on the running
+        container names the overlay, and dropping it republishes the nats and timescaledb ports that
+        D323 records as a deliberate security boundary. `--env-file` is mandatory because compose
+        interpolates the whole file. `CADDY_DOMAIN` is mandatory because compose interpolates the
+        caddy service even when the command names one other service; it is absent from `.env.prod`
+        by design and is recovered from the running edge, never echoed.
+      - **There is NO substitute and none should be attempted.** `docker restart` cannot pick the
+        value up, because a container's environment is fixed at create. Measured after the refusals:
+        the running container still reads `BOOK_RESEED_ENABLED=false`.
+      - 🔑 **So the lever is ARMED IN THE TREE AND INERT IN THE PROCESS**, which is the split that
+        makes this dangerous rather than merely stalled. Nothing changes on NQ until someone
+        recreates it, and then it changes without that person having chosen it. **Two ways out and
+        they are both one step: run move 1, or park the flag back to `"false"`.** Leaving it armed
+        across sessions is the one option that is not available, because `deploy.ps1` builds and
+        recreates every service from this one tree.
       🛑 **AND IT CANNOT RUN BEFORE THE GLOBEX REOPEN AT 2026-08-23 22:00Z, WHICH IS SUNDAY NIGHT**,
       because arm 2's criterion is a level count rising from near 0 to steady state, which needs live
       flow. Monday 2026-08-24 in RTH is the fallback. It is 2026-08-22 03:08Z as this is written, a
