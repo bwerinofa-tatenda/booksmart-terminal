@@ -623,7 +623,21 @@
     the shipped configuration at all**, so its cost and its compression ratio are both unmeasured.
   - **My half of `tasks/deploy-handoff-2026-08-22.md` section 5**, which that file had listed as
     uncovered. The import check first, because it is measured to fail on the running image today.
-- **NEXT:** ✅ **THE DEPLOY IS DONE. `74eb7e2f` is live, exit 0, DB at `0038 (head)`, all five
+- **NEXT:** ▶ **ONE THING IS RUNNING AS THIS IS WRITTEN, 2026-08-23 23:5xZ, and it is the only state
+  here a resume cannot rebuild from disk.** It is the pre-Phase-3 close-out verification, not a
+  subagent and not a gate.
+  - **Job id** `buw1j3shb`, a background `python -m pytest tests -q` under `PYTHONPATH=src`, run
+    ALONE per D339 (two concurrent suites on this one tree produce a false golden-hash failure).
+  - **Output** `<session tasks dir>/buw1j3shb.output`. Empty means still running.
+  - **The commit it is reading** `f60ab396`, and every commit in this window is markdown only, so a
+    failure is not mine by construction. The known pre-existing intermittent is
+    `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed` (**D348**),
+    which is handed over unfixed and is NOT a new failure.
+  - **What it proves** the operator's "stop just before Phase 3 when everything before is clean"
+    condition, on its second half. The first half is `ruff check src scripts tests`, already run this
+    window and **All checks passed**.
+  - ⛔ **It does NOT unblock Phase 3.** Step 3.0 is not started in this session whatever this returns.
+  ✅ **THE DEPLOY IS DONE. `74eb7e2f` is live, exit 0, DB at `0038 (head)`, all five
   product containers healthy.** Verified 2026-08-22, market closed.
   - **What proves the new image is actually running**, rather than the deploy merely reporting
     success: `import booksmart.heatmap.divergence` answers `ok` inside `booksmart-booksmart-1`. That
