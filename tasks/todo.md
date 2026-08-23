@@ -303,7 +303,27 @@ design.
 constraint for two days after the thing it constrained had run. It is the same defect this task
 exists to correct, in this task's own STATUS field, which is worth noting rather than quietly
 fixing.
-**LAST UPDATED:** 2026-08-23
+✅ **Swept by STRING rather than by document on 2026-08-24, and that is a ninth target of a different
+shape: `git grep -n "a91b624f"` returned 14 sites across 8 files for one spent cron job.** Five read
+as live constraints and are struck with their outcome: `tasks/operator-rulings.md` twice (a table
+cell, and a paragraph ending *"what is left is the operator's"*), `docs/heatmap-poc-plan.md` (a
+recommendation *"still needs one of two people"*), `tasks/heatmap-0-11a-2026-08-20.md` (a 🛑 `OPEN`
+item), and `tasks/apply-d289-d291-2026-08-20.md`. The rest are correct as history and are left
+alone: decision rows D316 and D325, and dated narrative anchored to its own reading time.
+🔴 **The worst of the five told a cold reader to RE-DISPATCH A PRODUCTION DEPLOY** for work that
+shipped on 2026-08-22. 🔑 **Two findings, and the second is new.** First, an unpinned state claim
+does not rot once per document, it rots **once per copy**, and striking one copy does not find the
+others; the grep is the check that does. Second, **a dated record is harmless while it stays a
+record and becomes a hazard the moment it carries an instruction in the imperative** - that is the
+line that separates the five struck from the nine left standing.
+📊 **Closed with a measurement rather than with a date**, because the ordering collision those five
+sites all describe has a knowable cost: `bridge.mbo_count` reads **0 across 11,765 samples** since
+the recreate (step 0.11a's own result on live), `bridge.connected` reaches 1, and live trades flow
+on all three products since the 2026-08-23 22:00Z reopen. ⚠️ **One trap found while measuring it:
+`mbp_snapshots` is a frozen archive** whose newest row is 2026-07-08 and which holds 2,045 rows in
+total, so it is the wrong instrument for "is the book feed alive" and a zero there reads as a dark
+book on a healthy stack. Use `liquidity_dynamics`, which was seconds old on the same query.
+**LAST UPDATED:** 2026-08-24
 
 **Why.** The resume prompt asked for work that is not deploy-blocked. What turned up is a class
 rather than a task: items carrying a "blocked probe" label whose refusal had expired, sometimes years

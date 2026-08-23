@@ -259,9 +259,34 @@ whatever standing rev 3 gave them.
   UNCHANGED.** The job *was* re-dispatched in that interval, in `839ea95` at 19:48Z, but for the DNS
   precondition and not for this: the new prompt runs `scripts/deploy.ps1` bare, as its predecessor
   did.
-  The operator has not answered. So the recommendation above still stands and still needs one of two
-  people, and the state to report is that a re-dispatch has already been proved cheap and has already
+  The operator has not answered. ~~So the recommendation above still stands and still needs one of two
+  people~~, and the state to report is that a re-dispatch has already been proved cheap and has already
   happened once tonight, which strengthens it rather than weakening it.
+
+  ✅ **CLOSED 2026-08-24 by events, and the recommendation needs nobody now. The whole block above,
+  from the cron id through the ordering collision, is history rather than an open item.** `a91b624f`
+  fired on 2026-08-21, and `74eb7e2f` then recreated all five containers together at 09:48Z on
+  2026-08-22. So the combined deploy happened, twice over, and **the ordering property is spent
+  exactly as this block predicted**. 📊 **What it cost is the half that could not be known when this
+  was written, and the answer is nothing.** Measured against this block's own stated check, which is
+  ticks flowing rather than a green container:
+
+  - **Trade path**: `public.trades` with `source='live'` since the 2026-08-23 22:00Z reopen holds
+    ES 6,365, GC 3,476, and NQ 6,725 rows, newest within seconds of the query.
+  - **Book path**: `public.liquidity_dynamics` newest row is seconds old on the same query.
+    ⚠️ **Do NOT use `mbp_snapshots` for this check.** It is a frozen archive whose newest row is
+    2026-07-08 and which holds 2,045 rows in total, so a zero there is not evidence about the book
+    feed and would read as a dark book on a healthy stack.
+  - **Step 0.11a's own result on live**: `bridge.mbo_count` reads **0 on every one of 11,765
+    samples** since the recreate, which is the outcome form of D316's "zero
+    `subscribe_depth_by_order`". `bridge.connected` reaches 1 on both days.
+
+  📊 **One more zero measured here so it is not later read as a fault: `heatmap_columns` holds 0
+  rows, and that is the CONFIGURED state rather than a broken writer.** `HEATMAP_STORE_ENABLED` is
+  `false` on both the GC and the NQ container, and NQ additionally carries
+  `HEATMAP_LIVE_ENABLED=true` with `HEATMAP_SAMPLE_INTERVAL_MS=50`, which is the POC configuration
+  from D345: one sampler, live tail only, NQ only, store off. An empty store table is what that
+  setting means.
 
   ⚠️ **What the health gate does NOT cover, which is why the ordering is worth the message.** It
   detects a crash-loop. A bridge that starts, stays up, and subscribes to nothing looks identical to

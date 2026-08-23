@@ -984,7 +984,7 @@ redeploy as authorised the moment host headroom allows.
 |---|---|
 | **D291's `seed_delta_hours` 8 to 16 is applied.** It had been parked with "operator's call" because it makes the system more active | `tasks/apply-d289-d291-2026-08-20.md`, which is the progress log; the change itself at `src/booksmart/config.py:541` and the two fallbacks in `src/booksmart/backfill/seeder.py`; D291's row in `docs/work-inventory.md` |
 | **D289's ES and NQ `price_regime` rungs are applied**, parked for the same reason | Same progress log, which carries the full old-to-new table so the edit is mechanical; the change lands in `config/templates/es-draft.yaml` and `nq-draft.yaml` |
-| **The redeploy is authorised on headroom rather than per-occasion.** It stops being a thing to ask about and becomes a precondition to measure | `tasks/book-persistence-plan.md` NEXT, which owns the memory numbers; cron job `a91b624f` re-measures inside the 07:00Z-12:00Z window, having replaced `b6625c32` which replaced `96188b14`. ⚠️ There are now **three** preconditions rather than two: DNS was added on 2026-08-20, and the third one lives in `tasks/apply-d289-d291-2026-08-20.md` |
+| **The redeploy is authorised on headroom rather than per-occasion.** It stops being a thing to ask about and becomes a precondition to measure | `tasks/book-persistence-plan.md` NEXT, which owns the memory numbers; ~~cron job `a91b624f` re-measures inside the 07:00Z-12:00Z window, having replaced `b6625c32` which replaced `96188b14`~~ ✅ **that cron is SPENT, struck 2026-08-24: it fired on 2026-08-21 and a later deploy shipped `74eb7e2f` on 2026-08-22.** The ruling itself is durable and unaffected; only the instrument named for carrying it out has expired. ⚠️ There are now **three** preconditions rather than two: DNS was added on 2026-08-20, and the third one lives in `tasks/apply-d289-d291-2026-08-20.md` |
 
 🔴 **A correction belongs in this row rather than in the reply, because it is what set the ordering.**
 I told the operator these two "neither need the deploy" while presenting the choice. Both halves are
@@ -1032,6 +1032,19 @@ moment the C# lands on `main`, that job ships the bridge and all three products 
 the ordering property is gone. What I could do alone I have done, and it is written up in **D316**;
 what is left is the operator's because it is an unattended production deploy at a fixed hour owned
 by another session.
+
+✅ **RESOLVED 2026-08-24 by events, and nothing above needs the operator any more.** The collision
+fired as predicted: `a91b624f` ran on 2026-08-21, and `74eb7e2f` recreated all five containers
+together at 09:48Z on 2026-08-22. So the ordering property is spent, exactly as this paragraph
+said it would be. **What that cost is now measurable, and the answer is nothing**, which is the
+half that could not be known when this was written. D316 specified the after-the-fact check as
+`rithmic.connected`, one `subscribe_market_data` per instrument, and **zero**
+`subscribe_depth_by_order`; the outcome form of that last one is `bridge.mbo_count`, and it reads
+**0 on every one of 11,765 samples** since the recreate, so step 0.11a landed and the bridge
+subscribes no DepthByOrder at all. `bridge.connected` reaches 1 on both days. **This item is
+closed, not carried**, and the reason it is written here rather than left as a spent warning is
+that a paragraph ending "what is left is the operator's" reads as an open action however old the
+file around it gets.
 
 ## 2026-08-21. OIC and iVolatility are dark and stay parked until every sprint closes
 
