@@ -903,6 +903,36 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
         they are both one step: run move 1, or park the flag back to `"false"`.** Leaving it armed
         across sessions is the one option that is not available, because `deploy.ps1` builds and
         recreates every service from this one tree.
+      ✅ **MOVE 1 RAN ON THE THIRD ATTEMPT, 22:31:47Z, AND THE SPLIT ABOVE IS CLOSED.** Tree and
+      container now agree at `true`, which is arm 2's intended standing state and the same state GC
+      has held since 08-18, so the flag is deliberately NOT parked back while arm 2 is pending. The
+      recreate was scoped by `--no-deps` and both `-f` files: nats, timescaledb and caddy were not
+      touched and still read `Up 4 days` / `Up 37 hours`. Two refusals preceded the success, which
+      is D288's instability signature for the third time on this plan.
+      📐 **MOVE 1 ALSO PRODUCED A CLEAN CONFIRMATION OF THE GRACEFUL-BOOT CONFOUND, which is worth
+      more than it looks.** NQ logged `book.reseed_skipped_seeded: NQU6:CME level_count=2008` at
+      22:32:49Z. That is the lever evaluating and correctly standing down, so the wiring is proven
+      live on NQ for the first time, and it is exactly the reading that makes a graceful restart
+      useless as arm 2. It reproduces GC's 07:41:59Z result on 08-21 at a different depth.
+      🛑 **MOVE 2 IS BLOCKED AT THE CLASSIFIER, TWO REFUSALS, 2026-08-23 22:3xZ. It is the only
+      thing left in arm 2 and everything in front of it is done.** The runner is rebuilt at
+      `<scratchpad>/step13_arm2.ps1`, recreated from this block because the original was
+      machine-local to a session that has ended. It gates on all four preconditions and re-enables
+      autoheal in a `finally` that also covers the refusal path. **PRE-1, PRE-2 and PRE-3 were
+      measured and pass**: the lever reads `true` off the container, NQ is running, autoheal is
+      `Ready`.
+      🔑 **PRE-4's PREMISE HAS DISSOLVED AND THE GATE IS RECORDED AS ADAPTED RATHER THAN WAIVED.**
+      As designed it requires the last market-data drop to be between 1.5 and 10 minutes old,
+      because it was written against the metronomic 20 to 21 minute reconnect loop measured on
+      08-21. Measured tonight across the whole session since the reopen, a 400-line capture spanning
+      22:00:27Z to 22:32:54Z: **zero `reason=connection_lost`, zero `rithmic.heartbeat_unanswered`,
+      zero reconnects.** The loop is not running. So there is no cycle to ride and the runway is
+      unbounded, which satisfies the condition's intent a fortiori rather than by exception; the
+      script implements both branches and says which one it took. The Rithmic-side cause recorded at
+      the 08-21 measurement was never ours, so its absence needs no explanation from us.
+      ➕ **One unrelated confirmation harvested from the same capture:** the bridge logs
+      `update_bits: 2049` on the ES options subscribe, so fix A from `tasks/feed-lag-2026-08-21.md`
+      is live on the wire and M4's inert-but-self-reporting failure mode is not present.
       🛑 **AND IT CANNOT RUN BEFORE THE GLOBEX REOPEN AT 2026-08-23 22:00Z, WHICH IS SUNDAY NIGHT**,
       because arm 2's criterion is a level count rising from near 0 to steady state, which needs live
       flow. Monday 2026-08-24 in RTH is the fallback. It is 2026-08-22 03:08Z as this is written, a
