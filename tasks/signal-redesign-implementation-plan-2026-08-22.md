@@ -2,11 +2,12 @@
 
 ## Status
 
-STATUS: IMPLEMENTATION STARTED. **P0 IS COMPLETE**, all three steps run and
-closed. P1 is next. The deploy gate is clear: `tasks/deploy-handoff-2026-08-22.md`
+STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
+closed. **P1 IS RUNNING, item 1 of 4 (the dynamics transition event), at the RED
+commit.** The deploy gate is clear: `tasks/deploy-handoff-2026-08-22.md`
 reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
 is unblocked.
-LAST UPDATED: 2026-08-23. P0 measurement phase closed, three of three steps.
+LAST UPDATED: 2026-08-23. P1.1 red test committed; the green half is next.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -58,9 +59,31 @@ DONE:
     defect one volatility cycle later. Today's values GC 44, ES 11, NQ 85.
     `near_max_ticks` itself is untouched: this is a second, tighter cut owned by
     the episode layer, which is what Q-LIQ.2 asked for.
-NEXT: **P1.** P0 is closed and needs no revisit. No subagent is dispatched and
-none is running; nothing is outstanding outside this tree. Working tree is clean
-as of the P0 step 2 commit.
+- **P1 item 1, RED half committed 2026-08-23** (this commit).
+  `tests/test_liquidity_state_transition_event.py`, five tests, red on
+  `ImportError: cannot import name 'LiquidityStateTransitionEvent'`. P0 is closed
+  and needs no revisit.
+  - Two preconditions were probed BEFORE the test was written, so no arm can
+    pass vacuously. Alternating frame sizes (100/900/100) produce a real state
+    CHANGE, `DEFENDED_LEVEL` to `PULL_UNFILLED`; monotonically rising sizes
+    (100/900/1700/2500) produce a REPEATED state that still emits markers on
+    every flush. The second is what makes "a repeat emits no transition" an
+    assertion about behaviour rather than about an empty stream.
+  - That repeat arm is the load-bearing one: without it, an event that merely
+    mirrored every marker would pass the other four and carry no information the
+    marker stream did not already have.
+NEXT: **P1 item 1, GREEN half.** Add `LiquidityStateTransitionEvent` to
+`src/booksmart/core/types.py` next to `LevelReactionEvent` (`:648`), which is the
+precedent it copies: that event already pairs `state` with `previous_state` for
+the level-reaction monitor, so this is the same shape one layer down. Then in
+`src/booksmart/indicators/liquidity/dynamics.py`, track the last state per
+`_tick_key(price)` (`:205`) and publish only on a change, beside the existing
+`publish_sync(LiquidityMarkerEvent(...))` (`:492-526`), which already carries
+every field the new event needs. Clear the new dict in `reset_session`
+(`:713-734`) or the fourth test stays red. Verify with
+`PYTHONPATH=src python -m pytest tests/test_liquidity_state_transition_event.py -q`,
+then the full suite and `python -m ruff check src scripts tests`. No subagent is
+dispatched and none is running; nothing is outstanding outside this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
