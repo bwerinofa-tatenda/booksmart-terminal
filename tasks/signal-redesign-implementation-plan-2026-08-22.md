@@ -3,13 +3,14 @@
 ## Status
 
 STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
-closed. **P1 IS RUNNING: item 1 of 4 (the dynamics transition event) is DONE and
-mutation-checked; item 2 of 4 (value-area acceptance) is next.** The deploy gate
+closed. **P1 IS RUNNING: items 1 and 2 of 4 (the dynamics transition event and
+value-area acceptance) are DONE and mutation-checked; item 3 of 4 (the level grid)
+is next.** The deploy gate
 is clear: `tasks/deploy-handoff-2026-08-22.md`
 reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
 is unblocked.
-LAST UPDATED: 2026-08-24. P1 item 1 closed green; both operator items closed as
-D374, so nothing is waiting on the operator and P2's review gate is released.
+LAST UPDATED: 2026-08-24. P1 item 2 closed green at `56c8137f`; nothing is
+waiting on the operator and P2's review gate is released.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -95,16 +96,56 @@ DONE:
     reporting the new state (one), geometry dropped (one). The sixth was a null
     control that changed only a comment and SURVIVED, which is what shows the
     harness was not just failing everything.
-NEXT: **P1 item 2 of 4, value-area acceptance.** Same red-then-green shape. The
-prior is the plan's own at `:238-239`, "consecutive closes outside plus volume
-built", and it is NOT what `_VALUE_EXCURSION_FADE` (`signals/construction.py:46`)
-detects: that one fires on the excursion alone, so acceptance needs its own
-event rather than a rename of it. Model the test on
-`tests/test_liquidity_state_transition_event.py`, whose `_harness` is the working
-pattern for driving an indicator through a real `EventBus` (the drive must be
-async, because `publish_sync` schedules onto the running loop and silently drops
-events when there is none). No subagent is dispatched and none is running;
-nothing is outstanding outside this tree.
+- **P1 item 2, RED half committed 2026-08-23/24 across three commits**, because
+  the guard set grew as the implementation was mutated. `eb6a7f2d` carries the
+  first ten arms, `f76a6fec` three more (a late print from a minute already
+  judged, quiet below the participation floor, and a boundary that goes away),
+  `a54037ec` the two profile wipes. All sixteen are red at `eb6a7f2d`, verified
+  by copying the final file into a **detached worktree** at that commit, where
+  collection fails on the missing module. The worktree is the answer to
+  "how do you show red without `git stash`" on a tree three sessions share.
+- **P1 item 2, GREEN half committed 2026-08-24 as `56c8137f`.**
+  `ValueAreaAcceptanceEvent` in `core/types.py`, `ValueAreaAcceptanceTracker` in
+  a new `indicators/volume_profile/acceptance.py`, two config fields, and the
+  wiring through `VolumeProfileTracker` plus the `event_bus` pass-through at
+  `main.py`.
+  - **The trade tape is the clock**, not the bar feed: `RithmicBarFeed` has no
+    close callback and `seed_bar` has no live caller, so a minute close is the
+    last print of that minute. That tape is also the one that built the value
+    area being judged, which a bar aggregation would not guarantee.
+  - The value area arrives as a **callable**, resolved once per minute close
+    rather than once per trade, because `compute_value_area` walks every
+    occupied bin and this sits on the live fan-out. One test asserts the call
+    count, so the indirection is pinned rather than asserted.
+  - **Acceptance runs BEFORE the volume is added.** A minute is judged against
+    the boundary as it stood when it closed. This is a deliberate choice and is
+    NOT pinned: the difference is one print, and a test of it would be contrived.
+  - **The participation floor is applied to acceptance too**, so it goes quiet
+    exactly where `get_state` refuses to publish a boundary.
+  - **Verified:** 6343 passed, 27 skipped, 0 failed, against 6327 after item 1,
+    and the new file holds exactly 16 tests, so nothing was rewired. Ruff clean.
+  - **Mutation-checked, ten mutants, all nine real ones killed**: both gates,
+    the re-entry clear, the side flip, once-per-run, the late-print drop, the
+    missing-boundary clear, the participation floor, and the wipe delegation.
+    The tenth was a null control that SURVIVED. Two mutants survived the first
+    pass and both were real gaps, not harness noise: the participation floor was
+    only covered through the injected callable, and the **side-flip arm asserted
+    the right side and count but not which close fired it**, so a run that
+    dragged its count across the flip emitted a minute early and passed. Both
+    are now pinned, the second on `volume_outside` and `close_price`.
+  - **Golden fixture RECONCILED, not regenerated.** Its own guard says a diff
+    means a GC value moved, so the diff was taken leaf by leaf first: nothing
+    removed, nothing changed, four keys added, all four the two new config
+    fields in the two volume-profile sections. Then the four were added by hand.
+NEXT: **P1 item 3 of 4, the level grid.** Far stacks (LIQ.3) and gamma walls
+(OPT.2) join `heatmap_targets_ranked`, each entry carrying its source, so a
+consumer can tell a book stack from an options wall. Same red-then-green shape,
+and the same rule as items 1 and 2: **P1 adds, never rewires**, so the existing
+ranking must be byte-identical for the inputs it already had, and that is the
+first arm to write. `tests/test_value_area_acceptance.py` is the current best
+pattern for an end-to-end arm that goes through the real producer rather than an
+injected callable. No subagent is dispatched and none is running; nothing is
+outstanding outside this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
@@ -120,6 +161,13 @@ the mirror control showed there is no such boundary. Added 2026-08-24, both
 ratified rather than taken alone (**D374**): **P4 acts on 1h**, 30m secondary,
 5m/10m/15m descriptive only, which is a change to what this plan originally said;
 and the **§2.1 dual review is released for P2 and P4**, those two gates only.
+Added 2026-08-24 from P1 item 2, all four coding calls and so taken alone: the
+acceptance clock is the **trade tape** rather than the bar feed; the value area
+is judged **before** the arriving print is added to the profile; the two
+thresholds are **stated priors carried on the event** so DE-7 fits them off the
+log rather than off a config archaeology; and acceptance **inherits the
+participation floor**, so it is silent wherever `get_state` publishes no
+boundary. None of these is a design question reopened by a later phase.
 OPEN: nothing on the emission route. The thread question is settled: each
 product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
 config change and no `.env.prod` write. The explanation document stays paused
