@@ -956,6 +956,20 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       unattended and refuses rather than proceeding if anything has moved since 22:51Z. The
       measurement it produces is arm 2's whole point: a `book.reseed_*` line on a book that the
       ungraceful stop left near-empty, which is the one reading move 1 structurally cannot give.
+      🛑 **FIVE REFUSALS NOW. Attempt 5 was made at 2026-08-23 23:5xZ, an hour after attempt 4 and on
+      a market that had been open for two hours, and it was denied byte-identically.** The retry was
+      worth making because D288 rules a refusal a retryable event rather than a fact about the
+      command, and because the one thing that had changed since attempt 4 was the one thing arm 2
+      needs, which is live flow. It did not move the classifier. **So the handover stands and the
+      attempt count is now 5**; the next session should read this as settled rather than spend a sixth
+      attempt on it.
+      ✅ **The preconditions were re-measured green immediately before it, in three separate narrow
+      calls rather than one wide one** (the widening effect after attempt 4 is recorded below):
+      `docker ps --filter` reads NQ `Up About an hour`, `docker inspect` reads
+      `BOOK_RESEED_ENABLED=true` off the running container, and the runner is still on disk at 4,990
+      bytes with an mtime of `22:34:01Z`. **Nothing was touched by this denial either**: the
+      classifier denies before execution, so no autoheal task was disabled and no container was
+      signalled.
       🛑 **AND IT CANNOT RUN BEFORE THE GLOBEX REOPEN AT 2026-08-23 22:00Z, WHICH IS SUNDAY NIGHT**,
       because arm 2's criterion is a level count rising from near 0 to steady state, which needs live
       flow. Monday 2026-08-24 in RTH is the fallback. It is 2026-08-22 03:08Z as this is written, a
