@@ -70,6 +70,7 @@ def _absorption_event() -> AbsorptionEvent:
         aggressor_side=Side.BUY,
         absorbing_side=Side.SELL,
         peak_displacement_ticks=3.5,
+        prior_fizzles_at_level=6,
     )
 
 
@@ -128,6 +129,15 @@ def test_absorption_writer_mapping_carries_peak_displacement():
     event = _absorption_event()
     row = absorption_event_to_row(event)
     assert row.peak_displacement_ticks == event.peak_displacement_ticks
+
+
+def test_absorption_writer_mapping_carries_prior_fizzles():
+    """The base rate is the denominator the outcome is read against, so it has to
+    reach history: a fizzle emits no row anywhere, and nothing else in the table
+    reconstructs how many died at the level before this one."""
+    event = _absorption_event()
+    row = absorption_event_to_row(event)
+    assert row.prior_fizzles_at_level == event.prior_fizzles_at_level == 6
 
 
 def test_absorption_writer_mapping_absorbing_side_none():

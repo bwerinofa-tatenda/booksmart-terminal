@@ -123,6 +123,18 @@ class AbsorptionDetector:
 
         self._fizzle_counts: dict[str, int] = defaultdict(int)
 
+        # Per-level base rate, keyed by the same rounded price as _candidates.
+        # Distinct from _fizzle_counts, which is keyed by reason and pooled over
+        # the whole book, so it cannot answer a question about one level.
+        #
+        # Counts only what is otherwise INVISIBLE: one-sided bursts that died at
+        # the level without emitting anything. Sweeps and rejections are already
+        # events the reader sees, so counting them here would double them up. A
+        # balanced burst was never an absorption attempt and a burst that lost
+        # the BBO is our own blindness, so neither belongs in the denominator.
+        # Read with .get so an emission never creates an entry for a quiet level.
+        self._level_fizzles: dict[float, int] = defaultdict(int)
+
     def _get_mid_price(self) -> float | None:
         if self._order_book is None:
             return None
@@ -455,6 +467,7 @@ class AbsorptionDetector:
             aggressor_side=aggressor,
             absorbing_side=absorbing,
             peak_displacement_ticks=candidate.peak_displacement_ticks,
+            prior_fizzles_at_level=self._level_fizzles.get(candidate.price, 0),
         )
         await self._emit_absorption(event)
         return event
@@ -477,6 +490,8 @@ class AbsorptionDetector:
         else:
             reason = "refill-fail"
         self._fizzle_counts[reason] += 1
+        if one_sided:
+            self._level_fizzles[candidate.price] += 1
         logger.debug(
             "absorption candidate fizzled [%s] @ %.2f: disp=%.1ft refill=%s",
             reason, candidate.price, final_disp,
@@ -572,6 +587,7 @@ class AbsorptionDetector:
             aggressor_side=aggressor,
             absorbing_side=absorbing,
             peak_displacement_ticks=candidate.peak_displacement_ticks,
+            prior_fizzles_at_level=self._level_fizzles.get(candidate.price, 0),
         )
         self._recent_events.append(event)
         self._volume_history.append(float(candidate.total_volume))
@@ -654,6 +670,7 @@ class AbsorptionDetector:
                 "aggressor_side": e.aggressor_side.value,
                 "absorbing_side": e.absorbing_side.value if e.absorbing_side else None,
                 "peak_displacement_ticks": e.peak_displacement_ticks,
+                "prior_fizzles_at_level": e.prior_fizzles_at_level,
             }
             for e in self._recent_events
             if contract_symbol(e.instrument) == contract_symbol(instrument)
@@ -691,5 +708,6 @@ class AbsorptionDetector:
         self._recent_events.clear()
         self._recent_sweeps.clear()
         self._fizzle_counts.clear()
+        self._level_fizzles.clear()
         self._last_cleanup_ts = None
         logger.info("Absorption detector reset")

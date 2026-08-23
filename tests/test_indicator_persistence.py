@@ -295,6 +295,7 @@ def _absorption_event() -> AbsorptionEvent:
         aggressor_side=Side.BUY,
         absorbing_side=Side.SELL,
         peak_displacement_ticks=3.5,
+        prior_fizzles_at_level=6,
     )
 
 
@@ -657,6 +658,7 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "aggressor_side": "BUY",
                             "absorbing_side": "SELL",
                             "peak_displacement_ticks": 3.5,
+                            "prior_fizzles_at_level": 6,
                         },
                     )
                 ],

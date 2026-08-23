@@ -70,6 +70,7 @@ class AbsorptionEventModel(Base):
     aggressor_side = Column(Text)
     absorbing_side = Column(Text)
     peak_displacement_ticks = Column(Numeric(8, 2))
+    prior_fizzles_at_level = Column(Integer)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
@@ -395,6 +396,7 @@ def absorption_event_to_row(event: AbsorptionEvent) -> AbsorptionEventModel:
             event.absorbing_side.value if event.absorbing_side is not None else None
         ),
         peak_displacement_ticks=event.peak_displacement_ticks,
+        prior_fizzles_at_level=event.prior_fizzles_at_level,
     )
 
 

@@ -1,11 +1,16 @@
-"""Per-level absorption failure base rate (ABS.3).
+"""Per-level fizzle base rate (ABS.3).
 
 The detector already counts bursts that died, but ``_fizzle_counts`` is keyed by
 REASON and pooled across the whole book, so nothing could answer the question the
-AI context needs: how many one-sided bursts has THIS level failed to absorb
-before the one being reported. These arms pin the per-level count, and, just as
-importantly, what does NOT go into it: a denominator that mixes "the level
-failed" with "nobody attacked it" and "we could not see" is not a base rate.
+AI context needs: how many one-sided bursts died at THIS level before the one
+being reported.
+
+Half these arms pin what does NOT go into it, because the counter earns its place
+only by surfacing the INVISIBLE half of the level's history. Every other outcome
+already reaches the reader as an event, so a count that swept them in would show
+those twice and leave the silent deaths at one apiece. A balanced burst was never
+an absorption attempt, and a burst that lost the BBO is our own blindness; a
+denominator mixing either of those in is not a base rate.
 """
 
 import asyncio
@@ -106,7 +111,7 @@ async def test_a_level_with_no_history_reports_zero_prior_failures():
 
     assert event is not None
     assert event.outcome == "HELD"
-    assert event.prior_failures_at_level == 0
+    assert event.prior_fizzles_at_level == 0
 
 
 @pytest.mark.asyncio
@@ -122,7 +127,7 @@ async def test_failures_at_a_level_accumulate_into_the_next_held_event():
 
     assert event is not None
     assert event.outcome == "HELD"
-    assert event.prior_failures_at_level == 3
+    assert event.prior_fizzles_at_level == 3
 
 
 @pytest.mark.asyncio
@@ -141,12 +146,18 @@ async def test_failures_at_another_level_are_not_counted():
     event = await _burst(detector, book, price=_LEVEL, end_mid=_LEVEL, ts=_ts(3))
 
     assert event is not None
-    assert event.prior_failures_at_level == 0
+    assert event.prior_fizzles_at_level == 0
 
 
 @pytest.mark.asyncio
-async def test_the_count_is_prior_and_excludes_the_event_reporting_it():
-    """A burst never counts itself: two failures before it means 2, not 3."""
+async def test_a_rejection_carries_the_count_without_joining_it():
+    """REJECTED is the level WINNING, so it is not a death at the level.
+
+    The name reads the other way round at a glance, but ``directional`` is the
+    displacement signed in the AGGRESSOR's favour, so an adverse break means the
+    level pushed price back against the flow. It is also an emitted event, which
+    is the second reason it stays out of a counter for what nobody can see.
+    """
     detector, book, _ = _detector()
 
     for i in range(2):
@@ -156,21 +167,22 @@ async def test_the_count_is_prior_and_excludes_the_event_reporting_it():
 
     assert rejected is not None
     assert rejected.outcome == "REJECTED"
-    assert rejected.prior_failures_at_level == 2
+    assert rejected.prior_fizzles_at_level == 2
 
-    # ...and having failed, it joins the denominator for the next one.
     held = await _burst(detector, book, price=_LEVEL, end_mid=_LEVEL, ts=_ts(3))
     assert held is not None
     assert held.outcome == "HELD"
-    assert held.prior_failures_at_level == 3
+    assert held.prior_fizzles_at_level == 2  # still 2: the rejection did not join
 
 
 @pytest.mark.asyncio
-async def test_a_one_sided_sweep_counts_as_a_level_failure():
-    """A level that got run over failed to absorb, and it is the loudest failure.
+async def test_a_one_sided_sweep_is_not_counted():
+    """A sweep IS the level failing, and is still excluded, on purpose.
 
-    Counting only the silent fizzles would report "no prior failures" for a level
-    that has been swept, which is the opposite of what happened.
+    The counter exists to surface the invisible half. A sweep is published as a
+    SweepEvent and reaches context["absorption_sweeps"] already, so counting it
+    here would show the same failure to the reader twice while the silent ones
+    stayed at one apiece.
     """
     detector, book, _ = _detector()
 
@@ -181,7 +193,7 @@ async def test_a_one_sided_sweep_counts_as_a_level_failure():
     event = await _burst(detector, book, price=_LEVEL, end_mid=_LEVEL, ts=_ts(1))
 
     assert event is not None
-    assert event.prior_failures_at_level == 1
+    assert event.prior_fizzles_at_level == 0
 
 
 @pytest.mark.asyncio
@@ -208,7 +220,7 @@ async def test_a_balanced_burst_is_not_a_level_failure():
     event = await _burst(detector, book, price=_LEVEL, end_mid=_LEVEL, ts=_ts(1))
 
     assert event is not None
-    assert event.prior_failures_at_level == 0
+    assert event.prior_fizzles_at_level == 0
 
 
 @pytest.mark.asyncio
@@ -226,7 +238,7 @@ async def test_a_burst_with_no_bbo_is_not_a_level_failure():
     event = await _burst(detector, book, price=_LEVEL, end_mid=_LEVEL, ts=_ts(1))
 
     assert event is not None
-    assert event.prior_failures_at_level == 0
+    assert event.prior_fizzles_at_level == 0
 
 
 @pytest.mark.asyncio
@@ -242,7 +254,7 @@ async def test_a_session_reset_clears_the_base_rate():
     event = await _burst(detector, book, price=_LEVEL, end_mid=_LEVEL, ts=_ts(3))
 
     assert event is not None
-    assert event.prior_failures_at_level == 0
+    assert event.prior_fizzles_at_level == 0
 
 
 @pytest.mark.asyncio
@@ -258,7 +270,7 @@ async def test_the_base_rate_reaches_the_ai_context_dict():
     recent = await detector.get_recent("GCM6", minutes=30, now=_ts(3))
 
     assert len(recent) == 1
-    assert recent[0]["prior_failures_at_level"] == 2
+    assert recent[0]["prior_fizzles_at_level"] == 2
 
 
 @pytest.mark.asyncio

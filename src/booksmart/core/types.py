@@ -253,6 +253,11 @@ class AbsorptionEvent:
     aggressor_side: Side = Side.BUY
     absorbing_side: Side | None = None
     peak_displacement_ticks: float = 0.0
+    # Base rate for this level: one-sided bursts that died here earlier in the
+    # session without emitting anything, counted before this event. Lets a
+    # reader weight the outcome against the level's own silent history, which
+    # is the half no event stream shows.
+    prior_fizzles_at_level: int = 0
 
 
 @dataclass
