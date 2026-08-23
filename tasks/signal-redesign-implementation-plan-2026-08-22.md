@@ -3,11 +3,12 @@
 ## Status
 
 STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
-closed. **P1 IS RUNNING, item 1 of 4 (the dynamics transition event), at the RED
-commit.** The deploy gate is clear: `tasks/deploy-handoff-2026-08-22.md`
+closed. **P1 IS RUNNING: item 1 of 4 (the dynamics transition event) is DONE and
+mutation-checked; item 2 of 4 (value-area acceptance) is next.** The deploy gate
+is clear: `tasks/deploy-handoff-2026-08-22.md`
 reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
 is unblocked.
-LAST UPDATED: 2026-08-23. P1.1 red test committed; the green half is next.
+LAST UPDATED: 2026-08-24. P1 item 1 closed green.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -59,7 +60,7 @@ DONE:
     defect one volatility cycle later. Today's values GC 44, ES 11, NQ 85.
     `near_max_ticks` itself is untouched: this is a second, tighter cut owned by
     the episode layer, which is what Q-LIQ.2 asked for.
-- **P1 item 1, RED half committed 2026-08-23** (this commit).
+- **P1 item 1, RED half committed 2026-08-23 as `4c5a7098`.**
   `tests/test_liquidity_state_transition_event.py`, five tests, red on
   `ImportError: cannot import name 'LiquidityStateTransitionEvent'`. P0 is closed
   and needs no revisit.
@@ -72,18 +73,37 @@ DONE:
   - That repeat arm is the load-bearing one: without it, an event that merely
     mirrored every marker would pass the other four and carry no information the
     marker stream did not already have.
-NEXT: **P1 item 1, GREEN half.** Add `LiquidityStateTransitionEvent` to
-`src/booksmart/core/types.py` next to `LevelReactionEvent` (`:648`), which is the
-precedent it copies: that event already pairs `state` with `previous_state` for
-the level-reaction monitor, so this is the same shape one layer down. Then in
-`src/booksmart/indicators/liquidity/dynamics.py`, track the last state per
-`_tick_key(price)` (`:205`) and publish only on a change, beside the existing
-`publish_sync(LiquidityMarkerEvent(...))` (`:492-526`), which already carries
-every field the new event needs. Clear the new dict in `reset_session`
-(`:713-734`) or the fourth test stays red. Verify with
-`PYTHONPATH=src python -m pytest tests/test_liquidity_state_transition_event.py -q`,
-then the full suite and `python -m ruff check src scripts tests`. No subagent is
-dispatched and none is running; nothing is outstanding outside this tree.
+- **P1 item 1, GREEN half committed 2026-08-24** (this commit).
+  `LiquidityStateTransitionEvent` in `core/types.py`, published from
+  `LiquidityMarker._flush_window` immediately AFTER the marker it annotates, with
+  `_last_marker_state` keyed on `_tick_key` and cleared by `reset_session`.
+  - Shaped after `LevelReactionEvent`, which already pairs `state` with
+    `previous_state` one layer up. Kept a separate event rather than a flag on
+    the marker because the two have different rates by design: markers fire on
+    every flush a level is active in, transitions only where the label moved.
+  - Carries `mid_price`, `distance_ticks` and `near_max_ticks`, the same three
+    fields migrations 0030/0032/0033 put on the marker row. That is what let DE-6
+    re-label 4,917 stored rows at a tighter cut with no tape replay, and the same
+    property is why P2 can re-fit this layer later without a migration.
+  - **Verified:** 6327 passed, 27 skipped, 0 failed, against a 6322/27 baseline,
+    so the delta is exactly the five new tests and nothing was rewired. Ruff
+    clean on `src scripts tests`.
+  - **Mutation-checked, six mutants, all five real ones killed by the guard they
+    target**: publish-on-every-marker (killed by all five), publish-on-first-
+    sighting (three), `reset_session` no longer clearing (one), `previous_state`
+    reporting the new state (one), geometry dropped (one). The sixth was a null
+    control that changed only a comment and SURVIVED, which is what shows the
+    harness was not just failing everything.
+NEXT: **P1 item 2 of 4, value-area acceptance.** Same red-then-green shape. The
+prior is the plan's own at `:238-239`, "consecutive closes outside plus volume
+built", and it is NOT what `_VALUE_EXCURSION_FADE` (`signals/construction.py:46`)
+detects: that one fires on the excursion alone, so acceptance needs its own
+event rather than a rename of it. Model the test on
+`tests/test_liquidity_state_transition_event.py`, whose `_harness` is the working
+pattern for driving an indicator through a real `EventBus` (the drive must be
+async, because `publish_sync` schedules onto the running loop and silently drops
+events when there is none). No subagent is dispatched and none is running;
+nothing is outstanding outside this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:

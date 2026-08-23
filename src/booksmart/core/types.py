@@ -540,6 +540,53 @@ class LiquidityMarkerEvent:
 
 
 @dataclass
+class LiquidityStateTransitionEvent:
+    """Emitted when a level's F16 marker state CHANGES, and only then.
+
+    ``LiquidityMarkerEvent.marker_state`` says what a level is right now, which
+    is a level a consumer has to poll. This says when the reading changed, which
+    is the half that is tradeable: DEFENDED_LEVEL to ABSORPTION is a defence that
+    started getting eaten, and MAGNET_TARGET to DEFENDED_LEVEL is a far target
+    price walked up to and found defended. Neither is recoverable from a single
+    marker, so without this every consumer keeps its own per-price history and
+    they drift apart.
+
+    Deliberately a separate event rather than a flag on the marker. The two have
+    different rates by design: markers arrive on every flush a level is active
+    in, transitions only on the flushes where the label moved, and collapsing
+    them would put a consumer that wants the change back to filtering a stream
+    where the overwhelming majority of events are repeats.
+
+    Shaped after ``LevelReactionEvent``, which pairs ``state`` with
+    ``previous_state`` for the same reason one layer up.
+    """
+
+    instrument: str
+    timestamp: datetime
+    price_level: float
+    state: str
+    previous_state: str
+    implication: str = ""
+    previous_implication: str = ""
+    """Carried so a consumer learns the direction flipped without re-running the
+    classifier. Two states publish NEUTRAL for different reasons, so the state
+    pair alone does not give it."""
+    dominant: str = "STACKING"
+    distance_ticks: int | None = None
+    near_max_ticks: int | None = None
+    mid_price: float | None = None
+    """The geometry the new state was decided by, the same three fields
+    migrations 0030, 0032 and 0033 added to the marker row and for the same
+    reason: the near/far cut is unrecoverable once the mid has moved, so a stored
+    transition is only re-labelable if it carries the mid and the cut it was
+    judged against. DE-6 then re-labelled 4,917 stored rows at a second, tighter
+    threshold without replaying a tape, which is the whole point of keeping
+    them."""
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 60.0
+
+
+@dataclass
 class LiquidityRefillEvent:
     """A level that keeps absorbing without going anywhere (D358).
 

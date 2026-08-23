@@ -19,6 +19,7 @@ from ...core.event_bus import EventBus
 from ...core.types import (
     LiquidityMarkerEvent,
     LiquidityRegimeEvent,
+    LiquidityStateTransitionEvent,
     SignalHorizon,
     classify_horizon,
 )
@@ -88,6 +89,13 @@ class LiquidityMarker:
         # flush log publishes as a census of levels the book moved at (#121).
         self._window_trade_count: dict[float, int] = {}
         self._window_trade_volume: dict[float, int] = {}
+
+        # Last F16 state published per level, keyed on the tick grid so the
+        # lookup cannot disagree with the trade counters above about which
+        # prices are the same price. This is what turns the marker stream into
+        # transitions; it is cleared by reset_session, or the first level seen
+        # in a new session reports a change from the previous session's label.
+        self._last_marker_state: dict[float, tuple[str, str]] = {}
 
         memory_cap = max(
             50,
@@ -525,6 +533,30 @@ class LiquidityMarker:
                 )
             )
 
+            # Published after the marker, never instead of it: a transition is
+            # an annotation on a marker that was already emitted, so a consumer
+            # subscribed to both sees the reading before the note about it.
+            previous = self._last_marker_state.get(trade_key)
+            self._last_marker_state[trade_key] = (marker_state, implication)
+            if previous is not None and previous[0] != marker_state:
+                self.event_bus.publish_sync(
+                    LiquidityStateTransitionEvent(
+                        instrument=instrument,
+                        timestamp=timestamp,
+                        price_level=price,
+                        state=marker_state,
+                        previous_state=previous[0],
+                        implication=implication,
+                        previous_implication=previous[1],
+                        dominant=dominant,
+                        distance_ticks=distance_ticks,
+                        near_max_ticks=self.config.near_max_ticks,
+                        mid_price=self._last_mid_price,
+                        signal_horizon=self._marker_horizon,
+                        window_seconds=window_seconds,
+                    )
+                )
+
         logger.info(
             "liquidity.window_flush",
             extra={
@@ -720,6 +752,7 @@ class LiquidityMarker:
         self._accumulators.clear()
         self._window_trade_count.clear()
         self._window_trade_volume.clear()
+        self._last_marker_state.clear()
         self._refill.reset()
         self._recent_stacking.clear()
         self._recent_pulling.clear()
