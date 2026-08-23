@@ -22,6 +22,19 @@
   `HEAT_COLUMN`. The probe runs no server and no client, so both need a real dashboard connecting
   to the running NQ process; that is the last unrun line of `tasks/deploy-handoff-2026-08-22.md`
   section 5.
+  ⛔ **AND BOTH ARE THE OPERATOR'S, on a credential rather than on a classifier, which is the one
+  handover on this plan that no retry can clear.** They need an authenticated client and the
+  credential is `WS_AUTH_PASSPHRASE` in `.env.prod`, which the secrets rule puts out of reach in
+  both directions: it cannot be read, and `server.py:585` gates the handler on
+  `booksmart_authenticated` so there is no unauthenticated route past it either.
+  ✅ **The SERVER half is confirmed, 2026-08-23 23:0xZ, so what is handed over is one action and
+  not an investigation.** NQ logged `server listening on 0.0.0.0:8765` at 22:32:02Z, which also
+  proves `WS_AUTH_ENABLED` is true without reading it, since `start()` returns early and logs
+  `WebSocket server disabled` otherwise. The deployed image carries `HEAT_COLUMN` and the
+  `_client_heat_evictions` wiring at `:401`, `:555` and `:618`. Zero `heat_evictions` lines since
+  the recreate is the EXPECTED state rather than a finding, because the counter is seeded on
+  connect and reported per client. ⚠️ **`WS_PORT` 8765 is not published to the host**, so the route
+  is the caddy edge or a client inside the compose network, never `localhost:8765`.
   Before that, and still true of the code: IN PROGRESS, step 2.8, **all nine RE-REVIEW items are closed and every one is
   mutation-pinned**, as are the first council's (B1, B2, M1 to M6, N1 to N4, N6, N7, N9, and codex
   minor 1). **There is no code left in this phase.** The decision rows are allocated (D361, D362)

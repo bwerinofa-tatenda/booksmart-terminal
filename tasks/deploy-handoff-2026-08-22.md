@@ -201,6 +201,22 @@ tape is done and passed; the three that need the reopen are still open and uncha
   requires explicit membership rather than `_topics_allow`, because a client inside its connect
   window has no recorded topic set and the back-compat rule would otherwise hand it twenty binary
   frames a second it cannot parse.
+  ⛔ **OPERATOR'S, and it is the only kind of remaining item that is not mine for a reason other
+  than a classifier.** It needs an authenticated client, and the credential is `WS_AUTH_PASSPHRASE`
+  in `.env.prod`, which the secrets rule puts out of reach in both directions: I cannot read it and
+  there is no unauthenticated route past it. `server.py:585` gates the handler on
+  `booksmart_authenticated`, so an anonymous socket is closed before it can subscribe to anything.
+  ✅ **THE SERVER HALF IS CONFIRMED SO THE HANDOVER IS ONE ACTION RATHER THAN AN INVESTIGATION**,
+  measured 2026-08-23 23:0xZ. NQ logged `server listening on 0.0.0.0:8765` and
+  `WebSocket server started on ws://0.0.0.0:8765` at 22:32:02Z, which also proves `WS_AUTH_ENABLED`
+  is true without reading it, since `start()` returns early and logs
+  `WebSocket server disabled` when it is not. All six `WS_*` names are set on the container. The
+  deployed image carries `HEAT_COLUMN` and the full `_client_heat_evictions` wiring at
+  `/app/src/booksmart/websocket/server.py`. **What is untested is the client end alone**: open the
+  dashboard against NQ and read the two bullets here and below.
+  ⚠️ **`WS_PORT` 8765 is not published to the host** (only `nats` and `timescaledb` declare a
+  `ports:` block, and D323 records that the caddy overlay clears even those), so the route is the
+  caddy edge or a client inside the compose network. It is not `localhost:8765`.
 - **Nothing should log `heatmap sampler slot failed`.** That line is rate limited to one traceback
   a minute at 50 ms, so one occurrence is not one failure; read `failed_slots` rather than
   counting lines.
@@ -215,6 +231,15 @@ tape is done and passed; the three that need the reopen are still open and uncha
   exactly one line, `total=0`, and no `state=started`. The zero is deliberately positive rather
   than silent, because an empty grep otherwise means both "nothing was evicted" and "the line was
   removed". A `state=started` line means that client is shedding columns now.
+  ⛔ **OPERATOR'S, same gate as the bullet above and for the same reason: the line cannot exist
+  until an authenticated client connects.** ✅ **Measured to the point where only that is left:**
+  `_client_heat_evictions` is present in the deployed image at `:401`, `:555` and `:618`, and a
+  grep over the whole NQ log since the 22:31:47Z recreate returns **zero** `heat_evictions` lines.
+  🔑 **Read that zero as the expected state and not as a finding.** `:618` seeds the counter on
+  connect and the report is emitted per client, so with no client there is correctly nothing to
+  report. It becomes evidence only once a dashboard has connected and left, and then the whole
+  content of this check is that there is exactly one line, it reads `total=0`, and no
+  `state=started` accompanies it.
 - **BENCH 3, `scripts/probe_column_stream.py`, is the S3 acceptance gate** and needs live tape as
   well as this image, so it lands after the reopen. It is passive, publishes nothing, and exits 1
   if the symbol is not already live. Note that `scripts/` enters the image on this deploy
