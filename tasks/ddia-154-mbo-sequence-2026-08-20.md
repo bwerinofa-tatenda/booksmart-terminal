@@ -5,7 +5,14 @@ progress log for it.
 
 ## STATUS
 
-- **STATUS:** layer 1 complete, both halves. Tested, committed, and not deployed
+- **STATUS:** ✅ **layer 1 complete, both halves, and DEPLOYED in `74eb7e2f` on 2026-08-22.** The
+  "not deployed" this line carried is struck. Confirmed by ancestry rather than by reading:
+  `6f48039` and `f145842` are both ancestors of the deployed commit. **NEXT's open question is
+  therefore answered by events** - it asked whether to deploy an instrument while the feed was
+  dark, and the instrument shipped inside the heatmap Phase 2 deploy rather than on its own
+  schedule. The feed is live again as of the 2026-08-23 22:00Z reopen, so OPEN's real question,
+  whether Rithmic populates `sequence_number` on this account, is now answerable and is the one
+  thing left here
 - **LAST UPDATED:** 2026-08-20
 - **DONE:**
   - `daaa7d0` the ten tests, committed on their own so the red state is in history. They errored on

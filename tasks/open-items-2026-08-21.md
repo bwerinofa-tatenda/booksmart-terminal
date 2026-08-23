@@ -8,16 +8,28 @@ here so the session that owns it can see it.
 
 ---
 
-## 1. Bridge rebuild: two fixes written, committed, not deployed
+## 1. Bridge rebuild: ✅ CLOSED, both fixes deployed 2026-08-22 in `74eb7e2f`
 
-Both are **mine to take** and both are held on the same gate, which is the rebuild window, not
-a decision. Full reasoning and the measurements in `tasks/feed-lag-2026-08-21.md`; the
-decision row is **D351** in `docs/work-inventory.md`.
+**This section's title read *"two fixes written, committed, not deployed"* until 2026-08-23, and
+that is struck rather than softened.** The rebuild window this item was held on arrived as part of
+the heatmap Phase 2 deploy, so both fixes shipped on someone else's schedule rather than on their
+own. Verified by ancestry rather than by reading the bridge source:
+`git merge-base --is-ancestor` puts every commit in both rows below inside the deployed range.
+
+Full reasoning and the measurements in `tasks/feed-lag-2026-08-21.md`; the decision row is
+**D351** in `docs/work-inventory.md`.
 
 | | Change | File | Status |
 | --- | --- | --- | --- |
-| **A** | Optional `update_bits` on `subscribe_options_underlying`, trade-only taps pass **2049** instead of 2051 | `CommandListener.cs` gains `ResolveOptionUpdateBits`; Python sends it from a shared `_chain_subscribe_command` | **Written**, `2a9ae0aa` `0c347081` `7600d5d1` `75578f5f` `8db49551` `3a56ea74` |
-| **E** | `ReadFrameAsync`: hoist the 64 KiB buffer and `MemoryStream` to fields, drop one array copy, discard unknown fields on the template-id parse | `services/rithmic-bridge/src/Rithmic/RithmicConnection.cs` | **Written**, `896ed79f` |
+| **A** | Optional `update_bits` on `subscribe_options_underlying`, trade-only taps pass **2049** instead of 2051 | `CommandListener.cs` gains `ResolveOptionUpdateBits`; Python sends it from a shared `_chain_subscribe_command` | ✅ **Live**, `2a9ae0aa` `0c347081` `7600d5d1` `75578f5f` `8db49551` `3a56ea74` |
+| **E** | `ReadFrameAsync`: hoist the 64 KiB buffer and `MemoryStream` to fields, drop one array copy, discard unknown fields on the template-id parse | `services/rithmic-bridge/src/Rithmic/RithmicConnection.cs` | ✅ **Live**, `896ed79f` |
+
+**A is confirmed on the wire, not merely shipped**, and M4 below is what makes that distinction
+matter. At the 2026-08-23 22:00Z Globex reopen the bridge logged `update_bits: 2049` on the
+options chain subscribe. M4's failure mode was a resolver and a log line that both said 2049
+while the encoded frame carried 2051, so a log reading alone would prove nothing; what closes it
+is that the two tests `199048af` added decode the template-105 frame itself, and they are in the
+shipped range. E carries no runtime signature by design, being behaviour-preserving.
 
 **~~The C# half of both is uncompiled.~~ It compiles and the suite is green**, 254 passed / 0
 failed / 0 skipped, 0 build warnings. Route and caveats two sections down. Both halves of A
@@ -73,6 +85,12 @@ inference, so the quote path feeds `state.bid`/`state.ask`, which nothing reads.
 hoisting is safe.
 
 ### What actually blocks the deploy, re-measured 2026-08-21 19:55Z
+
+✅ **ALL FOUR BLOCKERS ARE SPENT. The deploy ran on 2026-08-22 and shipped `74eb7e2f`.** Read
+everything below as the record of how the gate was found and cleared, not as a gate. It is kept
+whole rather than trimmed because the two corrections inside it are the reusable part: N8 was
+never the binding check (`scripts/deploy.ps1:466` is, and it is whole-tree), and a dirty path on
+a tree three sessions share clears by its owner committing rather than by anyone waiting.
 
 The paragraph that used to sit here named the missing host .NET SDK as the gate. **That is
 wrong and is corrected below**, because it would have had a later session waiting on a
@@ -288,11 +306,13 @@ was modified. **That stopped being true at `3a56ea74`.** Both C# files sit under
 here, including one meant only to ship the alarm. There is no longer a cheap version of this
 run.
 
-### Already committed, also waiting on that deploy
+### Rode the same deploy, and is now live
 
-`bridge.feed_age_seconds` and its CRITICAL 180s alarm are committed and **not deployed**
-(`f2c4bd38`, `868d21c6`). They ship in the same `scripts/deploy.ps1` run. Until then nothing
-alarms on feed lag, so the 2026-08-21 failure can recur unseen at the next cash open.
+`bridge.feed_age_seconds` and its CRITICAL 180s alarm (`f2c4bd38`, `868d21c6`) are ✅ **deployed**,
+in the same `74eb7e2f` run as A and E. Both are ancestors of it. This paragraph used to close with
+*"until then nothing alarms on feed lag, so the 2026-08-21 failure can recur unseen at the next
+cash open"*, and that gap is now shut: the alarm is armed for the 2026-08-24 cash open, which is
+the first one it covers.
 
 ### If A is refused
 
