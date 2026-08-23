@@ -2,12 +2,11 @@
 
 ## Status
 
-STATUS: PLAN WRITTEN, IMPLEMENTATION NOT STARTED. Operator ordered the plan ahead
-of the paused explanation document; implementation itself waits for the deploy
-handoff (`tasks/deploy-handoff-2026-08-22.md`) to clear, because migration 0038
-and 57 commits ride that image and this sprint's first migration is 0039.
-LAST UPDATED: 2026-08-22. Routing settled, then amended. **The operator has set
-implementation for 2026-08-23.**
+STATUS: IMPLEMENTATION STARTED. P0 steps 1 and 3 are DONE; P0 step 2 (DE-6) is
+next. The deploy gate is clear: `tasks/deploy-handoff-2026-08-22.md` reads RUN,
+`74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039 is
+unblocked.
+LAST UPDATED: 2026-08-23. P0 measurement phase, two of three steps closed.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -20,15 +19,51 @@ DONE:
   their rulings; **DE-14, DE-15 and DE-16** opened for the three decisions this
   sprint took that depend on a later evaluation (rider retirement, emission
   budget, ES/NQ extension), and cited from P7 and P8 above.
-NEXT: Phase 0 step 1, the DE-9 percentile query (section 4, P0). Runnable
-before the deploy; touches nothing.
+- **Baseline suite green before any change**, at `ea1ef442`: 6322 passed, 27
+  skipped, 0 failed. A red suite from here is this session's.
+- **P0 step 1 (DE-9) RUN and closed 2026-08-23.** Record:
+  `docs/de9-delta-floor-measurements-2026-08-23.md`; findings in the ledger as
+  **6.7** and **6.8**; DE-9 struck in the inventory table.
+  - Premise correction found before any result was read: the floors are PER
+    PRODUCT, and the 5m/200-through-1h/800 ladder DE-9 quotes is gold's only.
+    `configure_reward_floors` (`products/templates.py:459`) overwrites the
+    `prompt_builder` defaults from the template. ES and NQ run the D262 re-seed.
+  - Half one: every shipped floor sits at p83.5-p100.0 of the session it is
+    applied in, none at p95; nine cells are dead, including the S&P's Asian
+    session at all five horizons. Constants for P4 are in section 2 of the
+    record: per-session p95 for 5m-1h, pooled p95 for 4h/8h, no absolute floor,
+    gold re-seeded from GCZ6.
+  - Half two REFUTES the question's own hypothesis: 15m/30m are not the horizons
+    worth acting on, 1h is. Control passed in all twelve cells.
+- **P0 step 3 (anchor sweep) RUN and clean**, section 5 of the same record. No
+  drift; nothing changed, per the phase instruction.
+NEXT: **P0 step 2, the DE-6 first look** (section 4, P0.2): the episode near-cut
+from the persisted F16 primitives, against the marker's half-hour-travel cut. If
+the query is decisive P2 ships the fitted cut; if not, P2 ships the marker's own
+cut as the prior and DE-6 stays open in the inventory table. No subagent is
+dispatched and none is running; nothing is outstanding outside this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
-operator.
+operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
+the reward-floor target stays **p95** and only the bucketing changes (one change,
+not two); 4h and 8h keep a single pooled floor because the session effect
+attenuates once the window outgrows the bucket; gold ships from **GCZ6** with the
+GCQ6 disagreement recorded and a re-fit at the next roll.
 OPEN: nothing on the emission route. The thread question is settled: each
 product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
 config change and no `.env.prod` write. The explanation document stays paused
 behind an explicit go-ahead.
+⚠️ **Two items for the operator, neither blocking P0 or P1.**
+1. **The horizon finding contradicts this plan.** P4 is written on 15m/30m and
+   the measurement says 1h. Recommendation: act on 1h, keep 30m secondary, demote
+   5m/10m/15m to descriptive context that never carries a verdict alone. Not
+   applied: a design change to a ruled plan is text a human reads, so it comes
+   back rather than being taken here. Section 6 of the record.
+2. **§2.1 requires a dual blind review at P2 and P4** (`opus-phase-reviewer` plus
+   Codex `gpt-5.6-sol` at xhigh). This session was started with a standing
+   instruction not to call the Agent tool unless asked, so those gates cannot be
+   run here without the operator lifting it for them. Raised now rather than at
+   P2, so the choice is not made under time pressure at the gate.
 
 ---
 

@@ -3171,6 +3171,116 @@ how often the desk is told something is not parity in how much of the tape it is
 
 ---
 
+## 6.7 The p95 delta floor is p95 in no session at all, and it leaves the S&P's Asian session permanently dark
+
+**Manual:** trader. **Evidence:** *measured*, all stored `public.delta_metrics` rows per contract
+(ESU6 605,291 per timeframe over 29 days, NQU6 735,972 over 29, GCQ6 381,436 over 32, GCZ6 232,379
+over 17). **Date:** 2026-08-23.
+
+**Source:** `docs/de9-delta-floor-measurements-2026-08-23.md` sections 1 and 2. Closes DE-9's first
+half.
+
+6.6 recorded that the S&P and Nasdaq floors were re-seeded to their own tape at p95 on 2026-08-17,
+which fixed the overshoot it had found. This measures the same floors again with the tape split by
+session, and the rule does not survive the split.
+
+**Every shipped floor sits between p83.5 and p100.0 of the session it is applied in. Not one is at
+p95.** The pattern is the same on all three products: roughly p85 in New York and p97 to p100 in the
+other three sessions. Pooling is what does it. New York supplies the busiest tape, so a quantile
+taken across all four sessions lands near the New York p85 and far out in the tail of the rest. The
+rule was applied correctly and the pooling broke it.
+
+| where the floor lands | ASIA | LON | NY | SYD |
+|---|---:|---:|---:|---:|
+| the S&P, 15m, floor 1148 | 99.9 | 97.1 | 85.5 | 98.0 |
+| the Nasdaq, 15m, floor 583 | 98.9 | 98.8 | 86.4 | 98.3 |
+| gold GCZ6, 15m, floor 500 | 97.9 | 97.3 | 98.7 | 100.0 |
+
+**Nine cells are dead, admitting fewer than one instant in a thousand, and one of them is not a
+corner case: the S&P's Asian session is dead at all five horizons.** The others are gold's Sydney
+session at 10m through 1h on GCQ6, at 15m and 1h on GCZ6, and the Nasdaq's Sydney session at 1h.
+This is not decoration. `ai/mech_dimensions.py` has the mechanical dimension classifier compare
+`abs(delta) < floor` against the same dicts the prompt renders from, so for those hours the
+cumulative-delta dimension reports genuinely small two-sided flow whatever the tape does.
+
+**How much the session is worth, as the ratio of the busiest session's p95 to the quietest:** the
+S&P 3.6 to 4.6, the Nasdaq 2.5 to 3.2, gold 1.1 to 3.1. So session bucketing is clearly required on
+the two index products, and is the weaker case on gold.
+
+**Gold's two contracts disagree about which session is busiest**, which is a stability finding and
+another instance of 3.1. GCQ6 puts New York highest and London lowest at five minutes; GCZ6 puts
+London highest and New York third. They agree only that Sydney is quietest.
+
+**The effect attenuates as the window outgrows the bucket, which is the internal check that the
+bucketing is measuring what it claims.** The S&P's ratio falls from 4.61 at five minutes to 2.77 at
+eight hours, because a trailing eight-hour window observed during Sydney is mostly New York tape. It
+is the reason the four-hour and eight-hour rungs should keep a single pooled floor.
+
+**Unlike large trades, the percentile arm binds everywhere here.** 7.11 found a static 20-lot floor
+sitting past p99.9 in every session, so the percentile half of a hybrid would never have bound. The
+smallest cell in this table is 130 contracts and every cell is a live threshold, so the static half
+is the one that would be dead. The two findings are opposite in exactly the way the underlying
+distributions differ.
+
+❓ **Not measured and it matters:** these are overlapping rolling windows sampled every four seconds
+and flushed on trade arrival, so quiet stretches are under-sampled and consecutive rows are strongly
+autocorrelated. The point estimates are sound; the effective sample size is far below the row count,
+so no confidence interval should be read off these numbers.
+
+---
+
+## 6.8 Delta explains the move it just accompanied and says almost nothing about the next one, until the horizon reaches an hour
+
+**Manual:** trader. **Evidence:** *measured*, `public.delta_metrics` joined to `public.minute_bars`
+where `source='history'`, 5,235 to 13,411 joined minutes per instrument and horizon. **Date:**
+2026-08-23.
+
+**Source:** `docs/de9-delta-floor-measurements-2026-08-23.md` section 3. Closes DE-9's second half,
+and refutes the hypothesis inside the question.
+
+The trailing delta over a window, against the **forward** return over an equal window:
+
+| horizon | the S&P | the Nasdaq | gold GCZ6 | gold GCQ6 |
+|---|---:|---:|---:|---:|
+| 5m | -0.007 | 0.040 | -0.024 | 0.015 |
+| 10m | 0.038 | 0.030 | 0.000 | 0.015 |
+| 15m | 0.066 | 0.025 | 0.022 | 0.016 |
+| 30m | 0.075 | 0.071 | 0.103 | 0.002 |
+| 1h | 0.245 | 0.118 | 0.103 | 0.114 |
+
+**At five, ten, and fifteen minutes the correlation is indistinguishable from zero on every
+instrument, and sign agreement at five minutes is 45 to 50 per cent, which is at or below a coin
+flip.** The
+same delta, measured against the return it accompanied rather than the one that follows, correlates
+0.288 to 0.452 with sign agreement 61 to 73 per cent in all twelve control cells. So the join is
+sound and the information is real; it is simply contemporaneous and not predictive.
+
+**The floor earns its keep at exactly one horizon.** Restricting to the rows that clear the shipped
+floor lifts the one-hour figure to 0.394 on the S&P, 0.433 on GCZ6, and 0.579 on the Nasdaq, with
+sign agreement of 69.2, 79.9, and 72.6 per cent. At five, ten, and fifteen minutes the same
+restriction changes nothing worth having. The floor is working as a selector, and only where there
+is something to select.
+
+**This refutes the horizon pair the question proposed.** DE-9 asked to confirm that fifteen and
+thirty minutes are the horizons worth acting on. They are not. One hour is, thirty minutes is
+marginal, and the three shortest rungs are descriptive only.
+
+**Read with 6.7 it also explains a shape the desk sees.** A dimension whose floor is dead in three
+sessions out of four, applied at horizons that carry no forward information, will look flat for
+reasons that have nothing to do with the market being quiet.
+
+❓ **Not measured and it matters, and the first of these argues against the finding.** GCQ6 dissents
+at one hour, correlating -0.030 with 38.8 per cent sign agreement over 325 clearing rows, against
+the other three instruments' 0.39 to 0.58. The clearing subsets are small everywhere, 55 to 383
+rows, and are autocorrelated windows rather than independent draws, so GCZ6's 0.716 at fifteen
+minutes on 56 rows is noise and is not a finding. The join also keeps only minutes carrying a
+history bar at both ends, 6,165 of roughly 42,000 S&P delta-minutes, and which minutes survive is a
+selection nobody has characterised. Finally, one hour was tested against a one-hour forward window
+only; whether the one-hour delta says anything about the next fifteen minutes or the next four hours
+is untested, and would change what a decision layer should do with it.
+
+---
+
 # 7. Volume at a price
 
 ## 7.1 Two nodes of the same height mean different things, and only the signed profile separates them
