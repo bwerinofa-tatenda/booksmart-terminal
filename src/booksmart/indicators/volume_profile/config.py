@@ -17,6 +17,21 @@ class VolumeProfileConfig:
     hvn_prominence_pct: float = 0.25
     lvn_max_pct: float = 0.40
     naked_poc_lookback_sessions: int = 10
+    # Q-VP.1's acceptance prior: consecutive minute closes outside the value
+    # edge, plus volume built outside it over those same minutes. Both are
+    # required. These are STATED priors rather than measurements, and DE-7 fits
+    # them from replay; the event carries them so the log the fit reads records
+    # which numbers produced it.
+    #
+    # The values are borrowed from LevelReactionMonitor's own acceptance gate
+    # (120 s and 150 contracts) expressed in these units, because that is the
+    # only anchor for this quantity anywhere in the stack. Borrowed is not
+    # measured: two closes and 150 contracts is where the fit STARTS. VP.1 also
+    # rules that the reaction machine keeps its gate for the S-patterns, so
+    # these two are separate numbers that happen to agree today and are free to
+    # diverge once either is fitted.
+    acceptance_min_closes: int = 2
+    acceptance_min_volume: int = 150
     # F8a, 2026-08-21, reversing T16/D202. On in all three shipped templates by
     # operator ruling, and this default moves WITH gc-default.yaml because the
     # golden fixture renders the two into one key: the same pairing that holds

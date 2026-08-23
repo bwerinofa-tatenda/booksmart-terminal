@@ -2598,7 +2598,7 @@ async def main() -> None:
     heatmap_config = load_heatmap_config(analysis_template, tick_size=product_spec.tick_size)
     vp_config = load_volume_profile_config(analysis_template)
     volume_profile = VolumeProfileTracker.from_heatmap_config(
-        heatmap_config, vp_config=vp_config
+        heatmap_config, vp_config=vp_config, event_bus=event_bus
     )
     # Council #12: build the COB ladder config from the active product's cob
     # template (ES 50/4/80, NQ 200/15/600); GC omits the section → None → the

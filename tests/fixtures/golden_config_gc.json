@@ -303,6 +303,8 @@
     "warm_up_buckets": 20
   },
   "load_volume_profile_config": {
+    "acceptance_min_closes": 2,
+    "acceptance_min_volume": 150,
     "cluster_ticks": 10,
     "developing_min_coverage_minutes": 30,
     "developing_slice_minutes": 30,
@@ -515,6 +517,8 @@
     }
   },
   "volume_profile_config_gc": {
+    "acceptance_min_closes": 2,
+    "acceptance_min_volume": 150,
     "cluster_ticks": 10,
     "developing_min_coverage_minutes": 30,
     "developing_slice_minutes": 30,

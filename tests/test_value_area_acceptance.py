@@ -160,15 +160,19 @@ async def test_acceptance_fires_once_per_run():
 
 
 async def test_a_side_flip_starts_a_new_run():
-    """Sized so a side-blind run fires a minute early on the wrong side.
+    """Sized so a side-blind run fires a minute EARLY, and is caught doing it.
 
-    Above then below then below: counting closes without regard to side gives
-    two by minute 1's close and emits `above`. Per side, the below run reaches
-    two only at minute 2's close.
+    Above, then below, then below. A run that carries its count across the flip
+    reaches two at minute 1's close; per side, the below run reaches two only at
+    minute 2's close. Both emit `below` at the same edge with the same count, so
+    the side and the count cannot tell them apart. The volume can: minute 0's
+    5000 is deliberately unlike the two 100s, so a run that dragged it across the
+    flip reports 5100 rather than 200. close_price says the same thing in the
+    other currency, naming which close fired it.
     """
     h = _Harness()
     await h.feed(
-        _trade(0, _ABOVE, 100),
+        _trade(0, _ABOVE, 5000),
         _trade(1, _BELOW, 100),
         _trade(2, _BELOW - 1.0, 100),
         _trade(3, _BELOW - 2.0, 1),
@@ -178,6 +182,8 @@ async def test_a_side_flip_starts_a_new_run():
     assert h.events[0].side == "below"
     assert h.events[0].edge_price == _VAL
     assert h.events[0].consecutive_closes == 2
+    assert h.events[0].volume_outside == 200, "the run carried volume across the flip"
+    assert h.events[0].close_price == _BELOW - 1.0, "it fired a minute early"
 
 
 async def test_reset_session_clears_the_run():
@@ -311,6 +317,38 @@ async def test_a_profile_wipe_clears_the_acceptance_run(wipe):
     await asyncio.sleep(0.02)
 
     assert seen == [], "the run survived a wipe of the bins it was judged against"
+
+
+async def test_a_profile_below_the_participation_floor_is_never_accepted():
+    """The floor get_state applies is the floor acceptance is judged against.
+
+    Not the injected-callable arm above: this one goes through the real
+    _settled_value_area, and it is the only thing standing between acceptance
+    and a boundary the rest of the system refuses to publish. compute_value_area
+    happily returns one on four bins; get_state calls that not an estimate.
+    """
+    bus = EventBus()
+    seen: list[ValueAreaAcceptanceEvent] = []
+
+    async def _collect(event: ValueAreaAcceptanceEvent) -> None:
+        seen.append(event)
+
+    bus.subscribe(ValueAreaAcceptanceEvent, _collect)
+    vp = VolumeProfileTracker(
+        bin_size=1.0, config=_config(min_occupied_bins=10), event_bus=bus
+    )
+
+    for price, volume in ((3299.0, 100), (3301.0, 100), (3300.0, 10000)):
+        vp.on_trade(_trade(0, price, volume))
+    assert vp.get_state("GCZ6")["value_area_high"] is None, (
+        "precondition: the seeded profile must be below the floor"
+    )
+
+    for minute in (1, 2, 3, 4):
+        vp.on_trade(_trade(minute, 3320.0, 100))
+    await asyncio.sleep(0.02)
+
+    assert seen == [], "accepted against a value area get_state will not publish"
 
 
 async def test_it_is_wired_into_the_volume_profile_tracker():

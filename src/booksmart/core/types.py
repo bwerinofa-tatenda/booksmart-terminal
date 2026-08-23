@@ -540,6 +540,46 @@ class LiquidityMarkerEvent:
 
 
 @dataclass
+class ValueAreaAcceptanceEvent:
+    """Price left the value area and STAYED, on the Q-VP.1 prior.
+
+    Acceptance is consecutive closes outside the edge plus volume built, and
+    both halves are required. One close is a poke however much size goes through
+    it, and two quiet closes are a drift rather than a decision.
+
+    Not to be confused with the excursion state the context engine publishes.
+    ``excursion_started_at`` / ``excursion_extreme`` / ``excursion_side`` exist
+    so construction's ``VALUE_EXCURSION_FADE`` can fade the move on the premise
+    that price is coming back. This event is the opposite reading of the same
+    geometry, so a consumer that treated them as interchangeable would trade the
+    wrong way round.
+
+    ``min_closes`` and ``min_volume`` are the prior that was in force when this
+    fired, carried on the event rather than looked up later. The numbers shipped
+    with the design are stated priors, not measurements, and DE-7 fits them from
+    replay; a fitted parameter cannot be back-tested against a log that only
+    recorded the events the old parameter produced.
+
+    The reaction machine keeps its own 120 s / 150-contract acceptance gate for
+    the S1-S6 patterns. VP.1 rules that gate is not unified away by this one.
+    """
+
+    instrument: str
+    timestamp: datetime
+    side: str  # "above" (past VAH) / "below" (past VAL)
+    edge_price: float
+    close_price: float
+    consecutive_closes: int
+    volume_outside: int
+    value_area_low: float
+    value_area_high: float
+    min_closes: int = 0
+    min_volume: int = 0
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 60.0
+
+
+@dataclass
 class LiquidityStateTransitionEvent:
     """Emitted when a level's F16 marker state CHANGES, and only then.
 

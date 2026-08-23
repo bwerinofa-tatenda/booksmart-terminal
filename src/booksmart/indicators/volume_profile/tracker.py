@@ -11,9 +11,11 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from ...core.event_bus import EventBus
 from ...core.types import Side, TradeEvent
 from ..liquidity.config import HeatmapConfig
 from . import analytics
+from .acceptance import ValueAreaAcceptanceTracker
 from .config import VolumeProfileConfig
 
 logger = logging.getLogger(__name__)
@@ -53,6 +55,7 @@ class VolumeProfileTracker:
         bin_size: float,
         config: VolumeProfileConfig | None = None,
         level_separation: float | None = None,
+        event_bus: EventBus | None = None,
     ) -> None:
         self._bin_size = bin_size
         # How far apart two shelves must be to be two levels, as opposed to how
@@ -81,12 +84,20 @@ class VolumeProfileTracker:
         self._developing_latest_ts: datetime | None = None
         self._developing_slice_seconds = self._config.developing_slice_minutes * 60
         self._developing_window_seconds = self._config.developing_window_minutes * 60
+        # Q-VP.1. Its own concern, so its own module; it is given the value area
+        # as a callable rather than a pair because it needs the SETTLED boundary
+        # as it stands at each minute close, and resolving that walks every
+        # occupied bin.
+        self._acceptance = ValueAreaAcceptanceTracker(
+            self._config, event_bus, value_area=self._settled_value_area
+        )
 
     @classmethod
     def from_heatmap_config(
         cls,
         config: HeatmapConfig,
         vp_config: VolumeProfileConfig | None = None,
+        event_bus: EventBus | None = None,
     ) -> "VolumeProfileTracker":
         """Build the tracker, taking the tick COUNT from whichever config owns it.
 
@@ -114,6 +125,7 @@ class VolumeProfileTracker:
             bin_size=ticks * config.tick_size,
             config=vp_config,
             level_separation=config.cluster_ticks * config.tick_size,
+            event_bus=event_bus,
         )
 
     @property
@@ -126,6 +138,12 @@ class VolumeProfileTracker:
         return self._config.cluster_ticks is not None
 
     def on_trade(self, trade: TradeEvent) -> None:
+        # Before the volume is added, deliberately. This print can close the
+        # PREVIOUS minute, and that minute's close is judged against the value
+        # area as it stood when it closed, not against one that already carries
+        # the first print of the minute after it.
+        self._acceptance.on_trade(trade)
+
         bin_p = self._round_to_bin(trade.price)
         self._add_volume(bin_p, trade.volume, trade.side)
         self._route_developing(bin_p, trade.volume, trade.side, trade.exchange_timestamp)
@@ -198,6 +216,9 @@ class VolumeProfileTracker:
         self._session_low = None
         self._coverage_start = None
         self._coverage_end = None
+        # Same reasoning as reset_session: the run's boundary came off bins that
+        # no longer exist, and on a rebin it would come back at a different price.
+        self._acceptance.reset_session()
         logger.info("VolumeProfile rebin: bin_size=%.4f (data reset)", bin_size)
 
     def reset_session(self, *, clear_developing: bool = False) -> None:
@@ -215,6 +236,10 @@ class VolumeProfileTracker:
         self._session_low = None
         self._coverage_start = None
         self._coverage_end = None
+        # The bins the run was judged against are gone, so the run goes with
+        # them on EITHER reset: unlike the developing window, an acceptance run
+        # is anchored to a boundary that no longer exists.
+        self._acceptance.reset_session()
         logger.info("VolumeProfile session reset (clear_developing=%s)", clear_developing)
 
     def get_volume_at_bin(self, bin_price: float) -> int:
@@ -290,6 +315,18 @@ class VolumeProfileTracker:
             }
             for price, acc in sorted(self._bins.items(), key=lambda item: item[0])
         ]
+
+    def _settled_value_area(self) -> tuple[float | None, float | None]:
+        """The value area as get_state publishes it, participation floor included.
+
+        The floor is applied here for the same reason get_state applies it: below
+        it the 70% band is not an estimate. A boundary nobody may read is not a
+        boundary acceptance may be judged against either, so acceptance goes
+        quiet exactly where the published number does.
+        """
+        if len(self._bins) < self._config.min_occupied_bins:
+            return None, None
+        return analytics.compute_value_area(self._bins, self._config.value_area_pct)
 
     def get_state(self, instrument: str = "") -> dict:
         """Return the current volume-profile state (None-safe on empty)."""
