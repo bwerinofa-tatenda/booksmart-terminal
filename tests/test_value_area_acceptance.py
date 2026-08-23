@@ -27,10 +27,9 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from booksmart.indicators.volume_profile.acceptance import ValueAreaAcceptanceTracker
-
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import Side, TradeEvent, ValueAreaAcceptanceEvent
+from booksmart.indicators.volume_profile.acceptance import ValueAreaAcceptanceTracker
 from booksmart.indicators.volume_profile.config import VolumeProfileConfig
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
 
@@ -67,6 +66,9 @@ class _Harness:
         self.bus = EventBus()
         self.events: list[ValueAreaAcceptanceEvent] = []
         self.value_area_calls = 0
+        # Settable, because a value area is not a constant: the participation
+        # floor withdraws it on a sparse profile and it comes back later.
+        self.value_area_result: tuple[float | None, float | None] = (_VAL, _VAH)
 
         async def _collect(event: ValueAreaAcceptanceEvent) -> None:
             self.events.append(event)
@@ -78,7 +80,7 @@ class _Harness:
 
     def _value_area(self) -> tuple[float | None, float | None]:
         self.value_area_calls += 1
-        return _VAL, _VAH
+        return self.value_area_result
 
     async def feed(self, *trades: TradeEvent) -> None:
         for trade in trades:
@@ -216,6 +218,57 @@ async def test_the_value_area_is_resolved_once_per_close_not_once_per_trade():
     )
 
 
+async def test_a_late_print_from_a_closed_minute_is_dropped():
+    """Replay and a slow gateway both deliver these, and counting one moves a
+    close that has already been judged.
+
+    Sized so the late print does damage rather than nothing: minute 1 is open
+    and outside value, and the late print is INSIDE, so a tracker that took it
+    would judge minute 1 as a close back inside and clear the run.
+    """
+    h = _Harness()
+    await h.feed(
+        _trade(0, _ABOVE, 100),
+        _trade(1, _ABOVE, 50),
+        _trade(0, _INSIDE, 1),  # late, from a minute already closed
+        _trade(2, _ABOVE, 1),  # closes minute 1: two closes, 150 built
+    )
+
+    assert len(h.events) == 1, "a late print from minute 0 rewrote minute 1's close"
+    assert h.events[0].close_price == _ABOVE
+
+
+async def test_acceptance_is_quiet_while_the_value_area_is_unpublished():
+    """Below the participation floor get_state publishes no boundary, and there
+    is no such thing as outside a boundary that does not exist."""
+    h = _Harness()
+    h.value_area_result = (None, None)
+    await h.feed(
+        _trade(0, _ABOVE, 100),
+        _trade(1, _ABOVE, 100),
+        _trade(2, _ABOVE, 100),
+        _trade(3, _ABOVE, 100),
+    )
+    assert h.events == [], "acceptance was judged against a value area nobody has"
+
+
+async def test_the_value_area_going_away_clears_the_run():
+    """Sized so that WITHOUT the clear the last close would fire.
+
+    A run holding one close, then a minute with no boundary, then another close
+    outside. Carrying the run across the gap gives two closes and 200 contracts;
+    clearing it gives one and 100.
+    """
+    h = _Harness()
+    await h.feed(_trade(0, _ABOVE, 100), _trade(1, _ABOVE, 100))  # one close: 100
+    h.value_area_result = (None, None)
+    await h.feed(_trade(2, _ABOVE, 100))  # closes minute 1 with no boundary
+    h.value_area_result = (_VAL, _VAH)
+    await h.feed(_trade(3, _ABOVE, 1))  # closes minute 2: outside again
+
+    assert h.events == [], "the run survived a minute with no value area"
+
+
 async def test_it_is_wired_into_the_volume_profile_tracker():
     """The end-to-end arm: real bins, real value area, no injected callable."""
     bus = EventBus()
@@ -232,8 +285,11 @@ async def test_it_is_wired_into_the_volume_profile_tracker():
     )
 
     # A profile whose POC alone clears 70 per cent, so the value area is the one
-    # bin and the boundary is unambiguous.
-    for price, volume in ((3299.0, 100), (3300.0, 10000), (3301.0, 100)):
+    # bin and the boundary is unambiguous. The POC print goes LAST so that
+    # minute 0's close is inside value: the run must start at minute 1, and a
+    # seeding order that closed minute 0 outside would reach two closes a minute
+    # early and make the assertions below pass for the wrong reason.
+    for price, volume in ((3299.0, 100), (3301.0, 100), (3300.0, 10000)):
         vp.on_trade(_trade(0, price, volume))
     state = vp.get_state("GCZ6")
     assert state["value_area_low"] == state["value_area_high"] == 3300.0, (
