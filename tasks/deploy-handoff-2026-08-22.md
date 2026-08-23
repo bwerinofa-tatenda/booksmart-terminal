@@ -204,6 +204,12 @@ tape is done and passed; the three that need the reopen are still open and uncha
 - **Nothing should log `heatmap sampler slot failed`.** That line is rate limited to one traceback
   a minute at 50 ms, so one occurrence is not one failure; read `failed_slots` rather than
   counting lines.
+  ✅ **PASSED, and read from both ends.** Zero occurrences in the NQ log since the reopen, and
+  `failed_slots = 0` over 6004 columns in BENCH 3, which is the counter this bullet says to prefer.
+  ⚠️ **Expect the product log to be SILENT on the sampler rather than busy**, and do not read that
+  as the sampler being dead: `339f2104` gates the book walk on a live subscriber, so with no
+  dashboard attached there is correctly no sampler activity to log. That is why BENCH 3, which
+  drives the production loop itself, is the instrument here and the log is not.
 - **The eviction reporting is new as of `79ab7414` and postdates the rest of this file.** The
   stable key is `websocket.heat_evictions`. A healthy dashboard that connects and leaves emits
   exactly one line, `total=0`, and no `state=started`. The zero is deliberately positive rather
@@ -214,6 +220,14 @@ tape is done and passed; the three that need the reopen are still open and uncha
   if the symbol is not already live. Note that `scripts/` enters the image on this deploy
   (`2a051f1`), so after it runs the probe is reachable through `docker compose exec` as well as
   through a mounted throwaway container.
+  ✅ **RUN 2026-08-23 after the 22:00Z reopen, and S3 PASSES on all four bounded rows.** Command:
+  `docker run --rm --network booksmart_default -e NATS_URL=nats://nats:4222 booksmart-booksmart
+  python /app/scripts/probe_column_stream.py NQU6 CME 300`. The image copy of `scripts/` is
+  reachable, so the note above is confirmed rather than assumed. Sustained rate 20.00/s, p99
+  51.26 ms, max 53.22 ms, missing slots 0.000%. **The symbol is NQU6, not the probe's NQZ6
+  default**, which is worth carrying because the wrong one exits immediately and reads like a dead
+  tape. Full reading, including the out-of-band distance finding for D7, is in the STATUS block of
+  `tasks/heatmap-phase-2-2026-08-21.md`.
 
 **Not mine either, and named here only so nobody assumes it was covered:** the first rows arriving
 in `refill_episodes`. That belongs to the book-persistence session, which is the one that could

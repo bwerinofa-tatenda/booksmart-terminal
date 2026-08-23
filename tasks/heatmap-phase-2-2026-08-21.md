@@ -7,6 +7,21 @@
   the old one.** NQ carries the 50 ms live column, GC and ES do not. No tape lost: neither
   `timescaledb` nor `nats` was recreated. Full outcome, the four-attempt tally and the two
   post-deploy findings are in NEXT. **Phase 3 is NOT started and is not started in this session.**
+  ✅ **AND 2.9 BENCH 3 HAS NOW RUN ON LIVE TAPE, 2026-08-23, SO EVERY STEP OF PHASE 2 IS CLOSED
+  AND THE ONLY THING IN FRONT OF PHASE 3 IS THE OPERATOR.** S3 PASSES on all four bounded rows,
+  measured on NQU6.CME through the deployed image for 300.2s: column rate sustained **20.00/s**
+  (bound >= 19.5, worst of 30 windows, not a mean), emission interval p99 **51.26 ms** (bound
+  <= 60), max **53.22 ms** (bound <= 150), missing slots **0.000%** (bound <= 0.5). **N5 is closed
+  by the same run** and its 3.7% was the harness. **N4 is confirmed on live tape**, 0 failed slots
+  over 6004 columns. The divergence monitor fired once at the 100 ms dwell, so the producer works
+  live. 📐 **One reported row is a real finding rather than a statistic: out-of-band max distance
+  is 2838 ticks against D7's +/-512 band, on 65.76% of columns at 4.20 levels each.** M4's note
+  says the count alone cannot falsify D7's width and the distance can, so this is the input D7
+  wanted and it belongs to Phase 3's band decision, not to a fix here. ⛔ **What BENCH 3 cannot
+  reach, stated so it is not read as covered:** `websocket.heat_evictions` and the browser end of
+  `HEAT_COLUMN`. The probe runs no server and no client, so both need a real dashboard connecting
+  to the running NQ process; that is the last unrun line of `tasks/deploy-handoff-2026-08-22.md`
+  section 5.
   Before that, and still true of the code: IN PROGRESS, step 2.8, **all nine RE-REVIEW items are closed and every one is
   mutation-pinned**, as are the first council's (B1, B2, M1 to M6, N1 to N4, N6, N7, N9, and codex
   minor 1). **There is no code left in this phase.** The decision rows are allocated (D361, D362)
@@ -1182,6 +1197,11 @@
   1. **N5**, 3.7% of grid slots missed at 20 Hz (1,541 frames against 1,600 in 80 s). A
      MEASUREMENT, to be taken **in the container** before the deploy, so it belongs with
      2.9 BENCH 3 rather than here.
+     ✅ **CLOSED 2026-08-23 22:5xZ BY BENCH 3, AND THE ANSWER IS THAT N5 WAS THE HARNESS.**
+     Measured on live NQU6 tape against the deployed image: **0 of 6004 expected slots missed,
+     0.000%**, against N5's 3.7% floor and S3's 0.5% bound. The 3.7% was a property of the
+     synthetic harness, not of the sampler, which is what N5 said could only be settled in the
+     container and now is.
   2. **N8**, the deploy builds from the shared working tree rather than from a fixed revision.
      **CLOSED as far as it can be closed here:** it is a deploy-time precondition and it is now
      written into DECIDED below, with the two commands and the rule that stops the deploy.
