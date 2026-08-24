@@ -317,7 +317,8 @@ DONE:
     which is exactly the "P1 adds, never rewires" clause in §P1's verify line.
     All three `DeltaUpdate.timeframes` consumers select keys explicitly or pass
     through, so the delta metric rows stay byte-identical too.
-  - **Verified:** ruff clean, `scripts/vale_changed.py` clean, full suite green.
+  - **Verified:** 6399 passed, 27 skipped, 0 failed, against 6384 after item 3.
+    Ruff clean, `scripts/vale_changed.py` clean.
   - **Mutation-checked: thirteen mutants, all killed, null control survives.**
     Two arms exist only because the first pass left survivors, and both gaps
     were the same shape as item 3's: an unsigned numerator that every other arm
