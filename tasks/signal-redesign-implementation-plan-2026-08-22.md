@@ -6,8 +6,10 @@ STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
 closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
 (item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
 the level grid in both halves, item 4 the day CVD seat and window firmness).
-**P2 is next**, and it is the phase where effort changes to xhigh and the §2.1
-dual blind review fires. ✅ **Item 3 completed in BOTH halves. LIQ.3 shipped
+**P2 IS UNDERWAY: step 1 of 4, the episode framework, is shipped and
+mutation-checked.** `src/booksmart/episodes/` exists with `base.py` and
+`events.py`; step 2 is the episode log (migration 0040) and is next. P2 is the
+phase where effort changes to xhigh and the §2.1 dual blind review fires. ✅ **Item 3 completed in BOTH halves. LIQ.3 shipped
 at `8480e526`; OPT.2's wall confluence took route 1 and shipped at `b547a6f8`,
 so nothing in this plan waits on the operator.** ⚠️ **Numbering correction, 2026-08-24:
 this block briefly called those two halves "item 1" and "item 2", which does not
@@ -23,8 +25,9 @@ item 2 fails every `absorption_events` INSERT against a `0038` database. Apply i
 WITH that image, not after. `alembic heads` reads `0039 (head)` in the tree.
 LAST UPDATED: 2026-08-24. **All four P1 items closed green**, item 2 at
 `fab824b0`, item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2), and
-item 4 at `c71b1845`/`bb82478f`;
-P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
+item 4 at `c71b1845`/`bb82478f`.
+**P2 step 1 shipped**, red at `693b7913` and `e5ba02b9`, green at `b407bbc6`.
+Suite 6428 passed, 27 skipped, 0 failed. P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
 P2's episode-log migration was renumbered 0039 to 0040 the same day, because
 item 2 consumed 0039.
 DONE:
@@ -333,22 +336,86 @@ DONE:
   - **Noted and not touched:** `delta_rate` is derived from the same delta and
     is not recomputed in that merge block either. Pre-existing, outside this
     change, mentioned rather than fixed.
-NEXT: **P2, the episode framework plus one detector end to end. P1 IS
-CLOSED.** Effort changes to **xhigh at P2's review gate**, and P2 is one of the
-two phases whose §2.1 dual blind review is released (D374), so it ends with two
+- **P2 step 1 (the episode framework), RED committed 2026-08-24 as `693b7913`
+  and `e5ba02b9`, GREEN at `b407bbc6`.** New package
+  `src/booksmart/episodes/` with `events.py` (`EpisodeVerdict`, `EpisodeEvent`)
+  and `base.py` (`EpisodeCandidate`, `EpisodeDetector`), plus one additive
+  parameter on `KillzoneScheduler.get_current_session`.
+  `tests/episodes/test_episode_framework.py`, 18 arms over 19 cases.
+  - **Two red commits, not one, and the second is the useful record.** The
+    first carried the fifteen arms the design called for. Writing the
+    implementation then exposed a guard the design had not named, so three more
+    arms went in as a second red commit rather than riding in with the green:
+    `astimezone` reads a naive datetime as the LOCAL zone, so a naive stamp
+    would not fail, it would bucket by the replaying machine's offset silently.
+    That is the corruption the whole parameter exists to prevent, arriving
+    through the fix for it.
+  - **The tz check sits in the episode layer, not in the scheduler.**
+    `get_current_session` has eleven existing callers that all mean now and are
+    unaffected; the invariant belongs to the one call that derives a bucket. It
+    is at `open_candidate` only, because a naive stamp on a later transition has
+    no silent path: it raises on the comparison against the previous one.
+  - **Phase names belong to the pattern, the base class owns the ordering.** A
+    reclaim goes ARMED to BROKEN to RECLAIMED; an acceptance episode counts
+    closes outside a value area and shares none of that vocabulary. So there is
+    no phase enum, and `transitions` carries the history while the fields every
+    pattern has in common are named columns. That is what makes one log
+    queryable across patterns.
+  - **Mutation-checked: seventeen mutants, all killed, null control survives.**
+    Every guard, both halves of each two-site guard (advance and resolve carry
+    the resolved check and the forward check separately), the off-by-one on the
+    forward comparison, and both scheduler mutants. No survivors on the first
+    pass, which is the habit from item 4 landing: the equal-instant boundary arm
+    and the UTC+4 conversion arm were both written before the pass, not after a
+    survivor forced them.
+  - **The wall-clock mutant is a DETERMINISTIC kill, not a lucky one.** The
+    boundary arm checks four hours, so at most one can match whatever the clock
+    reads and the other three fail on every run.
+  - **Fields arrive with their producers.** Magnitude components and the 60 s /
+    300 s follow-through named in locked decision 3 are NOT declared yet: they
+    land in the commit that computes them, with the migration that stores them.
+    This follows the marker row's own history, where 0030, 0032, and 0033 each
+    added geometry once something filled it.
+NEXT: **P2 step 2, the episode log: migration 0040, the row builder in
+`core/models.py`, and registration in `batch_writer._TABLES`.** Follow the
+`refill_episodes` precedent exactly (plain additive table in `public`,
+`CREATE TABLE IF NOT EXISTS` plus a timestamp index and an
+`(instrument, level_price, opened_at)` lookup index, symmetric downgrade
+dropping indexes then table, NOT a hypertable). ⚠️ **A missing table is silent
+data loss here, not a crash**: the batch flush raises, the writer catches it and
+logs `recorder.batch_write_failed`, and the whole batch for that key is dropped.
+So 0040 ships WITH or AHEAD of the image that writes it, never after, exactly as
+0039 does.
+⚠️ **Two premise corrections measured 2026-08-24, before step 2 starts, and
+together they replace what §P2's verify clause says about the round-trip.**
+First, **`bd_session` cannot test this table.** `tests/conftest.py:50` filters to
+`t.schema == "booksmart_data"` and locked decision 3 puts the episode log in
+`public`, so the fixture would never create it; and `JSONB` does not compile on
+SQLite at all (`CompileError` out of the SQLite type compiler), which
+`transitions` and `priors` both need. Second, **the real precedent is stronger
+than a round-trip anyway**, and it is what "follows the `refill_episodes`
+precedent exactly" actually points at:
+`tests/test_refill_persistence.py` checks a three-layer agreement instead. Row
+dict keys are a subset of the model's columns; the `_TABLES` key resolves to
+that model; the migration's DDL text is parsed and diffed against the model in
+BOTH directions; and the migration sits on the chain head it claims. That is the
+shape to copy, because it catches the failure that is invisible rather than the
+one that crashes. Then step 3 (`STOP_RUN_RECLAIM` with the ABS.1 prior) and
+step 4 (log-only emission), then P2's verify clause and the §2.1 dual review.
+Effort changes to **xhigh at P2's review gate**, and P2 is one of the two phases
+whose §2.1 dual blind review is released (D374), so the phase ends with two
 tracked reports rather than none: `opus-phase-reviewer` on Opus 5 xhigh and
 Codex `gpt-5.6-sol` xhigh, launched concurrently so the blindness is a property
-of the harness. Start at §P2's numbered list: the episode base class, the replay
-harness fed from real stored tape, `store.py` on the batch writer, then
-**migration 0040** (renumbered from 0039, which P1 item 2 consumed). Carry the
-three habits P1 earned into it: read the premise in the code before designing,
-because items 2, 3 and 4 each turned on a stated premise being wrong and item
-4's was wrong inside my own implementation; write the boundary arm BEFORE the
-mutation pass rather than after a survivor forces it; and when a field is
-DERIVED, count its call sites before writing the test, because item 4's real
-defect was a second site that recomputes exactly one of the two derived fields.
-No subagent is dispatched and none is running; nothing is outstanding outside
-this tree.
+of the harness. No subagent is dispatched and none is running; nothing is
+outstanding outside this tree.
+Carry the three habits P1 earned through the rest of P2: read the premise in the
+code before designing, because items 2, 3 and 4 each turned on a stated premise
+being wrong and item 4's was wrong inside my own implementation; write the
+boundary arm BEFORE the mutation pass rather than after a survivor forces it;
+and when a field is DERIVED, count its call sites before writing the test.
+**Step 1 earned a fourth**: write the test for the guard the IMPLEMENTATION
+turns up, not only the guards the design named, and commit it red on its own
+even when the green is already written.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
@@ -416,6 +483,24 @@ denominator alone; the **12h and 24h returns-only rows carry no firmness key**
 at all, since per-trade aggressor sign is unrecoverable from bars; and it is a
 **module-level function rather than an inline expression**, because it has two
 call sites and keeping them in sync is the whole of the defect below.
+Added 2026-08-24 from P2 step 1, all coding calls and so taken alone: phases are
+**pattern-owned strings and there is no phase enum**, because no two patterns
+share a vocabulary and the base class owning the ordering is what makes one log
+queryable across them; the session bucket is stamped **from the episode's own
+timestamp** through an additive `at` parameter on
+`KillzoneScheduler.get_current_session`, rather than the episode layer restating
+the four boundaries, so there stays one definition; the **timezone check lives in
+`open_candidate`**, not in the scheduler and not on every transition, because
+that is the one call deriving a bucket and a later naive stamp raises on the
+comparison instead of failing silently; `EpisodeVerdict` and `EpisodeEvent` live
+in **`events.py` with `base.py` importing them**, which is the direction that
+avoids the cycle, and `base.py` re-exports the verdict because it types
+`resolve`; `EpisodeCandidate` is a **plain class rather than a dataclass**, since
+`transitions` is replaced rather than mutated and the resolved state is a pair of
+fields set together; `duration_seconds` is a **property derived from the two
+stamps** so it cannot disagree with them; and magnitude and follow-through are
+**not declared until their producer lands**, following the marker row's own
+history rather than shipping fields nothing fills.
 OPEN: nothing. Both operator items closed the same day (see below), and OPT.2
 shipped on route 1 at `b547a6f8`.
 Nothing on the emission route is open. The thread question is settled: each
