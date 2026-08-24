@@ -636,6 +636,18 @@ acted on before both have landed.
 | reads commit | `09018a00` | `09018a00` |
 | report path | `docs/signal-redesign-p2-phase.md` | `docs/signal-redesign-p2-codex.md` |
 | launched by | `Agent` tool, background | `scratchpad/run_codex_p2.sh`, background bash |
+| state | ✅ **LANDED**, 30,328 bytes | ⏳ still running |
+| verdict | **REJECT**, 1 blocker, 4 majors, 3 minors | pending |
+
+⚠️ **Leg A has landed and leg B has not, and NOTHING may be acted on yet.** §2.1
+is explicit that both report before any fix, and the reason is that a fix
+applied between the two legs changes the tree the second one is reading, so its
+findings would cite lines that have moved and its blindness would be destroyed
+after the fact. Leg A's verdict is REJECT on one blocker (`_close` removes from
+`tracked` before `resolve`, so a backwards-stamped `DEFENDED_LEVEL` marker makes
+`resolve` raise into `EventBus.publish`, which swallows it, and the row locked
+decision 3 guarantees is never written) plus four majors that each corrupt the
+base rate. Read the report, do not act on it.
 
 Scope given to both, identical and by FILE rather than by commit range, because
 `693b7913^..09018a00` carries 68 files of the other session's interleaved work
