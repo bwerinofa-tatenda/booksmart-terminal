@@ -4925,3 +4925,39 @@ process exits, so emptiness is the *expected* state for the entire run. Check th
 file.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
+
+## 2026-08-24. A gate leg is valid or void by whether ITS code moved, not by elapsed time
+
+I reported "everything before Phase 3 is clean, both halves green" off `ruff` and `pytest`. The
+operator asked what was left before Phase 3, and the answer was that this plan's own gate is **six**
+commands and I had run **two**. The frontend four - `npx vitest run`, `npm run typecheck`,
+`npm run check:no-legacy-client`, a scoped `npx eslint` - were last green at `299f0ad1`, and
+`git diff --stat 299f0ad1..HEAD -- frontend/` returns **23 files, 355 insertions, 87 deletions**.
+
+**Two instruments were available and I used the wrong one, silently.** For the Python legs I did
+check the right thing: `git diff f60ab396..HEAD -- src alembic config skills` is empty, so those legs
+genuinely still held. For the frontend legs I checked nothing and inferred from *my own* commits,
+every one of which was markdown. 🔑 **That inference is exactly what a shared tree breaks. A session
+that changed no code reads its own gate as still valid, and here three sessions share one working
+tree with no branches**, so the frontend moved under a session that never touched it and nothing
+warned. Neither elapsed time nor commit count is the instrument: a leg survives a hundred commits
+that miss its tree and is void after one that does not.
+
+**The check is one command per leg and it is free:**
+
+```
+git diff --stat <last-green-sha>..HEAD -- <the paths that leg covers>
+```
+
+**The re-run was not ceremonial, and the count proves it**: 143 files / 1596 tests at `299f0ad1`
+against **145 / 1603** at `f56353f0`, so two test files and seven tests existed that this plan's gate
+had never once executed. All four arms came back green, which makes *this commit* measured; it does
+not retroactively validate the interval.
+
+⚠️ **The near-miss worth naming: the stale leg was the one that mattered most.** Phase 3 is frontend
+only with no image rebuild, so the half of the gate I had let go stale was the half covering the code
+Phase 3 is about to touch. The two legs I did run cover code Phase 3 does not modify. Ordering that
+badly is not luck twice.
+
+Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
+[[feedback-verify-the-premise-not-just-the-code]].

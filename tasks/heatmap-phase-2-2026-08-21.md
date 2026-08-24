@@ -623,14 +623,62 @@
     the shipped configuration at all**, so its cost and its compression ratio are both unmeasured.
   - **My half of `tasks/deploy-handoff-2026-08-22.md` section 5**, which that file had listed as
     uncovered. The import check first, because it is measured to fail on the running image today.
-- **NEXT:** ✅ **THE CLOSE-OUT VERIFICATION IS DONE AND BOTH HALVES ARE GREEN, so everything before
-  Phase 3 is clean by measurement rather than by assertion.** `python -m ruff check src scripts tests`
-  answers **All checks passed**, and the suite is **6354 passed, 27 skipped, 0 failed** in 508.13 s,
-  exit 0, run alone at `f60ab396`. 🔑 **D348's known intermittent did NOT fire this run**, which is
-  worth stating rather than passing over: that failure is unowned and unexplained, so a green run is
-  evidence it is intermittent and is **not** evidence it is fixed. Do not read this line as closing
-  it. ⛔ **This clears the operator's condition and it does NOT start Phase 3.** Step 3.0 is not begun
-  in this session whatever this returns, which was true before the run and is unchanged by it.
+- **NEXT:** ⚠️ **"BOTH HALVES ARE GREEN" WAS WRITTEN HERE AND IT WAS WRONG BY A COUNT, corrected
+  2026-08-24 on the operator asking what is left before Phase 3.** The Python half is green and
+  stands: `python -m ruff check src scripts tests` answers **All checks passed**, and the suite is
+  **6354 passed, 27 skipped, 0 failed** in 508.13 s, exit 0, run alone at `f60ab396`. 🔑 **D348's
+  known intermittent did NOT fire that run**, which is worth stating rather than passing over: that
+  failure is unowned and unexplained, so a green run is evidence it is intermittent and is **not**
+  evidence it is fixed. Do not read that line as closing it.
+  ⛔ **But "everything before is clean" is this plan's OWN gate at the 2.8 block below, and that gate
+  is SIX commands, not two.** Ruff and pytest are its Python half. The frontend half is
+  `npx vitest run`, `npm run typecheck`, `npm run check:no-legacy-client` and the scoped `npx
+  eslint`, and it was last green at **`299f0ad1`**. 🔑 **The discriminator is not the commit distance
+  but whether the code under it moved, and it moved:** `git diff --stat 299f0ad1..HEAD -- frontend/`
+  returns **23 files, 355 insertions, 87 deletions** across 137 commits, including
+  `products/registry.ts`, `shell/TopBar.tsx`, `shell/SettingsPopover.tsx` and
+  `features/orderflow/tapeEvent.ts`. None of it is mine, since every commit in this window is
+  markdown only, and that is exactly why it went unnoticed: **a session that changed no code reads
+  its own gate as still valid, when the tree is shared by three.** `git diff --stat f60ab396..HEAD
+  -- src alembic config skills` is empty, so the Python half genuinely does still stand.
+  🔑 **And this is the leg that matters most rather than a formality: Phase 3 is frontend only with
+  no image rebuild** (see the reviewer note below), so the stale gate is the gate on the code Phase 3
+  is about to touch.
+  ✅ **Re-run and green the same day; the table is directly below.** With that, all six commands of
+  the 2.8 gate are measured at a commit no further back than `f60ab396`, and the operator's
+  "everything before is clean" condition is met on the whole gate rather than on the half I first
+  reported. 🔑 **The lesson is the cheap check I skipped, and it is one command:** before claiming a
+  gate holds, diff the code each leg covers against the commit that leg was last green at. Elapsed
+  time and commit count are both wrong instruments, because a leg stays valid across a hundred
+  commits that miss its tree and is void after one that does not.
+  ⛔ **Phase 3 is not started whatever this returns.** Step 3.0 is not begun in this session, which
+  was true before the run and is unchanged by it.
+  ✅ **THE FRONTEND LEG IS RE-RUN AND GREEN AT `f56353f0`, 2026-08-24, so the 2.8 gate is now whole
+  rather than half.** All four arms, run in the two turns after the staleness was caught:
+
+  | command | result |
+  | --- | --- |
+  | `npx vitest run` | **145 files, 1603 passed**, rc 0, 130.19 s |
+  | `npm run typecheck` | rc 0 |
+  | `npm run check:no-legacy-client` | `CLEAN`, rc 0 |
+  | `npx eslint src/services/ws src/features/heatmap src/app src/products` | rc 0, no output |
+
+  🔑 **Read the vitest count against `299f0ad1`'s, because the delta is the evidence the re-run was
+  needed rather than ceremonial:** 143 files / 1596 tests then, **145 / 1603** now, so the parallel
+  session's 23 files brought **two new test files and seven new tests** that this plan's gate had
+  never once executed. A green re-run does not retroactively make the stale gate valid; it makes
+  this commit measured.
+  - **Job id** `b7rvy02yf` for the vitest arm, HEAD echoed into the output as its first line so the
+    run cannot be mis-attributed to a later commit. The other three ran in the foreground.
+  - ⚠️ **A red arm here would very likely NOT have been mine**, and would have been settled by
+    content rather than by "it passes in isolation", which is the weak test D348 already fails: this
+    window landed markdown only. It did not arise, and the rule is recorded because the next re-run
+    on a shared tree will need it: the 2.8 part 1 block below is the worked precedent, and its
+    finding holds, which is that a gate whose red is attributed to someone else **is still a gate
+    that did not pass**.
+  - ⛔ **It does NOT unblock Phase 3.**
+  🔑 **Never `npm run build`** (it writes straight into the live caddy mount) and **never `npm run
+  test`** (watch mode, never exits). `npm run typecheck`, never `npx tsc --noEmit` (D349).
   ~~▶ **ONE THING IS RUNNING AS THIS IS WRITTEN, 2026-08-23 23:5xZ, and it is the only state
   here a resume cannot rebuild from disk.**~~ Kept below as the dispatch record, since the rule is
   that a job is logged when it STARTS and a struck block is what shows the log was kept honestly
