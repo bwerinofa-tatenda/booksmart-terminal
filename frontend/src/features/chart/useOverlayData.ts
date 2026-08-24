@@ -32,6 +32,7 @@ import type {
   LiquidityMarkerEvent,
   OptionsLadderEvent,
   SweepEvent,
+  TradeEvent,
   VolumeProfileEvent,
 } from '../../types/events';
 import type { LevelLine, MinuteBar } from './engine/types';
@@ -54,6 +55,8 @@ import {
   type VpLive,
 } from './overlays/data';
 import { makeLargeTradesOverlay } from './overlays/largeTrades';
+import { partitionMarks } from './overlays/tradeMarks';
+import { toEpochSeconds } from './aggregate';
 import { makePinsOverlay } from './overlays/pins';
 import { makeRollMarkerOverlay } from './overlays/rollMarker';
 import { toSessionEnabledMap } from './overlays/sessions';
@@ -186,6 +189,16 @@ export function useOverlayData(
   const dataRef = useRef(createOverlayData());
   const settingsRef = useRef(settings);
   const factsRef = useRef(facts);
+  // D383 — the draw-time floor lookup is product-keyed, and the effect that builds the
+  // draw state keys on the controller alone, so the product reaches it through a ref.
+  // Written in the settings effect below, alongside `settingsRef`, NOT during render:
+  // `react-hooks/refs` rejects a render-time write, and the effect runs before paint so the
+  // rAF draw that follows a product change already reads the new value.
+  const productRef = useRef(product);
+  // D383 — set by the subscription effect so the settings effect can re-hydrate on a gear
+  // change. Null while no subscription is mounted, and replaced (never appended to) on a
+  // product switch, so a stale closure cannot refetch into a torn-down ring.
+  const rehydrateRef = useRef<(() => void) | null>(null);
   // Per-session HISTORY segments -- event-driven + memoized (NEVER per draw frame):
   // rebuilt when the memo key (mode/bars-span/generation/bin-width/sample-count)
   // changes; recompose passes the cached lines through composeLevels.
@@ -245,7 +258,15 @@ export function useOverlayData(
   useEffect(() => {
     if (!controller) return;
     const ltState = () => ({
-      marks: dataRef.current.largeTrades,
+      // D383 — the alert ring plus the tape below the observed alert gate. The floor is
+      // read from the store per call rather than captured, because this effect keys on the
+      // controller alone and the floor is published later, by the first frame that carries
+      // one. `productRef` for the same reason: a product switch does not rebuild this.
+      marks: partitionMarks(
+        dataRef.current.largeTrades,
+        dataRef.current.trades,
+        useOverlayFloorsStore.getState().byProduct[productRef.current]?.largeTrades,
+      ),
       ftIds: dataRef.current.ftIds,
       gear: settingsRef.current.largeTradesGear,
     });
@@ -475,6 +496,33 @@ export function useOverlayData(
         observeLargeTradeFloor();
         if (inserted) redraw();
       }),
+      // D383 — the raw tape, live, at the trader's own drawing floor. Three differences
+      // from LARGE_TRADE above, and each one is a defect if it is skipped:
+      //  - `exchange_timestamp` is an ISO STRING and is deliberately NOT in the worker's
+      //    EPOCH_FIELDS (`services/ws/protocol.ts:86`), so it needs the same
+      //    `toEpochSeconds` the structure feed uses. `finiteNumber` would yield null and
+      //    land every print at ts 0, off the left edge, with the ring count looking right.
+      //  - the gear filters HERE. The hydrate is floored server-side by `min_volume`;
+      //    nothing floors this stream, and unfiltered it is every tick of the tape, which
+      //    evicts the whole 250-row window in seconds.
+      //  - no `observeLargeTradeFloor`. A tape row carries no threshold, so it has no
+      //    claim on what the backend's gate is.
+      ds.subscribe<TradeEvent>(product, 'TRADE', (ev) => {
+        const gearFloor = settingsRef.current.largeTradesGear.minPrintSize;
+        if (gearFloor <= 0) return; // OFF sentinel: the tape ring stays empty
+        const px = finiteNumber(ev.price);
+        const vol = finiteNumber(ev.volume);
+        const ts = toEpochSeconds(ev.exchange_timestamp);
+        if (px === null || vol === null || ts === null) return;
+        if (vol < gearFloor) return;
+        const inserted = pushRingUnique(
+          data.trades,
+          { ts, tradeId: ev.trade_id, price: px, volume: vol, side: sideBS(ev.side), threshold: Infinity },
+          RING_CAPS.ring,
+          (a, b) => a.tradeId === b.tradeId,
+        );
+        if (inserted) redraw();
+      }),
       ds.subscribe<LargeTradeFtEvent>(product, 'LARGE_TRADE_FT', (ev) => {
         if (ev.originating_trade_id !== undefined && ev.originating_trade_id !== null) {
           addFtId(data.ftIds, ev.originating_trade_id);
@@ -572,7 +620,14 @@ export function useOverlayData(
       hydrateInFlight = true;
       const gen = controller.currentGeneration();
       const spanOldest = oldest;
-      const domains = latestOnly ? OVERLAY_DOMAINS.filter((d) => !d.latestOnly) : OVERLAY_DOMAINS;
+      // D383 — the gear-floored domain is SKIPPED at the OFF sentinel rather than asked for
+      // with `min_volume` 0. The server rejects an unfloored trades request, so sending it
+      // would put one rejection into every hydrate on a default profile, and `anyResolved`
+      // reads a rejection as a reason to leave the span uncovered.
+      const gearFloor = settingsRef.current.largeTradesGear.minPrintSize;
+      const domains = OVERLAY_DOMAINS.filter(
+        (d) => !(latestOnly && d.latestOnly) && !(d.gearFloored && gearFloor <= 0),
+      );
 
       void Promise.all(
         domains.map((spec) => {
@@ -582,9 +637,13 @@ export function useOverlayData(
           // bound, it substitutes now (`history_api.get_history`), so name the day AFTER
           // the trade date. No lower bound: when this session has no snapshot yet, the
           // older row still reaches the hydrate for its bin width.
-          const params = spec.latestOnly
+          const params: Record<string, unknown> = spec.latestOnly
             ? { domain: spec.domain, limit: spec.limit, before: session.tradeDate + 86400 }
             : { domain: spec.domain, since, before, limit: spec.limit };
+          // The drawing floor rides in the NESTED `params` envelope, which is where
+          // `get_history` reads per-domain filters (`_trades_min_volume`); the top level
+          // carries paging only.
+          if (spec.gearFloored) params.params = { min_volume: gearFloor };
           return ds
             .request(product, 'get_history', params)
             .then((reply) => ({ spec, reply: reply as unknown, ok: true }))
@@ -623,6 +682,12 @@ export function useOverlayData(
           }
         });
     };
+
+    // D383 — the drawing floor is the one setting that changes what the hydrate ASKS for,
+    // so it needs a channel back into this effect. Keying the effect itself on the gear is
+    // the alternative and is wrong: it would tear down every subscription and clear every
+    // ring on a number the trader is still typing.
+    rehydrateRef.current = () => runOverlayHydrate(true);
 
     // VISIBLE VP lookback tracks the viewport, but recompose otherwise runs only on overlay
     // events / settings changes — pan/zoom would leave the VISIBLE profile lagging the
@@ -672,6 +737,7 @@ export function useOverlayData(
       if (visVpRaf) cancelAnimationFrame(visVpRaf);
       stopHistoryChange();
       stopHydrateReconnect();
+      rehydrateRef.current = null;
       if (import.meta.env.DEV) delete window.__overlayProbe;
       resetOverlayData(data);
       controller.setLevels(null);
@@ -688,6 +754,7 @@ export function useOverlayData(
   useEffect(() => {
     settingsRef.current = settings;
     factsRef.current = facts;
+    productRef.current = product;
     if (!controller) return;
     controller.setOverlayFlags({
       kl: settings.kl,
@@ -720,6 +787,26 @@ export function useOverlayData(
     // it on a product change, but leaving it out would make the fallback for the OLD product
     // the one written if that ever stopped being true.
   }, [controller, settings, facts, product]);
+
+  // --- D383: the drawing floor moved → refetch the tape ---
+  // Two things about the placement, and both are load-bearing.
+  //
+  // It runs AFTER the effect above, because that one is what refreshes `settingsRef`, and
+  // the hydrate reads the floor off that ref. Declared any earlier, the refetch it fires
+  // carries the PREVIOUS gear, which at the default of 0 means the request is skipped
+  // outright and raising the gear does nothing until the next bar load.
+  //
+  // It is guarded on the previous value rather than left to fire on every run, because the
+  // hydrate is otherwise driven by a bar load or a reconnect and in the Asian session
+  // either can be minutes away. That is the session this exists for, so a raised gear that
+  // draws nothing until the next bar reads as a dead control.
+  const minPrintSize = settings.largeTradesGear.minPrintSize;
+  const lastPrintFloorRef = useRef(minPrintSize);
+  useEffect(() => {
+    if (lastPrintFloorRef.current === minPrintSize) return;
+    lastPrintFloorRef.current = minPrintSize;
+    rehydrateRef.current?.();
+  }, [minPrintSize]);
 }
 
 /* -- nested-field parsers (§4.8 — absent/wrong → skipped, never coerced) ---- */

@@ -1,7 +1,8 @@
 # Trades display floor—separating the chart's drawing floor from the alert gate
 
 **STATUS:** IMPLEMENTING. Operator gave the go. The backend is **done, green and pinned**:
-eight mutants applied, eight killed. Only the frontend is left.
+eight mutants applied, eight killed. The frontend is **written and green**, red state committed
+first at `76da3a4c`; its mutation pass is the only step left before the closing gates.
 
 **LAST UPDATED:** 2026-08-25
 
@@ -93,44 +94,58 @@ eight mutants applied, eight killed. Only the frontend is left.
   domain behind it, and two new arms pin the print field's silence above and below the
   gate. The change to `OverlayPopover.tsx` itself is the deletion of one prop, so no new
   user-facing wording is invented here—see OPEN.
+- (this commit)—the chart layer **green**, all 64 arms of the three files passing and the
+  whole frontend suite at **1,623 tests**. Five edits, exactly the five the previous NEXT
+  listed, plus one it did not foresee:
+  - `overlays/tradeMarks.ts` gets the partition body. `hydrate.ts` gets the `trades` entry in
+    `OVERLAY_DOMAINS`, the `case`, and `applyTrades` (which sets `threshold: Infinity` and
+    dedups the ring on `trade_id`, a **primary-key** column on `public.trades`, so it is a
+    real identity **within** that ring while remaining none **across** the two).
+  - `useOverlayData.ts` gets the `TRADE` subscription with `toEpochSeconds`, the partition in
+    `ltState`, and `params: { min_volume }` on the one gear-floored domain.
+  - `OverlayPopover.tsx` loses `floor={floors?.largeTrades}` from the print field.
+  🔑 **Two things were only findable by running it, and both are worth reading before touching
+  this again.**
+  - **Effect ORDER decided whether the gear works at all.** The gear-change refetch was
+    written as its own effect and placed before the settings effect, which is the one that
+    refreshes `settingsRef`. So the refetch it fired carried the PREVIOUS gear, and from the
+    default that is 0, which skips the domain outright: raising the gear did nothing until the
+    next bar load. The arm that caught it is `fetches the tape as soon as the gear is raised`,
+    which failed `expected +0 to be 2` with every other arm green. The effect now sits last in
+    the hook, with the reason written above it.
+  - **`chartPerf.test.tsx:160` asserted exactly ONE live `TRADE` listener and now sees two.**
+    That is not a leak, it is a second legitimate consumer: `useChartData` builds the bars and
+    `useOverlayData` holds the tape ring. Widened to 2. **The StrictMode guard it carried is
+    not lost**, because a leaked double-mount doubles every subscription and `PRICE_TICK` on
+    the very next line still has one consumer, so it catches that case unambiguously. The perf
+    assertions either side of it are untouched and still pass: 500 TRADEs, **0** re-renders,
+    **1** scheduled frame, **1** draw. At the default gear the new handler returns on its first
+    line, so it costs nothing.
 
-**NEXT:** The chart layer itself, red first, in `frontend/src/features/chart/overlays/`.
-Five edits. **Items 1 and 2 of the previous NEXT are done and item 3 of it was wrong**; what
-follows replaces the rest of it.
+**NEXT:** The **mutation pass** over the frontend guards, `pin-the-defect` discipline: mutate,
+apply, confirm the named test is what fails, revert. Every mutant below has an arm that should
+kill it, and **the six arms listed as weak in the DONE entry for `76da3a4c` are the reason this
+step exists**, since a mutant is the only thing that separates an arm that pins behaviour from
+an arm that agrees with the code.
 
-1. `overlays/data.ts`—a `trades: LargeTradeLive[]` ring in `OverlayLiveData` (`:123-152`),
-   `createOverlayData` (`:154-173`) and `resetOverlayData` (`:176-193`). It reuses
-   `LargeTradeLive` rather than getting a type of its own, because the draw loop consumes one
-   shape and a second one would fork it. Tape rows carry `threshold: Infinity`, which is the
-   value `overlayFloors.ts:42` already rejects, so a tape row can never be mistaken for an
-   observation of the backend floor.
-2. `overlays/hydrate.ts`—`{ domain: 'trades', cursor: 'ts', limit: RING_CAPS.ring }` in
-   `OVERLAY_DOMAINS` (`:54-68`), a `case 'trades'` in `applyOverlayHistory` (`:116-136`), and
-   an `applyTrades` modelled on `applyLargeTrades` (`:138-160`) but merging into
-   `data.trades`. ⚠️ **This corrects item 2 as previously written**, which said the domain
-   must not join `OVERLAY_DOMAINS`. That was wrong about what the registry is.
-   `OVERLAY_DOMAINS` is a **fetch list**, and each entry gets its own ring and its own apply
-   function, so joining it is not the merge §5 forbids. What §5 forbids is merging the two
-   **rings**, and nothing here does that.
-3. `useOverlayData.ts`—a `TRADE` subscription alongside the `LARGE_TRADE` one (`:450-469`).
-   `TRADE` is already a first-class topic (`services/ws/topics.ts:21`, consumed by
-   `useStructureLive.ts:290`), so this needs no protocol change. ⚠️ `exchange_timestamp` is
-   **not** in `EPOCH_FIELDS`, so it needs `toEpochSeconds` at the consumer, exactly the way
-   `useStructureLive` does it.
-4. `useOverlayData.ts`—the partition in `ltState()` (`:239-243`) per DECIDED 6 and 7.
-   `observeLargeTradeFloor` (`:303-309`) keeps reading **only** `data.largeTrades`, which is
-   what keeps the floor an observation of the alert gate rather than of the drawing floor.
-5. `useOverlayData.ts`—`params: { min_volume }` on the `trades` request alone, taken from
-   `largeTradesGear.minPrintSize` (`store/overlaySettings.ts:57`, default `0`), which is the
-   gear that today can only filter **up**. Sending it is what turns it into a real floor and
-   closes defect #144. A `0` must **not** be sent and the domain is skipped entirely at that
-   value: `0` is the OFF sentinel (`overlayFloors.ts:64`) and the backend rejects it as
-   `min_volume_required`, so sending it would turn the default profile into an error on every
-   hydrate.
+1. `tradeMarks.ts`—`<` to `<=` in the volume filter (the boundary arm), `?? Infinity` to `?? 0`
+   (the unknown-floor arm), drop the `.sort` (the draw-order arm), and return a rebuilt object
+   instead of the alert itself (the identity arm). That last one is the mutant for a weak arm
+   and is the one to watch.
+2. `useOverlayData.ts`—`gearFloor <= 0` to `gearFloor < 0` in the domain filter (the gear-0
+   arm; the mutant should make the mock reject `min_volume_required`), `toEpochSeconds` to
+   `finiteNumber` (the ISO-coercion arm), and drop the `vol < gearFloor` live filter (the
+   live-floor arm).
+3. `hydrate.ts`—`threshold: Infinity` to `threshold: vol` in `applyTrades` (the no-backend-floor
+   arm, which is what stops a tape row publishing itself as the alert gate).
+4. `chartPerf.test.tsx`—no mutant. The widening from 1 to 2 is asserted by the suite itself and
+   its leak guard now rides on the PRICE_TICK line beside it.
 
-Verify with `npx vitest run` and `npx tsc -b`. ⛔ **Never `npm run build`**: `frontend/dist`
-is bind-mounted into the live caddy container and served to the public TLS edge, and only
-`deploy.ps1`'s `dist.next` indirection is allowed to write it.
+Then the closing gates, in this order: `npx vitest run`, `npx tsc -b`,
+`npm run check:no-legacy-client`, `PYTHONPATH=src python -m pytest tests -q`,
+`python -m ruff check src scripts tests`, `python scripts/vale_changed.py`. ⛔ **Never
+`npm run build`**: `frontend/dist` is bind-mounted into the live caddy container and served to
+the public TLS edge, and only `deploy.ps1`'s `dist.next` indirection is allowed to write it.
 
 ✅ **The deploy hold on the peer session is RELEASED** as of `74e11450`, confirmed to them
 explicitly rather than by their inference from the log. A bisect landing on `46e39027` finds

@@ -1,6 +1,6 @@
 /**
  * Overlay historical hydrate (backfill plan Phase B, mapped to v2). Merges
- * `get_history` rows for the eight chart-overlay domains into the SAME live overlay
+ * `get_history` rows for the nine chart-overlay domains into the SAME live overlay
  * rings/maps (`OverlayLiveData`) that `useOverlayData`'s subscribe callbacks mutate,
  * keyed on the SAME identities the live path dedups on (D-H9) — so a hydrated row and
  * its live/replay-buffer twin never double-render.
@@ -47,12 +47,20 @@ export interface OverlayDomainSpec {
   /** latest-snapshot domain (volume profile) — fetched only on the forward hydrate,
    *  never on an older scroll-back span. */
   latestOnly?: boolean;
+  /** D383 — the request MUST carry `params.min_volume` off the MIN PRINT SIZE gear, and
+   *  is skipped outright while that gear sits at its OFF sentinel of 0. Every other domain
+   *  here is a backend PRODUCT, already floored by the config that mints it; `public.trades`
+   *  is the raw tape and has no floor of its own, so an unfloored span is every print of
+   *  the session. The server rejects a `trades` request that omits it rather than serving
+   *  that (`history_api.get_history`). */
+  gearFloored?: boolean;
 }
 
-/** The eight overlay-hydrate domains (verified against history_api normalizers +
+/** The nine overlay-hydrate domains (verified against history_api normalizers +
  *  the `useOverlayData` live parsers). */
 export const OVERLAY_DOMAINS: readonly OverlayDomainSpec[] = [
   { domain: 'large_trades', cursor: 'ts', limit: RING_CAPS.ring },
+  { domain: 'trades', cursor: 'ts', limit: RING_CAPS.ring, gearFloored: true },
   { domain: 'large_trade_fts', cursor: 'ts', limit: RING_CAPS.ring },
   { domain: 'absorption', cursor: 'timestamp', limit: RING_CAPS.ring },
   { domain: 'sweeps', cursor: 'timestamp', limit: RING_CAPS.ring },
@@ -116,6 +124,8 @@ export function applyOverlayHistory(
   switch (domain) {
     case 'large_trades':
       return applyLargeTrades(data, raw);
+    case 'trades':
+      return applyTrades(data, raw);
     case 'large_trade_fts':
       return applyLargeTradeFts(data, raw);
     case 'absorption':
@@ -156,6 +166,36 @@ function applyLargeTrades(data: OverlayLiveData, raw: Record<string, unknown>[])
   }
   if (incoming.length === 0) return false;
   mergeRingNewest(data.largeTrades, incoming, RING_CAPS.ring, (a, b) => a.tradeId === b.tradeId, (m) => m.ts);
+  return true;
+}
+
+/**
+ * D383 — raw tape into its own ring. Same wire shape as a large trade minus `threshold`,
+ * because there is no threshold: a `public.trades` row cleared nothing to get there, and the
+ * drawing floor was the request's `min_volume`.
+ *
+ * `threshold` is therefore Infinity rather than the requested floor, and that is the whole
+ * of the separation between the two rings. `overlayFloors.observe` rejects a non-finite
+ * value, so a tape row cannot publish itself as the backend gate; `largeTrades.ts` sizes its
+ * enlarged label on `volume >= 3 * threshold`, so a tape row never claims one.
+ */
+function applyTrades(data: OverlayLiveData, raw: Record<string, unknown>[]): boolean {
+  const rows = normalizeHistoryRows(raw, 'ts');
+  const incoming: LargeTradeLive[] = [];
+  for (const r of rows) {
+    const px = finiteNumber(r.price);
+    const vol = finiteNumber(r.volume);
+    const ts = finiteNumber(r.ts);
+    const tradeId = r.trade_id;
+    if (px === null || vol === null || ts === null) continue;
+    if (typeof tradeId !== 'string' && typeof tradeId !== 'number') continue;
+    incoming.push({ ts, tradeId, price: px, volume: vol, side: sideBS(r.side), threshold: Infinity });
+  }
+  if (incoming.length === 0) return false;
+  // `trade_id` is part of the trades PRIMARY KEY, so it is the ring's own identity. It is
+  // NOT an identity ACROSS the rings: the two tables mint ids from independent counters and
+  // share none, which is why the draw path partitions on volume instead (`tradeMarks.ts`).
+  mergeRingNewest(data.trades, incoming, RING_CAPS.ring, (a, b) => a.tradeId === b.tradeId, (m) => m.ts);
   return true;
 }
 

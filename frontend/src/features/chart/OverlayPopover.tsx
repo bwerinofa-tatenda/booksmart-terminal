@@ -238,11 +238,17 @@ function renderGear(
     case 'largeTradesGear':
       return (
         <>
+          {/* No `floor` here, and its absence is D383 rather than an omission. #144 put one
+              on this field because a value under `threshold_contracts` excluded nothing:
+              the chart held only prints that had already cleared the alert gate. It now
+              fetches the raw tape down to whatever this says, so a value below the gate is
+              exactly where the control does its work, and the hint would report the feature
+              as broken. The COB field above keeps its floor: `block_min_size` is still a
+              hard backend filter with no history domain behind it. */}
           <NumberField
             label="Min print size"
             value={s.largeTradesGear.minPrintSize}
             onChange={(v) => setGear(product, 'largeTradesGear', { minPrintSize: v })}
-            floor={floors?.largeTrades}
           />
           <GearLabel>SIZE MODE</GearLabel>
           <Seg

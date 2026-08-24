@@ -20,14 +20,28 @@
 
 import type { LargeTradeLive } from './data';
 
+/**
+ * The prints to draw: every alert, plus the tape strictly below `floor`.
+ *
+ * `floor` is the OBSERVED backend gate from `store/overlayFloors`, never a frontend
+ * constant. Unknown (`undefined`) cuts nothing, which is deliberate: the floor is unknown
+ * only while no alert row has carried a threshold, so the alert ring is empty and there is
+ * nothing to double-draw. That is precisely the quiet Asian session this exists for, and it
+ * self-corrects on the first alert, whose parse publishes the floor before its row draws.
+ *
+ * The alert ring is returned by IDENTITY when the tape adds nothing, so the gear-off path
+ * (the default, `minPrintSize` 0) allocates nothing per frame.
+ */
 export function partitionMarks(
   alerts: LargeTradeLive[],
   tape: LargeTradeLive[],
   floor: number | undefined,
 ): LargeTradeLive[] {
-  // D383 red state: the tape ring is fetched, merged and capped, but not yet drawn.
-  // `tradeMarks.test.ts` fails against this on purpose.
-  void tape;
-  void floor;
-  return alerts;
+  if (tape.length === 0) return alerts;
+  const cut = floor ?? Infinity;
+  const below = tape.filter((t) => t.volume < cut);
+  if (below.length === 0) return alerts;
+  // Both rings are ascending on their own; interleaving them is what needs the sort, and
+  // the draw loop reads left to right. `toSorted` is not available at this tsconfig target.
+  return [...alerts, ...below].sort((a, b) => a.ts - b.ts);
 }

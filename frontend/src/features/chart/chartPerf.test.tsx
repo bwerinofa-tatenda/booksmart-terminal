@@ -156,8 +156,12 @@ describe('chart perf gate', () => {
       });
     }
 
-    // exactly one live TRADE listener (StrictMode create/destroy left one set)
-    expect(ds.listenerCount('gc', 'TRADE')).toBe(1);
+    // TWO live TRADE listeners, one per consumer: `useChartData` builds the bars and
+    // `useOverlayData` holds D383's raw-tape ring. It was 1 before that ring existed.
+    // The StrictMode create/destroy guard this line carried is NOT lost by widening it:
+    // a leaked double-mount doubles EVERY subscription, so PRICE_TICK on the next line
+    // still catches it with one consumer and no ambiguity.
+    expect(ds.listenerCount('gc', 'TRADE')).toBe(2);
     expect(ds.listenerCount('gc', 'PRICE_TICK')).toBe(1);
 
     // baseline reset — measure only the trade phase
