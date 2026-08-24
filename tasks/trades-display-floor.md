@@ -52,34 +52,66 @@ eight mutants applied, eight killed. Only the frontend is left.
   shared by every domain on this API, so any mutant strong enough to kill it kills a hundred
   other tests first. Recorded as a known-weak arm rather than dressed up with a mutant that
   would only be measuring someone else's guard.
+- (this commit)—the client-side contract registration: `'trades'` into
+  `CONTRACT_HISTORY_DOMAINS`, a mock row generator emitting the six wire keys and no
+  `threshold`, its `CURSOR_FIELD` and `ISO_CURSOR_DOMAINS` entries, and the domain-count
+  assertion moved 28 to 29. **`npx vitest run` 145 files / 1608 tests passed, `npx tsc -b`
+  clean.**
+  ⚠️ **This closes a red I introduced and had to report to the peer session.** `46e39027`
+  added `"trades"` to `frontend/contract/ws_contract.json` without the matching client entry,
+  so `contract.test.ts:33`—which asserts set parity between the JSON and the TS
+  constant—failed, and the frontend suite sat red across two commits. It cannot reach a
+  deploy (`deploy.ps1:331-334` runs `npm ci` then `npm run build`, and `package.json:8` is
+  `tsc -b && vite build` with no `prebuild` hook, so vitest is nowhere in that path), which
+  the peer verified independently rather than taking from me.
+  🔑 **The lesson is about the report, not the code, and it is worth keeping: I said "green"
+  having run the Python suite and ruff, which I named explicitly, and it was still read as
+  green across the board.** The statement was accurate and incomplete at the same time, which
+  is the failure mode a shared tree makes expensive. **Name the suite, not the colour.**
 
-**NEXT:** The frontend, red first as usual, in `frontend/`. Four edits and one of them is a
-deletion of behaviour rather than an addition:
-1. `'trades'` into `CONTRACT_HISTORY_DOMAINS` (`frontend/src/types/history.ts:44`). The
-   type `ContractHistoryDomain` at `:46` derives from it, so nothing else needs a type.
-2. Its own ring and its own hydrate pass, and **not** an entry in `OVERLAY_DOMAINS`
-   (`overlays/hydrate.ts:54-68`). That registry is the merge path and this domain must not
-   join it: §5 measured **0** shared `trade_id` between the two tables across 2,130 alerts,
-   so there is no identity to dedup on, and the `(ts, price, volume, side)` fallback
-   collides on **6.036 per cent** of ES prints. A merge would silently delete real fills.
-3. When the layer is on, **suppress** the `large_trades` layer instead of merging it
-   (DECIDED 6). The tape is a measured superset at exact `(instrument, ts, volume)`,
-   **100.00 per cent** on all three products (§2.5), so suppression loses nothing.
-4. The floor is `largeTradesGear.minPrintSize` (`store/overlaySettings.ts:57`, default `0`),
-   which is the gear that today can only filter **up**. Sending it as `params.min_volume`
-   is what turns it into a real floor and closes defect #144. A `0` must not be sent: the
-   backend rejects it, and `isInertFloor` (`store/overlayFloors.ts:64`) already knows that
-   `0` means "no opinion".
+**NEXT:** The chart layer itself, red first, in `frontend/src/features/chart/overlays/`.
+Five edits. **Items 1 and 2 of the previous NEXT are done and item 3 of it was wrong**; what
+follows replaces the rest of it.
+
+1. `overlays/data.ts`—a `trades: LargeTradeLive[]` ring in `OverlayLiveData` (`:123-152`),
+   `createOverlayData` (`:154-173`) and `resetOverlayData` (`:176-193`). It reuses
+   `LargeTradeLive` rather than getting a type of its own, because the draw loop consumes one
+   shape and a second one would fork it. Tape rows carry `threshold: Infinity`, which is the
+   value `overlayFloors.ts:42` already rejects, so a tape row can never be mistaken for an
+   observation of the backend floor.
+2. `overlays/hydrate.ts`—`{ domain: 'trades', cursor: 'ts', limit: RING_CAPS.ring }` in
+   `OVERLAY_DOMAINS` (`:54-68`), a `case 'trades'` in `applyOverlayHistory` (`:116-136`), and
+   an `applyTrades` modelled on `applyLargeTrades` (`:138-160`) but merging into
+   `data.trades`. ⚠️ **This corrects item 2 as previously written**, which said the domain
+   must not join `OVERLAY_DOMAINS`. That was wrong about what the registry is.
+   `OVERLAY_DOMAINS` is a **fetch list**, and each entry gets its own ring and its own apply
+   function, so joining it is not the merge §5 forbids. What §5 forbids is merging the two
+   **rings**, and nothing here does that.
+3. `useOverlayData.ts`—a `TRADE` subscription alongside the `LARGE_TRADE` one (`:450-469`).
+   `TRADE` is already a first-class topic (`services/ws/topics.ts:21`, consumed by
+   `useStructureLive.ts:290`), so this needs no protocol change. ⚠️ `exchange_timestamp` is
+   **not** in `EPOCH_FIELDS`, so it needs `toEpochSeconds` at the consumer, exactly the way
+   `useStructureLive` does it.
+4. `useOverlayData.ts`—the partition in `ltState()` (`:239-243`) per DECIDED 6 and 7.
+   `observeLargeTradeFloor` (`:303-309`) keeps reading **only** `data.largeTrades`, which is
+   what keeps the floor an observation of the alert gate rather than of the drawing floor.
+5. `useOverlayData.ts`—`params: { min_volume }` on the `trades` request alone, taken from
+   `largeTradesGear.minPrintSize` (`store/overlaySettings.ts:57`, default `0`), which is the
+   gear that today can only filter **up**. Sending it is what turns it into a real floor and
+   closes defect #144. A `0` must **not** be sent and the domain is skipped entirely at that
+   value: `0` is the OFF sentinel (`overlayFloors.ts:64`) and the backend rejects it as
+   `min_volume_required`, so sending it would turn the default profile into an error on every
+   hydrate.
 
 Verify with `npx vitest run` and `npx tsc -b`. ⛔ **Never `npm run build`**: `frontend/dist`
 is bind-mounted into the live caddy container and served to the public TLS edge, and only
 `deploy.ps1`'s `dist.next` indirection is allowed to write it.
 
 ✅ **The deploy hold on the peer session is RELEASED** as of `74e11450`, confirmed to them
-explicitly rather than by their inference from the log. A bisect landing on `46e39027`
-still finds a registered but unfiltered domain, which is the one state in this task that
-must not be deployed; it is inert as long as no client asks for `domain:"trades"`, and step
-1 above is the commit that makes one ask.
+explicitly rather than by their inference from the log. A bisect landing on `46e39027` finds
+a registered but unfiltered domain, which is the one state in this task that must not be
+deployed; it is inert as long as no client asks for `domain:"trades"`, and the first client
+able to ask is the chart layer above, which is not written yet.
 
 **DECIDED:** (do not re-litigate on resume)
 1. `threshold_contracts` is not moved. GC 20 / ES 25 / NQ 15 stand. D380, re-confirmed.
@@ -88,8 +120,42 @@ must not be deployed; it is inert as long as no client asks for `domain:"trades"
 4. Server-side `source = 'live'` filter, not optional, not a parameter.
 5. The client does **not** merge `trades` into the `large_trades` ring. See §5—the two
    tables mint `trade_id` from two independent counters, so there is no shared identity.
-6. When the `trades` layer is on, the `large_trades` layer is suppressed rather than
-   deduped, because `trades` is a measured superset (§2.5).
+6. ⚠️ **SUPERSEDED 2026-08-25, before any client code was written.** It read: *when the
+   `trades` layer is on, the `large_trades` layer is suppressed rather than deduped, because
+   `trades` is a measured superset (§2.5).* The superset measurement stands and is what the
+   replacement rests on. What was wrong is the assumption that suppression is free. Reading
+   `overlays/largeTrades.ts` shows the alert layer keys two features on data a tape row
+   cannot carry: the enlarged label fires on `m.volume >= 3 * m.threshold`, and a tape row has
+   no threshold at all, so every one of them would take the small label; and the
+   follow-through star fires on `ftIds.has(m.tradeId)`, and §5 measured **0** shared
+   `trade_id` across 2,130 alerts, so no tape row can ever be starred. Suppressing the alert
+   layer therefore deletes the size label and the FT star from the chart for exactly as long
+   as the floor is down, which is a real loss and not a cosmetic one.
+   **Replacement: a volume partition, which is neither a merge nor a suppression.** Draw the
+   whole `large_trades` ring untouched, plus only those `trades` rows whose `volume` is
+   **below** the observed backend floor. The 100.00 per cent superset at
+   `(instrument, ts, volume)` is what makes the two halves disjoint and jointly complete, so
+   every print is drawn exactly once; and because the partition is on a **number** rather
+   than on an identity, it needs no shared `trade_id` and is immune to the 6.036 per cent ES
+   `(ts, price, volume, side)` collision that killed the merge. The alert layer is not
+   touched at all, so its labels and its stars survive.
+7. The partition boundary is the **observed backend floor**, meaning `threshold_contracts` as
+   the running backend applies it, not the gear value and not a constant compiled into the
+   client. `useOverlayFloorsStore` already holds exactly this number and already refuses to
+   invent one: `observeLargeTradeFloor` (`useOverlayData.ts:303-309`) reads it off the newest
+   alert row's own `threshold` on **both** the live path (`:467`) and the hydrate path
+   (`:603`), and `overlayFloors.ts:42` drops any non-finite value. So the invariant the
+   partition rests on is already enforced: **if the alert ring holds a row, the floor is
+   known.**
+   **When it is unknown the cut is `Infinity`, so every tape row is drawn.** That reads
+   backwards and is the safe branch, because unknown means no alert row has ever carried a
+   finite threshold, which in practice means the ring is empty—so there is nothing to
+   double-draw, and this is precisely the Asian-session case the whole task exists for. It
+   self-corrects on the first alert: the floor becomes known in the same parse that adds the
+   row, so the cut tightens before that row can be drawn twice. The one degenerate case it
+   does not cover is a backend that emits large trades with no `threshold` at all, which
+   parses to `Infinity` and would double-draw; that backend predates `serializers.py:641` and
+   its alert layer is already degraded. Both branches get an arm.
 
 **OPEN:**
 - The page-boundary group re-fetch (`history_api.py:1403-1411`) is unbounded by design and

@@ -29,6 +29,7 @@ const CURSOR_FIELD: Partial<Record<ContractHistoryDomain, string>> = {
   market_briefs: 'created_at',
   flow_absorption: 'ts',
   large_trades: 'ts',
+  trades: 'ts',
   large_trade_fts: 'ts',
   level_reactions: 'ts',
   volume_profile: 'ts',
@@ -111,6 +112,7 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
   'sweeps',
   'large_trades',
+  'trades',
   'large_trade_fts',
   'liquidity_markers',
   'level_reactions',
@@ -339,6 +341,16 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       trade_id: `LT${randInt(rng, 100000, 999999)}`,
     };
   },
+  // D383 — the raw tape below the alert gate. No `threshold`: these rows never
+  // cleared one, which is the whole reason the domain exists.
+  trades: (p, rng, ts) => ({
+    ts,
+    instrument: contract(p),
+    price: px(p, rng),
+    volume: randInt(rng, 1, 24),
+    side: pick(rng, SIDES),
+    trade_id: `${contract(p)}:${ts}:${randInt(rng, 1, 999)}`,
+  }),
   large_trade_fts: (p, rng, ts) => {
     const threshold = randInt(rng, 20, 60);
     return {

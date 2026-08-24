@@ -18,6 +18,11 @@ export const CONTRACT_HISTORY_DOMAINS = [
   'sweeps',
   'flow_absorption',
   'large_trades',
+  // D383: the raw tape at a caller-chosen drawing floor. NOT a widening of
+  // `large_trades` — that domain's rows are the ones that cleared the ALERT gate, and
+  // this one exists because the drawing floor and the alert gate were the same number.
+  // Both `params.min_volume` and `since` are mandatory on the request.
+  'trades',
   'large_trade_fts',
   'liquidity_levels',
   'liquidity_markers',
