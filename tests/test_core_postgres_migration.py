@@ -33,6 +33,8 @@ PREEXISTING_MIGRATION_TABLES = {
     "active_contract",
     # Refill episodes (D358) are owned by migration 0038.
     "refill_episodes",
+    # The episode log (locked decision 3) is owned by migration 0040.
+    "pattern_episodes",
 }
 
 # Tables that migration 0005 still lists in CORE_TABLE_NAMES for historical
