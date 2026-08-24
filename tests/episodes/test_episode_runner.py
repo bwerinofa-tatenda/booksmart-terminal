@@ -471,28 +471,39 @@ def test_the_absorbing_side_decides_whether_it_confirms(absorbing_side, verdict,
     assert row["resolved_at"] == resolved_at
 
 
-def test_seeding_leaves_every_input_inert():
-    """Stated on the STATE rather than on the absence of a row, because the row
-    is already suppressed by the sweep gate alone: with no candidate open,
-    nothing a replayed marker or trade does can produce one. What a leak would
-    change is the state the first LIVE event then reads - a warm level map, a
-    regime pair from replayed history, an open minute in the past, or pulls that
-    label a live break as ``BROKEN_VACUUM`` off tape from before the restart."""
+def test_seeding_leaves_the_detector_inert_and_the_reference_state_warm():
+    """Seeding suppresses what can OPEN or RESOLVE a candidate, and warms
+    everything else. The two halves are a different question and this arm used to
+    conflate them.
+
+    What a leak would change is the state the first LIVE event reads: an open
+    minute in the past, a candidate in flight from replayed tape, or pulls that
+    label a live break as ``BROKEN_VACUUM`` off tape from before the restart.
+    None of those come from the level grid or from SVI, which carry no candidate
+    and reach no detector call. Dropping those two is not caution, it is a hole:
+    the grid is a delta stream, so a level dropped here is never republished, and
+    the regime pair stays empty until the next volume bucket closes, which strands
+    the first live episodes with the empty pair SVI.2 requires them to carry.
+    Warming them is what replaying a recent window is FOR.
+    """
     runner, writer = _runner()
+    episode = _by_id(1714)
 
     runtime_flags.set_seeding_active(True)
     try:
-        _feed(runner, _fixture_stream(_by_id(1714)))
+        _feed(runner, _fixture_stream(episode))
     finally:
         runtime_flags.set_seeding_active(False)
 
     assert writer.calls == []
-    assert runner.levels == {}
-    assert runner.instant_regime == ""
-    assert runner.confirmed_regime == ""
     assert runner.open_minute is None
     assert runner.detector.tracked == []
     assert runner.detector.recent_pulls == []
+
+    level = episode["level"]
+    assert runner.levels == {level["price"]: (level["role"], level["zone_width_ticks"])}
+    assert runner.instant_regime == episode["regime"]["instant"]
+    assert runner.confirmed_regime == episode["regime"]["confirmed"]
 
 
 def test_a_removed_level_stops_owning_a_later_break():
@@ -611,6 +622,211 @@ def test_the_regime_pair_on_the_row_is_the_latest_seen():
     runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
     runner.on_svi_update(_svi(seen, "NEUTRAL", "NEUTRAL"))
     runner.on_svi_update(_svi(seen.replace(minute=43), "DRIFT_SHORT", "DRIFT_LONG"))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["instant_regime"] == "DRIFT_SHORT"
+    assert row["confirmed_regime"] == "DRIFT_LONG"
+
+
+# --- what the P2 gate found (2026-08-24) -------------------------------------
+# M3, M4 and M1 in docs/signal-redesign-p2-consolidated.md. M3 was leg B alone,
+# M4 leg B with the worse half found on the heatmap during adjudication, M1 both
+# legs.
+
+
+def test_an_out_of_order_print_inside_the_open_minute_does_not_move_the_close():
+    """The late-print guard catches a print from an EARLIER minute and nothing
+    else, so a print out of order INSIDE the open minute walks straight into the
+    close price.
+
+    The bus promises no order, and the shape below is what that costs: 06:45
+    really finishes at 4619.0, under the level, and the 4621.0 print from 38
+    seconds earlier arrives after it. Taking the later ARRIVAL rather than the
+    later STAMP closes the minute above the level and turns an invalidation into
+    a reclaim, which is a false entry in the numerator.
+    """
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=58), 4619.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=20), 4621.0))
+    for minute in (46, 47, 48):
+        runner.on_trade(_trade(at.replace(minute=minute, second=30), 4619.0))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["verdict"] == "INVALIDATED"
+
+
+def test_a_later_print_inside_the_open_minute_still_moves_the_close():
+    """The control on the arm above, and it is the arm that stops the fix being
+    "keep the first print of the minute". The same two prices in tape order: the
+    4621.0 print is genuinely last, so it IS the close and the minute reclaims."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=20), 4619.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=58), 4621.0))
+    for minute in (46, 47, 52, 53):
+        runner.on_trade(_trade(at.replace(minute=minute, second=30), 4619.0))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["verdict"] == "EXPIRED"
+    assert row["transitions"][-1] == ["RECLAIMED", "2026-08-21T06:46:00+00:00"]
+
+
+def test_a_level_published_during_seeding_owns_the_first_live_break():
+    """The grid is a DELTA stream. ``NEW_LEVEL`` fires only for prices in
+    ``resting_prices - known_or_pending`` (heatmap.py:283 and :290-309), so a
+    level the runner drops during seeding is never announced again: the heatmap
+    believes it has already said it. The break then matches nothing and the
+    episode is lost, rather than merely delayed."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["level_price"] == 4620.0
+
+
+def test_the_regime_pair_seeded_before_the_handoff_rides_the_first_live_row():
+    """The other half of the same hole. SVI republishes only when a volume bucket
+    closes, so dropping the seeded pair leaves both regimes empty across however
+    long that takes, and SVI.2 requires both on every row."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_svi_update(_svi(seen, "DRIFT_SHORT", "DRIFT_LONG"))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["instant_regime"] == "DRIFT_SHORT"
+    assert row["confirmed_regime"] == "DRIFT_LONG"
+
+
+def test_a_contract_roll_rebinds_the_instrument():
+    """``_on_instrument_change`` resets the heatmap, the level monitor, the delta
+    tracker and the volume profile (main.py:2734-2761) and touches the episode
+    runner nowhere. The instrument is stamped on the row, so without a rebind
+    every row after a roll names the retired contract."""
+    runner, writer = _runner()
+    runner.reset("GCG7")
+
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["instrument"] == "GCG7"
+
+
+def test_a_contract_roll_resolves_an_in_flight_candidate_rather_than_dropping_it():
+    """Locked decision 3: every verdict produces a row. A roll destroys the level
+    grid the candidate was opened against, so it cannot be judged on its merits
+    any more, but clearing ``tracked`` would delete an opened episode with no row
+    at all - the same denominator hole as the blocker, by a different route.
+    INVALIDATED is the conservative reading: the reclaim did not arrive, so it
+    lands in the denominator and can never inflate the base rate."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    assert runner.detector.tracked != []
+
+    runner.reset("GCG7", at=datetime(2026, 8, 21, 6, 45, tzinfo=_UTC))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["verdict"] == "INVALIDATED"
+    assert row["resolved_at"] == datetime(2026, 8, 21, 6, 45, tzinfo=_UTC)
+    assert runner.detector.tracked == []
+
+
+def test_a_contract_roll_drops_the_retired_contracts_levels():
+    """``heatmap.reset(new_sym)`` clears ``_known_resting_prices`` outright
+    (heatmap.py:154), publishing no ``LEVEL_REMOVED`` for any of them. A mirror
+    that does not clear with it matches a break on the new contract against a
+    shelf that belonged to the old one."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    runner.reset("GCG7")
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert writer.calls == []
+
+
+def test_the_daily_reset_drops_the_levels_the_grid_cleared():
+    """The CME session boundary clears the same four structures on the heatmap
+    without a removal for any of them (heatmap.py:175-178), so the mirror goes
+    stale there too. The candidate is left alone, because it holds its own level
+    price and its reclaim can still legitimately arrive."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    runner.reset_daily()
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert writer.calls == []
+
+
+def test_the_daily_reset_keeps_the_regime_pair():
+    """The control on the arm above. The boundary resets the heatmap and the
+    level monitor and does NOT reset SVI (main.py:4665-4667), so the regime pair
+    carries across it. A reset that cleared everything would pass that arm while
+    reintroducing the empty pair at every session boundary."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_svi_update(_svi(seen, "DRIFT_SHORT", "DRIFT_LONG"))
+
+    runner.reset_daily()
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
 
     at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
     runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
