@@ -109,6 +109,23 @@ def test_the_session_bucket_comes_from_the_episode_not_the_wall_clock():
     assert _open().session_bucket == "ASIA"
 
 
+def test_a_timestamp_in_another_zone_buckets_by_its_utc_instant():
+    """22:30 at UTC+4 is 18:30 UTC, which is NEW_YORK. Reading the wall digits
+    instead of the instant would answer SYDNEY, so this arm is what makes the
+    conversion load-bearing rather than decorative."""
+    at = datetime(2026, 4, 14, 22, 30, tzinfo=timezone(timedelta(hours=4)))
+    assert _open(at=at).session_bucket == "NEW_YORK"
+
+
+def test_the_episode_timestamp_must_carry_a_timezone():
+    """A naive datetime is read as the local zone by every conversion in the
+    standard library, so it would bucket by the replaying machine's offset and
+    say nothing about it. The layer's own invariant, checked where the layer
+    can see it rather than inside the shared scheduler."""
+    with pytest.raises(ValueError):
+        _open(at=datetime(2026, 4, 14, 2, 30))
+
+
 def test_each_session_boundary_lands_in_the_right_bucket():
     """The four buckets are a shared definition, so the episode layer reads the
     scheduler's boundaries rather than restating them. An arm ON each boundary,
@@ -179,6 +196,19 @@ def test_time_cannot_run_backwards_across_a_transition():
     detector.advance(candidate, "BROKEN", at=_OPENED + timedelta(seconds=10))
     with pytest.raises(ValueError):
         detector.advance(candidate, "RECLAIMED", at=_OPENED + timedelta(seconds=5))
+
+
+def test_resolving_cannot_run_backwards_either():
+    """The verdict stamp becomes ``resolved_at`` and the duration is derived
+    from it, so a backwards resolve does not merely mis-order the log, it puts
+    a negative duration into every fit that reads the row."""
+    candidate = _open()
+    detector = _Reclaim()
+    detector.advance(candidate, "BROKEN", at=_OPENED + timedelta(seconds=40))
+    with pytest.raises(ValueError):
+        detector.resolve(
+            candidate, EpisodeVerdict.PROMOTED, at=_OPENED + timedelta(seconds=20)
+        )
 
 
 def test_a_transition_at_the_same_instant_is_allowed():
