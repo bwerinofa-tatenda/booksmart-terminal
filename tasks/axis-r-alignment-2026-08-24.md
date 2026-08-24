@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- **STATUS:** steps 1 to 5 done. Step 6 remains: the `Dnnn` row and the review.
-- **LAST UPDATED:** 2026-08-24, after the frontend landed
+- **STATUS:** all six steps executed. Waiting on the review agent's report.
+- **LAST UPDATED:** 2026-08-24, at the review dispatch
 - **DONE:**
   - `3c6a85b7` the measurement, in `docs/market-dynamics-ledger.md` section 8.12.
   - `b5dfa4be` this spec.
@@ -20,8 +20,27 @@
     `parseDeltaRow`; `axisR.ts` is a render map with no floors and no predicate; `DeltaTable`,
     `FlowPage`, the mock fixture, and three test files follow. Three render mutations killed.
     `grep -rn "AXIS_R_FLOORS\|RETURNS_FLOOR\|axisRVerdict" frontend/src` returns 0.
-- **NEXT:** step 6. Allocate the next `Dnnn` in `docs/work-inventory.md` for D-A2 and D-A3, commit
-  it path-scoped, then dispatch the review.
+  - `4353cb1b` step 6, the `D381` row in `docs/work-inventory.md` for D-A2 and D-A3.
+  - `c98a39b7` step 6, the Vale gate. `python scripts/vale_changed.py --base 3c6a85b7~1` is down to
+    two alerts and both are deliberate: `## STATUS` is the fixed block identifier this repo uses in
+    13 files, and the second Oxford comma is inside a verbatim operator quote.
+- **NEXT:** the review is DISPATCHED and RUNNING, so do not launch a second one.
+  - **Agent:** one `opus-reviewer` leg on Fable 5 at max effort. Not the two-model council: the
+    operator ruled out the Codex leg for this gate.
+  - **Report path:** `docs/axis-r-alignment-review.md`, already un-ignored in `.gitignore`.
+  - **Commit it reads:** `c98a39b7`, over the range `3c6a85b7~1..c98a39b7`. Its line numbers cite
+    that revision, so resolve a citation with `git show c98a39b7:<path>` rather than by opening the
+    working copy, which two sessions can move.
+  - **Scope given:** D-A4's byte-identical prompt claim first, then whether
+    `configure_reward_floors` still reaches every reader of the moved dicts, serializer
+    non-mutation, the guard's null-the-field-keep-the-row rule, the render map, whether the tests
+    pin the defect or the implementation, and `trace-to-request` on whether the fix reaches ES and
+    NQ rather than GC alone.
+  - **Did it leave anything behind:** `ls docs/axis-r-alignment-review.md`. Empty means the agent
+    died before writing, which is a loss to re-dispatch, not a clean result.
+  - **After it reports:** act on the findings, then the full close (`PYTHONPATH=src python -m pytest
+    tests -q`, `python -m ruff check src scripts tests`, `npx vitest run`, `npx tsc -b --noEmit`),
+    then commit and push.
 - **DECIDED:** see "Decisions" below. Do not re-litigate D-A1 through D-A5 on resume. Review is a
   single Fable 5 leg at max effort, not the two-model council (operator, 2026-08-24).
 - **OPEN:** nothing blocking.

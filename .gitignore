@@ -232,3 +232,4 @@ docs/archive/*
 # GC monthly root cause (OG codes derived from the futures contract, so the
 # roll to GCZ6 put both candidates past the 75-day cap) and its unapplied fix.
 !docs/gex-ladder-dark-buckets-2026-08-24.md
+!docs/axis-r-alignment-review.md
