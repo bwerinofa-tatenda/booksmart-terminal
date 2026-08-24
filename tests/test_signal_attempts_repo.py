@@ -289,6 +289,41 @@ class TestAttemptRecordsATR:
             (r.outcome, r.atr_points) for r in rows
         ]
 
+    async def test_staging_attempt_stores_the_atr_too(self, bd_session):
+        """The shadow mirror carries it, because it is reached the same way.
+
+        ``staging_signal_attempts`` is a faithful parallel copy of the prod
+        table and the shadow orchestrator writes it through the SAME
+        ``_record_attempt_safely`` choke point, so the kwarg reaches
+        ``record_staging_attempt`` whether or not anyone intended it to. Given
+        it must be accepted, it must also be stored: a writer that took the
+        argument and dropped it would leave every staging row NULL, and a
+        prod-versus-shadow parity read on this column would report that the
+        shadow pipeline never had an ATR. That is a false finding of exactly
+        the kind D377 exists to prevent.
+        """
+        from sqlalchemy import select
+
+        from booksmart.core.booksmart_data import get_bd_session
+        from booksmart.signals import attempts
+
+        row_id = await attempts.record_staging_attempt(
+            instrument="GCM6",
+            outcome=attempts.OUTCOME_NO_SIGNAL,
+            atr_points=3.25,
+        )
+        assert row_id > 0
+
+        async with get_bd_session() as db:
+            stored = (
+                await db.execute(
+                    select(attempts.StagingSignalAttemptModel).where(
+                        attempts.StagingSignalAttemptModel.id == row_id
+                    )
+                )
+            ).scalar_one()
+            assert stored.atr_points == pytest.approx(3.25)
+
 
 # ---------------------------------------------------------------------------
 # Summary aggregation
