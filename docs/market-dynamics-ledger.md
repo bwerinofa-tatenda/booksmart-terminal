@@ -4361,3 +4361,77 @@ predicted dark window would end only after gold's busiest overnight hour had alr
 minutes in gold's day begins at **20:00Z**, because it spans the two quietest live hours with the
 dead break in the middle. The most expensive begins in the New York morning, which is where a restart
 naturally lands if nobody checks.
+
+## 8.14 Aggressor delta starts agreeing with price at about one and a half times a product's own median, and then stops improving
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-24.
+
+8.12 established that net delta over a window is small and product-scaled. This asks the next
+question: at what size does the sign of that delta start telling you anything about the sign of the
+price change over the same window?
+
+Method. One sample per instrument per minute of the 30m `public.delta_metrics` row, joined to
+`public.minute_bars` closes at the sample minute and thirty minutes earlier, over 2026-08-04 to
+2026-08-24 on GCZ6, ESU6, and NQU6. "Agreement" is the share of samples where net delta and the price
+change over the same window carry the same sign. Zero-delta samples are excluded. A flat price counts
+against agreement, which is conservative.
+
+Agreement by decile of absolute delta, with the decile's median size in contracts:
+
+| Decile | GC size | GC agree | ES size | ES agree | NQ size | NQ agree |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 8 | 49.0% | 17 | 49.5% | 12 | 50.2% |
+| 2 | 24 | 55.0% | 55 | 56.9% | 36 | 53.2% |
+| 3 | 44 | 59.7% | 96 | 62.9% | 62 | 65.7% |
+| 4 | 64 | 64.1% | 141 | 64.2% | 91 | 73.2% |
+| 5 | 84 | 68.4% | 194 | 65.9% | 125 | 78.0% |
+| 6 | 109 | 76.3% | 260 | 71.4% | 160 | 80.6% |
+| 7 | 144 | 78.9% | 361 | 63.9% | 209 | 88.3% |
+| 8 | 185 | 80.8% | 503 | 65.8% | 284 | 86.9% |
+| 9 | 257 | 80.2% | 851 | 66.3% | 428 | 86.0% |
+| 10 | 432 | 75.2% | 1,706 | 85.6% | 828 | 84.0% |
+
+**The bottom decile lands on 49.0%, 49.5% and 50.2%. That is the control, and it passes**: when the
+window nets almost nothing, the sign of what it nets is a coin flip on all three products, which is
+what a working instrument should say. It also means the curve above it is measuring something rather
+than reflecting how the two series were built.
+
+Normalising size by each product's own median absolute 30m delta (GC 128, ES 278, NQ 180) makes the
+shape comparable:
+
+| Size in medians | GC n | GC agree | ES n | ES agree | NQ n | NQ agree |
+| --- | --- | --- | --- | --- | --- | --- |
+| under 1x | 3,796 | 62.2% | 3,365 | 61.4% | 3,934 | 66.6% |
+| 1x to 2x | 1,552 | 79.7% | 1,168 | 66.0% | 1,435 | 87.5% |
+| 2x to 3x | 537 | 79.0% | 466 | 62.0% | 538 | 85.9% |
+| 3x to 5x | 328 | 81.7% | 451 | 72.3% | 463 | 82.1% |
+| 5x to 8x | 69 | 63.8% | 318 | 88.1% | 172 | 86.6% |
+| 8x plus | 20 | 0.0% | 132 | 89.4% | 100 | 88.0% |
+
+Three readings.
+
+**The information arrives early and then stops.** Gold and the Nasdaq are already at 79.7% and 87.5%
+in the first band above their own median, and neither improves materially over the next two bands.
+Whatever a large delta reading is worth, most of it is present by about one and a half times typical
+size. Demanding several times typical size buys little and costs most of the occasions.
+
+**The three products are not equally delta-driven.** In the 1x to 2x band the Nasdaq reads 87.5%,
+gold 79.7% and the S&P 66.0%. The S&P needs five times its own median before it reaches the high
+eighties. So the same normalised size does not carry the same weight across the three, and the S&P is
+the one where aggressive flow most often fails to move price, which is consistent with 1.10 and 1.16
+finding its touch an order of magnitude deeper than the other two: there is more resting size there
+to absorb it.
+
+**Gold's far tail may invert, and this is labelled *not measured and it matters*.** Gold's 5x-to-8x
+band reads 63.8%, below every band from 1x to 5x, and the 8x-plus band reads 0.0%. The second of
+those is **one hour on one day**, 20 overlapping samples of a single episode, and is not evidence of
+anything; it is reported only so nobody rediscovers it and believes it. The 5x-to-8x band is weaker
+but real, 154 samples spread over 23 hours on 13 days. Neither the S&P nor the Nasdaq shows it. The
+mechanism it would fit is absorption, aggressive flow arriving into size that holds and does not move
+price, which is the reading 1.21 already describes on the book side. It needs its own measurement
+before anyone acts on it.
+
+**Caveat that bounds all of the above.** Consecutive samples are one minute apart on a thirty-minute
+window, so they share twenty-nine thirtieths of their input and the effective sample count is far
+below the row count. The shape of the curve is robust to that; the precision of any single cell is
+not.
