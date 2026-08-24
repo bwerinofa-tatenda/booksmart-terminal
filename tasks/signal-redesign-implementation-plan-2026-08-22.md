@@ -731,6 +731,34 @@ whether the hold was ever released before assuming the work stalled**, since
 nothing in this tree records a peer's message. `git log --oneline -5` plus the
 absence of `episode_runner.drain` in `main.py` is the whole state.
 
+**The green half, measured while blocked, so a cold resume executes rather than
+re-derives.** Four edits, and the red arm that fails until each one lands.
+
+| # | file | edit | red arm it turns green |
+|---|---|---|---|
+| 1 | `detectors/stop_run_reclaim.py` | `_confirm` takes a `route` argument; `on_marker` passes `"CONFIRMED_MARKER"`, `on_absorption` passes `"CONFIRMED_ABSORPTION"`; record it with `advance(candidate, route, at=max(at, candidate.last_transition_at))` | the three `..._records_which_route_...` arms |
+| 2 | `detectors/stop_run_reclaim.py` | `on_sweep` takes `match_band_ticks: float` and puts it in `priors` | `test_the_matching_band_rides_on_the_row...` |
+| 3 | `runner.py` | `on_sweep` passes `match_band_ticks=zone_width_ticks / 2`; add `drain(*, at=None)` calling `self._record(self.detector.reset(at=at or now))` | the three drain arms and the runner band arm |
+| 4 | `main.py` | `episode_runner.drain()` immediately after `await _stop_sampler(sampler_task)` | `test_main_drains_the_runner_before...` |
+
+🔑 **Edit 4's placement is not a judgement call, it is a precedent already in
+the file.** `main.py:6901-6902` carries the comment "A-D32: the sampler is a
+producer, so it stops at the end of the producer-cancel run and before the
+writer's final flush below", sitting directly above `_stop_sampler` at `:6903`,
+with `_stop_writer` at `:6909`. The episode runner is a producer for that same
+writer, so it drains in the same slot for the same stated reason. `drain` is
+sync and takes no `await`.
+
+⚠️ **Edit 2 changes a signature that the fixture replay and the `_sweep` helper
+both call**, so `tests/episodes/test_stop_run_reclaim.py`'s `_replay` and
+`_sweep` need the new argument in the same commit or the whole file errors.
+That is deliberate: a required argument cannot be silently forgotten by the
+next caller, and a default would let the band quietly go unrecorded again.
+
+Then: full suite, `ruff check src scripts tests`, `vale_changed.py`, mutate
+every new guard, allocate the `Dnnn` row in `docs/work-inventory.md`
+immediately before writing it, and commit green.
+
 **1. M7. Recommendation: name the two confirmation routes apart and record
 which one fired. The marker gate's BEHAVIOUR does not change, and that is the
 recommendation rather than a shortfall of it.**
