@@ -188,6 +188,12 @@ when the term is a real word the project owns; reach here when it is an id.
 - **"CLI"**, which `Google.WordList` wants expanded to "command-line tool". Google's own
   abbreviations page lists that class of abbreviation as rarely needing to be spelled out, and
   `gcloud CLI` and `Codex CLI` are established names here.
+- **"CVD"**, cumulative volume delta, added 2026-08-24. `Google.Headings` reads it as a capitalized
+  word and asks a heading carrying it for sentence style, the same behaviour the previous section
+  measured on `Q-ABS.1`. The vocabulary is the right tool rather than backticks, because this is a
+  term the project owns and not an identifier: it names a panel in the terminal, a Telegram thread
+  and a whole family of indicators. Probed before it was adopted, since the tool's own limits are
+  not readable from outside it: the alert stands with the term absent and clears with it present.
 
 ## Em dashes
 

@@ -24,3 +24,4 @@ WebSocket
 gitignored
 British
 English
+CVD
