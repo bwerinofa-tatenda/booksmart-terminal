@@ -6901,6 +6901,12 @@ async def main() -> None:
         # A-D32: the sampler is a producer, so it stops at the end of the
         # producer-cancel run and before the writer's final flush below.
         await _stop_sampler(sampler_task)
+        # The runner is a producer for the same reason the sampler is, and it
+        # shares the recorder's writer, so its drain has to precede the final
+        # flush below or the rows it produces are discarded silently. A drain
+        # queued after that line passes every unit test, because those build
+        # their own writer, and produces nothing in production.
+        episode_runner.drain()
         await ws_server.stop()
         if capture_recorder:
             await capture_recorder.disconnect()

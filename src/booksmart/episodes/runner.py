@@ -144,6 +144,29 @@ class EpisodeRunner:
         """
         self.levels.clear()
 
+    def drain(self, *, at: datetime | None = None) -> None:
+        """Resolve everything still in flight at process shutdown.
+
+        Without this a candidate open when the process stops leaves no row at
+        all, which is the denominator hole locked decision 3 rules against,
+        reached by the one route no later event can repair: a roll resolves what
+        it finds and a deadline expires on the next event, but a shutdown has no
+        next event. INVALIDATED is the same conservative reading ``reset`` takes,
+        for the same reason: the reclaim did not arrive, so the episode belongs
+        in the denominator and can never inflate the base rate.
+
+        ``detector.reset`` already clamps each stamp forward, which matters more
+        here than anywhere else, because ``at`` is a wall clock while the
+        transitions are exchange stamps. A shutdown landing behind a transition
+        would make ``resolve`` raise at exactly the moment nothing can recover
+        the row.
+
+        The instrument is deliberately not rebound and the level grid is
+        deliberately not cleared. The process is going away; the only thing that
+        has to happen is that the rows reach the writer before it flushes.
+        """
+        self._record(self.detector.reset(at=at or datetime.now(timezone.utc)))
+
     def subscribe(self, event_bus: EventBus) -> None:
         """Wire every stream a break needs. Nothing is published back: the only
         thing this layer emits is the row."""
@@ -180,6 +203,13 @@ class EpisodeRunner:
                 level_price=level_price,
                 level_role=role,
                 zone_width_ticks=zone_width_ticks,
+                # `_match_level` admits a break inside HALF the zone, so that
+                # half is the band the row was matched on. It is passed rather
+                # than re-derived in the detector because this is the only place
+                # that knows it: change the rule there and the recorded prior
+                # has to move with it or the log starts describing a match rule
+                # that is no longer the one being applied.
+                match_band_ticks=zone_width_ticks / 2,
                 displacement_ticks=event.displacement_ticks,
                 outcome=event.outcome,
                 instant_regime=self.instant_regime,

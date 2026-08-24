@@ -146,6 +146,7 @@ class StopRunReclaimDetector(EpisodeDetector):
         level_price: float,
         level_role: str,
         zone_width_ticks: int,
+        match_band_ticks: float,
         displacement_ticks: float,
         outcome: str,
         instant_regime: str,
@@ -174,7 +175,16 @@ class StopRunReclaimDetector(EpisodeDetector):
                 "reclaim_window_bars": self.RECLAIM_WINDOW_BARS,
                 "reclaim_window_s": self.RECLAIM_WINDOW_S,
                 "confirmation_deadline_s": self.CONFIRMATION_DEADLINE_S,
+                # Both bands ride on the row because they answer different
+                # questions and are deliberately unequal. Matching asks "was this
+                # break at this level" and wants to be tight; confirming asks "is
+                # there defensive size near this level" and can be looser,
+                # because resting size sits in a shelf rather than at a point.
+                # Recording only the second is what made the asymmetry
+                # unmeasurable from the log, so the ruling on it could only be
+                # argued rather than revisited on evidence.
                 "confirmation_band_ticks": zone_width_ticks,
+                "match_band_ticks": match_band_ticks,
                 "vacuum_lookback_s": self.VACUUM_LOOKBACK_S,
                 "level_identity_band_ticks": self.LEVEL_IDENTITY_BAND_TICKS,
             },
@@ -197,7 +207,14 @@ class StopRunReclaimDetector(EpisodeDetector):
         if state == "PULL_UNFILLED":
             self._remember_pull(at, price_level)
         if state in self.CONFIRMING_MARKERS:
-            resolved.extend(self._confirm(at=at, price_level=price_level, side=side))
+            resolved.extend(
+                self._confirm(
+                    at=at,
+                    price_level=price_level,
+                    side=side,
+                    route="CONFIRMED_MARKER",
+                )
+            )
         return resolved
 
     def on_absorption(
@@ -207,7 +224,14 @@ class StopRunReclaimDetector(EpisodeDetector):
         one breath, so both routes confirm. The absorbing side is the defending
         one."""
         resolved = self._expire(at)
-        resolved.extend(self._confirm(at=at, price_level=price_level, side=absorbing_side))
+        resolved.extend(
+            self._confirm(
+                at=at,
+                price_level=price_level,
+                side=absorbing_side,
+                route="CONFIRMED_ABSORPTION",
+            )
+        )
         return resolved
 
     def on_bar(self, *, closed_at: datetime, close: float) -> list[EpisodeEvent]:
@@ -264,7 +288,28 @@ class StopRunReclaimDetector(EpisodeDetector):
             self.instrument = new_instrument
         return resolved
 
-    def _confirm(self, *, at: datetime, price_level: float, side: str) -> list[EpisodeEvent]:
+    def _confirm(
+        self, *, at: datetime, price_level: float, side: str, route: str
+    ) -> list[EpisodeEvent]:
+        """Confirm any tracked break this event defends, recording WHICH route did it.
+
+        ``side`` means two different things depending on the caller and that is
+        the whole of M7. ``on_absorption`` passes a genuine defending side, taken
+        from who absorbed. ``on_marker`` passes a geometric position label, which
+        is decided by whether the marker sits above or below the mid rather than
+        by who is defending. The gate is right to accept both, for a reason that
+        has nothing to do with who defends: size resting on the far side of a
+        reclaimed level is what makes the reclaim hold, however it got there. But
+        a row that cannot say which of the two confirmed it cannot be audited,
+        so ``route`` is recorded as its own transition and the caller names it.
+
+        The clamp is the same one the resolution below already applies, and it is
+        needed for the same reason: ``advance`` runs ``_require_forward`` exactly
+        as ``resolve`` does, the bus promises no order, and a marker stamped
+        inside the window can arrive after the bar that reclaimed. Recording the
+        route at its own stamp would raise, the bus would swallow it, and the
+        episode would leave no row at all, which is B1 reached by a new path.
+        """
         resolved = []
         for tracked in list(self.tracked):
             candidate = tracked.candidate
@@ -273,7 +318,19 @@ class StopRunReclaimDetector(EpisodeDetector):
             distance_ticks = abs(price_level - candidate.level_price) / self.tick_size
             if distance_ticks > tracked.zone_width_ticks:
                 continue
-            tracked.confirmed = True
+            if not tracked.confirmed:
+                # Once only, on the FIRST confirmation. Two reasons, and the
+                # second is a correctness one rather than tidiness. A level is
+                # defended repeatedly while a reclaim holds, so 1714 alone takes
+                # four confirming markers, and recording each would bury the
+                # route that actually did the work in three duplicates of
+                # itself. More importantly `advance` moves `last_transition_at`,
+                # and `_require_forward` measures every later event against it,
+                # so a confirmation recorded at 06:45:51 makes the close of the
+                # minute it sits inside arrive BEHIND the clock and raise. That
+                # is B1 again, manufactured by the fix for it.
+                tracked.confirmed = True
+                self.advance(candidate, route, at=max(at, candidate.last_transition_at))
             if tracked.deadline is not None:
                 # The bus does not promise order, so a marker stamped inside the
                 # window can arrive after the bar that reclaimed. It is a real

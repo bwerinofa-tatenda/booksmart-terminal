@@ -79,6 +79,7 @@ def _replay(episode: dict) -> list[EpisodeEvent]:
                 level_price=episode["level_price"],
                 level_role=episode["level_role"],
                 zone_width_ticks=level["zone_width_ticks"],
+                match_band_ticks=level["zone_width_ticks"] / 2,
                 displacement_ticks=sweep["displacement_ticks"],
                 outcome=sweep["outcome"],
                 instant_regime=regime["instant"],
@@ -133,7 +134,12 @@ _EXPECTED = [
         1714,
         "PROMOTED",
         "LONG",
-        ("BROKEN", "RECLAIMED"),
+        # Both promoted fixtures confirm through the MARKER route, which is the
+        # one whose `side` is a geometric position label rather than a defending
+        # side. That is M7 measured on real tape rather than argued: the two
+        # routes were indistinguishable on the row, and the only two episodes
+        # the log has ever promoted both took the weaker-labelled one.
+        ("BROKEN", "CONFIRMED_MARKER", "RECLAIMED"),
         "2026-08-21T06:46:00+00:00",
         "ASIA",
         "DRIFT_LONG",
@@ -160,7 +166,12 @@ _EXPECTED = [
         1745,
         "PROMOTED",
         "SHORT",
-        ("BROKEN", "RECLAIMED"),
+        # The confirmation lands AFTER the reclaim here, so this row is the
+        # clamp running on captured tape rather than on a constructed arm: the
+        # route stamp and the resolution stamp are both pulled forward to the
+        # marker, and without the clamp `advance` would raise and the episode
+        # would leave no row at all.
+        ("BROKEN", "RECLAIMED", "CONFIRMED_MARKER"),
         "2026-08-21T12:08:57.092558+00:00",
         "LONDON",
         "CHOPPY",
@@ -204,6 +215,7 @@ def test_the_priors_in_force_ride_on_every_row():
         "reclaim_window_s": 600.0,
         "confirmation_deadline_s": 300.0,
         "confirmation_band_ticks": 20,
+        "match_band_ticks": 10.0,
         "vacuum_lookback_s": 120.0,
         "level_identity_band_ticks": 4,
     }
@@ -248,6 +260,11 @@ def _sweep(detector: StopRunReclaimDetector, **overrides):
         "level_price": _LEVEL,
         "level_role": "support",
         "zone_width_ticks": 20,
+        # Mirrors what the runner actually passes (`zone_width_ticks / 2`, the
+        # half-zone `_match_level` admits a break inside) rather than a round
+        # number, so a helper default can never make the recorded prior disagree
+        # with the rule production matched on.
+        "match_band_ticks": 10.0,
         "displacement_ticks": -6.0,
         "outcome": "BROKEN",
         "instant_regime": "DRIFT_LONG",
@@ -719,3 +736,29 @@ def test_the_matching_band_rides_on_the_row_beside_the_confirmation_band():
     priors = detector.tracked[0].candidate.priors
     assert priors["match_band_ticks"] == 10.0
     assert priors["confirmation_band_ticks"] == 20
+
+
+def test_the_route_is_recorded_once_however_many_markers_confirm():
+    """A level is defended repeatedly while a reclaim holds, so the route is a
+    property of the episode rather than a running tally.
+
+    Fixture 1714 alone takes four confirming markers inside its window. Without
+    the once-only guard the row carries the same route three redundant times,
+    and each repeat drags `last_transition_at` forward, which is the mechanism
+    the arm below pins.
+    """
+    detector = _detector()
+    _sweep(detector)
+    for offset in (30, 40, 50):
+        detector.on_marker(
+            at=_AT + timedelta(seconds=offset),
+            state="DEFENDED_LEVEL",
+            price_level=_LEVEL,
+            side="BUY",
+        )
+    resolved = _reclaim(detector)
+    assert [phase for phase, _ in resolved[0].transitions] == [
+        "BROKEN",
+        "CONFIRMED_MARKER",
+        "RECLAIMED",
+    ]
