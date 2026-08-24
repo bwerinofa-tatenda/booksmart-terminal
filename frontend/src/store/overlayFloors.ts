@@ -8,8 +8,9 @@ import type { ProductId } from '../products/registry';
  * backend has already floored: a large-trade mark only exists at
  * `volume >= large_trades.threshold_contracts` and a COB block only at
  * `size >= block_min_size` (`cob.py:108`). So every value below that floor is a silent
- * no-op, and the floor differs by up to 100x per product — GC 20 / ES 100 / NQ 15 for
- * prints, GC 20 / ES 2000 / NQ 50 for blocks. With nothing on screen saying so, a
+ * no-op, and the floor differs by up to 100x per product — GC 20 / ES 25 / NQ 15 for
+ * prints (ES was 100 when this was written; D162 moved it to notional parity), GC 20 /
+ * ES 2000 / NQ 50 for blocks. With nothing on screen saying so, a
  * plausible small number reads as "the filter is broken".
  *
  * OBSERVED, never hardcoded. The values above are live config and #145 may move them;
