@@ -1,0 +1,371 @@
+"""STOP_RUN_RECLAIM, replayed against real stored tape (P2.3).
+
+Section 5.4 makes the replayed fixture the load-bearing asset of the episode
+layer, so the first test here is not a unit test at all: it drives four real
+GCZ6 episodes through the detector event by event, in tape order, and asserts
+the verdict each one actually earned. `tests/fixtures/stop_run_reclaim_tape.json`
+was captured by `scripts/extract_stop_run_fixture.py`, which records how the
+four were chosen.
+
+**The reclaim is read off a completed minute bar, not off a trade tick, and
+that came out of the tape rather than out of taste.** Section 5.6 says the
+reclaim is price closing back above the level. Read as a tick, every one of the
+seven candidates probed had a trade back through the level within 20 ms to 15 s
+of its first tick across: price oscillates tick by tick across a level it is
+testing, so a tick rule would invalidate every candidate almost at once and the
+detector would promote nothing, ever.
+
+**The confirmation window opens at the break, not at the reclaim.** In episode
+1714 the confirming stack lands nine seconds before the reclaim bar closes, so
+requiring it strictly after the reclaim would reject a real one on an artifact
+of minute quantisation. What the window has to exclude is the pre-break state,
+and the fixture carries three arms that pin exactly that: a defended level two
+minutes before the break in 1714, a wrong-side one in 1799, and one thirteen
+minutes late in 1720. None of the three may count.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from booksmart.episodes.detectors.stop_run_reclaim import StopRunReclaimDetector
+
+from booksmart.episodes.events import EpisodeEvent
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stop_run_reclaim_tape.json"
+
+# GC. `tick_size` is a ProductSpec fact (products/gc.py); `near_max_ticks` is
+# per-product liquidity config, and the penetration prior is 0.05 of it, so the
+# floor these four episodes are gated on is 5.0 ticks.
+_GC_TICK = 0.10
+_GC_NEAR_MAX = 100
+
+_BAR_SECONDS = 60
+
+
+def _ts(raw: str) -> datetime:
+    return datetime.fromisoformat(raw)
+
+
+def _load() -> list[dict]:
+    return json.loads(_FIXTURE.read_text(encoding="utf-8"))["episodes"]
+
+
+def _by_id(sweep_id: int) -> dict:
+    return next(e for e in _load() if e["sweep_id"] == sweep_id)
+
+
+def _replay(episode: dict) -> list[EpisodeEvent]:
+    """Feed one captured episode through the detector in tape order.
+
+    Bars are fed at their COMPLETION stamp rather than their opening one,
+    because a completed minute bar is not knowable until it closes. Getting
+    that backwards would hand the detector a close a minute before the tape
+    had it, which is the one thing a replay must not do.
+    """
+    detector = StopRunReclaimDetector(
+        instrument=episode["instrument"], tick_size=_GC_TICK, near_max_ticks=_GC_NEAR_MAX
+    )
+    sweep, level, regime = episode["sweep"], episode["level"], episode["regime"]
+    stream: list[tuple[datetime, int, object]] = [
+        (
+            _ts(sweep["at"]),
+            0,
+            lambda: detector.on_sweep(
+                at=_ts(sweep["at"]),
+                level_price=episode["level_price"],
+                level_role=episode["level_role"],
+                zone_width_ticks=level["zone_width_ticks"],
+                displacement_ticks=sweep["displacement_ticks"],
+                outcome=sweep["outcome"],
+                instant_regime=regime["instant"],
+                confirmed_regime=regime["confirmed"],
+            ),
+        )
+    ]
+    for marker in episode["markers"]:
+        stream.append(
+            (
+                _ts(marker["at"]),
+                1,
+                lambda m=marker: detector.on_marker(
+                    at=_ts(m["at"]),
+                    state=m["state"],
+                    price_level=m["price_level"],
+                    side=m["side"],
+                ),
+            )
+        )
+    for absorption in episode["absorptions"]:
+        stream.append(
+            (
+                _ts(absorption["at"]),
+                1,
+                lambda a=absorption: detector.on_absorption(
+                    at=_ts(a["at"]),
+                    price_level=a["price_level"],
+                    absorbing_side=a["absorbing_side"],
+                ),
+            )
+        )
+    for bar in episode["bars"]:
+        closed_at = _ts(bar["at"]) + timedelta(seconds=_BAR_SECONDS)
+        stream.append(
+            (
+                closed_at,
+                2,
+                lambda b=bar, c=closed_at: detector.on_bar(closed_at=c, close=b["close"]),
+            )
+        )
+
+    resolved: list[EpisodeEvent] = []
+    for _, _, call in sorted(stream, key=lambda item: (item[0], item[1])):
+        resolved.extend(call())
+    return resolved
+
+
+# sweep id, verdict, side, phases, resolution stamp, session bucket, regime
+_EXPECTED = [
+    (
+        1714,
+        "PROMOTED",
+        "LONG",
+        ("BROKEN", "RECLAIMED"),
+        "2026-08-21T06:46:00+00:00",
+        "ASIA",
+        "DRIFT_LONG",
+    ),
+    (
+        1720,
+        "INVALIDATED",
+        "LONG",
+        ("BROKEN",),
+        "2026-08-21T08:07:00+00:00",
+        "LONDON",
+        "DRIFT_SHORT",
+    ),
+    (
+        1799,
+        "EXPIRED",
+        "LONG",
+        ("BROKEN", "RECLAIMED"),
+        "2026-08-24T10:00:00+00:00",
+        "LONDON",
+        "NEUTRAL",
+    ),
+    (
+        1745,
+        "PROMOTED",
+        "SHORT",
+        ("BROKEN", "RECLAIMED"),
+        "2026-08-21T12:08:57.092558+00:00",
+        "LONDON",
+        "CHOPPY",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("sweep_id", "verdict", "side", "phases", "resolved_at", "bucket", "regime"),
+    _EXPECTED,
+    ids=[str(row[0]) for row in _EXPECTED],
+)
+def test_replayed_tape_reaches_the_recorded_verdict(
+    sweep_id, verdict, side, phases, resolved_at, bucket, regime
+):
+    episode = _by_id(sweep_id)
+    events = _replay(episode)
+
+    assert len(events) == 1, "one break, one row, whatever the verdict"
+    event = events[0]
+    assert event.episode_type == "STOP_RUN_RECLAIM"
+    assert event.verdict.value == verdict
+    assert event.side == side
+    assert event.level_price == episode["level_price"]
+    assert event.opened_at == _ts(episode["sweep"]["at"])
+    assert event.resolved_at == _ts(resolved_at)
+    assert tuple(phase for phase, _ in event.transitions) == phases
+    assert event.session_bucket == bucket
+    assert event.instant_regime == regime
+    assert event.confirmed_regime == regime
+
+
+def test_the_priors_in_force_ride_on_every_row():
+    """Locked decision 6: the priors ship as stated constants, so a row that
+    does not carry the ones it was judged under leaves the later fit nothing to
+    move away from."""
+    event = _replay(_by_id(1714))[0]
+    assert event.priors == {
+        "min_penetration_ticks": 5.0,
+        "reclaim_window_bars": 3,
+        "confirmation_deadline_s": 300.0,
+        "confirmation_band_ticks": 20,
+    }
+
+
+def test_expiry_is_stamped_at_the_deadline_not_at_the_next_event():
+    """The deadline is when the episode expired; the detector only notices on
+    the next event fed to it. Stamping the arrival would make every duration a
+    function of feed cadence, which is the one thing a fitted prior must not
+    depend on."""
+    event = _replay(_by_id(1799))[0]
+    reclaimed_at = event.transitions[-1][1]
+    assert event.resolved_at == reclaimed_at + timedelta(seconds=300)
+
+
+# --- the entry gate, the break character and the confirmation filter ---------
+#
+# Each of these isolates one rule the replay exercises only in combination.
+# BROKEN_VACUUM has no arm in the four captured episodes at all: none of them
+# carries a PULL_UNFILLED at the level before its break, so it is pinned here or
+# nowhere.
+
+_LEVEL = 4620.0
+_AT = datetime(2026, 8, 21, 6, 44, 55, tzinfo=timezone.utc)
+
+
+def _detector() -> StopRunReclaimDetector:
+    return StopRunReclaimDetector(
+        instrument="GCZ6", tick_size=_GC_TICK, near_max_ticks=_GC_NEAR_MAX
+    )
+
+
+def _sweep(detector: StopRunReclaimDetector, **overrides):
+    params = {
+        "at": _AT,
+        "level_price": _LEVEL,
+        "level_role": "support",
+        "zone_width_ticks": 20,
+        "displacement_ticks": -6.0,
+        "outcome": "BROKEN",
+        "instant_regime": "DRIFT_LONG",
+        "confirmed_regime": "DRIFT_LONG",
+    }
+    params.update(overrides)
+    return detector.on_sweep(**params)
+
+
+def _reclaim(detector: StopRunReclaimDetector, *, after_s: int = 65, close: float = 4620.5):
+    return detector.on_bar(closed_at=_AT + timedelta(seconds=after_s), close=close)
+
+
+@pytest.mark.parametrize(
+    ("displacement", "opens"),
+    [(-4.9, False), (-5.0, True), (5.0, True), (-0.0, False)],
+    ids=["under-the-floor", "on-the-floor", "signed-positive-for-a-sell", "no-penetration"],
+)
+def test_the_penetration_floor_is_an_entry_gate(displacement, opens):
+    """Checked once, at entry, from the sweep's own displacement taken abs():
+    the column is signed and is occasionally positive for a SELL sweep. A
+    candidate that never met the bar is not an episode and must not reach the
+    denominator, which is why this is an entry gate rather than a condition
+    re-tested at the reclaim."""
+    detector = _detector()
+    _sweep(detector, displacement_ticks=displacement)
+    _reclaim(detector)
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=305), close=4621.0)
+    assert bool(detector.tracked) is opens
+    assert resolved == []
+
+
+def test_a_sweep_that_did_not_break_opens_nothing():
+    detector = _detector()
+    _sweep(detector, outcome="ABSORBED")
+    assert detector.tracked == []
+
+
+def test_a_second_sweep_at_a_live_candidate_opens_nothing():
+    """One break, one candidate. A second row for the same break would double
+    count it in the base rate the log exists to measure."""
+    detector = _detector()
+    _sweep(detector)
+    _sweep(detector, at=_AT + timedelta(seconds=20))
+    assert len(detector.tracked) == 1
+
+
+def test_a_pull_before_the_break_makes_it_a_vacuum_break():
+    """Section 5.6: a PULL_UNFILLED at the level makes the reclaim MORE
+    meaningful, not less. It rides as a phase name rather than a column,
+    because that is where a per-pattern fact is queryable without giving every
+    other pattern a field it has no use for."""
+    detector = _detector()
+    detector.on_marker(
+        at=_AT - timedelta(seconds=30), state="PULL_UNFILLED", price_level=_LEVEL, side="BUY"
+    )
+    _sweep(detector)
+    assert detector.tracked[0].candidate.phase == "BROKEN_VACUUM"
+
+
+def test_a_pull_after_the_break_does_not_backdate_the_character():
+    detector = _detector()
+    _sweep(detector)
+    detector.on_marker(
+        at=_AT + timedelta(seconds=30), state="PULL_UNFILLED", price_level=_LEVEL, side="BUY"
+    )
+    assert detector.tracked[0].candidate.phase == "BROKEN"
+
+
+def test_a_stale_pull_does_not_reach_the_break():
+    detector = _detector()
+    detector.on_marker(
+        at=_AT - timedelta(seconds=121), state="PULL_UNFILLED", price_level=_LEVEL, side="BUY"
+    )
+    _sweep(detector)
+    assert detector.tracked[0].candidate.phase == "BROKEN"
+
+
+@pytest.mark.parametrize(
+    ("at_offset_s", "side", "price", "promotes"),
+    [
+        (30, "BUY", _LEVEL, True),
+        (-120, "BUY", _LEVEL, False),
+        (30, "SELL", _LEVEL, False),
+        (30, "BUY", _LEVEL + 2.1, False),
+        (30, "BUY", _LEVEL + 2.0, True),
+    ],
+    ids=["in-window", "before-the-break", "wrong-side", "outside-the-band", "on-the-band"],
+)
+def test_only_a_confirming_stack_inside_the_window_promotes(
+    at_offset_s, side, price, promotes
+):
+    """The band is the level's own zone_width_ticks, 20 here, so 2.0 dollars of
+    GC either side. On the band counts; a tick past it does not."""
+    detector = _detector()
+    if at_offset_s < 0:
+        detector.on_marker(
+            at=_AT + timedelta(seconds=at_offset_s),
+            state="DEFENDED_LEVEL",
+            price_level=price,
+            side=side,
+        )
+        _sweep(detector)
+    else:
+        _sweep(detector)
+        detector.on_marker(
+            at=_AT + timedelta(seconds=at_offset_s),
+            state="DEFENDED_LEVEL",
+            price_level=price,
+            side=side,
+        )
+    _reclaim(detector)
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=400), close=4621.0)
+    if promotes:
+        assert detector.tracked == []
+    else:
+        assert [event.verdict.value for event in resolved] == ["EXPIRED"]
+
+
+def test_an_absorption_on_the_defending_side_confirms_too():
+    """5.6 names the confirming absorption and the DEFENDED_LEVEL stack in one
+    breath, so both routes exist. The absorbing side is what has to match: a
+    seller absorbing at a support is not confirming a long reclaim."""
+    detector = _detector()
+    _sweep(detector)
+    detector.on_absorption(
+        at=_AT + timedelta(seconds=30), price_level=_LEVEL, absorbing_side="BUY"
+    )
+    resolved = _reclaim(detector)
+    assert [event.verdict.value for event in resolved] == ["PROMOTED"]
