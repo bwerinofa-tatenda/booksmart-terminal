@@ -1736,3 +1736,75 @@ ratified route rather than a fourth route, and it is the call that gives the rul
 | OPT.2 ships as route 1, construction-only | `tasks/signal-redesign-implementation-plan-2026-08-22.md` STATUS, and `_build_catalogue` |
 | The matrix is NOT changed; `("liquidity", "OPT")` stays a declared gap cell | `docs/specialists/_cross_indicator_matrix.md`, deliberately untouched |
 | That route 1 was MY recommendation, not the operator's call | this section. D298 |
+
+---
+
+## 2026-08-24 - D377, D378 and the roll gate all taken on my recommendation
+
+The operator wrote *"for items 2-4, I'll go with your recommendations"*, having been given a list of
+four things that were theirs. Per **D298** every line below is recorded as *the operator went with a
+decision this session recommended*, never as the operator's own call. Ratifying is not authoring,
+and it is not review either: they are agreeing to reasoning I claimed to have already done, so if
+any of these proves wrong it is mine.
+
+**Why this matters more than usual here.** Two of the five are the kind the autonomy ruling
+expressly sends back, because their product is text a human reads: D377(2) decides what the user
+manual says about the volatility floor, and the roll gate decides which product trades on a gate
+that can move the contract. Those did not become mine by being ratified. They became mine by being
+recommended.
+
+🔴 **One of the five recommendations was WRONG in its destination, found while writing this section
+down, and it is recorded here rather than quietly fixed because this file's whole premise is that a
+filled-in wrong destination is worse than an empty one.** D378(2) was offered as *route the session
+split to DE-1, its registered home*. **DE-1 is struck.** It closed on 2026-08-22 having ruled that
+there are no per-session bucket sizes, that the 400 bucket stays, and that the slower overnight
+wall-clock is the volume clock working correctly. So the home I named had already decided against
+the finding I was routing into it. Per **D298** that error is mine, not the operator's, and the
+attribution does not move now that it has failed.
+
+**The finding survives, on a ground DE-1 could not have weighed**: DE-1's premise diagnostic covered
+**GC and NQ**, and D378 measures **ES**, whose bucket fill varies 17x across sessions where GC
+varies 2x. So it is reopened as **DE-20**, and reopening the clock is explicitly reopening a ruling
+rather than working around one, which goes back to the operator on DE-1's own terms: an explicit
+noise-for-speed trade, not a fairness fix.
+
+⚠️ **The tell, for next time: DE-18 had already written this collision down**, one row above where I
+was reading, in the sentence *"reopening the clock question means reopening that ruling rather than
+working around it"*. The diligence half of D298 asks whether each item's premise holds before the
+list is handed over. Here the refutation was already in the same table.
+
+⚠️ **One caveat is part of the ruling rather than commentary on it, and it must survive into
+whatever ships:** neither D378 item is expectancy-positive. Regime mix is an input to the directive
+and nobody has scored what changing it does downstream, so *ES speaks more* is not the same claim as
+*ES speaks better*. A later reader finding ES more talkative must not read this ruling as evidence
+that the change helped.
+
+| what was ruled | where it lives now |
+|---|---|
+| **D377(1)** ship the nullable `atr_points` column on `signal_attempts` | `docs/work-inventory.md` D377 row; migration and code pending |
+| **D377(2)** accept the 3h45m reopen blackout and document it, rather than seeding the ATR window from healed bars | `docs/work-inventory.md` D377 row. The prose destination is the user manual and is NOT yet written |
+| **D378(1)** give `neutral_threshold` the per-product percentile treatment as a template field, anchored on GC's current percentile | `docs/work-inventory.md` D378 row; `src/booksmart/indicators/svi/config.py` and `config/templates/` pending |
+| **D378(2)** do not resize the clock here; route the volume-clock session split to its proper home, carrying the sqrt coupling warning | ⚠️ **`docs/work-inventory.md` DEFERRED EVALUATIONS, DE-20. NOT DE-1, which is what I recommended and it was wrong** |
+| **Roll gate**: arm GC alone at the next deploy, leave ES and NQ at `false` as the control | `docker-compose.yml` lines 61, 122 and 216, all three still `"false"`; staged, not applied |
+| The ORDER, and that it was verified against what each item takes effect on | this section, table below |
+| That all five were MY recommendations rather than the operator's calls | this section. D298 |
+
+**The order, with each item's effect-timing checked before it was offered**, which is the half of
+D298 that is about diligence rather than attribution:
+
+| step | items | takes effect on |
+|---|---|---|
+| 1 | D377(2) manual text, D378(2) DE-1 routing | documents only, no runtime effect |
+| 2 | D377(1), D378(1) | a migration plus code, and template values on the live `config/` bind mount which are read once and cached, so a running process holds the old text: **a deploy** |
+| 3 | roll gate on GC | compose `environment:`, which is inert until a **container recreate** |
+
+Row 9a is a recreate too and runs **first and alone**, before step 2. Three changes on one recreate
+would confound an armed roll gate with two emission-path changes, and the whole reason the roll gate
+is staged separately is that an armed gate moves the traded contract.
+
+**Also given in the same message:** the operator offered the temp `WS_AUTH_PASSPHRASE` so the two
+Phase 2 client-end checks can be run in this session rather than handed over. That converts the one
+handover on `tasks/heatmap-phase-2-2026-08-21.md` that no retry could clear. The dashboard is
+`https://localhost/nq/chart` (`CADDY_DOMAIN=localhost`, caddy publishes 80 and 443), and the client
+half was verified as actually deployed before the offer was accepted: `frontend/dist` was built
+2026-08-22 09:47:50Z and its bundle carries the `HEAT_COLUMN` wiring.
