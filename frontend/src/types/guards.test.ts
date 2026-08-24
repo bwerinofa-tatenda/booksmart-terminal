@@ -118,6 +118,45 @@ describe('object-of-rows guards — partial on missing rung, null on non-object'
     for (const bad of [undefined, null, 'x', 5, []]) expect(parseDeltaTimeframes(bad)).toBeNull();
   });
 
+  it('parseDeltaTimeframes carries the backend axis_r verdict', () => {
+    // The terminal renders this verdict, it does not compute one. The floors it
+    // turns on are per product and resolved server-side, so a row that arrives
+    // without a readable verdict must degrade to null — never to a guess.
+    const tf = validDeltaTfs['5m'] as Record<string, unknown>;
+    const withVerdict = parseDeltaTimeframes({
+      '5m': { ...tf, axis_r: { verdict: 'DIVERGENT', side: 'SELL', below_floor: true } },
+    });
+    expect(withVerdict?.['5m']?.axis_r).toEqual({
+      verdict: 'DIVERGENT',
+      side: 'SELL',
+      below_floor: true,
+    });
+
+    // REWARDED carries no side, and null is a legal side.
+    const noSide = parseDeltaTimeframes({
+      '5m': { ...tf, axis_r: { verdict: 'FLAT', side: null, below_floor: false } },
+    });
+    expect(noSide?.['5m']?.axis_r?.side).toBeNull();
+
+    // Every unusable shape degrades the FIELD to null and keeps the ROW, whose
+    // other numbers are still good.
+    const unusable: unknown[] = [
+      undefined,
+      null,
+      'REWARDED',
+      {},
+      { verdict: 'REWARDED', side: 'BUY' },
+      { verdict: 'MAYBE', side: 'BUY', below_floor: false },
+      { verdict: 'REWARDED', side: 'UP', below_floor: false },
+      { verdict: 'REWARDED', side: 'BUY', below_floor: 'no' },
+    ];
+    for (const bad of unusable) {
+      const parsed = parseDeltaTimeframes({ '5m': { ...tf, axis_r: bad } });
+      expect(parsed?.['5m'], String(bad)).toBeDefined();
+      expect(parsed?.['5m']?.axis_r, JSON.stringify(bad)).toBeNull();
+    }
+  });
+
   it('parseRegimeTimeframes keeps null axes', () => {
     const parsed = parseRegimeTimeframes({ '5m': { price_regime: null, vol_regime: null, returns_points: null, range_points: null } });
     expect(parsed?.['5m']).toEqual({ price_regime: null, vol_regime: null, returns_points: null, range_points: null });
