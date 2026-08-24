@@ -107,6 +107,41 @@ Friday afternoon options data are missing. This does not affect the 1DTE answer 
 1DTE was empty for the whole session, but it is a real gap in NQ's options coverage and is not
 diagnosed here.
 
+#### Diagnosed 2026-08-24, and the paragraph above is wrong in three places
+
+Kept as written so the correction is legible. Every number below is measured.
+
+**It is not NQ-specific.** The control kills it. On the same Friday, ES stopped at **10:49 ET**,
+almost two hours *earlier* than NQ, after a metronomic 20-minute series from 00:06; GC ran on to
+16:58. ES and NQ are separate containers on the same provider, GC is neither, so "the CBOE feed" and
+"the NQ container" are both too small to hold the fact.
+
+**It is not Friday-specific.** On Wednesday 2026-08-19 ES stopped at 08:25, GC at 09:25, and NQ never
+started. On Thursday 2026-08-20 NQ ran 09:56 to 11:56 and ES began at 10:06. Fridays are not where
+this lives.
+
+**The cadence is not 10 minutes and NQ is not running at 40.** `OPTIONS_FETCH_INTERVAL_MIN=20` is set
+in all three containers, read from inside each process, and `main.py:2830-2840` gives env precedence
+over the template pin, so the template's 10 never applies. Over 20 days NQ's modal inter-snapshot gap
+is **20 minutes with 104 occurrences**, against 4 gaps of 40; ES is 20 minutes with 525. The
+"40-minute cadence" in the first draft came from averaging across days that contained outages, on a
+Friday with four samples.
+
+**Overrun-and-skip is refuted.** The scheduler runs `max_instances: 1` with a 60-second misfire grace
+(`core/scheduler.py:39-46`), so a run longer than its interval would silently halve the rate, which
+fits a 2x gap exactly. It is not what happens: `options.pipeline_duration_ms` for NQ is p50 263 ms,
+p95 6.2 s, max 8.1 s, three orders of magnitude short of 20 minutes. ES tops out at 22.2 s. There are
+also zero `Scheduled job missed` lines in 8h43m of ES log.
+
+**What is actually left** is whole-day and half-day loss arriving on all three products at once. That
+is the stack availability problem, not the options path, and it should not be filed as an options
+defect. One thing worth carrying to whoever picks it up: `069242a` (D290, the bounded-buffer wedge
+fix) is **already in the running image**, built 2026-08-22T09:48Z, so whatever causes these blocks
+survived it.
+
+A loose end closed on the way past: NQ's `options.pipeline_duration_ms` stops at 2026-08-22 09:48:18Z
+while ES's and GC's stay current. That is not a bug. It is the image build timestamp, to the second.
+
 ---
 
 ## GC MONTHLY
@@ -221,10 +256,33 @@ wire removed, and the threaded spec symbology ignored. Four are killed by exactl
 does nothing until then. It is not a `config/` or `skills/` bind mount, not `frontend/dist`, and not
 `.env.prod`.
 
-**Two things left open.** Whether COMEX lists serial-month OG chains at all is unconfirmed here,
-because they were never requested, so their absence from our history is neutral evidence. The fix
-does not depend on it: OGV6 alone is at DTE 31, inside the cap, so the bucket relights either way.
-And the NQ Friday polling gap below is untouched.
+**Both of the things this section left open are now closed, 2026-08-24.**
+
+**Serial-month OG chains exist.** Asked of the plant rather than inferred: one `list_options` per
+code, sent sequentially with a `PROBE`-prefixed `underlying` so the reply subject
+(`rithmic.options.discovered.{underlying}.{exchange}`, `CommandListener.cs:407`) could not collide
+with the live feed's, and with no spot, band or DTE filter, so a zero would mean "not listed" rather
+than "pruned".
+
+| code | month | listed? | plant `expiration` | `calculate_option_expiry` | DTE | instruments |
+|---|---|---|---|---|---|---|
+| OGU6 | Sep, **serial** | yes | 20260826 | 2026-08-26 | 2 | 1546 |
+| OGV6 | Oct | yes | 20260924 | 2026-09-24 | 31 | 1458 |
+| OGX6 | Nov, **serial** | yes | 20261027 | 2026-10-27 | 64 | 1394 |
+| OGZ6 | Dec | yes | 20261124 | 2026-11-24 | 92 | 1956 |
+
+Both serial months are listed, so the walk over calendar months is right and the walk over GC futures
+months was the bug. The right-hand columns are the larger result: four expirations from the exchange,
+four matches, including the Friday walk-back (OGV6, off Fri 09-25) and the two months that need no
+walk. That is an independent check of the termination rule against a source no test touches, and it
+covers OGX6, which no stored chain ever exercised.
+
+**And the bucket predicate is a root-family test, not a DTE one.** `options/engine.py:1074` is
+`"monthly": lambda q: not q.is_weekly`, so OGU6 at DTE 2 lands in `monthly` alongside OGV6 rather than
+falling into `weekly`. The relight is measured rather than assumed.
+
+The NQ polling gap is diagnosed above, under "Adjacent, not the same thing". It is not an options
+defect.
 
 ### The options as they stood before the ruling
 

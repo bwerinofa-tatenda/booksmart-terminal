@@ -13,7 +13,7 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### GEX ladder dark buckets: GC monthly OG candidate walk (2026-08-24)
 
-**STATUS:** DONE, pending deploy
+**STATUS:** DONE in the tree; deploy HELD on another session's untracked migration
 **LAST UPDATED:** 2026-08-24
 **DONE:**
 - Fix committed, `9aef4d1d` — `GCContractCalendar.calculate_option_expiry`,
@@ -52,13 +52,18 @@ Active plan + checklist for current work. Append-only during a task. Mark items
   walked back off Fri 09-25). Over 2024-2032 the Friday clause fires 14 times
   and the pre-holiday clause 4; both are pinned.
 
-**NEXT:** nothing in the tree. The code half is closed; the one remaining step is
-the **operator's**, and it is a deploy: this is Python, not a live bind mount, so
-it ships on an image rebuild plus `scripts/deploy.ps1` and does nothing until
-then. After the deploy, the check is one query: `bucket_metrics` on the next GC
-options snapshot should carry a `monthly` key again, and the bridge's
-`symbol_search_request` lines should read `OGU6` / `OGV6` rather than
-`OGZ6` / `OGG7`.
+**NEXT:** re-run the deploy-safety check before anything else, because it is the
+only thing standing between this fix and production, and it goes stale in
+minutes on this tree. One command, and it must come back empty:
+
+    git status --porcelain -- src alembic
+
+While it is non-empty, do NOT run `scripts/deploy.ps1`: it builds from the
+working tree and then applies `alembic upgrade head` to the production database.
+When it is empty, confirm the migration delta is only what the other session
+means to ship (`select version_num from public.alembic_version;` against
+`alembic/versions/`), then deploy and verify with the `bucket_metrics` query
+under OPEN.
 
 **DECIDED:**
 - **Option A** (symbology hook) over Option B. Operator went with a decision I
@@ -89,16 +94,53 @@ options snapshot should carry a `monthly` key again, and the bridge's
   in the docstring rather than presented as measured.
 
 **OPEN:**
-- Whether COMEX lists serial-month OG chains at all is unconfirmed here: they
-  were never requested, so their absence from our history is neutral evidence.
-  The fix does not depend on it — OGV6 alone is at DTE 31, inside the 75-day cap,
-  so the bucket relights either way.
-- Adjacent and undiagnosed: NQ polled 4 times on Friday 2026-08-21 and stopped
-  3h50m before its window closed, against a 10-minute cadence. Roughly 12
-  snapshots of Friday afternoon options data are missing. Does not affect either
-  symptom above.
-- Deploy: this is Python, not a live bind mount, so it needs an image rebuild and
-  `scripts/deploy.ps1`. Nothing ships from the working tree.
+- **Deploy is HELD, and the hold is the finding.** Asked to deploy if no other
+  session would be affected, the check says one would. `scripts/deploy.ps1:511`
+  builds from the WORKING TREE, and `Dockerfile:15-16` is `COPY src/` plus
+  `COPY alembic/`, so every uncommitted file in the tree enters the production
+  image; `:573` then runs `alembic upgrade head` against the production
+  database. Measured 2026-08-24 12:5xZ: the DB is on **0038**, so a deploy
+  applies **0039, 0040 and 0041**, and `0041_signal_attempts_atr_points.py` is
+  **untracked**. It belongs to `ab9d3e3b test(attempts): pin atr availability
+  per attempt`, a red test the other session committed minutes earlier whose
+  implementation is not written. Six of its source files are mid-edit in the
+  tree as well. A migration is not undone by re-running the deploy, so this is
+  the irreversible direction. Unblocks when the tree is clean; the fix itself is
+  committed at `9aef4d1d` and waits.
+  ⚠️ `0040_pattern_episodes.py` flipped from untracked to tracked DURING this
+  check. That is the documented shared-tree hazard, that a snapshot gate is
+  perishable inside one turn, so re-measure rather than trusting this paragraph.
+- Once deployed, the check is one query: `bucket_metrics` on the next GC
+  snapshot should carry a `monthly` key, and the bridge's `symbol_search_request`
+  lines should read `OGU6` / `OGV6` rather than `OGZ6` / `OGG7`.
+
+**CLOSED SINCE:**
+- **Serial-month OG chains exist. Confirmed against the plant, not inferred.** A
+  `list_options` probe per code, sent with a `PROBE`-prefixed `underlying` so the
+  reply subject could not collide with the live feed's, and with no
+  spot/band/DTE filter so a zero would mean "not listed" rather than "pruned":
+  OGU6 1546 instruments exp 20260826, OGV6 1458 exp 20260924, OGX6 1394 exp
+  20261027, OGZ6 1956 exp 20261124. Both serial months are listed. The plant's
+  four expirations match `calculate_option_expiry` exactly, including both
+  walk-back cases, so this doubles as an independent check of the rule against a
+  source the tests never touched.
+- **`monthly` is `not q.is_weekly`** (`options/engine.py:1074`), a root-family
+  predicate rather than a DTE one, so OGU6 at DTE 2 and OGV6 at DTE 31 both land
+  in it. The relight was measured, not assumed.
+- **The NQ polling gap is NOT an NQ defect, and its premise was wrong twice.**
+  Not NQ-specific: on 2026-08-21 ES stopped at 10:49 ET, *earlier* than NQ's
+  12:40, while GC ran to 16:58. Not Friday-specific: on Wed 2026-08-19 ES stopped
+  08:25, GC 09:25 and NQ never started at all. Not a cadence fault either:
+  NQ's modal inter-snapshot gap over 20 days is **20 minutes with 104
+  occurrences**, matching `OPTIONS_FETCH_INTERVAL_MIN=20` resolved from inside
+  the container, against only 4 gaps of 40. The earlier "40-minute cadence"
+  reading was an averaging artifact of days that contained outages. Overrun and
+  `max_instances=1` skipping is refuted outright: `options.pipeline_duration_ms`
+  runs p50 263 ms, p95 6.2 s, max 8.1 s for NQ, three orders of magnitude short
+  of the 20-minute interval. What is left is whole-day and half-day loss hitting
+  all three products together, which is the stack availability problem, not the
+  options path. Note `069242a` (D290, the bounded-buffer wedge fix) is ALREADY in
+  the running image, built 2026-08-22T09:48Z, so it did not close this.
 
 ### Frontend UI: settings relocation, gear icon, ink drawings (2026-08-22)
 

@@ -5073,3 +5073,44 @@ second instrument cost one query.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
 [[sample-count-changed-meaning-mid-column]].
+
+## 2026-08-24. A deploy captures the WORKING TREE, so on a shared tree it ships the other session's unfinished migration
+
+Asked to deploy only if no other session would be affected, I looked for the answer in the obvious
+place, which is the commit log, and the obvious place cannot see it. `scripts/deploy.ps1:511` runs
+`docker compose build`, and `Dockerfile:15-16` is `COPY src/ src/` plus `COPY alembic/ alembic/`.
+The build context is the directory, not a revision. Nothing in that path consults git, and
+`.dockerignore` filters by path rather than by tracked status, so an untracked file under `src/` or
+`alembic/` enters the production image exactly like a committed one.
+
+Then `:573` runs `alembic upgrade head` against the production database.
+
+Measured that afternoon: the DB was on **0038**, `alembic/versions/` held through **0041**, and
+`0041_signal_attempts_atr_points.py` was **untracked**. It belonged to a red test the other session
+had committed eight minutes earlier, whose implementation was not written. Six more source files were
+mid-edit in the tree. Had I deployed, that migration would have been applied to production by a
+session that did not write it, for a feature that did not exist yet.
+
+**Why the ordinary checks all pass.** `git log` shows a clean history. `git status` shows a dirty
+tree, but a dirty tree normally reads as "my own scratch, ignore it" rather than as deploy input.
+The suite passes, because the untracked migration is inert until something runs alembic. The deploy
+script itself is careful, and it is: it builds to `dist.next`, gates on the migration, and leaves the
+app untouched if the migration fails. Every one of those guards protects against a **bad** change.
+None of them asks whose change it is.
+
+**And the direction of the damage is the asymmetric part.** An image is replaced by the next deploy.
+A migration is not undone by re-running one. Of everything a deploy carries, the alembic step is the
+one that cannot be walked back by repeating the action that caused it.
+
+**The rule.** Before `scripts/deploy.ps1` on this tree, `git status --porcelain -- src alembic` must
+come back empty. Not "empty except mine": a deploy cannot tell the difference, so neither should the
+gate. Then reconcile `select version_num from public.alembic_version;` against the files in
+`alembic/versions/` and confirm the delta is what the tree's owners intend to ship.
+
+**The check is perishable, which is the second half.** `0040_pattern_episodes.py` flipped from
+untracked to tracked while I was running these very commands. A deploy-safety verdict on this repo
+is good for minutes, so re-run it immediately before the deploy rather than reporting it and acting
+on it later.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[deploy-verify-the-premise-not-just-the-code]], [[feedback-recommendations-stay-mine]].
