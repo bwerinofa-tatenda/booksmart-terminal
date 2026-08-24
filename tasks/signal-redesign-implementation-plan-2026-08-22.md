@@ -6,9 +6,9 @@ STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
 closed. **P1 IS RUNNING: items 1, 2 and 3 of 4 are COMPLETE and
 mutation-checked (item 1 was both pollable-only events, item 2 the per-level
 fizzle base rate, item 3 the level grid); item 4 of 4, the session CVD seat and
-firmness, is next.** ⚠️ **Item 3 shipped its LIQ.3 half only. OPT.2's
-wall-confluence half is finished but unapplied and sits in OPEN with three
-routes, blocked on a doctrine contract rather than on code.** ⚠️ **Numbering correction, 2026-08-24:
+firmness, is next.** ✅ **Item 3 is now complete in BOTH halves. LIQ.3 shipped
+at `8480e526`; OPT.2's wall confluence took route 1 and shipped at `b547a6f8`,
+so nothing in this plan waits on the operator.** ⚠️ **Numbering correction, 2026-08-24:
 this block briefly called those two halves "item 1" and "item 2", which does not
 match P1's own list at §P1 where item 1 is BOTH pollable-only events. The list
 below is P1's numbering and the earlier one is abandoned; a resume that trusted
@@ -21,10 +21,10 @@ is unblocked.
 item 2 fails every `absorption_events` INSERT against a `0038` database. Apply it
 WITH that image, not after. `alembic heads` reads `0039 (head)` in the tree.
 LAST UPDATED: 2026-08-24. P1 items 1, 2 and 3 closed green, item 2 at
-`fab824b0` and item 3 at `8480e526`; P2's review gate is released. **One item
-waits on the operator: OPT.2's wall confluence, in OPEN, one word.** P2's
-episode-log migration was renumbered 0039 to 0040 the same day, because item 2
-consumed 0039.
+`fab824b0` and item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2);
+P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
+P2's episode-log migration was renumbered 0039 to 0040 the same day, because
+item 2 consumed 0039.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -245,6 +245,46 @@ DONE:
     1.00 half-width, so a rule widened to the full bin passed both. Two edge
     arms were added, plus one for the missing-`zone_width_ticks` fallback,
     which the golden fixture's own row shows is a real shape.
+- **P1 item 3 of 4, OPT.2 HALF COMPLETE 2026-08-24, on route 1.** RED at
+  `efc5abcf` (nine arms, four red and five green controls), GREEN at `b547a6f8`
+  (thirteen arms by close). Ruling recorded at `c0633c07`. Per **D298** this is
+  the operator going with a decision this session recommended, not the
+  operator's own call, so the reasoning stays the desk's to answer for.
+  - **Route 1 annotates the magnet and never the payload.** The tag and the
+    confluence go on the `CanonicalMagnet` inside `_build_catalogue`, so
+    `heatmap_targets_ranked` is not written, `("liquidity", "OPT")` stays a gap
+    cell, and the change is a strict SUBSET of route 3 if that cell is ever
+    opened.
+  - ⚠️ **Route 1 as literally scoped would have shipped inert, and this was
+    found while building rather than while offering.** Nothing reads a magnet's
+    `source_tags`: `_menu_suggestions` returns bare prices, `_usable_magnets`
+    and `_best_match` sort, and `structural_levels` takes prices. Q-OPT.2's own
+    words are that the two levels "score identically, which is plainly wrong",
+    and `confluence` is the only scoring hook, being the second key in both
+    sorts (`construction.py:1193`, `:1446`). **So the shipped change sets
+    `confluence` as well as the tag.** That is a coding call inside the
+    ratified route, not a fourth route.
+  - **The tolerance is half the row's OWN bin, not `target_match_ticks`.** That
+    parameter is one tick where a grid bin is twenty, so matching on it would
+    have put a wall inside the tolerance about one time in twenty: correct,
+    shipped, and invisible. Same half-bin rule LIQ.3 matches a far stack on.
+  - **Ordering guard.** The tag is appended AFTER `_is_vp_restatement` runs,
+    because that check is `all(t in _VP_STRUCTURE_TAGS ...)` and a wall tag
+    ahead of it flips a skipped row into a kept one, adding a magnet for
+    evidence already in the catalogue. Pinned by its own arm.
+  - **Block 3 now shares the wall extractor** rather than keeping its own copy
+    of the freshness and positive-strike gates, so the level marked as standing
+    at a wall and the wall magnet it stands at cannot come from different sets.
+    That refactor is what turned the surviving `strike > 0` mutant from
+    equivalent into real: dropping the guard now puts an options magnet at
+    `0.0` minus the front-run, below every price on the tape.
+  - **Verified:** 6384 passed, 27 skipped, 0 failed, against 6371 after LIQ.3.
+    Ruff clean, `scripts/vale_changed.py` clean.
+  - **Mutation-checked: twelve mutants, all killed, null control survives.**
+    Two arms were added because of the habit item 3 earned. The bin-edge arm at
+    exactly 1.00 was written BEFORE the pass this time, on the straddle-versus-
+    sit rule; the `strike > 0` mutant still survived the first pass and was
+    killed by an arm asserting a zero strike builds no wall magnet.
 NEXT: **P1 item 4 of 4, the session CVD seat (DLT.2) and firmness (DLT.3).**
 Wire `full_session_cvd` into the classifier context, and add firmness as one
 field on the existing card row rather than a new row. Read how the classifier
@@ -300,40 +340,28 @@ the old boolean contradicts its own `sources` list; the call sits in **its own
 rather than all the way to the unranked one; and distance is **re-measured**
 against the mid the grid was built on rather than carried from the marker entry,
 so the grid stays internally consistent when the two mids differ.
-OPEN: ⚠️ **OPT.2's wall-confluence half is FINISHED BUT UNAPPLIED and needs one
-word from the operator.** It is not a coding call, which is why it is here: the
-product is a change to a doctrine contract a human reads.
-- **The finding.** `heatmap_targets_ranked` is a member of
-  `OWN_PAYLOAD_KEYS["liquidity"]`. The cross-indicator matrix declares
-  `("liquidity", "OPT")` a GAP cell in `_MATRIX_GAP_CELLS`, and
-  `_MATRIX_ALLOWED_SOURCES["liquidity"]` is `frozenset({"DLT","ABS","BAR"})`.
-  Both are transcribed from `docs/specialists/_cross_indicator_matrix.md`, whose
-  `:61` names `Liquidity <- OPT` a gap and whose `:82` records OPT as a net
-  CONSUMER of LIQ, one-way into OPT. So tagging a ranked level with wall data
-  routes OPT into LIQ against the contract.
-- **Why it needs the operator rather than a careful patch.**
-  `assert_matrix_consistency` validates `CROSS_INPUT_SPEC` only, never payload
-  CONTENTS, so this would pass every gate in the repo while violating the exact
-  contract the gap cell exists to protect. A silent violation of a doctrine
-  contract is the one thing that must not be decided by the session holding the
-  keyboard.
-- **Three routes, so the decision is one word.** (1) **Annotate inside
-  `_build_catalogue` only**: legal under the matrix today because it never
-  touches the specialist payload, construction-only in blast radius, and a
-  strict SUBSET of route 3, so it survives whichever route is later chosen.
-  This is the one I recommend. (2) **Via the options specialist**, which
-  already consumes LIQ, so the confluence is stated on the side the matrix
-  already allows. (3) **Change the matrix**, opening `liquidity <- OPT`, which
-  is the largest change and the only one that makes the three documents'
-  symmetric wording literally true.
+Added 2026-08-24 from P1 item 3's OPT.2 half. All sit inside the ratified route,
+so all were taken alone: the annotation sets **`confluence` and not only the tag**, because
+`source_tags` is read by nothing and a tag alone would ship inert against a
+question whose complaint is about SCORE; the match is **half the row's own
+`zone_width_ticks`** with the product's grid width as the fallback, never the
+one-tick `target_match_ticks`; the bin is **closed at its edge**; the tag is
+appended **after `_is_vp_restatement`**, which is an ordering the guard's
+`all(...)` makes load-bearing; the wall is measured against the row's **zone**
+rather than its placement price, which is the only shape where the two differ;
+and **block 3 reads the same extractor**, replacing its own copy of the
+freshness and positive-strike gates so the two wall sets cannot drift apart.
+OPEN: nothing. Both operator items closed the same day (see below), and OPT.2
+shipped on route 1 at `b547a6f8`.
 Nothing on the emission route is open. The thread question is settled: each
 product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
 config change and no `.env.prod` write. The explanation document stays paused
 behind an explicit go-ahead.
-✅ **Both operator items are CLOSED, 2026-08-24, and both were taken as
-recommended (D374, `tasks/operator-rulings.md` 2026-08-24). Per D298 neither is
-"the operator decided": both are the operator going with a decision this session
-recommended, so the reasoning stays the desk's to answer for.**
+✅ **All three operator items are CLOSED, 2026-08-24, and all three were taken
+as recommended (D374 for the first two, `tasks/operator-rulings.md` 2026-08-24
+for all three). Per D298 none of them is "the operator decided": each is the
+operator going with a decision this session recommended, so the reasoning stays
+the desk's to answer for.**
 1. **The horizon finding contradicted this plan and P4 is retargeted.** DE-9
    refuted its own question: 1h is the horizon that survives the control, in all
    twelve cells. **1h carries the verdict, 30m is secondary, 5m/10m/15m are
@@ -346,6 +374,10 @@ recommended, so the reasoning stays the desk's to answer for.**
    §2.1 itself. **The dispatch gets its own `NEXT` line in the turn it happens**,
    with the report path, the commit each reviewer reads, its scope and the `ls`
    that reveals whether it left anything behind.
+3. **OPT.2 takes route 1**, annotating inside `_build_catalogue` only, which
+   leaves the cross-indicator matrix untouched. Shipped at `b547a6f8`; the
+   detail, including the fact that the route as literally scoped would have been
+   inert, is in the DONE entry above and in the rulings register.
 
 ---
 
@@ -559,9 +591,18 @@ commit. No production code changes in P0.
    fizzle counts (`indicators/absorption/detector.py`) into the AI context as
    one field ("N bursts died at this level before this one held").
 3. **Level grid unification:** far stacks join `heatmap_targets_ranked`
-   (LIQ.3) and the gamma walls join the same grid (OPT.2), so a defended level
-   AT the put wall is distinguishable from one in open space. Grid entries
-   carry their source.
+   (LIQ.3) and a level standing at a gamma wall is marked as doing so (OPT.2),
+   so a defended level AT the put wall is distinguishable from one in open
+   space. Grid entries carry their source.
+   ⚠️ **Corrected in place 2026-08-24; this item used to read "and the gamma
+   walls join the same grid", which states the two halves symmetrically and is
+   wrong.** Walls already reach the catalogue as tier-C magnets with a
+   front-run placement, so admitting one as a grid row produces a SECOND magnet
+   for one wall at a different price. Far stacks reach no target list at all;
+   walls reach it and are merely unmarked. The same symmetric wording is in the
+   answers document at Q-OPT.2 and in
+   `docs/signal-redesign-workspace-plan-2026-08-21.md:1073-1075`, both left as
+   written. **Shipped as the annotation, on route 1, at `b547a6f8`.**
 4. **Session CVD seat (DLT.2):** wire the existing day-anchored
    `full_session_cvd` (already computed in `indicators/delta/tracker.py`,
    deliberately not killzone-reset) into the context the classifier reads.
