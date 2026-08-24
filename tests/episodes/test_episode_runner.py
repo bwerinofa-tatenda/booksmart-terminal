@@ -1,0 +1,519 @@
+"""The episode runner: live events in, episode-log rows out, and nothing else
+(P2.4).
+
+Step 4 of P2 is "log-only", and that is two claims rather than one. The first is
+that the detector reaches its verdicts from the events the live process actually
+publishes, which is a different question from the replay in
+``test_stop_run_reclaim.py``: there the detector was handed the fields it wanted,
+here it has to find them across ``SweepEvent``, ``LiquidityKeyLevelEvent``,
+``SVIUpdate``, ``LiquidityMarkerEvent``, ``AbsorptionEvent`` and the trade tape.
+The sweep carries none of the level's role, its zone width or the regime pair.
+The second claim is that the row is the ONLY thing that leaves: no Telegram, no
+signal path, no event of its own.
+
+The fixture is the same four GCZ6 episodes, replayed through the bus shapes, so
+the verdicts and the resolution stamps here must match ``_EXPECTED`` in the
+detector's own test exactly. A divergence is the wiring losing something the
+detector was given directly.
+
+**Minute closes are reconstructed from the trade tape**, because there is no live
+bar-close callback: ``RithmicBarFeed`` has no close hook and ``seed_bar`` has no
+live caller, which is the same finding that made the trade tape the clock for
+``ValueAreaAcceptanceTracker``. Each fixture bar becomes one print inside its own
+minute, so the print that rolls the minute over closes the one before it at the
+boundary between them.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from booksmart.episodes.runner import EpisodeRunner
+
+from booksmart.core import runtime_flags
+from booksmart.core.event_bus import EventBus
+from booksmart.core.types import (
+    AbsorptionEvent,
+    LiquidityKeyLevelEvent,
+    LiquidityMarkerEvent,
+    Side,
+    SVIUpdate,
+    SweepEvent,
+    TradeEvent,
+)
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stop_run_reclaim_tape.json"
+
+_GC_TICK = 0.10
+_GC_NEAR_MAX = 100
+
+_UTC = timezone.utc
+
+
+def _ts(raw: str) -> datetime:
+    return datetime.fromisoformat(raw)
+
+
+def _by_id(sweep_id: int) -> dict:
+    episodes = json.loads(_FIXTURE.read_text(encoding="utf-8"))["episodes"]
+    return next(e for e in episodes if e["sweep_id"] == sweep_id)
+
+
+class _SpyWriter:
+    """Stands in for the batch writer, recording the TABLE KEY as well as the
+    row. Log-only is a claim about where the row went, and a spy that kept only
+    rows could not tell one table from another."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict]] = []
+
+    def add(self, table_key: str, row: dict) -> None:
+        self.calls.append((table_key, row))
+
+
+def _runner(instrument: str = "GCZ6") -> tuple[EpisodeRunner, _SpyWriter]:
+    writer = _SpyWriter()
+    runner = EpisodeRunner(
+        instrument=instrument,
+        tick_size=_GC_TICK,
+        near_max_ticks=_GC_NEAR_MAX,
+        batch_writer=writer,
+    )
+    return runner, writer
+
+
+def _key_level(
+    at: datetime,
+    price: float,
+    role: str,
+    zone_width_ticks: int,
+    event_type: str = "NEW_LEVEL",
+    instrument: str = "GCZ6",
+) -> LiquidityKeyLevelEvent:
+    return LiquidityKeyLevelEvent(
+        instrument=instrument,
+        timestamp=at,
+        price_zone=price,
+        zone_width_ticks=zone_width_ticks,
+        avg_volume=500,
+        role=role,
+        event_type=event_type,
+        persistence_pct=0.0,
+        distance_ticks=0,
+    )
+
+
+def _svi(at: datetime, instant: str, confirmed: str, instrument: str = "GCZ6") -> SVIUpdate:
+    return SVIUpdate(
+        instrument=instrument,
+        timestamp=at,
+        bucket_volume=500,
+        buckets_completed=40,
+        bucket_duration_seconds=30.0,
+        signed_imbalance=0.0,
+        signed_pressure_short=0.0,
+        signed_pressure_long=0.0,
+        signed_pressure_ema=None,
+        cum_signed_volume=0,
+        persistence_lag1=0.0,
+        persistence_lag_k=[],
+        run_length=0,
+        sign_flip_rate=0.0,
+        imbalance_dispersion=0.0,
+        lead_corr_k=0.0,
+        pressure_price_divergence=False,
+        flow_regime=confirmed,
+        instant_regime=instant,
+    )
+
+
+def _sweep(
+    at: datetime,
+    price_level: float,
+    side: Side,
+    displacement_ticks: float,
+    outcome: str = "BROKEN",
+    instrument: str = "GCZ6",
+) -> SweepEvent:
+    return SweepEvent(
+        instrument=instrument,
+        timestamp=at,
+        price_level=price_level,
+        volume=200,
+        side=side,
+        time_window_ms=1000,
+        aggressor_trades=12,
+        first_trade_time=at,
+        last_trade_time=at,
+        detection_method="IMPACT",
+        displacement_ticks=displacement_ticks,
+        outcome=outcome,
+    )
+
+
+def _marker(
+    at: datetime, price_level: float, side: str, state: str, instrument: str = "GCZ6"
+) -> LiquidityMarkerEvent:
+    return LiquidityMarkerEvent(
+        instrument=instrument,
+        timestamp=at,
+        price_level=price_level,
+        event_type="STACKING",
+        side=side,
+        volume_delta=100,
+        volume_before=100,
+        volume_after=200,
+        at_key_level=True,
+        marker_state=state,
+    )
+
+
+def _absorption(
+    at: datetime, price_level: float, absorbing_side: Side | None, instrument: str = "GCZ6"
+) -> AbsorptionEvent:
+    return AbsorptionEvent(
+        instrument=instrument,
+        timestamp=at,
+        price_level=price_level,
+        volume=150,
+        side=Side.BUY,
+        time_window_ms=1000,
+        aggressor_trades=8,
+        first_trade_time=at,
+        last_trade_time=at,
+        detection_method="IMPACT",
+        absorbing_side=absorbing_side,
+    )
+
+
+def _trade(at: datetime, price: float, instrument: str = "GCZ6") -> TradeEvent:
+    return TradeEvent(
+        instrument=instrument,
+        exchange_timestamp=at,
+        price=price,
+        volume=1,
+        side=Side.BUY,
+    )
+
+
+def _fixture_stream(episode: dict) -> list[object]:
+    """Build one captured episode as the events the live bus carries, in tape
+    order.
+
+    Every bar becomes a print 59 seconds into its own minute, so the print that
+    rolls a minute over carries that minute's real close price and the runner
+    closes it at the boundary. The rank breaks ties on identical stamps: the
+    level and the regime are state the sweep reads, so they precede it.
+    """
+    instrument = episode["instrument"]
+    sweep, level, regime = episode["sweep"], episode["level"], episode["regime"]
+
+    ranked: list[tuple[datetime, int, object]] = [
+        (
+            _ts(level["at"]),
+            0,
+            _key_level(
+                _ts(level["at"]),
+                level["price"],
+                level["role"],
+                level["zone_width_ticks"],
+                instrument=instrument,
+            ),
+        ),
+        (
+            _ts(regime["at"]),
+            0,
+            _svi(_ts(regime["at"]), regime["instant"], regime["confirmed"], instrument=instrument),
+        ),
+        (
+            _ts(sweep["at"]),
+            1,
+            _sweep(
+                _ts(sweep["at"]),
+                sweep["price_level"],
+                Side(sweep["side"]),
+                sweep["displacement_ticks"],
+                sweep["outcome"],
+                instrument=instrument,
+            ),
+        ),
+    ]
+    for m in episode["markers"]:
+        ranked.append(
+            (
+                _ts(m["at"]),
+                2,
+                _marker(_ts(m["at"]), m["price_level"], m["side"], m["state"], instrument),
+            )
+        )
+    for a in episode["absorptions"]:
+        side = Side(a["absorbing_side"]) if a["absorbing_side"] else None
+        ranked.append(
+            (_ts(a["at"]), 2, _absorption(_ts(a["at"]), a["price_level"], side, instrument))
+        )
+    for b in episode["bars"]:
+        at = _ts(b["at"]) + timedelta(seconds=59)
+        ranked.append((at, 3, _trade(at, b["close"], instrument)))
+
+    return [event for _, _, event in sorted(ranked, key=lambda item: (item[0], item[1]))]
+
+
+_HANDLERS = {
+    LiquidityKeyLevelEvent: "on_key_level",
+    SVIUpdate: "on_svi_update",
+    SweepEvent: "on_sweep",
+    LiquidityMarkerEvent: "on_marker",
+    AbsorptionEvent: "on_absorption",
+    TradeEvent: "on_trade",
+}
+
+
+def _feed(runner: EpisodeRunner, events: list[object]) -> None:
+    for event in events:
+        getattr(runner, _HANDLERS[type(event)])(event)
+
+
+# The same four episodes the detector's own replay pins, with the same verdicts
+# and the same resolution stamps. A divergence here is the wiring, not the rules.
+_EXPECTED = [
+    (1714, "PROMOTED", "2026-08-21T06:46:00+00:00", "DRIFT_LONG"),
+    (1720, "INVALIDATED", "2026-08-21T08:07:00+00:00", "DRIFT_SHORT"),
+    (1799, "EXPIRED", "2026-08-24T10:00:00+00:00", "NEUTRAL"),
+    (1745, "PROMOTED", "2026-08-21T12:08:57.092558+00:00", "CHOPPY"),
+]
+
+
+@pytest.mark.parametrize(
+    ("sweep_id", "verdict", "resolved_at", "regime"),
+    _EXPECTED,
+    ids=[str(row[0]) for row in _EXPECTED],
+)
+def test_the_live_event_shapes_reach_the_recorded_verdict(sweep_id, verdict, resolved_at, regime):
+    runner, writer = _runner()
+
+    _feed(runner, _fixture_stream(_by_id(sweep_id)))
+
+    assert len(writer.calls) == 1
+    table_key, row = writer.calls[0]
+    assert table_key == "pattern_episodes"
+    assert row["episode_type"] == "STOP_RUN_RECLAIM"
+    assert row["verdict"] == verdict
+    assert row["resolved_at"] == _ts(resolved_at)
+    assert row["confirmed_regime"] == regime
+
+
+async def test_subscribe_routes_every_stream_the_runner_needs():
+    """The subscription map is its own failure mode: a handler wired to the
+    wrong type, or a type left out, loses one input silently and the detector
+    just never opens. Publishing a whole episode through a real bus is what
+    proves all six arrive."""
+    runner, writer = _runner()
+    bus = EventBus()
+    runner.subscribe(bus)
+
+    for event in _fixture_stream(_by_id(1714)):
+        await bus.publish(event)
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["verdict"] == "PROMOTED"
+
+
+def test_the_episode_layer_reaches_no_delivery_path():
+    """Log-only, stated as what the layer may import. The table-key assertions
+    above pin where the row goes; this pins that nothing else can be added
+    without the guard firing, which is the half a row assertion cannot see."""
+    package = Path(__file__).resolve().parents[2] / "src" / "booksmart" / "episodes"
+    forbidden = ("telegram", "formatters", "bot", "signals", "ai.")
+
+    offenders = [
+        (path.name, line.strip())
+        for path in sorted(package.rglob("*.py"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.startswith(("import ", "from ")) and any(f in line for f in forbidden)
+    ]
+
+    assert offenders == []
+
+
+def test_a_sweep_with_no_known_level_opens_nothing():
+    """The three fields the detector needs and the sweep does not carry come off
+    the key-level grid, so a break at a price the grid never named is not an
+    episode of this pattern."""
+    runner, writer = _runner()
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert writer.calls == []
+
+
+def test_the_nearest_level_inside_the_band_owns_the_break():
+    """A sweep prints at a traded price, never at the level's own bin, so the
+    two are not equal. Half the level's own ``zone_width_ticks`` is the same
+    rule OPT.2 matches a wall on. The nearest wins so one break is one episode:
+    two rows for one break would double-count the base rate."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    runner.on_key_level(_key_level(seen, 4621.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    # 4 ticks from 4620.0 and 6 from 4621.0, both inside the 10-tick half-zone.
+    runner.on_sweep(_sweep(at, 4620.4, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["level_price"] == 4620.0
+
+
+@pytest.mark.parametrize(
+    ("sweep_price", "opens"),
+    [(4621.0, True), (4621.1, False)],
+    ids=["on-the-band", "outside-the-band"],
+)
+def test_the_band_is_half_the_zone_and_is_inclusive(sweep_price, opens):
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    # zone_width_ticks 20 at a 0.10 tick: the half-zone is exactly 1.00 in price.
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, sweep_price, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert bool(writer.calls) is opens
+
+
+def test_a_removed_level_stops_owning_a_later_break():
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20, event_type="LEVEL_REMOVED"))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert writer.calls == []
+
+
+def test_an_unknown_role_opens_nothing():
+    """The grid publishes ``unknown`` as a role in its own right. Direction comes
+    from the role, so there is no side to trade and no episode to log."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "unknown", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert writer.calls == []
+
+
+def test_seeding_drops_the_input_rather_than_the_row():
+    """Suppressing at the store alone would leave a candidate opened from
+    replayed tape in flight, to resolve into a live row once seeding ended. The
+    seeder replays a bounded recent window on every restart, so that row would
+    double-count the base rate the log exists to measure."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert writer.calls == []
+
+
+def test_the_minute_closes_at_its_boundary_not_at_its_last_print():
+    """The stamp is the boundary and the price is the last print, which is what
+    ``minute_bars`` holds and what the replay fixture feeds.
+
+    The discriminating case is a break detected AFTER that minute's last print:
+    here the sweep lands at 06:44:59.99 and the close printed at 06:44:59.95.
+    Stamped at the boundary the bar is 06:45:00, after the break, so the hammer
+    reclaim counts. Stamped at the last print it precedes the break and
+    ``on_bar`` skips it, which loses the shape ``RECLAIM_WINDOW_BARS`` counts
+    from.
+    """
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    runner.on_trade(_trade(datetime(2026, 8, 21, 6, 44, 30, tzinfo=_UTC), 4619.0))
+    runner.on_trade(_trade(datetime(2026, 8, 21, 6, 44, 59, 950000, tzinfo=_UTC), 4621.0))
+    runner.on_sweep(
+        _sweep(datetime(2026, 8, 21, 6, 44, 59, 990000, tzinfo=_UTC), 4620.0, Side.SELL, -6.0)
+    )
+    # Rolls 06:44 over: closed at 06:45:00 with the 4621.0 print as its close.
+    runner.on_trade(_trade(datetime(2026, 8, 21, 6, 45, 30, tzinfo=_UTC), 4619.5))
+    # Nothing confirms, so the deadline at 06:50:00 is what resolves it.
+    runner.on_trade(_trade(datetime(2026, 8, 21, 6, 51, 30, tzinfo=_UTC), 4619.4))
+    runner.on_trade(_trade(datetime(2026, 8, 21, 6, 52, 30, tzinfo=_UTC), 4619.3))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["verdict"] == "EXPIRED"
+    assert row["transitions"] == [
+        ["BROKEN", "2026-08-21T06:44:59.990000+00:00"],
+        ["RECLAIMED", "2026-08-21T06:45:00+00:00"],
+    ]
+    assert row["resolved_at"] == datetime(2026, 8, 21, 6, 50, tzinfo=_UTC)
+
+
+def test_a_late_print_from_a_closed_minute_does_not_move_a_judged_close():
+    """The same rule ``ValueAreaAcceptanceTracker`` applies, for the same reason.
+    Without it the 4621.0 print below would become the 06:45 close and turn an
+    invalidation into a reclaim."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.on_trade(_trade(at.replace(minute=44, second=58), 4619.5))
+    runner.on_trade(_trade(at.replace(minute=45, second=30), 4619.4))
+    runner.on_trade(_trade(at.replace(minute=44, second=59), 4621.0))
+    runner.on_trade(_trade(at.replace(minute=46, second=30), 4619.3))
+    runner.on_trade(_trade(at.replace(minute=47, second=30), 4619.2))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["verdict"] == "INVALIDATED"
+
+
+def test_the_regime_pair_on_the_row_is_the_latest_seen():
+    """The sweep carries no regime, so the pair is read off the last
+    ``SVIUpdate``. SVI.2: the instant read stamps the episode and the confirmed
+    one is what the ledger will read, so both ride and neither substitutes."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    runner.on_svi_update(_svi(seen, "NEUTRAL", "NEUTRAL"))
+    runner.on_svi_update(_svi(seen.replace(minute=43), "DRIFT_SHORT", "DRIFT_LONG"))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["instant_regime"] == "DRIFT_SHORT"
+    assert row["confirmed_regime"] == "DRIFT_LONG"
