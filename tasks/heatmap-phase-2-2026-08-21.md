@@ -22,11 +22,29 @@
   `HEAT_COLUMN`. The probe runs no server and no client, so both need a real dashboard connecting
   to the running NQ process; that is the last unrun line of `tasks/deploy-handoff-2026-08-22.md`
   section 5.
-  ⛔ **AND BOTH ARE THE OPERATOR'S, on a credential rather than on a classifier, which is the one
+  ✅ **BOTH ARE NOW RUN AND BOTH PASS, 2026-08-24 16:27Z to 16:31Z, D384.** The operator supplied a
+  temporary `WS_AUTH_PASSPHRASE`, which released the handover below. **Check A: 571 BKH2 columns in
+  29.95 s at 19.06/s on a socket that negotiated `booksmart-binary-v1`.** The magic and the size
+  band are both correct. **Check B: the stable key `websocket.heat_evictions` fires**, with `total=N` emitted
+  unconditionally on departure (zero included) and `state=started` firing only on the 0 to 1 edge;
+  a client that evicted nothing produced `total=0` and no `state=started`, which is the predicted
+  line shape. 📐 **The producer is corroborated from the far end of the wire: 571 delivered plus 24
+  evicted is 595 over 29.95 s, or 19.87 columns a second against the 20.0 that
+  `heatmap_sample_interval_ms=50` implies**, which reproduces BENCH 3's "missing slots 0.000%" by a
+  different route and identifies the delivery shortfall as a consumer property. 🔑 **The control
+  that matters ran unsubscribed: zero columns while receiving 4,852 msgpack frames**, so `_topics_allow`
+  was provably admitting that client to every other stream and the M1 explicit-membership guard still
+  refused it. That is the guard proven load-bearing in production rather than only in its unit test.
+  ⚠️ **Two things are NOT covered and are named rather than folded in.** The app's own wiring from
+  `ConnectionManager` to `heatMailboxes` was not exercised, because the browser extension was not
+  connected; it stays pinned by `liveHeatWiring.test.tsx` and the live bundle carries it. And no
+  client that actually consumed columns reached `total=0`, which is carried as **DE-22**. Full
+  record: `tasks/heat-column-client-checks-2026-08-24.md`.
+  ~~⛔ **AND BOTH ARE THE OPERATOR'S, on a credential rather than on a classifier, which is the one
   handover on this plan that no retry can clear.** They need an authenticated client and the
   credential is `WS_AUTH_PASSPHRASE` in `.env.prod`, which the secrets rule puts out of reach in
   both directions: it cannot be read, and `server.py:585` gates the handler on
-  `booksmart_authenticated` so there is no unauthenticated route past it either.
+  `booksmart_authenticated` so there is no unauthenticated route past it either.~~
   ✅ **The SERVER half is confirmed, 2026-08-23 23:0xZ, so what is handed over is one action and
   not an investigation.** NQ logged `server listening on 0.0.0.0:8765` at 22:32:02Z, which also
   proves `WS_AUTH_ENABLED` is true without reading it, since `start()` returns early and logs

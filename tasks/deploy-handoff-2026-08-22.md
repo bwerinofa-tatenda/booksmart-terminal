@@ -201,11 +201,22 @@ tape is done and passed; the three that need the reopen are still open and uncha
   requires explicit membership rather than `_topics_allow`, because a client inside its connect
   window has no recorded topic set and the back-compat rule would otherwise hand it twenty binary
   frames a second it cannot parse.
-  ⛔ **OPERATOR'S, and it is the only kind of remaining item that is not mine for a reason other
+  ✅ **RUN AND PASSED 2026-08-24, D384.** 571 BKH2 columns in 29.95 s at 19.06/s over the caddy edge
+  at `wss://localhost/ws/nq`, on a socket that negotiated `booksmart-binary-v1`. ⚠️ **The sentence
+  above, "A JSON client must receive none", is SHORTHAND and was measured to be wrong as literally
+  written: a JSON-negotiated socket that explicitly subscribes receives 362 columns.** That is
+  correct behaviour. `server.py:928-936` gates on **explicit membership and not on the negotiated
+  subprotocol**, and the case its comment defends against is a client inside its connect window with
+  no recorded topic set. The literal reading is also unreachable in production, since
+  `protocol.ts:21-25` always offers both wire subprotocols. **The control that tests what the
+  sentence means: an unsubscribed client got zero columns while receiving 4,852 other frames.**
+  🔑 **The route needs `?heat=1`** (`liveHeatWiring.test.tsx:108` against `:121`), which is not
+  optional and is the one way this check silently measures nothing.
+  ~~⛔ **OPERATOR'S, and it is the only kind of remaining item that is not mine for a reason other
   than a classifier.** It needs an authenticated client, and the credential is `WS_AUTH_PASSPHRASE`
   in `.env.prod`, which the secrets rule puts out of reach in both directions: I cannot read it and
   there is no unauthenticated route past it. `server.py:585` gates the handler on
-  `booksmart_authenticated`, so an anonymous socket is closed before it can subscribe to anything.
+  `booksmart_authenticated`, so an anonymous socket is closed before it can subscribe to anything.~~
   ✅ **THE SERVER HALF IS CONFIRMED SO THE HANDOVER IS ONE ACTION RATHER THAN AN INVESTIGATION**,
   measured 2026-08-23 23:0xZ. NQ logged `server listening on 0.0.0.0:8765` and
   `WebSocket server started on ws://0.0.0.0:8765` at 22:32:02Z, which also proves `WS_AUTH_ENABLED`
@@ -231,8 +242,18 @@ tape is done and passed; the three that need the reopen are still open and uncha
   exactly one line, `total=0`, and no `state=started`. The zero is deliberately positive rather
   than silent, because an empty grep otherwise means both "nothing was evicted" and "the line was
   removed". A `state=started` line means that client is shedding columns now.
-  ⛔ **OPERATOR'S, same gate as the bullet above and for the same reason: the line cannot exist
-  until an authenticated client connects.** ✅ **Measured to the point where only that is left:**
+  ✅ **RUN AND PASSED 2026-08-24, D384, and BOTH halves are confirmed separately.** `total=N` is
+  emitted unconditionally on departure with zero included, and `state=started` fires only on the
+  0 to 1 edge: an unsubscribed client produced `total=0` with no `state=started`, and three
+  subscribed clients produced the edge warning plus `total=99`, `total=24` and `total=27`.
+  ⚠️ **What did NOT reproduce is this bullet's own expected value.** No client that actually
+  consumed columns reached `total=0`; the fastest receive loop available still shed 24 over 30 s,
+  and the measured `total=0` came from a client receiving nothing at all. So the line shape is
+  proven and the prediction is not. Whether a browser is fast enough is untested and is carried as
+  **DE-22**, which also notes that Phase 3's renderer makes the consumer's job harder rather than
+  easier. Full record: `tasks/heat-column-client-checks-2026-08-24.md`.
+  ~~⛔ **OPERATOR'S, same gate as the bullet above and for the same reason: the line cannot exist
+  until an authenticated client connects.**~~ ✅ **Measured to the point where only that is left:**
   `_client_heat_evictions` is present in the deployed image at `:401`, `:555` and `:618`, and a
   grep over the whole NQ log since the 22:31:47Z recreate returns **zero** `heat_evictions` lines.
   🔑 **Read that zero as the expected state and not as a finding.** `:618` seeds the counter on
