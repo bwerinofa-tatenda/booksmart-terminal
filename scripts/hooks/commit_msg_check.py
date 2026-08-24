@@ -21,6 +21,7 @@ Install (once per clone, the hook directory is tracked so nothing is copied):
 
 from __future__ import annotations
 
+import codecs
 import re
 import sys
 
@@ -141,14 +142,37 @@ def check(message: str) -> list[str]:
     return problems
 
 
+def _strip_bom(path: str) -> None:
+    """Remove a leading UTF-8 BOM from the message file, in place, on bytes."""
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    if not raw.startswith(codecs.BOM_UTF8):
+        return
+    with open(path, "wb") as handle:
+        handle.write(raw[len(codecs.BOM_UTF8) :])
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print("commit-msg: no message file given", file=sys.stderr)
         return 1
-    # utf-8-sig, not utf-8: PowerShell 5.1's `Set-Content -Encoding utf8` writes a
-    # BOM, and plain utf-8 decodes it into U+FEFF at the head of the subject. The
-    # prefix check then fails on a subject whose prefix is right there, which sends
-    # you to rewrite a correct line. The codec is a no-op when no BOM is present.
+    # PowerShell 5.1's `Set-Content -Encoding utf8` and `Out-File -Encoding utf8`
+    # both write a BOM, so a message composed the documented way on this host
+    # arrives with EF BB BF in front of the prefix. Strip it from the file.
+    #
+    # Decoding it away is not enough, and that was D385's defect: the codec below
+    # governs only what this hook READS, while git stores the file's raw bytes, so
+    # a tolerated BOM still lands at the head of the subject in the object store
+    # where it defeats any `^type\(scope\):` grep over the history. 70db73de
+    # reached origin/main that way. A commit-msg hook may rewrite the message file
+    # and git reads the rewritten version back, which is how `Signed-off-by` is
+    # added, so the repair belongs here rather than in an error message: refusing
+    # the commit would put friction on a line that is otherwise correct.
+    #
+    # On bytes, not by decoding and re-encoding, because a text-mode rewrite on
+    # this host translates every line ending. utf-8-sig stays as well, since it
+    # costs nothing and keeps the read correct if this strip is ever removed.
+    _strip_bom(argv[1])
     with open(argv[1], encoding="utf-8-sig") as handle:
         problems = check(handle.read())
     if not problems:
