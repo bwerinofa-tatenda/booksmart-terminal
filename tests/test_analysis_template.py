@@ -74,17 +74,19 @@ def _restore_module_state():
         dict(PRICE_REGIME_THRESHOLDS),
         dict(reward.REWARD_DELTA_FLOOR),
         dict(reward.REWARD_RETURNS_FLOOR_POINTS),
+        reward.DIRECTIONAL_DELTA_FLOOR_30M,
         bias_tracker._PRICE_TOLERANCE,
         bias_tracker._near.__defaults__,
     )
     yield
-    pr, rd, rr, tol, defaults = saved
+    pr, rd, rr, dir30, tol, defaults = saved
     PRICE_REGIME_THRESHOLDS.clear()
     PRICE_REGIME_THRESHOLDS.update(pr)
     reward.REWARD_DELTA_FLOOR.clear()
     reward.REWARD_DELTA_FLOOR.update(rd)
     reward.REWARD_RETURNS_FLOOR_POINTS.clear()
     reward.REWARD_RETURNS_FLOOR_POINTS.update(rr)
+    reward.DIRECTIONAL_DELTA_FLOOR_30M = dir30
     bias_tracker._PRICE_TOLERANCE = tol
     bias_tracker._near.__defaults__ = defaults
 
@@ -264,7 +266,7 @@ def test_mutators_byte_equivalent_with_template(_restore_module_state, fixture):
     assert bias_tracker._near.__defaults__ == (fixture["bias_tracker_price_tolerance"],)
 
 
-def test_configure_installs_the_directional_floor(tmp_path, monkeypatch):
+def test_configure_installs_the_directional_floor(tmp_path, _restore_module_state):
     """The badge threshold rides the reward_floors section (D-B2, D386).
 
     It is not a reward floor and its key is named so it cannot be read as one:
@@ -273,20 +275,21 @@ def test_configure_installs_the_directional_floor(tmp_path, monkeypatch):
     they share a mechanism, a module and a call site, which is cheaper than a
     second dataclass plus a second configure function for one number.
 
-    monkeypatch both seeds a value the template cannot have produced, so the
-    assertion proves a write rather than a default, and undoes the rebind:
-    ``configure_reward_floors`` has no inverse.
+    The 999 is a value no template here produces, so the assertion proves a
+    write rather than agreeing with the default by accident.
     """
     from booksmart.indicators.delta import reward
 
-    monkeypatch.setattr(reward, "DIRECTIONAL_DELTA_FLOOR_30M", 999)
+    reward.DIRECTIONAL_DELTA_FLOOR_30M = 999
     p = tmp_path / "t.yaml"
     p.write_text("reward_floors:\n  directional_30m: 480\n", encoding="utf-8")
     configure_reward_floors(load_template(p))
     assert reward.DIRECTIONAL_DELTA_FLOOR_30M == 480
 
 
-def test_a_section_without_the_directional_floor_leaves_the_default(tmp_path, monkeypatch):
+def test_a_section_without_the_directional_floor_leaves_the_default(
+    tmp_path, _restore_module_state
+):
     """Absence has to be inert, because absence is the shipped state.
 
     ``_section`` rejects an unknown key and ``config/`` is a live bind mount,
@@ -297,7 +300,7 @@ def test_a_section_without_the_directional_floor_leaves_the_default(tmp_path, mo
     """
     from booksmart.indicators.delta import reward
 
-    monkeypatch.setattr(reward, "DIRECTIONAL_DELTA_FLOOR_30M", 999)
+    reward.DIRECTIONAL_DELTA_FLOOR_30M = 999
     p = tmp_path / "t.yaml"
     p.write_text("reward_floors:\n  delta: { 5m: 1 }\n", encoding="utf-8")
     configure_reward_floors(load_template(p))

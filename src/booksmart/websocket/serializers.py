@@ -34,7 +34,7 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
-from booksmart.indicators.delta.reward import axis_r_verdict
+from booksmart.indicators.delta.reward import axis_r_verdict, delta_state
 from booksmart.indicators.large_trades import (
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
@@ -139,8 +139,16 @@ def serialize_delta(event: DeltaUpdate) -> dict:
     per-product floors that ``products.templates.configure_reward_floors``
     installs into this process, and a browser has no way to know them.
 
+    The 30m row additionally carries ``delta_state``, the header badge's
+    BUYERS_PAYING / SELLERS_PAYING / BALANCED read, or ``None`` when the
+    window is too thin to judge. Same reason it is computed here: its floor is
+    per-product and calibrated (D386), and the browser has no way to know it.
+    It rides the 30m row ALONE because that is the row the badge reads and the
+    row the floor was measured on; emitting it on all seven with six nulls
+    would make ``None`` mean both "not this timeframe" and "cannot judge".
+
     The comprehension below already copies each row to strip
-    ``signal_horizon``; the verdict goes onto that copy, never onto
+    ``signal_horizon``; both fields go onto that copy, never onto
     ``event.timeframes``, which the tracker still owns.
     """
     timeframes = {
@@ -150,6 +158,8 @@ def serialize_delta(event: DeltaUpdate) -> dict:
     for name, row in timeframes.items():
         verdict = axis_r_verdict(name, row)
         row["axis_r"] = None if verdict is None else asdict(verdict)
+    if "30m" in timeframes:
+        timeframes["30m"]["delta_state"] = delta_state(timeframes["30m"])
     return {
         "eventType": "DELTA",
         "instrument": event.instrument,

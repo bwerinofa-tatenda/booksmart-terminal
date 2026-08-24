@@ -197,6 +197,11 @@ class TierTemplate:
 class RewardFloorsTemplate:
     delta: dict[str, float] | None = None
     returns_points: dict[str, float] | None = None
+    # The terminal header badge's threshold (D386). Not a reward floor and
+    # named so it cannot be read as one: the two above are p95 payoff floors,
+    # this is the two-thirds quantile of abs(30m net delta). It shares the
+    # section because it shares a mechanism, a module and a call site.
+    directional_30m: float | None = None
 
 
 @dataclass(frozen=True)
@@ -467,7 +472,15 @@ def configure_vol_regime(template: AnalysisTemplate) -> None:
 
 
 def configure_reward_floors(template: AnalysisTemplate) -> None:
-    """Overwrite the reward-floor dicts in place from the template."""
+    """Install the reward-floor section, which carries two kinds of floor.
+
+    The two dicts are Axis-R's p95 payoff floors and are mutated IN PLACE,
+    because importers hold a reference to them. ``directional_30m`` is the
+    header badge's threshold and is a scalar, so it can only be REBOUND, and a
+    rebind does not reach an importer that took a copy. Nothing outside
+    ``indicators/delta/reward.py`` names that value for exactly that reason;
+    the module reads its own global at call time (D-B1, D386).
+    """
     rf = template.reward_floors
     if rf is None:
         return
@@ -479,6 +492,8 @@ def configure_reward_floors(template: AnalysisTemplate) -> None:
     if rf.returns_points is not None:
         reward.REWARD_RETURNS_FLOOR_POINTS.clear()
         reward.REWARD_RETURNS_FLOOR_POINTS.update(rf.returns_points)
+    if rf.directional_30m is not None:
+        reward.DIRECTIONAL_DELTA_FLOOR_30M = rf.directional_30m
 
 
 def configure_bias_tracker(template: AnalysisTemplate) -> None:

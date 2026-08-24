@@ -36,6 +36,22 @@ REWARD_DELTA_FLOOR = {"5m": 200, "10m": 400, "15m": 500, "30m": 600, "1h": 800,
 REWARD_RETURNS_FLOOR_POINTS = {"5m": 5.0, "10m": 10.0, "15m": 12.5, "30m": 15.0,
                                "1h": 20.0, "4h": 40.0, "8h": 40.0}
 
+# The terminal header badge's directional floor: the net delta at which 30
+# minutes of aggressor flow is one-sided enough to name a side instead of
+# reading BALANCED. A DIFFERENT statistic from the two floors above, answering
+# a different question. Theirs is the p95 of abs(net delta) and asks whether a
+# reading is big enough to trade; this is the two-thirds quantile of the same
+# quantity and asks only whether there is a side at all. Gold's value: ES 480
+# and NQ 290 arrive from their own templates. Measured over 2026-08-04 to
+# 2026-08-24 in docs/cvd-badge-calibration-2026-08-24.md (D386), which also
+# records why the 300 it replaces was never calibrated at all.
+#
+# This one is a SCALAR, so configure_reward_floors REBINDS it where it mutates
+# the dicts in place. A rebind does not reach an importer that took a copy, so
+# nothing outside this module may name it: delta_state below reads the module
+# global on every call and is the only reader there is.
+DIRECTIONAL_DELTA_FLOOR_30M = 200
+
 
 @dataclass(frozen=True)
 class AxisR:
@@ -112,3 +128,33 @@ def axis_r_verdict(timeframe: str, tf: dict) -> AxisR | None:
         return AxisR("DIVERGENT", side, below_floor)
     # Same sign below the returns floor, or exactly flat returns.
     return AxisR("UNREWARDED", side, below_floor)
+
+
+def delta_state(tf: dict) -> str | None:
+    """Classify a 30m row's net aggressor pressure for the terminal header.
+
+    Returns BUYERS_PAYING, SELLERS_PAYING, BALANCED, or None when the row
+    cannot be judged at all, which the header renders as WARMING UP. None is
+    never coerced to BALANCED: a half-filled window that happens to net near
+    zero is an unfinished measurement, not a balanced market.
+
+    Deliberately independent of axis_r_verdict despite sharing the fill gate.
+    That predicate needs returns, because its question is whether price PAID
+    the aggressors; this one needs only delta, because its question is whether
+    there is an aggressor side to speak of. Sharing a gate would leave the
+    header reading WARMING UP on a full window whose returns had not arrived.
+
+    The floor is read from the module global on every call, which is what
+    keeps the value configurable per product. See DIRECTIONAL_DELTA_FLOOR_30M.
+    """
+    fill = tf.get("window_fill_pct")
+    if fill is None or fill < 0.5:
+        return None
+    delta = tf.get("delta")
+    if delta is None:
+        return None
+    if delta >= DIRECTIONAL_DELTA_FLOOR_30M:
+        return "BUYERS_PAYING"
+    if delta <= -DIRECTIONAL_DELTA_FLOOR_30M:
+        return "SELLERS_PAYING"
+    return "BALANCED"
