@@ -744,6 +744,39 @@ a passive count makes the book look far more concentrated around price than it i
 whether the ratio is larger at the open, or whether the S&P and the Nasdaq sit anywhere near it.
 Each of those needs one more image on that product.
 
+**UPDATED 2026-08-24: the Nasdaq's image landed, and it splits this entry's two findings apart.**
+*Measured*, a second full-depth image, `NQU6` at 2026-08-24 08:13:11.8Z. It was taken the same way
+and read against the same §64 passive baseline for the same product. The Nasdaq traded 29,164.50 to
+29,188.25
+over the six minutes around it across 457 prints, and its band is 512 ticks either side at a
+quarter-point tick, so roughly 29,048 to 29,304.
+
+| | gold, 2026-08-21 | Nasdaq, 2026-08-24 |
+|---|---:|---:|
+| passive levels near price (§64) | 192.3 | 203.0 |
+| image levels in the same band | **673** | **642** |
+| ratio, image over passive | **3.50x** | **3.16x** |
+| total resting levels in the image | 1,310 | **2,216** |
+| share of the book outside the band | 48.6% | **71.0%** |
+
+**The first finding holds and now generalises; the second does not, and that is the useful half.**
+The passive undercount is close to the same on both products, three and a sixth against three and a
+half, so a screen switched on mid-session understates near-price depth by roughly the same factor
+whichever of these two you trade. **The far book is where they part.** The Nasdaq's image carries
+**2,216** resting levels against gold's 1,310, and **seven-tenths of them sit outside the band**
+where gold puts half. So this entry's title is right about gold and understates the Nasdaq: the
+share of the book a near-price view cannot see is a per-product property, not a constant.
+
+*Not measured and it matters, and it is the same gap on both products:* the image's extremes are
+reported but not explained. Gold spans 1000.0 to 6000.0 around a price near 4,640, which is wide but
+plausible; the Nasdaq spans **500.0 to 295,370.0** around a price near 29,176, where the top of that
+range is more than ten times the traded price. Whether those far entries are genuine deep limit
+orders or something the feed pads the book with is unsettled, and until it is, the 71.0 per cent is
+an upper bound on how much genuine resting depth a passive view misses. Tracked as **DE-19** in
+`docs/work-inventory.md`. Nothing above depends on it except that one share: the in-band counts, the
+ratio, and the comparison between products are unaffected either way. **The S&P still owes its
+image.**
+
 ## 1.20 All five readings occur on live tape, and the near-price ones are seven in ten
 
 **Manual:** trader. **Evidence:** *measured*, on the production record, pooled across all three

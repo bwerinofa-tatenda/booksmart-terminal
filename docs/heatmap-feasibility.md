@@ -7664,3 +7664,102 @@ expected reading of about 637 is right regardless. **What would change is the in
 §72.2**, where a padded book would mean the 48.6% overstates how much genuine resting depth a
 passive consumer misses. Settling it needs one dump of the far entries with their sizes, which is
 cheap to add to the next seeded run on ES or NQ.
+
+## 73. Seeding NQ: the in-band density generalises to within 5%, the out-of-band share does not (2026-08-24)
+
+§72.4 named three things it could not cover and put the sharpest first: *"ES and NQ still owe their
+geometry."* This section is step 14's harvest of NQ's, taken on the ungraceful-stop path as arm 2 of
+C3 step 13's control. **It is the first chance to ask whether §72's numbers were GC's or the
+market's, and the answer is one of each.**
+
+### 73.1 What produced the image
+
+`booksmart-booksmart-nq-1` was killed with `docker kill` at 2026-08-24 08:12:37.100Z and restarted
+explicitly 549 ms later. The run is informative rather than merely completed, and two readings say
+so rather than one: **zero market-data `reason=connection_lost` in the window**, so no reconnect
+cycle contaminates it, and **zero `action=unsubscribe` after t0**, so the stop really did send no
+unsubscribe and the bridge's dedup was in play. The reconstructed book sat at **196 levels** from
+tick accumulation alone. The lever published, and the image arrived **1.137 s** after the request,
+against GC's 1.390 s.
+
+*Measured*, one run, from the `booksmart-booksmart-nq-1` log. The line is
+`book.reseed_seeded: NQU6:CME elapsed_s=1.137 bid_levels=1222 ask_levels=994 min_price=500.0
+max_price=295370.0 near_mid_levels=642` at 08:13:11.823503Z.
+
+**The control that makes the 196 mean something is move 1, on the same container three days
+earlier.** A graceful boot logged `book.reseed_skipped_seeded: NQU6:CME level_count=2008`, which is
+the lever evaluating and correctly standing down. So 196 against 2008 is the measurement, and
+neither number carries it alone: an ungraceful stop leaves the book at about a tenth of what a
+graceful one preserves, and the lever refills it.
+
+### 73.2 The geometry, against §64's passive figures for NQ and against §72's GC image
+
+NQ traded **29,164.50 to 29,188.25** over the six minutes around the image across **457** live
+prints (`public.trades`, `ts` between 08:10 and 08:16Z). At `tick_size=0.25` the D7 band is 512
+ticks either side of the mid, so roughly **29,048 to 29,304**.
+
+| | §64 passive, NQ | §73 seeded, NQ | ratio | §72 seeded, GC |
+|---|---:|---:|---:|---:|
+| in-band levels | 203.0 | **642** | **3.16x** | 673 |
+| out-of-band share | 1.605% | **71.0%** | **44.3x** | 48.6% |
+| total resting levels | not measurable | **2,216** (1,222 bid, 994 ask) | | 1,310 |
+| price span | not measurable | **500.0 to 295,370.0** | | 1000.0 to 6000.0 |
+
+**One of §72's two headline numbers generalises and the other does not, and the split is the
+finding.** The passive undercount is close to the same on both products, 3.16x against 3.50x, so
+§64's method-bias is a property of passive reconstruction rather than of gold. The **far book is
+per-product**: NQ's image carries 2,216 resting levels against GC's 1,310, and 71.0% of them fall
+outside the band where GC puts 48.6%.
+
+### 73.3 What this moves
+
+**§72.4's closing caveat is answered in the direction that keeps the sizing table.** It said the
+table was "GC's number applied to three products". At N = 642 against N = 673 the products differ by
+**4.6%**, so applying GC's row to NQ was never far wrong. The row is added rather than the table
+being rebuilt:
+
+| N | bytes/column | MB/day/product | GiB/day, 3 products | GiB at 3 days | GiB at 7 days |
+|---:|---:|---:|---:|---:|---:|
+| 203 (§64, passive) | 948 | 109.10 | 0.3048 | 0.915 | 2.134 |
+| **642 (§73, NQ seeded)** | **2,704** | **311.20** | **0.8695** | **2.608** | **6.086** |
+| 673 (§72, GC seeded) | 2,828 | 325.47 | 0.9093 | 2.728 | 6.365 |
+| 1,024 (non-crossed bound) | 4,232 | 487.05 | 1.3608 | 4.082 | 9.525 |
+
+N is *measured*; every other cell is arithmetic on it at `136 + 4N` bytes and 115,087.5 columns per
+product per day.
+
+**Both crossovers §72.3 identified stay on the same side.** N = 642 is above the roughly N = 480
+TOAST crossing and above the exact N = 502 where A-D15's byte cap overtakes the column cap, so
+neither conclusion is sensitive to which of the two seeded measurements you use. That is worth
+stating because §72 could not know it: with one measurement, a crossover falling between the passive
+and seeded numbers is a coin toss on which side the truth lands.
+
+**The `dropped` counter's expected reading is product-dependent and NQ's is the larger.** GC's is
+about 637 per column; NQ's is **1,574**. Still two orders of magnitude below the u16 ceiling, so the
+codec is unaffected, but a fixed alert threshold calibrated on GC would read a healthy NQ column as
+broken. **This is the reading that most argues against a single constant across products.**
+
+### 73.4 What this does not cover, and one new question
+
+**ES still owes its image, and it owes it as a rollout step rather than as a restart.**
+`docker-compose.yml` reads `BOOK_RESEED_ENABLED: "false"` on the ES service by design, since step 13
+keeps a second product off as the control. Killing ES today would log an empty book and no
+`book.reseed_*` line at all, so it would cost live tape and return nothing.
+
+⚠️ **NEW, and it is §72.4's open question arriving with a much sharper edge on this product.** GC's
+extremes, 1000.0 and 6000.0 around a price near 4,640, are wide but readable as genuine deep limit
+orders at round numbers. NQ's are not symmetric in that way: **500.0 is 1.7% of the traded price and
+295,370.0 is 10.1 times it.** Two observations follow, each of them *inference* rather than
+measurement. First, the
+low end keeps the round-number character that made GC's readable, and 500.0 is exactly the kind of
+price a resting far order sits at. Second, **295,370.0 divided by ten is 29,537.0, which is 1.2%
+above the session high**, so a single decimal-scaling slip on one entry would reproduce the observed
+maximum almost exactly. If that is what it is, the two ends have *different* explanations and a
+single probe aimed at "is the span real" answers neither cleanly.
+
+🔑 **What it touches, and what it does not.** Everything in §73.3 is driven by counts the store will
+actually see, so the sizing row, both crossovers and the `dropped` expectation hold either way, and
+so does the 642. What moves is the 71.0%, which becomes an **upper bound** on how much genuine
+resting depth a passive view misses if any far entry is an artifact. Tracked as **DE-19** in
+`docs/work-inventory.md`. §72.4 already named the settling probe and it is unchanged: one dump of
+the far entries with their sizes, added to the next seeded run.

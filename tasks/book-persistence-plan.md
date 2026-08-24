@@ -1003,9 +1003,19 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       on a machine.
       ⚠️ **One reading here does NOT look like GC's and it is not obviously benign, so it is recorded
       as an open question rather than filed as a result: NQ's snapshot spans `min_price=500.0` to
-      `max_price=295370.0`.** GC's 1000 to 6000 brackets a gold price of roughly 3000 and reads as a
-      sane band. NQ trades near 23000, so a band running from 500 to 295370 is either a genuinely
-      deep book carrying far-resting limit orders, or a scaling artifact in what the snapshot reports.
+      `max_price=295370.0`.** GC's 1000 to 6000 brackets its own traded price and reads as a sane
+      band. NQ's does not, so the span is either a genuinely deep book carrying far-resting limit
+      orders, or a scaling artifact in what the snapshot reports.
+      ⚠️ **"GC trades near 3000" and "NQ trades near 23000" both stood here and BOTH WERE WRONG, and
+      they were written from memory rather than from a query, which is the failure the no-claim-
+      without-a-command rule exists for.** Measured on `public.trades` for the six minutes around the
+      image: **GCZ6 4690.90 to 4696.40** across 470 prints, and **NQU6 29,164.50 to 29,188.25**
+      across 457 prints. So the real readings are that 500.0 is **1.7%** of NQ's price and 295,370.0
+      is **10.1 times** it, not the 2% and thirteen times first written. 🔑 **The correction sharpens
+      the question instead of dissolving it, which is why it was worth running the query**:
+      295,370.0 divided by ten is 29,537.0, which is **1.2% above the session high**, so a single
+      decimal-scaling slip on one entry reproduces the observed maximum almost exactly. That is
+      inference, not measurement, but it is a specific enough hypothesis to test.
       🔑 **This matters beyond tidiness because D7's band is +/-512 ticks and step 14 sizes the wire
       format off exactly these numbers**, so a scaling error here propagates into the frame. **Do not
       use NQ's min/max for D7 sizing until it is resolved**; `near_mid_levels=642` is the figure that
@@ -5679,6 +5689,19 @@ market-data path: implement at `xhigh` and review with `opus-reviewer`, not `opu
     `docs/heatmap-feasibility.md` and into `docs/market-dynamics-ledger.md`, stated against §64's
     unseeded measurement so the comparison is explicit.
     → verify: both files updated and tracked before A4 ships.
+    ✅ **DONE FOR TWO OF THREE, 2026-08-24, and the third is blocked by design rather than by a
+    missing run.** GC landed as feasibility **§72** on 08-21 and ledger **1.19**; NQ lands now as
+    feasibility **§73** and as 1.19's update block, both tracked. **ES cannot be harvested today**:
+    `docker-compose.yml` reads `BOOK_RESEED_ENABLED: "false"` on the ES service because step 13 keeps
+    a second product off as the control, so an ES restart logs an empty book and no `book.reseed_*`
+    line at all. What ES owes is a rollout step, and its image arrives as a by-product of that step.
+    📐 **The result that matters to A4's sizing is that the two products agree**: 642 in-band levels
+    on NQ against 673 on GC, a spread of **4.6%**, so §72.4's caveat that the table was "GC's number
+    applied to three products" turns out to have been cheap. Both of §72.3's crossovers stay on the
+    same side at either number, which one measurement could not establish. ⚠️ **What does NOT
+    generalise is the far book**: 71.0% of NQ's image sits outside the band against GC's 48.6%, and
+    the `dropped` expectation is 1,574 per column against 637, so a fixed alert threshold calibrated
+    on GC reads a healthy NQ column as broken.
 
 ### Where the settings live, corrected 2026-08-18
 
