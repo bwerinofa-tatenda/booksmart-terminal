@@ -87,6 +87,16 @@ class SVITemplate:
     # T9. The TRENDING gate. It had no key here, so all three products
     # inherited the gold default and TRENDING was unreachable on ES.
     regime_pressure_threshold: float | None = None
+    # D378. The CHOPPY gate, one step earlier in the ladder, and the same
+    # omission: no key here meant all three products shared the 0.05 default.
+    # It is a different job from the field above, which is why moving that one
+    # could not have fixed ES. This decides CHOPPY against directional
+    # (tracker.py:554, producing DRIFT at :562); regime_pressure_threshold is
+    # tested only inside the DRIFT branch at :565, so it decides DRIFT against
+    # TRENDING and nothing else. Values are each product's own distribution of
+    # |signed_pressure_short| read at GC's percentile; see
+    # tests/test_svi_pressure_calibration.py.
+    neutral_threshold: float | None = None
 
 
 @dataclass(frozen=True)
