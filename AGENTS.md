@@ -477,6 +477,15 @@ identifier in a durable document like this one.
 
 🔑 **The instruction the bullet already carried is the part that survives, and it is the general rule for everything in this section: MEASURE WHICH SIDE OF THE REBUILD YOU ARE ON rather than trusting either sentence alone.** `docker image inspect booksmart-booksmart --format '{{.Created}}'`. **That image date is load-bearing well past this bullet** - it is what decides whether a `config/` or `skills/` edit is ahead of its image, how many commits a rebuild would actually ship, and whether a deploy-lag figure written in a plan still holds. Two figures known to be stale as a result: AGENTS.md's own `2026-08-20T12:25:12Z`, corrected here, and **D334's "25 commits ahead of the running image", which is now 11** against `src alembic config skills scripts pyproject.toml Dockerfile` (69 counting every path). Running from the host works either way.
 
+🔑 **And do not read that 11 either: recompute it. It was already 12 against 77 four hours later, on the same unchanged image.** A lag rots from both ends, on every deploy and on every commit, which makes it the one number in this bullet guaranteed to be wrong by the time you need it - and note that it went stale here with nothing deployed and nothing rebuilt, purely because three sessions kept committing. Prefer the command to the figure, the same way the graphify bullet says to read `built_at_commit` rather than a prose date:
+
+```powershell
+$img = docker image inspect booksmart-booksmart --format '{{.Created}}'
+git log --oneline --since="$img" -- src alembic config skills scripts pyproject.toml Dockerfile
+```
+
+**The path list is the whole of the difference between the two counts** and is what makes 11 the answer to "what would a rebuild actually ship" while 69 answers "what has been committed". Drop the `--` and you are counting `docs/` and `tasks/` edits that no image has ever contained.
+
 **Data lives outside the repo (Windows host).** Root is `D:/booksmart-data`, mounted as `/app/data` in containers:
 - `D:/booksmart-data/options.db` - retired SQLite store (frozen archive, with per-strike options data and app-state now in Postgres `booksmart_data`)
 - `D:/booksmart-data/pgdata` - Postgres/Timescale data volume
