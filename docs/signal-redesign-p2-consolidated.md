@@ -61,7 +61,8 @@ Same root, and leg B's framing is stronger because it names the mechanism that p
 ## Open questions both legs left
 
 - Nothing drains `tracked` at shutdown or session end, so an in-flight candidate at process exit is opened and never logged. That is the same denominator hole as B1 by a different route, and neither leg ranked it.
-- The confirmation band is the full `zone_width_ticks` (`stop_run_reclaim.py:209-211`) while the matching band is half of it (`runner.py:191`), so a stack can confirm at four times the distance a break can match at. Documented in both comments, so possibly deliberate; it needs a ruling, not a fix.
+- The confirmation band is the full `zone_width_ticks` (`_confirm`) while the matching band is half of it (`_match_level`), so a stack can confirm at **twice** the distance a break can match at. Documented in both comments, so possibly deliberate; it needs a ruling, not a fix.
+  ⚠️ **This line first said "four times", copied from the body of leg A's F-list item 2, and it is wrong. Measured 2026-08-24: matching half-width is 10 ticks and confirmation half-width is 20, on `zone_width_ticks = 20` at a 0.1 tick, so the ratio is 2.0 on half-widths and 2.0 on total widths.** Leg A's own heading for that item says "twice" and only its body sentence says "four times"; the consolidation copied the wrong half of a self-contradicting paragraph. The body's number would need the matching test to be one-sided, and both tests are `abs(...)`. **The asymmetry itself is real and still needs the ruling** - only its size was overstated.
 
 ## Verdict
 
@@ -85,7 +86,7 @@ Every coding finding is closed. Three batches, red committed before green wherev
 | m3 the M16 equivalence reasoning is wrong | minor | 3 | fixed, `152abc04` |
 | M7 geometric side derivation | major | - | **operator**, unchanged |
 | undrained `tracked` at shutdown | open question | - | **operator**, unchanged |
-| confirmation band is 4x the matching band | open question | - | **operator**, unchanged |
+| confirmation band is 2x the matching band | open question | - | **operator**, unchanged |
 
 Two of these did not resolve the way the report expected, and both corrections are worth reading before trusting a similar argument.
 

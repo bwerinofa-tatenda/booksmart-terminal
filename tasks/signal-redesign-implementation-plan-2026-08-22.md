@@ -64,7 +64,10 @@ both returned REJECT** (`c50bca80`, `ca8b8799`), adjudicated at `c16eb1be`.
 **All three batches of gate fixes are committed**: batch 1 `0139379b`/`208a941e`,
 batch 2 `e791c065`/`5d303427`, batch 3 `152abc04`.
 Twenty-seven mutants across the three, all killed, null control surviving each
-time.
+time. **The suite is green on the closing tree: 6548 passed, 27 skipped, 0
+failed, in 9m12s**, and `ruff check src scripts tests` passes. 6545 before batch
+3 plus its three net new arms, which is the count reconciling rather than a
+coincidence.
 **The suite is now FULLY GREEN at 6522 passed, 27 skipped, 0 failed**, which
 closes the one red arm step 3b's close recorded and could not name. Reconciled by
 collection count rather than by re-running the old tree: `pytest --collect-only`
@@ -697,10 +700,17 @@ decision, so none is mine to take.
    process stops are never resolved, so they are absent from both the
    numerator and the denominator. Whether that is correct depends on what a
    base rate is supposed to mean across a restart, which is a doctrine call.
-3. **The confirmation band is four times the matching band** (`RECLAIM_WINDOW_S`
-   against `LEVEL_IDENTITY_BAND_TICKS`). Both legs flagged the asymmetry and
-   neither could say it is wrong; it is a prior, and locked decision 6 says a
-   prior ships as a stated constant, so changing one is a ruling.
+3. **A marker can confirm at twice the distance a break can match at.**
+   `_match_level` matches inside HALF `zone_width_ticks`, `_confirm` accepts
+   inside the FULL width, and the wider of the two is what `priors` records.
+   Measured: 10 ticks against 20, on `zone_width_ticks = 20` at a 0.1 tick.
+   Both numbers are documented in their own comments, so it may be deliberate;
+   it is a prior, and locked decision 6 says a prior ships as a stated
+   constant, so changing one is a ruling rather than a fix.
+   ⚠️ **The consolidated report first said "four times" and that was wrong**,
+   copied from the body of leg A's own item, whose heading says "twice". The
+   body's number needs the matching test to be one-sided and both tests are
+   `abs(...)`. Corrected there, with the measurement.
 
 ⚠️ **Before P3 touches anything that emits: migrations 0039 and 0040 are both
 unapplied, and 0040 stopped being inert at `09018a00`.** See the two warnings
