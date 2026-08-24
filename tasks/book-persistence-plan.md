@@ -966,13 +966,40 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       unattended and refuses rather than proceeding if anything has moved since 22:51Z. The
       measurement it produces is arm 2's whole point: a `book.reseed_*` line on a book that the
       ungraceful stop left near-empty, which is the one reading move 1 structurally cannot give.
-      🛑 **FIVE REFUSALS NOW. Attempt 5 was made at 2026-08-23 23:5xZ, an hour after attempt 4 and on
-      a market that had been open for two hours, and it was denied byte-identically.** The retry was
+      ✅ **ATTEMPT 6 WAS PERMITTED AND IS RUNNING, 2026-08-24 08:1xZ.** The operator gave explicit
+      permission in the same message that asked for the frontend gate, and the launch went through
+      on the first try. 🔑 **This is the strongest confirmation of D288 the plan carries, and it
+      corrects the sentence directly below it:** five identical denials across two windows, then a
+      permit with the command, the script, the runner and the four preconditions all unchanged. **A
+      refusal here is a property of the attempt, not of the command**, and the paragraph below
+      telling the next session to treat five as settled was wrong in exactly the way D288 warns
+      about. Attempt count is 6, permits 1.
+      ⚠️ **What is NOT established by this, since the temptation is to over-read it:** whether the
+      operator's message is what moved the classifier is unmeasured, and cannot be measured from one
+      permit. Do not write "operator permission lifts the classifier" anywhere. AGENTS.md's rule that
+      the ruling and the classifier are two different gates (D133) is untouched.
+      🛑 ~~**FIVE REFUSALS NOW. Attempt 5 was made at 2026-08-23 23:5xZ, an hour after attempt 4 and on
+      a market that had been open for two hours, and it was denied byte-identically.**~~ Struck by
+      attempt 6 above, kept because the count is the evidence. The retry was
       worth making because D288 rules a refusal a retryable event rather than a fact about the
       command, and because the one thing that had changed since attempt 4 was the one thing arm 2
-      needs, which is live flow. It did not move the classifier. **So the handover stands and the
+      needs, which is live flow. It did not move the classifier. ~~**So the handover stands and the
       attempt count is now 5**; the next session should read this as settled rather than spend a sixth
-      attempt on it.
+      attempt on it.~~ ❌ **That advice was WRONG and the sixth attempt is what proved it.**
+      ▶ **THE RUN AS DISPATCHED, 2026-08-24 08:1xZ**, logged in the turn it started because a running
+      job is the one kind of state a resume cannot rebuild from disk.
+      - **Job id** `bezcfsq7y`, output `<session tasks dir>/bezcfsq7y.output`. It buffers nothing
+        through a pipeline, so interim reads are meaningful here, unlike the suite runs.
+      - **Wall clock** about 200 s: four precondition gates, `docker kill`, `docker start`, then a
+        fixed 180 s observation before it captures logs.
+      - **The commit it runs against** `7c39e2d5`, which is a peer's and touches neither `src` nor
+        `frontend`, so it changes nothing the script reads.
+      - **What it proves or voids itself on**: a `book.reseed_*` line on a book the ungraceful stop
+        left near-empty. A nonzero `reason=connection_lost` in the window **voids** the run, and a
+        nonzero `action=unsubscribe` means the stop was graceful and the run is uninformative.
+      - **Safety**: autoheal is disabled only between the kill and the end, and re-enabled in a
+        `finally` that also covers the refusal path. If the session dies mid-run, check it by hand
+        with `Get-ScheduledTask -TaskName BookSmartDockerAutoHeal` and expect `Ready`.
       ✅ **The preconditions were re-measured green immediately before it, in three separate narrow
       calls rather than one wide one** (the widening effect after attempt 4 is recorded below):
       `docker ps --filter` reads NQ `Up About an hour`, `docker inspect` reads
