@@ -11,6 +11,71 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### GEX ladder dark buckets: GC monthly OG candidate walk (2026-08-24)
+
+**STATUS:** IN PROGRESS
+**LAST UPDATED:** 2026-08-24
+**DONE:**
+- Diagnosis written and tracked, `37231997` — `docs/gex-ladder-dark-buckets-2026-08-24.md`
+  plus its `.gitignore` negation. Two symptoms, one rendering rule. NQ 1DTE is
+  **not a defect** (Friday snapshot + `rth_only=True`, and the control shows
+  `1dte` missing on the same two Fridays for ES, GC *and* NQ). GC MONTHLY **is**
+  a defect, live since 2026-08-04.
+- Red test committed alone, `fa9b84df` — `tests/options/test_gc_monthly_candidates.py`,
+  8 assertions, all failing. The decisive one is at the feed seam:
+  `assert ['OGZ6', 'OGG7'] == ['OGU6', 'OGV6']`, which is the operator's symptom
+  verbatim.
+- OG termination rule measured against the system's own ingested history
+  (probe output in the report's Commands appendix): 4th-last business day of the
+  month **prior** to the contract month, walked back one business day when that
+  lands on a Friday or the day before a holiday. Reproduces both stored monthly
+  chains exactly — OGQ6 2026-07-28 (882 snapshots) and OGV6 2026-09-24 (371,
+  walked back off Fri 09-25). Over 2024-2032 the Friday clause fires 14 times
+  and the pre-holiday clause 4; both are pinned.
+
+**NEXT:** implement Option A, in two edits, then `PYTHONPATH=src python -m pytest tests -q`.
+1. `src/booksmart/core/contract_calendar.py` — add
+   `GCContractCalendar.calculate_option_expiry(month_code, year)` beside its two
+   siblings `calculate_expiry` (futures LTD, 3rd-last) and `calculate_first_notice`.
+2. `src/booksmart/products/base.py` — add
+   `GCOptionSymbology.candidate_monthly_contracts(calendar, today)`, mirroring
+   `EquityIndexOptionSymbology.candidate_monthly_contracts` at `:380`: walk
+   forward over **calendar** months, keep the first two whose OG termination is
+   on/after `today`, emit `OG{code}{year % 10}`. Import `NUM_TO_MONTH_CODE` on the
+   existing `..core.contract_calendar` line.
+No call-site change: `nats_options_feed.py:1108` already looks the method up with
+`getattr` and falls through to the OG derivation when it is absent.
+
+**DECIDED:**
+- **Option A** (symbology hook) over Option B. Operator went with a decision I
+  recommended — D298 attribution: this stays mine.
+- The rule lives on the **calendar**, not in `options/feeds/config.py`: GC's other
+  two date rules are already there, it owns `_nth_last_business_day` and the
+  holiday set, and it makes the GC path symmetric with the equity one, which
+  calls `calendar.calculate_expiry`.
+- The walk covers **serial** months. September is not a GC futures month, so no
+  GCU6 exists to derive OGU6 from; that omission is half the bug. Same lesson
+  `EquityIndexOptionSymbology` records for the ES serials.
+- Do **not** reuse `calculate_expiry` (futures LTD, one business day out) or
+  `resolve_option_expiration` (third Friday of the *contract* month, 22 days out
+  for OGV6). Both are pinned as wrong by
+  `test_og_termination_is_not_the_futures_last_trade_date`.
+- The pre-holiday clause is the published CME rule but is **not** exercised by
+  any chain this system has stored, unlike the Friday clause. Labelled as such
+  in the docstring rather than presented as measured.
+
+**OPEN:**
+- Whether COMEX lists serial-month OG chains at all is unconfirmed here: they
+  were never requested, so their absence from our history is neutral evidence.
+  The fix does not depend on it — OGV6 alone is at DTE 31, inside the 75-day cap,
+  so the bucket relights either way.
+- Adjacent and undiagnosed: NQ polled 4 times on Friday 2026-08-21 and stopped
+  3h50m before its window closed, against a 10-minute cadence. Roughly 12
+  snapshots of Friday afternoon options data are missing. Does not affect either
+  symptom above.
+- Deploy: this is Python, not a live bind mount, so it needs an image rebuild and
+  `scripts/deploy.ps1`. Nothing ships from the working tree.
+
 ### Frontend UI: settings relocation, gear icon, ink drawings (2026-08-22)
 
 **STATUS:** DONE
