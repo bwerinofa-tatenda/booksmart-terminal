@@ -29,12 +29,28 @@ list at §P2 is now the stale one.** That list puts the replay harness and
 and the replay harness moved to step 3, where the detector that needs a fixture
 is. Nothing was dropped, and the four-step count is unchanged. A resume should
 read this block's numbering, not §P2's.
-⚠️ **Migration 0040 is unapplied and is NOT inert once the detector lands.**
-Nothing publishes an episode yet, so applying it early on its own is safe and is
-the preferred order. From step 4 onward a missing table is silent data loss
-rather than a crash: the batch flush raises, the writer catches it and logs
-`recorder.batch_write_failed`, and the whole batch for that key is dropped. Apply
-it WITH or AHEAD of the image that carries the emission, never after. ✅ **Item 3 completed in BOTH halves. LIQ.3 shipped
+⚠️ **~~Migration 0040 is unapplied and is NOT inert once the detector
+lands.~~ APPLIED. Measured 2026-08-25 and this is the authoritative
+correction; the same claim at three other places in this file points here.**
+`select version_num from alembic_version` against the live database returns
+**0041**, and `to_regclass` resolves both `public.pattern_episodes` and
+`booksmart_data.signal_attempts`. So 0039, 0040 and 0041 are all in, the
+deploy-ordering hazard below is CLOSED, and `alembic upgrade head` on the next
+deploy is a no-op.
+🔑 **How the wrong claim survived four writings is the part worth carrying.**
+It was never measured. Migration files sitting in `alembic/versions/` plus the
+fact that *this* session had never run `alembic upgrade` was read as "pending",
+and every later restatement cited an earlier restatement rather than the
+database. Another session applied them, which is the ordinary case on a tree
+this one shares with at least two others and which nothing warns you about. A
+peer session caught it while I was handing them the claim as a deploy risk.
+**One `psql` read settles it and always did.** Same defect as
+`tasks/lessons.md`'s reasoned-instead-of-read rule, logged the same week.
+**What still stands from the original warning**, because it is about order and
+not about state: a missing table is silent data loss rather than a crash. The
+batch flush raises, the writer catches it and logs `recorder.batch_write_failed`,
+and the whole batch for that key is dropped. So a FUTURE migration on this table
+still ships WITH or AHEAD of the image that emits, never after. ✅ **Item 3 completed in BOTH halves. LIQ.3 shipped
 at `8480e526`; OPT.2's wall confluence took route 1 and shipped at `b547a6f8`,
 so nothing in this plan waits on the operator.** ⚠️ **Numbering correction, 2026-08-24:
 this block briefly called those two halves "item 1" and "item 2", which does not
@@ -44,10 +60,13 @@ it would have skipped ABS.3 entirely.** The deploy gate
 is clear: `tasks/deploy-handoff-2026-08-22.md`
 reads RUN, `74eb7e2f` deployed 2026-08-22, DB at `0038 (head)`, so migration 0039
 is unblocked.
-⚠️ **Migration 0039 now EXISTS and is unapplied, and it is not inert.**
-`absorption_event_to_row` names every column it writes, so the image carrying
-item 2 fails every `absorption_events` INSERT against a `0038` database. Apply it
-WITH that image, not after. `alembic heads` reads `0039 (head)` in the tree.
+⚠️ **~~Migration 0039 now EXISTS and is unapplied, and it is not inert.~~
+APPLIED, and so are 0040 and 0041. Measured 2026-08-25; see the correction in
+the block above for the measurement and for why the claim survived unmeasured.**
+The reasoning it carried was sound and is kept for the next migration on this
+path: `absorption_event_to_row` names every column it writes, so an image
+carrying item 2 would fail every `absorption_events` INSERT against a `0038`
+database. `alembic heads` reads `0041` in the tree and the database agrees.
 LAST UPDATED: 2026-08-24. **All four P1 items closed green**, item 2 at
 `fab824b0`, item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2), and
 item 4 at `c71b1845`/`bb82478f`.
@@ -785,10 +804,12 @@ copied from the body of leg A's own item, whose heading says "twice". The
 body's number needs the matching test to be one-sided and both tests are
 `abs(...)`. Corrected there, with the measurement.
 
-⚠️ **Before P3 touches anything that emits: migrations 0039 and 0040 are both
-unapplied, and 0040 stopped being inert at `09018a00`.** See the two warnings
-in the block above. Apply them WITH or AHEAD of the image that carries the
-emission, never after.
+⚠️ **~~Before P3 touches anything that emits: migrations 0039 and 0040 are both
+unapplied.~~ Both are APPLIED, and so is 0041. Measured 2026-08-25 against the
+live database; the authoritative correction and the reason the claim survived
+four writings are in the STATUS block at the top of this file.** P3 inherits no
+migration debt. The ordering rule stands for any NEW migration on this path:
+WITH or AHEAD of the image that emits, never after.
 
 Batch 2 took two calls that are worth a cold reader's attention. **Seeding now
 gates only what can OPEN or RESOLVE a candidate**, so the level grid and SVI are
@@ -883,10 +904,12 @@ invented and which contradict the design authority.** A resume would have
 matching `!docs/…` negations are appended to `.gitignore`, since `docs/*` is
 ignored.
 
-**Migration 0040 is still unapplied and is no longer inert**, because `09018a00`
-emits: apply it WITH or AHEAD of the image carrying that commit, never after,
-since a missing table is a caught exception and a dropped batch rather than a
-crash.
+**~~Migration 0040 is still unapplied and is no longer inert~~, because
+`09018a00` emits.** ⚠️ **APPLIED. Measured 2026-08-25; the authoritative
+correction is in the STATUS block at the top of this file.** The ordering rule
+it states is still right for the next migration here, and only its premise was
+wrong: a missing table is a caught exception and a dropped batch rather than a
+crash, so it ships WITH or AHEAD of the image that emits, never after.
 ⚠️ **Two premise corrections measured 2026-08-24, and they replaced what §P2's
 verify clause says about the round-trip. Kept here because §P2 still says the
 old thing.** First, **`bd_session` cannot test this table.**
@@ -1617,8 +1640,9 @@ than something that lapses by being forgotten.
 
 1. All six P1-P6 surfaces merged, each with red-first history and killed
    mutations; P7 live; P8's rows struck.
-2. Migrations 0039 (item 2's column) and 0040 (the episode log) each
-   applied-with-image on the deploy that carries them.
+2. ✅ Migrations 0039 (item 2's column) and 0040 (the episode log) each
+   applied-with-image on the deploy that carries them. **Met. Measured
+   2026-08-25: the database is at 0041 and `public.pattern_episodes` exists.**
 3. Episode log filling in production for every detector.
 4. Ledger emitting live to Telegram under the budget and the kill switch, with
    the changelog visible in logs. The flag's off-at-merge default is pinned by
