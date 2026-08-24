@@ -1705,3 +1705,34 @@ repeating next time.
 | P4 acts on 1h, 30m secondary, 5m/10m/15m descriptive | `tasks/signal-redesign-implementation-plan-2026-08-22.md` P4 step 2, which owns the surface, plus its STATUS DECIDED block; **D374** in `docs/work-inventory.md` |
 | The §2.1 dual review runs at P2 and P4 | the same plan's §2.1 and its STATUS; dispatched when P2's code is complete, and the dispatch itself gets a NEXT line per the progress-log rule |
 | That both were MY recommendations, not the operator's calls | this section. D298: ratifying is not authoring, and it is not review either |
+
+---
+
+## 2026-08-24 - OPT.2 takes route 1, and this one was MY recommendation too
+
+The operator answered "take route 1 and continue to item 4". Per **D298** this is recorded as *the
+operator went with a decision I recommended*, never as the operator's own call: three routes were
+offered and route 1 was named as the recommended one, so if it proves wrong it is mine.
+
+**What route 1 is.** The wall confluence is annotated on the `CanonicalMagnet` inside
+`_build_catalogue`, and nowhere else. It never writes to `heatmap_targets_ranked`, which is the
+liquidity specialist's own payload, so `("liquidity", "OPT")` stays an unwired gap cell and the
+cross-indicator matrix is not touched. It is a strict subset of route 3, so it survives unchanged
+if the matrix is ever opened.
+
+⚠️ **One fact found while building it was not known when the routes were offered, and it changes
+what ships.** Route 1 was described as "annotate". A magnet's `source_tags` is **write-only**:
+nothing outside `construction.py` reads `ConstructionMenu.catalogue` at all, and inside it magnets
+are read for prices, for sorting, and for `structural_levels`, none of which look at the tags. A tag
+alone would therefore have been inert - the same defect as the golden-fixture gap item 3 closed,
+where a change was made and nothing could see it. Q-OPT.2's own words are that a defended level at
+the put wall and one in open space "score identically, which is plainly wrong", and the only scoring
+hook on a magnet is `confluence`, the second key in both magnet sorts (`construction.py:1193` and
+`:1446`). **So route 1 sets `confluence` as well as the tag.** That is a coding call inside the
+ratified route rather than a fourth route, and it is the call that gives the ruling any effect.
+
+| what was ruled | where it lives now |
+|---|---|
+| OPT.2 ships as route 1, construction-only | `tasks/signal-redesign-implementation-plan-2026-08-22.md` STATUS, and `_build_catalogue` |
+| The matrix is NOT changed; `("liquidity", "OPT")` stays a declared gap cell | `docs/specialists/_cross_indicator_matrix.md`, deliberately untouched |
+| That route 1 was MY recommendation, not the operator's call | this section. D298 |
