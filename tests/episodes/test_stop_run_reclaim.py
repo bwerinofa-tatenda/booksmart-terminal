@@ -201,9 +201,11 @@ def test_the_priors_in_force_ride_on_every_row():
     assert event.priors == {
         "min_penetration_ticks": 5.0,
         "reclaim_window_bars": 3,
+        "reclaim_window_s": 600.0,
         "confirmation_deadline_s": 300.0,
         "confirmation_band_ticks": 20,
         "vacuum_lookback_s": 120.0,
+        "level_identity_band_ticks": 4,
     }
 
 
@@ -470,3 +472,104 @@ def test_expiry_is_stamped_at_the_deadline_not_at_the_arriving_event():
     _reclaim(detector)
     resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=65 + 423), close=4621.0)
     assert resolved[0].resolved_at == _AT + timedelta(seconds=65 + 300)
+
+
+# --- what the P2 gate found (2026-08-24) -------------------------------------
+#
+# Three defects the two review legs reached, each pinned here before the fix.
+# The first is the blocker, and it is the only path in this detector that
+# violates locked decision 3 SILENTLY: the row is not wrong, it is absent, and
+# the exception that loses it is swallowed by the bus.
+
+
+def test_a_confirmation_stamped_behind_the_reclaim_still_produces_its_row():
+    """The bus does not promise order, so a DEFENDED_LEVEL stamped inside the
+    window can arrive after the bar that reclaimed. That confirmation is real
+    and the episode promoted; what must not happen is the row going missing.
+
+    `_close` used to remove the candidate from `tracked` and only then call
+    `resolve`, which rejects a stamp behind the RECLAIMED transition and raises.
+    The candidate was gone by then, so no later expiry could recover it and the
+    episode left no row at all. Both review legs reproduced this independently.
+    """
+    detector = _detector()
+    _sweep(detector)
+    _reclaim(detector, after_s=65)
+    resolved = detector.on_marker(
+        at=_AT + timedelta(seconds=30),
+        state="DEFENDED_LEVEL",
+        price_level=_LEVEL,
+        side="BUY",
+    )
+    assert [event.verdict.value for event in resolved] == ["PROMOTED"]
+    assert detector.tracked == []
+
+
+def test_a_confirmation_behind_the_reclaim_is_stamped_at_the_reclaim():
+    """It resolved when the reclaim completed, not at the moment a late marker
+    happened to be delivered. Stamping it at the marker would report a duration
+    shorter than the episode actually ran, and occasionally a negative one."""
+    detector = _detector()
+    _sweep(detector)
+    _reclaim(detector, after_s=65)
+    resolved = detector.on_marker(
+        at=_AT + timedelta(seconds=30),
+        state="DEFENDED_LEVEL",
+        price_level=_LEVEL,
+        side="BUY",
+    )
+    assert resolved[0].resolved_at == _AT + timedelta(seconds=65)
+
+
+def test_the_reclaim_window_is_bounded_in_wall_clock():
+    """`RECLAIM_WINDOW_BARS` counts bars, and a bar only exists here when the
+    tape printed one, so across a session halt three bars can span an hour. The
+    row would then carry `reclaim_window_bars: 3` while having been given sixty
+    minutes to reclaim, which biases the numerator hardest exactly at session
+    edges.
+
+    The other leg was right that empty minutes must NOT be synthesised: the
+    stored `minute_bars` rows are sparse and the fixture replays them, so
+    manufacturing bars the table does not hold would break that agreement. The
+    bound is a deadline instead.
+    """
+    detector = _detector()
+    _sweep(detector)
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=3600), close=4621.0)
+    assert [event.verdict.value for event in resolved] == ["INVALIDATED"]
+    assert detector.tracked == []
+
+
+def test_the_wall_clock_bound_is_stamped_at_the_deadline():
+    """Same reasoning as the confirmation expiry: the episode ran out when the
+    deadline passed, and the detector merely notices on the next event. Stamping
+    the arrival would make every such duration a function of when the tape
+    happened to resume."""
+    detector = _detector()
+    _sweep(detector)
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=3600), close=4621.0)
+    assert resolved[0].resolved_at == _AT + timedelta(
+        seconds=StopRunReclaimDetector.RECLAIM_WINDOW_S
+    )
+
+
+def test_a_break_at_a_moved_bin_is_the_same_candidate():
+    """The grid republishes a shelf at a moved bin before removing the old one,
+    so two prices one tick apart are one logical level. `_already_tracked`
+    compared the price with `==`, so both opened, both could reclaim on the same
+    bar, and one confirmation promoted both: two rows for one interaction, in
+    the numerator of the base rate this log exists to measure."""
+    detector = _detector()
+    _sweep(detector)
+    _sweep(detector, at=_AT + timedelta(seconds=20), level_price=_LEVEL + _GC_TICK)
+    assert len(detector.tracked) == 1
+
+
+def test_a_break_at_a_genuinely_separate_level_still_opens():
+    """The control for the arm above. Widening the identity band must not
+    collapse two real levels into one: two supports far enough apart are two
+    episodes, and dropping the second biases the log toward quiet tape."""
+    detector = _detector()
+    _sweep(detector)
+    _sweep(detector, at=_AT + timedelta(seconds=20), level_price=_LEVEL - 4.0)
+    assert len(detector.tracked) == 2
