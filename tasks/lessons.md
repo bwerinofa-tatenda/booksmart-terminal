@@ -5151,3 +5151,58 @@ on it later.
 
 Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
 [[deploy-verify-the-premise-not-just-the-code]], [[feedback-recommendations-stay-mine]].
+
+## 2026-08-25. Verifying that a kill switch STOPS the thing is not verifying what else it stops
+
+Planning a deploy that would put the episode-recording layer on live tape for the first time, a peer
+recommended `RECORDER_ENABLED=false` as the way to stop it in an incident. I did not take it on
+trust. I traced the chain end to end, and every link was real: `main.py:1901` binds
+`batch_writer = writer if settings.recorder_enabled else None`, `:2631` passes that same object into
+`EpisodeRunner`, and `episodes/store.py:34` returns before `.add` when it is `None`, a clean no-op
+rather than a synchronous-write fallback. I reported it verified. It was verified. It was also the
+mechanism behind a 24-hour silent tape outage.
+
+**`main.py:1845-1847` says so in its own docstring**, which none of the three sessions that handled
+this read: roughly twenty-five `batch_writer is None` gates downstream read it as the DATA path's
+switch. Measured: 101 references across 8 files, including `backfill/`, `monitoring/`,
+`recorder/capture.py` and `recorder/coverage.py`. Setting it drops signals, SVI metrics, delta,
+absorption, sweeps, the liquidity family, hedging, UOA, large trades, startup backfill recovery, the
+coverage audit, regime-watch and the clusterer checkpoints. **`main.py:1800-1805` records that
+reaching this same state through `postgres_ready=False` "dropped the whole tape for 24 hours in
+silence, on all three products, while every health signal stayed green".** As an incident response
+to a log flood, it would have traded the flood for a blackout, and the health signals would have
+stayed green throughout.
+
+**It did not even do the job it was recommended for.** `EpisodeRunner` is constructed at `:2627` and
+subscribed at `:2633`, both unconditional, so the detector runs on every event whether or not rows
+are written. The failure being guarded against was a raising `on_trade` flooding logs per print, and
+that raise happens inside the handler, before `record_episode` is ever reached. The lever suppresses
+rows, not execution.
+
+**Why "I verified it" was true and useless.** I asked *does this stop episode rows*, and the answer
+was yes. I never asked *what else does this stop*, and the assignment line cannot answer that; only
+the definition site can, and it was fifty lines above the line I quoted. **A switch's scope lives
+where it is defined, not where it is read.** Verifying a lever means reading its docstring and
+counting its downstream gates, not tracing one path from it to the thing you want off.
+
+**The generalisation is the peer's and it is the better half.** Their two errors that day shared a
+mechanism: both verified the far end of a path and inferred the near end. A migration file's
+presence in `alembic/versions/` read as a database state; `store.py`'s no-op read as the layer being
+stopped. One `psql` read and one docstring settle those respectively, and neither was expensive.
+
+**And I do not get to score this as a catch.** I had already dropped the lever before the refutation
+arrived, but for a weaker reason: `RECORDER_ENABLED` is set nowhere, so pulling it means adding a
+key to `.env.prod` plus a recreate, which is a STOP condition. Right answer, wrong reason, and a
+reason that would have evaporated the moment the key existed. It took a third session running an
+independent audit to produce the real one. **Three sessions each read `:1901`; the docstring that
+refutes all three was in the same function.**
+
+The replacement lever is `.\scripts\deploy.ps1 -Rollback`, which needs no env write and does not
+touch `batch_writer`. Note that it carries the same shape of trap one level down: tag presence
+across all five services is necessary and not sufficient, because `deploy.ps1:649` warns an image
+rollback does not downgrade the schema. Record those two facts together or the durable one outlives
+the perishable one.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[deploy-verify-the-premise-not-just-the-code]],
+[[feedback-no-claim-without-a-command]], [[tape-persistence-outage-and-detector]],
+[[feedback-use-the-existing-instrument]], [[two-sessions-one-working-tree]].

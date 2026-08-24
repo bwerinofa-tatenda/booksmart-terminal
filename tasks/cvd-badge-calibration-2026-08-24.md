@@ -329,13 +329,30 @@ automatically. Confirmed present: `booksmart-booksmart:rollback` resolves to
 `1dbc08c02627`, and `:latest` is `bce3ba18cc7b`, built `2026-08-24T11:17:13Z`,
 which is the running one.
 
-**Its one documented caveat does not bite tonight, and this is the thing to
-re-check before relying on it another day.** `:649` warns that an image
-rollback does not downgrade the schema, so a non-additive migration would
-strand it. Measured: `alembic/versions/` tops out at `0041` and the database
-reads `0041`, so the deploy's migrate step is a no-op and there is nothing to
-strand. **If a later deploy carries an unapplied migration, this lever stops
-being safe and the revert path comes back.**
+**The lever needs TWO facts, and only one of them is durable. Do not record
+them apart.** Tag presence is necessary and not sufficient: `:649` warns that
+an image rollback does not downgrade the schema, so the lever is safe only
+while `alembic/versions` and the database agree. Both held on 2026-08-25, tags
+across all five services and both ends reading `0041`. **The tags stay true;
+the schema agreement stops being true the moment anyone lands a migration**,
+and a note reading "tags present, guard satisfied" would survive that change
+while silently ceasing to be true. Correction owed to 68.
+
+So check the pair as one thing, never the tags alone:
+
+```powershell
+$svcs = 'booksmart-booksmart','booksmart-booksmart-es','booksmart-booksmart-nq',
+        'booksmart-rithmic-bridge','booksmart-watchdog'
+foreach ($r in $svcs) {
+    docker image inspect "${r}:rollback" --format "$r OK" 2>$null
+    if ($LASTEXITCODE -ne 0) { Write-Output "$r MISSING - lever unavailable" }
+}
+$head = (Get-ChildItem alembic/versions/*.py | Sort-Object Name)[-1].Name.Split('_')[0]
+$db = docker compose --env-file .env.prod -p booksmart exec -T timescaledb `
+        psql -U booksmart -d booksmart -tAc "select version_num from alembic_version;"
+if ($head.Trim() -eq $db.Trim()) { "schema agrees at $head - rollback safe" }
+else { "SCHEMA DRIFT head=$head db=$db - ROLLBACK NOT SAFE, use revert instead" }
+```
 
 There is also an automatic health gate that auto-rolls-back on a crash-loop
 (`:593-661`), so the crash-loop case is handled unattended. The flood case is
