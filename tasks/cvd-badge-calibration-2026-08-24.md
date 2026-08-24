@@ -2,7 +2,8 @@
 
 ## Status
 
-- **STATUS:** DONE in the tree. One half STAGED and not deployed, below.
+- **STATUS:** DONE in the tree. One half STAGED and not deployed. Deploy is
+  UNBLOCKED by every peer and BLOCKED by host memory; see NEXT.
 - **LAST UPDATED:** 2026-08-25. The peer canvass closed and 68 answered on the
   flag question.
 - **DONE:**
@@ -43,19 +44,49 @@
 - **NEXT:** nothing in the tree. The only remaining work is the staged YAML
   under OPEN, which is gated on a rebuild.
 
-  **BLOCKED ON A PEER rather than on the operator or on any edit.** The deploy
-  is agreed and waits on `booksmart-terminal-2b` reporting a green tree; at
-  the last check `src/booksmart/websocket/history_api.py` was still modified.
-  A cold reader resumes with `git status --porcelain` and looks for that path
-  to be gone. Their hold is a real hazard rather than a courtesy, and the
-  reason is in "Peer canvass" below. **Commitments made to peers that a
-  resume cannot re-derive and must honour:**
-  - 68 is holding `src/` edits (batch 4) for this deploy and gets a message
-    at the moment the build STARTS and again when it FINISHES.
-  - If 2b is not green by **2026-08-25T23:10Z**, message 68 to release the
-    hold and defer to tomorrow. A badge label does not justify blocking their
-    work overnight.
-  - Post-deploy, run the episode-layer watch under "Deploy ordering".
+  ⛔ **BLOCKED ON HOST MEMORY. Every peer gate is CLEARED; the deploy did not
+  run because this host cannot safely build. 2026-08-25T23:20Z.**
+
+  The peer canvass is closed and no session is blocking. 2b went green at
+  `74e11450` and gave an explicit GO with their own mutation evidence; 68 has
+  released their hold; 3d withdrew from the timing question. All of the
+  following were measured green immediately before the attempt: tracked tree
+  clean, `tsc -b --noEmit` exit 0, my own 47 tests passing, all five
+  `:rollback` image tags present, `alembic` head and database both 0041 so the
+  migrate step is a no-op, nothing staged in `.env.prod`, DNS resolving on all
+  four build hosts, and `timescaledb` and `nats` config hashes matching so no
+  infra recreate would drop tape.
+
+  **What stopped it:** total physical 16,075 MB with **741 MB free**, and
+  `Memory Compression` holding 1,299 MB. The WSL VM is capped at 11 GB by
+  `~/.wslconfig` and is currently claiming only 1,571 MB, so the memory a
+  build needs is not reserved and would have to come out of a host that has
+  none. The cap's own rationale budgets 5 GB of this 16 GB machine to Windows;
+  non-Docker processes are using about 14.5 GB. That is the documented
+  condition behind the 2026-08-18 engine bounce and the I/O wedges the cap was
+  raised to fix. **Not D290's wedge recurring** - checked, `vmmemWSL` is 1.5 GB
+  rather than 11.6 GB. Ordinary contention, and five `claude` processes are
+  about 2.3 GB of it.
+
+  **NEXT, for a cold reader:** re-measure with the block below. Deploy when
+  free physical is comfortably clear, then apply the staged YAML in the same
+  sitting and run the episode watch.
+
+  ```powershell
+  [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1KB)
+  $env:CADDY_DOMAIN = 'localhost'   # deploy.ps1 aborts without it; not in .env.prod
+  .\scripts\deploy.ps1
+  ```
+
+  ⚠️ **`deploy.ps1` aborts before doing anything if `CADDY_DOMAIN` is unset in
+  the shell.** It is deliberately absent from `.env.prod`. The live value comes
+  from the running edge:
+  `(docker inspect booksmart-caddy-1 | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'CADDY_DOMAIN=*' }`.
+
+  **Peer commitments, discharged:** 68 was sent a build-start message and then
+  a correction saying the build did not start and their hold is released. If a
+  resume restarts this deploy, 68 gets a fresh start-and-finish pair; do not
+  assume the old pair covers it.
 - **DECIDED:** D-B1 to D-B6 below. Do not re-argue them on a resume. Two
   more taken during the close:
   - **The badge's COLOUR is now pinned, not only its wording.** The mutation
