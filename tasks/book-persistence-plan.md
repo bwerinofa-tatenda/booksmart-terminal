@@ -1123,6 +1123,60 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       ⛔ Do NOT substitute ES for NQ, and do NOT substitute an in-container `kill -9 1`. Both are
       ruled out at step 13 with their reasons.
 
+      ▶ **ROW 9a IS IN FLIGHT, 2026-08-24 10:2xZ, AND IT IS NOW THE SINGLE NEXT ACTION.** Step 13 and
+      row 8 are both closed, so A-D30's condition that the harvest be read before the turn-on is met.
+      🔑 **The product is GC, and the reason is recorded rather than left to whoever runs it.** ES is
+      step 13's control at `BOOK_RESEED_ENABLED: "false"` and turning the store on there would put a
+      second variable on a control; NQ carries the heatmap POC and is excluded at `:2072`; GC is the
+      only remaining product whose level geometry is measured, at `docs/heatmap-feasibility.md` §72,
+      673 in-band levels and 48.6% out of band. That is what makes row 9b's 24-hour size and
+      compression harvest a check against a prediction rather than a bare number, since §72's sizing
+      table is built on N = 673 and N = 673 is GC's.
+      ✅ **The preconditions were MEASURED at 10:18Z rather than read off this block.** The GC block
+      of `docker-compose.yml` and `booksmart-booksmart-1` agree on all three rollout flags
+      (`HEATMAP_STORE_ENABLED=false`, `BOOK_RESEED_ENABLED=true`, `ROLL_GATE_ENABLED=false`), so
+      flipping `:46` alone changes exactly one variable. ⚠️ **That one-variable check existed only
+      for NQ** (`:2074`), which is not the product this row takes, and it also predates the 08-22
+      recreate that applied `cdf36fe`; the tree-versus-container disagreement on `BOOK_RESEED_ENABLED`
+      recorded at `:2106` is therefore closed and is not a thing a reader has to work around.
+      `timescaledb` reads `Up 5 days (healthy)`, which is load-bearing here and not decoration,
+      because the flip arms this product's recorder boot refusal per `:2085`.
+      ✅ **Phase 2's data-continuity gate at `:2055` is CLEARED.** Its STATUS reads deployed at
+      `74eb7e2f` on 2026-08-22 with every step closed and 2.9 BENCH 3 run on live tape on 2026-08-23,
+      so the frames the store writes are the current vintage and row 9b's sample cannot straddle two.
+      📏 **The baseline is that `public.heatmap_columns` holds ZERO rows**, measured at 10:2xZ. Any
+      row at all after the recreate is proof the path runs end to end, which is a stronger criterion
+      than this row would otherwise have had.
+      ▶ **THE COMMAND, with the autoheal task disabled around it because a recreate is the one thing
+      it races:**
+
+      ```powershell
+      Disable-ScheduledTask -TaskName BookSmartDockerAutoHeal
+      try {
+          $env:CADDY_DOMAIN='localhost'
+          docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml `
+              --env-file .env.prod -p booksmart up -d booksmart
+      } finally { Enable-ScheduledTask -TaskName BookSmartDockerAutoHeal }
+      ```
+
+      ▶ **THEN READ THE CRITERION**, in this order, starting at `--tail 200` because a larger tail
+      silently hands back the rotated file instead:
+
+      ```powershell
+      docker inspect booksmart-booksmart-1 --format '{{range .Config.Env}}{{println .}}{{end}}' |
+          Select-String '^HEATMAP_STORE_ENABLED'
+      docker compose --env-file .env.prod -p booksmart logs --tail 200 booksmart |
+          Select-String "heatmap"
+      docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart `
+          -d booksmart -c "select instrument, tier, count(*) rows, max(ts) last_ts from public.heatmap_columns group by 1,2 order by 1,2;"
+      ```
+
+      Expect `HEATMAP_STORE_ENABLED=true`, NO `heatmap.store_inert` line, and rows appearing for the
+      GC instrument alone. A `true` flag with `store_inert` still logged is the failure this step
+      exists to catch, and it would mean the producer is gated on something else as well.
+      ⏮ **ROLLBACK is one line and one recreate**: put `docker-compose.yml:46` back to `"false"` and
+      run the same `up -d booksmart`. Nothing needs unwinding, because the store only appends.
+
       ✅ D-G IS ANSWERED AND C2 IS RUN, 2026-08-18. IT PASSES, AND THE PASS IS CONDITIONAL: the
       lever works only with a NON-ZERO delay between the two frames. Five runs, positive control
       5 of 5, `delay_ms` 0 failing 2 of 2, 100 ms and 500 ms passing 3 of 3. The threshold is

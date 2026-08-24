@@ -42,8 +42,13 @@ services:
       WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
       # Heatmap column store (Part A), per-service rather than in .env.prod,
       # which all three share and so cannot express a one-product rollout.
-      # Off everywhere until A4 step 5, which is gated on C2 passing.
-      HEATMAP_STORE_ENABLED: "false"
+      # A4 step 5 turned this on for GC alone on 2026-08-24, schedule row 9a.
+      # ES stays off because it is step 13's control; NQ stays off because it
+      # carries the heatmap POC. Turning this on also arms this product's
+      # recorder boot refusal, since wants_recorder is
+      # "recorder_enabled or heatmap_store_enabled": a Postgres that is not
+      # ready now refuses the boot rather than dropping the tape silently.
+      HEATMAP_STORE_ENABLED: "true"
       # Book re-seed lever (Part C), staged here for the same reason and NOT in
       # the plan's .env snippet, which cannot express one product either. Note
       # that the Settings default is True, so this line is what keeps the lever
