@@ -710,7 +710,26 @@ each one as a single-author call and hold it to the standard that implies.
 | 1, the detector | B1 blocker, M2, M5 | `0139379b` | `208a941e` | 7 of 7 killed |
 | 2, the runner | M3, M4, M1 | `e791c065` | `5d303427` | 10 of 10 killed |
 | 3, test quality | M6, m1, m2, m3 | test-only | `152abc04` | 10 of 10 killed |
-| 4, the open three | M7, drain, band | pending | pending | pending |
+| 4, the open three | M7, drain, band | `d160bc45` | pending | pending |
+
+⏸️ **BLOCKED ON A PEER, not on anything here, and the block is the correct
+call.** `booksmart-terminal-ea` is deploying tonight and asked me to hold every
+`src/` edit until it messages that the build has finished, because a build
+started mid-edit picks up a torn source file: the same shape as the
+`docker_autoheal.ps1` mid-edit failure in `AGENTS.md`, and three sessions share
+this tree with no branches. Its own start is waiting on `2b`, whose
+`websocket/history_api.py` is mid-implementation and is the only dirty tracked
+file. It releases the hold either way inside 90 minutes of 2026-08-25.
+
+**The red half needed no `src/` and is committed and pushed, so the hold cost
+nothing.** 9 arms red, each failing for the reason it names, 108 pre-existing
+green. The green half is `stop_run_reclaim.py`, `runner.py` and `main.py`, and
+it starts the moment the build-finished message lands.
+
+⚠️ **A resume that finds this line and no batch-4 green commit should check
+whether the hold was ever released before assuming the work stalled**, since
+nothing in this tree records a peer's message. `git log --oneline -5` plus the
+absence of `episode_runner.drain` in `main.py` is the whole state.
 
 **1. M7. Recommendation: name the two confirmation routes apart and record
 which one fired. The marker gate's BEHAVIOUR does not change, and that is the
