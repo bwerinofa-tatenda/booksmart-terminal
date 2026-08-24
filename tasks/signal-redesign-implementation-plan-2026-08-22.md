@@ -3,9 +3,12 @@
 ## Status
 
 STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
-closed. **P1 IS RUNNING: items 1 and 2 of 4 are COMPLETE and mutation-checked
-(item 1 was both pollable-only events, item 2 the per-level fizzle base rate);
-item 3 of 4, the level grid, is next.** ⚠️ **Numbering correction, 2026-08-24:
+closed. **P1 IS RUNNING: items 1, 2 and 3 of 4 are COMPLETE and
+mutation-checked (item 1 was both pollable-only events, item 2 the per-level
+fizzle base rate, item 3 the level grid); item 4 of 4, the session CVD seat and
+firmness, is next.** ⚠️ **Item 3 shipped its LIQ.3 half only. OPT.2's
+wall-confluence half is finished but unapplied and sits in OPEN with three
+routes, blocked on a doctrine contract rather than on code.** ⚠️ **Numbering correction, 2026-08-24:
 this block briefly called those two halves "item 1" and "item 2", which does not
 match P1's own list at §P1 where item 1 is BOTH pollable-only events. The list
 below is P1's numbering and the earlier one is abandoned; a resume that trusted
@@ -17,8 +20,11 @@ is unblocked.
 `absorption_event_to_row` names every column it writes, so the image carrying
 item 2 fails every `absorption_events` INSERT against a `0038` database. Apply it
 WITH that image, not after. `alembic heads` reads `0039 (head)` in the tree.
-LAST UPDATED: 2026-08-24. P1 items 1 and 2 closed green, item 2 at `fab824b0`;
-nothing is waiting on the operator and P2's review gate is released.
+LAST UPDATED: 2026-08-24. P1 items 1, 2 and 3 closed green, item 2 at
+`fab824b0` and item 3 at `8480e526`; P2's review gate is released. **One item
+waits on the operator: OPT.2's wall confluence, in OPEN, one word.** P2's
+episode-log migration was renumbered 0039 to 0040 the same day, because item 2
+consumed 0039.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -200,20 +206,57 @@ DONE:
     Isolating it as a red commit would have needed two further commits carrying
     no behaviour, so M10 and M11 stand as its evidence instead. Every other guard
     in this item has red in git history.
-NEXT: **P1 item 3 of 4, level grid unification (LIQ.3 and OPT.2).** Far stacks
-and gamma walls join `heatmap_targets_ranked`, with each entry carrying its
-source so a reader can tell a book level from an options level. Start by reading
-how `heatmap_targets_ranked` is built and what already ranks into it, because the
-item is about admitting two new SOURCES to an existing ranking rather than
-building a second one; a parallel list would be the wrong answer the same way a
-new reason-keyed counter was in item 2. Same red-then-green shape, and **P1 adds,
-never rewires** still binds, so the first arm to write is the one asserting the
-existing entries keep their order and their fields when the new sources are
-absent. Two things item 2 proved worth doing again: check the item's stated
-premise against the code before designing (three documents agreed ABS.3 was pure
-wiring and all three were wrong), and expect a repo gate to have an opinion about
-any new field on a persisted event. No subagent is dispatched and none is
-running; nothing is outstanding outside this tree.
+- **P1 item 3 of 4 (level grid unification), LIQ.3 HALF COMPLETE 2026-08-24.**
+  RED at `7c39e2d5` (13 arms, 11 red and 2 green by design), GREEN at
+  `8480e526`. **OPT.2 is NOT in it and is handed to the operator below**, for
+  a contract reason rather than a code one.
+  - **Premise correction, and it is the same lesson item 2 taught.** Three
+    documents (`:480-483` here, Q-LIQ.3/Q-OPT.2 in the answers document,
+    `docs/signal-redesign-workspace-plan-2026-08-21.md:1073-1075`) state the
+    item symmetrically, far stacks AND gamma walls joining the grid. It is not
+    symmetric. `construction.py:1117-1125` already builds `_wall_magnet` for
+    both walls at tier C with a front-run placement, so admitting a wall as a
+    grid row would produce a SECOND magnet for one wall at a different price
+    (raw `price_zone` against the front-run price). Far stacks genuinely reach
+    no target list; walls already reach the catalogue.
+  - **What the walls are actually missing is the CONFLUENCE**, which is what
+    the question asked for in its own words: nothing marks a ranked level as
+    sitting at a wall, so a defended level at the put wall is
+    indistinguishable from one in open space. That half is blocked on the
+    cross-indicator matrix, not on code. See OPEN.
+  - **`sources` already existed on every grid entry** (`clustering.py:552`,
+    `:846`), is tagged for confluence at `:786-789` and is read by
+    `rank_targets` and `_build_catalogue`. So "entries carry their source" was
+    already true of the DATA; what was missing is that the targets render
+    dropped it while the key-levels section three sections up has always shown
+    it. The render now carries the same `src:` token.
+  - **A gate defect this item created, found, and closed in it.** The golden
+    prompt fixture's ranked row carried no `sources` key, so the new
+    conditional rendered empty and all four hashes held on a green run, while
+    `_golden_ctx`'s own docstring claims EVERY conditional section is
+    populated. The row now carries `sources: ["resting"]`, which is what every
+    production row carries. Both USR hashes re-pinned, both SYS unchanged and
+    **all four computed by hand**, per that file's standing convention.
+  - **Verified:** 6371 passed, 27 skipped, 0 failed, against 6354 after item 2.
+    Ruff clean.
+  - **Mutation-checked: fifteen mutants, all killed, null control survives.**
+    ⚠️ **Three of them are the bin-edge rule and it SURVIVED the first pass**,
+    which is worth carrying: the arms sat at 0.4 and at 30.0 either side of a
+    1.00 half-width, so a rule widened to the full bin passed both. Two edge
+    arms were added, plus one for the missing-`zone_width_ticks` fallback,
+    which the golden fixture's own row shows is a real shape.
+NEXT: **P1 item 4 of 4, the session CVD seat (DLT.2) and firmness (DLT.3).**
+Wire `full_session_cvd` into the classifier context, and add firmness as one
+field on the existing card row rather than a new row. Read how the classifier
+context is assembled and what already occupies the delta seat before designing,
+because item 2 and item 3 both turned on a stated premise being wrong in the
+code, and item 3's was wrong in three documents at once. Same red-then-green
+shape; **P1 adds, never rewires** still binds, so the first arm is the one
+asserting the existing card fields keep their values when firmness is absent.
+Item 3 adds a third habit worth repeating: after the mutation pass, check
+whether any surviving mutant is a BOUNDARY the arms straddle rather than sit
+on. No subagent is dispatched and none is running; nothing is outstanding
+outside this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
@@ -245,7 +288,45 @@ winning** and never joins the count; the count is **session-to-date**, cleared b
 `reset_session` and NOT by an emission, because a base rate that reset every time
 it was reported would always read zero; and the field is **persisted** through
 migration 0039 rather than left live-only.
-OPEN: nothing on the emission route. The thread question is settled: each
+Added 2026-08-24 from P1 item 3's LIQ.3 half, all coding calls, so taken
+alone: a far stack landing inside an existing row's bin **annotates that row**
+rather than adding a second one, because two rows at one price become two
+magnets a few ticks apart; an admitted stack is **tier C with no
+`placement_price`**, so it can never carry a block's authority through
+`_clamp_targets_to_blocks` or `_recipe_stops`; `confluence` is **recomputed**
+with `rank_targets`' own formula, because a row that gains a source and keeps
+the old boolean contradicts its own `sources` list; the call sits in **its own
+`try`** outside the ranking one, so a grid failure degrades to the ranked list
+rather than all the way to the unranked one; and distance is **re-measured**
+against the mid the grid was built on rather than carried from the marker entry,
+so the grid stays internally consistent when the two mids differ.
+OPEN: ⚠️ **OPT.2's wall-confluence half is FINISHED BUT UNAPPLIED and needs one
+word from the operator.** It is not a coding call, which is why it is here: the
+product is a change to a doctrine contract a human reads.
+- **The finding.** `heatmap_targets_ranked` is a member of
+  `OWN_PAYLOAD_KEYS["liquidity"]`. The cross-indicator matrix declares
+  `("liquidity", "OPT")` a GAP cell in `_MATRIX_GAP_CELLS`, and
+  `_MATRIX_ALLOWED_SOURCES["liquidity"]` is `frozenset({"DLT","ABS","BAR"})`.
+  Both are transcribed from `docs/specialists/_cross_indicator_matrix.md`, whose
+  `:61` names `Liquidity <- OPT` a gap and whose `:82` records OPT as a net
+  CONSUMER of LIQ, one-way into OPT. So tagging a ranked level with wall data
+  routes OPT into LIQ against the contract.
+- **Why it needs the operator rather than a careful patch.**
+  `assert_matrix_consistency` validates `CROSS_INPUT_SPEC` only, never payload
+  CONTENTS, so this would pass every gate in the repo while violating the exact
+  contract the gap cell exists to protect. A silent violation of a doctrine
+  contract is the one thing that must not be decided by the session holding the
+  keyboard.
+- **Three routes, so the decision is one word.** (1) **Annotate inside
+  `_build_catalogue` only**: legal under the matrix today because it never
+  touches the specialist payload, construction-only in blast radius, and a
+  strict SUBSET of route 3, so it survives whichever route is later chosen.
+  This is the one I recommend. (2) **Via the options specialist**, which
+  already consumes LIQ, so the confluence is stated on the side the matrix
+  already allows. (3) **Change the matrix**, opening `liquidity <- OPT`, which
+  is the largest change and the only one that makes the three documents'
+  symmetric wording literally true.
+Nothing on the emission route is open. The thread question is settled: each
 product emits to its own Signals thread (GC 14, ES 4, NQ 10), which needs no
 config change and no `.env.prod` write. The explanation document stays paused
 behind an explicit go-ahead.
@@ -400,7 +481,7 @@ Codex `gpt-5.6-sol` at xhigh**, independent of `opus-phase-reviewer`.
    its 120 s / 150-contract acceptance gate (VP.1 ruling). Episodes consume its
    outputs as events where useful.
 3. **Persistence follows the `refill_episodes` precedent exactly:** plain
-   additive table in `public`, migration **0039** (`CREATE TABLE IF NOT
+   additive table in `public`, migration **0040** (`CREATE TABLE IF NOT
    EXISTS` + indexes, symmetric downgrade, not a hypertable), writes through
    the existing batch-writer path. Schema design rule, and it is the
    load-bearing one: **every fit named in a DE row (DE-2, DE-5, DE-7, DE-8)
@@ -498,7 +579,10 @@ The smallest version that works end to end, per the design principles:
    (**the load-bearing asset**, 5.4: every detector ships with a replayed
    fixture from real stored tape), and `store.py` writing through the batch
    writer.
-2. Migration **0039** for the episode log (schema per locked decision 3).
+2. Migration **0040** for the episode log (schema per locked decision 3).
+   ⚠️ **Renumbered from 0039 on 2026-08-24**: P1 item 2 consumed 0039 for
+   `absorption_events.prior_fizzles_at_level`, which this plan did not
+   anticipate when it reserved the number.
    Deploy ordering inherits the 0038 rule verbatim: **with or ahead of the
    image, never after**, because a missing table fails the batch flush as a
    silent logged `recorder.batch_write_failed`.
@@ -765,7 +849,8 @@ than something that lapses by being forgotten.
 
 1. All six P1-P6 surfaces merged, each with red-first history and killed
    mutations; P7 live; P8's rows struck.
-2. Migration 0039 applied-with-image on whatever deploy carries P2.
+2. Migrations 0039 (item 2's column) and 0040 (the episode log) each
+   applied-with-image on the deploy that carries them.
 3. Episode log filling in production for every detector.
 4. Ledger emitting live to Telegram under the budget and the kill switch, with
    the changelog visible in logs. The flag's off-at-merge default is pinned by
