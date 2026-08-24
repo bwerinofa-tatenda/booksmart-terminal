@@ -132,7 +132,7 @@ describe('object-of-rows guards — partial on missing rung, null on non-object'
       below_floor: true,
     });
 
-    // REWARDED carries no side, and null is a legal side.
+    // FLAT is the one verdict with no aggressor side, so null is legal here.
     const noSide = parseDeltaTimeframes({
       '5m': { ...tf, axis_r: { verdict: 'FLAT', side: null, below_floor: false } },
     });
