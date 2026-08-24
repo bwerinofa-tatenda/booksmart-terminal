@@ -78,7 +78,7 @@ def create_options_feed(
     logger.info("Creating options feed: provider=%s", selected_provider)
 
     if selected_provider == "rithmic":
-        return _create_nats_options_feed(config)
+        return _create_nats_options_feed(config, options_spec=options_spec)
     if selected_provider == "cboe":
         return _create_cboe_feed(config, options_spec=options_spec)
     raise OptionsProviderError(
@@ -87,13 +87,24 @@ def create_options_feed(
     )
 
 
-def _create_nats_options_feed(config: "OptionsConfig | None" = None) -> BaseOptionsFeed:
+def _create_nats_options_feed(
+    config: "OptionsConfig | None" = None, options_spec=None
+) -> BaseOptionsFeed:
     """Create NatsOptionsFeed for CME GC options via C# rithmic-bridge.
 
     All Rithmic options data now flows through the C# sidecar → NATS.
     The live connection and discovery filters are loaded directly from
     `RithmicOptionsConfig` via `RITHMIC_*` environment variables.
+
+    The arm's symbology is threaded in the way the CBOE branch and the UOA tap
+    already thread theirs. It is what the discovery hook in
+    `NatsOptionsFeed._candidate_option_contracts` looks up: this branch used to
+    pass nothing, so `_symbology` was None, the hook found nothing, and GC fell
+    back to deriving OG codes from the resolved futures contract. `GC.options`
+    is the only arm that reaches here, so a missing spec defaults to its
+    symbology rather than to None.
     """
+    from ...products.base import GCOptionSymbology
     from .config import RithmicOptionsConfig
     from .nats_options_feed import NatsOptionsFeed
 
@@ -111,6 +122,7 @@ def _create_nats_options_feed(config: "OptionsConfig | None" = None) -> BaseOpti
         feed = NatsOptionsFeed(
             config=rithmic_config,
             nats_url=nats_url,
+            symbology=getattr(options_spec, "symbology", None) or GCOptionSymbology(),
             chain_cache_dir=_chain_cache_dir(),
         )
         logger.info(

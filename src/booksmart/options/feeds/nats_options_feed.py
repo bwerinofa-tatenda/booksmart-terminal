@@ -1093,17 +1093,20 @@ class NatsOptionsFeed(BaseOptionsFeed):
     def _candidate_option_contracts(self) -> list[str]:
         """Return candidate monthly option contract codes for the front chain.
 
-        Equity-index path (B1a): the spec symbology emits the codes from its
-        option-expiry walk (serial + quarterly — see
-        ``EquityIndexOptionSymbology.candidate_monthly_contracts``), never the
-        OG/GC contract-chain derivation below.
+        Both shipped symbologies now emit the codes from their own option-expiry
+        walk (serial + quarterly) rather than from a futures chain: see
+        ``EquityIndexOptionSymbology.candidate_monthly_contracts`` for ES/NQ and
+        ``GCOptionSymbology.candidate_monthly_contracts`` for GC.
 
-        GC path: derived from the RESOLVED underlying futures contract (e.g.
-        ``GCQ6`` -> ``OGQ6``) and its next chain contract, NOT from
-        ``date.today()``: the calendar liquidity-rolls off a contract before its
-        options settle, so a today-driven root would point discovery at a month
-        the live monthly subscription no longer settles into. Serial-month OG
-        codes are out of scope for now.
+        The derivation below is the no-hook fallback, reached only by a
+        symbology object that implements no such method. It takes the RESOLVED
+        underlying futures contract (e.g. ``GCQ6`` -> ``OGQ6``) and its next
+        chain contract. That is wrong for gold in two ways, which is why GC
+        stopped using it: it cannot reach a serial month, because no futures
+        contract exists to derive one from, and the futures chain rolls on its
+        own calendar, so after the roll to GCZ6 both codes sat past
+        ``max_days_to_expiry`` and every monthly quote was pruned. See
+        ``docs/gex-ladder-dark-buckets-2026-08-24.md``.
         """
         fn = getattr(self._symbology, "candidate_monthly_contracts", None)
         if fn is not None:

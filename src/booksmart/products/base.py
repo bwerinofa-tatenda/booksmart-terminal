@@ -14,7 +14,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import ClassVar, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
-from ..core.contract_calendar import ContractCalendar
+from ..core.contract_calendar import NUM_TO_MONTH_CODE, ContractCalendar
 
 
 @dataclass(frozen=True)
@@ -268,6 +268,40 @@ class GCOptionSymbology:
             symbol, parsed, local_time, tz_name, as_of=as_of
         )
 
+    def candidate_monthly_contracts(self, calendar, today: date) -> list[str]:
+        """Monthly OG codes to seed bridge discovery.
+
+        The FIRST TWO calendar months whose OG termination
+        (``calendar.calculate_option_expiry``) falls on or after ``today``.
+        Discovered via ``getattr`` by
+        ``NatsOptionsFeed._candidate_option_contracts``.
+
+        The walk is over CALENDAR months and their option terminations, never
+        over the GC futures chain. COMEX lists gold options on the serial
+        months too, and the near-dated chain is usually one of them: on
+        2026-08-24 it is OGU6, and September is not a GC futures month, so
+        there is no GCU6 to derive it from. This is the same lesson
+        ``EquityIndexOptionSymbology.candidate_monthly_contracts`` records for
+        the ES serials.
+
+        Replaces the feed's own derivation, which took the resolved futures
+        contract and walked the active-month chain from it. With GCZ6 active
+        that emitted OGZ6 and OGG7 at DTE 92 and 155, both past
+        ``max_days_to_expiry`` 75, so every monthly instrument was pruned, no
+        quote survived the ``not is_weekly`` predicate, and the engine omitted
+        the MONTHLY bucket. See ``docs/gex-ladder-dark-buckets-2026-08-24.md``.
+        """
+        codes: list[str] = []
+        year, month = today.year, today.month
+        while len(codes) < 2:
+            month_code = NUM_TO_MONTH_CODE[month]
+            if calendar.calculate_option_expiry(month_code, year) >= today:
+                codes.append(f"OG{month_code}{year % 10}")
+            month += 1
+            if month > 12:
+                month, year = 1, year + 1
+        return codes
+
 
 class EquityIndexOptionSymbology:
     """CME equity-index (ES / NQ) options-on-futures symbology — DRAFT, probe-gated.
@@ -387,8 +421,9 @@ class EquityIndexOptionSymbology:
         SERIAL + quarterly months, so codes come from the option-expiry walk,
         NOT the quarterly futures chain (a naive root+contract-month emission
         would emit ESU6/ESZ6 and skip the serials ESN6/ESQ6). Discovered via
-        ``getattr`` by ``NatsOptionsFeed._candidate_option_contracts``; GC's
-        symbology has no such method, so the GC feed keeps its OG derivation.
+        ``getattr`` by ``NatsOptionsFeed._candidate_option_contracts``. GC's
+        symbology gained the same method on 2026-08-24, off its own OG
+        termination rule, for exactly the serial-month reason recorded here.
         """
         codes: list[str] = []
         for root in sorted(self._monthly):

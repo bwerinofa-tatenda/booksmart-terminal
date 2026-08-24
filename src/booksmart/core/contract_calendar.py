@@ -553,6 +553,48 @@ class GCContractCalendar(ContractCalendar):
         # Find 3rd-to-last business day
         return self._nth_last_business_day(last_day, 3)
 
+    def calculate_option_expiry(self, month_code: str, year: int) -> date:
+        """Calculate the termination date for a GC option (OG) contract.
+
+        OG terminates on the 4th-to-last business day of the month PRIOR to the
+        contract month; when that day is a Friday, or the day before a holiday,
+        it walks back one business day.
+
+        Not the same rule as ``calculate_expiry`` above, which is the FUTURES
+        last trade date on the 3rd-to-last business day: for the December 2026
+        contract the two are 2026-11-24 and 2026-11-25, so the futures rule is
+        one business day wrong as a substitute. Nor the same as
+        ``options.feeds.config.resolve_option_expiration``, which falls back to
+        the third Friday of the CONTRACT month and is 22 days out for OGV6.
+
+        Measured: this reproduces both monthly chains the system has ingested,
+        OGQ6 on 2026-07-28 and OGV6 on 2026-09-24, the second having walked
+        back off Friday 09-25. Convention: the day-before-a-holiday clause is
+        the published exchange rule, and no stored chain exercises it.
+
+        Args:
+            month_code: Contract month code (e.g. "V" for October)
+            year: Contract year
+
+        Returns:
+            Option termination date
+        """
+        contract_month = self.MONTH_CODE_TO_NUM[month_code]
+
+        # Last day of the prior month. Subtracting a day off the 1st carries the
+        # January wrap into the previous year for free.
+        last_day = date(year, contract_month, 1) - timedelta(days=1)
+
+        expiry = self._nth_last_business_day(last_day, 4)
+        next_day = expiry + timedelta(days=1)
+        if expiry.weekday() == 4 or (
+            next_day.weekday() < 5 and not self._is_business_day(next_day)
+        ):
+            expiry -= timedelta(days=1)
+            while not self._is_business_day(expiry):
+                expiry -= timedelta(days=1)
+        return expiry
+
     def calculate_first_notice(self, month_code: str, year: int) -> date:
         """Calculate First Notice Date for a GC contract.
 
