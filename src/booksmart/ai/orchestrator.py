@@ -2401,6 +2401,13 @@ class AIOrchestrator:
                     else None
                 ),
                 suppressed_duplicate=suppressed_duplicate,
+                # D377(1). Stamped here rather than at the seven call sites so
+                # EVERY outcome carries it, not just EMITTED. That is the whole
+                # point: emission is conditional on the ATR, so counting only on
+                # emitted rows samples exactly the instants where it was
+                # present. _atr_points() returns None on an absent or raising
+                # provider, so this can never break the attempt row.
+                atr_points=self._atr_points(),
                 # Lineage kwargs are passed ONLY when set (specialist shadow
                 # cycle). On prod _pending_signal_lineage is None ⇒ no extra
                 # kwargs ⇒ the prod record_attempt signature is untouched.
