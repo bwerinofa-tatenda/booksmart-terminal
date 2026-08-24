@@ -4,6 +4,7 @@ Verifies each serializer produces correct field names, types, and eventType valu
 matching the frontend contracts in client/src/types/events.ts.
 """
 
+import copy
 from datetime import datetime
 
 import pytest
@@ -129,6 +130,60 @@ class TestDeltaUpdateSerializer:
         assert result["timestamp"] == "2025-03-30T10:15:30"
         assert result["timeframes"]["5m"]["delta"] == 100
         assert result["session_cvd"] == 5000
+
+    def test_every_timeframe_carries_the_axis_r_verdict(self):
+        """The terminal renders the backend's verdict, it does not recompute it.
+
+        Before this, ``frontend/src/features/flow/axisR.ts`` ran a second copy
+        of the predicate on an uncalibrated product-blind floor table and
+        disagreed with the prompt on live data. The wire is what removes the
+        second copy, so the field has to be here for every timeframe.
+        """
+        event = DeltaUpdate(
+            instrument="GCM5",
+            timestamp=datetime(2025, 3, 30, 10, 15, 30),
+            timeframes={
+                # Clears GC's 5m floors (200 delta, 5.0 points), signs agree.
+                "5m": {"delta": 500, "returns_points": 8.0,
+                       "window_fill_pct": 1.0},
+                # Same reading, under the delta floor: still a verdict, flagged.
+                "10m": {"delta": 100, "returns_points": 12.0,
+                        "window_fill_pct": 1.0},
+                # Half-filled window: unevaluable, not neutral.
+                "15m": {"delta": 900, "returns_points": 20.0,
+                        "window_fill_pct": 0.2},
+            },
+            session_cvd=5000,
+        )
+        result = serialize(event)
+        tfs = result["timeframes"]
+
+        assert tfs["5m"]["axis_r"] == {
+            "verdict": "REWARDED", "side": "BUY", "below_floor": False,
+        }
+        assert tfs["10m"]["axis_r"]["below_floor"] is True
+        assert tfs["15m"]["axis_r"] is None
+
+    def test_serializing_does_not_mutate_the_event(self):
+        """The event is shared; the wire dict is the serializer's alone.
+
+        ``serialize_delta`` already rebuilds each row to strip
+        ``signal_horizon``. Attaching the verdict must not quietly turn that
+        copy into a write-through onto the tracker's own state.
+        """
+        rows = {
+            "5m": {"delta": 500, "returns_points": 8.0, "window_fill_pct": 1.0},
+        }
+        event = DeltaUpdate(
+            instrument="GCM5",
+            timestamp=datetime(2025, 3, 30, 10, 15, 30),
+            timeframes=rows,
+            session_cvd=5000,
+        )
+        before = copy.deepcopy(rows)
+        serialize(event)
+        assert event.timeframes == before
+        assert "axis_r" not in event.timeframes["5m"]
 
 
 class TestSVIUpdateSerializer:
