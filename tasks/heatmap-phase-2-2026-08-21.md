@@ -623,12 +623,28 @@
     the shipped configuration at all**, so its cost and its compression ratio are both unmeasured.
   - **My half of `tasks/deploy-handoff-2026-08-22.md` section 5**, which that file had listed as
     uncovered. The import check first, because it is measured to fail on the running image today.
-- **NEXT:** ▶ **ONE THING IS RUNNING AS THIS IS WRITTEN, 2026-08-23 23:5xZ, and it is the only state
-  here a resume cannot rebuild from disk.** It is the pre-Phase-3 close-out verification, not a
+- **NEXT:** ✅ **THE CLOSE-OUT VERIFICATION IS DONE AND BOTH HALVES ARE GREEN, so everything before
+  Phase 3 is clean by measurement rather than by assertion.** `python -m ruff check src scripts tests`
+  answers **All checks passed**, and the suite is **6354 passed, 27 skipped, 0 failed** in 508.13 s,
+  exit 0, run alone at `f60ab396`. 🔑 **D348's known intermittent did NOT fire this run**, which is
+  worth stating rather than passing over: that failure is unowned and unexplained, so a green run is
+  evidence it is intermittent and is **not** evidence it is fixed. Do not read this line as closing
+  it. ⛔ **This clears the operator's condition and it does NOT start Phase 3.** Step 3.0 is not begun
+  in this session whatever this returns, which was true before the run and is unchanged by it.
+  ~~▶ **ONE THING IS RUNNING AS THIS IS WRITTEN, 2026-08-23 23:5xZ, and it is the only state
+  here a resume cannot rebuild from disk.**~~ Kept below as the dispatch record, since the rule is
+  that a job is logged when it STARTS and a struck block is what shows the log was kept honestly
+  rather than written after the fact. It was the pre-Phase-3 close-out verification, not a
   subagent and not a gate.
   - **Job id** `buw1j3shb`, a background `python -m pytest tests -q` under `PYTHONPATH=src`, run
     ALONE per D339 (two concurrent suites on this one tree produce a false golden-hash failure).
-  - **Output** `<session tasks dir>/buw1j3shb.output`. Empty means still running.
+  - **Output** `<session tasks dir>/buw1j3shb.output`. ⚠️ **"Empty means still running" was written
+    here and is a BAD discriminator, corrected the same turn it was used.** The command ends in
+    `| Select-Object -Last 30`, so the pipeline buffers everything until the process exits and an
+    empty file is the expected state for the entire run - it reads identically to a stall. **Check
+    the process, not the file:** `Get-Process python` showed PID 9372 alive at 69.4 s CPU, which
+    settled it in one command. A `Monitor` armed on the file to answer the same question exited 0
+    with no output while the suite was still running, which is `tasks/lessons.md`'s newest entry.
   - **The commit it is reading** `f60ab396`, and every commit in this window is markdown only, so a
     failure is not mine by construction. The known pre-existing intermittent is
     `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed` (**D348**),
