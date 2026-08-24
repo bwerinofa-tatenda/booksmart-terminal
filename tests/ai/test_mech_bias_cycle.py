@@ -206,16 +206,16 @@ def _answering_ctx() -> dict:
     cannot quietly turn this into another all-DEFER fixture, which is the exact
     way the accounting defect stayed invisible.
     """
-    from booksmart.ai import prompt_builder
+    from booksmart.indicators.delta import reward
 
-    tf = next(iter(prompt_builder.REWARD_DELTA_FLOOR))
+    tf = next(iter(reward.REWARD_DELTA_FLOOR))
     return {
         "delta": {
             "timeframes": {
                 tf: {
                     "window_fill_pct": 0.9,
-                    "returns_points": prompt_builder.REWARD_RETURNS_FLOOR_POINTS[tf] * 3,
-                    "delta": prompt_builder.REWARD_DELTA_FLOOR[tf] * 5,
+                    "returns_points": reward.REWARD_RETURNS_FLOOR_POINTS[tf] * 3,
+                    "delta": reward.REWARD_DELTA_FLOOR[tf] * 5,
                 }
             }
         }

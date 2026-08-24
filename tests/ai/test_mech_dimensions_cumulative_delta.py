@@ -22,11 +22,11 @@ from pathlib import Path
 
 import pytest
 
-from booksmart.ai import prompt_builder
 from booksmart.ai.mech_dimensions import classify_cumulative_delta
 from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS
 from booksmart.ai.specialists.fusion import _bias_sign
+from booksmart.indicators.delta import reward
 from booksmart.products.templates import configure_reward_floors, load_template
 
 NOW = datetime(2026, 8, 4, 12, 0, 0, tzinfo=timezone.utc)
@@ -36,13 +36,13 @@ REPO = Path(__file__).resolve().parents[2]
 @pytest.fixture(autouse=True)
 def _restore_floors():
     """The floor dicts are module-level and rewritten in place per product."""
-    delta_before = dict(prompt_builder.REWARD_DELTA_FLOOR)
-    returns_before = dict(prompt_builder.REWARD_RETURNS_FLOOR_POINTS)
+    delta_before = dict(reward.REWARD_DELTA_FLOOR)
+    returns_before = dict(reward.REWARD_RETURNS_FLOOR_POINTS)
     yield
-    prompt_builder.REWARD_DELTA_FLOOR.clear()
-    prompt_builder.REWARD_DELTA_FLOOR.update(delta_before)
-    prompt_builder.REWARD_RETURNS_FLOOR_POINTS.clear()
-    prompt_builder.REWARD_RETURNS_FLOOR_POINTS.update(returns_before)
+    reward.REWARD_DELTA_FLOOR.clear()
+    reward.REWARD_DELTA_FLOOR.update(delta_before)
+    reward.REWARD_RETURNS_FLOOR_POINTS.clear()
+    reward.REWARD_RETURNS_FLOOR_POINTS.update(returns_before)
 
 
 def _tf(delta=None, returns_points=None, fill=0.9, **extra):
@@ -58,11 +58,11 @@ def _ctx(timeframes) -> dict:
 
 
 def _floor(name="5m"):
-    return prompt_builder.REWARD_DELTA_FLOOR[name]
+    return reward.REWARD_DELTA_FLOOR[name]
 
 
 def _returns_floor(name="5m"):
-    return prompt_builder.REWARD_RETURNS_FLOOR_POINTS[name]
+    return reward.REWARD_RETURNS_FLOOR_POINTS[name]
 
 
 # ── every STATE in the enum ──────────────────────────────────────────────────
@@ -323,11 +323,11 @@ def test_floors_come_from_the_product_template_not_a_hardcoded_constant():
     timeframes = {"5m": _tf(260, 8.0)}
 
     configure_reward_floors(load_template(REPO / "config/templates/gc-default.yaml"))
-    assert prompt_builder.REWARD_DELTA_FLOOR["5m"] == 200
+    assert reward.REWARD_DELTA_FLOOR["5m"] == 200
     gc = classify_cumulative_delta(_ctx(copy.deepcopy(timeframes)), None, NOW)
 
     configure_reward_floors(load_template(REPO / "config/templates/nq-draft.yaml"))
-    assert prompt_builder.REWARD_DELTA_FLOOR["5m"] == 324
+    assert reward.REWARD_DELTA_FLOOR["5m"] == 324
     nq = classify_cumulative_delta(_ctx(copy.deepcopy(timeframes)), None, NOW)
 
     assert gc.state == "TRENDING"   # 260 clears GC's 200 floor, +8.0 pts pays

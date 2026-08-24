@@ -471,14 +471,14 @@ def configure_reward_floors(template: AnalysisTemplate) -> None:
     rf = template.reward_floors
     if rf is None:
         return
-    from ..ai import prompt_builder
+    from ..indicators.delta import reward
 
     if rf.delta is not None:
-        prompt_builder.REWARD_DELTA_FLOOR.clear()
-        prompt_builder.REWARD_DELTA_FLOOR.update(rf.delta)
+        reward.REWARD_DELTA_FLOOR.clear()
+        reward.REWARD_DELTA_FLOOR.update(rf.delta)
     if rf.returns_points is not None:
-        prompt_builder.REWARD_RETURNS_FLOOR_POINTS.clear()
-        prompt_builder.REWARD_RETURNS_FLOOR_POINTS.update(rf.returns_points)
+        reward.REWARD_RETURNS_FLOOR_POINTS.clear()
+        reward.REWARD_RETURNS_FLOOR_POINTS.update(rf.returns_points)
 
 
 def configure_bias_tracker(template: AnalysisTemplate) -> None:

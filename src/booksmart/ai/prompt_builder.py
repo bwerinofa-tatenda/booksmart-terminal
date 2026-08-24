@@ -12,6 +12,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..indicators.delta.reward import axis_r_verdict
 from .dimension_ledger import DIMENSION_ROWS
 from .output_quality import (
     _daily_fields,
@@ -222,17 +223,10 @@ _SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
     },
 }
 
-# Axis-R (reward) floors for the deterministic per-TF reward_check line. A
-# timeframe contributes a verdict only when its absolute delta clears its delta
-# floor AND returns are available; REWARDED additionally requires delta and
-# returns_points to share sign with the returns magnitude at or above that TF's
-# REWARD_RETURNS_FLOOR_POINTS entry.
-# Re-anchored to the 2026-06-11 absorption spec (5m=200 delta / 5pt; 10m doubles);
-# 15m+ preserve the prior table's ratios relative to the 10m entry for both floors.
-REWARD_DELTA_FLOOR = {"5m": 200, "10m": 400, "15m": 500, "30m": 600, "1h": 800,
-                      "4h": 1600, "8h": 1600}
-REWARD_RETURNS_FLOOR_POINTS = {"5m": 5.0, "10m": 10.0, "15m": 12.5, "30m": 15.0,
-                               "1h": 20.0, "4h": 40.0, "8h": 40.0}
+# The axis-R floors and the verdict predicate moved to
+# ``indicators/delta/reward.py`` on 2026-08-24, so the websocket serializer can
+# reach them without importing this module. Import the predicate, not a copy of
+# the floors: they are rewritten in place per product.
 
 
 def _strip_horizon_label(row):
@@ -2096,53 +2090,30 @@ Be specific about what data supports your conclusion.
     def _format_reward_check(timeframes: dict) -> str:
         """Render the deterministic per-TF axis-R verdict line, or ``""``.
 
-        For each timeframe (in the delta section's existing display order):
-        skip when ``window_fill_pct`` < 0.5 (the tracker reports fill as a 0.0–1.0
-        fraction, i.e. the spec's "50% fill"), ``returns_points`` is missing/None,
-        ``abs(delta)`` is below that TF's :data:`REWARD_DELTA_FLOOR` entry, or the
-        TF key is absent from either floor dict. Verdict is REWARDED when
-        ``sign(delta)`` matches ``sign(returns_points)`` and ``abs(returns_points)``
-        is at or above that TF's :data:`REWARD_RETURNS_FLOOR_POINTS` entry;
-        UNREWARDED(side) when the signs match but ``abs(returns_points)`` is below
-        the floor, or the window is exactly flat (``returns_points == 0.0``)
-        (aggressors right or pinned, price hasn't paid yet); DIVERGENT(side) when
-        the signs are opposite (price moved against the heavy one-sided delta — the
-        absorption/exhaustion read). ``side`` is the aggressor side (BUY when
-        delta>0, SELL when delta<0). Returns ``""`` when no timeframe yields a
-        verdict (caller omits the line).
+        The verdict itself comes from ``indicators.delta.reward.axis_r_verdict``,
+        which is the only implementation; this method is the prompt's rendering
+        of it and nothing more. See that module for what each verdict word means
+        and for the four causes of an unevaluable row.
+
+        What the RENDERING adds, and it is the only thing it adds: a timeframe
+        whose ``abs(delta)`` is below its delta floor is dropped, as is a window
+        that nets exactly zero. Both are verdicts the terminal shows and the
+        prompt omits, because a prompt has a budget and the p95 floor is what
+        selects the readings worth spending it on. REWARDED carries no side, the
+        other two do. Returns ``""`` when no timeframe survives, and the caller
+        omits the line.
         """
         verdicts: list[str] = []
         for name, tf in timeframes.items():
             if not isinstance(tf, dict):
                 continue
-            floor = REWARD_DELTA_FLOOR.get(name)
-            returns_floor = REWARD_RETURNS_FLOOR_POINTS.get(name)
-            if floor is None or returns_floor is None:
+            v = axis_r_verdict(name, tf)
+            if v is None or v.below_floor or v.verdict == "FLAT":
                 continue
-            fill = tf.get("window_fill_pct")
-            if fill is None or fill < 0.5:
-                continue
-            returns_points = tf.get("returns_points")
-            if returns_points is None:
-                continue
-            delta = tf.get("delta")
-            if delta is None or abs(delta) < floor:
-                continue
-            same_sign = (delta > 0 and returns_points > 0) or (
-                delta < 0 and returns_points < 0
-            )
-            opposite_sign = (delta > 0 and returns_points < 0) or (
-                delta < 0 and returns_points > 0
-            )
-            side = "BUY" if delta > 0 else "SELL"
-            if same_sign and abs(returns_points) >= returns_floor:
+            if v.verdict == "REWARDED":
                 verdicts.append(f"{name}=REWARDED")
-            elif opposite_sign:
-                verdicts.append(f"{name}=DIVERGENT({side})")
             else:
-                # Same sign below floor OR exactly flat (returns_points == 0.0):
-                # aggressors right (or pinned) but price hasn't paid yet.
-                verdicts.append(f"{name}=UNREWARDED({side})")
+                verdicts.append(f"{name}={v.verdict}({v.side})")
         if not verdicts:
             return ""
         return "- reward_check: " + " ".join(verdicts)

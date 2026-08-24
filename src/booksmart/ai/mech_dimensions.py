@@ -85,6 +85,7 @@ from booksmart.ai.context_engine import (
 )
 from booksmart.ai.specialists.contract import DEFER_STATE, Finding
 from booksmart.core.types import HedgingDirection, HedgingRegime
+from booksmart.indicators.delta.reward import axis_r_verdict
 from booksmart.options.engine import OptionsEngine
 
 __all__ = [
@@ -267,13 +268,13 @@ def classify_svi(
 # ── cumulative_delta ─────────────────────────────────────────────────────────
 #
 # The spec's axis-R verdict is ALREADY implemented deterministically:
-# ``PromptBuilder._format_reward_check`` (``prompt_builder.py:2011-2063``) emits
-# REWARDED / UNREWARDED(side) / DIVERGENT(side) per timeframe against the per-TF
-# floors at ``prompt_builder.py:224-227`` — floors that
-# ``products.templates.configure_reward_floors`` (``templates.py:404-416``)
-# clears and re-populates PER PRODUCT. This classifier calls that production
-# function rather than re-deriving the verdicts, so the per-product floors are
-# inherited and cannot drift.
+# ``PromptBuilder._format_reward_check`` emits REWARDED / UNREWARDED(side) /
+# DIVERGENT(side) per timeframe, and since 2026-08-24 it does so by delegating
+# to ``indicators.delta.reward.axis_r_verdict``, which owns the predicate and
+# the per-TF floors that ``products.templates.configure_reward_floors`` clears
+# and re-populates PER PRODUCT. This classifier calls that production function
+# rather than re-deriving the verdicts, so the per-product floors are inherited
+# and cannot drift.
 #
 # What does NOT exist anywhere today is the per-TF -> single-STATE collapse; the
 # LLM was doing it. The rule below is therefore NEW DESIGN and is defended on its
@@ -314,27 +315,18 @@ def _reward_verdicts(timeframes: dict) -> dict[str, str]:
 def _has_below_floor_timeframe(timeframes: dict) -> bool:
     """True when some TF is a COMPLETE read whose only failure is the delta floor.
 
-    Mirrors ``_format_reward_check``'s skip ladder exactly, reading the SAME
-    module-level floor dicts (which ``configure_reward_floors`` mutates in
-    place), and isolates the one skip cause that means "genuinely small
-    two-sided flow" rather than "no data".
+    That is exactly ``axis_r_verdict``'s ``below_floor`` on a row it could read
+    at all: the predicate returns None for every incomplete read, so a non-None
+    verdict carrying the flag isolates the one skip cause that means "genuinely
+    small two-sided flow" rather than "no data". This used to re-walk the skip
+    ladder by hand and the docstring said it "mirrors" the renderer, which is a
+    standing invitation to drift; it reads the predicate now.
     """
     for name, tf in timeframes.items():
         if not isinstance(tf, dict):
             continue
-        floor = prompt_builder.REWARD_DELTA_FLOOR.get(name)
-        returns_floor = prompt_builder.REWARD_RETURNS_FLOOR_POINTS.get(name)
-        if floor is None or returns_floor is None:
-            continue
-        fill = tf.get("window_fill_pct")
-        if fill is None or fill < 0.5:
-            continue
-        if tf.get("returns_points") is None:
-            continue
-        delta = tf.get("delta")
-        if delta is None:
-            continue
-        if abs(delta) < floor:
+        v = axis_r_verdict(name, tf)
+        if v is not None and v.below_floor:
             return True
     return False
 

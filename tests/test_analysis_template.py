@@ -66,14 +66,14 @@ def fixture() -> dict:
 def _restore_module_state():
     """Snapshot + restore the module-level state the mutators touch, so a test
     that applies a template never leaks into another test in the same session."""
-    from booksmart.ai import prompt_builder
+    from booksmart.indicators.delta import reward
     from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
     from booksmart.signals import bias_tracker
 
     saved = (
         dict(PRICE_REGIME_THRESHOLDS),
-        dict(prompt_builder.REWARD_DELTA_FLOOR),
-        dict(prompt_builder.REWARD_RETURNS_FLOOR_POINTS),
+        dict(reward.REWARD_DELTA_FLOOR),
+        dict(reward.REWARD_RETURNS_FLOOR_POINTS),
         bias_tracker._PRICE_TOLERANCE,
         bias_tracker._near.__defaults__,
     )
@@ -81,10 +81,10 @@ def _restore_module_state():
     pr, rd, rr, tol, defaults = saved
     PRICE_REGIME_THRESHOLDS.clear()
     PRICE_REGIME_THRESHOLDS.update(pr)
-    prompt_builder.REWARD_DELTA_FLOOR.clear()
-    prompt_builder.REWARD_DELTA_FLOOR.update(rd)
-    prompt_builder.REWARD_RETURNS_FLOOR_POINTS.clear()
-    prompt_builder.REWARD_RETURNS_FLOOR_POINTS.update(rr)
+    reward.REWARD_DELTA_FLOOR.clear()
+    reward.REWARD_DELTA_FLOOR.update(rd)
+    reward.REWARD_RETURNS_FLOOR_POINTS.clear()
+    reward.REWARD_RETURNS_FLOOR_POINTS.update(rr)
     bias_tracker._PRICE_TOLERANCE = tol
     bias_tracker._near.__defaults__ = defaults
 
@@ -243,7 +243,7 @@ def test_factories_byte_equivalent_with_template(monkeypatch, tmp_path, fixture)
 
 
 def test_mutators_byte_equivalent_with_template(_restore_module_state, fixture):
-    from booksmart.ai import prompt_builder
+    from booksmart.indicators.delta import reward
     from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
     from booksmart.indicators.delta.vol_regime import VOL_REGIME_THRESHOLDS
     from booksmart.signals import bias_tracker
@@ -256,8 +256,8 @@ def test_mutators_byte_equivalent_with_template(_restore_module_state, fixture):
 
     assert PRICE_REGIME_THRESHOLDS == fixture["price_regime_thresholds"]
     assert VOL_REGIME_THRESHOLDS == fixture["vol_regime_thresholds"]
-    assert prompt_builder.REWARD_DELTA_FLOOR == fixture["reward_delta_floor"]
-    assert prompt_builder.REWARD_RETURNS_FLOOR_POINTS == fixture["reward_returns_floor_points"]
+    assert reward.REWARD_DELTA_FLOOR == fixture["reward_delta_floor"]
+    assert reward.REWARD_RETURNS_FLOOR_POINTS == fixture["reward_returns_floor_points"]
     assert bias_tracker._TICK_SIZE == fixture["bias_tracker_tick_size"]
     assert bias_tracker._PRICE_TOLERANCE == fixture["bias_tracker_price_tolerance"]
     # The _near default-arg was rebound in lock-step (R3 binding trap).

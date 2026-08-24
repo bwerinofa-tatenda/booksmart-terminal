@@ -206,10 +206,6 @@ def _build_snapshot() -> dict:
     MUST be called under a clean, prefix-scrubbed, tmp-cwd environment so the
     result is the pure default (spec-parity) serialization.
     """
-    from booksmart.ai.prompt_builder import (
-        REWARD_DELTA_FLOOR,
-        REWARD_RETURNS_FLOOR_POINTS,
-    )
     from booksmart.config import (
         AIConfig,
         OptionsConfig,
@@ -226,6 +222,10 @@ def _build_snapshot() -> dict:
     from booksmart.indicators.absorption.config import FlowAbsorptionConfig
     from booksmart.indicators.concentration import ConcentrationConfig
     from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
+    from booksmart.indicators.delta.reward import (
+        REWARD_DELTA_FLOOR,
+        REWARD_RETURNS_FLOOR_POINTS,
+    )
     from booksmart.indicators.delta.vol_regime import VOL_REGIME_THRESHOLDS
     from booksmart.indicators.liquidity.cob import CobConfig
     from booksmart.indicators.liquidity.config import HeatmapConfig

@@ -2,14 +2,28 @@
 
 ## STATUS
 
-- **STATUS:** planning complete, no code written
-- **LAST UPDATED:** 2026-08-24, spec written
-- **DONE:** nothing yet
-- **NEXT:** write the red tests for `booksmart.indicators.delta.reward` (step 1 below), run
-  `PYTHONPATH=src python -m pytest tests/indicators/test_delta_reward.py -q`, confirm it fails on
-  `ModuleNotFoundError`, commit the red on its own.
-- **DECIDED:** see "Decisions" below. Do not re-litigate D-A1 through D-A5 on resume.
+- **STATUS:** backend done through step 3. Steps 4 to 6 remain.
+- **LAST UPDATED:** 2026-08-24, after the module move
+- **DONE:**
+  - `3c6a85b7` the measurement, in `docs/market-dynamics-ledger.md` section 8.12.
+  - `b5dfa4be` this spec.
+  - `07a9bb41` step 1, the red: `tests/indicators/test_delta_reward.py`, failing on
+    `ModuleNotFoundError`.
+  - steps 2 and 3, green: `indicators/delta/reward.py` holds the floors and `axis_r_verdict`;
+    `prompt_builder._format_reward_check`, `products.templates.configure_reward_floors` and
+    `ai.mech_dimensions._has_below_floor_timeframe` all delegate to it. Four test files repointed
+    from `prompt_builder.REWARD_*` to the new module, no assertion changed, which is the proof of
+    D-A4.
+- **NEXT:** step 4. Red first: a test in `tests/test_serializers.py` asserting `serialize_delta`
+  attaches `axis_r` per timeframe and does not mutate `event.timeframes`. Then
+  `src/booksmart/websocket/serializers.py`'s `serialize_delta`, whose `timeframes` dict
+  comprehension currently strips `signal_horizon`.
+- **DECIDED:** see "Decisions" below. Do not re-litigate D-A1 through D-A5 on resume. Review is a
+  single Fable 5 leg at max effort, not the two-model council (operator, 2026-08-24).
 - **OPEN:** nothing blocking.
+- **NOT MINE, do not chase:** `tests/test_core_postgres_migration.py::test_0005_covers_all_core_model_tables_not_already_migrated`
+  fails on `pattern_episodes`, from the other session's `1b760c48`. It was red before this task
+  touched anything and no file in this task's diff is on its path.
 
 ## The request
 
