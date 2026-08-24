@@ -19,6 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION, JSONB
 
+from ..episodes.events import EpisodeEvent
 from ..indicators.large_trades.types import (
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
@@ -258,6 +259,46 @@ class LiquidityRefillEpisodeModel(Base):
     # Empty on OPEN and EXTEND. CONSUMED_THROUGH / PULLED / PRICE_LEFT / FADED.
     end_reason = Column(Text, nullable=True)
     window_seconds = Column(Numeric(8, 2))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class EpisodeLogModel(Base):
+    """One row per resolved episode, whatever the verdict (locked decision 3).
+
+    Every fit named in a DE row must be computable from this log alone, and a
+    base rate is a ratio, so the two failing verdicts are the denominator rather
+    than discards. `verdict` is therefore a column, not something implied by a
+    row existing.
+
+    Named `pattern_episodes` and not `episodes` because `refill_episodes` already
+    uses the word for a narrower and unrelated thing. `episode_type` is what this
+    table is keyed by in practice.
+    """
+
+    __tablename__ = "pattern_episodes"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    episode_type = Column(Text, nullable=False)
+    instrument = Column(Text, nullable=False)
+    side = Column(Text, nullable=False)
+    level_price = Column(Numeric(12, 4), nullable=False)
+    verdict = Column(Text, nullable=False)  # PROMOTED / INVALIDATED / EXPIRED
+    opened_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    resolved_at = Column(DateTime(timezone=True), nullable=False)
+    duration_seconds = Column(Numeric(10, 2))
+    # Stamped from `opened_at`, never from the wall clock, so a replayed fixture
+    # carries the tape's session rather than the session of the replay.
+    session_bucket = Column(Text, nullable=False)
+    # SVI.2: instant stamps the episode, confirmed is what the ledger reads.
+    instant_regime = Column(Text)
+    confirmed_regime = Column(Text)
+    # The phase history. JSONB rather than columns because phase names belong to
+    # the pattern and no two patterns share a vocabulary; the fields every
+    # pattern has in common are the named columns above.
+    transitions = Column(JSONB)
+    # The prior parameters in force, logged per episode so the later calibration
+    # has something to move away from (locked decision 6).
+    priors = Column(JSONB)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
@@ -720,6 +761,36 @@ def liquidity_refill_event_to_row_dict(event: LiquidityRefillEvent) -> dict:
         "duration_seconds": event.duration_seconds,
         "end_reason": event.end_reason,
         "window_seconds": event.window_seconds,
+    }
+
+
+def episode_event_to_row_dict(event: EpisodeEvent) -> dict:
+    """Flatten a resolved episode into a `pattern_episodes` row.
+
+    Two conversions here are load-bearing rather than cosmetic, and both fail in
+    the same invisible way if skipped: the exception surfaces inside the batch
+    flush, where it is caught and logged as `recorder.batch_write_failed`, so the
+    whole batch vanishes with no traceback anywhere near the cause.
+
+    `verdict` is a `str`-Enum, which stringifies to `EpisodeVerdict.PROMOTED`
+    through some paths and `PROMOTED` through others; the column is TEXT, so
+    `.value` pins which one lands. And `transitions` carries datetimes, which
+    JSONB cannot serialize, so the stamps go in as ISO strings.
+    """
+    return {
+        "episode_type": event.episode_type,
+        "instrument": event.instrument,
+        "side": event.side,
+        "level_price": event.level_price,
+        "verdict": event.verdict.value,
+        "opened_at": event.opened_at,
+        "resolved_at": event.resolved_at,
+        "duration_seconds": event.duration_seconds,
+        "session_bucket": event.session_bucket,
+        "instant_regime": event.instant_regime,
+        "confirmed_regime": event.confirmed_regime,
+        "transitions": [[phase, at.isoformat()] for phase, at in event.transitions],
+        "priors": dict(event.priors),
     }
 
 
