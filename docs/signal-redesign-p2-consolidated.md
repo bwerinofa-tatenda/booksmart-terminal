@@ -79,10 +79,10 @@ Every coding finding is closed. Three batches, red committed before green wherev
 | M3 out-of-order print moves the close | major | 2 | fixed, `5d303427` (red `e791c065`) |
 | M4 seeding gates more than it protects | major | 2 | fixed, same pair |
 | M1 no reset and no rebind on the mirrored grid | major | 2 | fixed, same pair |
-| M6 the log-only guard proves neither half | major | 3 | fixed, this commit |
-| m1 three-layer check compares names only | minor | 3 | fixed, this commit |
-| m2 nothing covers the `main.py` wiring | minor | 3 | fixed, this commit |
-| m3 the M16 equivalence reasoning is wrong | minor | 3 | fixed, this commit |
+| M6 the log-only guard proves neither half | major | 3 | fixed, `152abc04` |
+| m1 three-layer check compares names only | minor | 3 | fixed, `152abc04` |
+| m2 nothing covers the `main.py` wiring | minor | 3 | fixed, `152abc04` |
+| m3 the M16 equivalence reasoning is wrong | minor | 3 | fixed, `152abc04` |
 | M7 geometric side derivation | major | - | **operator**, unchanged |
 | undrained `tracked` at shutdown | open question | - | **operator**, unchanged |
 | confirmation band is 4x the matching band | open question | - | **operator**, unchanged |

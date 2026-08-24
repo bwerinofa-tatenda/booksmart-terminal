@@ -62,7 +62,7 @@ killed with the null control surviving and the twenty-seventh proved equivalent.
 **The §2.1 dual review RAN, both legs, blind and concurrent against `09018a00`;
 both returned REJECT** (`c50bca80`, `ca8b8799`), adjudicated at `c16eb1be`.
 **All three batches of gate fixes are committed**: batch 1 `0139379b`/`208a941e`,
-batch 2 `e791c065`/`5d303427`, batch 3 in the commit that carries this line.
+batch 2 `e791c065`/`5d303427`, batch 3 `152abc04`.
 Twenty-seven mutants across the three, all killed, null control surviving each
 time.
 **The suite is now FULLY GREEN at 6522 passed, 27 skipped, 0 failed**, which
@@ -115,8 +115,8 @@ DONE:
   `5d303427`. Ten mutants, all killed, null control survived. Adds
   `EpisodeRunner.reset`/`reset_daily` and the matching detector `reset`, both
   wired into `main.py` beside the heatmap resets they mirror.
-- **Gate fixes batch 3, the guards (M6, m1, m2, m3).** Committed green in the
-  next commit; it is test-only plus this file, so there is no red half to
+- **Gate fixes batch 3, the guards (M6, m1, m2, m3).** Green `152abc04`; it is
+  test-only plus this file, so there is no red half to
   commit first and nothing to pin. Eleven mutants, all ten real ones killed,
   null control survived. What changed, and every item is a guard that did not
   prove what it claimed:
@@ -684,7 +684,7 @@ decision, so none is mine to take.
 |---|---|---|---|---|
 | 1, the detector | B1 blocker, M2, M5 | `0139379b` | `208a941e` | 7 of 7 killed |
 | 2, the runner | M3, M4, M1 | `e791c065` | `5d303427` | 10 of 10 killed |
-| 3, test quality | M6, m1, m2, m3 | test-only | next commit | 10 of 10 killed |
+| 3, test quality | M6, m1, m2, m3 | test-only | `152abc04` | 10 of 10 killed |
 
 **Still owed to the operator, and not fixable by me:**
 
