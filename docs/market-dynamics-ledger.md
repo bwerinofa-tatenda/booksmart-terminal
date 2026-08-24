@@ -4019,3 +4019,41 @@ supposed to establish.
 
 This is the log-mode prior only. Both definitions are measured from the same logged episodes and the
 prior is what the fit moves away from, which is DE-8.
+
+## 8.12 Net delta over a window is small and product-scaled, so a p95 reward floor is silent by construction
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-24.
+
+Measured over `public.delta_metrics`, 14 days to 2026-08-24, GCZ6 178,738 samples, ESU6 222,627, NQU6
+279,913. Median absolute net delta per window, in contracts:
+
+| TF | GC | ES | NQ |
+| --- | --- | --- | --- |
+| 5m | 41 | 99 | 65 |
+| 10m | 60 | 150 | 97 |
+| 15m | 76 | 196 | 125 |
+| 30m | 116 | 324 | 182 |
+| 1h | 181 | 523 | 250 |
+| 4h | 399 | 1,372 | 701 |
+| 8h | 594 | 1,905 | 884 |
+
+Two things follow. The scale is product-specific by a factor of two to three, so any absolute contract
+count applied to all three products is a different percentile on each one. And the numbers are small in
+absolute terms: gold's typical five-minute window nets 41 contracts, which is well under one percent of
+the volume that traded in it. Aggressor flow over a short window is close to balanced almost all the
+time, and the interesting readings are the tail.
+
+That is what makes the p95 reward-floor rule of `docs/es-calibration-plan.md:238` a rare-event gate
+rather than a status threshold. A floor at p95 is cleared on about one sample in twenty per timeframe
+by definition, so any surface gated on it is quiet by design, not by fault. Measured against the
+per-product floors in force, the clear rate runs 1.7% to 7.5% on GC, 7.6% to 16.6% on ES and 7.6% to
+16.3% on NQ, rising with the window because longer windows accumulate more one-sided flow.
+
+Two corrections to the record fall out of the same measurement. The plan's claim that GC's floors "sit
+at p93 to p96 across all seven horizons" holds at 5m and 8h only; on the stored tape the 10m through 4h
+floors sit at p96 to p98, because GC's measured p95 is 290 / 361 / 520 / 677 / 1,273 against floors of
+400 / 500 / 600 / 800 / 1,600. And the contract roll is not the cause: GCQ6 and GCZ6 p95 agree within
+about 10% at every horizon, so the prior front month carried the same distribution.
+
+The sampler writes no rows for dead tape. All 249,843 GCZ6 rows carry `trade_count > 0`, so these
+percentiles are live-tape percentiles already and need no session filter.
