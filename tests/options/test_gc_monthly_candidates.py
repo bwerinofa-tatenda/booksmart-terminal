@@ -19,10 +19,12 @@ snapshots (OGQ6) and 2026-09-24 carried 371 (OGV6).
 from __future__ import annotations
 
 from datetime import date
+from types import SimpleNamespace
 
 from booksmart.core.contract_calendar import GCContractCalendar
 from booksmart.options.feeds import nats_options_feed as feed_mod
 from booksmart.options.feeds.config import RithmicOptionsConfig
+from booksmart.options.feeds.factory import _create_nats_options_feed
 from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
 from booksmart.products.base import GCOptionSymbology
 from booksmart.products.gc import GC
@@ -111,9 +113,39 @@ def test_feed_asks_for_near_dated_chains_with_gcz6_active(monkeypatch):
     """
     monkeypatch.setattr(feed_mod, "date", _FrozenDate)
     monkeypatch.setenv("RITHMIC_OPTIONS_UNDERLYING_CONTRACT", "GCZ6")
-    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    feed = NatsOptionsFeed(
+        config=RithmicOptionsConfig(), symbology=GCOptionSymbology()
+    )
     assert feed._resolve_underlying_contract() == "GCZ6"
     assert feed._candidate_option_contracts() == ["OGU6", "OGV6"]
+
+
+def test_factory_hands_the_gc_feed_a_symbology(monkeypatch):
+    """The wire the hook needs, and it was missing.
+
+    ``_create_nats_options_feed`` built the GC feed with no ``symbology``, so
+    ``self._symbology`` was ``None`` and the ``getattr`` hook at
+    ``nats_options_feed.py:1108`` found nothing however the symbology class was
+    written. Measured pre-fix: ``feed._symbology is None``.
+    """
+    monkeypatch.setattr(feed_mod, "date", _FrozenDate)
+    monkeypatch.setenv("RITHMIC_OPTIONS_UNDERLYING_CONTRACT", "GCZ6")
+    feed = _create_nats_options_feed(SimpleNamespace(spot_stale_seconds=300.0))
+    assert isinstance(feed._symbology, GCOptionSymbology)
+    assert feed._candidate_option_contracts() == ["OGU6", "OGV6"]
+
+
+def test_factory_prefers_the_threaded_spec_symbology():
+    """``main.py`` already resolves the arm; the rithmic branch dropped it.
+
+    ``initialize_options_feed`` threads ``options_spec=_opt_arm``, and the CBOE
+    branch and the UOA tap both use it. Only this branch ignored it, which is
+    why GC's own ``GCOptionSymbology`` instance never reached its feed.
+    """
+    feed = _create_nats_options_feed(
+        SimpleNamespace(spot_stale_seconds=300.0), options_spec=GC.options
+    )
+    assert feed._symbology is GC.options.symbology
 
 
 def test_both_candidates_survive_the_dte_cut():
