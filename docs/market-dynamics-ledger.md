@@ -2548,6 +2548,12 @@ writer covered only 72 minutes on 08-11, a history replay backfilled 319 more an
 covers a single window on 08-11. **So a gap in the bars heals overnight and the same gap in the tape
 is permanent.**
 
+⚠️ **The two figures in that sentence expired, re-measured 2026-08-24, and 3.24 carries the
+replacement.** The live share is **94.94%** and the other source, `backfill_vp`, spans **32 session
+days** rather than one window. It is also about a hundred times denser in the far tail than live tape,
+so it is safe to ignore for the coverage question this entry is about and never safe to ignore for a
+question about print size.
+
 **Why the gaps exist**, which connects this to 3.13. The recorder holds rows in memory and only a
 flush writes them, so whatever the lag in 3.13 is holding dies if the process stops uncleanly. On
 2026-08-14 the lag read 337.7 s at 13:40:50Z, the engine wedged at about 13:41Z, and the coverage
@@ -2946,6 +2952,53 @@ definition, so settling it needs a second source for the same window.
 together say something useful about which record to prefer on gold: the bar split is reported, the
 tick split is one part in twenty derived, so a bar-derived delta is the cleaner measurement on gold
 in a way it is not on the index products, where both are reported.
+
+## 3.24 The synthetic half of the trade record is a hundred times denser in the far tail, so an unfiltered large-print study measures the repair rather than the tape
+
+**Manual:** risk (study design). **Evidence:** *measured*. **Date:** 2026-08-24.
+
+**Source:** `public.trades`, whole table, grouped by `source`.
+
+| source | rows | share | mean lots | largest row | >=10 per 1k | >=20 per 1k | session days | span |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `live` | 17,753,120 | 94.94% | 1.22 | 1,500 | 2.79 | 0.69 | 44 | 06-15 to 08-24 |
+| `backfill_vp` | 946,235 | 5.06% | 9.53 | 4,330 | 148.64 | 68.18 | 32 | 06-12 to 08-21 |
+
+**The share of the table is 5% and the share of the far tail is most of it**, because the synthetic
+rows are aggregates rather than prints. Counting the two populations directly:
+
+| gate | `live` | `backfill_vp` | synthetic share of all rows past the gate |
+|---|---:|---:|---:|
+| >=10 lots | 49,494 | 140,746 | 74.0% |
+| >=20 lots | 12,197 | 64,535 | **84.1%** |
+| >=50 lots | 1,849 | 31,958 | 94.5% |
+| >=200 lots | 163 | 6,285 | 97.5% |
+
+So a query for large gold prints that does not name a source is answered 84% by rows the market never
+printed, and the largest single row in the table, at 4,330 lots, is almost three times the largest
+thing the live tape has ever carried. The mechanism is that the repair spreads a minute bar's volume
+across the price grid, so one row stands for a minute of trade at a price rather than for a fill.
+
+⚠️ **This is not a defect and must not be "fixed" by filtering it at the writer.** Two production
+readers include it deliberately and are right to. `backfill/orchestrator.py:735-743` asks only whether
+any row covers a time range, so that a range already repaired is not repaired twice; counting
+synthetic rows is the whole point of that query. `backfill/seeder.py:38` sets
+`_TRADE_SOURCES = ("live", "backfill_vp")` and uses both to warm SVI and delta state, where continuity
+matters more than provenance. The rows are honestly labelled and the table is not lying. What is
+missing is the filter at the *reader*, every time.
+
+🔑 **The rule, and the two halves point opposite ways.** Anything about print SIZE, which is every
+large-trade, tail, percentile or size-distribution study and every surface that draws a print, filters
+`source = 'live'`. Anything about COVERAGE or continuity, which is gap detection, warm-up and
+"was this range recorded", does not, because there a repaired range genuinely is covered.
+
+⚠️ **Correcting 3.14, which is the entry that will otherwise send a study the wrong way.** Its
+measurement of 2026-08-14 reads that "99.4% of the table is `source='live'`, and the one other source
+covers a single window on 08-11". Both halves have expired: the live share is **94.94%**, not 99.4%,
+and the other source spans **32 session days across ten weeks**, not one window on one day. A study
+that reads the old sentence and concludes the non-live source is small enough to ignore will pool
+946,235 rows that are 99 times denser at the twenty-lot gate. The finding 3.14 exists to carry, that a
+hole in the bars heals and the same hole in the tape does not, is unaffected.
 
 # 4. Open
 
@@ -3969,6 +4022,99 @@ one. Everything here is frequency. The tail is thinner overnight relative to a t
 consistent both with fewer institutional actors present and with the same actors working smaller
 clips, and nothing measured separates those. That is an outcome question and the episode logs are
 where it gets answered.
+
+## 7.14 One number gates a phone alert and a chart mark, and only the phone was ever calibrated
+
+**Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-24.
+
+**Source:** `public.trades` at `source = 'live'`, 30 days to 2026-08-24, Asian session on 7.13's cut
+(22:00-07:00 UTC, session-day shifted two hours). Price binned on **the volume profile's own grid**,
+which is $1.00 on gold, 1.00 point on the S&P and 5 points on the Nasdaq: `gc-default.yaml:81`
+`cluster_ticks: 10`, `es-draft.yaml:88` `4`, `nq-draft.yaml:88` `20`, each times the product's tick
+size. That is 7.2's refined profile grid and **not** its 20/16/60-tick key-level grid.
+
+**What the 20-lot gate actually draws in a gold Asian session.** Every session below is at or above
+90% tape coverage, so these are not holes.
+
+| session | coverage | marks at >=20 | bins | marks at >=10 | bins | bins carrying only 10-19 |
+|---|---:|---:|---:|---:|---:|---:|
+| 2026-08-24 | 100.0% | 13 | 10 | 53 | 30 | 20 |
+| 2026-08-21 | 100.0% | 20 | 15 | 67 | 37 | 22 |
+| 2026-08-18 | 99.3% | 10 | 8 | 42 | 24 | 16 |
+| 2026-08-17 | 99.1% | **3** | 3 | 45 | 25 | 22 |
+| 2026-08-14 | 92.8% | 8 | 5 | 65 | 32 | 27 |
+| 2026-08-10 | 99.3% | 5 | 5 | 27 | 17 | 12 |
+| 2026-08-07 | 99.4% | 16 | 13 | 85 | 43 | 30 |
+| 2026-07-29 | 95.2% | **1** | 1 | 16 | 12 | 11 |
+| 2026-07-28 | 93.5% | 15 | 12 | 55 | 24 | 12 |
+| 2026-07-27 | 99.6% | 13 | 10 | 52 | 20 | 10 |
+| **mean** | | **10.4** | **8.2** | **50.7** | **26.4** | **18.2** |
+
+Three of the ten sessions draw five marks or fewer across nine hours and one draws a single mark.
+Dropping the drawing floor to ten lots multiplies marks by 4.9 and occupied bins by 3.2, and 69% of
+the bins it occupies hold no twenty-lot print at all.
+
+**Within the session the far tail is a double hump, and the swing is about two times rather than the
+order of magnitude a session-boundary comparison suggests.** Pooled over 30 days, per thousand prints:
+
+| UTC hour | 22 | 23 | 00 | 01 | 02 | 03 | 04 | 05 | 06 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| >=10 | 1.98 | 2.34 | 2.31 | 1.88 | 1.46 | 1.25 | 1.66 | 1.77 | **2.61** |
+| >=20 | 0.28 | 0.57 | 0.49 | 0.35 | 0.36 | 0.28 | 0.31 | 0.44 | 0.54 |
+
+Peak to trough is 2.09 times on the ten-lot measure and 2.04 on the twenty, with the troughs at 02:00
+to 04:00 and peaks at the Tokyo morning and again at 06:00.
+
+⚠️ **A study-design trap that follows from the last column: the density is still climbing at 06:00,
+so a session cut that annexes 07:00 to 09:00 into Asia takes London's densest hours and reports them
+as Asia's.** The rise from 03:00 is monotonic (1.25, 1.66, 1.77, 2.61) and 7.13 measures London higher
+again. Using an 00:00-09:00 cut instead of this one roughly doubles the apparent Asian far tail and
+turns a two-times intra-session swing into an order of magnitude.
+
+**Control: the marks are not a redrawing of the volume profile, at either floor.** Ranking each
+session's bins by total volume and separately by volume in prints past the gate, and asking how often
+the top five agree:
+
+| product | sessions | top-5 bins at >=10 | also top-5 by total volume | top-5 bins at >=20 | also top-5 by total volume |
+|---|---:|---:|---:|---:|---:|
+| ES | 18 | 90 | 50.0% | 88 | 43.2% |
+| GC | 16 | 81 | **35.8%** | 69 | **29.0%** |
+| NQ | 18 | 90 | 33.3% | 85 | 27.1% |
+
+The majority is novel on every product at both floors: on gold 64% of the ten-lot size levels and 71%
+of the twenty-lot ones are not where the profile puts its volume. The cost of the lower floor is a
+consistent **6 to 7 points** of extra overlap with the profile, and it is 6.8, 6.8 and 6.2 on the
+three products, which is the same answer three times.
+
+**Control: nothing distinguishes 20 from its neighbours for this purpose.** Correlation across bins
+between total volume and volume in prints past each gate, averaged per session:
+
+| product | bins/session | >=5 | >=10 | >=15 | >=20 | >=30 |
+|---|---:|---:|---:|---:|---:|---:|
+| ES | 29 | 0.731 | 0.572 | 0.480 | 0.398 | 0.295 |
+| GC | 54 | 0.666 | 0.473 | 0.357 | 0.298 | 0.186 |
+| NQ | 50 | 0.626 | 0.458 | 0.375 | 0.300 | 0.249 |
+
+The decay is smooth and monotonic on all three and **there is no break at 20**. What the curve does
+have is a shape: on gold the loss of independence per lot of threshold runs 0.039, 0.023, 0.012 and
+0.011 across the four steps, so it halves by ten to fifteen lots and is flat after. Below ten a
+drawing floor starts paying steeply in redundancy with a surface the chart already carries.
+
+⚠️ **The grid is load-bearing and getting it wrong fabricates a cross-product difference.** On a
+one-point Nasdaq grid rather than the profile's five-point one, NQ reads 243 bins a session, 24.5%
+overlap and 0.335 at ten lots, which presents as NQ's size being far more independent of its volume
+than the other two. It is not. Correcting the grid moves those to 50, 33.3% and 0.458, in line with
+gold. Any statement about bins inherits 7.2, and finer bins mechanically lower both statistics.
+
+🔑 **What the entry is for.** The 20/25/15 print gates are calibrated, and 7.12 measures that they
+still are on notional parity and on tail density. Both of those calibrations are about **how often a
+message fires and what the models are told is large**. Neither is a statement about how many marks a
+chart should carry over nine hours, and the flat decay above says the tape offers no natural answer at
+20 either. So the number is doing two jobs, one of which was specified and one of which it inherited.
+
+*Not measured and it matters:* whether a ten-lot print means anything a twenty-lot print does not.
+Everything here counts marks and measures how much they duplicate the profile. Nothing measures
+whether either predicts a move, which is 7.13's open question restated one floor lower.
 
 ---
 
