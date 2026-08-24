@@ -3,7 +3,8 @@
 ## Status
 
 - **STATUS:** DONE in the tree. One half STAGED and not deployed, below.
-- **LAST UPDATED:** 2026-08-24, after the step 6 close
+- **LAST UPDATED:** 2026-08-25. The peer canvass closed and 68 answered on the
+  flag question.
 - **DONE:**
   - `2c144f2d` spec + STATUS block
   - `4b2a5b07` red: 14 failures naming `reward.delta_state`,
@@ -40,7 +41,21 @@
     clean, `vale_changed.py --base 2c144f2d~1` **0 on changed lines** with
     753 suppressed as pre-existing.
 - **NEXT:** nothing in the tree. The only remaining work is the staged YAML
-  under OPEN, which is gated on a rebuild and is the operator's call.
+  under OPEN, which is gated on a rebuild.
+
+  **BLOCKED ON A PEER rather than on the operator or on any edit.** The deploy
+  is agreed and waits on `booksmart-terminal-2b` reporting a green tree; at
+  the last check `src/booksmart/websocket/history_api.py` was still modified.
+  A cold reader resumes with `git status --porcelain` and looks for that path
+  to be gone. Their hold is a real hazard rather than a courtesy, and the
+  reason is in "Peer canvass" below. **Commitments made to peers that a
+  resume cannot re-derive and must honour:**
+  - 68 is holding `src/` edits (batch 4) for this deploy and gets a message
+    at the moment the build STARTS and again when it FINISHES.
+  - If 2b is not green by **2026-08-25T23:10Z**, message 68 to release the
+    hold and defer to tomorrow. A badge label does not justify blocking their
+    work overnight.
+  - Post-deploy, run the episode-layer watch under "Deploy ordering".
 - **DECIDED:** D-B1 to D-B6 below. Do not re-argue them on a resume. Two
   more taken during the close:
   - **The badge's COLOUR is now pinned, not only its wording.** The mutation
@@ -243,6 +258,63 @@ reads `delta_state`. What makes it worth stating is that "code first, YAML
 after" reads as a two-item order with no clock on it, and on ES the gap between
 the items is the one interval in this whole change where the terminal is worse
 than it is today.
+
+### The episode layer rides along, unflagged, and this is the watch for it
+
+The rebuild's real payload is not this badge. It carries the episode-recording
+layer to live tape for the first time: `main.py:2627-2633` constructs
+`EpisodeRunner` and subscribes it with **no flag in front of it**, so the
+rebuild starts it in production. `booksmart-terminal-68` owns it and ruled
+against adding a flag, on the operator's standing no-shadow-launch ruling: a
+flag defaulting off IS the shadow launch that ruling rejects, and one
+defaulting on is not a flag. That is their call and it is taken.
+
+**The kill switch, verified end to end here rather than taken on their word,
+because the whole no-flag case rests on it existing:** `main.py:1901` binds
+`batch_writer = writer if settings.recorder_enabled else None`, `:2631` passes
+that same object into the runner, and `episodes/store.py:34` returns before
+`.add` when it is `None` - a clean no-op, not a synchronous-write fallback. So
+`RECORDER_ENABLED=false` stops every episode row. It is blunt, killing the
+other recorders too, so it is the emergency lever and not a posture.
+
+**The residual risk is operational, not correctness.** `event_bus.py:74-79`
+catches per handler, so a raising episode handler cannot break the publisher or
+any other subscriber. But `on_trade` is subscribed to `TradeEvent`, which fires
+per print, so a persistent raising bug there floods structlog with one traceback
+per trade. On GC in active tape that is a log flood, not a crash.
+
+```
+docker compose --env-file .env.prod -p booksmart logs --tail 200 \
+    booksmart booksmart-es booksmart-nq \
+    | grep -cE "Error in event handler|Async handler error"
+```
+
+Expected zero. Nonzero means `RECORDER_ENABLED=false` and message 68; do not
+debug it, it is theirs. **Four corrections are already baked into that
+command and each one silently returns zero without them:**
+
+- **All three product containers, not one.** `EpisodeRunner` is one instance
+  per product process, so naming `booksmart` alone watches GC and misses ES
+  and NQ entirely.
+- **The `--env-file .env.prod -p booksmart` form.** Bare `docker compose logs`
+  dies here on `required variable NQ_TELEGRAM_BOT_TOKEN is missing a value`.
+- **`--tail 200`, deliberately small.** Asking for more lines than the current
+  log file holds returns only the ROTATED file, so a generous capture reads
+  clean while looking at yesterday. Confirm the newest timestamp is near now.
+
+- **BOTH log strings, which is why it is `grep -cE` with an alternation.**
+  `event_bus.py` reports sync and async handler failures under different
+  messages, `"Error in event handler %s for %s"` at `:75` and `"Async handler
+  error for %s"` at `:86`. All six handlers wired at `runner.py:150-155` are
+  sync `def` today, so matching the first alone is correct **now** and goes
+  silently blind the day someone makes one `async def`. Matching both survives
+  that refactor; a caveat in a task file does not. Found here, fixed by 68.
+
+**Note for anyone running the suite around this deploy:** 68 pushed a
+deliberate red commit, `d160bc45`, the red half of their batch 4 - 9 arms
+failing each for the reason it names, 108 pre-existing green. It is assertion
+red rather than import red, so it does not halt collection for the whole suite,
+and `deploy.ps1` runs no tests, so it cannot reach the build. Do not "fix" it.
 
 ## Steps
 
