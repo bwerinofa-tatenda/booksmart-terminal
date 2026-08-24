@@ -264,6 +264,46 @@ def test_mutators_byte_equivalent_with_template(_restore_module_state, fixture):
     assert bias_tracker._near.__defaults__ == (fixture["bias_tracker_price_tolerance"],)
 
 
+def test_configure_installs_the_directional_floor(tmp_path, monkeypatch):
+    """The badge threshold rides the reward_floors section (D-B2, D386).
+
+    It is not a reward floor and its key is named so it cannot be read as one:
+    a p95 of |net delta| answers "is this big enough to trade", the two-thirds
+    quantile answers "is there a side at all". They share a section because
+    they share a mechanism, a module and a call site, which is cheaper than a
+    second dataclass plus a second configure function for one number.
+
+    monkeypatch both seeds a value the template cannot have produced, so the
+    assertion proves a write rather than a default, and undoes the rebind:
+    ``configure_reward_floors`` has no inverse.
+    """
+    from booksmart.indicators.delta import reward
+
+    monkeypatch.setattr(reward, "DIRECTIONAL_DELTA_FLOOR_30M", 999)
+    p = tmp_path / "t.yaml"
+    p.write_text("reward_floors:\n  directional_30m: 480\n", encoding="utf-8")
+    configure_reward_floors(load_template(p))
+    assert reward.DIRECTIONAL_DELTA_FLOOR_30M == 480
+
+
+def test_a_section_without_the_directional_floor_leaves_the_default(tmp_path, monkeypatch):
+    """Absence has to be inert, because absence is the shipped state.
+
+    ``_section`` rejects an unknown key and ``config/`` is a live bind mount,
+    so ``directional_30m`` cannot land in the templates before the image that
+    understands it; putting it there first is the 2026-08-14 crash-loop. Until
+    the rebuild, every product reads the in-code default, and this test is
+    what says that path is deliberate rather than an oversight.
+    """
+    from booksmart.indicators.delta import reward
+
+    monkeypatch.setattr(reward, "DIRECTIONAL_DELTA_FLOOR_30M", 999)
+    p = tmp_path / "t.yaml"
+    p.write_text("reward_floors:\n  delta: { 5m: 1 }\n", encoding="utf-8")
+    configure_reward_floors(load_template(p))
+    assert reward.DIRECTIONAL_DELTA_FLOOR_30M == 999
+
+
 def test_brief_titles_byte_equivalent(fixture):
     tmpl = load_template(_GC_DEFAULT)
     assert tmpl.ai.brief_title == fixture["brief_title_market"]

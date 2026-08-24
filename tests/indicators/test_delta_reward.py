@@ -15,13 +15,14 @@ without a red test.
 from pathlib import Path
 
 import pytest
+
+from booksmart.ai import prompt_builder
+from booksmart.indicators.delta import reward
 from booksmart.indicators.delta.reward import (
     REWARD_DELTA_FLOOR,
     REWARD_RETURNS_FLOOR_POINTS,
     axis_r_verdict,
 )
-
-from booksmart.ai import prompt_builder
 from booksmart.products.templates import configure_reward_floors, load_template
 
 REPO = Path(__file__).resolve().parents[2]
@@ -185,3 +186,89 @@ def test_the_predicate_and_the_prompt_renderer_never_disagree():
         assert v is not None, case
         assert v.verdict == word, f"{case}: prompt said {word}, predicate said {v.verdict}"
         assert v.below_floor is False, case
+
+
+# ── The header badge's directional floor (D386) ──────────────────────────────
+#
+# A different question from Axis-R, on a different statistic. Axis-R asks
+# whether price PAID the aggressors, so it needs returns. This asks only
+# whether the flow was one-sided enough to name a side at all. GC's floor is
+# the in-code default of 200, the two-thirds quantile of |30m net delta|
+# measured in ``docs/cvd-badge-calibration-2026-08-24.md``.
+
+
+def _row(delta, fill=1.0):
+    """A 30m row carrying NO returns key: the badge must not need returns."""
+    return {"delta": delta, "window_fill_pct": fill}
+
+
+def test_a_one_sided_window_names_the_paying_side():
+    assert reward.delta_state(_row(250)) == "BUYERS_PAYING"
+    assert reward.delta_state(_row(-250)) == "SELLERS_PAYING"
+
+
+def test_a_window_inside_the_floor_is_balanced():
+    assert reward.delta_state(_row(199)) == "BALANCED"
+    assert reward.delta_state(_row(-199)) == "BALANCED"
+    assert reward.delta_state(_row(0)) == "BALANCED"
+
+
+def test_the_directional_boundary_is_inclusive():
+    """Pins which side of the comparison the boundary falls on.
+
+    Without an arm sitting exactly ON the floor, a ``>=`` to ``>`` mutation
+    survives every other test in this section.
+    """
+    assert reward.delta_state(_row(200)) == "BUYERS_PAYING"
+    assert reward.delta_state(_row(-200)) == "SELLERS_PAYING"
+
+
+def test_the_badge_is_judgeable_on_a_row_where_axis_r_is_not():
+    """Returns are missing, so Axis-R has no answer and the badge still does.
+
+    The two must not share a gate. A row with no returns is ordinary early in
+    a window, and sharing Axis-R's gate would leave the header reading
+    WARMING UP on a window that is completely full.
+    """
+    row = _row(250)
+    assert axis_r_verdict("30m", row) is None
+    assert reward.delta_state(row) == "BUYERS_PAYING"
+
+
+@pytest.mark.parametrize(
+    "row, why",
+    [
+        (_row(250, fill=0.49), "window under half filled"),
+        (_row(250, fill=None), "fill unknown"),
+        (_row(None), "no delta"),
+        ({"window_fill_pct": 1.0}, "delta key absent"),
+    ],
+)
+def test_an_unjudgeable_row_returns_none(row, why):
+    """None means "cannot judge", which the header renders as WARMING UP.
+
+    Never coerced to BALANCED: a half-filled window that happens to net near
+    zero is not a balanced market, it is an unfinished measurement.
+    """
+    assert reward.delta_state(row) is None, why
+
+
+def test_the_fill_boundary_is_inclusive():
+    assert reward.delta_state(_row(250, fill=0.5)) is not None
+    assert reward.delta_state(_row(250, fill=0.49)) is None
+
+
+def test_the_floor_is_read_at_call_time_never_bound_at_import(monkeypatch):
+    """D-B1, and it is the reason nothing outside ``reward.py`` names this.
+
+    The floor DICTS are mutated in place, so an importer holding a reference
+    still sees a re-configure. A scalar cannot be mutated in place, only
+    rebound, and a module that did ``from reward import
+    DIRECTIONAL_DELTA_FLOOR_30M`` would hold gold's 200 forever inside an ES
+    process. The predicate reads the global on every call, so the only way to
+    reintroduce the trap is to stop doing that, and this test is what fails.
+    """
+    assert reward.delta_state(_row(300)) == "BUYERS_PAYING"
+    monkeypatch.setattr(reward, "DIRECTIONAL_DELTA_FLOOR_30M", 480)
+    assert reward.delta_state(_row(300)) == "BALANCED"
+    assert reward.delta_state(_row(480)) == "BUYERS_PAYING"

@@ -173,15 +173,67 @@ class TestDeltaUpdateSerializer:
         }
         assert tfs["15m"]["axis_r"] is None
 
+    def test_the_thirty_minute_row_carries_the_badge_state(self):
+        """The header badge's comparison belongs here, not in the browser.
+
+        ``DeltaModule.tsx`` compared the 30m delta against a hardcoded,
+        product-blind +/-300 whose cited D15 does not resolve to anything. The
+        real floor is per-product and calibrated, so only the process that
+        loaded the template can apply it. D386.
+        """
+        event = DeltaUpdate(
+            instrument="GCM5",
+            timestamp=datetime(2025, 3, 30, 10, 15, 30),
+            timeframes={
+                "5m": {"delta": 5000, "returns_points": 8.0,
+                       "window_fill_pct": 1.0},
+                # 250 clears GC's directional floor of 200.
+                "30m": {"delta": 250, "returns_points": 8.0,
+                        "window_fill_pct": 1.0},
+            },
+            session_cvd=5000,
+        )
+        tfs = serialize(event)["timeframes"]
+
+        assert tfs["30m"]["delta_state"] == "BUYERS_PAYING"
+        # 30m ONLY (D-B4). The floor is calibrated on 30m and the badge reads
+        # 30m; emitting it on all seven with six nulls would make null mean
+        # both "not this timeframe" and "cannot judge". 5m carries a delta
+        # twenty times the floor, so an unscoped serializer fails right here.
+        assert "delta_state" not in tfs["5m"]
+
+    def test_an_underfilled_thirty_minute_row_ships_a_null_badge_state(self):
+        """Null is "cannot judge", which the header renders as WARMING UP.
+
+        The key is still PRESENT, which is what lets the browser tell an
+        under-filled window from a server too old to send the field.
+        """
+        event = DeltaUpdate(
+            instrument="GCM5",
+            timestamp=datetime(2025, 3, 30, 10, 15, 30),
+            timeframes={
+                "30m": {"delta": 5000, "returns_points": 8.0,
+                        "window_fill_pct": 0.2},
+            },
+            session_cvd=5000,
+        )
+        tfs = serialize(event)["timeframes"]
+        assert "delta_state" in tfs["30m"]
+        assert tfs["30m"]["delta_state"] is None
+
     def test_serializing_does_not_mutate_the_event(self):
         """The event is shared; the wire dict is the serializer's alone.
 
         ``serialize_delta`` already rebuilds each row to strip
         ``signal_horizon``. Attaching the verdict must not quietly turn that
         copy into a write-through onto the tracker's own state.
+
+        The 30m row is here because the badge state is written onto that row
+        alone, so a 5m-only fixture would leave that second write uncovered.
         """
         rows = {
             "5m": {"delta": 500, "returns_points": 8.0, "window_fill_pct": 1.0},
+            "30m": {"delta": 900, "returns_points": 20.0, "window_fill_pct": 1.0},
         }
         event = DeltaUpdate(
             instrument="GCM5",
@@ -193,6 +245,7 @@ class TestDeltaUpdateSerializer:
         serialize(event)
         assert event.timeframes == before
         assert "axis_r" not in event.timeframes["5m"]
+        assert "delta_state" not in event.timeframes["30m"]
 
 
 class TestSVIUpdateSerializer:
