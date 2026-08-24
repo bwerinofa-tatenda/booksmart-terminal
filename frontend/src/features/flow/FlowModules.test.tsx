@@ -34,6 +34,7 @@ function drow(o: Partial<DeltaTimeframeRow>): DeltaTimeframeRow {
     window_fill_pct: 1,
     window_seconds: 300,
     axis_r: null,
+    delta_state: null,
     ...o,
   };
 }
@@ -46,8 +47,10 @@ describe('DeltaModule', () => {
         delta: 1500,
         delta_rate: 41,
         returns_points: 4,
-        // The verdict comes off the wire now; the table renders it verbatim.
+        // Both the verdict and the badge state come off the wire now; the
+        // module renders them verbatim.
         axis_r: { verdict: 'REWARDED', side: 'BUY', below_floor: false },
+        delta_state: 'BUYERS_PAYING',
       }),
     };
     const { container } = inRouter(<DeltaModule product="gc" delta={delta} />);
@@ -61,11 +64,53 @@ describe('DeltaModule', () => {
     }
   });
 
-  it('shows WARMING UP when the 30m window is under-filled', () => {
+  it('renders the badge from the wire state, not from the delta it can see', () => {
+    // The threshold is per product and calibrated (D386), so a browser that
+    // compared `delta` itself would need a number it cannot have. A delta of
+    // 5,000 against a BALANCED state on the wire has to render BALANCED: any
+    // surviving client-side comparison fails right here.
     const { container } = inRouter(
-      <DeltaModule product="gc" delta={{ '30m': drow({ delta: 5000, window_fill_pct: 0.3 }) }} />,
+      <DeltaModule
+        product="gc"
+        delta={{ '30m': drow({ delta: 5000, delta_state: 'BALANCED' }) }}
+      />,
+    );
+    expect(container.textContent).toContain('BALANCED');
+    expect(container.textContent).not.toContain('BUYERS PAYING');
+  });
+
+  it('names the paying side from the wire state', () => {
+    // delta is 0 in both arms, so the label can only have come off the wire.
+    for (const [state, text] of [
+      ['BUYERS_PAYING', 'BUYERS PAYING'],
+      ['SELLERS_PAYING', 'SELLERS PAYING'],
+    ] as const) {
+      const { container } = inRouter(
+        <DeltaModule product="gc" delta={{ '30m': drow({ delta: 0, delta_state: state }) }} />,
+      );
+      expect(container.textContent, state).toContain(text);
+    }
+  });
+
+  it('shows WARMING UP when the backend could not judge the window', () => {
+    // window_fill_pct is deliberately 1. The fill gate moved to the backend
+    // (D-B5), so a frontend still reading fill would pass this for the wrong
+    // reason; the under-filled case is pinned in test_serializers.py instead.
+    const { container } = inRouter(
+      <DeltaModule
+        product="gc"
+        delta={{ '30m': drow({ delta: 5000, window_fill_pct: 1, delta_state: null }) }}
+      />,
     );
     expect(container.textContent).toContain('WARMING UP');
+  });
+
+  it('shows a dash when there is no 30m row at all', () => {
+    // Distinct from WARMING UP: no row is no data, a null state is a full
+    // window the backend judged unreadable.
+    const { container } = inRouter(<DeltaModule product="gc" delta={{ '5m': drow({}) }} />);
+    expect(container.textContent).toContain('—');
+    expect(container.textContent).not.toContain('WARMING UP');
   });
 });
 

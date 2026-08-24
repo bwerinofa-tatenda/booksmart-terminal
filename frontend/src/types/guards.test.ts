@@ -157,6 +157,36 @@ describe('object-of-rows guards — partial on missing rung, null on non-object'
     }
   });
 
+  it('parseDeltaTimeframes carries the backend delta_state', () => {
+    // The header badge's floor is per product and calibrated (D386), so the
+    // browser cannot compute this and the state arrives already decided. The
+    // 300 it replaces was hardcoded here and product-blind, which is the same
+    // duplication D381 deleted from axisR.ts one commit earlier.
+    const tf = validDeltaTfs['30m'] as Record<string, unknown>;
+
+    for (const state of ['BUYERS_PAYING', 'SELLERS_PAYING', 'BALANCED']) {
+      const parsed = parseDeltaTimeframes({ '30m': { ...tf, delta_state: state } });
+      expect(parsed?.['30m']?.delta_state, state).toBe(state);
+    }
+
+    // An explicit null is the backend saying "cannot judge", not a parse miss.
+    const unjudged = parseDeltaTimeframes({ '30m': { ...tf, delta_state: null } });
+    expect(unjudged?.['30m']?.delta_state).toBeNull();
+
+    // Absent on the six rows that never carry it, and on any older server.
+    const absent = parseDeltaTimeframes({ '5m': omitKey(tf, 'delta_state') });
+    expect(absent?.['5m']?.delta_state).toBeNull();
+
+    // Every unusable shape degrades the FIELD and keeps the ROW. The two
+    // near-misses matter most: a word outside the set and the right word in
+    // the wrong case both have to fail closed rather than reach the badge.
+    for (const bad of [undefined, 5, {}, [], 'PAYING', 'buyers_paying']) {
+      const parsed = parseDeltaTimeframes({ '30m': { ...tf, delta_state: bad } });
+      expect(parsed?.['30m'], JSON.stringify(bad)).toBeDefined();
+      expect(parsed?.['30m']?.delta_state, JSON.stringify(bad)).toBeNull();
+    }
+  });
+
   it('parseRegimeTimeframes keeps null axes', () => {
     const parsed = parseRegimeTimeframes({ '5m': { price_regime: null, vol_regime: null, returns_points: null, range_points: null } });
     expect(parsed?.['5m']).toEqual({ price_regime: null, vol_regime: null, returns_points: null, range_points: null });
