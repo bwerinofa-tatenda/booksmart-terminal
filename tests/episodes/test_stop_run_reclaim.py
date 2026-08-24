@@ -797,3 +797,41 @@ def test_a_reclaim_bar_closing_behind_a_confirmation_still_produces_its_row():
         "CONFIRMED_MARKER",
         "RECLAIMED",
     ]
+
+
+def test_an_invalidating_bar_closing_behind_a_confirmation_still_produces_its_row():
+    """The same clamp on the branch nobody expects to need it, found by mutation.
+
+    Dropping the forward clamp from the INVALIDATED close survived every other
+    arm here, because the reading that makes this branch look safe is wrong: a
+    confirmation seems like something that only happens to episodes which go on
+    to promote, so the branch where the window runs out seems unable to have a
+    recorded route ahead of it. It can. `confirmed` is set by the FIRST
+    confirming event whether or not a reclaim ever arrives, so a level defended
+    once and then abandoned records its route and is then invalidated by the bar
+    that exhausts the window, which closes behind that route whenever the bus
+    delivers the marker early.
+
+    That is B1 on the denominator side, and it is the worse side to lose it on.
+    A promotion that never arrives is a missing success; an invalidation that
+    never arrives silently shrinks the base rate the whole log exists to
+    measure.
+    """
+    detector = _detector()
+    _sweep(detector)
+    # Two bars closing below the broken support, so nothing reclaims and the
+    # three-bar window simply runs down.
+    detector.on_bar(closed_at=_AT + timedelta(seconds=65), close=4619.0)
+    detector.on_bar(closed_at=_AT + timedelta(seconds=125), close=4619.0)
+    detector.on_marker(
+        at=_AT + timedelta(seconds=200),
+        state="DEFENDED_LEVEL",
+        price_level=_LEVEL,
+        side="BUY",
+    )
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=185), close=4619.0)
+
+    assert [event.verdict.value for event in resolved] == ["INVALIDATED"]
+    stamps = [stamp for _, stamp in resolved[0].transitions]
+    assert stamps == sorted(stamps)
+    assert [phase for phase, _ in resolved[0].transitions] == ["BROKEN", "CONFIRMED_MARKER"]
