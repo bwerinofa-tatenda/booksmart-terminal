@@ -1798,6 +1798,30 @@ D298 that is about diligence rather than attribution:
 | 2 | D377(1), D378(1) | a migration plus code, and template values on the live `config/` bind mount which are read once and cached, so a running process holds the old text: **a deploy** |
 | 3 | roll gate on GC | compose `environment:`, which is inert until a **container recreate** |
 
+🔴 **STEP 2's ROW IS RIGHT ABOUT WHAT IT TAKES EFFECT ON AND WRONG ABOUT THE ORDER INSIDE IT, found
+2026-08-24 while starting it, and per D298 that is mine.** "A deploy" is correct, but it reads as
+though the code, the migration and the template values ship together and a deploy then applies them.
+They cannot. `products/templates.py:249` `_section` **rejects unknown keys with a hard
+`TemplateError`**, so adding `neutral_threshold` to a `config/templates/*.yaml` before the image
+carrying `SVITemplate.neutral_threshold` is running makes every NEW process fail to build its
+`AnalysisTemplate`. `config/` is a live bind mount, so the bad key is inside the containers the
+instant the `Edit` returns; the already-running processes survive on their cached copy and the next
+restart crash-loops, with a watchdog container here to keep restarting it. **That is the exact shape
+of the 2026-08-14 incident**, which was `config/templates/es-default.yaml` being deleted ahead of the
+image that imported it.
+
+🔑 **So step 2 is three ordered actions and not one**, and the middle one is the deploy rather than
+the last: **(1)** the code, which is `SVITemplate` gaining the field, `SVIConfig` reading it and
+D377(1)'s migration, all committed with their red tests first; **(2)** the deploy, so the running
+image accepts the key; **(3)** only then the `config/templates/*.yaml` values. Doing (3) with (1) is
+what looks natural and it opens a window, between the `Edit` returning and the deploy completing, in
+which any restart at all takes the product down.
+
+⚠️ **The general lesson, since it is the second time in three days the same check has been skipped at
+a finer grain than it was made:** verifying what an ITEM takes effect on is not the same as verifying
+what each ACTION inside that item takes effect on. The step-level answer here was right and still hid
+a production hazard one level down.
+
 Row 9a is a recreate too and runs **first and alone**, before step 2. Three changes on one recreate
 would confound an armed roll gate with two emission-path changes, and the whole reason the roll gate
 is staged separately is that an armed gate moves the traded contract.
