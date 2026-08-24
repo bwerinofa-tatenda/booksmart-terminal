@@ -966,7 +966,44 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       unattended and refuses rather than proceeding if anything has moved since 22:51Z. The
       measurement it produces is arm 2's whole point: a `book.reseed_*` line on a book that the
       ungraceful stop left near-empty, which is the one reading move 1 structurally cannot give.
-      ✅ **ATTEMPT 6 WAS PERMITTED AND IS RUNNING, 2026-08-24 08:1xZ.** The operator gave explicit
+      🎯 **ARM 2 IS DONE AND IT PASSED, 2026-08-24 08:12 to 08:16Z on NQ. Exit 0, autoheal back to
+      `Ready`, and both void-tells are zero, so the run is informative rather than merely completed.**
+      The whole of step 13 is now measured on two products.
+
+      | reading | NQ, 2026-08-24 | GC, 2026-08-21 |
+      |---|---|---|
+      | pre-seed `level_count` | **196** | 118 |
+      | `bid_levels` / `ask_levels` | **1222 / 994** | 840 / 470 |
+      | `near_mid_levels` | **642** | 673 |
+      | `min_price` / `max_price` | **500.0 / 295370.0** | 1000.0 / 6000.0 |
+      | seed latency | **1.137 s** | 1.390 s |
+      | kill to `BookSmart is LIVE` | **28.5 s** | not captured |
+      | market-data `connection_lost` in window | **0**, run stands | 0 |
+      | `action=unsubscribe` after t0 | **0**, stop was genuinely ungraceful | 0 |
+
+      🔑 **The criterion is met exactly as written, and the discriminator is the pair rather than
+      either number alone.** Arm 2 needed a `book.reseed_*` line on a book the ungraceful stop left
+      near-empty. Move 1 on this same container logged `book.reseed_skipped_seeded level_count=2008`,
+      which is the stand-down path on a graceful boot. This run logged
+      `book.reseed_requested level_count=196` and then `book.reseed_seeded`, so **196 against 2008 is
+      the measurement**: the ungraceful stop really does leave the book at about a tenth of steady
+      state, and the lever really does fire and refill it. Neither number proves anything by itself.
+      📐 **STEP 14's D7 GEOMETRY FOR NQ IS HARVESTED BY THIS RUN**, exactly as the GC write-up
+      predicted it would be, so row 8's NQ half needs no further restart. **ES still owes its own
+      ungraceful stop.**
+      ⚠️ **One reading here does NOT look like GC's and it is not obviously benign, so it is recorded
+      as an open question rather than filed as a result: NQ's snapshot spans `min_price=500.0` to
+      `max_price=295370.0`.** GC's 1000 to 6000 brackets a gold price of roughly 3000 and reads as a
+      sane band. NQ trades near 23000, so a band running from 500 to 295370 is either a genuinely
+      deep book carrying far-resting limit orders, or a scaling artifact in what the snapshot reports.
+      🔑 **This matters beyond tidiness because D7's band is +/-512 ticks and step 14 sizes the wire
+      format off exactly these numbers**, so a scaling error here propagates into the frame. **Do not
+      use NQ's min/max for D7 sizing until it is resolved**; `near_mid_levels=642` is the figure that
+      is directly comparable to GC's 673 and it looks right. Opened as **DE-19** in
+      `docs/work-inventory.md` rather than chased now, because arm 2's own criterion does not depend
+      on it; its gate is DE-10's BENCH 3 probe, which already computes out-of-band total size and max
+      distance from the same tick-keyed dict and is therefore the instrument that settles it.
+      ✅ **ATTEMPT 6 WAS PERMITTED AND THE RUN COMPLETED, 2026-08-24 08:1xZ.** The operator gave explicit
       permission in the same message that asked for the frontend gate, and the launch went through
       on the first try. 🔑 **This is the strongest confirmation of D288 the plan carries, and it
       corrects the sentence directly below it:** five identical denials across two windows, then a
