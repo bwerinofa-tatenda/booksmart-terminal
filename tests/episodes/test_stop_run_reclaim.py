@@ -762,3 +762,38 @@ def test_the_route_is_recorded_once_however_many_markers_confirm():
         "CONFIRMED_MARKER",
         "RECLAIMED",
     ]
+
+
+def test_a_reclaim_bar_closing_behind_a_confirmation_still_produces_its_row():
+    """B1's shape a THIRD time, and this one is manufactured by the fix for it.
+
+    Recording the route as a transition moves `last_transition_at`, and
+    `_require_forward` measures every later event against it. Before the route
+    existed, only RECLAIMED moved that clock and bars close in order, so it was
+    monotone by construction. Now a confirmation from a later minute that the
+    bus delivers early sits ahead of a bar close that is still legitimately
+    coming, `advance` raises inside the handler, the bus swallows it, and the
+    episode leaves no row at all.
+
+    The deadline is asserted separately because it must NOT be clamped: it is a
+    wall-clock window measured from when the reclaim actually happened, so
+    clamping it would silently extend the confirmation window.
+    """
+    detector = _detector()
+    _sweep(detector)
+    detector.on_marker(
+        at=_AT + timedelta(seconds=200),
+        state="DEFENDED_LEVEL",
+        price_level=_LEVEL,
+        side="BUY",
+    )
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=120), close=4620.5)
+
+    assert [event.verdict.value for event in resolved] == ["PROMOTED"]
+    stamps = [stamp for _, stamp in resolved[0].transitions]
+    assert stamps == sorted(stamps)
+    assert [phase for phase, _ in resolved[0].transitions] == [
+        "BROKEN",
+        "CONFIRMED_MARKER",
+        "RECLAIMED",
+    ]
