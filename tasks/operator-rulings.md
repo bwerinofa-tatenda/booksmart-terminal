@@ -1782,7 +1782,7 @@ that the change helped.
 | what was ruled | where it lives now |
 |---|---|
 | **D377(1)** ship the nullable `atr_points` column on `signal_attempts` | `docs/work-inventory.md` D377 row; migration and code pending |
-| **D377(2)** accept the 3h45m reopen blackout and document it, rather than seeding the ATR window from healed bars | `docs/work-inventory.md` D377 row. The prose destination is the user manual and is NOT yet written |
+| **D377(2)** accept the 3h45m reopen blackout and document it, rather than seeding the ATR window from healed bars | ✅ WRITTEN 2026-08-24 as a new section, "Signals: the volatility floor under the stop", in `docs/trader-manual/user-manual-seed/terminal-views.md`. ⚠️ **The named destination does not exist**: there is no user manual, only that seed, which says of itself *"seed, not a chapter"* |
 | **D378(1)** give `neutral_threshold` the per-product percentile treatment as a template field, anchored on GC's current percentile | `docs/work-inventory.md` D378 row; `src/booksmart/indicators/svi/config.py` and `config/templates/` pending |
 | **D378(2)** do not resize the clock here; route the volume-clock session split to its proper home, carrying the sqrt coupling warning | ⚠️ **`docs/work-inventory.md` DEFERRED EVALUATIONS, DE-20. NOT DE-1, which is what I recommended and it was wrong** |
 | **Roll gate**: arm GC alone at the next deploy, leave ES and NQ at `false` as the control | `docker-compose.yml` lines 61, 122 and 216, all three still `"false"`; staged, not applied |
@@ -1794,7 +1794,7 @@ D298 that is about diligence rather than attribution:
 
 | step | items | takes effect on |
 |---|---|---|
-| 1 | D377(2) manual text, D378(2) DE-1 routing | documents only, no runtime effect |
+| 1 | D377(2) manual text, D378(2) routed to **DE-20** (not DE-1, see above) | documents only, no runtime effect |
 | 2 | D377(1), D378(1) | a migration plus code, and template values on the live `config/` bind mount which are read once and cached, so a running process holds the old text: **a deploy** |
 | 3 | roll gate on GC | compose `environment:`, which is inert until a **container recreate** |
 

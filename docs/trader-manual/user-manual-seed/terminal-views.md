@@ -93,6 +93,44 @@ sometimes wrong.
 
 ---
 
+## Signals: the volatility floor under the stop
+
+**Provenance.** This section did not come from trader-manual chapter 11 with the ones above it. It
+was added on 2026-08-24 to carry a ruling on the D377 probe, which was to accept the limit described
+here and say so to the reader rather than change the code. It has not been through the review the
+sections above have had.
+
+Every signal carries a stop. A volatility floor sits under that stop, so the stop cannot be placed
+closer to price than recent movement justifies. **That floor is not always there, and the times it is
+missing are predictable rather than random.**
+
+**For the first 3 hours and 45 minutes of every session, on every product, the floor is inert.**
+*Measured* over 08-17 to 08-21, pooled across the three products, at the moments the signal path
+actually looked: hours 22, 23 and 00 UTC returned a floor on 0 of 18 attempts on all five days, hour
+01 on 3 of 18, and hour 02 on 18 of 18. There was no variation from one day to the next anywhere in
+that block.
+
+*Mechanism.* The floor is built from 15 consecutive 15-minute buckets of tape that arrived live,
+which is 3 hours and 45 minutes, and it refuses to build across the session break. A range measured
+across the break would include the jump between one session's close and the next one's open, which is
+not movement the market made while it was trading. That number would be wrong, and it would be wrong
+with authority, which is worse for you than having no number at all.
+
+**Across the whole day the floor is missing more often than it is present.** *Measured* on the 38
+signals emitted over those same five days: 16 carried a floor and 22 did not, so 42%. Outside the
+reopen window the reason is a different one. The floor reads only tape that arrived live, and a bar
+filled in afterwards does not count toward the 15 it needs, so a product whose tape had holes in that
+hour has no floor even in the middle of a session.
+
+**What to do about it.** When a signal arrives in the first few hours of a session, read its stop as
+geometry alone. Nothing has checked that distance against how far this market is moving today. Make
+that check yourself, against the normal figures for the product and the time of day.
+
+*Not measured and it matters:* whether stops placed without the floor do worse than stops placed with
+it. The system does not record trade outcomes, so the question stays open.
+
+---
+
 ## What is still missing from this seed
 
 **The screen tour itself.** Where each view lives, what the controls do, how to change the period on
