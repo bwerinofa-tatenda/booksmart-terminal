@@ -594,3 +594,128 @@ def test_a_break_at_a_genuinely_separate_level_still_opens():
     _sweep(detector)
     _sweep(detector, at=_AT + timedelta(seconds=20), level_price=_LEVEL - 4.0)
     assert len(detector.tracked) == 2
+
+
+# --- Batch 4: the three items the P2 gate carried to the operator -------------
+#
+# M7 is the first three arms and it is a LABELLING defect, not the semantic one
+# the gate reported. `_confirm` takes one `side` parameter that means two
+# different things depending on the caller: `on_absorption` passes a genuine
+# defending side, and `on_marker` passes what `dynamics.py` derives as
+# `"SELL" if price > mid else "BUY"`, which is a position label. The marker
+# gate still earns its place, for a reason unrelated to who is defending: it is
+# what stops a stack forming while price is still on the broken side of the
+# level from arming a reclaim that has not happened. So its BEHAVIOUR does not
+# change here, deliberately, and there is no arm below asserting that it did.
+#
+# What changes is that the confirming route is recorded. Today the row cannot
+# say which of the two promoted it, so M7 can only be argued; with the route in
+# `transitions` it can be measured, which is what locked decision 3 requires
+# when it says every fit must be computable from this log alone.
+
+
+def test_a_marker_confirmation_records_which_route_confirmed_it():
+    """A DEFENDED_LEVEL stack promoted this one, and the row has to say so."""
+    detector = _detector()
+    _sweep(detector)
+    detector.on_marker(
+        at=_AT + timedelta(seconds=30),
+        state="DEFENDED_LEVEL",
+        price_level=_LEVEL,
+        side="BUY",
+    )
+    resolved = _reclaim(detector)
+    assert [phase for phase, _ in resolved[0].transitions] == [
+        "BROKEN",
+        "CONFIRMED_MARKER",
+        "RECLAIMED",
+    ]
+
+
+def test_an_absorption_confirmation_records_which_route_confirmed_it():
+    """The other route, and the one whose `side` is a real defending side. The
+    two are indistinguishable on the row today, which is the whole of M7."""
+    detector = _detector()
+    _sweep(detector)
+    detector.on_absorption(
+        at=_AT + timedelta(seconds=30), price_level=_LEVEL, absorbing_side="BUY"
+    )
+    resolved = _reclaim(detector)
+    assert [phase for phase, _ in resolved[0].transitions] == [
+        "BROKEN",
+        "CONFIRMED_ABSORPTION",
+        "RECLAIMED",
+    ]
+
+
+def test_a_route_recorded_behind_the_reclaim_is_clamped_forward():
+    """B1's shape, reached by the new path, so it is pinned on the new path.
+
+    `advance` runs `_require_forward` exactly as `resolve` does, so recording
+    the route without the same `max(at, last_transition_at)` clamp `_confirm`
+    already applies to its resolution would raise on a late marker, the bus
+    would swallow it, and the episode would leave no row at all. That is the
+    blocker this gate opened with, and adding a second transition is a second
+    way to reach it.
+    """
+    detector = _detector()
+    _sweep(detector)
+    _reclaim(detector, after_s=65)
+    resolved = detector.on_marker(
+        at=_AT + timedelta(seconds=30),
+        state="DEFENDED_LEVEL",
+        price_level=_LEVEL,
+        side="BUY",
+    )
+    assert [event.verdict.value for event in resolved] == ["PROMOTED"]
+    # The route assertion has to come first and has to be explicit. Without it
+    # this arm passes on TODAY's code, where the only transitions are BROKEN and
+    # RECLAIMED: they are already ordered, so the ordering check below is
+    # satisfied vacuously and the test would be green for a reason that has
+    # nothing to do with what it claims to pin.
+    phases = [phase for phase, _ in resolved[0].transitions]
+    assert phases == ["BROKEN", "RECLAIMED", "CONFIRMED_MARKER"]
+    stamps = [stamp for _, stamp in resolved[0].transitions]
+    assert stamps == sorted(stamps)
+    assert stamps[-1] == _AT + timedelta(seconds=65)
+
+
+def test_an_unconfirmed_episode_records_no_route_at_all():
+    """The control, and it is GREEN before the change as well as after.
+
+    That is what a control is for here. A route recorded unconditionally would
+    satisfy every arm above, because each of those asserts a route is present
+    rather than that it is earned. This is the only arm that can fail on that
+    implementation, so it is the one carrying the discrimination.
+
+    The exact list is asserted rather than the absence of a prefix: an episode
+    that never reclaimed and never confirmed has exactly one transition, and
+    checking only for the absence of CONFIRMED_ would pass an implementation
+    that recorded some other spurious phase instead.
+    """
+    detector = _detector()
+    _sweep(detector)
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=700), close=4619.0)
+    assert resolved[0].verdict is EpisodeVerdict.INVALIDATED
+    assert [phase for phase, _ in resolved[0].transitions] == ["BROKEN"]
+
+
+def test_the_matching_band_rides_on_the_row_beside_the_confirmation_band():
+    """The band asymmetry is a RECORDING defect rather than a constant defect.
+
+    The two bands answer different questions and should not be equal. Matching
+    asks "was this break at this level", which wants to be tight, because a
+    break far from a level is not that level's break. Confirming asks "is there
+    defensive size near this level", which can legitimately be looser, because
+    resting size sits in a shelf around a level rather than at a point.
+
+    What is wrong is that `priors` records only the second, so the asymmetry
+    cannot be measured from the log and the ruling cannot be revisited on
+    evidence. Locked decision 6 says a prior ships as a stated constant and
+    rides on every row, and only one of these two does.
+    """
+    detector = _detector()
+    _sweep(detector, match_band_ticks=10.0)
+    priors = detector.tracked[0].candidate.priors
+    assert priors["match_band_ticks"] == 10.0
+    assert priors["confirmation_band_ticks"] == 20

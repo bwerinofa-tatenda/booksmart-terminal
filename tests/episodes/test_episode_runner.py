@@ -1002,3 +1002,106 @@ def test_the_daily_reset_keeps_the_regime_pair():
     row = writer.calls[0][1]
     assert row["instant_regime"] == "DRIFT_SHORT"
     assert row["confirmed_regime"] == "DRIFT_LONG"
+
+
+# --- Batch 4: the shutdown drain and the recorded matching band ---------------
+
+
+def test_the_drain_resolves_everything_in_flight_as_invalidated():
+    """Nothing drained ``tracked`` at process exit, so a candidate open at
+    shutdown was opened and never logged. That is the same denominator hole B1
+    opened this gate with, reached by a third route.
+
+    INVALIDATED is the conservative reading and it matches the call already
+    taken for a contract roll: the reclaim did not arrive, so the episode lands
+    in the DENOMINATOR and can never inflate the base rate the log measures.
+    This process restarts often, so a base rate that silently drops its
+    in-flight cases at every restart is the failure worth avoiding.
+    """
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    assert runner.detector.tracked != []
+    assert writer.calls == []
+
+    runner.drain(at=at + timedelta(seconds=30))
+
+    assert runner.detector.tracked == []
+    assert [row["verdict"] for _, row in writer.calls] == ["INVALIDATED"]
+
+
+def test_the_drain_stamps_forward_when_shutdown_lands_behind_a_transition():
+    """The same clamp ``reset`` needs, for the same reason. A shutdown stamp
+    taken from the wall clock can land behind a transition recorded off an
+    exchange stamp, and ``resolve`` rejects that and raises. The row would then
+    be lost at exactly the moment there is no later event to recover it."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.drain(at=at - timedelta(seconds=30))
+
+    assert [row["verdict"] for _, row in writer.calls] == ["INVALIDATED"]
+    assert writer.calls[0][1]["resolved_at"] == at
+
+
+def test_the_drain_on_an_empty_detector_writes_nothing():
+    """The control. A drain that emitted a row per shutdown regardless would
+    pass the arm above and manufacture episodes that never opened."""
+    runner, writer = _runner()
+    runner.drain(at=datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC))
+    assert writer.calls == []
+
+
+def test_main_drains_the_runner_before_the_writers_final_flush():
+    """The ordering is the whole of the implementation risk here, so it is
+    pinned rather than assumed.
+
+    ``episode_runner``'s writer IS the recorder's ``writer`` (``main.py`` builds
+    it once and passes it in), and ``_stop_writer`` performs that writer's final
+    flush. A drain queued after that line is silently discarded, which is the
+    exact failure the drain exists to close: it would look correct in every test
+    above, which construct their own writer, and produce nothing in production.
+
+    ``_stop_sampler`` states the rule in its own docstring: stop the producer
+    before the writer's final flush. The drain is a producer.
+    """
+    source = (_PACKAGE.parents[0] / "main.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    lines: dict[str, list[int]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            lines.setdefault(_dotted(node.func), []).append(node.lineno)
+
+    assert "episode_runner.drain" in lines, "main.py never drains the runner"
+    assert "_stop_writer" in lines
+    assert max(lines["episode_runner.drain"]) < min(lines["_stop_writer"])
+
+
+def test_the_runner_records_the_band_it_actually_matched_at():
+    """Both bands ride on the row, because they answer different questions and
+    the asymmetry between them has to be measurable from the log alone.
+
+    The runner passes the band rather than the detector re-deriving it: the
+    halving rule lives in ``_match_level`` and putting it in two places is how
+    the two silently drift apart. Zone width 20 here, so the matching band is
+    10 ticks against a 20-tick confirmation band.
+    """
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    priors = writer.calls[0][1]["priors"]
+    assert priors["match_band_ticks"] == 10.0
+    assert priors["confirmation_band_ticks"] == 20
