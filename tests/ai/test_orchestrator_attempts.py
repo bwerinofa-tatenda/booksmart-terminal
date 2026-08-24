@@ -876,3 +876,96 @@ async def test_squeeze_watch_lands_in_attempt_context_payload(_init_bd):
     bias_block = payload.get("bias", {})
     assert bias_block.get("squeeze_watch") == "LONG"
     assert bias_block.get("squeeze_watch_armed_minutes", -1) >= 0
+
+
+# ---------------------------------------------------------------------------
+# D377(1): the orchestrator stamps ATR availability onto every attempt
+
+
+class _StubATR:
+    """Anything exposing ``atr_points() -> float | None`` (orchestrator:589)."""
+
+    def __init__(self, value: float | None) -> None:
+        self._value = value
+
+    def atr_points(self) -> float | None:
+        return self._value
+
+
+async def test_no_signal_attempt_carries_the_atr(_init_bd):
+    """A NO_SIGNAL attempt records the ATR, which is the point of D377(1).
+
+    The emitted path already carried ``atr_points`` in the signal dict. The gap
+    was that 38 of 2,015 poll instants emitted, so the only rows holding the
+    figure were the ones least representative of the question: emission is
+    itself conditional on the ATR. This is therefore deliberately asserted on
+    the NO_SIGNAL path and not on the emitted one.
+    """
+    from booksmart.signals import attempts
+
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nNothing here."],
+        signal_veto_enabled=False,
+    )
+    orchestrator._atr_provider = _StubATR(2.5)
+
+    assert await orchestrator.generate_signal("GCM6") is None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].outcome == attempts.OUTCOME_NO_SIGNAL
+    assert rows[0].atr_points == pytest.approx(2.5)
+
+
+async def test_attempt_records_a_null_atr_when_the_provider_has_none(_init_bd):
+    """An unavailable ATR is NULL on the row, which is the measurement.
+
+    ``MinuteBarATR`` returns None whenever ``_trailing_contiguous`` cannot find
+    ``period + 1`` buckets of live tape, which is every attempt in the first
+    3h45m of a session on every product. Those rows are the finding, so they
+    have to be distinguishable from rows where nothing was asked.
+    """
+    from booksmart.signals import attempts
+
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nNothing here."],
+        signal_veto_enabled=False,
+    )
+    orchestrator._atr_provider = _StubATR(None)
+
+    assert await orchestrator.generate_signal("GCM6") is None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].atr_points is None
+
+
+async def test_a_failing_atr_provider_does_not_break_the_attempt(_init_bd):
+    """Instrumentation must never break the pipeline it instruments.
+
+    ``_atr_points`` swallows provider exceptions by design, so a broken provider
+    costs the reading and nothing else. Without this arm the new call site is a
+    fresh way for a raise inside the ATR to take out attempt recording, and the
+    attempt row is the diagnosis surface for everything else.
+    """
+    from booksmart.signals import attempts
+
+    class _ExplodingATR:
+        def atr_points(self) -> float | None:
+            raise RuntimeError("bar series is wedged")
+
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nNothing here."],
+        signal_veto_enabled=False,
+    )
+    orchestrator._atr_provider = _ExplodingATR()
+
+    assert await orchestrator.generate_signal("GCM6") is None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].outcome == attempts.OUTCOME_NO_SIGNAL
+    assert rows[0].atr_points is None

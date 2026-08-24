@@ -53,6 +53,9 @@ class TestSignalAttemptsTableCreation:
             "context_payload",
             "context_payload_size_bytes",
             "suppressed_duplicate",
+            # D377(1). Availability of the volatility floor, recorded on the
+            # ATTEMPT rather than only on the emitted signal.
+            "atr_points",
         }
         missing = required - columns
         assert not missing, f"missing columns: {missing}"
@@ -212,6 +215,79 @@ class TestContextPayload:
         # datetime serialised to ISO string via default=str
         assert restored is not None
         assert "2026-05-16" in restored["ts"]
+
+
+# ---------------------------------------------------------------------------
+# D377(1): ATR availability, recorded per attempt
+
+
+class TestAttemptRecordsATR:
+    """The volatility floor's availability belongs on every attempt.
+
+    F6 asked how often ``MinuteBarATR.atr_points`` returns None, per product per
+    hour. It could only be answered from the 38 emitted signals over five days,
+    against 2,015 poll instants that produced an attempt row: a 1.9 % sample.
+    That sample is biased in the worst possible direction, because a missing ATR
+    may itself suppress emission, so the emitted rows over-represent exactly the
+    instants where the ATR was present. Recording it on the attempt makes the
+    sample complete.
+    """
+
+    async def test_atr_points_round_trips(self, bd_session):
+        from booksmart.signals import attempts
+
+        attempt_id = await attempts.record_attempt(
+            instrument="GCM6",
+            outcome=attempts.OUTCOME_EMITTED,
+            atr_points=1.2345,
+        )
+        rows = await attempts.list_attempts()
+        assert rows[0].id == attempt_id
+        assert rows[0].atr_points == pytest.approx(1.2345)
+
+    async def test_atr_points_defaults_to_null(self, bd_session):
+        """Absent means absent. NULL is the finding, not a value to fill in.
+
+        A server default or a 0.0 stand-in would erase the distinction the
+        column exists to measure, and 0.0 is a legal ATR reading besides.
+        """
+        from booksmart.signals import attempts
+
+        await attempts.record_attempt(
+            instrument="GCM6",
+            outcome=attempts.OUTCOME_NO_SIGNAL,
+        )
+        rows = await attempts.list_attempts()
+        assert rows[0].atr_points is None
+
+    async def test_atr_points_recorded_on_non_emitted_outcomes(self, bd_session):
+        """The whole point: NO_SIGNAL and VETOED rows carry it too.
+
+        If this only worked on EMITTED it would reproduce the 1.9 % sample the
+        column exists to replace, and it would look like it was working.
+        """
+        from booksmart.signals import attempts
+
+        for outcome in (
+            attempts.OUTCOME_NO_SIGNAL,
+            attempts.OUTCOME_VETOED,
+            attempts.OUTCOME_PIPELINE_ERROR,
+        ):
+            await attempts.record_attempt(
+                instrument="GCM6",
+                outcome=outcome,
+                atr_points=0.75,
+            )
+        rows = await attempts.list_attempts()
+        assert len(rows) == 3
+        assert {r.outcome for r in rows} == {
+            attempts.OUTCOME_NO_SIGNAL,
+            attempts.OUTCOME_VETOED,
+            attempts.OUTCOME_PIPELINE_ERROR,
+        }
+        assert all(r.atr_points == pytest.approx(0.75) for r in rows), [
+            (r.outcome, r.atr_points) for r in rows
+        ]
 
 
 # ---------------------------------------------------------------------------
