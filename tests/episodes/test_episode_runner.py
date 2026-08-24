@@ -1105,3 +1105,55 @@ def test_the_runner_records_the_band_it_actually_matched_at():
     priors = writer.calls[0][1]["priors"]
     assert priors["match_band_ticks"] == 10.0
     assert priors["confirmation_band_ticks"] == 20
+
+
+def test_the_layer_has_a_switch_and_it_defaults_to_on():
+    """A circuit breaker, and the default is the whole design.
+
+    Defaulting ON is not a shadow launch: the no-shadow-launch ruling forbids
+    shipping something that runs where nobody can see it, not shipping
+    something that can be stopped. Defaulting OFF would be the actual breach,
+    because a layer nobody remembers to turn on produces no evidence and the
+    first product to reach live tape would be the one that shipped dark.
+
+    ``RECORDER_ENABLED`` is the flag this must not be confused with. That one
+    is the DATA PATH's switch, roughly twenty-five ``batch_writer is None``
+    gates hang off it, and pulling it drops the whole tape; it was measured as
+    the mitigation for this layer once and it is not one.
+    """
+    from booksmart.config import Settings
+
+    assert Settings().episode_log_enabled is True
+
+
+def test_the_subscribe_call_sits_behind_the_flag():
+    """The guard is on ``subscribe`` alone, and one guard is provably enough.
+
+    ``_record`` is reachable only from an event handler, from ``reset`` and
+    from ``drain``, and the last two resolve ``detector.tracked``, which stays
+    empty when no handler ever fires. So an unsubscribed runner cannot reach
+    the writer by any route, and gating construction as well would buy nothing
+    while forcing a ``is not None`` check at the three other call sites in
+    ``main.py``.
+
+    Read out of the AST rather than grepped, for the reason the wiring arm
+    above already gives: a flag that is read into a local and then never
+    consulted passes any text match, and this one has exactly one job.
+    """
+    source = (_PACKAGE.parents[0] / "main.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    guarded = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and "episode_log_enabled" in ast.dump(node.test)
+        and any(
+            _dotted(call.func) == "episode_runner.subscribe"
+            for stmt in node.body
+            for call in ast.walk(stmt)
+            if isinstance(call, ast.Call)
+        )
+    ]
+
+    assert guarded, "episode_runner.subscribe is not behind episode_log_enabled"
