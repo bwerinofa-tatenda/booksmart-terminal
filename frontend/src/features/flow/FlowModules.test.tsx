@@ -79,16 +79,23 @@ describe('DeltaModule', () => {
     expect(container.textContent).not.toContain('BUYERS PAYING');
   });
 
-  it('names the paying side from the wire state', () => {
-    // delta is 0 in both arms, so the label can only have come off the wire.
-    for (const [state, text] of [
-      ['BUYERS_PAYING', 'BUYERS PAYING'],
-      ['SELLERS_PAYING', 'SELLERS PAYING'],
+  it('names the paying side from the wire state, and colours it', () => {
+    // delta is 0 in every arm, so the label can only have come off the wire.
+    // The variant is asserted alongside the text because the colour is what a
+    // trader reads at a glance: an inversion that kept the wording correct
+    // would otherwise survive. DeltaTable renders no Badge of its own, so the
+    // single `.badge` here is the header one.
+    for (const [state, text, variant] of [
+      ['BUYERS_PAYING', 'BUYERS PAYING', 'bull'],
+      ['SELLERS_PAYING', 'SELLERS PAYING', 'bear'],
+      ['BALANCED', 'BALANCED', 'neut'],
     ] as const) {
       const { container } = inRouter(
         <DeltaModule product="gc" delta={{ '30m': drow({ delta: 0, delta_state: state }) }} />,
       );
-      expect(container.textContent, state).toContain(text);
+      const badge = container.querySelector('.badge');
+      expect(badge?.textContent, state).toBe(text);
+      expect(badge?.className, state).toContain(variant);
     }
   });
 
