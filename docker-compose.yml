@@ -196,7 +196,18 @@ services:
       # RE-FLIPPED for arm 2 on 2026-08-23 at the 22:00Z Globex reopen, on the
       # operator's go. Both park reasons are spent: the market is open and
       # 74eb7e2f is deployed, so this is no longer riding someone else's build.
-      # Park it back to "false" once arm 2's level count is harvested.
+      # ARM 2 RAN AND PASSED on 2026-08-24, which fires the condition on the
+      # "park it back once the level count is harvested" line that stood here.
+      # That line is removed rather than acted on, because it contradicts
+      # tasks/book-persistence-plan.md, which rules that this flag is NOT to be
+      # parked back and is the later of the two. Three of its four reasons
+      # survive: the flag is committed, tests/test_compose_rollout_flags.py
+      # pins the declaration, and NQ was deliberately recreated against it, so
+      # a deploy reproduces the state it is already in. The fourth, that
+      # parking would make arm 2's runner refuse its own PRE-1, is spent.
+      # Arm 2 supplies a replacement that is stronger: the lever is measured
+      # working here, requesting at level_count=196 and refilling to 1222 bids
+      # by 994 asks in 1.137 s. ES below stays "false" and remains the control.
       BOOK_RESEED_ENABLED: "true"
       # The volume-crossover roll gate. See the GC service above; this one
       # defaults to False, so the line states the staging rather than creating

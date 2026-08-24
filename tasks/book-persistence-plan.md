@@ -989,8 +989,18 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       the measurement**: the ungraceful stop really does leave the book at about a tenth of steady
       state, and the lever really does fire and refill it. Neither number proves anything by itself.
       📐 **STEP 14's D7 GEOMETRY FOR NQ IS HARVESTED BY THIS RUN**, exactly as the GC write-up
-      predicted it would be, so row 8's NQ half needs no further restart. **ES still owes its own
-      ungraceful stop.**
+      predicted it would be, so row 8's NQ half needs no further restart.
+      ⚠️ **"ES still owes its own ungraceful stop" was written here and it is imprecise in the
+      direction that would waste a production restart, so it is corrected rather than left.** ES
+      cannot produce seeded geometry at all today: `docker-compose.yml` reads
+      `BOOK_RESEED_ENABLED: "false"` on the ES service, which is deliberate, because step 13 keeps a
+      second product at `false` as the control and ES is now that product. Killing ES would log an
+      empty book and no `book.reseed_*` line, so it would cost live tape and return nothing. **What
+      ES owes is a rollout step, not a restart**, and the restart is a by-product of that step
+      whenever it comes. 📐 **Consequence for row 8**, which is C3 step 14 and reads *"copy the
+      logged geometry for all three products"*: two thirds of it are harvestable now and the ES third
+      is structurally blocked, so row 8 is a partial harvest with the gap named, not a step waiting
+      on a machine.
       ⚠️ **One reading here does NOT look like GC's and it is not obviously benign, so it is recorded
       as an open question rather than filed as a result: NQ's snapshot spans `min_price=500.0` to
       `max_price=295370.0`.** GC's 1000 to 6000 brackets a gold price of roughly 3000 and reads as a
