@@ -491,6 +491,24 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         6.365 GiB against 8 GiB. **D347.** The chain resumes at step 13, which produces NQ's
         geometry as a by-product, then row 8's harvest, then 9a, 9b, 9w. ES still owes its own
         ungraceful stop.
+        ✅ BOTH OF THOSE ARE NOW DONE, 2026-08-24, SO THE CHAIN RESUMES AT 9a AND THE SENTENCE ABOVE
+        IS SUPERSEDED. Step 13 arm 2 ran 08:12 to 08:16Z on NQ and PASSED on its own criterion:
+        `book.reseed_requested level_count=196` against move 1's graceful `book.reseed_skipped_seeded
+        level_count=2008`, refilling to 1,222 bids by 994 asks in 1.137 s, with both void-tells at
+        zero. Row 8's harvest landed the same day at `docs/heatmap-feasibility.md` §73 and as an
+        update block on ledger 1.19. 📐 The result A4 needs is that the two seeded products AGREE:
+        642 in-band levels on NQ against 673 on GC, 4.6% apart, so §72.4's caveat that the sizing
+        table was "GC's number applied to three products" was cheap, and both of §72.3's crossovers
+        stay on the same side at either number. What does NOT carry across is the far book, 71.0%
+        out of band against 48.6%, with the `dropped` expectation at 1,574 per column against 637.
+        ⚠️ "ES STILL OWES ITS OWN UNGRACEFUL STOP" IS CORRECTED RATHER THAN CARRIED: ES reads
+        `BOOK_RESEED_ENABLED: "false"` by design as step 13's control, so a kill logs an empty book
+        and NO `book.reseed_*` line at all. It would cost live tape and return nothing. What ES owes
+        is a rollout step, and its image arrives as a by-product of that step whenever it comes. So
+        row 8 is complete at two products of three with the third named, not a row still waiting on
+        a machine. One question is opened rather than chased, as **DE-19**: NQ's image spans 500.0
+        to 295,370.0 against a measured 29,164.50 to 29,188.25, and the sizing above does not depend
+        on it.
         🧪 THE CLOSE-OUT SUITE IS GREEN EXCEPT ONE PRE-EXISTING INTERMITTENT, WHICH IS NOT MINE AND
         IS HANDED OVER UNFIXED. `1 failed, 6214 passed, 27 skipped in 534.82s`, the failure being
         `tests/ai/test_specialist_panel.py::test_one_timeout_defers_and_other_six_succeed`. Ownership
