@@ -3908,6 +3908,52 @@ push NQ down to 0.75 of gold's notional, which is roughly gold at 5,850 against 
 That is the trigger to re-measure, and it is recorded as DE-21 rather than left here, because a
 ledger entry is a fact and not a schedule.
 
+## 7.13 The far tail thins overnight where the bulk of the tape does not, and the effect is product-specific and not monotonic
+
+**Manual:** trader. **Evidence:** *measured*, three products, 25 days to 2026-08-24. **Date:** 2026-08-24.
+
+**Source:** `public.trades` with `source='live'`, window 2026-07-30 06:00Z to 2026-08-24, sessions
+bucketed in UTC as ASIA 22:00-07:00, LONDON 07:00-13:00, NY 13:00-21:00 with the CME break excluded,
+and the session-day shifted by two hours so an Asian session groups with the day it ends in.
+
+| product | session | prints/day | prints >=10 /day | >=15 /day | >=20 /day | >=25 /day | share >=20 per 100k |
+|---|---|---|---|---|---|---|---|
+| GC | ASIA | 21,165 | 39.4 | 14.9 | 8.1 | 5.1 | 38.1 |
+| GC | LONDON | 21,159 | 52.5 | 21.6 | 12.8 | 9.4 | 60.6 |
+| GC | NY | 21,442 | 44.4 | 19.4 | 12.7 | 9.2 | 59.1 |
+| ES | ASIA | 33,727 | 73.5 | 31.7 | 18.7 | 11.5 | 55.5 |
+| ES | LONDON | 56,333 | 184.3 | 83.8 | 49.9 | 32.4 | 88.5 |
+| ES | NY | 277,328 | 1,391.0 | 557.4 | 307.0 | 193.9 | 110.7 |
+| NQ | ASIA | 35,346 | 42.5 | 20.1 | 12.4 | 7.5 | 35.1 |
+| NQ | LONDON | 32,620 | 51.6 | 26.6 | 15.7 | 9.9 | 48.1 |
+| NQ | NY | 170,503 | 199.9 | 88.3 | 51.5 | 33.1 | 30.2 |
+
+This refines 7.11 rather than contradicting it, and the distinction is the point. 7.11 measured that
+print SIZE barely differs by session: the median is one lot everywhere and p99 is 4 in gold's Asia and
+4 in its NY. Both remain true. What differs is the FAR tail, four orders of magnitude out from the
+median, which no percentile at p99 can see. Gold's share of prints at or past 20 lots runs 38.1 per
+hundred thousand in Asia against 59 to 61 in London and NY, so a 20-lot print is about 1.6 times rarer
+overnight relative to the tape around it. ES is stronger at 2.0 times, 55.5 against 110.7.
+
+**NQ inverts, and that is why no session multiplier can be shared across products.** Its thinnest
+relative tail is NY, at 30.2 per hundred thousand against 35.1 in Asia and 48.1 in London. The reason
+is visible in the second column: NQ's NY print count is five times its Asian one, and the added volume
+arrives as small prints, so the denominator grows faster than the tail does. ES shows the same volume
+explosion, ten times, and its tail share still rises. So the two index products respond to the NY open
+in opposite directions on this measure, and any rule of the form "overnight is thinner, so scale the
+threshold by k" is fitted to whichever product it was derived on.
+
+In absolute terms the overnight surface is sparse rather than empty. Gold produces 8.1 prints at or
+past 20 lots in a nine-hour Asian session, one about every 67 minutes, against 12.7 to 12.8 in London
+and NY. Dropping the gate to 15 roughly doubles the Asian count to 14.9 and dropping it to 10 gives
+39.4.
+
+*Not measured and it matters:* whether an overnight 20-lot print means the same thing as a daytime
+one. Everything here is frequency. The tail is thinner overnight relative to a thinner tape, which is
+consistent both with fewer institutional actors present and with the same actors working smaller
+clips, and nothing measured separates those. That is an outcome question and the episode logs are
+where it gets answered.
+
 ---
 
 # 8. How the streams are read
