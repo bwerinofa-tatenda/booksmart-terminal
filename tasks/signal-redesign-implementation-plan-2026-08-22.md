@@ -99,6 +99,16 @@ check, but "not mine" is a claim like any other and this one was made from
 filenames rather than from a run. Attribute a red arm by running it against your
 own last-green sha, not by recognising the file it sits in.
 DONE:
+- **P2 §2.1 dual blind review RUN and adjudicated, 2026-08-24.** Leg A
+  `c50bca80` (REJECT), leg B `ca8b8799` (REJECT), consolidation `c16eb1be`: one
+  blocker, six majors, three minors, with the three disagreements ruled on the
+  code. Blindness checked rather than assumed.
+- **Gate fixes batch 1, the detector (B1, M2, M5).** Red `0139379b`, green
+  `208a941e`. Seven mutants, all killed, null control survived.
+- **Gate fixes batch 2, the runner (M3, M4, M1).** Red `e791c065`, green in the
+  next commit. Ten mutants, all killed, null control survived. Adds
+  `EpisodeRunner.reset`/`reset_daily` and the matching detector `reset`, both
+  wired into `main.py` beside the heatmap resets they mirror.
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
   blind reviewer on P2 and P4 (§2 and §2.1).
@@ -624,11 +634,49 @@ DONE:
       empty. The guard stays anyway: its redundancy is a coupling to a DIFFERENT
       handler's guard, invisible at the call site, and a later detector that
       holds absorption state would leak silently without it.
-NEXT: **BOTH §2.1 REVIEW LEGS ARE DISPATCHED AND RUNNING, 2026-08-24. Nothing
-else is outstanding: all four steps are shipped and the suite is fully green.**
-The two legs went out in one message so blindness is a property of the harness
-rather than of my discipline, and neither may see the other's findings or be
-acted on before both have landed.
+NEXT: **P2 gate fixes, batch 3 of 3 - the test-quality findings M6, m1, m2 and
+m3.** Batches 1 and 2 are committed and the gate's coding findings are down to
+those four. Strengthen the log-only import guard so it has an arm for the
+publish half at all (`EventBus` is already imported at `runner.py:44`, so
+`self._bus.publish(...)` needs no new import and the guard cannot see it); make
+the three-layer test compare types and nullability rather than column names;
+add an arm covering the `EpisodeRunner` construction and `subscribe` call in
+`main.py`; and correct the recorded M16 equivalence reasoning. Then re-run the
+full suite and ruff and close P2 against its own condition of no unresolved
+blocker.
+
+| batch | findings | red | green | mutants |
+|---|---|---|---|---|
+| 1, the detector | B1 blocker, M2, M5 | `0139379b` | `208a941e` | 7 of 7 killed |
+| 2, the runner | M3, M4, M1 | `e791c065` | pending | 10 of 10 killed |
+| 3, test quality | M6, m1, m2, m3 | - | - | - |
+
+**Still owed to the operator, and not fixable by me:** M7 (the defending side is
+derived geometrically and both PROMOTED fixture episodes promote through that
+route), plus the two open questions both legs left - nothing drains `tracked` at
+shutdown, and the confirmation band is four times the matching band.
+
+Batch 2 took two calls that are worth a cold reader's attention. **Seeding now
+gates only what can OPEN or RESOLVE a candidate**, so the level grid and SVI are
+warmed by the replay rather than dropped: the grid announces a level once as a
+delta against what it has already published, so a level dropped during seeding
+is never offered again, which is a hole rather than caution. And **a contract
+roll resolves in-flight candidates as INVALIDATED rather than dropping them**,
+which is the conservative reading - the reclaim did not arrive, so it lands in
+the denominator and can never inflate the base rate.
+
+One mutant survived and was answered by deleting the line rather than by pinning
+it: clearing the close stamp on the minute roll cannot change a verdict for any
+caller, because a print in a later minute always carries a later stamp. That is
+arithmetic, not a call-graph property, which is what separates it from the M16
+case in m3.
+
+---
+
+The dispatch record below is kept as written. **BOTH §2.1 REVIEW LEGS WERE
+DISPATCHED AND RUN, 2026-08-24.** The two legs went out in one message so
+blindness is a property of the harness rather than of my discipline, and neither
+saw the other's findings or was acted on before both had landed.
 
 | | leg A | leg B |
 |---|---|---|

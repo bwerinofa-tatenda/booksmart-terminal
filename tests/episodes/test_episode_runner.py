@@ -778,6 +778,31 @@ def test_a_contract_roll_resolves_an_in_flight_candidate_rather_than_dropping_it
     assert runner.detector.tracked == []
 
 
+def test_a_roll_stamped_behind_the_break_still_produces_its_row():
+    """Forced by mutation: the clamp on the roll's stamp had no arm.
+
+    The roll fires off the host clock and the break is stamped from the
+    exchange, so the roll can land behind a transition already recorded. That is
+    the backwards stamp ``resolve`` rejects, and unclamped it raises out of the
+    reset itself, which costs more than the row: the comprehension abandons the
+    candidates it had not reached, the levels never clear, and
+    ``_on_instrument_change`` catches it broadly, logs ``roll_failed`` and
+    abandons everything after the reset."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+
+    runner.reset("GCG7", at=at - timedelta(seconds=5))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["verdict"] == "INVALIDATED"
+    assert row["resolved_at"] == at
+    assert runner.levels == {}
+
+
 def test_a_contract_roll_drops_the_retired_contracts_levels():
     """``heatmap.reset(new_sym)`` clears ``_known_resting_prices`` outright
     (heatmap.py:154), publishing no ``LEVEL_REMOVED`` for any of them. A mirror

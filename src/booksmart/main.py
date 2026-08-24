@@ -2734,6 +2734,9 @@ async def main() -> None:
             heatmap.reset(new_sym)
             level_reaction_monitor.reset(new_sym)
             delta.reset(new_sym)
+            # Mirrors the heatmap reset above: the runner holds a copy of the
+            # level grid that reset just cleared without publishing a removal.
+            episode_runner.reset(new_sym)
             # Drop stale hi/lo candidates and re-point the provider at the new
             # contract; the next session-monitor cadence repopulates them.
             if historical_level_provider is not None:
@@ -4665,6 +4668,7 @@ async def main() -> None:
         delta.reset_session(clear_windows=False)
         heatmap.reset_daily()  # clears the heatmap's hi/lo candidate cache
         level_reaction_monitor.reset_daily()
+        episode_runner.reset_daily()  # the level grid it mirrors just cleared
         # Force a hi/lo recompute on the next session-monitor cadence so the new
         # trading date's daily extremes are picked up.
         last_hilo_recompute = None

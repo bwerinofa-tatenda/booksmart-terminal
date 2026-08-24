@@ -228,6 +228,42 @@ class StopRunReclaimDetector(EpisodeDetector):
                 resolved.append(self._close(tracked, EpisodeVerdict.INVALIDATED, at=closed_at))
         return resolved
 
+    def reset(
+        self, *, at: datetime, new_instrument: str | None = None
+    ) -> list[EpisodeEvent]:
+        """Rebind to a new contract, resolving everything in flight rather than
+        dropping it.
+
+        A roll destroys the level grid these candidates were opened against, so
+        none of them can still be judged on its merits, but that is not the same
+        as never having opened. Locked decision 3 says every verdict produces a
+        row, and clearing ``tracked`` would delete opened episodes with no row at
+        all: the same denominator hole ``_close`` was hardened against, reached
+        by a different route.
+
+        INVALIDATED is the conservative reading of an abandoned candidate. The
+        reclaim did not arrive, so it lands in the denominator and can never
+        inflate the base rate the log exists to measure. The stamp is clamped
+        forward for the same reason ``_confirm`` clamps: a roll can land behind a
+        transition already recorded, and ``resolve`` rejects that.
+
+        ``recent_pulls`` goes with them. They are prices on the retired contract,
+        and a stale one would label a break on the new contract as
+        ``BROKEN_VACUUM`` off tape from a different instrument.
+        """
+        resolved = [
+            self._close(
+                tracked,
+                EpisodeVerdict.INVALIDATED,
+                at=max(at, tracked.candidate.last_transition_at),
+            )
+            for tracked in list(self.tracked)
+        ]
+        self.recent_pulls.clear()
+        if new_instrument is not None:
+            self.instrument = new_instrument
+        return resolved
+
     def _confirm(self, *, at: datetime, price_level: float, side: str) -> list[EpisodeEvent]:
         resolved = []
         for tracked in list(self.tracked):

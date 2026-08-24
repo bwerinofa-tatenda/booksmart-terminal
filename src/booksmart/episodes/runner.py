@@ -30,10 +30,27 @@ be later than a last-print stamp, and ``on_bar`` would skip the very bar that
 closed back through the level, losing the hammer reclaim the reclaim window
 counts from.
 
-Seeding drops the INPUT rather than the row. Suppressing at the store alone
-would leave a candidate opened from replayed tape in flight, to resolve into a
-live row once seeding ended; the seeder replays a bounded recent window on every
-restart, so that row would double-count the same base rate.
+Seeding drops the INPUT rather than the row, and it drops only the inputs that
+can OPEN or RESOLVE a candidate. Suppressing at the store alone would leave a
+candidate opened from replayed tape in flight, to resolve into a live row once
+seeding ended; the seeder replays a bounded recent window on every restart, so
+that row would double-count the same base rate.
+
+The level grid and SVI are not those inputs. Neither reaches a detector call,
+and dropping them is a hole rather than caution: the grid publishes a level once
+and only once, as a delta against what it has already announced, so a level
+dropped here is never offered again and the break that follows matches nothing.
+SVI republishes only when a volume bucket closes, so a dropped pair leaves both
+regimes empty across however long that takes, and SVI.2 puts both on every row.
+Warming that reference state is what replaying a recent window is FOR.
+
+Two things clear it again, mirroring the heatmap the level half mirrors.
+``reset`` is the contract roll: it rebinds the instrument that stamps the row,
+drops the retired contract's levels, and resolves anything in flight, because
+the roll destroys the grid a candidate was opened against but not the fact that
+it opened. ``reset_daily`` is the CME session boundary, which clears the same
+level structures on the heatmap and does not reset SVI, so it drops the levels
+alone.
 """
 
 from __future__ import annotations
@@ -91,6 +108,41 @@ class EpisodeRunner:
         # of a row, plus the last price printed in it.
         self.open_minute: int | None = None
         self._close_price: float = 0.0
+        self._close_at: datetime | None = None
+
+    def reset(self, new_instrument: str | None = None, *, at: datetime | None = None) -> None:
+        """Contract roll, called from the same listener that resets the heatmap.
+
+        The runner mirrors the level grid, and ``heatmap.reset`` drops
+        ``_known_resting_prices`` outright without publishing a ``LEVEL_REMOVED``
+        for any of them, so a mirror left alone matches a break on the new
+        contract against a shelf that belonged to the retired one. The instrument
+        is stamped on the row, so the rebind is load-bearing too.
+        """
+        self._record(
+            self.detector.reset(
+                at=at or datetime.now(timezone.utc), new_instrument=new_instrument
+            )
+        )
+        if new_instrument is not None:
+            self.instrument = new_instrument
+        self.levels.clear()
+        self.instant_regime = ""
+        self.confirmed_regime = ""
+        self.open_minute = None
+        self._close_price = 0.0
+        self._close_at = None
+
+    def reset_daily(self) -> None:
+        """CME session boundary, called from the same place as
+        ``heatmap.reset_daily``, which clears the level structures with no
+        removal published for any of them.
+
+        Only the levels. The boundary does not reset SVI, so the regime pair
+        carries across it, and a candidate holds its own level price, so its
+        reclaim can still legitimately arrive inside the window.
+        """
+        self.levels.clear()
 
     def subscribe(self, event_bus: EventBus) -> None:
         """Wire every stream a break needs. Nothing is published back: the only
@@ -103,16 +155,15 @@ class EpisodeRunner:
         event_bus.subscribe(TradeEvent, self.on_trade)
 
     def on_key_level(self, event: LiquidityKeyLevelEvent) -> None:
-        if runtime_flags.SEEDING_ACTIVE:
-            return
+        # Not gated on seeding: see the module docstring. This opens no candidate
+        # and reaches no detector call, and the grid announces a level once.
         if event.event_type == "LEVEL_REMOVED":
             self.levels.pop(event.price_zone, None)
             return
         self.levels[event.price_zone] = (event.role, event.zone_width_ticks)
 
     def on_svi_update(self, event: SVIUpdate) -> None:
-        if runtime_flags.SEEDING_ACTIVE:
-            return
+        # Not gated on seeding, for the same reason.
         self.instant_regime = event.instant_regime
         self.confirmed_regime = event.flow_regime
 
@@ -164,7 +215,8 @@ class EpisodeRunner:
         """Track the open minute and close it when the tape rolls past it."""
         if runtime_flags.SEEDING_ACTIVE:
             return
-        minute = int(event.exchange_timestamp.timestamp()) // _SECONDS_PER_MINUTE
+        at = event.exchange_timestamp
+        minute = int(at.timestamp()) // _SECONDS_PER_MINUTE
         if self.open_minute is None:
             self.open_minute = minute
         elif minute > self.open_minute:
@@ -174,6 +226,14 @@ class EpisodeRunner:
             # A late or replayed print from a minute already judged. Counting it
             # would move a close the detector has acted on.
             return
+        if self._close_at is not None and at < self._close_at:
+            # The same rule one level finer, and the minute check above cannot
+            # reach it: this print belongs to the OPEN minute and is merely out
+            # of order inside it. The close is the last print by STAMP, not the
+            # last to arrive, because the bus promises no order and taking the
+            # arrival closes the minute at a price it did not finish at.
+            return
+        self._close_at = at
         self._close_price = event.price
 
     def _close_minute(self) -> None:
