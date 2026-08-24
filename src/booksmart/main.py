@@ -2630,7 +2630,19 @@ async def main() -> None:
         near_max_ticks=heatmap_config.near_max_ticks,
         batch_writer=batch_writer,
     )
-    episode_runner.subscribe(event_bus)
+    # The circuit breaker, and it guards `subscribe` alone. `_record` is reached
+    # only from an event handler, from `reset` and from `drain`; the last two
+    # resolve `detector.tracked`, which stays empty when no handler ever fires.
+    # So an unsubscribed runner cannot reach the writer by any route, and gating
+    # the construction above as well would buy nothing while forcing a None
+    # check at the three other call sites.
+    if settings.episode_log_enabled:
+        episode_runner.subscribe(event_bus)
+    else:
+        logger.warning(
+            "episodes.disabled: EPISODE_LOG_ENABLED is off, so the episode log "
+            "is subscribed to nothing and will record no rows for this product"
+        )
     # Historical hi/lo fusion-candidate provider (rolls up persisted minute bars
     # off the hot path). Constructed only when bar persistence is on AND the
     # feature is enabled; otherwise None and the heatmap candidate cache stays

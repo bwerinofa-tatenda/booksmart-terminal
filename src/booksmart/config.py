@@ -563,6 +563,18 @@ class Settings(BaseSettings):
     retention_heatmap_days: int = 7
     db_growth_warn_gb_per_day: float = 2.0
 
+    # The episode log's circuit breaker (P2.4). ON by default, which is the
+    # design rather than an oversight: the layer publishes nothing and reaches
+    # no delivery path, so the flag exists to bound the blast radius of a defect
+    # in it, and a breaker that ships off produces no evidence to judge the
+    # layer by. Not to be confused with recorder_enabled, which is the DATA
+    # PATH's switch and drops the whole tape.
+    #
+    # Where the flag LIVES is a separate question and is deliberately still open
+    # as DE-24: a Settings field is pulled by an .env.prod write plus a container
+    # recreate, so it fixes blast radius while being unavailable in an incident.
+    episode_log_enabled: bool = True
+
     # Heatmap column store (Part A). Off everywhere until A4 step 5 turns it on
     # for one product; the read cap bounds a single history reply, not the table.
     heatmap_store_enabled: bool = False
