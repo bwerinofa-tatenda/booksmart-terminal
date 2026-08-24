@@ -18,7 +18,7 @@
     timeframe onto the copy it already makes. Three mutations killed.
   - `e26fb966` step 5 red, `9f258625` step 5 green: `axis_r` on the wire type and in
     `parseDeltaRow`; `axisR.ts` is a render map with no floors and no predicate; `DeltaTable`,
-    `FlowPage`, the mock fixture and three test files follow. Three render mutations killed.
+    `FlowPage`, the mock fixture, and three test files follow. Three render mutations killed.
     `grep -rn "AXIS_R_FLOORS\|RETURNS_FLOOR\|axisRVerdict" frontend/src` returns 0.
 - **NEXT:** step 6. Allocate the next `Dnnn` in `docs/work-inventory.md` for D-A2 and D-A3, commit
   it path-scoped, then dispatch the review.
