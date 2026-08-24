@@ -6,7 +6,7 @@ STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
 closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
 (item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
 the level grid in both halves, item 4 the day CVD seat and window firmness).
-**P2 IS UNDERWAY: steps 1 and 2 of 4 are shipped and mutation-checked.**
+**P2 IS UNDERWAY: steps 1 and 2 of 4 are shipped and mutation-checked, and step 3's replay fixture is captured from real tape.**
 `src/booksmart/episodes/` holds `base.py`, `events.py` and `store.py`; migration
 0040 creates `pattern_episodes` and `batch_writer._TABLES` resolves the key.
 Step 3 is the `STOP_RUN_RECLAIM` detector and is next. P2 is the
@@ -439,16 +439,45 @@ DONE:
     `core/models.py:761`. A mutation harness that silently skips on a
     non-unique anchor reports nothing, so the arm looked covered. Anchor on the
     preceding line too when a row builder sits beside a sibling.
-NEXT: **P2 step 3, the `STOP_RUN_RECLAIM` detector with the ABS.1 prior, plus
-the replay harness moved here from step 1.** It consumes the key level, the
-sweep or BROKEN event, the marker character at the break (PULL_UNFILLED makes
-the reclaim MORE meaningful, not less), the reclaim close, and the confirming
-absorption or DEFENDED_LEVEL stack. Instant regime stamps the episode and
-confirmed regime is what the ledger reads (SVI.2). ⚠️ **The SVI-flip doctrine is
-event, not clock, so the detector carries no timeout that declares a trap on its
-own.** The replay harness builds its fixture from real stored tape rather than
-synthesised ticks. Then step 4 (log-only emission: the detector emits to the
-episode log and nowhere else), then P2's verify clause and the §2.1 dual review.
+- **P2 step 3a (the replay fixture), captured 2026-08-24 from production tape.**
+  `scripts/extract_stop_run_fixture.py` and
+  `tests/fixtures/stop_run_reclaim_tape.json`. Four real GCZ6 episodes covering
+  both directions and all three verdicts, each carrying its key level, sweep,
+  SVI regime pair, markers, absorption events, and minute bars.
+
+  | fixture | when | level | expected | why |
+  |---|---|---|---|---|
+  | sweep 1714 | 2026-08-21 06:44 | 4620.0 support | PROMOTED | reclaim held, `DEFENDED_LEVEL` BUY at the level |
+  | sweep 1720 | 2026-08-21 08:04 | 4620.0 support | INVALIDATED | never reclaimed, bled 4620 to 4616 |
+  | sweep 1799 | 2026-08-24 09:53 | 4700.0 support | EXPIRED | reclaimed and held, nothing confirmed it |
+  | sweep 1745 | 2026-08-21 12:05 | 4654.0 resistance | PROMOTED | the mirror, `DEFENDED_LEVEL` SELL above |
+
+  - ⚠️ **The measurement that refuted the obvious implementation, and it is the
+    reason to read the tape before writing the detector.** 5.6 says the reclaim
+    is price CLOSING back above the level. Read as a trade TICK instead, all
+    four episodes reclaim and then lose the level again within milliseconds to
+    seconds: price oscillates tick by tick across a level it is testing, so a
+    tick rule invalidates every candidate almost immediately and the detector
+    would have promoted nothing, ever. Measured on all seven candidates probed:
+    every single one had a trade back through the level within 20 ms to 15 s of
+    its first tick across. **The reclaim is read off a completed minute bar**,
+    which is also how a trader reads it.
+  - **The fixture carries its own negative arms rather than needing synthetic
+    ones.** 1714 holds a `DEFENDED_LEVEL` BUY at the level 2 minutes BEFORE the
+    break, which is the level's pre-break state and must not confirm anything;
+    1799's only marker is a `DEFENDED_LEVEL` on the WRONG side and also before
+    the break; 1720 has a `DEFENDED_LEVEL` BUY 13 minutes later, long past the
+    window, which must not rescue it.
+  - **The regimes came out varied and honest**, which was not arranged:
+    DRIFT_LONG on the promoted long, DRIFT_SHORT on the invalidated one, NEUTRAL
+    on the expired, CHOPPY on the short. `svi_metrics.instant_regime` is the
+    instant read and `flow_regime` is the confirmed one (`tracker.py:107` says
+    so, and `:269` assigns `_confirmed_regime` to it).
+NEXT: **P2 step 3b, the `STOP_RUN_RECLAIM` detector itself, red against the
+fixture above and then green.** The design is settled and its coding calls are
+in DECIDED; what is left is writing it. Then step 4 (log-only emission: the
+detector emits to the episode log and nowhere else), then P2's verify clause and
+the §2.1 dual review.
 ⚠️ **Two premise corrections measured 2026-08-24, and they replaced what §P2's
 verify clause says about the round-trip. Kept here because §P2 still says the
 old thing.** First, **`bd_session` cannot test this table.**
@@ -577,6 +606,40 @@ not a hypertable**, at one row per resolved episode per level; and it carries a
 **second `(instrument, episode_type, opened_at)` index** rather than
 `refill_episodes`' price-keyed one, because every base rate this log answers is
 scoped to one pattern on one product and then counted by verdict.
+Added 2026-08-24 from P2 step 3, all coding calls inside the ratified 5.6 design
+and so taken alone.
+**The ABS.1 prior, which is the one that gets FITTED and so is the one that had
+to be recorded rather than got right** (DE-2): penetration floor
+**0.05 of median half-hour travel**, read off `near_max_ticks` per product, so
+GC 5 ticks, ES 1.6, NQ 12.5, with a one-tick floor so it can never be zero;
+**reclaim window 3 completed minute bars** counted from the sweep bar inclusive,
+because the sweep bar itself closing back above IS the classic hammer reclaim
+and excluding it would drop a real shape; **confirmation deadline 300 s** from
+the reclaim. All four fixtures clear the penetration floor at 5.5, 6.0, 8.0 and
+10.0 ticks, which puts 1720 close enough to the boundary that moving the floor
+to 0.06 changes its row from INVALIDATED to no row at all.
+**The rest.** The candidate **opens at the BREAK, not at the level**, because
+one candidate per tracked support per session would be almost entirely expiries
+and would poison the base rate exactly as Q-LOAD.1 warns; opening at the break
+is what keeps "opened implies logged" honest. The **penetration prior is an
+ENTRY gate** checked once, from the sweep's own `displacement_ticks` taken
+`abs()` (it is signed and is occasionally positive for a SELL sweep in the
+stored rows), rather than a condition re-tested at the reclaim, for the same
+reason: a candidate that never met the entry bar is not an episode and must not
+appear in the denominator. The **break's character is a PHASE**, `BROKEN_VACUUM`
+when a `PULL_UNFILLED` sits at the level within the lookback and `BROKEN`
+otherwise, which records 5.6's "more meaningful, not less" in `transitions`
+where it is queryable, and needs no column for a magnitude whose producer has
+not landed. The **confirmation window opens at the BREAK, not at the reclaim**:
+1714's confirming stack lands 9 seconds before the reclaim bar closes, so
+requiring it strictly after the reclaim would reject a real one on an artifact
+of minute quantisation; what the window excludes is the pre-break state, which
+is the thing that would actually be wrong to count. The **confirmation band is
+the level's own `zone_width_ticks`**, not a new constant. **Both directions
+ship**, since the asymmetry would be arbitrary rather than ruled, unlike OPT.1's
+fade-only R5. And the detector **holds no clock**: expiry is evaluated on the
+stamp of the next event fed to it, which is the SVI-flip doctrine (event, not
+clock) applied mechanically rather than merely respected.
 OPEN: nothing. Both operator items closed the same day (see below), and OPT.2
 shipped on route 1 at `b547a6f8`.
 Nothing on the emission route is open. The thread question is settled: each
