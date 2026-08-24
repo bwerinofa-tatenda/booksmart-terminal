@@ -26,6 +26,7 @@ boundary between them.
 
 from __future__ import annotations
 
+import ast
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -321,21 +322,118 @@ async def test_subscribe_routes_every_stream_the_runner_needs():
     assert writer.calls[0][1]["verdict"] == "PROMOTED"
 
 
-def test_the_episode_layer_reaches_no_delivery_path():
+_PACKAGE = Path(__file__).resolve().parents[2] / "src" / "booksmart" / "episodes"
+_FORBIDDEN_PARTS = frozenset({"telegram", "formatters", "bot", "signals", "ai"})
+
+
+def _parsed_package() -> list[tuple[Path, ast.Module]]:
+    return [
+        (path, ast.parse(path.read_text(encoding="utf-8")))
+        for path in sorted(_PACKAGE.rglob("*.py"))
+    ]
+
+
+def _dotted(node: ast.expr) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return f"{_dotted(node.value)}.{node.attr}"
+    return ""
+
+
+def _forbidden(module: str) -> bool:
+    return bool(_FORBIDDEN_PARTS.intersection(module.split(".")))
+
+
+def test_the_episode_layer_imports_no_delivery_path():
     """Log-only, stated as what the layer may import. The table-key assertions
     above pin where the row goes; this pins that nothing else can be added
-    without the guard firing, which is the half a row assertion cannot see."""
-    package = Path(__file__).resolve().parents[2] / "src" / "booksmart" / "episodes"
-    forbidden = ("telegram", "formatters", "bot", "signals", "ai.")
+    without the guard firing, which is the half a row assertion cannot see.
 
+    Parsed rather than string-matched, which is the whole of the P2 gate's M6.
+    The old form tested ``line.startswith(("import ", "from "))`` against raw
+    text, so an import indented inside a function passed it, every continuation
+    line of a parenthesised ``from x import (...)`` passed it (``runner.py`` has
+    one), and ``importlib.import_module`` passed it. It also scanned prose: a
+    docstring line beginning "from" was read as an import, and
+    ``stop_run_reclaim.py`` has one of those too. Matching dotted PARTS rather
+    than substrings is the other half, so a path or a comment containing
+    ``formatters`` cannot score.
+    """
+    offenders: list[tuple[str, int, str]] = []
+    for path, tree in _parsed_package():
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                # The imported NAME is joined on, not just the module: the
+                # forbidden part can sit on either side of the `import`, and
+                # `from booksmart import telegram` is a delivery path reached
+                # through a module path that is not one.
+                base = node.module or ""
+                modules = [
+                    f"{base}.{alias.name}" if base else alias.name for alias in node.names
+                ]
+            elif isinstance(node, ast.Call) and _dotted(node.func).endswith(
+                ("import_module", "__import__")
+            ):
+                modules = [
+                    arg.value
+                    for arg in node.args
+                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str)
+                ]
+            else:
+                continue
+            offenders += [(path.name, node.lineno, m) for m in modules if _forbidden(m)]
+
+    assert offenders == []
+
+
+def test_the_episode_layer_publishes_nothing_back_onto_the_bus():
+    """The half no import guard can see, and the reason M6 was ruled a major
+    rather than a minor.
+
+    ``EventBus`` is already imported at ``runner.py:44`` because ``subscribe``
+    needs it, so ``self._bus.publish(...)`` would need no new import at all and
+    the arm above would stay green through it. The layer's defining property is
+    that the only thing that leaves is the row, and a property enforced by half
+    a check is not enforced.
+    """
     offenders = [
-        (path.name, line.strip())
-        for path in sorted(package.rglob("*.py"))
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.startswith(("import ", "from ")) and any(f in line for f in forbidden)
+        (path.name, node.lineno, node.func.attr)
+        for path, tree in _parsed_package()
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in ("publish", "emit", "send_message", "send_photo")
     ]
 
     assert offenders == []
+
+
+def test_main_constructs_the_runner_and_wires_all_four_call_sites():
+    """Nothing in this file could see ``main.py`` until now: the real-bus arm
+    above builds its own runner and calls ``subscribe`` itself, so deleting
+    ``episode_runner.subscribe(event_bus)`` from ``main.py`` left every episode
+    test green while the layer was wired to nothing in production.
+
+    The two resets are here for the same reason. They were added to ``main.py``
+    beside the heatmap resets they mirror, and a runner that resets only when a
+    test calls it directly is a runner that never resets.
+    """
+    source = (_PACKAGE.parents[0] / "main.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+
+    called = {
+        _dotted(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+    }
+
+    assert "EpisodeRunner" in called
+    assert "episode_runner.subscribe" in called
+    assert "episode_runner.reset" in called
+    assert "episode_runner.reset_daily" in called
 
 
 def test_a_sweep_with_no_known_level_opens_nothing():
@@ -734,6 +832,48 @@ def test_the_regime_pair_seeded_before_the_handoff_rides_the_first_live_row():
     row = writer.calls[0][1]
     assert row["instant_regime"] == "DRIFT_SHORT"
     assert row["confirmed_regime"] == "DRIFT_LONG"
+
+
+def test_a_replayed_absorption_cannot_confirm_a_candidate_opened_live():
+    """M16 corrected, and the correction turns an "equivalent mutant" into a
+    missing arm.
+
+    The seeding guard on ``on_absorption`` was recorded as equivalent, on the
+    argument that ``on_sweep`` is gated too so nothing can be tracked while
+    seeding runs. That is a property of the STARTUP sequence rather than of the
+    code, and it is false at the other seeding window: ``reseed_svi`` sets
+    ``SEEDING_ACTIVE`` on a WARM system after the daily session reset
+    (``seeder.py:397``), so the detector can be holding a candidate opened from
+    live tape when the replay begins. The guard is load-bearing, and it was
+    unpinned rather than redundant.
+
+    ``test_the_absorbing_side_decides_whether_it_confirms[defends]`` is the
+    control: the same shape ungated promotes at 06:46:00.
+    """
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=30), 4621.0))
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_absorption(_absorption(at.replace(minute=45, second=40), 4620.0, Side.BUY))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    # Closes 06:45 at 06:46:00 on the 4621.0 print: the reclaim. Nothing live
+    # confirmed it, so it runs to its deadline rather than promoting.
+    runner.on_trade(_trade(at.replace(minute=46, second=30), 4619.0))
+    runner.on_trade(_trade(at.replace(minute=52, second=30), 4619.0))
+    runner.on_trade(_trade(at.replace(minute=53, second=30), 4619.0))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["verdict"] == "EXPIRED"
+    assert row["resolved_at"] == datetime(2026, 8, 21, 6, 51, tzinfo=_UTC)
 
 
 def test_a_contract_roll_rebinds_the_instrument():

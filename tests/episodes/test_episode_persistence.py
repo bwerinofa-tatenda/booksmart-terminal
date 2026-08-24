@@ -28,11 +28,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from booksmart.episodes.store import record_episode
+from sqlalchemy.dialects import postgresql
 
 import booksmart.core.runtime_flags as runtime_flags
 from booksmart.core.models import EpisodeLogModel, episode_event_to_row_dict
 from booksmart.episodes.base import EpisodeDetector, EpisodeVerdict
+from booksmart.episodes.store import record_episode
 from booksmart.recorder.batch_writer import _TABLES
 
 _OPENED = datetime(2026, 4, 14, 2, 30, 0, tzinfo=timezone.utc)
@@ -93,11 +94,48 @@ def test_the_table_key_resolves_to_the_model():
     assert EpisodeLogModel.__tablename__ == _TABLE
 
 
-def test_the_migration_creates_every_column_the_model_declares():
+def _ddl_columns(body: str) -> dict[str, tuple[str, bool]]:
+    """`name -> (type as written, NOT NULL)`, from the migration's own text.
+
+    Two normalisations, and both are spellings rather than differences.
+    `BIGSERIAL` is how postgres writes an autoincrementing `BIGINT`, which is
+    what `BigInteger(primary_key=True, autoincrement=True)` compiles to, and a
+    `PRIMARY KEY` is `NOT NULL` by definition.
+    """
+    columns: dict[str, tuple[str, bool]] = {}
+    for line in body.splitlines():
+        match = re.match(r"\s*([a-z_]+)\s+([A-Z].*?),?\s*$", line)
+        if match is None:
+            continue
+        name, rest = match.group(1), match.group(2)
+        not_null = "NOT NULL" in rest or "PRIMARY KEY" in rest
+        written = rest.replace("NOT NULL", "").replace("PRIMARY KEY", "").strip()
+        columns[name] = (written.replace("BIGSERIAL", "BIGINT"), not_null)
+    return columns
+
+
+def _model_columns() -> dict[str, tuple[str, bool]]:
+    dialect = postgresql.dialect()
+    return {
+        column.name: (str(column.type.compile(dialect)), not column.nullable)
+        for column in EpisodeLogModel.__table__.columns
+    }
+
+
+def test_the_migration_declares_every_column_the_model_does_with_the_same_type():
     """The other half of the same failure, one layer down. The check above
     cannot see the DDL, so a column on the model and absent from the migration
     passes it and still fails against a real database. Read the file text rather
-    than executing `upgrade`, because that text is what ships."""
+    than executing `upgrade`, because that text is what ships.
+
+    Types and nullability are compared too, which is the P2 gate's m1. Names
+    alone left the guard green through a `JSONB`-to-`TEXT` change or a dropped
+    `NOT NULL`, and neither of those is visible until production: the first
+    stores `transitions` as a string nothing can query, and the second lets a
+    row land with no verdict, which is the one column locked decision 3 is
+    about. The three layers do agree today; what was missing was the guard's
+    claim to prove it.
+    """
     path = (
         Path(__file__).resolve().parents[2]
         / "alembic"
@@ -109,18 +147,8 @@ def test_the_migration_creates_every_column_the_model_declares():
         rf"CREATE TABLE IF NOT EXISTS {_TABLE} \((.*?)\);", source, re.DOTALL
     )
     assert body is not None, f"0040 no longer creates {_TABLE}"
-    declared = {
-        match.group(1)
-        for line in body.group(1).splitlines()
-        if (match := re.match(r"\s*([a-z_]+)\s+[A-Z]", line))
-    }
-    model_columns = {c.name for c in EpisodeLogModel.__table__.columns}
-    assert model_columns - declared == set(), (
-        f"model columns with no DDL: {sorted(model_columns - declared)}"
-    )
-    assert declared - model_columns == set(), (
-        f"DDL columns the model does not know: {sorted(declared - model_columns)}"
-    )
+
+    assert _ddl_columns(body.group(1)) == _model_columns()
 
 
 def test_the_migration_sits_on_the_chain_head_it_claims():

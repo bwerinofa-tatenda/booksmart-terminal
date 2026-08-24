@@ -66,3 +66,31 @@ Same root, and leg B's framing is stronger because it names the mechanism that p
 ## Verdict
 
 Both legs REJECT, and the consolidated set is one blocker, six majors, and three minors. P2 does not close here. The blocker and the majors that are coding calls are mine to fix under the autonomous-bug-fix ruling, red before green, each one pinned; M7 and the two open questions above go back to the operator.
+
+## Disposition, 2026-08-24
+
+Every coding finding is closed. Three batches, red committed before green wherever there was behaviour to pin, and 27 mutants across the three with all of them killed and the null control surviving each time.
+
+| finding | rank | batch | disposition |
+|---|---|---|---|
+| B1 backwards-stamped confirmation destroys the row | blocker | 1 | fixed, `208a941e` (red `0139379b`) |
+| M2 level identity band | major | 1 | fixed, same pair |
+| M5 vacuum lookback | major | 1 | fixed, same pair |
+| M3 out-of-order print moves the close | major | 2 | fixed, `5d303427` (red `e791c065`) |
+| M4 seeding gates more than it protects | major | 2 | fixed, same pair |
+| M1 no reset and no rebind on the mirrored grid | major | 2 | fixed, same pair |
+| M6 the log-only guard proves neither half | major | 3 | fixed, this commit |
+| m1 three-layer check compares names only | minor | 3 | fixed, this commit |
+| m2 nothing covers the `main.py` wiring | minor | 3 | fixed, this commit |
+| m3 the M16 equivalence reasoning is wrong | minor | 3 | fixed, this commit |
+| M7 geometric side derivation | major | - | **operator**, unchanged |
+| undrained `tracked` at shutdown | open question | - | **operator**, unchanged |
+| confirmation band is 4x the matching band | open question | - | **operator**, unchanged |
+
+Two of these did not resolve the way the report expected, and both corrections are worth reading before trusting a similar argument.
+
+**m3 was understated.** The report recorded M16 as an equivalent mutant on the argument that `on_sweep`'s guard keeps `tracked` empty during seeding. That argument is about the STARTUP sequence, not about the code, and `reseed_svi` (`seeder.py:397`) sets `SEEDING_ACTIVE` on a warm system after the daily reset, where the detector can be holding a candidate opened from live tape. So the guard is load-bearing and was merely unpinned. `test_a_replayed_absorption_cannot_confirm_a_candidate_opened_live` now kills it.
+
+**M4's fix is narrower than "add the missing guards" and wider than "remove one".** The guards were removed from `on_key_level` and `on_svi_update`, because neither reaches a detector call or a record, so gating them protected nothing and cost the reference state the first live break needs. The grid is a delta stream (`heatmap.py:283` publishes only prices not already known), so a level dropped during seeding is never announced again.
+
+**The generalisation both corrections share:** an equivalence claim that mentions another function is a claim about the call graph, and a call-graph claim has to be tested rather than reasoned. The one genuinely equivalent mutant found in the same sweep, a redundant close-stamp clear on the minute roll, was argued from arithmetic instead - a print in a later minute always carries a later stamp, for every caller that could exist - and that line was deleted rather than pinned.

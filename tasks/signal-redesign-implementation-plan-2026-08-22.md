@@ -6,11 +6,15 @@ STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
 closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
 (item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
 the level grid in both halves, item 4 the day CVD seat and window firmness).
-✅ **ALL FOUR P2 STEPS ARE SHIPPED AND MUTATION-CHECKED. What is left in P2 is
-the §2.1 dual review, and no code. BOTH LEGS ARE DISPATCHED AND RUNNING against
-`09018a00` as of 2026-08-24; see the table in NEXT for the four facts a resume
-cannot re-derive, and `ls docs/signal-redesign-p2-*.md` for whether either left
-anything behind.**
+✅ **P2 IS CODE-COMPLETE. All four steps shipped and mutation-checked, the §2.1
+dual blind review RUN and adjudicated, and all three batches of gate fixes
+committed. The gate's blocker and every coding finding under it are closed, each
+pinned by an arm a mutant dies against.** What is left in P2 is three items whose
+product is text a human reads (M7, the undrained `tracked` at shutdown, and the
+confirmation-band asymmetry), so they are handed over rather than taken; they are
+enumerated in NEXT. Reports: `docs/signal-redesign-p2-phase.md`,
+`docs/signal-redesign-p2-codex.md`, adjudicated in
+`docs/signal-redesign-p2-consolidated.md`.
 `src/booksmart/episodes/` holds `base.py`, `events.py` and `store.py`; migration
 0040 creates `pattern_episodes` and `batch_writer._TABLES` resolves the key.
 `episodes/detectors/stop_run_reclaim.py` holds the first pattern, replayed
@@ -55,10 +59,12 @@ with the null control surviving.
 killed with the null control surviving.
 **P2 step 4 shipped**, red at `37823129`, green at `09018a00`; 26 of 27 mutants
 killed with the null control surviving and the twenty-seventh proved equivalent.
-**The §2.1 dual review is DISPATCHED, both legs, blind and concurrent against
-`09018a00`**, writing `docs/signal-redesign-p2-phase.md` and
-`docs/signal-redesign-p2-codex.md`. Neither had reported when this line was
-written.
+**The §2.1 dual review RAN, both legs, blind and concurrent against `09018a00`;
+both returned REJECT** (`c50bca80`, `ca8b8799`), adjudicated at `c16eb1be`.
+**All three batches of gate fixes are committed**: batch 1 `0139379b`/`208a941e`,
+batch 2 `e791c065`/`5d303427`, batch 3 in the commit that carries this line.
+Twenty-seven mutants across the three, all killed, null control surviving each
+time.
 **The suite is now FULLY GREEN at 6522 passed, 27 skipped, 0 failed**, which
 closes the one red arm step 3b's close recorded and could not name. Reconciled by
 collection count rather than by re-running the old tree: `pytest --collect-only`
@@ -105,10 +111,31 @@ DONE:
   code. Blindness checked rather than assumed.
 - **Gate fixes batch 1, the detector (B1, M2, M5).** Red `0139379b`, green
   `208a941e`. Seven mutants, all killed, null control survived.
-- **Gate fixes batch 2, the runner (M3, M4, M1).** Red `e791c065`, green in the
-  next commit. Ten mutants, all killed, null control survived. Adds
+- **Gate fixes batch 2, the runner (M3, M4, M1).** Red `e791c065`, green
+  `5d303427`. Ten mutants, all killed, null control survived. Adds
   `EpisodeRunner.reset`/`reset_daily` and the matching detector `reset`, both
   wired into `main.py` beside the heatmap resets they mirror.
+- **Gate fixes batch 3, the guards (M6, m1, m2, m3).** Committed green in the
+  next commit; it is test-only plus this file, so there is no red half to
+  commit first and nothing to pin. Eleven mutants, all ten real ones killed,
+  null control survived. What changed, and every item is a guard that did not
+  prove what it claimed:
+  - The log-only import check now parses the package with `ast` instead of
+    matching text, so it sees an import indented inside a method, an import
+    where the forbidden name is the ALIAS rather than the module
+    (`from booksmart import telegram`), and `importlib.import_module`. All
+    three passed the old form.
+  - A second guard for the half no import check can reach at all: the layer
+    calling `.publish`, `.emit`, `.send_message` or `.send_photo` on anything
+    it was handed. Log-only is a claim about calls, not about imports.
+  - The three-layer persistence check compares TYPES and NULLABILITY against
+    the model compiled for postgres, not column names. `JSONB` to `TEXT` on
+    `transitions` and a dropped `NOT NULL` on `verdict` both passed the old
+    form, and neither is visible before production.
+  - An arm covering the `main.py` wiring: construction, `subscribe`, `reset`
+    and `reset_daily`, read out of the AST rather than grepped. Batch 2 added
+    two of those call sites with nothing asserting they exist.
+  - The M16 arm, which is the correction below rather than a new guard.
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
   blind reviewer on P2 and P4 (§2 and §2.1).
@@ -627,34 +654,58 @@ DONE:
       own absorptions never discriminate, because 1714 is confirmed before its
       reclaim either way and 1745 is a resistance a BUY cannot confirm. Pinned
       with a parametrized arm whose BUY leg is the control.
-    - **M16** (the seeding guard on `on_absorption`) survives both passes and is
-      **an equivalent mutant, not a missing arm.** With `on_sweep` gated nothing
-      can be tracked during seeding, and the detector's `_expire` and `_confirm`
-      both iterate `tracked`, so an absorption mutates no state while it is
-      empty. The guard stays anyway: its redundancy is a coupling to a DIFFERENT
-      handler's guard, invisible at the call site, and a later detector that
-      holds absorption state would leak silently without it.
-NEXT: **P2 gate fixes, batch 3 of 3 - the test-quality findings M6, m1, m2 and
-m3.** Batches 1 and 2 are committed and the gate's coding findings are down to
-those four. Strengthen the log-only import guard so it has an arm for the
-publish half at all (`EventBus` is already imported at `runner.py:44`, so
-`self._bus.publish(...)` needs no new import and the guard cannot see it); make
-the three-layer test compare types and nullability rather than column names;
-add an arm covering the `EpisodeRunner` construction and `subscribe` call in
-`main.py`; and correct the recorded M16 equivalence reasoning. Then re-run the
-full suite and ruff and close P2 against its own condition of no unresolved
-blocker.
+    - **M16** (the seeding guard on `on_absorption`) survived both passes and
+      was recorded here as **an equivalent mutant, not a missing arm**, on the
+      argument that with `on_sweep` gated nothing can be tracked during seeding,
+      so an absorption mutates no state while `tracked` is empty.
+      ⚠️ **That was WRONG, corrected 2026-08-24 by the P2 gate (leg A's F7, m3
+      in the consolidation), and it was a missing arm all along.** The argument
+      is a property of the STARTUP sequence rather than of the code, and there
+      is a second seeding window where it does not hold: `reseed_svi` sets
+      `SEEDING_ACTIVE` on a WARM system after the daily session reset
+      (`seeder.py:397`), so the detector can be holding a candidate opened from
+      live tape when the replay begins, and an ungated `on_absorption` would let
+      replayed tape confirm it. The guard is load-bearing and is now pinned by
+      `test_a_replayed_absorption_cannot_confirm_a_candidate_opened_live`, which
+      kills the mutant. **The generalisable half is why this is worth the
+      space:** the same reasoning would have licensed removing the `on_marker`
+      and `on_trade` guards, which are load-bearing for the identical reason, so
+      an equivalence claim resting on a DIFFERENT handler's guard is a claim
+      about the call graph and has to be tested as one.
+NEXT: **Hand M7 and the two open questions to the operator, then start P3.**
+All three batches of P2 gate fixes are committed and every coding finding the
+gate raised is closed: one blocker, six majors and three minors, each pinned by
+an arm that a mutant dies against. P2's own close condition is no unresolved
+blocker, and B1 was the only one. The remaining P2 items are the three below,
+and every one of them produces text a human reads rather than a coding
+decision, so none is mine to take.
 
 | batch | findings | red | green | mutants |
 |---|---|---|---|---|
 | 1, the detector | B1 blocker, M2, M5 | `0139379b` | `208a941e` | 7 of 7 killed |
-| 2, the runner | M3, M4, M1 | `e791c065` | pending | 10 of 10 killed |
-| 3, test quality | M6, m1, m2, m3 | - | - | - |
+| 2, the runner | M3, M4, M1 | `e791c065` | `5d303427` | 10 of 10 killed |
+| 3, test quality | M6, m1, m2, m3 | test-only | next commit | 10 of 10 killed |
 
-**Still owed to the operator, and not fixable by me:** M7 (the defending side is
-derived geometrically and both PROMOTED fixture episodes promote through that
-route), plus the two open questions both legs left - nothing drains `tracked` at
-shutdown, and the confirmation band is four times the matching band.
+**Still owed to the operator, and not fixable by me:**
+
+1. **M7, and it is the one with a live consequence.** The defending side is
+   derived geometrically, and BOTH of the fixture's PROMOTED episodes promote
+   through that route, so whichever way it is ruled the recorded tape changes
+   what it is held to say. A coding fix here would silently re-label the only
+   evidence the detector has.
+2. **Nothing drains `tracked` at shutdown.** Candidates in flight when the
+   process stops are never resolved, so they are absent from both the
+   numerator and the denominator. Whether that is correct depends on what a
+   base rate is supposed to mean across a restart, which is a doctrine call.
+3. **The confirmation band is four times the matching band** (`RECLAIM_WINDOW_S`
+   against `LEVEL_IDENTITY_BAND_TICKS`). Both legs flagged the asymmetry and
+   neither could say it is wrong; it is a prior, and locked decision 6 says a
+   prior ships as a stated constant, so changing one is a ruling.
+
+⚠️ **Before P3 touches anything that emits: migrations 0039 and 0040 are both
+unapplied, and 0040 stopped being inert at `09018a00`.** See the two warnings
+in the block above. Apply them WITH or AHEAD of the image that carries the
+emission, never after.
 
 Batch 2 took two calls that are worth a cold reader's attention. **Seeding now
 gates only what can OPEN or RESOLVE a candidate**, so the level grid and SVI are
@@ -667,9 +718,20 @@ the denominator and can never inflate the base rate.
 
 One mutant survived and was answered by deleting the line rather than by pinning
 it: clearing the close stamp on the minute roll cannot change a verdict for any
-caller, because a print in a later minute always carries a later stamp. That is
-arithmetic, not a call-graph property, which is what separates it from the M16
-case in m3.
+caller, because a print in a later minute always carries a later stamp.
+
+🔑 **Read that against M16, because the two look identical and were resolved
+opposite ways, and the difference is the rule worth carrying out of P2.** Both
+were surviving mutants argued as equivalent. The close-stamp line is genuinely
+equivalent, and the argument for it is ARITHMETIC: a later minute has a later
+stamp for every caller that exists or could exist, so no call graph can make
+the line matter. M16's argument was that a DIFFERENT handler's guard makes this
+one redundant, which is a claim about who calls what and in which order - and
+`reseed_svi` turned out to be a caller where the ordering does not hold. So the
+test is not how confident the argument feels: **an equivalence claim that
+mentions another function is a call-graph claim, and a call-graph claim has to
+be tested rather than reasoned.** Delete on the first kind, write the arm on
+the second.
 
 ---
 
