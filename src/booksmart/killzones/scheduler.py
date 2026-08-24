@@ -122,8 +122,8 @@ def recent_trading_dates(n: int, *, now: datetime | None = None) -> list[date]:
 class KillzoneScheduler:
     """Trading-session detection by UTC clock time."""
 
-    def get_current_session(self) -> str:
-        """Return the active trading session by UTC clock time.
+    def get_current_session(self, at: datetime | None = None) -> str:
+        """Return the trading session ``at`` falls in, defaulting to now (UTC).
 
         Four-session model (continuous 24h, no OFF_HOURS band). Boundaries are
         UTC-stable and chosen to align with the standard FX/gold session
@@ -138,8 +138,16 @@ class KillzoneScheduler:
         The CME/COMEX daily maintenance break (17:00–18:00 ET) falls inside the
         NY→SYDNEY handoff; ``is_gc_market_open()`` handles the closed-market skip
         independently, so the session buckets stay correct year-round.
+
+        ``at`` exists for the episode layer, which stamps a session bucket onto
+        tape it is replaying rather than onto the moment of the replay. Without
+        it a fixture rerun at any other hour carries the replaying machine's
+        session, which would corrupt the per-session-bucket fits those rows
+        exist to produce. Callers that mean "now" pass nothing and are
+        unaffected.
         """
-        now = datetime.now(timezone.utc).time()
+        moment = at if at is not None else datetime.now(timezone.utc)
+        now = moment.astimezone(timezone.utc).time()
 
         if now >= time(21, 0):
             # 21:00:00–23:59:59.999 — Sydney open (wraps midnight into ASIA).
