@@ -9,10 +9,15 @@ the level grid in both halves, item 4 the day CVD seat and window firmness).
 ✅ **P2 IS CODE-COMPLETE. All four steps shipped and mutation-checked, the §2.1
 dual blind review RUN and adjudicated, and all three batches of gate fixes
 committed. The gate's blocker and every coding finding under it are closed, each
-pinned by an arm a mutant dies against.** What is left in P2 is three items whose
-product is text a human reads (M7, the undrained `tracked` at shutdown, and the
-confirmation-band asymmetry), so they are handed over rather than taken; they are
-enumerated in NEXT. Reports: `docs/signal-redesign-p2-phase.md`,
+pinned by an arm a mutant dies against.** ✅ **The three items P2 had left open
+are CLOSED TOO, as batches 4 and 4b, recorded as D389.** They were M7, the
+undrained `tracked` at shutdown, and the confirmation-band asymmetry, and the
+operator ratified them back to me on 2026-08-25 before any recommendation
+existed, so all three are single-author calls; NEXT says so in the terms D298
+requires. All three are closed the same way, by RECORDING the fact on the row
+rather than by changing the behaviour it describes, which leaves the doctrinal
+half answerable from the log later instead of guessed at now. Reports:
+`docs/signal-redesign-p2-phase.md`,
 `docs/signal-redesign-p2-codex.md`, adjudicated in
 `docs/signal-redesign-p2-consolidated.md`.
 `src/booksmart/episodes/` holds `base.py`, `events.py` and `store.py`; migration
@@ -67,7 +72,12 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-24. **All four P1 items closed green**, item 2 at
+LAST UPDATED: 2026-08-25. **Batches 4 and 4b closed green** at `9fb6507e` and
+`bb492488`, with the red halves at `d160bc45` and `228f57eb`, the arm mutation
+asked for at `2689a3cd`, and D389 at `0cac80a5`. Thirteen mutants over three
+files, run in a detached worktree. All thirteen died. The null control and the
+revert check were both clean.
+**All four P1 items closed green**, item 2 at
 `fab824b0`, item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2), and
 item 4 at `c71b1845`/`bb82478f`.
 **P2 step 1 shipped**, red at `693b7913` and `e5ba02b9`, green at `b407bbc6`.
@@ -127,6 +137,19 @@ check, but "not mine" is a claim like any other and this one was made from
 filenames rather than from a run. Attribute a red arm by running it against your
 own last-green sha, not by recognising the file it sits in.
 DONE:
+- **Gate fixes batch 4, the three open items (M7, drain, band).** Red
+  `d160bc45`, green `9fb6507e`. `route` recorded as its own transition once per
+  episode, `match_band_ticks` carried from the runner onto the row, and
+  `EpisodeRunner.drain()` called in `main.py` before the writer's final flush.
+- **Batch 4b, a defect batch 4 shipped.** Red `228f57eb`, green `bb492488`.
+  Recording the route moved `last_transition_at`, which unpinned all three
+  stamps in `on_bar` with no test edited. `new-guard-unpins-the-old-guard`, and
+  the cleanest instance of it so far.
+- **Mutation, 13 over `stop_run_reclaim.py`, `runner.py` and `main.py`,
+  detached worktree at `bb492488`.** All killed; null control, revert check, and
+  tree all clean. The first pass left **M-j** alive, so
+  `test_an_invalidating_bar_closing_behind_a_confirmation_still_produces_its_row`
+  was added at `2689a3cd`. Recorded as **D389** at `0cac80a5`.
 - **P2 §2.1 dual blind review RUN and adjudicated, 2026-08-24.** Leg A
   `c50bca80` (REJECT), leg B `ca8b8799` (REJECT), consolidation `c16eb1be`: one
   blocker, six majors, three minors, with the three disagreements ruled on the
@@ -694,8 +717,12 @@ DONE:
       and `on_trade` guards, which are load-bearing for the identical reason, so
       an equivalence claim resting on a DIFFERENT handler's guard is a claim
       about the call graph and has to be tested as one.
-NEXT: **Batch 4, the three items P2 had left open. Ratified back to me by the
-operator on 2026-08-25, so they are MINE, and they are recorded that way.**
+NEXT: ✅ **Batch 4 and 4b are CLOSED, recorded as D389. The head of the queue is
+now `EPISODE_LOG_ENABLED`, red first, and DE-24 has to be settled by someone
+other than the session that ships it.** Everything below this line is the record
+of batch 4, kept because the two findings inside it are not derivable from the
+diff. Batch 4 was the three items P2 had left open, ratified back to me by the
+operator on 2026-08-25, so they are MINE, and they are recorded that way.
 
 ⚠️ **Attribution, per D298, and it matters more here than usual.** These three
 went to the operator BECAUSE their product is text a human reads. The operator
@@ -710,26 +737,66 @@ each one as a single-author call and hold it to the standard that implies.
 | 1, the detector | B1 blocker, M2, M5 | `0139379b` | `208a941e` | 7 of 7 killed |
 | 2, the runner | M3, M4, M1 | `e791c065` | `5d303427` | 10 of 10 killed |
 | 3, test quality | M6, m1, m2, m3 | test-only | `152abc04` | 10 of 10 killed |
-| 4, the open three | M7, drain, band | `d160bc45` | pending | pending |
+| 4, the open three | M7, drain, band | `d160bc45` | `9fb6507e` | 13 of 13 killed |
+| 4b, a defect batch 4 shipped | the route unpins `on_bar`'s stamps | `228f57eb` | `bb492488` | (same run) |
 
-⏸️ **BLOCKED ON A PEER, not on anything here, and the block is the correct
-call.** `booksmart-terminal-ea` is deploying tonight and asked me to hold every
-`src/` edit until it messages that the build has finished, because a build
-started mid-edit picks up a torn source file: the same shape as the
-`docker_autoheal.ps1` mid-edit failure in `AGENTS.md`, and three sessions share
-this tree with no branches. Its own start is waiting on `2b`, whose
-`websocket/history_api.py` is mid-implementation and is the only dirty tracked
-file. It releases the hold either way inside 90 minutes of 2026-08-25.
+✅ **HOLD RELEASED and batch 4 is green at `9fb6507e`.** The peer's deploy never
+ran: it aborted on a starved host (741 MB free of 16,075 MB physical, the WSL VM
+claiming 1,571 MB against an 11 GB cap), so the deploy is now the operator's
+call on timing and the episode layer has still NOT reached live tape. That is
+strictly better than the plan assumed, because the flag below now ships BEFORE
+first contact rather than after it.
 
-**The red half needed no `src/` and is committed and pushed, so the hold cost
-nothing.** 9 arms red, each failing for the reason it names, 108 pre-existing
-green. The green half is `stop_run_reclaim.py`, `runner.py` and `main.py`, and
-it starts the moment the build-finished message lands.
+**Batch 4, four edits as specified. 119 green in the package, ruff clean.**
+Two things came out of it that the plan did not predict, and both are recorded
+rather than folded away:
 
-⚠️ **A resume that finds this line and no batch-4 green commit should check
-whether the hold was ever released before assuming the work stalled**, since
-nothing in this tree records a peer's message. `git log --oneline -5` plus the
-absence of `episode_runner.drain` in `main.py` is the whole state.
+- 🔑 **The fixture settles M7 empirically. BOTH promoted episodes confirm
+  through the MARKER route**, the one whose `side` is a geometric position label
+  rather than a defending side, and 1745 confirms AFTER its reclaim so captured
+  tape exercises the clamp. D382 predicted exactly this and could not show it;
+  it is now two lines of `_EXPECTED`.
+- ⚠️ **Batch 4 shipped a defect and batch 4b is fixing it, red first at
+  `228f57eb`.** Recording the route as a transition moves `last_transition_at`,
+  and `_require_forward` measures every later event against it, so a
+  confirmation the bus delivers early now sits ahead of a bar close that is
+  still legitimately coming. `advance` raises inside the handler, the bus
+  swallows it, the episode leaves no row. **That is B1 a third time, reached by
+  the fix for B1's second path.** The fixture does not catch it, because its
+  markers happen to land inside the minutes whose closes follow them.
+
+⚠️ **The tidy fix for 4b is WRONG and was tried and reverted, so do not retry
+it.** Moving the clamp into `_close` so all four callers inherit it costs two
+things: `_require_forward` is loud on purpose, because a backwards stamp
+normally means a replay harness fed events out of tape order, and clamping every
+resolution turns that crash into a silently wrong duration on every fitted row;
+and `test_a_resolve_that_raises_does_not_lose_the_candidate` reaches the
+resolve-before-remove ordering guard **through exactly the raise a central clamp
+removes**, so the clamp silently unpins the guard it is sitting inside. Its
+docstring says so and it went red when I tried. Clamp at the sites where the bus
+can reorder against a recorded transition; leave the raise everywhere else.
+
+✅ **Mutation, 13 mutants over `stop_run_reclaim.py`, `runner.py` and `main.py`,
+run in a detached worktree at `bb492488`. Null control clean, revert check
+clean, tree clean afterwards.** The first pass killed twelve and **M-j
+SURVIVED**, which is the finding worth carrying out of this batch:
+
+- ⚠️ **The forward clamp on the INVALIDATED close had no killing test, and the
+  reading that made it look safe is wrong.** A confirmation reads like something
+  that only happens to episodes which go on to promote, so the branch where the
+  reclaim window simply runs out looks unable to have a recorded route ahead of
+  it. It can: `confirmed` is set by the FIRST confirming event whether or not a
+  reclaim ever arrives, so a level defended once and then abandoned records its
+  route and is invalidated by the bar that exhausts the window. The arm is
+  `test_an_invalidating_bar_closing_behind_a_confirmation_still_produces_its_row`
+  and M-j dies on it. **It is B1 on the DENOMINATOR side, which is the worse
+  side to lose it on:** a promotion that never arrives is a missing success, but
+  an invalidation that never arrives silently shrinks the base rate the log
+  exists to measure.
+- 🔑 **M-k is what pins the paragraph above.** Centralising the clamp into
+  `_close` is killed by `test_a_resolve_that_raises_does_not_lose_the_candidate`,
+  so the wrong fix is now a test failure rather than a warning in a plan file
+  that a future session has to find and read.
 
 **The green half, measured while blocked, so a cold resume executes rather than
 re-derives.** Four edits, and the red arm that fails until each one lands.
@@ -758,6 +825,22 @@ next caller, and a default would let the band quietly go unrecorded again.
 Then: full suite, `ruff check src scripts tests`, `vale_changed.py`, mutate
 every new guard, allocate the `Dnnn` row in `docs/work-inventory.md`
 immediately before writing it, and commit green.
+
+**AFTER 4b, and it is now the head of the queue rather than an optional extra:
+`EPISODE_LOG_ENABLED`, red first.** A flag read at the construction site so
+`subscribe` is skipped, defaulting TRUE. D388 declined this on three grounds and
+all three were refuted the same day; the row carries the correction. The one
+thing NOT to settle while building it is where the flag LIVES, which is **DE-24**:
+a `Settings` field needs an `.env.prod` write plus a recreate to pull, so it
+fixes blast radius while being unavailable in an incident, and the session
+shipping the flag is the worst one to choose the home because it will pick
+whichever is cheapest to reach from where it already is.
+
+⚠️ **Mutation runs go in a DETACHED WORKTREE, not in this tree.** Three sessions
+share it with no branches, so a mutated `src/` is visible to a peer's suite for
+as long as the mutation is applied, and the episodes package alone is eleven
+mutations. `git worktree add` a throwaway at the commit under test; never
+`git stash`.
 
 **1. M7. Recommendation: name the two confirmation routes apart and record
 which one fired. The marker gate's BEHAVIOUR does not change, and that is the
