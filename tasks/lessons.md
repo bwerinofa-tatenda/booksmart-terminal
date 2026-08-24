@@ -4897,3 +4897,31 @@ arm is worse than either component alone because it documents an adaptivity it d
 
 Related: [[feedback-deferred-evaluations-get-a-row]], [[feedback-no-claim-without-a-command]],
 [[a-statistic-asserted-only-at-saturation]].
+
+## 2026-08-24. The `Monitor` tool exits 0 with no output on this host, and it is not transient
+
+I armed `Monitor` on a Bash `until [ -s <file> ]` loop to wait for a running pytest suite. It ended
+**`without producing output (exit 0)`** in well under its timeout, while the suite was still running.
+That is the identical signature `tasks/book-persistence-plan.md` records for the first bridge-quiet
+watch: *"it was armed through the `Monitor` tool, which runs its script under Bash, and Bash on this
+host had stopped returning output entirely - a bare `echo` produced nothing"*.
+
+**The reason this gets its own entry rather than a pointer to that one is the tense.** That record
+reads as a transient outage: Bash *had* stopped returning output. This is the same failure days
+later, in a different session, on a different script, so it is a **standing property of this host**
+and not a bad afternoon. Treat `Monitor` as unavailable here until someone measures it working.
+
+**And the whole call was unnecessary, which is the more useful half.** The suite was already started
+with `run_in_background`, and the harness notifies on completion by itself. I armed a watcher on a
+job that was going to wake me anyway. The tool description says this in terms - use
+`run_in_background` for one notification and `Monitor` for one-per-occurrence - and I reached for the
+second while holding the first.
+
+🔑 **The tell that the wait was fine and only the watcher was broken, and it costs one command.** The
+output file was empty, which reads identically to a stalled suite. `Get-Process python` showed PID
+9372 alive at 69.4 s CPU, which settles it. **An empty output file is not evidence of a stall when
+the command ends in `| Select-Object -Last 30`**, because the pipeline buffers everything until the
+process exits, so emptiness is the *expected* state for the entire run. Check the process, not the
+file.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
