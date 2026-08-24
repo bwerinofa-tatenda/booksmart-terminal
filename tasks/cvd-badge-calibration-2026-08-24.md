@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, backend done and green
-- **LAST UPDATED:** 2026-08-24, after the backend green commit
+- **STATUS:** IN PROGRESS, both halves green and mutated, closing
+- **LAST UPDATED:** 2026-08-24, after the frontend mutation pass
 - **DONE:**
   - `2c144f2d` spec + STATUS block
   - `4b2a5b07` red: 14 failures naming `reward.delta_state`,
@@ -11,13 +11,29 @@
   - `29e90e46` green: `reward.py`, `templates.py`, `serializers.py`. Eight
     mutants applied and all killed; null control green. Full suite 6564
     passed / 27 skipped, ruff clean.
-- **NEXT:** the frontend red. Add to `frontend/src/types/guards.test.ts` a case
-  pinning that `delta_state` is parsed off the wire and an unreadable value
-  degrades to null, and to `frontend/src/features/flow/FlowModules.test.tsx`
-  cases pinning that the badge reads the wire field rather than comparing
-  `delta` itself. Run from `frontend/`:
-  `npx vitest run src/types/guards.test.ts src/features/flow/FlowModules.test.tsx`.
-  Commit red alone before touching `events.ts`, `guards.ts` or `DeltaModule.tsx`.
+  - `3cfb26e7` STATUS after the backend half
+  - `efb6ffb6` frontend red: `guards.test.ts`, `FlowModules.test.tsx`
+  - `ce06c232` frontend green: `events.ts`, `guards.ts`, `DeltaModule.tsx`,
+    the mock fixture, and `FlowPage.test.tsx`'s two DELTA payloads, which had
+    to gain the field because a frame without it now reads WARMING UP rather
+    than comparing the number client side. 145 files / 1607 tests pass.
+  - `d11d30a6` the mutation pass found one unheld guard and closed it. Six
+    mutants killed (word-set check, guard never reads the field, sellers
+    branch inverted, BALANCED collapsed into the default, no-row collapsed
+    into WARMING UP, null state collapsed into the dash), then a seventh
+    survived: swapping the SELLERS_PAYING variant to `bull` while leaving
+    the wording alone, because all three assertions read `textContent` and
+    none read the class. The paying-side arm now asserts text and variant
+    together and carries a BALANCED case. Re-mutated and killed; null
+    control green, tree clean between arms.
+- **NEXT:** the step 6 close, in one pass from the repo root unless noted.
+  `PYTHONPATH=src python -m pytest tests -q`;
+  `python -m ruff check src scripts tests`; from `frontend/`,
+  `npx vitest run`, `npx tsc -b --noEmit`, `npm run check:no-legacy-client`;
+  then `python scripts/vale_changed.py --base 2c144f2d~1`. Allocate the next
+  free `Dnnn` in `docs/work-inventory.md` and write the row: it must be
+  **D386**, because `DeltaModule.tsx`'s docstring already cites that number
+  and the citation does not resolve until the row exists. Then push.
 - **DECIDED:** D-B1 to D-B6 below. Do not re-argue them on a resume.
 - **OPEN:**
   - The three `config/templates/*.yaml` edits are STAGED and must not land
