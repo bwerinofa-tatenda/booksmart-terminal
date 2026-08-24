@@ -22,17 +22,19 @@ class FakeHeatmap:
         targets: list[dict],
         cob: dict,
         removed_levels: list[dict] | None = None,
+        dynamics: dict | None = None,
     ) -> None:
         self._targets = targets
         self._cob = cob
         self._removed_levels = removed_levels or []
+        self._dynamics = dynamics or {}
         self.config = HeatmapConfig()
 
     async def get_heatmap_summary(self, instrument: str) -> dict:
         return {
             "key_levels": [],
             "targets": self._targets,
-            "dynamics": {},
+            "dynamics": self._dynamics,
             "regime": {},
             "recent_removed_levels": self._removed_levels,
         }
@@ -76,6 +78,40 @@ async def test_build_context_adds_cob_blocks_and_ranked_targets():
     assert row["placement_price"] is not None
     # originals are not mutated — the ranked copy carries the new keys
     assert "tier" not in ctx["heatmap_targets"][0]
+
+
+@pytest.mark.asyncio
+async def test_build_context_admits_far_stacks_into_the_ranked_grid():
+    """LIQ.3 end to end. A MAGNET_TARGET names a target at its own price and until
+    now reached no target list, because targets come off the clustering path. The
+    dynamics summary is already on the context, so this is a wire between two keys
+    the engine assembles rather than a new computation."""
+    cob = {"mid": 3330.0, "blocks": []}
+    dynamics = {
+        "active_stacking": [
+            {"price": 3400.0, "marker_state": "MAGNET_TARGET", "distance_ticks": 700},
+            {"price": 3332.0, "marker_state": "DEFENDED_LEVEL", "distance_ticks": 20},
+        ],
+        "active_pulling": [],
+    }
+    engine = ContextEngine(
+        liquidity_heatmap=FakeHeatmap([_target()], cob, dynamics=dynamics)
+    )
+    ctx = await engine.build_context("GCM6")
+
+    ranked = ctx["heatmap_targets_ranked"]
+    prices = [r["price_zone"] for r in ranked]
+    assert 3400.0 in prices
+    # The near DEFENDED_LEVEL is a level being defended where price is, not a
+    # target elsewhere, so it must not arrive on the grid.
+    assert 3332.0 not in prices
+
+    admitted = next(r for r in ranked if r["price_zone"] == 3400.0)
+    assert admitted["sources"] == ["far_stack"]
+    assert admitted["tier"] == "C"
+    assert admitted["placement_price"] is None
+    # The clustering-path row is untouched by the admission.
+    assert "far_stack" not in (ctx["heatmap_targets"][0].get("sources") or [])
 
 
 @pytest.mark.asyncio

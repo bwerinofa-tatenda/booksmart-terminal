@@ -986,6 +986,32 @@ def test_ranked_targets_render_more_than_three():
         assert f"T{i} [R]" in out
 
 
+def _t1_line(out: str) -> str:
+    """The T1 target line alone. The key-levels section renders its own ``src:``
+    token, so a bare substring search over the whole render cannot tell which
+    section answered."""
+    return next(line for line in out.splitlines() if "T1 [R]" in line)
+
+
+def test_ranked_targets_render_the_source_tags():
+    """Once the grid admits more than one kind of level it has to say which kind
+    each row is, or an admitted far stack reads as a book level at the same price.
+    Same ``src:`` form the key-levels section three sections up already uses."""
+    pb = PromptBuilder()
+    out = pb._format_context_sections(
+        _ctx(heatmap_targets_ranked=[_ranked_target(sources=["resting", "far_stack"])])
+    )
+    assert "src:resting+far_stack" in _t1_line(out)
+
+
+def test_ranked_targets_omit_the_source_token_when_absent():
+    """A row with no sources renders as it does today rather than as an empty
+    token, so the unranked fallback list is unaffected."""
+    pb = PromptBuilder()
+    out = pb._format_context_sections(_ctx(heatmap_targets_ranked=[_ranked_target()]))
+    assert "src:" not in _t1_line(out)
+
+
 def test_ranked_targets_prefers_ranked_over_plain():
     pb = PromptBuilder()
     out = pb._format_context_sections(
