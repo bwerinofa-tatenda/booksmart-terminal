@@ -233,3 +233,5 @@ docs/archive/*
 # roll to GCZ6 put both candidates past the 75-day cap) and its unapplied fix.
 !docs/gex-ladder-dark-buckets-2026-08-24.md
 !docs/axis-r-alignment-review.md
+!docs/signal-redesign-p2-phase.md
+!docs/signal-redesign-p2-codex.md

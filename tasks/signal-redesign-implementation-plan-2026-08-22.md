@@ -7,7 +7,10 @@ closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
 (item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
 the level grid in both halves, item 4 the day CVD seat and window firmness).
 ✅ **ALL FOUR P2 STEPS ARE SHIPPED AND MUTATION-CHECKED. What is left in P2 is
-its verify clause and the §2.1 dual review, and no code.**
+the §2.1 dual review, and no code. BOTH LEGS ARE DISPATCHED AND RUNNING against
+`09018a00` as of 2026-08-24; see the table in NEXT for the four facts a resume
+cannot re-derive, and `ls docs/signal-redesign-p2-*.md` for whether either left
+anything behind.**
 `src/booksmart/episodes/` holds `base.py`, `events.py` and `store.py`; migration
 0040 creates `pattern_episodes` and `batch_writer._TABLES` resolves the key.
 `episodes/detectors/stop_run_reclaim.py` holds the first pattern, replayed
@@ -52,6 +55,10 @@ with the null control surviving.
 killed with the null control surviving.
 **P2 step 4 shipped**, red at `37823129`, green at `09018a00`; 26 of 27 mutants
 killed with the null control surviving and the twenty-seventh proved equivalent.
+**The §2.1 dual review is DISPATCHED, both legs, blind and concurrent against
+`09018a00`**, writing `docs/signal-redesign-p2-phase.md` and
+`docs/signal-redesign-p2-codex.md`. Neither had reported when this line was
+written.
 **The suite is now FULLY GREEN at 6522 passed, 27 skipped, 0 failed**, which
 closes the one red arm step 3b's close recorded and could not name. Reconciled by
 collection count rather than by re-running the old tree: `pytest --collect-only`
@@ -617,19 +624,48 @@ DONE:
       empty. The guard stays anyway: its redundancy is a coupling to a DIFFERENT
       handler's guard, invisible at the call site, and a later detector that
       holds absorption state would leak silently without it.
-NEXT: **P2's verify clause, then the §2.1 dual review. No code is outstanding.**
-All four steps are shipped and the suite is fully green. The review is two
-tracked reports, launched blind and concurrent against `09018a00`:
-`opus-phase-reviewer` on Opus 5 xhigh and Codex `gpt-5.6-sol` xhigh, scoped to
-the framework (`episodes/base.py`, `events.py`, `store.py`, migration 0040) plus
-the STOP_RUN_RECLAIM core (`detectors/stop_run_reclaim.py`, `runner.py`) and the
-`main.py` wiring. Write both to `docs/episode-log-p2-gate.md` and
-`docs/episode-log-p2-codex-gate.md` with the matching `!docs/…` lines in
-`.gitignore`, BEFORE acting on either. `ls docs/episode-log-p2-*.md` is the one
-command that shows whether a dispatch left anything behind. **Migration 0040 is
-still unapplied and is no longer inert**, because `09018a00` emits: apply it WITH
-or AHEAD of the image carrying that commit, never after, since a missing table is
-a caught exception and a dropped batch rather than a crash.
+NEXT: **BOTH §2.1 REVIEW LEGS ARE DISPATCHED AND RUNNING, 2026-08-24. Nothing
+else is outstanding: all four steps are shipped and the suite is fully green.**
+The two legs went out in one message so blindness is a property of the harness
+rather than of my discipline, and neither may see the other's findings or be
+acted on before both have landed.
+
+| | leg A | leg B |
+|---|---|---|
+| reviewer | `opus-phase-reviewer`, Opus 5 xhigh | Codex `gpt-5.6-sol` xhigh |
+| reads commit | `09018a00` | `09018a00` |
+| report path | `docs/signal-redesign-p2-phase.md` | `docs/signal-redesign-p2-codex.md` |
+| launched by | `Agent` tool, background | `scratchpad/run_codex_p2.sh`, background bash |
+
+Scope given to both, identical and by FILE rather than by commit range, because
+`693b7913^..09018a00` carries 68 files of the other session's interleaved work
+(axis-r, SVI calibration, attempts, gex, options feeds, frontend) that neither
+reviewer should read: the framework (`episodes/__init__.py`, `base.py`,
+`events.py`, `store.py`, migration 0040), the STOP_RUN_RECLAIM core
+(`detectors/stop_run_reclaim.py`, `runner.py`), the three-layer edges
+(`core/models.py`'s `EpisodeLogModel` and `episode_event_to_row_dict`, the
+`pattern_episodes` entry in `recorder/batch_writer.py`, the `EpisodeRunner`
+construction in `main.py`), `scripts/extract_stop_run_fixture.py`,
+`tests/episodes/*` and the fixture. Both were handed §2, §2.1, §3 and the P2
+section as design authority, told the four bounding decisions are not to be
+re-litigated, told the layer is log-only by construction, and told NOT to re-run
+mutation testing but to look for what a mutation pass structurally cannot see.
+
+🔑 `ls docs/signal-redesign-p2-*.md` is the ONE command that shows whether either
+dispatch left anything behind. Two files is both legs home; one file is a leg
+lost and the survivor must not be treated as the gate; zero is both lost and the
+gate has to be re-run from this block. ⚠️ **The paths above are §2.1's own
+(`:939`) and they are the correction: the previous NEXT named
+`docs/episode-log-p2-gate.md` and `docs/episode-log-p2-codex-gate.md`, which I
+invented and which contradict the design authority.** A resume would have
+`ls`-ed a path that never gets written and read the absence as a lost gate. The
+matching `!docs/…` negations are appended to `.gitignore`, since `docs/*` is
+ignored.
+
+**Migration 0040 is still unapplied and is no longer inert**, because `09018a00`
+emits: apply it WITH or AHEAD of the image carrying that commit, never after,
+since a missing table is a caught exception and a dropped batch rather than a
+crash.
 ⚠️ **Two premise corrections measured 2026-08-24, and they replaced what §P2's
 verify clause says about the round-trip. Kept here because §P2 still says the
 old thing.** First, **`bd_session` cannot test this table.**
@@ -647,7 +683,8 @@ Effort changes to **xhigh at P2's review gate**, and P2 is one of the two phases
 whose §2.1 dual blind review is released (D374), so the phase ends with two
 tracked reports rather than none: `opus-phase-reviewer` on Opus 5 xhigh and
 Codex `gpt-5.6-sol` xhigh, launched concurrently so the blindness is a property
-of the harness. No subagent is dispatched and none is running; nothing is
+of the harness. **Both are dispatched and running as of 2026-08-24**; the table
+in NEXT carries the four facts a resume cannot re-derive. Nothing else is
 outstanding outside this tree.
 Carry the three habits P1 earned through the rest of P2: read the premise in the
 code before designing, because items 2, 3 and 4 each turned on a stated premise
