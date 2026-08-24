@@ -39,6 +39,7 @@ svi:
   directional_min_buckets: 5
   divergence_min_price_move: 0.25  # [1 tick; H]
   regime_pressure_threshold: 0.075 # [p95 |spl_short|, measured 7d/n=553 2026-08-13; GC default 0.13 sits between NQ p95 and p99 (0.1412), so TRENDING passed 9 of 553; T9; M]
+  neutral_threshold: 0.036         # [NQ |spl_short| read at GC's p57.71 anchor = 0.0357, n=664 2026-08-17..22. The shared 0.05 sat just under NQ p75 (0.0517), so NQ was gated higher on its own distribution than GC was on GC's. Holds the invariant 0.036 < 0.075 (svi/config.py:130); D378; M]
 
 large_trades:
   threshold_contracts: 15        # [notional parity: 15 = $8.24M ~= GC 20 = $8.10M; NOT p99.75 (measured p99.75 is NQ 6, GC 10) — D162; M band 10-25]
