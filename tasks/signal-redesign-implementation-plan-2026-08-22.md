@@ -6,10 +6,24 @@ STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
 closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
 (item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
 the level grid in both halves, item 4 the day CVD seat and window firmness).
-**P2 IS UNDERWAY: step 1 of 4, the episode framework, is shipped and
-mutation-checked.** `src/booksmart/episodes/` exists with `base.py` and
-`events.py`; step 2 is the episode log (migration 0040) and is next. P2 is the
-phase where effort changes to xhigh and the §2.1 dual blind review fires. ✅ **Item 3 completed in BOTH halves. LIQ.3 shipped
+**P2 IS UNDERWAY: steps 1 and 2 of 4 are shipped and mutation-checked.**
+`src/booksmart/episodes/` holds `base.py`, `events.py` and `store.py`; migration
+0040 creates `pattern_episodes` and `batch_writer._TABLES` resolves the key.
+Step 3 is the `STOP_RUN_RECLAIM` detector and is next. P2 is the
+phase where effort changes to xhigh and the §2.1 dual blind review fires.
+⚠️ **P2's four steps were re-scoped on delivery, and the plan's own numbered
+list at §P2 is now the stale one.** That list puts the replay harness and
+`store.py` inside step 1. What shipped as step 1 is the base class alone;
+`store.py` moved to step 2, where the migration it writes through already was,
+and the replay harness moved to step 3, where the detector that needs a fixture
+is. Nothing was dropped, and the four-step count is unchanged. A resume should
+read this block's numbering, not §P2's.
+⚠️ **Migration 0040 is unapplied and is NOT inert once the detector lands.**
+Nothing publishes an episode yet, so applying it early on its own is safe and is
+the preferred order. From step 4 onward a missing table is silent data loss
+rather than a crash: the batch flush raises, the writer catches it and logs
+`recorder.batch_write_failed`, and the whole batch for that key is dropped. Apply
+it WITH or AHEAD of the image that carries the emission, never after. ✅ **Item 3 completed in BOTH halves. LIQ.3 shipped
 at `8480e526`; OPT.2's wall confluence took route 1 and shipped at `b547a6f8`,
 so nothing in this plan waits on the operator.** ⚠️ **Numbering correction, 2026-08-24:
 this block briefly called those two halves "item 1" and "item 2", which does not
@@ -27,9 +41,19 @@ LAST UPDATED: 2026-08-24. **All four P1 items closed green**, item 2 at
 `fab824b0`, item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2), and
 item 4 at `c71b1845`/`bb82478f`.
 **P2 step 1 shipped**, red at `693b7913` and `e5ba02b9`, green at `b407bbc6`.
-Suite 6428 passed, 27 skipped, 0 failed. P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
+**P2 step 2 shipped**, red at `a6eb4d8d`, green at `1b760c48`, 15 mutants killed
+with the null control surviving. P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
 P2's episode-log migration was renumbered 0039 to 0040 the same day, because
 item 2 consumed 0039.
+⚠️ **The suite is RED on 12 arms and none of them are this work's.** Measured at
+step 2's close: 12 failed, 6439 passed, 27 skipped. All twelve are the other
+session's red-first commits in flight, eight in `tests/test_signal_attempts_repo.py`
+against its uncommitted migration 0041 and `signals/attempts.py`, four in
+`tests/test_svi_pressure_calibration.py`, which asserts per-product SVI neutral
+floors of 0.031 and 0.036 while the templates still carry a shared 0.05. Neither
+file references episodes in any direction, and `tests/episodes` is 30 green on
+its own. A resume seeing red here should re-check whose it is before treating it
+as a regression; this is the shared-working-tree hazard, not a defect in P2.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -376,32 +400,68 @@ DONE:
     land in the commit that computes them, with the migration that stores them.
     This follows the marker row's own history, where 0030, 0032, and 0033 each
     added geometry once something filled it.
-NEXT: **P2 step 2, the episode log: migration 0040, the row builder in
-`core/models.py`, and registration in `batch_writer._TABLES`.** Follow the
-`refill_episodes` precedent exactly (plain additive table in `public`,
-`CREATE TABLE IF NOT EXISTS` plus a timestamp index and an
-`(instrument, level_price, opened_at)` lookup index, symmetric downgrade
-dropping indexes then table, NOT a hypertable). ⚠️ **A missing table is silent
-data loss here, not a crash**: the batch flush raises, the writer catches it and
-logs `recorder.batch_write_failed`, and the whole batch for that key is dropped.
-So 0040 ships WITH or AHEAD of the image that writes it, never after, exactly as
-0039 does.
-⚠️ **Two premise corrections measured 2026-08-24, before step 2 starts, and
-together they replace what §P2's verify clause says about the round-trip.**
-First, **`bd_session` cannot test this table.** `tests/conftest.py:50` filters to
+- **P2 step 2 (the episode log), RED committed 2026-08-24 as `a6eb4d8d`, GREEN
+  at `1b760c48`.** Migration `0040_pattern_episodes.py`, `EpisodeLogModel` and
+  `episode_event_to_row_dict` in `core/models.py`, `record_episode` in
+  `episodes/store.py`, and the `_TABLES` registration in
+  `recorder/batch_writer.py`. `tests/episodes/test_episode_persistence.py`, 12
+  arms.
+  - **The table is `pattern_episodes`, not `episodes`.** `refill_episodes` from
+    0038 already uses the word for a narrower and unrelated thing, a single
+    level absorbing without moving. A query writer meeting `episodes` beside
+    `refill_episodes` would reasonably read one as a subset of the other.
+    `pattern_episodes` names what distinguishes it, which is `episode_type`.
+  - **Two conversions in the row builder are load-bearing, and both fail
+    invisibly.** `verdict` is a `str`-Enum that stringifies to
+    `EpisodeVerdict.PROMOTED` through some paths and `PROMOTED` through others,
+    so `.value` pins which one reaches a TEXT column; `transitions` carries
+    datetimes, which JSONB cannot serialize. Neither raises anywhere the caller
+    can see it: the exception surfaces inside the batch flush, is caught, and
+    logs `recorder.batch_write_failed` while the batch is dropped. Both are
+    pinned by their own arm.
+  - **Recording is suppressed during seeding**, matching all six existing
+    persisters, and the reason is sharper here than for any of them: the seeder
+    replays a bounded recent window on every restart, so an episode logged
+    during seeding is logged again on the next one. That double-counts the exact
+    base rate the log exists to measure, which is worse than losing the row.
+  - **Verified as a three-layer agreement, not a round-trip**, per the premise
+    correction below. Row keys are a subset of the model's columns, `_TABLES`
+    resolves to that model, the shipped DDL text is parsed and diffed against
+    the model in BOTH directions, and the migration sits on the chain head it
+    claims.
+  - **Mutation-checked: fifteen mutants, all killed, null control survives.**
+    Both conversions, four dropped fields, a regime swap, an unmapped row key,
+    both halves of the store guard, a wrong table key, an unregistered
+    `_TABLES` entry, DDL column loss and gain, and a wrong `down_revision`.
+  - **One anchor collision worth recording.** S6's first anchor,
+    `"duration_seconds": event.duration_seconds,`, matched twice: the
+    `refill_episodes` row builder carries the identical line at
+    `core/models.py:761`. A mutation harness that silently skips on a
+    non-unique anchor reports nothing, so the arm looked covered. Anchor on the
+    preceding line too when a row builder sits beside a sibling.
+NEXT: **P2 step 3, the `STOP_RUN_RECLAIM` detector with the ABS.1 prior, plus
+the replay harness moved here from step 1.** It consumes the key level, the
+sweep or BROKEN event, the marker character at the break (PULL_UNFILLED makes
+the reclaim MORE meaningful, not less), the reclaim close, and the confirming
+absorption or DEFENDED_LEVEL stack. Instant regime stamps the episode and
+confirmed regime is what the ledger reads (SVI.2). ⚠️ **The SVI-flip doctrine is
+event, not clock, so the detector carries no timeout that declares a trap on its
+own.** The replay harness builds its fixture from real stored tape rather than
+synthesised ticks. Then step 4 (log-only emission: the detector emits to the
+episode log and nowhere else), then P2's verify clause and the §2.1 dual review.
+⚠️ **Two premise corrections measured 2026-08-24, and they replaced what §P2's
+verify clause says about the round-trip. Kept here because §P2 still says the
+old thing.** First, **`bd_session` cannot test this table.**
+`tests/conftest.py:50` filters to
 `t.schema == "booksmart_data"` and locked decision 3 puts the episode log in
 `public`, so the fixture would never create it; and `JSONB` does not compile on
 SQLite at all (`CompileError` out of the SQLite type compiler), which
 `transitions` and `priors` both need. Second, **the real precedent is stronger
 than a round-trip anyway**, and it is what "follows the `refill_episodes`
 precedent exactly" actually points at:
-`tests/test_refill_persistence.py` checks a three-layer agreement instead. Row
-dict keys are a subset of the model's columns; the `_TABLES` key resolves to
-that model; the migration's DDL text is parsed and diffed against the model in
-BOTH directions; and the migration sits on the chain head it claims. That is the
-shape to copy, because it catches the failure that is invisible rather than the
-one that crashes. Then step 3 (`STOP_RUN_RECLAIM` with the ABS.1 prior) and
-step 4 (log-only emission), then P2's verify clause and the §2.1 dual review.
+`tests/test_refill_persistence.py` checks a three-layer agreement instead. That
+is the shape step 2 copied, because it catches the failure that is invisible
+rather than the one that crashes.
 Effort changes to **xhigh at P2's review gate**, and P2 is one of the two phases
 whose §2.1 dual blind review is released (D374), so the phase ends with two
 tracked reports rather than none: `opus-phase-reviewer` on Opus 5 xhigh and
@@ -501,6 +561,22 @@ fields set together; `duration_seconds` is a **property derived from the two
 stamps** so it cannot disagree with them; and magnitude and follow-through are
 **not declared until their producer lands**, following the marker row's own
 history rather than shipping fields nothing fills.
+Added 2026-08-24 from P2 step 2, all coding calls and so taken alone: the table
+is **`pattern_episodes`**, because `refill_episodes` already owns the bare word
+for an unrelated thing and the two sitting side by side would read as subsets;
+`verdict` is stored as **TEXT through `.value`**, not as the enum's repr, since a
+`str`-Enum stringifies two different ways and only one of them is a verdict;
+`transitions` timestamps go in as **ISO strings** because JSONB cannot serialize
+a datetime and the failure is swallowed by the batch writer; the store is **one
+`record_episode` seam rather than each detector persisting**, which is what makes
+locked decision 3's "every verdict produces a row" hold without every detector
+remembering it; recording is **suppressed during seeding**, matching all six
+existing persisters and mattering more here because a replayed episode
+double-counts the base rate the log measures; the migration is a **plain table,
+not a hypertable**, at one row per resolved episode per level; and it carries a
+**second `(instrument, episode_type, opened_at)` index** rather than
+`refill_episodes`' price-keyed one, because every base rate this log answers is
+scoped to one pattern on one product and then counted by verdict.
 OPEN: nothing. Both operator items closed the same day (see below), and OPT.2
 shipped on route 1 at `b547a6f8`.
 Nothing on the emission route is open. The thread question is settled: each
