@@ -3916,17 +3916,30 @@ ledger entry is a fact and not a schedule.
 bucketed in UTC as ASIA 22:00-07:00, LONDON 07:00-13:00, NY 13:00-21:00 with the CME break excluded,
 and the session-day shifted by two hours so an Asian session groups with the day it ends in.
 
-| product | session | prints/day | prints >=10 /day | >=15 /day | >=20 /day | >=25 /day | share >=20 per 100k |
-|---|---|---|---|---|---|---|---|
-| GC | ASIA | 21,165 | 39.4 | 14.9 | 8.1 | 5.1 | 38.1 |
-| GC | LONDON | 21,159 | 52.5 | 21.6 | 12.8 | 9.4 | 60.6 |
-| GC | NY | 21,442 | 44.4 | 19.4 | 12.7 | 9.2 | 59.1 |
-| ES | ASIA | 33,727 | 73.5 | 31.7 | 18.7 | 11.5 | 55.5 |
-| ES | LONDON | 56,333 | 184.3 | 83.8 | 49.9 | 32.4 | 88.5 |
-| ES | NY | 277,328 | 1,391.0 | 557.4 | 307.0 | 193.9 | 110.7 |
-| NQ | ASIA | 35,346 | 42.5 | 20.1 | 12.4 | 7.5 | 35.1 |
-| NQ | LONDON | 32,620 | 51.6 | 26.6 | 15.7 | 9.9 | 48.1 |
-| NQ | NY | 170,503 | 199.9 | 88.3 | 51.5 | 33.1 | 30.2 |
+| product | session | >=10 /day | >=15 /day | >=20 /day | >=25 /day | share >=20 per 100k | tape coverage | >=20 /day, coverage-corrected |
+|---|---|---|---|---|---|---|---|---|
+| GC | ASIA | 39.4 | 14.9 | 8.1 | 5.1 | 38.1 | 65.0% | 12.5 |
+| GC | LONDON | 52.5 | 21.6 | 12.8 | 9.4 | 60.6 | 69.3% | 18.5 |
+| GC | NY | 44.4 | 19.4 | 12.7 | 9.2 | 59.1 | 52.9% | 24.0 |
+| ES | ASIA | 73.5 | 31.7 | 18.7 | 11.5 | 55.5 | 70.1% | 26.7 |
+| ES | LONDON | 184.3 | 83.8 | 49.9 | 32.4 | 88.5 | 77.5% | 64.4 |
+| ES | NY | 1,391.0 | 557.4 | 307.0 | 193.9 | 110.7 | 53.1% | 578.2 |
+| NQ | ASIA | 42.5 | 20.1 | 12.4 | 7.5 | 35.1 | 70.2% | 17.7 |
+| NQ | LONDON | 51.6 | 26.6 | 15.7 | 9.9 | 48.1 | 78.3% | 20.1 |
+| NQ | NY | 199.9 | 88.3 | 51.5 | 33.1 | 30.2 | 59.0% | 87.3 |
+
+**The coverage column is not decoration and the two right-hand columns must not be read together
+carelessly.** Coverage is the share of the session's minutes that carry any live trade at all, and per
+3.14 the holes are permanent rather than incidental. It is WORST in NY on all three products, 52.9%
+to 59.0% against 65.0% to 70.2% overnight, so a raw per-day count understates NY by more than it
+understates Asia and flatters the overnight surface. The corrected column divides by coverage, which
+assumes the missing minutes resemble the kept ones; 3.16 measures that they do not, being busier, so
+the corrected figures are a floor rather than a point estimate. The per-100k share needs no such
+correction, because a lost minute removes prints from the numerator and the denominator together.
+What residual bias it carries points the same way as the finding rather than against it: if the busy
+minutes 3.16 identifies as the lost ones also carry proportionally more large prints, the share is
+understated most where coverage is worst, which is NY, so correcting it would raise NY further above
+Asia. The headline below is therefore a floor on both measures at once.
 
 This refines 7.11 rather than contradicting it, and the distinction is the point. 7.11 measured that
 print SIZE barely differs by session: the median is one lot everywhere and p99 is 4 in gold's Asia and
@@ -3943,10 +3956,13 @@ explosion, ten times, and its tail share still rises. So the two index products 
 in opposite directions on this measure, and any rule of the form "overnight is thinner, so scale the
 threshold by k" is fitted to whichever product it was derived on.
 
-In absolute terms the overnight surface is sparse rather than empty. Gold produces 8.1 prints at or
-past 20 lots in a nine-hour Asian session, one about every 67 minutes, against 12.7 to 12.8 in London
-and NY. Dropping the gate to 15 roughly doubles the Asian count to 14.9 and dropping it to 10 gives
-39.4.
+In absolute terms the overnight surface is sparse rather than empty, and the gap is wider than the
+stored counts show. Gold's Asian session carries 8.1 prints at or past 20 lots as stored against 12.7
+in NY, which reads as a factor of 1.6; corrected for coverage the same figures are 12.5 and 24.0, a
+factor of 1.9. About a fifth of the apparent similarity between the two sessions is the recorder
+rather than the market. At the corrected rate a nine-hour Asian session yields one such print roughly
+every 43 minutes. Dropping the gate to 15 doubles the stored Asian count to 14.9 and dropping it to
+10 gives 39.4.
 
 *Not measured and it matters:* whether an overnight 20-lot print means the same thing as a daytime
 one. Everything here is frequency. The tail is thinner overnight relative to a thinner tape, which is
