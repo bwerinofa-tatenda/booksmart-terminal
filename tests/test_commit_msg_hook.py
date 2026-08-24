@@ -166,6 +166,30 @@ class TestFileReading:
         assert path.read_bytes().startswith(b"\xef\xbb\xbf")
         assert commit_msg_check.main(["commit-msg", str(path)]) == 0
 
+    def test_bom_is_stripped_from_the_message_file(self, tmp_path):
+        # The codec above governs only what the HOOK reads. git stores the
+        # file's raw bytes, so tolerating the BOM for checking still let one
+        # reach the object store: 70db73de's subject on origin/main began
+        # EF BB BF, and this gate returned 0 on it. A commit-msg hook may
+        # rewrite the message file and git reads the rewritten version back,
+        # so the repair belongs here rather than in an error message. D385.
+        path = tmp_path / "COMMIT_EDITMSG"
+        path.write_text(GOOD_TERSE, encoding="utf-8-sig")
+        assert path.read_bytes().startswith(b"\xef\xbb\xbf")
+        assert commit_msg_check.main(["commit-msg", str(path)]) == 0
+        assert not path.read_bytes().startswith(b"\xef\xbb\xbf")
+        assert path.read_text(encoding="utf-8") == GOOD_TERSE
+
+    def test_stripping_the_bom_leaves_the_rest_of_the_bytes_alone(self, tmp_path):
+        # The strip is done on bytes, not by decoding and re-encoding, because
+        # a text-mode rewrite on this host translates every line ending and
+        # would turn a message repair into a whole-file change.
+        path = tmp_path / "COMMIT_EDITMSG"
+        body = b"docs(t1): keep the bytes\n\nfirst line\r\nsecond line\n"
+        path.write_bytes(b"\xef\xbb\xbf" + body)
+        assert commit_msg_check.main(["commit-msg", str(path)]) == 0
+        assert path.read_bytes() == body
+
     def test_plain_message_still_passes_through_main(self, tmp_path):
         path = tmp_path / "COMMIT_EDITMSG"
         path.write_text(GOOD, encoding="utf-8")
