@@ -42,6 +42,7 @@ from booksmart.core.models import (
     SVIAlertModel,
     SVIMetricModel,
     SweepEventModel,
+    TradeModel,
     UOAEventModel,
     VolumeProfileSnapshotModel,
 )
@@ -248,6 +249,12 @@ def _history_model_instances() -> dict[str, object]:
         "large_trades": LargeTradeAlertModel(
             ts=TS, instrument="GCQ6", threshold_contracts=20, trade_volume=40, side="BUY",
             price=2350.0, trade_id="lt-1",
+        ),
+        # side is Rithmic's aggressor code here, not the Side enum large_trades carries
+        # (nats_feed._AGGRESSOR_BUY); normalize_trade_history translates it (D383).
+        "trades": TradeModel(
+            ts=TS, instrument="GCQ6", price=2350.0, volume=12, side=1, aggressor_raw=1,
+            trade_id="GCQ6:1750000000:41", source="live",
         ),
         "large_trade_fts": LargeTradeFollowThroughModel(
             triggered_at=TS, instrument="GCQ6", side="BUY", stage="1m", window_start=TS,

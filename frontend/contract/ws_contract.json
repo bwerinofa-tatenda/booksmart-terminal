@@ -42,6 +42,7 @@
     "sweeps": ["timestamp", "price_level", "volume", "side", "time_window_ms", "aggressor_trades", "detection_method", "threshold_used", "price_impact", "volume_delta_ratio"],
     "flow_absorption": ["ts", "instrument", "detection_method", "timeframe", "window_seconds", "side", "returns_points", "directional_return_points", "returns_floor_points", "delta", "delta_threshold", "ft_volume_total", "originating_trade_id", "signal_horizon"],
     "large_trades": ["ts", "instrument", "price", "volume", "side", "threshold", "trade_id"],
+    "trades": ["ts", "instrument", "price", "volume", "side", "trade_id"],
     "large_trade_fts": ["ts", "instrument", "side", "stage", "volume_total", "threshold", "contributing_trades", "originating_trade_id", "window_start", "window_end"],
     "liquidity_levels": ["timestamp", "price_zone", "zone_width_ticks", "avg_volume", "role", "event_type", "persistence_pct", "distance_ticks"],
     "liquidity_markers": ["timestamp", "event_type", "side", "price_level", "volume_delta", "volume_before", "volume_after", "at_key_level", "bucket_start", "bucket_end", "order_count", "stacking_count", "pulling_count", "dominant", "implication", "size_bucket", "window_seconds", "sample_count", "marker_state", "distance_ticks"],

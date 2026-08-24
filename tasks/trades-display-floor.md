@@ -1,10 +1,9 @@
 # Trades display floor—separating the chart's drawing floor from the alert gate
 
-**STATUS:** PRE-FLIGHT COMPLETE. Paused before implementation on operator instruction
-("write the ledger and do all pre-flight steps before implementation, pause before
-implementation"). No implementation code exists.
+**STATUS:** IMPLEMENTING. Operator gave the go. §6 red state is committed; the backend
+filter that turns it green is next.
 
-**LAST UPDATED:** 2026-08-24
+**LAST UPDATED:** 2026-08-25
 
 **DONE:**
 - `c896c728`—D383 allocated and the design call recorded in `docs/work-inventory.md`.
@@ -14,13 +13,35 @@ implementation"). No implementation code exists.
 - `1ea09d94`—the stale `ES 100` print floor in `frontend/src/store/overlayFloors.ts:11`
   corrected to `ES 25` (D162 moved it and the docstring was never updated; the file's own
   comment predicts exactly this failure one paragraph above).
-- (this commit)—this spec.
+- `323eadab`—this spec.
+- (this commit)—the §6 red state: `tests/websocket/test_history_trades.py` (9 arms), the
+  registry scaffolding in `history_api.py` (`TradeModel` import, `_TRADE_SIDE_WIRE`,
+  `normalize_trade_history`, the `DOMAINS` and `_WIRE_COLUMNS` entries), the
+  `history.trades` line in `frontend/contract/ws_contract.json` and the `trades` fixture in
+  `tests/websocket/test_frontend_contract.py`. Measured red: **5 failed, 66 passed**, and
+  each of the five for its own reason rather than for `unknown_domain`—arms 1 and 2 `DID
+  NOT RAISE`, arm 3 `[30, 4330, 45] == [30]`, arm 4 `[9, 10, 11] == [10, 11]`, arm 5
+  `6 == 3`. Two touch points this spec had missed and which are now covered: the
+  `ws_contract.json` parity gate at `test_frontend_contract.py:350`, and the aggressor-code
+  translation (§6 arm 7).
 
-**NEXT:** Await the operator's go. The first implementation step is the red test, on its
-own commit, and it is **§6 arm 1**: `tests/websocket/test_history_trades.py` asserting
-`get_history{domain:"trades"}` is rejected when `min_volume` is absent. It fails today with
-`unknown domain: trades`, which is the wrong reason, so arm 1 lands together with the
-`DOMAINS` entry and nothing else—the registry entry alone cannot satisfy the assertion.
+**NEXT:** Two edits to `src/booksmart/websocket/history_api.py`, in one commit, which is
+the green half of the red above. First, in `get_history`, after the `limit` line and beside
+the `options_strikes` special case, reject a `trades` request carrying no positive integer
+`params.min_volume` (`BadRequestError("min_volume_required")`) or no `since`
+(`BadRequestError("since_required")`); `dte_required` at `:1482` is the precedent for the
+form. Second, in `_load_rows`, in the params block alongside the `delta` / `coverage` /
+`specialist_findings` / `signal_attempts` branches, append `model.volume >= min_volume` and
+`model.source == "live"` to `filters`. Both land in `filters`, which the D-H2 boundary-group
+re-fetch at `:1440` reuses, and that reuse is what arm 5 pins. Verify with
+`PYTHONPATH=src python -m pytest tests/websocket -q`, expecting 0 failed.
+
+⚠️ **A bisect landing on the red commit finds a REGISTERED but UNFILTERED domain**, which is
+the one state in this task that must not be deployed: no mandatory `since`, so an unbounded
+scan over an 18M-row hypertable at `limit` up to `MAX_LIMIT` 5000, measured at 1,433 ms. It
+is inert as long as no client requests `domain:"trades"`, and the frontend does not until
+step 4. The peer session on this tree was told to hold its deploy for exactly this reason
+and has agreed.
 
 **DECIDED:** (do not re-litigate on resume)
 1. `threshold_contracts` is not moved. GC 20 / ES 25 / NQ 15 stand. D380, re-confirmed.

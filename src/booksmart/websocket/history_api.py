@@ -68,6 +68,7 @@ from booksmart.core.models import (
     SVIAlertModel,
     SVIMetricModel,
     SweepEventModel,
+    TradeModel,
     UOAEventModel,
     VolumeProfileSnapshotModel,
 )
@@ -310,6 +311,31 @@ def normalize_large_trade_history(row: LargeTradeAlertModel) -> dict:
         "volume": _i(row.trade_volume),
         "side": row.side,
         "threshold": row.threshold_contracts,
+        "trade_id": row.trade_id,
+    }
+
+
+# public.trades stores the aggressor code Rithmic sends (nats_feed._AGGRESSOR_BUY /
+# _AGGRESSOR_SELL); large_trade_alerts stores the Side enum's value. The two wires must
+# speak one vocabulary, because the client reads side with a /sell/i test and would
+# render an untranslated integer as a buy. Measured over 1.6M rows in three days, only
+# 1 and 2 occur; anything else yields None rather than a confidently wrong side.
+_TRADE_SIDE_WIRE = {1: "BUY", 2: "SELL"}
+
+
+def normalize_trade_history(row: TradeModel) -> dict:
+    """trades row -> the LARGE_TRADE field names, minus threshold (D383).
+
+    There is no threshold on a trades row: the drawing floor is the request's
+    ``params.min_volume``. Emitting it under that name would hand the frontend's
+    overlay-floor store a number that is not a backend floor.
+    """
+    return {
+        "ts": _iso(row.ts),
+        "instrument": row.instrument,
+        "price": _f(row.price),
+        "volume": _i(row.volume),
+        "side": _TRADE_SIDE_WIRE.get(row.side),
         "trade_id": row.trade_id,
     }
 
@@ -810,6 +836,10 @@ DOMAINS: dict[str, _DomainSpec] = {
     "large_trades": _DomainSpec(
         LargeTradeAlertModel, "ts", "pg", normalize_large_trade_history
     ),
+    # The raw tape at a caller-chosen drawing floor (D383). Unlike large_trades this
+    # domain is not gated by threshold_contracts, so both params.min_volume and since
+    # are required rather than defaulted; get_history rejects a request missing either.
+    "trades": _DomainSpec(TradeModel, "ts", "pg", normalize_trade_history, cap=MAX_LIMIT),
     "large_trade_fts": _DomainSpec(
         LargeTradeFollowThroughModel,
         "triggered_at",
@@ -1013,6 +1043,9 @@ _WIRE_COLUMNS: dict[str, tuple[str, ...]] = {
         "provider",
         "model",
     ),
+    # trades is narrow already, but it is the highest-row-count domain here and the
+    # projection keeps aggressor_raw and source off every page.
+    "trades": ("ts", "instrument", "price", "volume", "side", "trade_id"),
 }
 
 
