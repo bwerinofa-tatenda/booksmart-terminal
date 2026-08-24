@@ -18,6 +18,7 @@ import type {
   CobBin,
   CobRegime,
   DeltaTimeframeKey,
+  DeltaState,
   DeltaTimeframeRow,
   DeltaTimeframes,
   Hvn,
@@ -35,6 +36,7 @@ import type {
 } from './events';
 import {
   AXIS_R_VERDICTS,
+  DELTA_STATES,
   DELTA_TIMEFRAME_KEYS,
   LADDER_BUCKET_KEYS,
   REGIME_TIMEFRAME_KEYS,
@@ -123,6 +125,12 @@ function parseAxisR(v: unknown): AxisR | null {
   return { verdict: verdict as AxisRVerdict, side, below_floor };
 }
 
+function parseDeltaState(v: unknown): DeltaState | null {
+  if (typeof v !== 'string') return null;
+  if (!(DELTA_STATES as readonly string[]).includes(v)) return null;
+  return v as DeltaState;
+}
+
 function parseDeltaRow(v: unknown): DeltaTimeframeRow | null {
   if (!isObject(v)) return null;
   const delta = finiteNumber(v.delta);
@@ -161,6 +169,9 @@ function parseDeltaRow(v: unknown): DeltaTimeframeRow | null {
     // An unreadable verdict degrades this FIELD, never the row: the numbers
     // beside it are still good, and the cell renders "—".
     axis_r: parseAxisR(v.axis_r),
+    // Absent on every row but 30m, and on any server too old to send it.
+    // Both land on null, which the header reads as WARMING UP.
+    delta_state: parseDeltaState(v.delta_state),
   };
 }
 

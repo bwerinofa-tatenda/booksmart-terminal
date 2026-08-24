@@ -16,6 +16,7 @@ function deltaRow(o: Record<string, unknown>) {
     window_fill_pct: 1,
     window_seconds: 300,
     axis_r: null,
+    delta_state: null,
     ...o,
   };
 }
@@ -36,8 +37,11 @@ describe('FlowPage — live strip + modules via useFlowLive', () => {
             delta_rate: 41,
             returns_points: 4,
             // Off the wire and through the guard, which is the whole path the
-            // chip now depends on.
+            // chip and the header badge now depend on. The badge no longer
+            // compares the delta itself, so `delta_state` has to be on the
+            // frame for it to read anything but WARMING UP.
             axis_r: { verdict: 'REWARDED', side: 'BUY', below_floor: false },
+            delta_state: 'BUYERS_PAYING',
           }),
         },
         session_cvd: 0,
@@ -107,7 +111,15 @@ describe('FlowPage — market-closed last info (pre-close frames + AS OF)', () =
         eventType: 'DELTA',
         instrument: 'GCQ6',
         timestamp: tsClose - 1,
-        timeframes: { '30m': deltaRow({ delta: 450, delta_rate: 12, returns_points: 3.2, window_fill_pct: 0.99 }) },
+        timeframes: {
+          '30m': deltaRow({
+            delta: 450,
+            delta_rate: 12,
+            returns_points: 3.2,
+            window_fill_pct: 0.99,
+            delta_state: 'BUYERS_PAYING',
+          }),
+        },
         session_cvd: 0,
         killzone_cvd: 200,
         full_session_cvd: 1234,

@@ -174,9 +174,26 @@ function deltaRow(rng: Rng, filled = true): Record<string, unknown> {
   };
 }
 
+/**
+ * A plausible `delta_state` for the demo stream, on the same terms as
+ * `mockAxisR` above: the real floor is per product and lives in the template,
+ * and 200 is gold's. Enough for the header badge to agree with the 30m number
+ * printed under it.
+ */
+function mockDeltaState(delta: number, fill: number): string | null {
+  if (fill < 0.5) return null;
+  if (delta >= 200) return 'BUYERS_PAYING';
+  if (delta <= -200) return 'SELLERS_PAYING';
+  return 'BALANCED';
+}
+
 function buildDelta(product: ProductId, rng: Rng): Record<string, unknown> {
   const timeframes: Record<string, unknown> = {};
   for (const tf of ['5m', '10m', '15m', '30m', '1h', '4h', '8h']) timeframes[tf] = deltaRow(rng);
+  // 30m alone, mirroring the wire: the badge reads that row and the floor was
+  // measured on it.
+  const half = timeframes['30m'] as Record<string, unknown>;
+  half.delta_state = mockDeltaState(half.delta as number, half.window_fill_pct as number);
   const full = randInt(rng, -20000, 20000);
   return {
     eventType: 'DELTA',

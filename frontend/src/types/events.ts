@@ -556,6 +556,19 @@ export interface AxisR {
   below_floor: boolean;
 }
 
+/**
+ * The CUMULATIVE DELTA header badge's read of net aggressor pressure, computed
+ * by the backend and carried on the 30m row alone.
+ *
+ * The threshold it turns on is the two-thirds quantile of |30m net delta| on
+ * each product's own front month, measured over 2026-08-04 to 2026-08-24 and
+ * resolved from `config/templates/*.yaml`: gold 200, ES 480, NQ 290. A browser
+ * has no way to know that, which is why the badge used to compare against a
+ * hardcoded product-blind 300 that no decision ever stood behind. D386.
+ */
+export const DELTA_STATES = ['BUYERS_PAYING', 'SELLERS_PAYING', 'BALANCED'] as const;
+export type DeltaState = (typeof DELTA_STATES)[number];
+
 export interface DeltaTimeframeRow {
   delta: number;
   buy_volume: number;
@@ -569,6 +582,12 @@ export interface DeltaTimeframeRow {
   window_seconds: number;
   /** null when the axis cannot be evaluated on this row. */
   axis_r: AxisR | null;
+  /**
+   * null on the six rows that never carry it, and on the 30m row whenever the
+   * window is too thin for the backend to judge. The header reads the second
+   * case as WARMING UP; it never guesses BALANCED from a null.
+   */
+  delta_state: DeltaState | null;
 }
 
 export type DeltaTimeframes = Partial<Record<DeltaTimeframeKey, DeltaTimeframeRow>>;
