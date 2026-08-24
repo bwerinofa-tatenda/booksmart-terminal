@@ -6,10 +6,12 @@ STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
 closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
 (item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
 the level grid in both halves, item 4 the day CVD seat and window firmness).
-**P2 IS UNDERWAY: steps 1 and 2 of 4 are shipped and mutation-checked, and step 3's replay fixture is captured from real tape.**
+**P2 IS UNDERWAY: steps 1, 2 and 3 of 4 are shipped and mutation-checked.**
 `src/booksmart/episodes/` holds `base.py`, `events.py` and `store.py`; migration
 0040 creates `pattern_episodes` and `batch_writer._TABLES` resolves the key.
-Step 3 is the `STOP_RUN_RECLAIM` detector and is next. P2 is the
+`episodes/detectors/stop_run_reclaim.py` holds the first pattern, replayed
+against four real GCZ6 episodes in `tests/fixtures/stop_run_reclaim_tape.json`.
+Step 4 is log-only emission and is next. P2 is the
 phase where effort changes to xhigh and the §2.1 dual blind review fires.
 ⚠️ **P2's four steps were re-scoped on delivery, and the plan's own numbered
 list at §P2 is now the stale one.** That list puts the replay harness and
@@ -42,18 +44,36 @@ LAST UPDATED: 2026-08-24. **All four P1 items closed green**, item 2 at
 item 4 at `c71b1845`/`bb82478f`.
 **P2 step 1 shipped**, red at `693b7913` and `e5ba02b9`, green at `b407bbc6`.
 **P2 step 2 shipped**, red at `a6eb4d8d`, green at `1b760c48`, 15 mutants killed
-with the null control surviving. P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
+with the null control surviving.
+**P2 step 3 shipped**, fixture at `25ffc21b`, red at `5432301e`, green at
+`7c40cd30`, with `0e48b831` between them closing step 2's own defect; 32 mutants
+killed with the null control surviving. P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
 P2's episode-log migration was renumbered 0039 to 0040 the same day, because
 item 2 consumed 0039.
-⚠️ **The suite is RED on 12 arms and none of them are this work's.** Measured at
-step 2's close: 12 failed, 6439 passed, 27 skipped. All twelve are the other
-session's red-first commits in flight, eight in `tests/test_signal_attempts_repo.py`
-against its uncommitted migration 0041 and `signals/attempts.py`, four in
+⚠️ **CORRECTED 2026-08-24 at step 3b's close, and the correction is the point:
+the sentence below used to read "the suite is RED on 12 arms and none of them are
+this work's", and ONE OF THEM WAS MINE.** `tests/test_core_postgres_migration.py`
+was red from step 2's own green commit: `EpisodeLogModel` registers
+`pattern_episodes` on the shared `Base` with `schema=None`, and
+`PREEXISTING_MIGRATION_TABLES` was not told that migration 0040 owns it, so
+`test_0005_covers_all_core_model_tables_not_already_migrated` failed on "extra
+items in the right set". Provable after the fact without re-running anything:
+`git show 1b760c48^:src/booksmart/core/models.py | grep -c pattern_episodes`
+answers 0 and `git show 1b760c48:` answers 3. Fixed at `0e48b831`. The control is
+`refill_episodes`, the healthy neighbour from 0038, which IS listed there.
+**What was measured at step 2's close was the COUNT (12 failed, 6439 passed, 27
+skipped); the split into "eight here, four there" was read off a summary rather
+than counted per arm, so it is over-attributed by at least one and at most eleven
+of the twelve were the other session's.** Those eleven are its red-first commits
+in flight, in `tests/test_signal_attempts_repo.py` against its uncommitted
+migration 0041 and `signals/attempts.py`, and in
 `tests/test_svi_pressure_calibration.py`, which asserts per-product SVI neutral
-floors of 0.031 and 0.036 while the templates still carry a shared 0.05. Neither
-file references episodes in any direction, and `tests/episodes` is 30 green on
-its own. A resume seeing red here should re-check whose it is before treating it
-as a regression; this is the shared-working-tree hazard, not a defect in P2.
+floors of 0.031 and 0.036 while the templates still carry a shared 0.05.
+🔑 **The lesson a resume should take is the reverse of the one this block used to
+teach.** The shared-working-tree hazard is real and is still the first thing to
+check, but "not mine" is a claim like any other and this one was made from
+filenames rather than from a run. Attribute a red arm by running it against your
+own last-green sha, not by recognising the file it sits in.
 DONE:
 - Plan authored and committed (this file; sha in the log).
 - Routing settled: Fable withdrawn on measurement, Codex added as a second
@@ -473,11 +493,71 @@ DONE:
     on the expired, CHOPPY on the short. `svi_metrics.instant_regime` is the
     instant read and `flow_regime` is the confirmed one (`tracker.py:107` says
     so, and `:269` assigns `_confirmed_regime` to it).
-NEXT: **P2 step 3b, the `STOP_RUN_RECLAIM` detector itself, red against the
-fixture above and then green.** The design is settled and its coding calls are
-in DECIDED; what is left is writing it. Then step 4 (log-only emission: the
-detector emits to the episode log and nowhere else), then P2's verify clause and
-the §2.1 dual review.
+- **P2 step 3b (the detector), RED committed 2026-08-24 as `5432301e`, GREEN at
+  `7c40cd30`, with `0e48b831` between them.** `episodes/detectors/__init__.py`
+  and `episodes/detectors/stop_run_reclaim.py`;
+  `tests/episodes/test_stop_run_reclaim.py` carries the parametrized replay over
+  all four fixture episodes plus the unit arms, and `tests/episodes` is 65 green.
+  The red failed at collection on
+  `ModuleNotFoundError: No module named 'booksmart.episodes.detectors'`.
+  `0e48b831` is the middle commit because the full suite surfaced step 2's
+  migration-registry defect, which is mine and is corrected above.
+  - **The fixture was analysed against the ruleset BEFORE a line of the detector
+    was written**, which is why the implementation passed 21 of 21 on its first
+    run. A scratch script printed each episode's window bars, markers, and
+    absorptions next to the rule that would judge them, so all four verdicts were
+    known reachable and the negative arms were known present rather than hoped
+    for.
+  - **The confirmation window opens at the BREAK, not at the reclaim**, and this
+    is the one rule the tape forced. 1714's confirming `DEFENDED_LEVEL` lands 9
+    seconds before its reclaim bar closes, so requiring confirmation strictly
+    after the reclaim rejects a real one on an artifact of minute quantisation.
+    What the window still excludes is the pre-break state, which is the thing
+    that would actually be wrong to count.
+  - **Expiry is stamped at the DEADLINE, not at the event that notices it.**
+    Otherwise every expired duration becomes a function of feed cadence, which is
+    the one thing a fitted prior must not depend on. The replay cannot pin this,
+    because 1799's triggering bar lands exactly on its deadline, so it needed a
+    unit arm whose trigger is strictly later.
+  - **`deadline` being non-None IS the reclaimed state.** One field, so there is
+    no second flag that could disagree with it, and `_expire` reads the same
+    field that `on_bar` sets.
+  - **Two constructs were REMOVED rather than left as survivors**, which is the
+    honest answer when a mutation has no test that could kill it. `confirmed_at`
+    became a bool, because nothing read the stamp: a confirmation before the
+    reclaim resolves at the reclaim and one after it resolves at itself.
+    `_break_phase`'s upper `<= at` bound went, because `_break_phase` runs only at
+    open time and a pull stamped after the break cannot reach it.
+  - **Verified:** `tests/episodes` 65 passed; that plus
+    `tests/test_core_postgres_migration.py` 69 passed; ruff clean on
+    `src scripts tests`; full suite 6505 passed, 27 skipped, 1 failed, and that
+    one failure is the step-2 defect `0e48b831` closes.
+  - **Mutation-checked: 32 mutants, all killed on the second pass, null control
+    survives.** Four survived the first pass and every one was a TEST gap rather
+    than a code defect, which is the result worth carrying:
+    - **M08** (reclaim `>` becomes `>=`): no arm had a close exactly AT the
+      level. This is "a statistic asserted only at saturation" again, one
+      boundary further out.
+    - **M16** (pre-break confirmations count): the arm fed its marker before the
+      sweep, so no candidate existed yet and the guard was never reached. **An
+      unexercised guard is not a covered guard.** The real case is an
+      out-of-order stamp, so every arm now feeds the marker after the sweep with
+      a stamp that may be earlier.
+    - **M17** (band `>` becomes `>=`): the arithmetic was exact, at
+      `(4622.0 - 4620.0) / 0.10 == 20.0`; the ASSERTION was the fault.
+      `detector.tracked == []` is satisfied by an expiry just as well as by the
+      promotion it meant to check, so it now collects verdicts across all three
+      calls. **Assert the verdict, never emptiness.**
+    - **M31** (pull prune removed): a memory bound with no verdict consequence,
+      hiding behind a private name. `_pulls` became `recent_pulls`, public like
+      `tracked`, and the bound is pinned directly.
+NEXT: **P2 step 4, log-only emission.** The detector emits to the episode log
+through `record_episode` and nowhere else: no Telegram, no signal path, no
+frontend. Then P2's verify clause, then the §2.1 dual review. **Migration 0040 is
+still unapplied and stops being inert at this step** (see the warning at the top
+of this block): apply it WITH or AHEAD of the image that carries the emission,
+never after, because a missing table is a caught exception and a dropped batch
+rather than a crash.
 ⚠️ **Two premise corrections measured 2026-08-24, and they replaced what §P2's
 verify clause says about the round-trip. Kept here because §P2 still says the
 old thing.** First, **`bd_session` cannot test this table.**
@@ -640,6 +720,24 @@ ship**, since the asymmetry would be arbitrary rather than ruled, unlike OPT.1's
 fade-only R5. And the detector **holds no clock**: expiry is evaluated on the
 stamp of the next event fed to it, which is the SVI-flip doctrine (event, not
 clock) applied mechanically rather than merely respected.
+Added 2026-08-24 from P2 step 3b, the calls the IMPLEMENTATION turned up rather
+than the design, all coding calls, and so taken alone. **Expiry is stamped at the
+DEADLINE**, not at the event that notices it, so an expired duration is never a
+function of feed cadence. **`deadline` being non-None is the reclaimed state**,
+one field rather than a flag beside it that could disagree. **The reclaim is a
+strict inequality**, `close > level` for a long and `close < level` for a short,
+so a close exactly on the level is not a reclaim. **Direction comes from the
+level's ROLE**, support long and resistance short, never from the sweep's own
+side, because the role is what the caller already has and what defines the
+pattern. **A second break of a level already tracked on the same side is
+dropped**, so one break is one row. **`vacuum_lookback_s` rides on the priors**
+even though it changes a phase rather than a verdict, because locked decision 6
+says a stated constant ships on the row. **`recent_pulls` is public**, like
+`tracked`, because its bound is a real property of the detector and a private
+name is how a mutation on it survives unnoticed. And **two constructs were
+removed rather than shipped unpinnable**: `confirmed_at` became a bool, since
+nothing reads the stamp; and `_break_phase`'s upper `<= at` bound went, since
+`_break_phase` runs only at open time.
 OPEN: nothing. Both operator items closed the same day (see below), and OPT.2
 shipped on route 1 at `b547a6f8`.
 Nothing on the emission route is open. The thread question is settled: each
