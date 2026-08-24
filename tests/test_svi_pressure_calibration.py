@@ -43,6 +43,44 @@ direct measurement on the widest window, 0.1435, agrees to within 1.3 %.
 Cost, priced on 1,480 closes at 500 against 1,850 at 400: gold gets 25 % more
 closes by identity and 54.5 % more clearing the gate. Leaving the gate at 0.13
 would have trebled them, which is why D234 called the re-derivation forced.
+
+``neutral_threshold`` joins it 2026-08-24 (D378), for the same reason one step
+earlier in the ladder. It had never been given the per-product treatment its
+sibling got: a bare dataclass default of 0.05 shared by all three products with
+no key on ``SVITemplate`` at all. The two thresholds do different jobs, and that
+is why moving the pressure gate could not have fixed ES. ``neutral_threshold``
+is the base chop gate (``tracker.py:554``) and produces DRIFT at ``:562``, so it
+decides CHOPPY against directional; ``regime_pressure_threshold`` is tested only
+INSIDE the DRIFT branch at ``:565``, so it decides DRIFT against TRENDING and
+nothing else.
+
+Shared, the 0.05 landed in a different place on each product. Measured over
+``svi_metrics`` 2026-08-17 to 08-22 on ``|signed_pressure_short|``:
+
+    GC (GCZ6, n=863)   p50 0.0415  p75 0.0778  p90 0.1054   0.05 sits at p57.71
+    ES (ESU6, n=544)   p50 0.0265  p75 0.0449  p90 0.0643   0.05 sits at p79.04
+    NQ (NQU6, n=664)   p50 0.0304  p75 0.0517  p90 0.0730   0.05 sits at p74.25
+
+Predicted directional share is ``100 - percentile(0.05)``, giving ES 22 %,
+NQ 26 % and GC 43 % against measured 14.3 %, 22.4 % and 34.4 %: the ordering is
+exact and NQ matches to a tenth.
+
+**GC's percentile is the anchor**, because GC's regime mix is the one accepted
+as correct. Each product's value is its own distribution read at p57.71:
+
+    GC  0.0502 -> 0.050   (back at p57.71)
+    ES  0.0314 -> 0.031   (p57.54 after rounding)
+    NQ  0.0357 -> 0.036   (p57.83 after rounding)
+
+GC's 0.0502 rounding back to the 0.050 it already ships is the check on the
+whole derivation: the anchor round-trips to the shipped default. Three decimal
+places holds every product within 0.3 percentile points of the anchor.
+
+**Not measured and it matters, and this is part of what was ruled rather than
+commentary on it:** regime mix is an input to the directive and nobody has
+scored what changing it does downstream. *ES speaks more* is not *ES speaks
+better*, and a later reader finding ES more talkative must not read these
+constants as evidence the change helped.
 """
 
 from __future__ import annotations
@@ -60,6 +98,14 @@ LIVE_TEMPLATES = [
     ("gc-default.yaml", 0.145),
     ("es-draft.yaml", 0.065),
     ("nq-draft.yaml", 0.075),
+]
+
+# (template, each product's own distribution read at GC's p57.71 anchor, 3dp).
+# D378. See the module docstring for the sample that produced them.
+LIVE_NEUTRAL = [
+    ("gc-default.yaml", 0.050),
+    ("es-draft.yaml", 0.031),
+    ("nq-draft.yaml", 0.036),
 ]
 
 
@@ -127,3 +173,70 @@ def test_gold_bucket_volume_and_gate_moved_together():
     gc = load_svi_config(load_template(TEMPLATES_DIR / "gc-default.yaml"))
     assert (gc.bucket_volume, gc.regime_pressure_threshold) == (400, pytest.approx(0.145))
     assert SVIConfig().bucket_volume == 400
+
+
+# ---------------------------------------------------------------------------
+# D378: the neutral floor gets the same per-product treatment, one step earlier
+# in the ladder. It decides CHOPPY against directional, which is the gate that
+# was actually keeping ES quiet.
+
+
+@pytest.mark.parametrize("template_name, expected", LIVE_NEUTRAL)
+def test_each_product_resolves_its_measured_neutral_floor(template_name, expected):
+    """The chop gate the tracker reads is the product's own, not gold's."""
+    config = load_svi_config(load_template(TEMPLATES_DIR / template_name))
+    assert config.neutral_threshold == pytest.approx(expected)
+
+
+def test_the_products_do_not_share_one_neutral_floor():
+    """The whole point of D378: three products, three floors.
+
+    This is the arm that was failing before the change, and it failed silently:
+    ``SVITemplate`` carried no ``neutral_threshold`` key, so all three products
+    resolved the same 0.05 dataclass default and nothing in the suite noticed.
+    ``regime_pressure_threshold`` has had this guard since T9; the floor did
+    not, which is exactly how it kept an undiagnosed shared value for months.
+    """
+    resolved = {
+        name: load_svi_config(load_template(TEMPLATES_DIR / name)).neutral_threshold
+        for name, _ in LIVE_NEUTRAL
+    }
+    assert len(set(resolved.values())) == 3, resolved
+
+
+def test_the_neutral_floors_are_ordered_by_product_dispersion():
+    """ES < NQ < GC, which is what anchoring on one percentile means.
+
+    Not a restatement of the constants above. A common percentile read across
+    three distributions must come back ordered by their dispersion, and the
+    measured p75s are ES 0.0449, NQ 0.0517, GC 0.0778. So this is the arm that
+    fails if someone later "fixes" a quiet product by raising its floor toward
+    gold's, which inverts the finding rather than applying it: the reason ES was
+    quiet is that a floor calibrated on gold's wider distribution sits at ES's
+    p79, and moving ES up is the direction that made it quiet in the first
+    place.
+    """
+    floors = {
+        name: load_svi_config(load_template(TEMPLATES_DIR / name)).neutral_threshold
+        for name, _ in LIVE_NEUTRAL
+    }
+    assert (
+        floors["es-draft.yaml"] < floors["nq-draft.yaml"] < floors["gc-default.yaml"]
+    ), floors
+
+
+def test_gold_keeps_the_neutral_dataclass_default():
+    """Gold's floor and the dataclass default are one number, and stay one.
+
+    Same contract as ``test_gold_keeps_the_dataclass_default`` above, and the
+    same reason: the dataclass defaults are documented as the GOLD figures
+    (``svi/config.py:17``). It is also the check on the derivation itself.
+    Gold's value was not chosen, it was read off gold's own distribution at the
+    anchor percentile and came back 0.0502, which rounds to the 0.05 already
+    shipping. Had gold's yaml needed a different number from the default, the
+    anchor would not have been gold's current percentile and the whole premise
+    of D378 would have been wrong.
+    """
+    assert SVIConfig().neutral_threshold == pytest.approx(0.05)
+    gc = load_svi_config(load_template(TEMPLATES_DIR / "gc-default.yaml"))
+    assert gc.neutral_threshold == SVIConfig().neutral_threshold
