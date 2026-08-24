@@ -553,7 +553,16 @@ STATUS: IMPLEMENTATION IS COMPLETE EXCEPT THE C2-GATED TAIL. Corrected 2026-08-1
         struck anyway because the ONE AUTHORITATIVE SITE PER FACT rule below makes this block the
         single home for current state, so a stale number here is not a dated record, it is the
         answer a resume gets. (No line anchor on that rule on purpose: this edit moved it.)
-        HEATMAP_STORE_ENABLED is still false, on all three products and not only GC.
+        ~~HEATMAP_STORE_ENABLED is still false, on all three products and not only GC.~~
+        ✅ **SUPERSEDED 2026-08-24 10:22Z: ROW 9a IS DONE. `HEATMAP_STORE_ENABLED` is now `true` on
+        GC and false on ES and NQ**, which is the one-product rollout A4 step 5 asks for. GC was
+        recreated alone at 10:22:48Z on the first attempt with no classifier refusal, `timescaledb`,
+        `nats` and the bridge stayed `Running`, and `BookSmartDockerAutoHeal` went `Disabled` then
+        back to `Ready`. `public.heatmap_columns` went from **zero rows** to writing five tiers for
+        `GCZ6` alone, `min_level_count` 0 and `max_level_count` 609 to 644 across the tiers, which
+        sits against §72's measured 673 in-band levels for GC. No `heatmap.store_inert` line, and the
+        recorder boot refusal this flip arms did not fire because Postgres was ready. The remaining
+        rows are 9b and 9w.
         ⚠️ THE SCHEDULE TABLE'S `Release` COLUMN STILL READS CONTESTED ON NINE ROWS. That is the
         29-site release-state staleness this block's own rule names, which the 2026-08-16 ruling
         left NOT SCHEDULED on purpose. Resolve release state from here, not from that column.
@@ -1176,6 +1185,39 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       exists to catch, and it would mean the producer is gated on something else as well.
       ⏮ **ROLLBACK is one line and one recreate**: put `docker-compose.yml:46` back to `"false"` and
       run the same `up -d booksmart`. Nothing needs unwinding, because the store only appends.
+
+      ✅ **ROW 9a RAN AND PASSED, 2026-08-24 10:22:48Z, FIRST ATTEMPT AND NO REFUSAL.** The recreate
+      touched `booksmart-booksmart-1` alone; `timescaledb`, `nats` and `rithmic-bridge` all read
+      `Running` rather than `Recreated`, so no tape was lost. Autoheal went `Disabled` and came back
+      `Ready`. Every criterion above is met: `HEATMAP_STORE_ENABLED=true` in the container, no
+      `heatmap.store_inert` line anywhere in the boot's 219 log lines, and `public.heatmap_columns`
+      filling for `GCZ6` and no other instrument. Five tiers are writing, `max(level_count)` 609,
+      633, 640, 644 and 644 for tiers 0 to 4, which sits 4.3% under §72's measured 673 in-band levels
+      for GC and is the agreement that matters. The recorder boot refusal that this flip arms did not
+      fire, because Postgres was ready, which is the fail-safe behaving as designed rather than an
+      untested path.
+      ⚠️ **ONE OBSERVATION THAT LOOKED LIKE A DEFECT FOR TWO MINUTES AND IS NOT ONE, recorded so the
+      next reader does not re-diagnose it.** For the first roughly 90 seconds the store wrote columns
+      with `level_count = 0` on every tier: at 10:23:46Z there were 55 rows and `max(level_count)`
+      was still 0. That is the BOOK WARM-UP after a recreate, not an empty path. The book refills
+      from the bridge over the first minute or so, `sampler.py:185` reads `get_resting_levels()` off
+      it, and `sampler.py:191` says storing an empty column is deliberate: "POC D10's row_count = 0
+      is a render rule, not a storage rule". By 10:25:36Z the counts were in the 600s. 🔑 **The tell
+      that separates warm-up from a dead path is that the ROW COUNT rises while `level_count` stays
+      0**, so query both together and re-query before concluding anything.
+      🔑 **AND A TRAP THAT BELONGS TO ROW 9b RATHER THAN TO THIS ROW, found while baselining and
+      worth more than the baseline was.** `public.heatmap_columns` is a **hypertable**, so its rows
+      live in chunks and the obvious size query reads the empty parent:
+      `pg_total_relation_size('public.heatmap_columns')` returned **16 kB** while
+      `hypertable_size(...)` returned **608 kB** on the same rows at the same instant, an undercount
+      of about 38x. Row 9b's whole deliverable is a 24-hour size and a compression ratio, so the
+      naive query would have produced a confident number that is wrong by more than an order of
+      magnitude, and nothing about its output would have looked wrong. Use
+      `timescaledb_information.hypertables` joined to `hypertable_size()`, and note that
+      `sum(length(frame))` is a third number again (about 353 kB here) because `frame` is TOASTed
+      out of line.
+      ▶ **THE CHAIN NOW RESUMES AT ROW 9b**, which needs 24 hours of GC store data, so the earliest
+      it can be harvested is 2026-08-25 10:2xZ. Row 9w additionally needs a Saturday.
 
       ✅ D-G IS ANSWERED AND C2 IS RUN, 2026-08-18. IT PASSES, AND THE PASS IS CONDITIONAL: the
       lever works only with a NON-ZERO delay between the two frames. Five runs, positive control

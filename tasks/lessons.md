@@ -5042,3 +5042,34 @@ before this command returns".**
 
 Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
 [[feedback-verify-the-premise-not-just-the-code]].
+
+## 2026-08-24. The obvious size query reads an empty parent, and a hypertable is 38x bigger than it says
+
+Baselining `public.heatmap_columns` before turning the store on for GC, I asked for its size the way
+anyone would: `pg_total_relation_size('public.heatmap_columns')`. It answered **16 kB**. On the same
+rows at the same instant, `hypertable_size()` answered **608 kB**, and `sum(length(frame))` answered
+a third number again, about 353 kB, because the frame column is TOASTed out of line.
+
+`pg_total_relation_size` is documented to include indexes and TOAST, so it is the right function and
+it is not lying. The table is a **Timescale hypertable**, so the rows live in chunks and the parent
+relation is nearly empty. The function reports what it was asked about.
+
+**The reason this is worth an entry rather than a footnote is what the wrong answer looks like.** It
+is not an error, an empty result, or a warning. It is a plausible, well-formatted size in the right
+units, and 16 kB for a table that has been filling for three minutes is exactly what a small table
+would return. There is no tell. The only way to catch it is to already know the table is a
+hypertable, or to cross-check against a second instrument that cannot share the mistake.
+
+The cost was going to land one row later. Row 9b's entire deliverable is a 24-hour store size and a
+compression ratio, which is the input to a retention and sizing decision. Had that harvest run the
+obvious query, it would have reported a number wrong by more than an order of magnitude, in the
+direction that says "this is free, keep everything".
+
+**The rule.** Any size or row-count question about a table in this database gets
+`timescaledb_information.hypertables` checked first, and a hypertable gets `hypertable_size()`. More
+generally: when a measurement is the deliverable rather than a step toward one, take it with two
+instruments that fail differently, and reconcile them before writing the number down. Here the
+second instrument cost one query.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[sample-count-changed-meaning-mid-column]].
