@@ -1036,8 +1036,56 @@ def _is_vp_restatement(row: dict, tags: tuple[str, ...] | None) -> bool:
     return bool(tags) and all(t in _VP_STRUCTURE_TAGS for t in tags)
 
 
+def _fresh_wall_strikes(ctx: dict) -> tuple[tuple[float, str], ...]:
+    """The gamma walls a ranked level may be annotated against, with their tags.
+
+    Deliberately the same gate block 3 uses to build the wall magnets themselves:
+    a stale or partial chain must not be able to mark a book level through a side
+    door that the walls are barred from walking through.
+    """
+    options = ctx.get("options")
+    if not isinstance(options, dict) or not _options_fresh(ctx):
+        return ()
+    walls: list[tuple[float, str]] = []
+    for key, tag in (("call_wall_strike", "call_wall"), ("put_wall_strike", "put_wall")):
+        strike = _as_float(options.get(key))
+        if strike is not None and strike > 0:
+            walls.append((strike, tag))
+    return tuple(walls)
+
+
+def _wall_at_row(
+    centre: float,
+    row: dict,
+    walls: tuple[tuple[float, str], ...],
+    params: ConstructionParams,
+) -> str | None:
+    """Which wall, if any, sits inside this ranked row's OWN bin (OPT.2).
+
+    Half the row's bin width, NOT ``target_match_ticks``. That parameter is a
+    single tick where a grid bin is twenty of them on GC, so matching on it would
+    put a wall inside the tolerance about one time in twenty and ship an
+    annotation that is correct and invisible. Same half-bin rule the grid itself
+    matches a far stack on.
+
+    A row carrying no width of its own falls back to the product's grid width,
+    which is what ``level_grid_ticks`` is validated equal to at ``:207``.
+    """
+    if not walls:
+        return None
+    width = row.get("zone_width_ticks")
+    if not isinstance(width, (int, float)) or width <= 0:
+        width = params.entry_anchor_max_ticks
+    half = width * params.tick / 2
+    for strike, tag in walls:
+        if abs(strike - centre) <= half + 1e-9:
+            return tag
+    return None
+
+
 def _build_catalogue(ctx: dict, params: ConstructionParams) -> tuple[CanonicalMagnet, ...]:
     magnets: list[CanonicalMagnet] = []
+    walls = _fresh_wall_strikes(ctx)
 
     # 1. Ranked heatmap rows: A/B canonical price = placement_price (required);
     #    C canonical price = price_zone.
@@ -1064,12 +1112,31 @@ def _build_catalogue(ctx: dict, params: ConstructionParams) -> tuple[CanonicalMa
             price = zone
         else:
             continue
+        # OPT.2 route 1: a level standing where the gamma is gets the annotation
+        # HERE, on the magnet, and nowhere else. `heatmap_targets_ranked` is the
+        # liquidity specialist's own payload and ("liquidity", "OPT") is a
+        # declared gap cell in the cross-indicator matrix, so writing the wall
+        # back into the row would pass every gate in the repo while breaking the
+        # exact contract the gap cell exists to hold.
+        #
+        # Appended AFTER `_is_vp_restatement` has run, never before: that guard
+        # asks whether the tags are ALL volume-profile tags, so a wall tag put in
+        # front of it would flip a skipped row into a kept one and quietly add a
+        # magnet standing for evidence that is already in the catalogue.
+        #
+        # `confluence` and not merely the tag, because nothing reads a magnet's
+        # `source_tags` and a tag alone would be inert. Confluence is the second
+        # key in both magnet sorts, so it is what stops a defended level at the
+        # put wall and one in open space scoring identically.
+        wall_tag = _wall_at_row(zone if zone is not None else price, row, walls, params)
+        if wall_tag is not None:
+            tags = (tags or ()) + (wall_tag,)
         magnets.append(
             CanonicalMagnet(
                 price=price,
                 tier=tier,
                 source="ranked",
-                confluence=bool(row.get("confluence")),
+                confluence=bool(row.get("confluence")) or wall_tag is not None,
                 qualifies_t1=(bool(row.get("qualifies_t1")) if "qualifies_t1" in row else None),
                 source_tags=tags,
                 raw_price=zone,
@@ -1114,15 +1181,11 @@ def _build_catalogue(ctx: dict, params: ConstructionParams) -> tuple[CanonicalMa
         if price is not None:
             magnets.append(_vp_magnet(price, "naked_poc"))
 
-    # 3. Fresh options walls (Tier C), only when coverage is complete.
-    options = ctx.get("options")
-    if isinstance(options, dict) and _options_fresh(ctx):
-        call_wall = _as_float(options.get("call_wall_strike"))
-        if call_wall is not None and call_wall > 0:
-            magnets.append(_wall_magnet(call_wall, "call_wall", params, is_call=True))
-        put_wall = _as_float(options.get("put_wall_strike"))
-        if put_wall is not None and put_wall > 0:
-            magnets.append(_wall_magnet(put_wall, "put_wall", params, is_call=False))
+    # 3. Fresh options walls (Tier C), only when coverage is complete. Same
+    #    `walls` the annotation above read, so the level marked as standing at a
+    #    wall and the wall magnet it stands at cannot come from different sets.
+    for strike, tag in walls:
+        magnets.append(_wall_magnet(strike, tag, params, is_call=(tag == "call_wall")))
 
     return tuple(magnets)
 

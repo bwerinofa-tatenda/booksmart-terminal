@@ -110,6 +110,43 @@ def test_the_match_is_the_levels_own_bin_not_one_tick():
     assert outside[0].confluence is False
 
 
+def test_a_wall_on_the_bin_edge_is_inside_it():
+    """Where the edge IS, not merely which side of it each case falls on. The two
+    arms above sit 0.9 and 1.1 from a 1.00 half-width, so they straddle the rule
+    and a widened or narrowed one still answers both the same way. This one sits
+    on it: the bin is closed at its edge, so a wall exactly 1.00 away is at the
+    level."""
+    cat = _ranked(C._build_catalogue(_ctx([_row(4000.0)], call_wall=4001.0), _gc()))
+    assert cat[0].confluence is True
+
+
+def test_a_tier_a_level_is_matched_on_its_ZONE_not_its_placement():
+    """The strongest levels are exactly where standing at the gamma matters, and
+    they are the one shape whose magnet price is not its zone: A and B carry a
+    placement price front-run off the block. The bin belongs to the zone, so that
+    is what the wall is measured against. Here the placement is 2 ticks under the
+    zone, so a wall 0.9 above the zone is inside the bin and 1.1 above the
+    placement - matching on the placement would answer the other way."""
+    row = _row(4000.0, tier="A", placement=3999.8)
+    cat = _ranked(C._build_catalogue(_ctx([row], call_wall=4000.9), _gc()))
+    assert len(cat) == 1
+    assert cat[0].price == 3999.8
+    assert cat[0].confluence is True
+
+
+def test_a_row_with_no_width_falls_back_to_the_products_grid_width():
+    """Real rows reach this without a width: the golden prompt fixture's own
+    ranked row has no `zone_width_ticks`. The fallback is the product's grid
+    width, 20 ticks on GC, so the half-width is unchanged at 1.00."""
+    bare = _row(4000.0)
+    del bare["zone_width_ticks"]
+    inside = _ranked(C._build_catalogue(_ctx([dict(bare)], call_wall=4000.9), _gc()))
+    assert inside[0].confluence is True
+
+    outside = _ranked(C._build_catalogue(_ctx([dict(bare)], call_wall=4001.1), _gc()))
+    assert outside[0].confluence is False
+
+
 def test_a_stale_chain_marks_nothing():
     """Section 3 of the catalogue only builds wall magnets when coverage is
     complete. The annotation reads the same gate, so a stale chain cannot mark a
@@ -118,6 +155,18 @@ def test_a_stale_chain_marks_nothing():
     ctx["_freshness_meta"] = {"options": {"coverage_complete": False}}
     cat = _ranked(C._build_catalogue(ctx, _gc()))
     assert cat[0].confluence is False
+
+
+def test_a_zero_strike_is_not_a_wall_at_all():
+    """A chain that computed no wall publishes the strike as 0.0 rather than
+    omitting it, which is why block 3 has always required a positive one. Block 3
+    now reads its walls from the same place the annotation does, so this guard is
+    what keeps a magnet from appearing at 0.0 minus the front-run, below every
+    price on the tape and ahead of every real target in the sort."""
+    cat = C._build_catalogue(_ctx([_row(4000.0)], call_wall=0.0, put_wall=3999.5), _gc())
+    walls = [m for m in cat if m.origin == "options"]
+    assert [m.raw_price for m in walls] == [3999.5]
+    assert _ranked(cat)[0].source_tags == ("resting", "put_wall")
 
 
 def test_an_existing_confluence_is_never_cleared():
