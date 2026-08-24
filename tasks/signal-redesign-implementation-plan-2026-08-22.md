@@ -551,9 +551,12 @@ DONE:
     - **M31** (pull prune removed): a memory bound with no verdict consequence,
       hiding behind a private name. `_pulls` became `recent_pulls`, public like
       `tracked`, and the bound is pinned directly.
-NEXT: **P2 step 4, log-only emission.** The detector emits to the episode log
-through `record_episode` and nowhere else: no Telegram, no signal path, no
-frontend. Then P2's verify clause, then the §2.1 dual review. **Migration 0040 is
+NEXT: **P2 step 4, log-only emission. RED IS COMMITTED at `37823129`**
+(`tests/episodes/test_episode_runner.py`, failing at collection on
+`ModuleNotFoundError: No module named 'booksmart.episodes.runner'`); what is
+left is `episodes/runner.py` and its one line of wiring in `main.py`. The
+detector emits to the episode log through `record_episode` and nowhere else: no
+Telegram, no signal path, no frontend. Then P2's verify clause, then the §2.1 dual review. **Migration 0040 is
 still unapplied and stops being inert at this step** (see the warning at the top
 of this block): apply it WITH or AHEAD of the image that carries the emission,
 never after, because a missing table is a caught exception and a dropped batch
