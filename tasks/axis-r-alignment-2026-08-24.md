@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- **STATUS:** all six steps executed. Waiting on the review agent's report.
-- **LAST UPDATED:** 2026-08-24, at the review dispatch
+- **STATUS:** CLOSED. Six steps done, reviewed APPROVE-WITH-NITS, nits acted on, pushed.
+- **LAST UPDATED:** 2026-08-24, at the close
 - **DONE:**
   - `3c6a85b7` the measurement, in `docs/market-dynamics-ledger.md` section 8.12.
   - `b5dfa4be` this spec.
@@ -24,29 +24,43 @@
   - `c98a39b7` step 6, the Vale gate. `python scripts/vale_changed.py --base 3c6a85b7~1` is down to
     two alerts and both are deliberate: `## STATUS` is the fixed block identifier this repo uses in
     13 files, and the second Oxford comma is inside a verbatim operator quote.
-- **NEXT:** the review is DISPATCHED and RUNNING, so do not launch a second one.
-  - **Agent:** one `opus-reviewer` leg on Fable 5 at max effort. Not the two-model council: the
-    operator ruled out the Codex leg for this gate.
-  - **Report path:** `docs/axis-r-alignment-review.md`, already un-ignored in `.gitignore`.
-  - **Commit it reads:** `c98a39b7`, over the range `3c6a85b7~1..c98a39b7`. Its line numbers cite
-    that revision, so resolve a citation with `git show c98a39b7:<path>` rather than by opening the
-    working copy, which two sessions can move.
-  - **Scope given:** D-A4's byte-identical prompt claim first, then whether
-    `configure_reward_floors` still reaches every reader of the moved dicts, serializer
-    non-mutation, the guard's null-the-field-keep-the-row rule, the render map, whether the tests
-    pin the defect or the implementation, and `trace-to-request` on whether the fix reaches ES and
-    NQ rather than GC alone.
-  - **Did it leave anything behind:** `ls docs/axis-r-alignment-review.md`. Empty means the agent
-    died before writing, which is a loss to re-dispatch, not a clean result.
-  - **After it reports:** act on the findings, then the full close (`PYTHONPATH=src python -m pytest
-    tests -q`, `python -m ruff check src scripts tests`, `npx vitest run`, `npx tsc -b --noEmit`),
-    then commit and push.
+- **REVIEW:** returned APPROVE-WITH-NITS. Report at `docs/axis-r-alignment-review.md`, tracked, read
+  against `c98a39b7` over `3c6a85b7~1..c98a39b7`. One `opus-reviewer` leg, Fable 5 at max effort, no
+  Codex leg, so this change has no cross-model check. Zero blockers, zero majors, zero minors: 18
+  checks became 12 candidates and 8 of those were refuted.
+  - The two clearances that carried the risk are proven rather than argued. **D-A4** was checked
+    analytically and by an 80,100-case fuzz of the new predicate against the pre-change one
+    extracted from `3c6a85b7~1`, over four floor configs, zero mismatches, with its one equivalence
+    bound (floor <= 0) named and unreachable. **`configure_reward_floors`** reaches all three
+    readers with no frozen `from X import DICT` copies, and ES and NQ reach is confirmed through
+    `main.py` to `templates.py` per product process.
+  - Two of the three nits were comments this task's own move made stale, so they were fixed in
+    `10e62cee` rather than reported: `gc-default.yaml` cited `ai/prompt_builder.py:117-120` and a
+    guard-test comment said REWARDED carries no side when FLAT is the null-side case. The template
+    is on the `config/` live bind mount, so the ordering check ran first: parsed values identical,
+    golden snapshot green, 84 tests pass. It now cites the identifier, not a line number.
+  - The third nit stands deliberately. `mockAxisR` in `services/mock/fixtures/events.ts` is a
+    second verdict-shaped computation, but it is demo-only and disclaimed. **Do not later "align"
+    it to the real floors**, which would recreate this task's own defect in the mock layer.
+- **NEXT:** nothing. Task closed at `10e62cee` and pushed.
 - **DECIDED:** see "Decisions" below. Do not re-litigate D-A1 through D-A5 on resume. Review is a
   single Fable 5 leg at max effort, not the two-model council (operator, 2026-08-24).
-- **OPEN:** nothing blocking.
-- **NOT MINE, do not chase:** `tests/test_core_postgres_migration.py::test_0005_covers_all_core_model_tables_not_already_migrated`
-  fails on `pattern_episodes`, from the other session's `1b760c48`. It was red before this task
-  touched anything and no file in this task's diff is on its path.
+- **OPEN:** one item, handed over rather than done, because it is a decision whose product is what a
+  trader reads on screen. `frontend/src/features/flow/modules/DeltaModule.tsx:19-20` gates the
+  CUMULATIVE DELTA header badge on a hardcoded product-blind `+/-300`, which is the same defect
+  class this task just closed one column over on the same panel: gold's number applied to ES and NQ.
+  The size of the mismatch is already measured next door, in the calibrated 5m delta floors D262
+  seeded from p95: GC 200, ES 684, NQ 324. The fix is mechanical once the threshold is chosen, and
+  choosing it is not mine.
+  **And the recorded decision it cites does not exist.** The docstring at `:3` says "D15 floor
+  +/-300", but `D15` in `docs/work-inventory.md:190` is the `.gitignore` widening to `.env.prod*`
+  and no other document carries a delta-badge `D15`. So the AGENTS.md rule that a decision-log entry
+  must be changed before removing what it deliberately put there does **not** bind here, because
+  there is no entry. That unblocks the item rather than blocking it.
+- **NOT MINE, and now GREEN:** `tests/test_core_postgres_migration.py::test_0005_covers_all_core_model_tables_not_already_migrated`
+  was red on `pattern_episodes` from the other session's `1b760c48` while this task ran. That
+  session fixed it in `0e48b831`, which lands inside this task's review range without being part of
+  it. The full suite is now clean end to end. Nothing here to chase.
 
 ## The request
 
