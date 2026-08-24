@@ -3,10 +3,11 @@
 ## Status
 
 STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
-closed. **P1 IS RUNNING: items 1, 2 and 3 of 4 are COMPLETE and
-mutation-checked (item 1 was both pollable-only events, item 2 the per-level
-fizzle base rate, item 3 the level grid); item 4 of 4, the session CVD seat and
-firmness, is next.** ✅ **Item 3 is now complete in BOTH halves. LIQ.3 shipped
+closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
+(item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
+the level grid in both halves, item 4 the day CVD seat and window firmness).
+**P2 is next**, and it is the phase where effort changes to xhigh and the §2.1
+dual blind review fires. ✅ **Item 3 completed in BOTH halves. LIQ.3 shipped
 at `8480e526`; OPT.2's wall confluence took route 1 and shipped at `b547a6f8`,
 so nothing in this plan waits on the operator.** ⚠️ **Numbering correction, 2026-08-24:
 this block briefly called those two halves "item 1" and "item 2", which does not
@@ -20,8 +21,9 @@ is unblocked.
 `absorption_event_to_row` names every column it writes, so the image carrying
 item 2 fails every `absorption_events` INSERT against a `0038` database. Apply it
 WITH that image, not after. `alembic heads` reads `0039 (head)` in the tree.
-LAST UPDATED: 2026-08-24. P1 items 1, 2 and 3 closed green, item 2 at
-`fab824b0` and item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2);
+LAST UPDATED: 2026-08-24. **All four P1 items closed green**, item 2 at
+`fab824b0`, item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2), and
+item 4 at `c71b1845`/`bb82478f`;
 P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
 P2's episode-log migration was renumbered 0039 to 0040 the same day, because
 item 2 consumed 0039.
@@ -285,18 +287,67 @@ DONE:
     exactly 1.00 was written BEFORE the pass this time, on the straddle-versus-
     sit rule; the `strike > 0` mutant still survived the first pass and was
     killed by an arm asserting a zero strike builds no wall magnet.
-NEXT: **P1 item 4 of 4, the session CVD seat (DLT.2) and firmness (DLT.3).**
-Wire `full_session_cvd` into the classifier context, and add firmness as one
-field on the existing card row rather than a new row. Read how the classifier
-context is assembled and what already occupies the delta seat before designing,
-because item 2 and item 3 both turned on a stated premise being wrong in the
-code, and item 3's was wrong in three documents at once. Same red-then-green
-shape; **P1 adds, never rewires** still binds, so the first arm is the one
-asserting the existing card fields keep their values when firmness is absent.
-Item 3 adds a third habit worth repeating: after the mutation pass, check
-whether any surviving mutant is a BOUNDARY the arms straddle rather than sit
-on. No subagent is dispatched and none is running; nothing is outstanding
-outside this tree.
+- ✅ **P1 item 4 of 4 COMPLETE, which closes P1.** Red at `c71b1845`, green at
+  `bb82478f`. DLT.2 puts `full_session_cvd` on `get_state`, so it reaches
+  `context["delta"]` (a wholesale passthrough at `context_engine.py:135`) and
+  the prompt renders it as its own Day CVD line naming its anchor. DLT.3 adds
+  `firmness`, the unsigned lots per point, to every standard window row.
+  - ⚠️ **Three claims in Q-DLT.2's framing were wrong in the code, and the
+    design changed because of it.** The prompt DOES already carry a "Session
+    CVD" line, so the day-anchored number needed a second line naming its
+    anchor rather than a seat that did not exist; `full_session_cvd` is NOT
+    persisted, since `SessionCVDModel` stores the killzone `session_cvd`; and it
+    was not in `get_state` at all, only on the `DeltaUpdate` event. The
+    "classifier reads only the rolling windows" half is true, but only of
+    `classify_cumulative_delta`, which reads `ctx["delta"]["timeframes"]` alone.
+  - ⚠️ **The real defect was a SECOND call site, and it is the lesson worth
+    carrying.** `get_state` merges the in-flight bucket into every row AFTER
+    `_compute_state` returns, and recomputes `imbalance` there because it is
+    derived from the delta that merge just moved. Firmness is derived from the
+    same delta, so the row build alone left it stale: a fixture holding 802 lots
+    flushed against 2 in flight produced one row reading `delta` 800 and
+    `firmness` 267.33. Fixed by making `_firmness` a module-level function with
+    both call sites. **Before testing a derived field, count its call sites.**
+  - **Not inert, checked before close:** the rendered prompt carries seven
+    `firmness` values and the Day CVD line. This was checked explicitly because
+    OPT.2 nearly shipped inert one item earlier.
+  - **Golden hashes did NOT move, and that is a pass rather than a gap.** The
+    golden signal fixture's timeframe rows are hand-written literals carrying
+    neither new key, so an old-shaped context still renders byte-identically,
+    which is exactly the "P1 adds, never rewires" clause in §P1's verify line.
+    All three `DeltaUpdate.timeframes` consumers select keys explicitly or pass
+    through, so the delta metric rows stay byte-identical too.
+  - **Verified:** ruff clean, `scripts/vale_changed.py` clean, full suite green.
+  - **Mutation-checked: thirteen mutants, all killed, null control survives.**
+    Two arms exist only because the first pass left survivors, and both gaps
+    were the same shape as item 3's: an unsigned numerator that every other arm
+    left free to carry a sign, and the un-merged row build, which only the
+    emitted `DeltaUpdate` reaches. The zero-numerator boundary arm was written
+    BEFORE the pass, on the straddle-versus-sit rule, and held.
+  - **One existing guard moved, and the FULL suite is what caught it**, not the
+    targeted run: `test_provider_presence_does_not_affect_delta_metrics` ignores
+    the returns fields, and firmness is delta per point, so it is a returns
+    field by construction and joins that set. Not a widening; its absence
+    without a provider has its own arm.
+  - **Noted and not touched:** `delta_rate` is derived from the same delta and
+    is not recomputed in that merge block either. Pre-existing, outside this
+    change, mentioned rather than fixed.
+NEXT: **P2, the episode framework plus one detector end to end. P1 IS
+CLOSED.** Effort changes to **xhigh at P2's review gate**, and P2 is one of the
+two phases whose §2.1 dual blind review is released (D374), so it ends with two
+tracked reports rather than none: `opus-phase-reviewer` on Opus 5 xhigh and
+Codex `gpt-5.6-sol` xhigh, launched concurrently so the blindness is a property
+of the harness. Start at §P2's numbered list: the episode base class, the replay
+harness fed from real stored tape, `store.py` on the batch writer, then
+**migration 0040** (renumbered from 0039, which P1 item 2 consumed). Carry the
+three habits P1 earned into it: read the premise in the code before designing,
+because items 2, 3 and 4 each turned on a stated premise being wrong and item
+4's was wrong inside my own implementation; write the boundary arm BEFORE the
+mutation pass rather than after a survivor forces it; and when a field is
+DERIVED, count its call sites before writing the test, because item 4's real
+defect was a second site that recomputes exactly one of the two derived fields.
+No subagent is dispatched and none is running; nothing is outstanding outside
+this tree.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
@@ -351,6 +402,19 @@ appended **after `_is_vp_restatement`**, which is an ordering the guard's
 rather than its placement price, which is the only shape where the two differ;
 and **block 3 reads the same extractor**, replacing its own copy of the
 freshness and positive-strike gates so the two wall sets cannot drift apart.
+Added 2026-08-24 from P1 item 4, all coding calls and so taken alone: the day
+CVD gets its **own prompt line naming its anchor** rather than replacing the
+existing Session CVD line, which is the killzone one and has been read by the
+model for months; firmness is **unsigned on both sides of the ratio**, because
+direction is already carried by `delta` itself and by the reward check's
+DIVERGENT verdict; it is **None and never a large number** where there is no
+displacement, keeping a flat window distinct from an uncovered one exactly as
+`_format_reward_check` does; a **zero numerator still returns 0.0**, because
+price that moved on no net delta is a real read and the None belongs to the
+denominator alone; the **12h and 24h returns-only rows carry no firmness key**
+at all, since per-trade aggressor sign is unrecoverable from bars; and it is a
+**module-level function rather than an inline expression**, because it has two
+call sites and keeping them in sync is the whole of the defect below.
 OPEN: nothing. Both operator items closed the same day (see below), and OPT.2
 shipped on route 1 at `b547a6f8`.
 Nothing on the emission route is open. The thread question is settled: each
