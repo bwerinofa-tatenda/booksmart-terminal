@@ -4132,6 +4132,43 @@ every head degraded today, because that decides whether changing the head helps.
 probing TCP connect latency to all five heads. NYC came back at 250 to 331 ms and `rprotocol-za` at
 24 to 30 ms, an eightfold gap, in a clean table that ranked ZA first.
 
+## 2026-08-24. Three times in one session I predicted a value the file would have told me
+
+Each one cost more than the `Read` would have, and none of them was a hard question.
+
+1. **The ATR bucket count.** I predicted `atr_points` would fill after 14 contiguous buckets. It
+   needs 15. `geometry.py:230` is `len(bars) < period + 1` and `:264` asks
+   `_trailing_contiguous` for `count=period + 1`. The prediction failed against live data, and only
+   then did I open the file.
+2. **A GC session window.** I wrote that GC's attempts run 12:20Z to 17:30Z. There is no session
+   gate anywhere in this system: attempts fire every ten minutes through 11:20Z and 12:00Z. It was
+   folk knowledge that had been sitting in a tracked file until a grep of `orchestrator.py` and both
+   GC configs turned up nothing at all.
+3. **The JSON client.** I predicted a socket negotiating `booksmart-json-v1` would receive no
+   columns. It received 362, and `server.py:928-936` says plainly that the gate is explicit
+   membership rather than the subprotocol.
+
+**The rule.** When a prediction turns on a value or a branch that lives in a file, read the file
+*before* making the prediction. The instinct that fails here is a good one in the wrong place:
+predicting first and measuring second is right when the answer is in the tape, because the tape has
+to be asked. It is wasted when the answer is in the source, because the source has already been
+written down and cannot surprise you.
+
+**And the second half, which is the one that nearly did damage.** A refuted prediction has two
+explanations, and the cheaper one is almost always that the prediction was wrong. For about a minute
+I had the 362 columns written up as a production defect in the delivery gate. What stopped it was
+refusing to write the finding before opening the file it was about, which is the same discipline as
+"a graph result is a hypothesis; a pasted line is evidence", applied to my own expectations rather
+than to a tool's output. **Treat your own prediction as the least reliable instrument in the room**,
+because it is the only one with no measurement behind it.
+
+Unrelated and not mine to fix, per the surgical-changes rule: the 2026-08-20 entry immediately above
+ends on its setup and never states its finding, so its title promises a lesson the body does not
+deliver.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[deploy-verify-the-premise-not-just-the-code]], [[feedback-read-not-shell-for-files]].
+
 That table is worthless, and worse than worthless, because it is **the exact instrument and the
 exact number** behind the outage recorded two days earlier in `tasks/feed-dark-2026-08-20.md`:
 `scripts/probe_gateway_rtt.py` ranked ZA first on a 30 ms TLS handshake, that ranking became the
