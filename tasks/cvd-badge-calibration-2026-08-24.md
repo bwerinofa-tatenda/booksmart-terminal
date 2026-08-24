@@ -2,16 +2,33 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS
-- **LAST UPDATED:** 2026-08-24, spec written
-- **DONE:** nothing committed yet
-- **NEXT:** write the red backend tests (`tests/indicators/test_delta_reward.py`,
-  `tests/test_analysis_template.py`, `tests/test_serializers.py`) and commit them
-  alone, so the red state is in git history. Verify with
-  `PYTHONPATH=src python -m pytest tests/indicators/test_delta_reward.py -q`.
+- **STATUS:** IN PROGRESS, backend done and green
+- **LAST UPDATED:** 2026-08-24, after the backend green commit
+- **DONE:**
+  - `2c144f2d` spec + STATUS block
+  - `4b2a5b07` red: 14 failures naming `reward.delta_state`,
+    `reward.DIRECTIONAL_DELTA_FLOOR_30M` and the wire field
+  - `29e90e46` green: `reward.py`, `templates.py`, `serializers.py`. Eight
+    mutants applied and all killed; null control green. Full suite 6564
+    passed / 27 skipped, ruff clean.
+- **NEXT:** the frontend red. Add to `frontend/src/types/guards.test.ts` a case
+  pinning that `delta_state` is parsed off the wire and an unreadable value
+  degrades to null, and to `frontend/src/features/flow/FlowModules.test.tsx`
+  cases pinning that the badge reads the wire field rather than comparing
+  `delta` itself. Run from `frontend/`:
+  `npx vitest run src/types/guards.test.ts src/features/flow/FlowModules.test.tsx`.
+  Commit red alone before touching `events.ts`, `guards.ts` or `DeltaModule.tsx`.
 - **DECIDED:** D-B1 to D-B6 below. Do not re-argue them on a resume.
-- **OPEN:** the three `config/templates/*.yaml` edits are STAGED and must not
-  land before the image carries the new dataclass field. See "Deploy ordering".
+- **OPEN:**
+  - The three `config/templates/*.yaml` edits are STAGED and must not land
+    before the image carries `RewardFloorsTemplate.directional_30m`. See
+    "Deploy ordering". Verbatim edit at the foot of this file.
+  - When that edit lands, `tests/indicators/test_delta_reward.py`'s autouse
+    `_gc_floors` fixture starts rebinding the scalar through
+    `configure_reward_floors` and must save and restore it, the way
+    `test_analysis_template.py`'s `_restore_module_state` already does. Today
+    gc-default carries no key, so the fixture cannot move it and the line
+    would be dead.
 
 ## Request
 
