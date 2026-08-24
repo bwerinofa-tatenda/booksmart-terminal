@@ -698,6 +698,53 @@
   after collection. It was **not** in this run. It is the parallel session's in-progress file, so it
   is theirs to land and not mine to touch, but the next session to claim this gate should know the
   6371 covers the tracked tree only.
+  🔁 **THIRD TIME, same day, same leg, and the leg is NOT green at HEAD. 2026-08-24.** That untracked
+  file landed as the parallel session's `efc5abcf test(opt): pin the wall confluence before it
+  exists`, so `git diff --stat df5bd6b0..HEAD -- src/ scripts/ tests/` returns **1 file, 152
+  insertions** and the 6371 above is void.
+  ⚠️ **The re-run needed a DETACHED WORKTREE, and it changed the answer.**
+  `git status --porcelain -- src/ scripts/ tests/` showed `src/booksmart/signals/construction.py`
+  modified and **uncommitted**, so a suite run in this tree would have measured the peer's mid-edit
+  working copy rather than any revision. Run at `bcd1d575` in
+  `<scratchpad>\gate-bcd1d575` under `PYTHONPATH=<worktree>\src`: `python -m ruff check src scripts
+  tests` answers **All checks passed!** exit 0, and the suite is **4 failed, 6376 passed, 27 skipped
+  in 624.20 s**, exit 1, with all four failures in `tests/signals/test_wall_confluence.py`.
+  🔴 **The trap, recorded because it nearly went into this file as a gate claim:** running that same
+  file in the MAIN tree first returned `9 passed, exit 0`, which is the peer's uncommitted
+  implementation answering, not any commit. Had I stopped there I would have certified this leg green
+  over four genuinely failing tests. **A green measured in the shared working tree is evidence about
+  no revision**; the free discriminator is `git status --porcelain` over the **source** paths the test
+  exercises, not over the test's own path. Written up in `tasks/lessons.md` under 2026-08-24.
+  ✅ **What that means for this gate, stated precisely.** `ruff` is green at `bcd1d575`. The suite is
+  green at `bcd1d575` **except** for `efc5abcf`'s four tests, which are deliberately red by their own
+  commit subject, are owned by the parallel session, and are mid red-before-green. The STOP condition
+  - *a test was already failing before your changes started* - covers them, so they are not mine to
+  turn green and not a defect to chase. **They also block nothing before Phase 3**: nothing in rows 8
+  through 9w or in Phase 2 touches `signals/construction.py`. The next session to claim this leg
+  should re-check whether the peer's green half has landed, rather than re-running against the same
+  four.
+  ✅ **CLOSED inside the hour, and the leg IS green, because the peer landed the green half.**
+  `b547a6f8 feat(opt): mark a ranked level standing at a gamma wall` followed `efc5abcf`, and
+  `c1dce992 tasks(opt): record the wall confluence close` closed their own record. With
+  `git status --porcelain -- src/ scripts/ tests/` measured **clean**, re-run at **`c1dce992`** in
+  `<scratchpad>\gate-c1dce992`: `python -m ruff check src scripts tests` answers
+  `All checks passed`, exit 0, and the suite is **6384 passed, 27 skipped, 0 failed** in 508.93 s, exit 0 (job
+  `bm4ud4h1s`). That is four tests beyond the red run's 6380 collected and thirteen beyond
+  `df5bd6b0`'s 6371.
+  🔑 **Both re-runs used a detached worktree rather than this tree, and each one earned it
+  differently.** At `bcd1d575` the tree was dirty and the worktree is what caught the false green. At
+  `c1dce992` the tree was clean at the start, and the worktree is what stops a 508-second run from
+  silently absorbing whatever a peer lands mid-flight - which is precisely how the 6371 came to miss
+  an untracked file. **The condition is not "is the tree dirty now", it is "can it be dirty before
+  this command returns".**
+  ⚠️ **And it went stale a FOURTH time before this block could be committed.**
+  `git diff --stat c1dce992..HEAD -- src/ scripts/ tests/` at `c71b1845` returns **1 file, 200
+  insertions**, a new `tests/ai/test_session_cvd_seat_and_firmness.py`, with
+  `ai/prompt_builder.py` and `indicators/delta/tracker.py` modified and uncommitted beside it: the
+  same red-before-green cycle starting over. **So the green above is a claim about `c1dce992` and
+  about nothing later**, which is the only form a gate claim on this tree can honestly take. Not
+  chased, because it is the parallel session's cycle and nothing before Phase 3 depends on it. Four
+  expiries on one leg in one day is the measurement that settles how this gate has to be written.
   ⛔ **Still does NOT unblock Phase 3.** Step 3.0 is not begun in this session whatever the gate says.
   🔑 **Never `npm run build`** (it writes straight into the live caddy mount) and **never `npm run
   test`** (watch mode, never exits). `npm run typecheck`, never `npx tsc --noEmit` (D349).

@@ -4982,5 +4982,63 @@ about 37 seconds before the suite ended, so it was written after pytest had alre
 says "the suite is green" should say which tree it covers. `git status --porcelain -- <paths>` beside
 the diff is the whole of the extra check.
 
+🔁 **THIRD OCCURRENCE, hours after the second, on the same leg, and it inverts the tell I had just
+written down.** That untracked `tests/signals/test_wall_confluence.py` landed as the parallel
+session's `efc5abcf test(opt): pin the wall confluence before it exists`, so the Python leg was void
+again. Two things then went wrong in sequence and the second one is the lesson.
+
+**First I inferred instead of measuring.** I read that subject as a red-before-green commit, concluded
+the suite at HEAD must now fail, and prepared to invoke the STOP condition - *a test was already
+failing before your changes started* - and stop without running anything.
+
+**Then I measured in the wrong tree, and it told me the opposite of the truth.** Running that one file
+in the main working tree returned `9 passed, exit 0`, and I wrote that up as the subject being
+unreliable and my inference being wrong. It was not.
+`git status --porcelain -- src/ scripts/ tests/` showed `src/booksmart/signals/construction.py`
+modified and **uncommitted**: the peer's in-progress implementation, which is the very thing those
+tests pin. **That green belonged to no commit in the history.** Re-run at `bcd1d575` in a detached
+worktree: `ruff` **All checks passed!**, suite **4 failed, 6376 passed, 27 skipped in 624.20 s**, all
+four failures in that file. The subject was accurate all along and the commit is a genuine
+red-before-green.
+
+🔑 **A spurious PASS is a worse failure than a spurious FAIL, and this tree produces both.** The
+torn-read entry in [[two-sessions-one-working-tree]] is the spurious-failure sign: it costs a re-run
+and it announces itself. This is the other one, and a pass is what a gate claim is actually made of.
+Stopping at "9 passed" would have certified the Python leg green over four genuinely failing tests,
+and would have put a false refutation of a correctly labelled peer commit into the record as well.
+
+🔑 **The rule the third occurrence adds: a green measured in the shared working tree is evidence about
+no revision.** The discriminator is free, but it has to name the **source** paths the test exercises
+rather than the test's own path, because the test file being clean says nothing about whether its
+subject is:
+
+```
+git status --porcelain -- <the source paths under test>   # non-empty => that green is uninterpretable
+git worktree add --detach <scratchpad>\gate-<sha> <sha>   # the measurement
+```
+
+**And the worktree is not only for bulk red.** It was introduced above for fifteen-plus failures of
+unknown ownership. Here it served a routine green re-run and **changed the answer**. The condition
+that calls for it is not "is the suite red" but "is the tree dirty in the paths this claim covers",
+which on a three-session tree is most of the time.
+
+**What this leg's status actually is, stated the way a gate claim should be:** at `bcd1d575`, ruff
+clean, 6376 passed / 27 skipped / 4 failed, where all four failures are `efc5abcf`'s deliberately red
+tests, owned by the parallel session and mid red-before-green. Not mine to turn green, and the STOP
+condition covers them. It blocks nothing before Phase 3 either, none of which touches
+`signals/construction.py`.
+
+✅ **And it closed inside the hour, which is the last piece of evidence that the reading was right.**
+The peer landed `b547a6f8 feat(opt): mark a ranked level standing at a gamma wall`, then
+`c1dce992 tasks(opt): record the wall confluence close`. Re-run at `c1dce992` in a fresh worktree:
+`ruff` clean, **6384 passed, 27 skipped, 0 failed** in 508.93 s. So the four failures were exactly
+what their commit subject said they were, the inference from the subject was correct, and the only
+wrong step in the whole sequence was the measurement I took to check it.
+🔑 **Use a worktree even when the tree is clean, if the command is long.** At `bcd1d575` the tree was
+dirty and the worktree caught a false green. At `c1dce992` it was clean at the start, and the
+worktree is what keeps a 508-second run from absorbing whatever lands mid-flight - the exact way the
+6371 came to miss an untracked file. **The test is not "is the tree dirty now" but "can it be dirty
+before this command returns".**
+
 Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
 [[feedback-verify-the-premise-not-just-the-code]].
