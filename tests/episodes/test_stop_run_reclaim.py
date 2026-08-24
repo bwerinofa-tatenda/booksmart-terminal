@@ -31,8 +31,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from booksmart.episodes.detectors.stop_run_reclaim import StopRunReclaimDetector
 
+from booksmart.episodes.detectors.stop_run_reclaim import StopRunReclaimDetector
 from booksmart.episodes.events import EpisodeEvent
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stop_run_reclaim_tape.json"
@@ -203,17 +203,24 @@ def test_the_priors_in_force_ride_on_every_row():
         "reclaim_window_bars": 3,
         "confirmation_deadline_s": 300.0,
         "confirmation_band_ticks": 20,
+        "vacuum_lookback_s": 120.0,
     }
 
 
-def test_expiry_is_stamped_at_the_deadline_not_at_the_next_event():
-    """The deadline is when the episode expired; the detector only notices on
-    the next event fed to it. Stamping the arrival would make every duration a
-    function of feed cadence, which is the one thing a fitted prior must not
-    depend on."""
-    event = _replay(_by_id(1799))[0]
-    reclaimed_at = event.transitions[-1][1]
-    assert event.resolved_at == reclaimed_at + timedelta(seconds=300)
+@pytest.mark.parametrize(
+    ("near_max_ticks", "floor"),
+    [(100, 5.0), (32, 1.6), (250, 12.5), (10, 1.0)],
+    ids=["gc", "es", "nq", "a-near-cut-small-enough-to-round-away"],
+)
+def test_the_penetration_floor_is_a_fraction_of_the_products_near_cut(near_max_ticks, floor):
+    """0.05 of `near_max_ticks`, which is the per-product proxy for median
+    half-hour travel (Q-LIQ.2). One tick is the hard floor: a product whose
+    near cut is small enough to round the fraction toward zero would otherwise
+    admit every break as an episode."""
+    detector = StopRunReclaimDetector(
+        instrument="GCZ6", tick_size=_GC_TICK, near_max_ticks=near_max_ticks
+    )
+    assert detector.min_penetration_ticks == floor
 
 
 # --- the entry gate, the break character and the confirmation filter ---------
@@ -286,6 +293,16 @@ def test_a_second_sweep_at_a_live_candidate_opens_nothing():
     assert len(detector.tracked) == 1
 
 
+def test_a_bar_completing_at_the_break_does_not_consume_the_window():
+    """The bar that closes at the instant of the sweep is the PREVIOUS minute,
+    so it carries nothing about the break. Counting it would silently shorten
+    every reclaim window by a bar whenever a sweep landed on the boundary."""
+    detector = _detector()
+    _sweep(detector)
+    detector.on_bar(closed_at=_AT, close=4610.0)
+    assert detector.tracked[0].bars_left == 3
+
+
 def test_a_pull_before_the_break_makes_it_a_vacuum_break():
     """Section 5.6: a PULL_UNFILLED at the level makes the reclaim MORE
     meaningful, not less. It rides as a phase name rather than a column,
@@ -317,6 +334,38 @@ def test_a_stale_pull_does_not_reach_the_break():
     assert detector.tracked[0].candidate.phase == "BROKEN"
 
 
+def test_the_pull_memory_stays_bounded():
+    """The prune is a memory bound rather than a guard: what decides the break
+    character is the horizon in `_break_phase`, measured from the break. This
+    is still worth pinning, because the detector runs for weeks and an
+    unpruned list of every pull in that time is a leak nothing else would
+    show."""
+    detector = _detector()
+    for minute in range(20):
+        detector.on_marker(
+            at=_AT + timedelta(minutes=minute),
+            state="PULL_UNFILLED",
+            price_level=_LEVEL,
+            side="BUY",
+        )
+    assert len(detector.recent_pulls) == 3
+
+
+def test_a_pull_away_from_the_level_does_not_reach_the_break():
+    """A tick either side is the whole of "at the level" here. The wider
+    confirmation band would let a pull two dollars away characterise a break it
+    had nothing to do with."""
+    detector = _detector()
+    detector.on_marker(
+        at=_AT - timedelta(seconds=30),
+        state="PULL_UNFILLED",
+        price_level=_LEVEL - 0.2,
+        side="BUY",
+    )
+    _sweep(detector)
+    assert detector.tracked[0].candidate.phase == "BROKEN"
+
+
 @pytest.mark.parametrize(
     ("at_offset_s", "side", "price", "promotes"),
     [
@@ -332,30 +381,44 @@ def test_only_a_confirming_stack_inside_the_window_promotes(
     at_offset_s, side, price, promotes
 ):
     """The band is the level's own zone_width_ticks, 20 here, so 2.0 dollars of
-    GC either side. On the band counts; a tick past it does not."""
+    GC either side. On the band counts; a tick past it does not.
+
+    Every arm feeds the marker AFTER the sweep, so the before-the-break one is
+    a stamp that arrives out of order rather than a marker with no candidate to
+    reach. That is the case the window check actually has to survive: an
+    ordered replay never exercises it, and the bus does not promise order.
+
+    The verdicts are collected across all three calls rather than checked
+    against an empty `tracked`, because a candidate that expired leaves
+    `tracked` just as empty as one that promoted."""
     detector = _detector()
-    if at_offset_s < 0:
-        detector.on_marker(
-            at=_AT + timedelta(seconds=at_offset_s),
-            state="DEFENDED_LEVEL",
-            price_level=price,
-            side=side,
-        )
-        _sweep(detector)
-    else:
-        _sweep(detector)
-        detector.on_marker(
-            at=_AT + timedelta(seconds=at_offset_s),
-            state="DEFENDED_LEVEL",
-            price_level=price,
-            side=side,
-        )
-    _reclaim(detector)
-    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=400), close=4621.0)
-    if promotes:
-        assert detector.tracked == []
-    else:
-        assert [event.verdict.value for event in resolved] == ["EXPIRED"]
+    _sweep(detector)
+    on_marker = detector.on_marker(
+        at=_AT + timedelta(seconds=at_offset_s),
+        state="DEFENDED_LEVEL",
+        price_level=price,
+        side=side,
+    )
+    on_reclaim = _reclaim(detector)
+    later = detector.on_bar(closed_at=_AT + timedelta(seconds=400), close=4621.0)
+    verdicts = [event.verdict.value for event in on_marker + on_reclaim + later]
+    assert verdicts == (["PROMOTED"] if promotes else ["EXPIRED"])
+
+
+@pytest.mark.parametrize(
+    ("close", "reclaims"),
+    [(4620.1, True), (4620.0, False), (4619.9, False)],
+    ids=["back-above", "exactly-at-the-level", "still-below"],
+)
+def test_the_reclaim_needs_a_close_back_THROUGH_the_level(close, reclaims):
+    """A close sitting exactly on the level is not back above it. The break is
+    still unanswered there, and counting it would promote the one shape a
+    trader would not take."""
+    detector = _detector()
+    _sweep(detector)
+    _reclaim(detector, close=close)
+    expected = "RECLAIMED" if reclaims else "BROKEN"
+    assert detector.tracked[0].candidate.phase == expected
 
 
 def test_an_absorption_on_the_defending_side_confirms_too():
@@ -369,3 +432,41 @@ def test_an_absorption_on_the_defending_side_confirms_too():
     )
     resolved = _reclaim(detector)
     assert [event.verdict.value for event in resolved] == ["PROMOTED"]
+
+
+@pytest.mark.parametrize(
+    ("state", "confirms"),
+    [("DEFENDED_LEVEL", True), ("ABSORPTION", True), ("PULL_UNFILLED", False)],
+)
+def test_only_a_stacking_marker_state_confirms(state, confirms):
+    """A pull is the opposite of a defence, so it must not confirm even when it
+    lands on the defending side inside the window."""
+    detector = _detector()
+    _sweep(detector)
+    detector.on_marker(
+        at=_AT + timedelta(seconds=30), state=state, price_level=_LEVEL, side="BUY"
+    )
+    assert detector.tracked[0].confirmed is confirms
+
+
+def test_the_expiry_deadline_is_inclusive():
+    """An event landing exactly on the deadline resolves it. Otherwise a
+    candidate whose tape ends on that instant never resolves at all, and an
+    unresolved candidate is a row the log silently never gets."""
+    detector = _detector()
+    _sweep(detector)
+    _reclaim(detector)
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=65 + 300), close=4621.0)
+    assert [event.verdict.value for event in resolved] == ["EXPIRED"]
+
+
+def test_expiry_is_stamped_at_the_deadline_not_at_the_arriving_event():
+    """The deadline is when the episode expired; the detector only notices on
+    the next event fed to it. Stamping the arrival would make every expired
+    duration a function of feed cadence, which is the one thing a fitted prior
+    must not depend on."""
+    detector = _detector()
+    _sweep(detector)
+    _reclaim(detector)
+    resolved = detector.on_bar(closed_at=_AT + timedelta(seconds=65 + 423), close=4621.0)
+    assert resolved[0].resolved_at == _AT + timedelta(seconds=65 + 300)
