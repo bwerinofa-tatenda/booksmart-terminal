@@ -244,12 +244,42 @@ class StopRunReclaimDetector(EpisodeDetector):
                 continue
             tracked.bars_left -= 1
             if self._is_reclaim(candidate, close):
-                self.advance(candidate, "RECLAIMED", at=closed_at)
+                # The transition is clamped and the deadline is NOT, and the
+                # split is the point. `_require_forward` measures every later
+                # event against `last_transition_at`, which a confirmation
+                # delivered early can already have moved past this close, so an
+                # unclamped advance raises inside the handler and the episode
+                # leaves no row. The deadline is a different quantity: a wall
+                # clock window measured from when the reclaim actually
+                # happened, so clamping it too would silently lengthen the
+                # confirmation window rather than fix an ordering problem.
+                self.advance(
+                    candidate, "RECLAIMED", at=max(closed_at, candidate.last_transition_at)
+                )
                 tracked.deadline = closed_at + timedelta(seconds=self.CONFIRMATION_DEADLINE_S)
                 if tracked.confirmed:
-                    resolved.append(self._close(tracked, EpisodeVerdict.PROMOTED, at=closed_at))
+                    # Clamped for the same reason the advance above is, and it
+                    # is the SAME condition that makes it necessary: reaching
+                    # here means a route was already recorded, and that is the
+                    # only transition the bus can deliver ahead of this close.
+                    resolved.append(
+                        self._close(
+                            tracked,
+                            EpisodeVerdict.PROMOTED,
+                            at=max(closed_at, candidate.last_transition_at),
+                        )
+                    )
             elif tracked.bars_left <= 0:
-                resolved.append(self._close(tracked, EpisodeVerdict.INVALIDATED, at=closed_at))
+                # And here too, because `confirmed` can be true on this branch:
+                # a confirmation that arrived before any reclaim records its
+                # route and then the window runs out without one.
+                resolved.append(
+                    self._close(
+                        tracked,
+                        EpisodeVerdict.INVALIDATED,
+                        at=max(closed_at, candidate.last_transition_at),
+                    )
+                )
         return resolved
 
     def reset(
@@ -384,7 +414,19 @@ class StopRunReclaimDetector(EpisodeDetector):
         yet, so dropping it before a `resolve` that can raise loses the row for
         good, and the bus swallows the exception on the way past. Resolving
         first turns any such failure into a row that arrives later, by expiry,
-        rather than one that never arrives."""
+        rather than one that never arrives.
+
+        The forward clamp is deliberately NOT here, and that is worth stating
+        because moving it here is the obvious tidy-up and it costs two things.
+        `_require_forward` is loud on purpose: a backwards stamp usually means a
+        replay harness fed events out of tape order, and clamping every
+        resolution would convert that from a crash into a silently wrong
+        duration on every fitted row. And the ordering this method exists to
+        guarantee is pinned by a test that reaches it through exactly the raise
+        a central clamp would remove, so the clamp would quietly unpin the
+        guard it is sitting inside. Callers clamp where out-of-order delivery is
+        EXPECTED, which is anywhere the bus can reorder against a recorded
+        transition; everywhere else the raise is the feature."""
         event = self.resolve(tracked.candidate, verdict, at=at)
         self.tracked.remove(tracked)
         return event
