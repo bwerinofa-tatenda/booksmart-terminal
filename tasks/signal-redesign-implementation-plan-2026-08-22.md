@@ -636,12 +636,25 @@ acted on before both have landed.
 | reads commit | `09018a00` | `09018a00` |
 | report path | `docs/signal-redesign-p2-phase.md` | `docs/signal-redesign-p2-codex.md` |
 | launched by | `Agent` tool, background | `scratchpad/run_codex_p2.sh`, background bash |
-| state | ✅ **LANDED**, 30,328 bytes, committed `c50bca80` | ⏳ still running |
+| state | ✅ LANDED, committed `c50bca80` | ✅ LANDED, committed `ca8b8799` |
+| verdict | REJECT | REJECT |
 
-⚠️ **Leg A has landed and leg B has not, and NOTHING may be acted on yet.** §2.1
-is explicit that both report before any fix, and the reason is mechanical: a fix
-applied between the two legs changes the tree the second one is reading, so its
-citations move and its blindness is destroyed after the fact.
+✅ **BOTH LEGS ARE IN AND ADJUDICATED. The gate is `docs/signal-redesign-p2-consolidated.md`,
+committed `c16eb1be`, and it is the file to read next: one blocker, six majors
+and three minors, with the three disagreements ruled on the code.** Blindness
+held, checked rather than assumed: the only match for leg A anywhere in leg B's
+file is the header line my own script wrote, and leg B reproduced the shared
+blocker with its own probe. The two corroborated findings are B1 (a
+backwards-stamped confirmation destroys the row, which is the one path that
+violates locked decision 3 silently) and M1 (the runner mirrors a delta stream
+with no reset and no rebind).
+
+**P2 does not close here.** B1 and the majors that are coding calls are mine to
+fix under the autonomous-bug-fix ruling, red before green, each one pinned.
+**M7 and the two open questions go back to the operator**, because their product
+is doctrine a human reads rather than a coding decision: the defending side is
+derived geometrically and BOTH promoted fixture episodes promote through that
+route, so a ruling on it changes what the recorded tape is held to say.
 
 ⚠️ **And the same argument applies to THIS FILE, which is why leg A's verdict is
 not written here.** Both legs were handed this plan as design authority, so
