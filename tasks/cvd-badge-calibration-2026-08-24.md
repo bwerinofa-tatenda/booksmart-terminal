@@ -60,8 +60,8 @@
     not know. Both products read gold's 200 until then. **The operator's
     decision is one word: deploy, or wait.** What makes it theirs rather
     than mine is not the edit, which is two lines a product, but the
-    rebuild, which would also ship 25 other commits. See "Deploy ordering",
-    including the measured cost of the gap between the two steps.
+    rebuild. See "Deploy ordering", including the measured cost of the gap
+    between the two steps and the peer canvass of 2026-08-25.
   - When that edit lands, `tests/indicators/test_delta_reward.py`'s autouse
     `_gc_floors` fixture starts rebinding the scalar through
     `configure_reward_floors` and must save and restore it, the way
@@ -153,21 +153,72 @@ That third row is the 2026-08-14 incident exactly, and the autoheal task
 restarts containers every five minutes. **So code ships first and the YAML edit
 follows the rebuild.** Not the other way round.
 
-**I am not running the deploy, and the reason is scope rather than a rule.**
-Nothing blocks it: the 2026-08-16 ruling makes `deploy.ps1` mine to run, the
-working tree is clean as of `a3a2e9a8`, and the database is already at `0041`
-so no migration is pending. What stops it is what the build would carry.
-`deploy.ps1` builds from the tree, so a deploy fired for a badge threshold also
-ships the other session's in-flight signal-redesign P2 work (`ai/orchestrator.py`,
-`core/models.py`, `episodes/store.py`, `recorder/batch_writer.py`,
-`signals/attempts.py`) whose own plan is still open, plus my undeployed D381
-axis-R change. Choosing when that reaches production is not a call this task
-gets to make.
+**I am not running the deploy.** The 2026-08-16 ruling makes `deploy.ps1` mine
+to run and the database is already at `0041`, so no migration is pending. What
+stops it is what the build would carry, and on 2026-08-25 that was measured
+rather than assumed.
 
-Two facts corrected in passing, because both were load-bearing when I drafted
-this section an hour ago and both had gone stale: the tree is no longer dirty,
-and D382's "migrations 0039 and 0040 are still unapplied" no longer holds.
-`select version_num from alembic_version` returns `0041`.
+### Peer canvass, 2026-08-25
+
+Four peer sessions were live, three of them on this repo. All three were asked
+the same three questions before any decision was taken.
+
+| session | verdict | what they hold |
+|---|---|---|
+| `booksmart-terminal-2b` | **HOLD** | `websocket/history_api.py` mid-implementation |
+| `booksmart-terminal-3d` | no objection, argues for tonight | nothing in flight, read-only SQL |
+| `booksmart-terminal-68` | no reply within the window | unknown |
+
+**2b's hold is the binding one and it is a real hazard, not a preference.** The
+tree registers a new `trades` history domain over `public.trades`, but the
+commit carrying its mandatory-parameter validation and its `source='live'` and
+`min_volume` filters is not written yet. Shipping that intermediate state
+exposes a public history domain running an unfiltered scan over an 18M-row
+hypertable at `limit` up to `MAX_LIMIT` 5000, which 2b measured at 1,433 ms
+unbounded. `deploy.ps1:466-471` refuses a dirty tracked tree, so deploying
+through it would mean `-Force` over exactly that. 2b expects to be green within
+the hour and will message when clean.
+
+**A second reason that is independent of 2b, and it survives their tree going
+green.** The unshipped range carries the episodes subsystem (`7c40cd30`,
+`09018a00`, `208a941e`, `5d303427`). `EpisodeRunner` is constructed and
+`subscribe(event_bus)`-ed in `main.py` with **no flag in front of it**, so a
+rebuild starts it in production. Its own comment argues the blast radius is
+small, that it publishes nothing and reaches no delivery path, and shares only
+the batch writer. That is probably right, but it landed at 14:36Z and had
+"three detector defects" and "three runner defects" closed at 17:43Z and
+18:02Z the same day. It is not mine, it makes the system more active, and
+AGENTS.md carries a standing flag on exactly that.
+
+### Three premises corrected by the canvass
+
+1. **The running image is `2026-08-24T11:17:13Z`, not `2026-08-20T12:25:12Z`.**
+   The 08-20 figure is AGENTS.md's and had gone stale; a deploy ran yesterday
+   morning. I had repeated it into the D386 row and into all three peer
+   messages before measuring it. `3d` caught it independently at the same time.
+2. **The lag is 11 image-content commits, not 25.** D334's 25 is a consequence
+   of the same stale date. Measured both ways so neither number gets carried
+   wrongly: **69** commits since the build in total, **11** of them touching
+   `src alembic config skills scripts pyproject.toml Dockerfile`.
+3. **`scripts/` IS in the running image.** `2a051f1` added the `COPY` on
+   08-20T19:29Z, before the 08-24T11:17Z build. `ls -d /app/scripts` inside
+   `booksmart-booksmart-1` returns the directory with 91 entries, where
+   AGENTS.md still says it answers `No such file or directory`.
+
+### One live hazard checked and cleared
+
+`aa45128a` added `neutral_threshold` to all three `config/templates/*.yaml`
+seven minutes AFTER the image was built. That is the live bind mount in front
+of an image that might not know the key, which is the 2026-08-14 crash-loop
+shape exactly. **Probed rather than assumed, from inside the container:** the
+running schema does know the key, and `load_template` succeeds on all three
+files. So it is safe and nothing needs doing. Worth recording because ES and NQ
+were created at 11:17Z and hold the old template cached, so a failure here
+would only have appeared at their next restart.
+
+`.env.prod` is also not staged, per `3d`: last written 2026-08-20T12:09:59Z,
+and all five services declaring `env_file` were created 2026-08-24. So no
+dormant D305 edit detonates on a recreate.
 
 Until the YAML lands, all three products read the in-code default of 200, which
 is gold's calibrated value. ES and NQ therefore inherit gold's number for that
