@@ -4175,3 +4175,43 @@ about 10% at every horizon, so the prior front month carried the same distributi
 
 The sampler writes no rows for dead tape. All 249,843 GCZ6 rows carry `trade_count > 0`, so these
 percentiles are live-tape percentiles already and need no session filter.
+
+## 8.13 The ATR needs fifteen unbroken quarter hours, so a restart leaves the stop blind for nearly four
+
+**Manual:** both. **Evidence:** *measured* for the requirement and the restart cost;
+*not measured and it matters* for the nightly consequence at the end. **Date:** 2026-08-24.
+
+**Source:** `src/booksmart/signals/geometry.py:230` and `:264`; production
+`booksmart_data.signal_attempts.atr_points`, the first day that column existed.
+
+The averaged true range behind the fallback stop is not built from minutes. It is built from
+**15-minute buckets, and it needs fifteen of them, contiguous**, each holding at least 12 of its 15
+minutes. Fifteen rather than fourteen is the ordinary fencepost: fourteen ranges need fifteen closes.
+It also computes over live tape only, so bars written by a history heal to close a restart gap do not
+count, which means **the heal closes the gap for everything except the ATR**.
+
+Measured on 2026-08-24 against a restart at 11:17Z. Live tape resumed at 11:19, so the first whole
+bucket was 11:30 and the fifteenth closed at 15:15. Every attempt carried no ATR until then, **72 of
+them**, and all three products carried a value on the very next round at 15:20: gold 15.64 points,
+the S&P 9.89, the Nasdaq 69.04. **The blind window is three hours forty-five minutes after any
+restart**, and because emission is itself conditional on the ATR, what a restart costs is emissions
+rather than merely stops. That day it took the whole New York morning in gold.
+
+**The part that is not measured and matters.** Gold's tape carries no bars in the 21:00 to 22:00 UTC
+hour, which 3.11 measures as near-empty on both writers. Four consecutive buckets must therefore fail
+the 12-bar minimum every single day, and the lookback is only three buckets longer than the window,
+so the run cannot reach across the gap. **That predicts the ATR goes dark from about 21:00Z to about
+01:45Z every night on all three products, independently of any restart.** It has not been observed,
+because
+the column is one day old at the time of writing; the first chance to check it is the following
+morning.
+
+If it holds, the consequence is not confined to the quiet part of the night. Gold's mean per-minute
+volume by UTC hour over the seven days to 2026-08-24 runs 46 at 20:00, nothing at 21:00, 42 at 22:00
+and 49 at 23:00, but then **83 at midnight and 126 at 01:00**, against a 329 peak at 13:00. So the
+predicted dark window would end only after gold's busiest overnight hour had already passed.
+
+**The practical corollary for anyone scheduling a restart.** The cheapest three hours forty-five
+minutes in gold's day begins at **20:00Z**, because it spans the two quietest live hours with the
+dead break in the middle. The most expensive begins in the New York morning, which is where a restart
+naturally lands if nobody checks.
