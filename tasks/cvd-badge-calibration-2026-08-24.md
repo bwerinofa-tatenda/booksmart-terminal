@@ -274,8 +274,78 @@ because the whole no-flag case rests on it existing:** `main.py:1901` binds
 `batch_writer = writer if settings.recorder_enabled else None`, `:2631` passes
 that same object into the runner, and `episodes/store.py:34` returns before
 `.add` when it is `None` - a clean no-op, not a synchronous-write fallback. So
-`RECORDER_ENABLED=false` stops every episode row. It is blunt, killing the
-other recorders too, so it is the emergency lever and not a posture.
+`RECORDER_ENABLED=false` stops every episode row.
+
+⚠️ **But it is NOT a toggle, and an incident plan that says "just turn it off"
+is wrong. Found by 68, verified here.** `RECORDER_ENABLED` is set nowhere:
+absent from `.env.prod`, absent from both compose files, and `config.py:533`
+defaults it `True`. Pulling it means ADDING a key to `.env.prod` and then
+RECREATING, because `env_file` is read at create. That is **a STOP condition**
+(writing `.env` from code), it is D305's delayed-action shape, and it leaves a
+permanent key someone has to remember to remove. **Trap while you are in
+there:** `.env.prod:37` does carry `RECORDER_MBP_ENABLED`, a different key that
+reads like the lever under pressure.
+
+🔑 **THE ACTUAL LEVER IS `.\scripts\deploy.ps1 -Rollback`, and it is better
+than both the env write and a revert-plus-rebuild.** The script maintains an
+image-tag rollback as a first-class path (`:409-445`): it retags
+`:rollback` to `:latest` for every service and runs `up -d`, with **no
+rebuild**, and it restores the SPA in the same move (`dist.rollback` to `dist`,
+`:386-396`) so the frontend never outlives the backend it was built against.
+The snapshot is taken **from the running containers before the build**
+(`:483-498`), so tonight's deploy captures today's image as the target
+automatically. Confirmed present: `booksmart-booksmart:rollback` resolves to
+`1dbc08c02627`, and `:latest` is `bce3ba18cc7b`, built `2026-08-24T11:17:13Z`,
+which is the running one.
+
+**Its one documented caveat does not bite tonight, and this is the thing to
+re-check before relying on it another day.** `:649` warns that an image
+rollback does not downgrade the schema, so a non-additive migration would
+strand it. Measured: `alembic/versions/` tops out at `0041` and the database
+reads `0041`, so the deploy's migrate step is a no-op and there is nothing to
+strand. **If a later deploy carries an unapplied migration, this lever stops
+being safe and the revert path comes back.**
+
+There is also an automatic health gate that auto-rolls-back on a crash-loop
+(`:593-661`), so the crash-loop case is handled unattended. The flood case is
+not a crash, so it will not trip that gate; the flood is mine to watch for.
+
+⚠️ **`booksmart-terminal-3d` audited the recorder flag as a lever and found
+three things against it** (`docs/episode-kill-switch-audit-2026-08-25.md`,
+`3a32eb16`). The rollback above already answers two of them, and the third
+applies to rollback as well, which is why it changes the TRIGGER rather than
+the lever:
+1. **The flag suppresses rows, not execution.** `EpisodeRunner` is constructed
+   and subscribed unconditionally, so the detector still runs on the hot path.
+   A rollback removes the code, so this one is answered.
+2. **Any lever needs a container recreate, and per ledger 8.13a that opens a
+   3h45m ATR blind window.** This is true of the rollback too. Emission is
+   ATR-conditional, so the response costs signals for most of a session.
+3. **`batch_writer` is the whole tape's switch, not the episode layer's.**
+   Verified here: 101 references across 8 files, including `backfill/`,
+   `monitoring/`, `recorder/capture.py` and `recorder/coverage.py`. Setting it
+   `None` reproduces the 30h persistence outage deliberately to suppress one
+   table. The rollback does not touch it, so this one is answered too.
+
+🔑 **So the trigger is a THRESHOLD, not "any nonzero", because finding 2 means
+the cure costs more than a small dose of the disease.** A handful of
+tracebacks is a note in the morning: record the count, message 68, leave it
+running. Roll back only if the log SIZE is climbing fast enough to matter,
+which the baseline above makes easy to judge. Pulling a 3h45m ATR blackout to
+suppress a dozen stack traces would be the expensive mistake here.
+
+✅ **One thing tonight's timing does buy, and it is the strongest remaining
+argument for not deferring:** the recreate cost in finding 2 is at its annual
+cheapest right now, because all three products are ALREADY dark on ATR from
+the natural nightly break. If this layer has to be rolled back, tonight is the
+cheapest night to do it. Deferring to tomorrow makes both the deploy and its
+possible rollback more expensive.
+
+⚠️ `deploy.ps1` is subject to the unstable safety-classifier refusal (D133,
+D288), so `-Rollback` may be denied on any given attempt. It is a retryable
+event, not a fact about the command. The manual equivalent is
+`docker tag booksmart-<svc>:rollback booksmart-<svc>:latest` per service then
+`up -d`, which is what the script does anyway.
 
 **The residual risk is operational, not correctness.** `event_bus.py:74-79`
 catches per handler, so a raising episode handler cannot break the publisher or
@@ -289,9 +359,9 @@ docker compose --env-file .env.prod -p booksmart logs --tail 200 \
     | grep -cE "Error in event handler|Async handler error"
 ```
 
-Expected zero. Nonzero means `RECORDER_ENABLED=false` and message 68; do not
-debug it, it is theirs. **Four corrections are already baked into that
-command and each one silently returns zero without them:**
+Expected zero. Nonzero means `.\scripts\deploy.ps1 -Rollback` and a message to
+68; do not debug it, it is theirs. **Four corrections are already baked into
+that command and each one silently returns zero without them:**
 
 - **All three product containers, not one.** `EpisodeRunner` is one instance
   per product process, so naming `booksmart` alone watches GC and misses ES
@@ -309,6 +379,28 @@ command and each one silently returns zero without them:**
   sync `def` today, so matching the first alone is correct **now** and goes
   silently blind the day someone makes one `async def`. Matching both survives
   that refactor; a caveat in a task file does not. Found here, fixed by 68.
+
+🔑 **Run a SIZE check beside the grep, because nothing rotates these logs and a
+size delta catches a flood the grep never heard of.** Measured 2026-08-25:
+the json-file driver is in use with **no rotation configured anywhere** - no
+`logging:` block in either compose file, no `log-opts` in the daemon config,
+and `HostConfig.LogConfig` carries a bare `json-file` with an empty option map.
+GC's live log is a single 970,251-byte file with no rotated sibling after about
+six and a half hours up, so the **normal baseline is roughly 150 KB an hour**.
+A traceback per print sits orders of magnitude above that, which makes size the
+more sensitive instrument as well as the more general one. It matters more here
+than it would elsewhere because the Docker VHDX is not sparse: a prune does not
+return the bytes, and only `diskpart compact vdisk` behind a full outage does.
+
+```powershell
+docker run --rm -v /var/lib/docker/containers:/c:ro alpine \
+    sh -c "du -sh /c/*/*-json.log" | sort -h | tail -5
+```
+
+The grep answers "is it the failure we predicted"; the size answers "is
+anything at all pouring into the logs". Only the second one covers a mode
+nobody modelled, and the whole reason this layer is worth watching is that it
+is meeting live tape for the first time.
 
 **Note for anyone running the suite around this deploy:** 68 pushed a
 deliberate red commit, `d160bc45`, the red half of their batch 4 - 9 arms
