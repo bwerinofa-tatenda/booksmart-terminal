@@ -4362,6 +4362,42 @@ minutes in gold's day begins at **20:00Z**, because it spans the two quietest li
 dead break in the middle. The most expensive begins in the New York morning, which is where a restart
 naturally lands if nobody checks.
 
+### 8.13a Update, 2026-08-24 22:30Z: the restart cost is confirmed twice, the nightly prediction is confirmed in part and wrong in two details
+
+**Evidence:** *measured* throughout, from `booksmart_data.signal_attempts` at attempt resolution.
+The relight half is still *not measured and it matters*.
+
+**The three-hour-forty-five-minute restart cost is confirmed on a second, independent event.** GC was
+recreated at 16:14:52Z. Its last ATR before that was **16.95 at 16:10:00Z** and its first after was
+**11.56 at 20:00:00Z**, with every attempt between carrying NULL. That is 3 h 45 min from the
+recreate, and it also settles a question the first measurement could not: a container **recreate**
+costs exactly what a full restart costs, because the ATR is rebuilt from live tape either way. Note
+the relight lands on 20:00 rather than 20:15 because the tape resumed within seconds of 16:14:52,
+so the 16:15 bucket cleared the 12-bar minimum and counted as the first of the fifteen.
+
+**The nightly prediction holds where it can be tested.** At 22:00, 22:10 and 22:20 every attempt on
+all three products carries NULL. The window is real and it is not restart-driven, because ES and NQ
+had not restarted.
+
+**Correction 1, and it is why the window cannot be read off this column alone: there are no attempts
+at all between 21:00Z and 22:00Z.** Not attempts carrying NULL, no rows. All three products stop and
+resume together at 22:00. So for that hour the ATR is neither dark nor lit in the record, and a query
+that counts NULL attempts will silently skip the very hour the prediction is about. Anyone testing
+this needs to check for **absent rows**, not null values.
+
+**Correction 2: the onset is neither a clean 21:00 edge nor simultaneous across products.** ES and NQ
+began failing at **20:30**, and they flickered rather than switching: NULL at 20:30, a value again at
+20:40 (ES 6.66, NQ 40.52), NULL at 20:50. GC stayed lit through 20:50 at 9.80. The flicker is what a
+marginal 12-of-15-minute bucket test looks like as the index products thin into the break, and gold
+holds longer because its evening minute coverage is better. The prediction's "on all three products"
+is right about the destination and wrong about the path.
+
+**Still open: the relight.** The predicted return is ~01:45Z, being 22:00 plus fifteen quarter hours.
+It was not observable at the time of writing, and a deploy was under discussion for that night which
+would have masked it by imposing a restart window of its own. It is a nightly event, so the next
+clean observation is any morning after an undisturbed night: query `signal_attempts` for the first
+non-NULL `atr_points` after 22:00Z and compare against 01:45.
+
 ## 8.14 Aggressor delta starts agreeing with price at about one and a half times a product's own median, and then stops improving
 
 **Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-24.
