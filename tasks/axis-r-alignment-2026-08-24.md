@@ -16,7 +16,7 @@
     D-A4.
   - `0c776dbe` step 4 red, `2ce9bf77` step 4 green: `serialize_delta` attaches `axis_r` per
     timeframe onto the copy it already makes. Three mutations killed.
-  - `e26fb966` step 5 red, `<this commit>` step 5 green: `axis_r` on the wire type and in
+  - `e26fb966` step 5 red, `9f258625` step 5 green: `axis_r` on the wire type and in
     `parseDeltaRow`; `axisR.ts` is a render map with no floors and no predicate; `DeltaTable`,
     `FlowPage`, the mock fixture and three test files follow. Three render mutations killed.
     `grep -rn "AXIS_R_FLOORS\|RETURNS_FLOOR\|axisRVerdict" frontend/src` returns 0.
