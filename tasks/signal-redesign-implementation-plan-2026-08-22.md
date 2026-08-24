@@ -6,12 +6,14 @@ STATUS: IMPLEMENTATION STARTED. P0 IS COMPLETE, all three steps run and
 closed. ✅ **P1 IS COMPLETE. All four items shipped and mutation-checked**
 (item 1 both pollable-only events, item 2 the per-level fizzle base rate, item 3
 the level grid in both halves, item 4 the day CVD seat and window firmness).
-**P2 IS UNDERWAY: steps 1, 2 and 3 of 4 are shipped and mutation-checked.**
+✅ **ALL FOUR P2 STEPS ARE SHIPPED AND MUTATION-CHECKED. What is left in P2 is
+its verify clause and the §2.1 dual review, and no code.**
 `src/booksmart/episodes/` holds `base.py`, `events.py` and `store.py`; migration
 0040 creates `pattern_episodes` and `batch_writer._TABLES` resolves the key.
 `episodes/detectors/stop_run_reclaim.py` holds the first pattern, replayed
 against four real GCZ6 episodes in `tests/fixtures/stop_run_reclaim_tape.json`.
-Step 4 is log-only emission and is next. P2 is the
+`episodes/runner.py` assembles the live bus streams into detector calls and
+records every verdict, wired at `main.py` beside `LevelReactionMonitor`. P2 is the
 phase where effort changes to xhigh and the §2.1 dual blind review fires.
 ⚠️ **P2's four steps were re-scoped on delivery, and the plan's own numbered
 list at §P2 is now the stale one.** That list puts the replay harness and
@@ -47,7 +49,22 @@ item 4 at `c71b1845`/`bb82478f`.
 with the null control surviving.
 **P2 step 3 shipped**, fixture at `25ffc21b`, red at `5432301e`, green at
 `7c40cd30`, with `0e48b831` between them closing step 2's own defect; 32 mutants
-killed with the null control surviving. P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
+killed with the null control surviving.
+**P2 step 4 shipped**, red at `37823129`, green at `09018a00`; 26 of 27 mutants
+killed with the null control surviving and the twenty-seventh proved equivalent.
+**The suite is now FULLY GREEN at 6522 passed, 27 skipped, 0 failed**, which
+closes the one red arm step 3b's close recorded and could not name. Reconciled by
+collection count rather than by re-running the old tree: `pytest --collect-only`
+answers 6533 with the new file ignored and 6549 with it, so step 3b's
+6505 + 27 + 1 was the same 6533 arms and the arm that was failing then is passing
+now. **Nothing in this repo changed it**, since `git diff 7c40cd30..HEAD --
+tests/` is only the new file and no commit landed from the other session, so it
+was that session's uncommitted edit in flight during an 8-minute suite run.
+**Do not read this as the step-2 defect being the cause**: `0e48b831` is an
+ancestor of `7c40cd30`, so that fix was already in the tree when step 3b measured
+the failure, and the attribution written at line 533 does not hold. The arm's
+identity is not recoverable, because the tree that produced it was never
+committed. P2's review gate is released. **Nothing waits on the operator; OPEN is empty.**
 P2's episode-log migration was renumbered 0039 to 0040 the same day, because
 item 2 consumed 0039.
 ⚠️ **CORRECTED 2026-08-24 at step 3b's close, and the correction is the point:
@@ -551,16 +568,68 @@ DONE:
     - **M31** (pull prune removed): a memory bound with no verdict consequence,
       hiding behind a private name. `_pulls` became `recent_pulls`, public like
       `tracked`, and the bound is pinned directly.
-NEXT: **P2 step 4, log-only emission. RED IS COMMITTED at `37823129`**
-(`tests/episodes/test_episode_runner.py`, failing at collection on
-`ModuleNotFoundError: No module named 'booksmart.episodes.runner'`); what is
-left is `episodes/runner.py` and its one line of wiring in `main.py`. The
-detector emits to the episode log through `record_episode` and nowhere else: no
-Telegram, no signal path, no frontend. Then P2's verify clause, then the §2.1 dual review. **Migration 0040 is
-still unapplied and stops being inert at this step** (see the warning at the top
-of this block): apply it WITH or AHEAD of the image that carries the emission,
-never after, because a missing table is a caught exception and a dropped batch
-rather than a crash.
+- **P2 step 4, log-only emission: SHIPPED.** Red at `37823129`
+  (`tests/episodes/test_episode_runner.py`, failing at collection on
+  `ModuleNotFoundError`), green at `09018a00` (`episodes/runner.py`, the wiring
+  in `main.py`, four arms added by the mutation pass). The layer emits through
+  `record_episode` and nothing else: no Telegram, no signal path, no event of
+  its own, and `test_the_episode_layer_reaches_no_delivery_path` scans every
+  `.py` under `episodes/` for an import naming one so a later step cannot add
+  one quietly.
+  - **The wiring is six bus subscriptions, not the trade fan-out.**
+    `main.py:6671` already publishes every `TradeEvent` before the direct
+    `.on_trade(...)` calls, so subscribing keeps the whole change to one
+    construction beside `LevelReactionMonitor` plus one `subscribe(event_bus)`.
+    `near_max_ticks` comes off `heatmap_config`, which is the same near cut the
+    penetration prior is a fraction of.
+  - **Three of the four fields the detector needs are not on the sweep.**
+    `SweepEvent` carries the traded price the break printed at, not the level:
+    the level, its role and its zone width come off the key-level grid, and the
+    regime pair off the last `SVIUpdate`. The break is matched to the nearest
+    level whose half-zone it printed inside, inclusive, because one break has to
+    be one episode.
+  - **Verified:** `tests/episodes` 87 passed; ruff clean on `src scripts tests`;
+    full suite 6522 passed, 27 skipped, **0 failed**.
+  - **Mutation-checked: 27 mutants plus a null control, 26 killed, and the
+    survivor is EQUIVALENT rather than a gap.** Eight survived the first pass:
+    - **M07** (nearest-level tie broken by dict insertion order): no arm had two
+      equidistant levels. The tie itself is arbitrary, but it must not be the
+      order the grid happened to publish in, because a live run and a replay of
+      the same tape can populate the map differently and the row has to match.
+    - **M08** (the minute rolls on `>=` rather than `>`): every arm had one print
+      per minute, so nothing separated "closed by the print that leaves it" from
+      "closed by every print inside it". The discriminating shape is a minute
+      whose HIGH is above the level and whose close is below.
+    - **M13, M14, M15, M17** (the seeding guards on the key level, the regime,
+      the marker and the trade): only `on_sweep`'s guard was pinned, and pinning
+      the other four one arm each is ceremony. One arm asserts the whole STATE
+      is untouched after a full episode replayed under seeding, which is the
+      real contract: what a leak changes is not the row, which the sweep gate
+      already suppresses, but what the first LIVE event then reads.
+    - **M20** (`absorbing_side` replaced by a constant `"BUY"`): the fixture's
+      own absorptions never discriminate, because 1714 is confirmed before its
+      reclaim either way and 1745 is a resistance a BUY cannot confirm. Pinned
+      with a parametrized arm whose BUY leg is the control.
+    - **M16** (the seeding guard on `on_absorption`) survives both passes and is
+      **an equivalent mutant, not a missing arm.** With `on_sweep` gated nothing
+      can be tracked during seeding, and the detector's `_expire` and `_confirm`
+      both iterate `tracked`, so an absorption mutates no state while it is
+      empty. The guard stays anyway: its redundancy is a coupling to a DIFFERENT
+      handler's guard, invisible at the call site, and a later detector that
+      holds absorption state would leak silently without it.
+NEXT: **P2's verify clause, then the §2.1 dual review. No code is outstanding.**
+All four steps are shipped and the suite is fully green. The review is two
+tracked reports, launched blind and concurrent against `09018a00`:
+`opus-phase-reviewer` on Opus 5 xhigh and Codex `gpt-5.6-sol` xhigh, scoped to
+the framework (`episodes/base.py`, `events.py`, `store.py`, migration 0040) plus
+the STOP_RUN_RECLAIM core (`detectors/stop_run_reclaim.py`, `runner.py`) and the
+`main.py` wiring. Write both to `docs/episode-log-p2-gate.md` and
+`docs/episode-log-p2-codex-gate.md` with the matching `!docs/…` lines in
+`.gitignore`, BEFORE acting on either. `ls docs/episode-log-p2-*.md` is the one
+command that shows whether a dispatch left anything behind. **Migration 0040 is
+still unapplied and is no longer inert**, because `09018a00` emits: apply it WITH
+or AHEAD of the image carrying that commit, never after, since a missing table is
+a caught exception and a dropped batch rather than a crash.
 ⚠️ **Two premise corrections measured 2026-08-24, and they replaced what §P2's
 verify clause says about the round-trip. Kept here because §P2 still says the
 old thing.** First, **`bd_session` cannot test this table.**
@@ -588,6 +657,16 @@ and when a field is DERIVED, count its call sites before writing the test.
 **Step 1 earned a fourth**: write the test for the guard the IMPLEMENTATION
 turns up, not only the guards the design named, and commit it red on its own
 even when the green is already written.
+**Step 4 earned a fifth, and it is about the WIRING layer specifically.** Six of
+its eight first-pass survivors were guards whose behaviour the fixture replay
+could not separate, because the fixture is a recording of tape that happened and
+a wiring defect shows up only on tape that did not: two levels exactly
+equidistant, two prints inside one minute, an absorption on the wrong side, a
+replay that is still running. **A realistic fixture is the weakest possible
+mutation harness for glue code**, since glue is judged by what it does with
+inputs the recording never contained. Write the constructed arm for every field
+the layer DERIVES or SELECTS, before the mutation pass, and treat the fixture as
+the end-to-end control rather than as coverage.
 DECIDED: everything under "Locked decisions" (section 3), plus the whole of
 section 2. Do not re-argue them at implementation; reopen only through the
 operator. Added 2026-08-23 from P0 step 1, so a resume does not re-derive them:
