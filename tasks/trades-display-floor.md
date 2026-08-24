@@ -1,7 +1,7 @@
 # Trades display floor—separating the chart's drawing floor from the alert gate
 
-**STATUS:** IMPLEMENTING. Operator gave the go. §6 red state is committed; the backend
-filter that turns it green is next.
+**STATUS:** IMPLEMENTING. Operator gave the go. The backend is green and the whole suite
+passes; the mutation pass on the four new guards is next, then the frontend.
 
 **LAST UPDATED:** 2026-08-25
 
@@ -25,23 +25,34 @@ filter that turns it green is next.
   `ws_contract.json` parity gate at `test_frontend_contract.py:350`, and the aggressor-code
   translation (§6 arm 7).
 
-**NEXT:** Two edits to `src/booksmart/websocket/history_api.py`, in one commit, which is
-the green half of the red above. First, in `get_history`, after the `limit` line and beside
-the `options_strikes` special case, reject a `trades` request carrying no positive integer
-`params.min_volume` (`BadRequestError("min_volume_required")`) or no `since`
-(`BadRequestError("since_required")`); `dte_required` at `:1482` is the precedent for the
-form. Second, in `_load_rows`, in the params block alongside the `delta` / `coverage` /
-`specialist_findings` / `signal_attempts` branches, append `model.volume >= min_volume` and
-`model.source == "live"` to `filters`. Both land in `filters`, which the D-H2 boundary-group
-re-fetch at `:1440` reuses, and that reuse is what arm 5 pins. Verify with
-`PYTHONPATH=src python -m pytest tests/websocket -q`, expecting 0 failed.
+- (this commit)—the green half. `_trades_min_volume` (one definition of what counts as a
+  floor, called by both the rejection and the SQL filter so they cannot disagree), the two
+  `BadRequestError` raises in `get_history`, and the `volume >= floor` / `source == 'live'`
+  pair appended to `filters` in `_load_rows`. **`tests/websocket` 286 passed, full suite
+  6574 passed / 27 skipped, ruff clean.**
 
-⚠️ **A bisect landing on the red commit finds a REGISTERED but UNFILTERED domain**, which is
-the one state in this task that must not be deployed: no mandatory `since`, so an unbounded
-scan over an 18M-row hypertable at `limit` up to `MAX_LIMIT` 5000, measured at 1,433 ms. It
-is inert as long as no client requests `domain:"trades"`, and the frontend does not until
-step 4. The peer session on this tree was told to hold its deploy for exactly this reason
-and has agreed.
+**NEXT:** The `pin-the-defect` mutation pass over the four guards this added, run one at a
+time against `PYTHONPATH=src python -m pytest tests/websocket/test_history_trades.py -q`,
+each applied, killed and reverted. The four, and the arm that must be the one to die:
+`since_required` deleted (arm 2), `min_volume_required` deleted (arm 1), `>=` weakened to
+`>` on the volume filter (arm 4, which is the arm that sits ON the boundary), and
+`source == "live"` deleted (arm 3, and arm 5 for the re-fetch). A fifth worth running
+because it is the one a reader would call a simplification: move the two filter appends out
+of `_load_rows` and into the `stmt` builder so the boundary-group re-fetch no longer sees
+them; arm 5 is the only thing that catches it.
+
+Then the frontend, which is a separate commit: `'trades'` into `CONTRACT_HISTORY_DOMAINS`
+(`frontend/src/types/history.ts:44`), its own ring and fetch, and **not** an entry in
+`OVERLAY_DOMAINS`, because when the layer is on it SUPPRESSES `large_trades` rather than
+merging with it (DECIDED 5 and 6). Reuse `largeTradesGear.minPrintSize` as the floor.
+
+⚠️ **A bisect landing on the previous commit `46e39027` finds a REGISTERED but UNFILTERED
+domain**, which is the one state in this task that must not be deployed: no mandatory
+`since`, so an unbounded scan over an 18M-row hypertable at `limit` up to `MAX_LIMIT` 5000,
+measured at 1,433 ms. It is inert as long as no client asks for `domain:"trades"`, and the
+frontend does not until the step above. The peer session on this tree was told to hold its
+deploy for exactly that reason and agreed; **that hold can be released as of this commit**,
+since the filters now land with the registration.
 
 **DECIDED:** (do not re-litigate on resume)
 1. `threshold_contracts` is not moved. GC 20 / ES 25 / NQ 15 stand. D380, re-confirmed.

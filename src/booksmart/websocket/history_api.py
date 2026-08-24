@@ -1074,6 +1074,25 @@ def _apply_byte_budget(pairs: list[tuple[Any, dict]]) -> list[dict]:
     return [row for _, row in pairs[cut:]]
 
 
+def _trades_min_volume(msg: dict[str, Any]) -> int | None:
+    """The ``trades`` drawing floor, or None when the request carries no usable one.
+
+    A non-numeric, non-positive or missing value is all treated the same way, as
+    absent, so ``get_history`` has a single rejection code to return. Both the
+    rejection and the SQL filter call this, which is the point of it being a
+    function: if the two disagreed about what counts as a floor, ``get_history``
+    would accept a value that ``_load_rows`` then silently ignored.
+    """
+    raw = (msg.get("params") or {}).get("min_volume")
+    if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+        return None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
 class HistoryApi:
     """The ``get_history`` / ``get_settings`` / ``set_settings`` backend.
 
@@ -1108,6 +1127,18 @@ class HistoryApi:
         since_raw = msg.get("since")
         since_epoch = int(since_raw) if since_raw is not None else None
         limit = max(1, min(int(msg.get("limit") or min(DEFAULT_LIMIT, spec.cap)), spec.cap))
+
+        if domain_name == "trades":
+            # Both bounds are mandatory and neither is defaulted (D383). A defaulted
+            # floor answers a different question than the caller asked and they cannot
+            # tell which, and an absent window is a 1,433 ms unbounded scan over an
+            # 18M-row hypertable against 52.8 ms bounded to 36 hours. This is the
+            # second domain here to reject rather than default; options_strikes below
+            # is the first, and dte_required is the precedent for the form.
+            if since_epoch is None:
+                raise BadRequestError("since_required")
+            if _trades_min_volume(msg) is None:
+                raise BadRequestError("min_volume_required")
 
         if domain_name == "options_strikes":
             return await self._load_options_strikes(msg, before_epoch, since_epoch, limit)
@@ -1415,6 +1446,18 @@ class HistoryApi:
             outcome = params.get("outcome")
             if outcome:
                 filters.append(model.outcome == str(outcome))
+        if domain_name == "trades":
+            # get_history has already rejected a request with no usable floor, so the
+            # value is never None here. `source` is not a parameter at all: backfill_vp
+            # rows are MINUTE AGGREGATES, 5.06 per cent of the table but 74.0 per cent
+            # of the tail at ten lots, with a 4,330-lot maximum against live's 1,500,
+            # and one of those drawn as a print is a lie to the trader. The seeder and
+            # the coverage orchestrator read the same table and are right to include
+            # them; only a display surface must not. Both land in `filters`, which the
+            # boundary-group re-fetch below reuses, so the completed group is filtered
+            # on exactly the terms the page was.
+            filters.append(model.volume >= _trades_min_volume(msg))
+            filters.append(model.source == "live")
 
         # Wire-column projection (ultra-review 2026-07-20): domains listed in
         # _WIRE_COLUMNS select only the columns their normalizer serializes,
