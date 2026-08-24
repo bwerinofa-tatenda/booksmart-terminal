@@ -31,7 +31,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from booksmart.episodes.runner import EpisodeRunner
 
 from booksmart.core import runtime_flags
 from booksmart.core.event_bus import EventBus
@@ -44,6 +43,7 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
+from booksmart.episodes.runner import EpisodeRunner
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stop_run_reclaim_tape.json"
 
@@ -389,6 +389,110 @@ def test_the_band_is_half_the_zone_and_is_inclusive(sweep_price, opens):
         runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
 
     assert bool(writer.calls) is opens
+
+
+def test_the_tie_is_broken_on_the_price_not_the_publication_order():
+    """Two levels exactly equidistant from a break is a coin flip on which one
+    owns it, and the coin must not be the order the grid happened to publish
+    them in: a live run and a replay of the same tape can populate the map in
+    different orders, and the row has to be the same either way. The lower price
+    wins, which is arbitrary but fixed."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    # Published high-first, so insertion order and the rule disagree.
+    runner.on_key_level(_key_level(seen, 4621.0, "support", 20))
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    # 5 ticks from each.
+    runner.on_sweep(_sweep(at, 4620.5, Side.SELL, -6.0))
+    for minute, price in ((45, 4619.5), (46, 4619.4), (47, 4619.3), (48, 4619.2)):
+        runner.on_trade(_trade(at.replace(minute=minute, second=59), price))
+
+    assert len(writer.calls) == 1
+    assert writer.calls[0][1]["level_price"] == 4620.0
+
+
+def test_a_minute_closes_once_when_the_tape_passes_it():
+    """A minute is closed by the print that leaves it, not by every print inside
+    it. The discriminating shape is a minute whose HIGH is above the level and
+    whose close is below: closing on each print would hand ``on_bar`` the 4621.0
+    print as a close and reclaim a level that the minute actually finished
+    under, which turns an invalidation into a reclaim on intrabar noise."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=10), 4621.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=50), 4619.0))
+    for minute in (46, 47, 48, 52):
+        runner.on_trade(_trade(at.replace(minute=minute, second=30), 4619.0))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["verdict"] == "INVALIDATED"
+    assert row["resolved_at"] == datetime(2026, 8, 21, 6, 48, tzinfo=_UTC)
+
+
+@pytest.mark.parametrize(
+    ("absorbing_side", "verdict", "resolved_at"),
+    [
+        (Side.BUY, "PROMOTED", datetime(2026, 8, 21, 6, 46, tzinfo=_UTC)),
+        (Side.SELL, "EXPIRED", datetime(2026, 8, 21, 6, 51, tzinfo=_UTC)),
+        (None, "EXPIRED", datetime(2026, 8, 21, 6, 51, tzinfo=_UTC)),
+    ],
+    ids=["defends", "wrong-side", "unknown-side"],
+)
+def test_the_absorbing_side_decides_whether_it_confirms(absorbing_side, verdict, resolved_at):
+    """A reclaimed support is confirmed by a BUYER standing there. A seller
+    absorbing into it is the opposite read, and ``absorbing_side`` is nullable on
+    both the event and the stored row, so a side that is not known cannot be the
+    defending one either. The BUY arm is the control: without it the other two
+    would pass on absorptions confirming nothing at all."""
+    runner, writer = _runner()
+    seen = datetime(2026, 8, 21, 6, 40, tzinfo=_UTC)
+    runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
+
+    at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
+    runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
+    runner.on_trade(_trade(at.replace(minute=45, second=30), 4621.0))
+    runner.on_absorption(_absorption(at.replace(minute=45, second=40), 4620.0, absorbing_side))
+    # Closes 06:45 at 06:46:00 on the 4621.0 print: the reclaim.
+    runner.on_trade(_trade(at.replace(minute=46, second=30), 4619.0))
+    # Nothing else confirms, so an unconfirmed reclaim runs to its deadline.
+    runner.on_trade(_trade(at.replace(minute=52, second=30), 4619.0))
+    runner.on_trade(_trade(at.replace(minute=53, second=30), 4619.0))
+
+    assert len(writer.calls) == 1
+    row = writer.calls[0][1]
+    assert row["verdict"] == verdict
+    assert row["resolved_at"] == resolved_at
+
+
+def test_seeding_leaves_every_input_inert():
+    """Stated on the STATE rather than on the absence of a row, because the row
+    is already suppressed by the sweep gate alone: with no candidate open,
+    nothing a replayed marker or trade does can produce one. What a leak would
+    change is the state the first LIVE event then reads - a warm level map, a
+    regime pair from replayed history, an open minute in the past, or pulls that
+    label a live break as ``BROKEN_VACUUM`` off tape from before the restart."""
+    runner, writer = _runner()
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    assert writer.calls == []
+    assert runner.levels == {}
+    assert runner.instant_regime == ""
+    assert runner.confirmed_regime == ""
+    assert runner.open_minute is None
+    assert runner.detector.tracked == []
+    assert runner.detector.recent_pulls == []
 
 
 def test_a_removed_level_stops_owning_a_later_break():

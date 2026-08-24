@@ -2516,6 +2516,7 @@ async def main() -> None:
         load_heatmap_config,
         load_volume_profile_config,
     )
+    from .episodes.runner import EpisodeRunner
     from .feeds.bars import (
         SOURCE_LIVE,
         BarRangeProvider,
@@ -2619,6 +2620,17 @@ async def main() -> None:
         instrument=active_symbol,
         value_reject_enabled=ai_config.value_reject_enabled,
     )
+    # P2.4: the episode log. It subscribes and writes rows; it publishes nothing
+    # and reaches no delivery path, so the only way it can affect the running
+    # system is the batch writer it shares. `near_max_ticks` is the heatmap's
+    # own near cut, which is what the penetration prior is a fraction of.
+    episode_runner = EpisodeRunner(
+        instrument=active_symbol,
+        tick_size=product_spec.tick_size,
+        near_max_ticks=heatmap_config.near_max_ticks,
+        batch_writer=batch_writer,
+    )
+    episode_runner.subscribe(event_bus)
     # Historical hi/lo fusion-candidate provider (rolls up persisted minute bars
     # off the hot path). Constructed only when bar persistence is on AND the
     # feature is enabled; otherwise None and the heatmap candidate cache stays
