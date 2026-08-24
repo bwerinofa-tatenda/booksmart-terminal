@@ -99,6 +99,33 @@ class StopRunReclaimDetector(EpisodeDetector):
     bar itself closing back through the level is the classic hammer reclaim, so
     excluding it would drop a real shape."""
 
+    RECLAIM_WINDOW_S = 600.0
+    """The same window in wall-clock, and BOTH bounds apply.
+
+    A bar reaches this detector only when the tape printed one, so the bar count
+    alone measures minutes that traded rather than minutes that passed. Across a
+    session halt a break can still hold three unspent bars an hour later, and
+    the row would carry ``reclaim_window_bars: 3`` while having been given sixty
+    minutes to reclaim. More wall-clock is strictly more chance to reclaim, so
+    that biases the numerator, and it does so hardest at session edges where the
+    gaps are.
+
+    Bounding it by synthesising the empty minutes was the obvious wrong fix:
+    ``minute_bars`` is sparse and the replay fixture reads it, so inventing bars
+    the table does not hold would break the agreement step 3 was built on. This
+    is generous against ordinary sparse tape (ten minutes for a three-bar
+    window) because its job is to catch the halt, not to tighten the pattern."""
+
+    LEVEL_IDENTITY_BAND_TICKS = 4
+    """How far apart two breaks have to be to be two levels rather than one.
+
+    The grid republishes a shelf at a moved bin before removing the old one, so
+    an exact price comparison treats one logical level as two, opens two
+    candidates, and lets one confirmation promote both. That double-counts the
+    numerator, which is the specific failure this log exists to avoid. The band
+    is deliberately much tighter than the confirmation band: it answers "is this
+    the same shelf", not "is this near the shelf"."""
+
     CONFIRMATION_DEADLINE_S = 300.0
     VACUUM_LOOKBACK_S = 120.0
     CONFIRMING_MARKERS = frozenset({"DEFENDED_LEVEL", "ABSORPTION"})
@@ -145,9 +172,11 @@ class StopRunReclaimDetector(EpisodeDetector):
             priors={
                 "min_penetration_ticks": self.min_penetration_ticks,
                 "reclaim_window_bars": self.RECLAIM_WINDOW_BARS,
+                "reclaim_window_s": self.RECLAIM_WINDOW_S,
                 "confirmation_deadline_s": self.CONFIRMATION_DEADLINE_S,
                 "confirmation_band_ticks": zone_width_ticks,
                 "vacuum_lookback_s": self.VACUUM_LOOKBACK_S,
+                "level_identity_band_ticks": self.LEVEL_IDENTITY_BAND_TICKS,
             },
         )
         self.tracked.append(
@@ -210,30 +239,71 @@ class StopRunReclaimDetector(EpisodeDetector):
                 continue
             tracked.confirmed = True
             if tracked.deadline is not None:
-                resolved.append(self._close(tracked, EpisodeVerdict.PROMOTED, at=at))
+                # The bus does not promise order, so a marker stamped inside the
+                # window can arrive after the bar that reclaimed. It is a real
+                # confirmation and it promotes; what it must not do is stamp the
+                # resolution behind the RECLAIMED transition, which `resolve`
+                # rejects. The episode resolved when the reclaim completed, so
+                # that is the stamp: the same rule the `confirmed` flag already
+                # records, that a confirmation before the reclaim resolves at
+                # the reclaim.
+                resolved.append(
+                    self._close(
+                        tracked,
+                        EpisodeVerdict.PROMOTED,
+                        at=max(at, tracked.candidate.last_transition_at),
+                    )
+                )
         return resolved
 
     def _expire(self, at: datetime) -> list[EpisodeEvent]:
-        """Resolve anything past its deadline, stamped at the DEADLINE rather
-        than at the arriving event. The episode expired when the deadline
-        passed; the detector merely notices on the next event. Stamping the
-        arrival would make every expired duration a function of feed cadence,
-        which is the one thing a fitted prior must not depend on."""
-        return [
-            self._close(tracked, EpisodeVerdict.EXPIRED, at=tracked.deadline)
-            for tracked in list(self.tracked)
-            if tracked.deadline is not None and at >= tracked.deadline
-        ]
+        """Resolve anything past a deadline, stamped at the DEADLINE rather than
+        at the arriving event. The episode ran out when the deadline passed; the
+        detector merely notices on the next event. Stamping the arrival would
+        make every such duration a function of feed cadence, which is the one
+        thing a fitted prior must not depend on.
+
+        There are two deadlines and which one applies is decided by the same
+        field that records the reclaim. A reclaimed candidate is waiting for a
+        confirmation and EXPIRES without one. An un-reclaimed candidate is
+        waiting for the reclaim itself and is INVALIDATED when the wall-clock
+        window lapses, which is the same verdict it gets from running out of
+        bars, because both mean the reclaim did not come.
+        """
+        resolved = []
+        for tracked in list(self.tracked):
+            if tracked.deadline is not None:
+                if at >= tracked.deadline:
+                    resolved.append(
+                        self._close(tracked, EpisodeVerdict.EXPIRED, at=tracked.deadline)
+                    )
+                continue
+            lapsed = tracked.candidate.opened_at + timedelta(seconds=self.RECLAIM_WINDOW_S)
+            if at >= lapsed:
+                resolved.append(self._close(tracked, EpisodeVerdict.INVALIDATED, at=lapsed))
+        return resolved
 
     def _close(
         self, tracked: TrackedBreak, verdict: EpisodeVerdict, *, at: datetime
     ) -> EpisodeEvent:
+        """Resolve FIRST, then stop tracking. The order is the whole guard: the
+        candidate is the only handle on an episode that has not produced its row
+        yet, so dropping it before a `resolve` that can raise loses the row for
+        good, and the bus swallows the exception on the way past. Resolving
+        first turns any such failure into a row that arrives later, by expiry,
+        rather than one that never arrives."""
+        event = self.resolve(tracked.candidate, verdict, at=at)
         self.tracked.remove(tracked)
-        return self.resolve(tracked.candidate, verdict, at=at)
+        return event
 
     def _already_tracked(self, level_price: float, side: str) -> bool:
+        """One logical level, one candidate. The comparison is a band rather
+        than an equality because the grid republishes a shelf at a moved bin
+        before removing the old one, so the same level arrives at two prices."""
+        band = self.LEVEL_IDENTITY_BAND_TICKS * self.tick_size
         return any(
-            tracked.candidate.level_price == level_price and tracked.candidate.side == side
+            abs(tracked.candidate.level_price - level_price) <= band
+            and tracked.candidate.side == side
             for tracked in self.tracked
         )
 

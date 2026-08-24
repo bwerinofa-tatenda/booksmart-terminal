@@ -33,7 +33,7 @@ from pathlib import Path
 import pytest
 
 from booksmart.episodes.detectors.stop_run_reclaim import StopRunReclaimDetector
-from booksmart.episodes.events import EpisodeEvent
+from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "stop_run_reclaim_tape.json"
 
@@ -563,6 +563,27 @@ def test_a_break_at_a_moved_bin_is_the_same_candidate():
     _sweep(detector)
     _sweep(detector, at=_AT + timedelta(seconds=20), level_price=_LEVEL + _GC_TICK)
     assert len(detector.tracked) == 1
+
+
+def test_a_resolve_that_raises_does_not_lose_the_candidate():
+    """`_close` resolves before it stops tracking, and this pins that ordering
+    on its own rather than through a caller.
+
+    The clamp in `_confirm` closes the one path that reached this today, so a
+    mutation putting the removal back first survives every other arm in this
+    file. That makes the ordering unpinned, not correct-by-construction: it is
+    the last thing standing between a raising `resolve` and an episode that
+    leaves no row, and the next caller to close on an unclamped stamp gets no
+    warning. The contract is that a failed resolve costs the row a delay, never
+    the row itself, so the contract is what is asserted.
+    """
+    detector = _detector()
+    _sweep(detector)
+    _reclaim(detector, after_s=65)
+    tracked = detector.tracked[0]
+    with pytest.raises(ValueError, match="ran backwards"):
+        detector._close(tracked, EpisodeVerdict.PROMOTED, at=_AT)
+    assert detector.tracked == [tracked]
 
 
 def test_a_break_at_a_genuinely_separate_level_still_opens():
