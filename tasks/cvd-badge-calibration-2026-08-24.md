@@ -1,9 +1,9 @@
 # CVD header badge: per-product calibration (D386)
 
-## STATUS
+## Status
 
-- **STATUS:** IN PROGRESS, both halves green and mutated, closing
-- **LAST UPDATED:** 2026-08-24, after the frontend mutation pass
+- **STATUS:** DONE in the tree. One half STAGED and not deployed, below.
+- **LAST UPDATED:** 2026-08-24, after the step 6 close
 - **DONE:**
   - `2c144f2d` spec + STATUS block
   - `4b2a5b07` red: 14 failures naming `reward.delta_state`,
@@ -26,19 +26,42 @@
     none read the class. The paying-side arm now asserts text and variant
     together and carries a BALANCED case. Re-mutated and killed; null
     control green, tree clean between arms.
-- **NEXT:** the step 6 close, in one pass from the repo root unless noted.
-  `PYTHONPATH=src python -m pytest tests -q`;
-  `python -m ruff check src scripts tests`; from `frontend/`,
-  `npx vitest run`, `npx tsc -b --noEmit`, `npm run check:no-legacy-client`;
-  then `python scripts/vale_changed.py --base 2c144f2d~1`. Allocate the next
-  free `Dnnn` in `docs/work-inventory.md` and write the row: it must be
-  **D386**, because `DeltaModule.tsx`'s docstring already cites that number
-  and the citation does not resolve until the row exists. Then push.
-- **DECIDED:** D-B1 to D-B6 below. Do not re-argue them on a resume.
+  - `e2cef885` the **D386** row. Seven code sites already cited that number
+    and none of them resolved until it existed.
+  - `dcd8512a` `CVD` into the Vale vocabulary plus its style-guide entry,
+    which is what the two heading alerts on the gate were. `.vale.ini` says
+    the vocabulary and the guide change together, so they did. Probed before
+    adopting rather than assumed: the alert stands with the term absent and
+    clears with it present, and the trigger is the token `CVD` rather than
+    the `(D386)` it sits beside.
+  - **Gates, all green:** `pytest tests -q` **6564 passed / 27 skipped** in
+    522s, `ruff check src scripts tests` clean, `npx vitest run` **145 files
+    / 1607 tests**, `npx tsc -b --noEmit` clean, `check:no-legacy-client`
+    clean, `vale_changed.py --base 2c144f2d~1` **0 on changed lines** with
+    753 suppressed as pre-existing.
+- **NEXT:** nothing in the tree. The only remaining work is the staged YAML
+  under OPEN, which is gated on a rebuild and is the operator's call.
+- **DECIDED:** D-B1 to D-B6 below. Do not re-argue them on a resume. Two
+  more taken during the close:
+  - **The badge's COLOUR is now pinned, not only its wording.** The mutation
+    pass found the variant unheld; a `bear`-to-`bull` swap on the sellers
+    branch survived every arm. Fixed rather than reported (`d11d30a6`).
+  - **`## STATUS` became `## Status`** so the heading passes the gate. The
+    field names inside the block keep their capitals, and `**STATUS:**` is
+    still what a resume greps for. Eight task files use the old heading and
+    two the new one; nothing mechanical reads either.
 - **OPEN:**
-  - The three `config/templates/*.yaml` edits are STAGED and must not land
-    before the image carries `RewardFloorsTemplate.directional_30m`. See
-    "Deploy ordering". Verbatim edit at the foot of this file.
+  - **The ES 480 and NQ 290 half of the recommendation is FINISHED BUT NOT
+    APPLIED, and it is the one thing this task does not close.** The three
+    `config/templates/*.yaml` edits are written verbatim at the foot of this
+    file and must not land before the image carries
+    `RewardFloorsTemplate.directional_30m`, because `config/` is a live bind
+    mount and the strict loader crash-loops on a key the running code does
+    not know. Both products read gold's 200 until then. **The operator's
+    decision is one word: deploy, or wait.** What makes it theirs rather
+    than mine is not the edit, which is two lines a product, but the
+    rebuild, which would also ship 25 other commits. See "Deploy ordering",
+    including the measured cost of the gap between the two steps.
   - When that edit lands, `tests/indicators/test_delta_reward.py`'s autouse
     `_gc_floors` fixture starts rebinding the scalar through
     `configure_reward_floors` and must save and restore it, the way
@@ -148,9 +171,27 @@ and D382's "migrations 0039 and 0040 are still unapplied" no longer holds.
 
 Until the YAML lands, all three products read the in-code default of 200, which
 is gold's calibrated value. ES and NQ therefore inherit gold's number for that
-window, the same way they inherit every other default in this module. That is a
-lateral move from today's product-blind 300, not a regression, and the badge is
-cosmetic.
+window, the same way they inherit every other default in this module.
+
+**That window is a small regression on ES and NQ, and the first draft of this
+paragraph called it a lateral move, which the report's own numbers refute.**
+Corrected here rather than left, because the claim decides how urgent the
+second half of the deploy is. Agreement rises with the size of the delta on all
+three products, so lowering a floor always costs accuracy; the question is only
+how much. GC improves, 300 to 200 being the whole point. **ES gets worse: 200
+sits below its median of 278, so more than half of all filled windows would be
+called directional, against 47.7% at 300 and 33.4% at the calibrated 480.** NQ
+gets worse by less: 200 sits between its median of 180 and its tercile of 291,
+so between a third and a half of windows, against 32.5% at 300.
+
+**So the YAML edit follows the rebuild IMMEDIATELY, in the same sitting, not
+whenever the next session gets to it.** It is a live bind mount, so it takes
+effect on the next template load with no restart, and the exposure is minutes.
+Nothing here is dangerous, the badge is cosmetic and no signal, order, or stop
+reads `delta_state`. What makes it worth stating is that "code first, YAML
+after" reads as a two-item order with no clock on it, and on ES the gap between
+the items is the one interval in this whole change where the terminal is worse
+than it is today.
 
 ## Steps
 
