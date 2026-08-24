@@ -1162,8 +1162,24 @@ Be specific about what data supports your conclusion.
                 if vol_parts
                 else ""
             )
+            # The day-anchored CVD (DLT.2), rendered BESIDE the killzone one
+            # rather than replacing it. The line above is scoped to the current
+            # killzone and resets four times a day, which is not what its label
+            # says and is not something to leave a reader to infer once a second
+            # CVD sits next to it; this line names both anchors. Omitted when the
+            # key is absent, so a context built before this field existed renders
+            # byte-identically.
+            day_cvd = delta.get("full_session_cvd")
+            day_cvd_line = (
+                f"- Day CVD (day-anchored, resets once at the Sydney open; the "
+                f"Session CVD line above resets at each killzone boundary): "
+                f"{day_cvd:+d}\n"
+                if isinstance(day_cvd, int)
+                else ""
+            )
             body = (
                 f"- Session CVD: {delta.get('session_cvd', 0):+d}\n"
+                f"{day_cvd_line}"
                 f"- Returns: {returns_line}\n"
                 f"{regime_line}"
                 f"{vol_line}"

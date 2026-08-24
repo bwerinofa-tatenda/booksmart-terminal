@@ -185,6 +185,32 @@ RETURNS_ONLY_TIMEFRAMES = {
 }
 
 
+def _firmness(delta: int, returns_points: float | None) -> float | None:
+    """Lots per point of displacement over one window (DLT.3).
+
+    Delta only means something against what it bought. The reward check reduces
+    the pair to which side of a floor it landed on; this is that same pair as a
+    continuous quantity, so the 800 lots that move gold four points in Asia stop
+    reading like the 800 that move it one point into a New York wall.
+
+    Unsigned: direction is already carried twice over, by ``delta`` itself and by
+    the reward check's DIVERGENT verdict, and delta spent moving price the wrong
+    way is exactly as firm as delta spent moving it the right way.
+
+    None, never a large number, when there is no displacement to divide by. That
+    covers a window with no bar coverage and one that is exactly flat, which is
+    the same pair ``_format_reward_check`` refuses to conflate.
+
+    A function rather than an expression because it has two call sites: the row
+    build here and the in-flight bucket merge in ``get_state``. It is derived
+    from ``delta``, so it goes stale the moment that merge moves it, which is
+    why ``imbalance`` is recomputed there too.
+    """
+    if not returns_points:
+        return None
+    return round(abs(delta) / abs(returns_points), 2)
+
+
 class DeltaTracker:
     """Multi-timeframe delta engine: 5m/10m/15m/30m/1h/4h/8h.
 
@@ -395,6 +421,10 @@ class DeltaTracker:
                 "window_fill_pct": round(trimmed["window_fill_pct"], 4),
                 "window_seconds": state.window_seconds,
                 "signal_horizon": classify_horizon(state.window_seconds).value,
+                # Lots per point of displacement, over the SAME window the reward
+                # check reads (DLT.3). Recomputed by ``get_state`` when the
+                # in-flight bucket moves ``delta``.
+                "firmness": _firmness(trimmed["delta"], returns_points),
             }
             if include_price_regime:
                 # Displacement label (None when returns are unavailable). PRICE
@@ -453,6 +483,14 @@ class DeltaTracker:
             "instrument": instrument,
             "timeframes": timeframes,
             "session_cvd": self._session_cvd,
+            # The day-anchored total (DLT.2), which until now left the tracker
+            # only on the DeltaUpdate event and so reached the websocket and
+            # nothing else. ``session_cvd`` above resets at each of the four
+            # killzone boundaries, which erases exactly the accumulation this one
+            # exists to carry; publishing both is what lets a reader tell "buyers
+            # have been net long all day" from "buyers are net long this
+            # killzone".
+            "full_session_cvd": self._full_session_cvd,
             "last_price": self._last_price,
         }
 
@@ -537,6 +575,9 @@ class DeltaTracker:
                 total = tf["buy_volume"] + tf["sell_volume"]
                 tf["imbalance"] = round(tf["delta"] / total if total > 0 else 0.0, 4)
                 tf["trade_count"] += bucket.trade_count
+                # Derived from the delta this block just moved, same as
+                # ``imbalance`` above, so it is recomputed rather than carried.
+                tf["firmness"] = _firmness(tf["delta"], tf["returns_points"])
         return state
 
     def get_regime_ladder(self, instrument: str) -> dict:

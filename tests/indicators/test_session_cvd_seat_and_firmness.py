@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 
 from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.core.event_bus import EventBus
-from booksmart.core.types import Side, TradeEvent
+from booksmart.core.types import DeltaUpdate, Side, TradeEvent
 from booksmart.indicators.delta.tracker import TIMEFRAMES, DeltaTracker
 
 _BASE_TS = datetime(2026, 4, 14, 12, 0, 0, tzinfo=timezone.utc)
@@ -146,6 +146,56 @@ async def test_firmness_is_unsigned_so_a_divergent_window_still_has_one():
     right way."""
     tfs = (await _fed(returns_provider=_FakeProvider(_RETURNS))).get_state("GCM6")["timeframes"]
     assert tfs["15m"]["firmness"] == 400.0
+
+
+async def test_selling_is_exactly_as_firm_as_buying():
+    """Unsigned means unsigned on BOTH sides of the ratio. The divergent arm
+    above only varies the denominator's sign, so on its own it leaves the
+    numerator free to carry a sign that would flip every short read negative."""
+    tracker = DeltaTracker(
+        event_bus=EventBus(), returns_provider=_FakeProvider(_RETURNS)
+    )
+    await tracker.on_trade(_trade(Side.SELL, 802, _BASE_TS))
+    await tracker.on_trade(_trade(Side.BUY, 2, _BASE_TS + timedelta(seconds=1)))
+    row = tracker.get_state("GCM6")["timeframes"]["5m"]
+    assert row["delta"] == -800
+    assert row["firmness"] == 266.67
+
+
+async def test_the_emitted_update_carries_a_settled_firmness():
+    """``get_state`` merges the in-flight bucket and recomputes firmness there.
+    ``_emit_delta_update`` does not merge, because it fires from inside the flush
+    with the bucket already in the deques, so the row build is the ONLY thing
+    that sets firmness on the wire. Without this arm that call site is pinned
+    only for the zero case, where delta and buy volume happen to agree."""
+    events: list = []
+    bus = EventBus()
+    bus.subscribe(DeltaUpdate, events.append)
+    tracker = DeltaTracker(event_bus=bus, returns_provider=_FakeProvider(_RETURNS))
+    await tracker.on_trade(_trade(Side.BUY, 802, _BASE_TS))
+    await tracker.on_trade(_trade(Side.SELL, 2, _BASE_TS + timedelta(seconds=1)))
+    # The third trade rolls the second again, which flushes the 2-lot sell and
+    # emits a snapshot with nothing left in flight.
+    await tracker.on_trade(_trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2)))
+    row = events[-1].timeframes["5m"]
+    assert row["delta"] == 800
+    assert row["buy_volume"] == 802
+    assert row["firmness"] == 266.67
+
+
+async def test_a_window_with_no_flow_at_all_is_zero_firm_not_unknown():
+    """The None comes from the denominator, never the numerator. Price that moved
+    three points on no net delta is a real and readable answer: nobody had to
+    spend anything to get it. Reporting that as "no read" would hide the one
+    shape the ratio exists to expose.
+
+    This is also the arm that reaches the row build with the in-flight merge
+    skipped, because an empty bucket has nothing to merge."""
+    tracker = DeltaTracker(event_bus=EventBus(), returns_provider=_FakeProvider(_RETURNS))
+    tfs = tracker.get_state("GCM6")["timeframes"]
+    assert tfs["5m"]["delta"] == 0
+    assert tfs["5m"]["firmness"] == 0.0
+    assert tfs["1h"]["firmness"] is None
 
 
 async def test_a_flat_window_has_no_firmness():

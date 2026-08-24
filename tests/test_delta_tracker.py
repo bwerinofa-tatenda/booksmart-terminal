@@ -532,7 +532,13 @@ class TestReturnsProvider:
     @pytest.mark.asyncio
     async def test_provider_presence_does_not_affect_delta_metrics(self):
         """Identical trade streams with/without a provider must agree on every
-        non-returns field (delta, imbalance, window_fill_pct, CVD)."""
+        non-returns field (delta, imbalance, window_fill_pct, CVD).
+
+        ``firmness`` joined the ignored set with DLT.3 and is not a widening of
+        this guard: it is delta PER POINT, so it is a returns field by
+        construction and is None for every window whenever no provider is wired.
+        That its absence is total rather than partial is asserted directly, in
+        ``test_a_tracker_with_no_returns_provider_still_reports_the_key``."""
         provider = _FakeProvider(
             {seconds: {"returns_points": 9.0, "returns_pct": 1.0} for seconds in (300, 3600)}
         )
@@ -553,7 +559,7 @@ class TestReturnsProvider:
         state_without = without_provider.get_state("GCM6")
 
         assert state_with["session_cvd"] == state_without["session_cvd"]
-        ignored = {"returns_points", "returns_pct"}
+        ignored = {"returns_points", "returns_pct", "firmness"}
         for name in state_without["timeframes"]:
             tf_with = {k: v for k, v in state_with["timeframes"][name].items() if k not in ignored}
             tf_without = {
