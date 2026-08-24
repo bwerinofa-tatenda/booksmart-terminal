@@ -169,11 +169,64 @@ dropped OGV6 with nothing to replace it.
 2026-09-10, so the monthly tab lights up again then, showing a chain 75 days out rather than the
 near-dated gamma. The same gap reopens on the next roll.
 
-### Finished but unapplied
+### Applied on 2026-08-24
 
-Not applied because it changes what the live Rithmic feed subscribes to, which is the standing flag
-in `AGENTS.md` on making the system more active, and because the choice between the two options
-below changes what the GC monthly surface measures. The operator's decision is one word.
+The operator went with Option A, the option this session recommended. Recorded as **D379**, and per
+D298 the recommendation stays this session's rather than becoming the operator's decision.
+
+Three commits, red before green:
+
+| commit | what |
+| --- | --- |
+| `fa9b84df` | red: 8 assertions on the OG termination rule and the candidate walk, all failing |
+| `f42a6ab1` | red: 2 more, for the missing symbology wire found while building the first |
+| `9aef4d1d` | green: the calendar rule, the symbology walk, and the factory wire |
+
+**The plan as written would have shipped inert, and that is the finding worth carrying.** Option A
+rested on the `getattr` hook at `_candidate_option_contracts:1108`, which reads `self._symbology`.
+On the GC path there is no symbology to read: `factory.py:111-115` built the feed with no
+`symbology` argument, so `self._symbology` was `None` and the hook would have found nothing however
+the method was written. Measured before the fix, not inferred - `feed._symbology` printed `None`
+against a feed built through the real factory. `main.py:2878` already resolves the arm and threads
+`options_spec` into `initialize_options_feed`, and both the CBOE branch and the UOA tap use it; only
+the rithmic branch dropped it. The fix threads it there too and defaults to `GCOptionSymbology()`,
+since GC is the only arm that reaches that branch.
+
+This is the same shape as the diligence half of D298: the property the recommendation turned on was
+whether the hook could see the method, and that was verified for the equity path and assumed for
+GC's.
+
+**What shipped, in three places.**
+
+1. `GCContractCalendar.calculate_option_expiry` - the 4th-to-last business day of the month before
+   the contract month, walked back one business day off a Friday or the day before a holiday. It
+   sits beside `calculate_expiry`, which is the 3rd-to-last **futures** rule and one business day
+   out as a substitute (2026-11-25 against 2026-11-24 for December).
+2. `GCOptionSymbology.candidate_monthly_contracts` - the first two calendar months whose termination
+   is on or after today. The walk is over calendar months, which is what reaches the serials.
+3. `_create_nats_options_feed` - threads the arm's symbology into the feed.
+
+The no-hook fallback derivation is deliberately **kept**. It is reachable by any symbology that
+implements no such method, and deleting substantial logic that is not this session's is a STOP
+condition. Two docstrings the change made false were corrected in place: the feed's "serial-month OG
+codes are out of scope for now" and the equity symbology's "GC's symbology has no such method".
+
+**Verification.** Full suite 6409 passed, 27 skipped. Ruff clean on all five touched files. Eight
+mutants, eight kills, no survivors, run in a detached worktree so the shared tree never went red:
+4th-last to 3rd-last, the Friday clause disabled, the pre-holiday clause deleted, the walk-back loop
+deleted, `>=` to `>` on the termination day, the walk restricted to GC futures months, the factory
+wire removed, and the threaded spec symbology ignored. Four are killed by exactly one test each.
+
+**It is not live.** This is Python, so it ships on an image rebuild plus `scripts/deploy.ps1` and
+does nothing until then. It is not a `config/` or `skills/` bind mount, not `frontend/dist`, and not
+`.env.prod`.
+
+**Two things left open.** Whether COMEX lists serial-month OG chains at all is unconfirmed here,
+because they were never requested, so their absence from our history is neutral evidence. The fix
+does not depend on it: OGV6 alone is at DTE 31, inside the cap, so the bucket relights either way.
+And the NQ Friday polling gap below is untouched.
+
+### The options as they stood before the ruling
 
 **Option A, recommended: give GC's symbology a `candidate_monthly_contracts`.** The hook already
 exists, `_candidate_option_contracts:1108` looks it up with `getattr` and falls back to the OG

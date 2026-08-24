@@ -13,9 +13,28 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ### GEX ladder dark buckets: GC monthly OG candidate walk (2026-08-24)
 
-**STATUS:** IN PROGRESS
+**STATUS:** DONE, pending deploy
 **LAST UPDATED:** 2026-08-24
 **DONE:**
+- Fix committed, `9aef4d1d` — `GCContractCalendar.calculate_option_expiry`,
+  `GCOptionSymbology.candidate_monthly_contracts`, and the factory wire that the
+  ratified plan was missing. Two docstrings the change falsified corrected in
+  place. Full suite **6409 passed, 27 skipped**; ruff clean on all five files.
+- Second red, `f42a6ab1` — the ratified plan would have shipped **inert**. The
+  `getattr` hook reads `self._symbology`, and `factory.py:111-115` built the GC
+  feed with no `symbology` argument, so it was `None`. Measured through the real
+  factory before fixing. `main.py:2878` already threads `options_spec`; only the
+  rithmic branch dropped it. This is the diligence half of D298 repeating: the
+  property the recommendation turned on was verified for the equity path and
+  assumed for GC's.
+- Mutation pass — **8 mutants, 8 kills, no survivors**, run in a detached
+  worktree so the shared tree never went red. Four are killed by exactly one
+  test each. Revert confirmed green.
+- **D379** appended to `docs/work-inventory.md`, `7a7caa12`, carrying the
+  ruled-out causes as well as the found one.
+- `docs/gex-ladder-dark-buckets-2026-08-24.md` moved from "finished but
+  unapplied" to applied, with the three commits, the mutation set, and the
+  inert-plan finding.
 - Diagnosis written and tracked, `37231997` — `docs/gex-ladder-dark-buckets-2026-08-24.md`
   plus its `.gitignore` negation. Two symptoms, one rendering rule. NQ 1DTE is
   **not a defect** (Friday snapshot + `rth_only=True`, and the control shows
@@ -33,22 +52,27 @@ Active plan + checklist for current work. Append-only during a task. Mark items
   walked back off Fri 09-25). Over 2024-2032 the Friday clause fires 14 times
   and the pre-holiday clause 4; both are pinned.
 
-**NEXT:** implement Option A, in two edits, then `PYTHONPATH=src python -m pytest tests -q`.
-1. `src/booksmart/core/contract_calendar.py` — add
-   `GCContractCalendar.calculate_option_expiry(month_code, year)` beside its two
-   siblings `calculate_expiry` (futures LTD, 3rd-last) and `calculate_first_notice`.
-2. `src/booksmart/products/base.py` — add
-   `GCOptionSymbology.candidate_monthly_contracts(calendar, today)`, mirroring
-   `EquityIndexOptionSymbology.candidate_monthly_contracts` at `:380`: walk
-   forward over **calendar** months, keep the first two whose OG termination is
-   on/after `today`, emit `OG{code}{year % 10}`. Import `NUM_TO_MONTH_CODE` on the
-   existing `..core.contract_calendar` line.
-No call-site change: `nats_options_feed.py:1108` already looks the method up with
-`getattr` and falls through to the OG derivation when it is absent.
+**NEXT:** nothing in the tree. The code half is closed; the one remaining step is
+the **operator's**, and it is a deploy: this is Python, not a live bind mount, so
+it ships on an image rebuild plus `scripts/deploy.ps1` and does nothing until
+then. After the deploy, the check is one query: `bucket_metrics` on the next GC
+options snapshot should carry a `monthly` key again, and the bridge's
+`symbol_search_request` lines should read `OGU6` / `OGV6` rather than
+`OGZ6` / `OGG7`.
 
 **DECIDED:**
 - **Option A** (symbology hook) over Option B. Operator went with a decision I
   recommended — D298 attribution: this stays mine.
+- The factory wire is **mine**, taken under the autonomous-bug-fix ruling: it is a
+  coding decision, it belongs to this task, and without it the ratified plan does
+  nothing. Threading `options_spec` was preferred over hardwiring
+  `GCOptionSymbology()` because `main.py` already resolves the arm; the
+  `GCOptionSymbology()` default behind it is load-bearing, since `startup.py:33`
+  omits `options_spec` when it is None.
+- The no-hook fallback derivation in `_candidate_option_contracts` is **kept**,
+  not deleted. Both shipped symbologies now implement the hook, so it looks like
+  a superseded path, but it is reachable by any symbology without the method and
+  deleting substantial logic that is not mine is a STOP condition.
 - The rule lives on the **calendar**, not in `options/feeds/config.py`: GC's other
   two date rules are already there, it owns `_nth_last_business_day` and the
   holiday set, and it makes the GC path symmetric with the equity one, which
