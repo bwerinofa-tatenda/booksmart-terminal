@@ -144,6 +144,13 @@ export interface OverlayLiveData {
   buckets: LadderBuckets | null;
   markers: MarkerLive[];
   largeTrades: LargeTradeLive[];
+  /** D383 - raw tape at the trader's drawing floor, which can sit BELOW the alert gate
+   *  that fills `largeTrades`. A separate ring rather than a widening of that one: these
+   *  rows cleared no gate, carry no threshold, and share no `trade_id` with it. The two
+   *  are composed for drawing by `partitionMarks` (`tradeMarks.ts`), never merged. Empty
+   *  unless the MIN PRINT SIZE gear is set, which is what keeps the default profile
+   *  byte-identical to the pre-D383 chart. */
+  trades: LargeTradeLive[];
   ftIds: Set<string | number>;
   absorption: EventPinLive[];
   sweeps: EventPinLive[];
@@ -164,6 +171,7 @@ export function createOverlayData(): OverlayLiveData {
     buckets: null,
     markers: [],
     largeTrades: [],
+    trades: [],
     ftIds: new Set(),
     absorption: [],
     sweeps: [],
@@ -185,6 +193,7 @@ export function resetOverlayData(d: OverlayLiveData): void {
   d.buckets = null;
   d.markers = [];
   d.largeTrades = [];
+  d.trades = [];
   d.ftIds.clear();
   d.absorption = [];
   d.sweeps = [];

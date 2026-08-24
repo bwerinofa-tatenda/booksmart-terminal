@@ -14,7 +14,7 @@ eight mutants applied, eight killed. Only the frontend is left.
   corrected to `ES 25` (D162 moved it and the docstring was never updated; the file's own
   comment predicts exactly this failure one paragraph above).
 - `323eadab`—this spec.
-- (this commit)—the §6 red state: `tests/websocket/test_history_trades.py` (9 arms), the
+- `46e39027`—the §6 red state: `tests/websocket/test_history_trades.py` (9 arms), the
   registry scaffolding in `history_api.py` (`TradeModel` import, `_TRADE_SIDE_WIRE`,
   `normalize_trade_history`, the `DOMAINS` and `_WIRE_COLUMNS` entries), the
   `history.trades` line in `frontend/contract/ws_contract.json` and the `trades` fixture in
@@ -30,7 +30,7 @@ eight mutants applied, eight killed. Only the frontend is left.
   `BadRequestError` raises in `get_history`, and the `volume >= floor` / `source == 'live'`
   pair appended to `filters` in `_load_rows`. **`tests/websocket` 286 passed, full suite
   6574 passed / 27 skipped, ruff clean.**
-- (this commit)—**the mutation pass: eight applied, eight killed, each by the arm that had
+- `fab121d7`—**the mutation pass: eight applied, eight killed, each by the arm that had
   to be the one to die.** No code changed; the runner reverts through
   `git checkout -- <path>` and `git diff HEAD -- src` is empty afterwards.
   1. `since_required` deleted → arm 2.
@@ -52,7 +52,7 @@ eight mutants applied, eight killed. Only the frontend is left.
   shared by every domain on this API, so any mutant strong enough to kill it kills a hundred
   other tests first. Recorded as a known-weak arm rather than dressed up with a mutant that
   would only be measuring someone else's guard.
-- (this commit)—the client-side contract registration: `'trades'` into
+- `3dc31443`—the client-side contract registration: `'trades'` into
   `CONTRACT_HISTORY_DOMAINS`, a mock row generator emitting the six wire keys and no
   `threshold`, its `CURSOR_FIELD` and `ISO_CURSOR_DOMAINS` entries, and the domain-count
   assertion moved 28 to 29. **`npx vitest run` 145 files / 1608 tests passed, `npx tsc -b`
@@ -68,6 +68,31 @@ eight mutants applied, eight killed. Only the frontend is left.
   having run the Python suite and ruff, which I named explicitly, and it was still read as
   green across the board.** The statement was accurate and incomplete at the same time, which
   is the failure mode a shared tree makes expensive. **Name the suite, not the colour.**
+- (this commit)—the chart layer's **red state**, plus the scaffolding that makes each
+  failure an assertion rather than a missing import: the `trades` ring in `data.ts`, the
+  `trades` and `tradesNewestTs` fields on `__overlayProbe`, and `overlays/tradeMarks.ts`
+  carrying `partitionMarks` with its pre-D383 body (returns the alert ring, ignores the
+  tape). **Measured red: 11 failed, 53 passed across the three files**, and each of the
+  eleven for its own reason: the three partition arms on `[40] != [19, 40]`,
+  `[] != [5, 500]` and `[300, 100] != [50, 100, 200, 300]`; five hook arms on an empty
+  ring; one on the gear-raise refetch; and the two popover arms on the floor line still
+  being rendered under MIN PRINT SIZE.
+  ⚠️ **Six arms are GREEN in the red commit and are the weak set**, named here so the
+  mutation pass covers them rather than skipping them: `asks for no tape at all while the
+  gear is 0` (it pins that the default chart is unchanged, which is already true), and
+  three partition arms (`returns every alert`, `hands back the alert objects themselves`,
+  `returns the alert array itself`) that the stub satisfies by construction. This is the
+  same shape as the backend's arms 6 to 9.
+  🔑 **`OverlayPopover.test.tsx` is a rewrite, not an addition, and that is a behaviour
+  change worth reading twice.** D383 makes the #144 warning FALSE for MIN PRINT SIZE: a
+  value below `threshold_contracts` now fetches and draws the tape between the two
+  numbers, so "No effect below the 20 feed floor" would tell the trader the control is
+  dead at exactly the values it was built for. The field therefore carries no floor line
+  at all. **No assertion is lost**: all six original arms are kept verbatim against MIN
+  BLOCK SIZE, where `cob.py`'s `block_min_size` is still a hard floor with no history
+  domain behind it, and two new arms pin the print field's silence above and below the
+  gate. The change to `OverlayPopover.tsx` itself is the deletion of one prop, so no new
+  user-facing wording is invented here—see OPEN.
 
 **NEXT:** The chart layer itself, red first, in `frontend/src/features/chart/overlays/`.
 Five edits. **Items 1 and 2 of the previous NEXT are done and item 3 of it was wrong**; what

@@ -22,6 +22,7 @@ import type { ConnectionSnapshot, DataSource } from '../../services/datasource/D
 import type { ContractEventType } from '../../types/events';
 import { useConnectionStore } from '../../store/connection';
 import { useOverlayFloorsStore } from '../../store/overlayFloors';
+import { OVERLAY_DEFAULTS, useOverlaySettingsStore } from '../../store/overlaySettings';
 import type { RafLike } from './engine/scheduler';
 
 const noopRaf: RafLike = { request: () => 1, cancel: () => undefined };
@@ -32,6 +33,7 @@ const toEpoch = (v: unknown): number =>
 /** raw wire cursor field per overlay domain (matches history_api / the mock). */
 const CURSOR: Record<string, string> = {
   large_trades: 'ts',
+  trades: 'ts',
   large_trade_fts: 'ts',
   absorption: 'timestamp',
   sweeps: 'timestamp',
@@ -54,7 +56,7 @@ function makeDataSource() {
   const cbs = new Map<string, Set<(p: unknown) => void>>();
   const series = new Map<string, Row[]>();
   const connected: ConnectionSnapshot = { state: 'connected', since: 0, topics: [], lastError: null };
-  const historyCalls: { domain: string; since?: number; before?: number }[] = [];
+  const historyCalls: { domain: string; since?: number; before?: number; minVolume?: number }[] = [];
   // request resolution mode: 'auto' resolves immediately; 'defer' parks the reply until
   // flushPending() (in-flight simulation); 'reject' fails the request (transport error).
   let mode: 'auto' | 'defer' | 'reject' = 'auto';
@@ -78,9 +80,24 @@ function makeDataSource() {
       const before = typeof params?.before === 'number' ? params.before : Math.floor(Date.now() / 1000);
       const since = typeof params?.since === 'number' ? params.since : null;
       const limit = typeof params?.limit === 'number' ? params.limit : 1000;
-      historyCalls.push({ domain, since: params?.since as number, before: params?.before as number });
+      const nested = (params?.params ?? {}) as Record<string, unknown>;
+      const minVolume = typeof nested.min_volume === 'number' ? nested.min_volume : undefined;
+      historyCalls.push({
+        domain,
+        since: params?.since as number,
+        before: params?.before as number,
+        minVolume,
+      });
+      // D383 - `min_volume` and a bounded `since` are MANDATORY on the trades domain
+      // (`history_api.get_history` raises `min_volume_required` / `since_required`). A
+      // request missing either is REJECTED, never served empty, so a client that forgot
+      // one must fail here rather than look like a quiet day on the tape.
+      if (domain === 'trades' && (minVolume === undefined || minVolume <= 0 || since === null)) {
+        return Promise.reject(new Error('min_volume_required'));
+      }
       const cursor = CURSOR[domain] ?? 'timestamp';
       let rows = (series.get(domain) ?? []).filter((r) => {
+        if (domain === 'trades' && Number(r.volume) < (minVolume ?? 0)) return false;
         const c = toEpoch(r[cursor]);
         // volume_profile is DATE-keyed server-side: before/since coerce to a DATE and the
         // filter is `date < before_date AND date >= since_date`, so a `before` anywhere
@@ -1061,5 +1078,177 @@ describe('overlay live — the COB block floor reaches the gear (#144)', () => {
       emit('gc', 'COB_SNAPSHOT', cobFrame({ ts: T0 + 800, block_min_size: 45 }));
     });
     expect(floorOf('gc')).toBe(45);
+  });
+});
+
+/**
+ * D383 — the raw tape at a drawing floor BELOW the alert gate. The framing the whole task
+ * turns on: one number gated a phone alert and a chart mark, and only the phone was ever
+ * calibrated. `threshold_contracts` is unchanged and stays the alert gate; this is a
+ * second ring, fetched on its own domain, and composed for drawing by `partitionMarks`.
+ *
+ * The MIN PRINT SIZE gear is what drives it, and its default of 0 is the OFF sentinel, so
+ * every arm here that leaves the gear alone is also pinning that the pre-D383 chart is
+ * unchanged.
+ */
+describe('overlay hydrate — the raw tape below the alert gate (D383)', () => {
+  const setFloor = (v: number) =>
+    useOverlaySettingsStore.getState().setGear('gc', 'largeTradesGear', { minPrintSize: v });
+
+  afterEach(() => {
+    setFloor(OVERLAY_DEFAULTS.largeTradesGear.minPrintSize);
+  });
+
+  /** Raw tape rows, ISO cursors, no `threshold` — the six wire keys and no more. */
+  function stageTape(setSeries: (d: string, r: Row[]) => void, at: number, volumes: number[]) {
+    setSeries(
+      'trades',
+      volumes.map((volume, i) => ({
+        ts: ISO(at + i),
+        instrument: 'GCQ6',
+        price: 2650 + i,
+        volume,
+        side: i % 2 === 0 ? 'BUY' : 'SELL',
+        trade_id: `GCQ6:${at + i}:${i}`,
+      })),
+    );
+  }
+
+  async function mounted(ds: DataSource) {
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    return controller;
+  }
+
+  it('sends the gear as params.min_volume and merges the reply into its own ring', async () => {
+    const { ds, setSeries, historyCalls } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    stageTape(setSeries, T0 + 610, [6, 12, 40]);
+    setFloor(5);
+    await mounted(ds);
+
+    await waitFor(() => expect(probe()?.trades).toBe(3));
+    const call = historyCalls.find((c) => c.domain === 'trades');
+    // Not just "a trades request happened": the mock REJECTS one without `min_volume`,
+    // exactly as the backend does, so three rows in the ring already proves it was sent.
+    // Asserting the value as well is what pins it to the gear rather than to a constant.
+    expect(call?.minVolume).toBe(5);
+    expect(probe()?.largeTrades).toBe(1); // the alert ring is untouched by any of this
+  });
+
+  it('asks for no tape at all while the gear is 0, so the default chart is unchanged', async () => {
+    const { ds, setSeries, historyCalls } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    stageTape(setSeries, T0 + 610, [6, 12]);
+    await mounted(ds);
+
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+    // 0 is the OFF sentinel and the backend REJECTS it (`min_volume_required`), so the
+    // domain has to be skipped outright. Sending 0 would turn every hydrate on a fresh
+    // profile into a rejected request.
+    expect(historyCalls.some((c) => c.domain === 'trades')).toBe(false);
+    expect(probe()?.trades).toBe(0);
+  });
+
+  it('fetches the tape as soon as the gear is raised, without waiting for the next bar load', async () => {
+    const { ds, setSeries, historyCalls } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    stageTape(setSeries, T0 + 610, [6, 12]);
+    await mounted(ds);
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+    expect(historyCalls.some((c) => c.domain === 'trades')).toBe(false);
+
+    // The hydrate otherwise runs only on a bar load or a reconnect. In the Asian session,
+    // which is the session this task exists for, prints are sparse enough that waiting for
+    // either would read as the gear doing nothing.
+    await act(async () => {
+      setFloor(5);
+    });
+    await waitFor(() => expect(probe()?.trades).toBe(2));
+  });
+
+  it('coerces a live TRADE frame ISO timestamp to epoch seconds', async () => {
+    const { ds, emit } = makeDataSource();
+    setFloor(5);
+    await mounted(ds);
+
+    // `exchange_timestamp` is an ISO STRING on the wire and is NOT in the worker's
+    // EPOCH_FIELDS, unlike `ts` on LARGE_TRADE. Reading it with `finiteNumber` would give
+    // null and land the row at ts 0, which the count alone cannot see.
+    act(() => {
+      emit('gc', 'TRADE', {
+        eventType: 'TRADE',
+        instrument: 'GCQ6',
+        exchange_timestamp: ISO(T0 + 900),
+        price: 2651,
+        volume: 8,
+        side: 'SELL',
+        trade_id: 'GCQ6:900:7',
+      });
+    });
+    expect(probe()?.trades).toBe(1);
+    expect(probe()?.tradesNewestTs).toBe(T0 + 900);
+  });
+
+  it('drops a live print under the gear, so the live floor equals the fetched one', async () => {
+    const { ds, emit } = makeDataSource();
+    setFloor(10);
+    await mounted(ds);
+
+    // The server floors the hydrate at `min_volume`; nothing floors the live stream but
+    // this. Without it the ring holds every tick of the tape and the 250 cap evicts the
+    // window in seconds.
+    act(() => {
+      emit('gc', 'TRADE', {
+        eventType: 'TRADE', instrument: 'GCQ6', exchange_timestamp: ISO(T0 + 900),
+        price: 2651, volume: 9, side: 'BUY', trade_id: 'GCQ6:900:1',
+      });
+      emit('gc', 'TRADE', {
+        eventType: 'TRADE', instrument: 'GCQ6', exchange_timestamp: ISO(T0 + 901),
+        price: 2652, volume: 10, side: 'BUY', trade_id: 'GCQ6:901:1',
+      });
+    });
+    expect(probe()?.trades).toBe(1);
+    expect(probe()?.tradesNewestTs).toBe(T0 + 901);
+  });
+
+  it('claims no backend floor from the tape ring', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageTape(setSeries, T0 + 610, [6, 12]);
+    setFloor(5);
+    await mounted(ds);
+
+    await waitFor(() => expect(probe()?.trades).toBe(2));
+    // The floor published to the gear is the ALERT gate, read off `large_trades.threshold`.
+    // A tape row carries no threshold and parses to Infinity, so a partition that observed
+    // the tape ring would either invent a floor or poison the one already observed.
+    expect(useOverlayFloorsStore.getState().byProduct.gc?.largeTrades).toBeUndefined();
+  });
+
+  it('clears the tape ring on a product switch', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    stageTape(setSeries, T0 + 610, [6, 12]);
+    setFloor(5);
+    const controller = makeController();
+    const { rerender } = renderHook(({ p }: { p: ProductId }) => useOverlayData(controller, p, FACTS), {
+      wrapper: wrapper(ds),
+      initialProps: { p: 'gc' as ProductId },
+    });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.trades).toBe(2));
+
+    // Same reason as every other ring: each row belongs to the tape that just stopped
+    // being front month.
+    act(() => {
+      controller.resetForProduct();
+    });
+    rerender({ p: 'nq' });
+    await waitFor(() => expect(probe()?.trades).toBe(0));
   });
 });

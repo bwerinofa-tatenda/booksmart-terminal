@@ -67,6 +67,14 @@ declare global {
      *  hydrate dressed the overlays with zero live events. Tree-shaken from prod. */
     __overlayProbe?: () => {
       largeTrades: number;
+      /** D383 - the raw-tape ring, which is a second producer of drawable prints and so
+       *  needs its own seam. Stays 0 unless the MIN PRINT SIZE gear is set. */
+      trades: number;
+      /** Newest tape ts, or null on an empty ring. Separate from the count because the
+       *  live TRADE frame carries `exchange_timestamp` as an ISO STRING and it is NOT in
+       *  the worker's EPOCH_FIELDS, so the count alone cannot tell a coerced row from one
+       *  that silently landed at 0. */
+      tradesNewestTs: number | null;
       absorption: number;
       sweeps: number;
       markers: number;
@@ -642,6 +650,8 @@ export function useOverlayData(
     if (import.meta.env.DEV) {
       window.__overlayProbe = () => ({
         largeTrades: dataRef.current.largeTrades.length,
+        trades: dataRef.current.trades.length,
+        tradesNewestTs: dataRef.current.trades.at(-1)?.ts ?? null,
         absorption: dataRef.current.absorption.length,
         sweeps: dataRef.current.sweeps.length,
         markers: dataRef.current.markers.length,

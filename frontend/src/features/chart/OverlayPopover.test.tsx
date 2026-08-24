@@ -169,61 +169,93 @@ describe('OverlayPopover', () => {
 });
 
 /**
- * #144 — the backend already floors the quantity these two fields filter, so every
- * value below the floor is a silent no-op. The gear has to say so; a plausible small
- * number that changes nothing reads as a broken filter.
+ * #144 — the backend already floors the quantity these two fields filter, so a value
+ * below the floor was a silent no-op. The gear had to say so; a plausible small number
+ * that changes nothing reads as a broken filter.
+ *
+ * D383 SPLIT THAT IN TWO AND ONLY THE COB HALF SURVIVES. MIN PRINT SIZE is now the
+ * chart's DRAWING floor: a value below `threshold_contracts` drives the `trades` history
+ * domain and draws raw tape between the two numbers, so nothing about it is inert any
+ * more and the field carries no floor line at all. Keeping one would state that the
+ * control does nothing at exactly the values D383 built for it.
+ *
+ * MIN BLOCK SIZE has no such domain behind it. `cob.py`'s `block_min_size` is still a
+ * hard floor, so every assertion below is the #144 arm it replaced, moved to the gear
+ * where it is still true.
  */
-describe('OverlayPopover — the backend floor under a numeric filter (#144)', () => {
+describe('OverlayPopover — the backend floor under a numeric filter (#144, D383)', () => {
   function openLargeTrades(product: 'gc' | 'es' | 'nq') {
     render(<OverlayPopover product={product} />);
     fireEvent.click(screen.getByRole('button', { name: 'LARGE TRADES settings' }));
   }
 
-  it('warns that a min print size below the observed floor filters nothing', () => {
-    // ES prints only reach the tape at threshold_contracts=100, so 50 excludes nothing.
-    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
-    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 50 });
+  function openCob(product: 'gc' | 'es' | 'nq') {
+    render(<OverlayPopover product={product} />);
+    fireEvent.click(screen.getByRole('button', { name: 'HIGH RESTING ORDERS settings' }));
+  }
+
+  it('says nothing about a feed floor under MIN PRINT SIZE — below the gate is where it now works', () => {
+    // ES alerts at threshold_contracts=25. Under D383 a 5 here is not inert: it fetches
+    // the tape between 5 and 25 and draws it.
+    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 25);
+    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 5 });
     openLargeTrades('es');
-    expect(screen.getByText('No effect below the 100 feed floor')).toBeInTheDocument();
+    expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Feed floor/)).not.toBeInTheDocument();
+  });
+
+  it('says nothing about it above the gate either — the field has no floor now, not a quieter one', () => {
+    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 25);
+    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 150 });
+    openLargeTrades('es');
+    expect(screen.queryByText(/Feed floor/)).not.toBeInTheDocument();
+  });
+
+  it('warns that a min block size below the observed floor filters nothing', () => {
+    // ES blocks only reach the frame at block_min_size=2000, so 500 excludes nothing.
+    useOverlayFloorsStore.getState().observe('es', 'cobBlock', 2000);
+    useOverlaySettingsStore.getState().setGear('es', 'cobGear', { minBlockSize: 500 });
+    openCob('es');
+    expect(screen.getByText('No effect below the 2000 feed floor')).toBeInTheDocument();
   });
 
   it('states the floor without warning once the value can actually exclude something', () => {
-    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
-    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 150 });
-    openLargeTrades('es');
+    useOverlayFloorsStore.getState().observe('es', 'cobBlock', 2000);
+    useOverlaySettingsStore.getState().setGear('es', 'cobGear', { minBlockSize: 2500 });
+    openCob('es');
     expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
-    expect(screen.getByText('Feed floor: 100')).toBeInTheDocument();
+    expect(screen.getByText('Feed floor: 2000')).toBeInTheDocument();
   });
 
   it('does not warn at the floor itself — >= the floor is a real (if total) selection', () => {
-    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
-    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 100 });
-    openLargeTrades('es');
+    useOverlayFloorsStore.getState().observe('es', 'cobBlock', 2000);
+    useOverlaySettingsStore.getState().setGear('es', 'cobGear', { minBlockSize: 2000 });
+    openCob('es');
     expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
   });
 
   it('does not warn at 0 — 0 is the OFF sentinel, not a dead filter', () => {
-    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
-    openLargeTrades('es'); // minPrintSize stays at its 0 default
+    useOverlayFloorsStore.getState().observe('es', 'cobBlock', 2000);
+    openCob('es'); // minBlockSize stays at its 0 default
     expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
-    expect(screen.getByText('Feed floor: 100')).toBeInTheDocument();
+    expect(screen.getByText('Feed floor: 2000')).toBeInTheDocument();
   });
 
   it('says nothing about a floor it has not observed (never a frontend constant)', () => {
     // The floors are live backend config that #145 may move. A hardcoded table would
     // print a stale number here instead of staying silent.
-    useOverlaySettingsStore.getState().setGear('gc', 'largeTradesGear', { minPrintSize: 5 });
-    openLargeTrades('gc');
+    useOverlaySettingsStore.getState().setGear('gc', 'cobGear', { minBlockSize: 5 });
+    openCob('gc');
     expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Feed floor/)).not.toBeInTheDocument();
   });
 
-  it('reads the floor per product — ES 100 does not leak onto GC', () => {
-    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
-    useOverlayFloorsStore.getState().observe('gc', 'largeTrades', 20);
-    useOverlaySettingsStore.getState().setGear('gc', 'largeTradesGear', { minPrintSize: 50 });
-    openLargeTrades('gc');
-    // 50 is inert on ES (floor 100) but a live filter on GC (floor 20).
+  it('reads the floor per product — ES 2000 does not leak onto GC', () => {
+    useOverlayFloorsStore.getState().observe('es', 'cobBlock', 2000);
+    useOverlayFloorsStore.getState().observe('gc', 'cobBlock', 20);
+    useOverlaySettingsStore.getState().setGear('gc', 'cobGear', { minBlockSize: 50 });
+    openCob('gc');
+    // 50 is inert on ES (floor 2000) but a live filter on GC (floor 20).
     expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
     expect(screen.getByText('Feed floor: 20')).toBeInTheDocument();
   });
