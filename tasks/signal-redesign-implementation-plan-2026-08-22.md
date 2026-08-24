@@ -636,18 +636,21 @@ acted on before both have landed.
 | reads commit | `09018a00` | `09018a00` |
 | report path | `docs/signal-redesign-p2-phase.md` | `docs/signal-redesign-p2-codex.md` |
 | launched by | `Agent` tool, background | `scratchpad/run_codex_p2.sh`, background bash |
-| state | ✅ **LANDED**, 30,328 bytes | ⏳ still running |
-| verdict | **REJECT**, 1 blocker, 4 majors, 3 minors | pending |
+| state | ✅ **LANDED**, 30,328 bytes, committed `c50bca80` | ⏳ still running |
 
 ⚠️ **Leg A has landed and leg B has not, and NOTHING may be acted on yet.** §2.1
-is explicit that both report before any fix, and the reason is that a fix
+is explicit that both report before any fix, and the reason is mechanical: a fix
 applied between the two legs changes the tree the second one is reading, so its
-findings would cite lines that have moved and its blindness would be destroyed
-after the fact. Leg A's verdict is REJECT on one blocker (`_close` removes from
-`tracked` before `resolve`, so a backwards-stamped `DEFENDED_LEVEL` marker makes
-`resolve` raise into `EventBus.publish`, which swallows it, and the row locked
-decision 3 guarantees is never written) plus four majors that each corrupt the
-base rate. Read the report, do not act on it.
+citations move and its blindness is destroyed after the fact.
+
+⚠️ **And the same argument applies to THIS FILE, which is why leg A's verdict is
+not written here.** Both legs were handed this plan as design authority, so
+anything I add to it while a leg is running is inside that leg's reading set. I
+wrote leg A's verdict and its blocker into this block at `c50bca80` and took it
+straight back out; the substance lives in `docs/signal-redesign-p2-phase.md`,
+which is in neither leg's scope list, and the pointer is all that belongs here.
+**A progress log is not a neutral observer while an agent is reading it.** Carry
+that into P4's gate, which runs the same two legs against the same file.
 
 Scope given to both, identical and by FILE rather than by commit range, because
 `693b7913^..09018a00` carries 68 files of the other session's interleaved work
