@@ -8,7 +8,7 @@ field matching the ContractEventType union in frontend/src/types/events.ts.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from enum import Enum
 from typing import Any, Callable, TypeVar
@@ -34,6 +34,7 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
+from booksmart.indicators.delta.reward import axis_r_verdict
 from booksmart.indicators.large_trades import (
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
@@ -130,11 +131,25 @@ def serialize_bbo(event: BBOEvent) -> dict:
 
 @register(DeltaUpdate)
 def serialize_delta(event: DeltaUpdate) -> dict:
-    """Serialize DeltaUpdate to frontend DeltaUpdate interface."""
+    """Serialize DeltaUpdate to frontend DeltaUpdate interface.
+
+    Each timeframe carries ``axis_r``, the reward verdict from
+    ``indicators.delta.reward``, or ``None`` when the row cannot be read. The
+    terminal renders it and does not recompute it: the predicate reads the
+    per-product floors that ``products.templates.configure_reward_floors``
+    installs into this process, and a browser has no way to know them.
+
+    The comprehension below already copies each row to strip
+    ``signal_horizon``; the verdict goes onto that copy, never onto
+    ``event.timeframes``, which the tracker still owns.
+    """
     timeframes = {
         name: {k: v for k, v in tf.items() if k != "signal_horizon"}
         for name, tf in event.timeframes.items()
     }
+    for name, row in timeframes.items():
+        verdict = axis_r_verdict(name, row)
+        row["axis_r"] = None if verdict is None else asdict(verdict)
     return {
         "eventType": "DELTA",
         "instrument": event.instrument,

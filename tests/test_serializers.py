@@ -149,6 +149,12 @@ class TestDeltaUpdateSerializer:
                 # Same reading, under the delta floor: still a verdict, flagged.
                 "10m": {"delta": 100, "returns_points": 12.0,
                         "window_fill_pct": 1.0},
+                # Each row is classified on ITS OWN floors. 300 points of delta
+                # and 8.0 points of return clear GC's 5m bar (200 / 5.0) and
+                # miss its 30m one (600 / 15.0), so a serializer that passed a
+                # fixed timeframe name would call this REWARDED and unflagged.
+                "30m": {"delta": 300, "returns_points": 8.0,
+                        "window_fill_pct": 1.0},
                 # Half-filled window: unevaluable, not neutral.
                 "15m": {"delta": 900, "returns_points": 20.0,
                         "window_fill_pct": 0.2},
@@ -162,6 +168,9 @@ class TestDeltaUpdateSerializer:
             "verdict": "REWARDED", "side": "BUY", "below_floor": False,
         }
         assert tfs["10m"]["axis_r"]["below_floor"] is True
+        assert tfs["30m"]["axis_r"] == {
+            "verdict": "UNREWARDED", "side": "BUY", "below_floor": True,
+        }
         assert tfs["15m"]["axis_r"] is None
 
     def test_serializing_does_not_mutate_the_event(self):
