@@ -76,7 +76,10 @@ LAST UPDATED: 2026-08-25. **Batches 4 and 4b closed green** at `9fb6507e` and
 `bb492488`, with the red halves at `d160bc45` and `228f57eb`, the arm mutation
 asked for at `2689a3cd`, and D389 at `0cac80a5`. Thirteen mutants over three
 files, run in a detached worktree. All thirteen died. The null control and the
-revert check were both clean.
+revert check were both clean. **The full suite is green on the closing tree:
+6587 passed, 27 skipped, 0 failed, in 9m28s**, with `ruff check src scripts
+tests` and `vale_changed.py` both clean. 6548 at batch 3's close plus the
+episodes package's own growth, which reconciles rather than being a coincidence.
 **All four P1 items closed green**, item 2 at
 `fab824b0`, item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2), and
 item 4 at `c71b1845`/`bb82478f`.
