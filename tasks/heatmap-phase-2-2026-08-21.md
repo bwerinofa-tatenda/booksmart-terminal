@@ -677,6 +677,28 @@
     finding holds, which is that a gate whose red is attributed to someone else **is still a gate
     that did not pass**.
   - ⛔ **It does NOT unblock Phase 3.**
+  🔁 **AND THEN THE OTHER LEG WENT STALE, WITHIN HOURS, 2026-08-24. The same lesson fired a second
+  time and it fired on the opposite half, which is the part worth carrying.** The frontend leg above
+  is still valid at `f56353f0`, because `git diff --stat f56353f0..HEAD -- frontend/` returns
+  nothing. But `git diff --stat f60ab396..HEAD -- src/ scripts/ tests/` returned **7 files, 583
+  insertions**, all of it the parallel session's ranked-grid work (`indicators/liquidity/grid.py`
+  new at 205 lines, plus `ai/context_engine.py`, `ai/prompt_builder.py` and four test files). So the
+  Python half the block above calls green "and stands" was void by the time the frontend half
+  finished. ✅ **Re-run and green at `df5bd6b0`**: `python -m ruff check src scripts tests` answers
+  **All checks passed!**, exit 0, and the suite is **6371 passed, 27 skipped, 0 failed** in 514.39 s,
+  exit 0, run alone under `PYTHONPATH=src` (job `byxs4aq5n`). The count moved 6354 to 6371, so the
+  peer's **17 new tests** are what the re-run actually bought.
+  🔑 **The generalisation, now that it has happened twice in one day on two different legs: on a tree
+  three sessions share, a gate is not a state the tree reaches, it is a claim with an expiry, and the
+  expiry is per leg.** The one command stays the same; what changes is that it has to be run per leg
+  and run again at the moment of the claim, not once at the start of the close-out. Both legs are
+  re-checked at `c0633c07` and both still hold, since that commit touches neither tree.
+  ⚠️ **One honest limit on the 6371.** `tests/signals/test_wall_confluence.py` is present and
+  **untracked**, written at 08:32:08Z, about 37 seconds before the suite ended and therefore long
+  after collection. It was **not** in this run. It is the parallel session's in-progress file, so it
+  is theirs to land and not mine to touch, but the next session to claim this gate should know the
+  6371 covers the tracked tree only.
+  ⛔ **Still does NOT unblock Phase 3.** Step 3.0 is not begun in this session whatever the gate says.
   🔑 **Never `npm run build`** (it writes straight into the live caddy mount) and **never `npm run
   test`** (watch mode, never exits). `npm run typecheck`, never `npx tsc --noEmit` (D349).
   ~~▶ **ONE THING IS RUNNING AS THIS IS WRITTEN, 2026-08-23 23:5xZ, and it is the only state

@@ -4959,5 +4959,28 @@ only with no image rebuild, so the half of the gate I had let go stale was the h
 Phase 3 is about to touch. The two legs I did run cover code Phase 3 does not modify. Ordering that
 badly is not luck twice.
 
+🔁 **IT FIRED AGAIN THE SAME DAY, ON THE OPPOSITE LEG, AND THAT IS THE REAL LESSON.** Hours after
+the frontend half was re-run green at `f56353f0`, the Python half went stale in turn: the parallel
+session landed **7 files, 583 insertions** under `src/` and `tests/`, a new
+`indicators/liquidity/grid.py` at 205 lines plus `ai/context_engine.py`, `ai/prompt_builder.py` and
+four test files. So the paragraph above, which says the Python legs "genuinely still held", was
+already false by the time I finished writing about the frontend ones. Re-run green at `df5bd6b0`:
+`ruff` **All checks passed!**, suite **6371 passed, 27 skipped, 0 failed** in 514.39 s, up from 6354,
+so the peer's 17 new tests were the difference.
+
+🔑 **What the second occurrence changes.** After one instance the fix reads as "remember to check the
+leg you forgot". After two on opposite legs it is structural: **on a tree three sessions share, a
+gate is not a state the tree reaches, it is a claim with a per-leg expiry, and the expiry can arrive
+between two commands of the same close-out.** So run the diff per leg **at the moment of the claim**,
+not once when the close-out starts, and re-run it after any long command. My suite took 8m34s;
+that is long enough for a peer to land a commit, and one did.
+
+⚠️ **A second-order tell, cheap and worth keeping: an untracked file is invisible to the diff and
+still changes what the suite covers.** `tests/signals/test_wall_confluence.py` appeared at 08:32:08Z,
+about 37 seconds before the suite ended, so it was written after pytest had already collected and was
+**not** in the 6371. It is the peer's in-progress file and not mine to touch, but a gate claim that
+says "the suite is green" should say which tree it covers. `git status --porcelain -- <paths>` beside
+the diff is the whole of the extra check.
+
 Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
 [[feedback-verify-the-premise-not-just-the-code]].
