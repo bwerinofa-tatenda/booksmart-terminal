@@ -17,9 +17,8 @@ the grid already holds annotates that level rather than doubling it.
 
 from __future__ import annotations
 
-from booksmart.indicators.liquidity.grid import GridConfig, admit_far_stacks
-
 from booksmart.indicators.liquidity.dynamics import DEFENDED_LEVEL, MAGNET_TARGET
+from booksmart.indicators.liquidity.grid import GridConfig, admit_far_stacks
 
 # Bin half-width is 20 * 0.10 / 2 = 1.00, so a stack within $1.00 of a row's
 # price zone is the same level and anything past it is open space.
@@ -125,6 +124,48 @@ def test_a_far_stack_on_an_existing_level_annotates_it():
     assert len(out) == 1
     assert out[0]["sources"] == ["resting", "far_stack"]
     assert out[0]["price_zone"] == 3360.0
+
+
+def test_the_bin_edge_decides_annotate_versus_admit():
+    """The match rule is HALF the row's own bin width, which is the rule
+    ``_matching_cob_block`` uses for a block against a level, so a stack and a block
+    at one price agree about which level they belong to. Asserted from BOTH sides of
+    the edge: the arms either side of this one sit at 0.4 and at 30.0, and a rule
+    widened to the full bin width passes both of them while folding a stack into a
+    level it does not belong to and handing that level a confluence it has not got.
+    Half-width here is 20 * 0.10 / 2 = 1.00."""
+    on_edge = admit_far_stacks(
+        [_row(3360.0)], stacking=[_stack(3361.0)], mid_price=_MID, cfg=_CFG
+    )
+    assert len(on_edge) == 1
+    assert on_edge[0]["sources"] == ["resting", "far_stack"]
+
+    past_edge = admit_far_stacks(
+        [_row(3360.0)], stacking=[_stack(3361.1)], mid_price=_MID, cfg=_CFG
+    )
+    assert len(past_edge) == 2
+    assert past_edge[0]["sources"] == ["resting"]
+    assert 3361.1 in [r["price_zone"] for r in past_edge]
+
+
+def test_a_row_without_a_bin_width_falls_back_to_the_config_width():
+    """A ranked row is not guaranteed to carry ``zone_width_ticks``. The context
+    falls back to the plain ``heatmap_targets`` list whenever no ranked grid was
+    built, and those rows are thinner - the golden prompt fixture's own ranked row
+    carries neither. The fallback has to be the config's width, or the match rule
+    silently widens on exactly the rows carrying the least information."""
+    bare = _row(3360.0)
+    del bare["zone_width_ticks"]
+
+    on_edge = admit_far_stacks(
+        [dict(bare)], stacking=[_stack(3361.0)], mid_price=_MID, cfg=_CFG
+    )
+    assert len(on_edge) == 1
+
+    past_edge = admit_far_stacks(
+        [dict(bare)], stacking=[_stack(3361.1)], mid_price=_MID, cfg=_CFG
+    )
+    assert len(past_edge) == 2
 
 
 def test_annotation_copies_the_row_and_leaves_the_caller_list_alone():

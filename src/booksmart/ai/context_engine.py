@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 
+from ..indicators.liquidity.grid import admit_far_stacks, grid_config_from_heatmap
 from ..indicators.liquidity.tiering import rank_targets, tier_config_from_heatmap
 from ..indicators.svi.config import SVIConfig
 from ..options.engine import OptionsEngine
@@ -191,6 +192,27 @@ class ContextEngine:
                     context["heatmap_targets_ranked"] = heatmap_targets
             else:
                 context["heatmap_targets_ranked"] = heatmap_targets
+
+            # LIQ.3: far stacks are a target source the grid never saw. A
+            # MAGNET_TARGET names a target at its own price and reached no target
+            # list, because targets come off the clustering path. Both inputs are
+            # already on the context, so this is a wire rather than a computation.
+            #
+            # Deliberately its own try, outside the ranking one above: a failure
+            # here degrades to the ranked grid, where folding it into that block
+            # would degrade all the way back to the unranked list.
+            if cob.get("mid") is not None:
+                try:
+                    context["heatmap_targets_ranked"] = admit_far_stacks(
+                        context["heatmap_targets_ranked"],
+                        stacking=(context.get("heatmap_dynamics") or {}).get(
+                            "active_stacking"
+                        ),
+                        mid_price=cob.get("mid"),
+                        cfg=grid_config_from_heatmap(self.liquidity_heatmap.config),
+                    )
+                except Exception:  # pragma: no cover - defensive
+                    logger.debug("admit_far_stacks failed", exc_info=True)
         else:
             context["cob_blocks"] = []
 

@@ -1535,6 +1535,12 @@ Be specific about what data supports your conclusion.
                     f"({direction}, {t.get('distance_ticks', '?')}t, "
                     f"{t.get('trend', 'stable')})"
                 )
+                # Which kind of level this is. The grid now admits more than one
+                # source, so an unlabelled row reads as a book level whatever it
+                # actually is. Same src: form the key-levels section renders.
+                sources = t.get("sources") or []
+                if sources:
+                    line += " src:" + "+".join(str(s) for s in sources)
                 tier = t.get("tier")
                 if tier:
                     line += f" tier:{tier}"

@@ -173,7 +173,8 @@ def _golden_ctx() -> dict:
                     "window_seconds": 43200, "price_regime": "TRENDING_UP"}}},
         "heatmap_key_levels": [{"price_zone": 2351.0, "role": "resistance"}],
         "heatmap_targets": [{"price_zone": 2355.0, "role": "resistance"}],
-        "heatmap_targets_ranked": [{"price_zone": 2355.0, "role": "resistance", "tier": "A"}],
+        "heatmap_targets_ranked": [{"price_zone": 2355.0, "role": "resistance", "tier": "A",
+                                    "sources": ["resting"]}],
         "heatmap_dynamics": {
             "active_stacking": [{"price": 2351.0, "side": "ASK", "delta": 200,
                                  "at_key_level": True, "implication": "DEFEND",
@@ -453,10 +454,41 @@ def _golden_ctx() -> dict:
 #     deployed: the running image emits the five states, so the doctrine is true
 #     of the current build and of every build after it. That is exactly the fact
 #     that was false on 08-13 and is what the withdrawal was waiting on.
+# Re-pinned 2026-08-24 (LIQ.3: the target grid says what KIND of level each row
+# is). BOTH USR hashes move, NEITHER SYS:
+#   * BOTH USR. <liquidity_targets> printed a tier, a block and a placement but
+#     never the row's source, while <key_levels> three sections up has always
+#     rendered its own `src:` token. LIQ.3 admits far liquidity stacks into the
+#     same grid as a second source, so an unlabelled row reads as a book level
+#     whatever it actually is. The targets render now carries the same `src:`
+#     form the key-levels section uses.
+#   * THE FIXTURE MOVED WITH IT, and that half is the point rather than a
+#     convenience. `_golden_ctx`'s ranked row carried no `sources` key, so the new
+#     conditional rendered empty, all four hashes held on a green run, and the
+#     gate could not see the change it exists to catch. This function's docstring
+#     claims EVERY conditional section is populated, so the row now carries
+#     `sources: ["resting"]` - what every production row carries, since
+#     clustering.py:552 sets it on each resting level it builds. The row's OTHER
+#     unpopulated conditionals (`tier_strong`, `confluence`, `place`) were thin
+#     before this commit and are deliberately left alone.
+#   * ALL FOUR HASHES WERE COMPUTED BY HAND, not inferred from a run, for the
+#     reason the 08-20, 08-21 and 08-22 notes above record: a failing assert
+#     short-circuits the one on the next line, so a moved hash hides inside its
+#     neighbour's failure. Measured: BRIEF_SYS and SIGNAL_SYS both hold. That is
+#     the expected result - this is builder code and reaches no skill, so a SYS
+#     move would have meant the render leaked into market_macro.md or
+#     trader_expert.md.
+#   * This edit needs NO deploy window of its own. The render is builder code
+#     rather than a skills/ payload, so it is inert until the rebuild in both
+#     directions, and the token is emitted only for rows that already carry
+#     `sources`, which every clustering-built row does on the DEPLOYED image. The
+#     prompt therefore gains a label for something the running producer already
+#     emits, never a vocabulary it cannot fill - which is the failure mode the
+#     08-13 note above this one records.
 _GOLDEN_BRIEF_SYS = "d316f7046063ebb3837a6f286a76e989d1a929ca15fbab6dabcbcda27fdd03c2"
-_GOLDEN_BRIEF_USR = "d8208ce68a93c5555f8748b7916aa6a8b0bb435e7b646e653c22903f1374b22e"
+_GOLDEN_BRIEF_USR = "0b127c42873350f613e8cfb265b4b155960f23439ea246068bb977c29c09f053"
 _GOLDEN_SIGNAL_SYS = "e5b75f93aaf2dc40ddcba89cab2793354e779e2a789d3ceb66deaec874272707"
-_GOLDEN_SIGNAL_USR = "d878fc45c22b8f3ab3c16abe1f8c270a77e0c8d3d820dd117ef84a0bf5d518bf"
+_GOLDEN_SIGNAL_USR = "a9a8a21a4be89fca2e53c46a036f5244cfdd1a55ddab98b8dc3c77af46cc54b2"
 
 
 def _sha(text: str) -> str:
