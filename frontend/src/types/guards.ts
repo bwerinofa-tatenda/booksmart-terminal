@@ -12,6 +12,8 @@
 
 import { finiteNumber, isArray, isObject, str } from '../lib/guard';
 import type {
+  AxisR,
+  AxisRVerdict,
   CobBalance,
   CobBin,
   CobRegime,
@@ -32,6 +34,7 @@ import type {
   WallRef,
 } from './events';
 import {
+  AXIS_R_VERDICTS,
   DELTA_TIMEFRAME_KEYS,
   LADDER_BUCKET_KEYS,
   REGIME_TIMEFRAME_KEYS,
@@ -110,6 +113,16 @@ export function parseServerFacts(v: unknown): ServerFacts | null {
 
 /* -- DELTA.timeframes ------------------------------------------------------ */
 
+function parseAxisR(v: unknown): AxisR | null {
+  if (!isObject(v)) return null;
+  const { verdict, side, below_floor } = v;
+  if (typeof verdict !== 'string') return null;
+  if (!(AXIS_R_VERDICTS as readonly string[]).includes(verdict)) return null;
+  if (side !== null && side !== 'BUY' && side !== 'SELL') return null;
+  if (typeof below_floor !== 'boolean') return null;
+  return { verdict: verdict as AxisRVerdict, side, below_floor };
+}
+
 function parseDeltaRow(v: unknown): DeltaTimeframeRow | null {
   if (!isObject(v)) return null;
   const delta = finiteNumber(v.delta);
@@ -145,6 +158,9 @@ function parseDeltaRow(v: unknown): DeltaTimeframeRow | null {
     returns_pct: finiteNumber(v.returns_pct),
     window_fill_pct,
     window_seconds,
+    // An unreadable verdict degrades this FIELD, never the row: the numbers
+    // beside it are still good, and the cell renders "—".
+    axis_r: parseAxisR(v.axis_r),
   };
 }
 

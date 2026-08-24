@@ -136,9 +136,29 @@ function buildPriceTick(product: ProductId, rng: Rng): Record<string, unknown> {
   };
 }
 
+/**
+ * A plausible `axis_r` for the demo stream — NOT an implementation of the
+ * verdict. That lives once, in `src/booksmart/indicators/delta/reward.py`, and
+ * turns on per-product floors this process does not have. What is reproduced
+ * here is only enough for the glyph on screen to agree with the numbers beside
+ * it: the sign relation, and a magnitude cut that exercises the dim rendering.
+ */
+function mockAxisR(delta: number, rp: number | null, fill: number): Record<string, unknown> | null {
+  if (fill < 0.5 || rp === null) return null;
+  const below_floor = Math.abs(delta) < 400;
+  if (delta === 0) return { verdict: 'FLAT', side: null, below_floor };
+  const side = delta > 0 ? 'BUY' : 'SELL';
+  if (Math.sign(delta) !== Math.sign(rp) && rp !== 0) {
+    return { verdict: 'DIVERGENT', side, below_floor };
+  }
+  return { verdict: Math.abs(rp) >= 4 ? 'REWARDED' : 'UNREWARDED', side, below_floor };
+}
+
 function deltaRow(rng: Rng, filled = true): Record<string, unknown> {
   const buy = randInt(rng, 200, 5000);
   const sell = randInt(rng, 200, 5000);
+  const returns_points = filled ? roundTo(randFloat(rng, -8, 8), 1) : null;
+  const window_fill_pct = roundTo(filled ? randFloat(rng, 0.5, 1) : randFloat(rng, 0, 0.49), 2);
   return {
     delta: buy - sell,
     buy_volume: buy,
@@ -146,10 +166,11 @@ function deltaRow(rng: Rng, filled = true): Record<string, unknown> {
     imbalance: roundTo((buy - sell) / (buy + sell), 3),
     delta_rate: randInt(rng, -400, 400),
     trade_count: randInt(rng, 50, 2000),
-    returns_points: filled ? roundTo(randFloat(rng, -8, 8), 1) : null,
+    returns_points,
     returns_pct: filled ? roundTo(randFloat(rng, -0.4, 0.4), 3) : null,
-    window_fill_pct: roundTo(filled ? randFloat(rng, 0.5, 1) : randFloat(rng, 0, 0.49), 2),
+    window_fill_pct,
     window_seconds: 300,
+    axis_r: mockAxisR(buy - sell, returns_points, window_fill_pct),
   };
 }
 

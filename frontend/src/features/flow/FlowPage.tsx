@@ -19,7 +19,7 @@ import { fmtDeltaCompact, fmtSigned } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
-import { axisRShort, axisRVerdict } from './axisR';
+import { axisRShort } from './axisR';
 import { priceRegimeSign, shortestNonNullRung } from './regimeCells';
 import { sviRegimeRender } from './sviRegime';
 import { DeltaModule } from './modules/DeltaModule';
@@ -37,11 +37,10 @@ const NO_SESSIONS: readonly SessionSpec[] = [];
 
 function DeltaChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
   const row = live.delta?.['30m'];
-  const v = row ? axisRShort(axisRVerdict('30m', row)) : { text: '—', cls: '' };
+  const v = axisRShort(row?.axis_r ?? null);
   return (
     <Chip k="Δ" goto="m-delta">
-      {fmtDeltaCompact(row?.delta ?? null)}{' '}
-      <b className={v.cls ? `${v.cls} vd` : 'vd'}>{v.text}</b>
+      {fmtDeltaCompact(row?.delta ?? null)} <b className={v.cls}>{v.text}</b>
     </Chip>
   );
 }

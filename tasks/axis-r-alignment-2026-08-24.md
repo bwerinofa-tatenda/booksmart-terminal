@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- **STATUS:** backend done through step 3. Steps 4 to 6 remain.
-- **LAST UPDATED:** 2026-08-24, after the module move
+- **STATUS:** steps 1 to 5 done. Step 6 remains: the `Dnnn` row and the review.
+- **LAST UPDATED:** 2026-08-24, after the frontend landed
 - **DONE:**
   - `3c6a85b7` the measurement, in `docs/market-dynamics-ledger.md` section 8.12.
   - `b5dfa4be` this spec.
@@ -14,10 +14,14 @@
     `ai.mech_dimensions._has_below_floor_timeframe` all delegate to it. Four test files repointed
     from `prompt_builder.REWARD_*` to the new module, no assertion changed, which is the proof of
     D-A4.
-- **NEXT:** step 4. Red first: a test in `tests/test_serializers.py` asserting `serialize_delta`
-  attaches `axis_r` per timeframe and does not mutate `event.timeframes`. Then
-  `src/booksmart/websocket/serializers.py`'s `serialize_delta`, whose `timeframes` dict
-  comprehension currently strips `signal_horizon`.
+  - `0c776dbe` step 4 red, `2ce9bf77` step 4 green: `serialize_delta` attaches `axis_r` per
+    timeframe onto the copy it already makes. Three mutations killed.
+  - `e26fb966` step 5 red, `<this commit>` step 5 green: `axis_r` on the wire type and in
+    `parseDeltaRow`; `axisR.ts` is a render map with no floors and no predicate; `DeltaTable`,
+    `FlowPage`, the mock fixture and three test files follow. Three render mutations killed.
+    `grep -rn "AXIS_R_FLOORS\|RETURNS_FLOOR\|axisRVerdict" frontend/src` returns 0.
+- **NEXT:** step 6. Allocate the next `Dnnn` in `docs/work-inventory.md` for D-A2 and D-A3, commit
+  it path-scoped, then dispatch the review.
 - **DECIDED:** see "Decisions" below. Do not re-litigate D-A1 through D-A5 on resume. Review is a
   single Fable 5 leg at max effort, not the two-model council (operator, 2026-08-24).
 - **OPEN:** nothing blocking.

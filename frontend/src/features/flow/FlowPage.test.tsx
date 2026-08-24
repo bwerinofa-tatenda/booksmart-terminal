@@ -15,6 +15,7 @@ function deltaRow(o: Record<string, unknown>) {
     returns_pct: null,
     window_fill_pct: 1,
     window_seconds: 300,
+    axis_r: null,
     ...o,
   };
 }
@@ -29,7 +30,16 @@ describe('FlowPage — live strip + modules via useFlowLive', () => {
         eventType: 'DELTA',
         instrument: 'GCQ6',
         timestamp: 1,
-        timeframes: { '30m': deltaRow({ delta: 1500, delta_rate: 41, returns_points: 4 }) },
+        timeframes: {
+          '30m': deltaRow({
+            delta: 1500,
+            delta_rate: 41,
+            returns_points: 4,
+            // Off the wire and through the guard, which is the whole path the
+            // chip now depends on.
+            axis_r: { verdict: 'REWARDED', side: 'BUY', below_floor: false },
+          }),
+        },
         session_cvd: 0,
         killzone_cvd: 840,
         full_session_cvd: 3200,

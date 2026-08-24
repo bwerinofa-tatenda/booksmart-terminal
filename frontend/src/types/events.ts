@@ -527,6 +527,35 @@ export const DELTA_TIMEFRAME_KEYS = [
 ] as const;
 export type DeltaTimeframeKey = (typeof DELTA_TIMEFRAME_KEYS)[number];
 
+/**
+ * Axis-R verdict words, from `src/booksmart/indicators/delta/reward.py`.
+ *
+ * REWARDED    delta and returns share a sign and the move cleared the
+ *             timeframe's returns floor.
+ * UNREWARDED  same sign, but under the returns floor or exactly flat: the
+ *             aggressors are right so far and price has not paid yet.
+ * DIVERGENT   opposite signs, which is the absorption or exhaustion read.
+ * FLAT        the window nets exactly zero, so there is no aggressor side and
+ *             `side` is null.
+ */
+export const AXIS_R_VERDICTS = ['REWARDED', 'UNREWARDED', 'DIVERGENT', 'FLAT'] as const;
+export type AxisRVerdict = (typeof AXIS_R_VERDICTS)[number];
+
+/**
+ * One timeframe's reward verdict, computed by the backend.
+ *
+ * The terminal renders this and does not recompute it. The delta floor it
+ * turns on is the p95 of |net delta| per timeframe and per product, resolved
+ * from `config/templates/*.yaml` in the process that owns the tape; a browser
+ * has no way to know it. `below_floor` says the reading is real but under that
+ * bar — an intensity marker, not a reason to withhold the verdict.
+ */
+export interface AxisR {
+  verdict: AxisRVerdict;
+  side: 'BUY' | 'SELL' | null;
+  below_floor: boolean;
+}
+
 export interface DeltaTimeframeRow {
   delta: number;
   buy_volume: number;
@@ -538,6 +567,8 @@ export interface DeltaTimeframeRow {
   returns_pct: number | null;
   window_fill_pct: number;
   window_seconds: number;
+  /** null when the axis cannot be evaluated on this row. */
+  axis_r: AxisR | null;
 }
 
 export type DeltaTimeframes = Partial<Record<DeltaTimeframeKey, DeltaTimeframeRow>>;

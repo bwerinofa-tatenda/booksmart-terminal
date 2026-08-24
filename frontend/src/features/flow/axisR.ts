@@ -1,74 +1,69 @@
 /**
- * Axis-R verdicts (D15) — computed client-side per timeframe from the DELTA
- * payload. This is the ONE file that owns the floor constants (plan §1 D15).
+ * AXIS R rendering. The verdict arrives on the DELTA payload as `axis_r`; this
+ * file turns it into a glyph and a colour and does nothing else.
  *
- * Rules (D15):
- *  - skip if `window_fill_pct < 0.5`               → "—"
- *  - low-signal if `|delta| < floor[tf]` OR `|returns_points| < 2.0`
- *    (or `returns_points` is null — the axis can't be evaluated) → muted "·"
- *  - else `sign(delta) === sign(returns_points)`   → "✓ REWARDED"
- *          else "✗ UNREW (BUY|SELL)" (side = delta's sign)
+ * It used to own a second implementation of the verdict, with its own floor
+ * table `{150, 200, 250, 300, 400, 800, 800}` and a flat 2.0-point returns
+ * floor, neither of them per product and neither of them calibrated. The
+ * backend's floors are the p95 of |net delta| per timeframe per product and
+ * were re-seeded for ES and NQ on 2026-08-17 (D262); this table never got that
+ * re-seed, so the terminal and the signal prompt disagreed on live data. The
+ * predicate now lives once, in `src/booksmart/indicators/delta/reward.py`.
+ *
+ * Two dimensions, one rule. The WORD says what happened. The COLOUR says
+ * whether the flow was big enough to trade: a row under its delta floor keeps
+ * its verdict and renders dim, because sign agreement is true whether or not
+ * the flow was large. See D-A3 in `tasks/axis-r-alignment-2026-08-24.md`.
  */
 
-import type { DeltaTimeframeKey, DeltaTimeframeRow } from '../../types/events';
+import type { AxisR } from '../../types/events';
 
-/** Per-timeframe |delta| floor below which the verdict is low-signal (D15). */
-export const AXIS_R_FLOORS: Record<DeltaTimeframeKey, number> = {
-  '5m': 150,
-  '10m': 200,
-  '15m': 250,
-  '30m': 300,
-  '1h': 400,
-  '4h': 800,
-  '8h': 800,
+/** Verdict colour, before the below-floor rule. */
+const BASE: Record<AxisR['verdict'], string> = {
+  REWARDED: 'up',
+  UNREWARDED: 'muted',
+  DIVERGENT: 'dn',
+  FLAT: 'low',
 };
 
-/** Minimum |returns_points| for a signal to be evaluable (D15). */
-const RETURNS_FLOOR = 2.0;
-
-export type AxisRVerdict =
-  | { kind: 'skip' } // window unfilled → "—"
-  | { kind: 'low' } // low-signal → "·"
-  | { kind: 'rewarded' } // ✓ REWARDED
-  | { kind: 'unrewarded'; side: 'BUY' | 'SELL' }; // ✗ UNREW (side)
-
-export function axisRVerdict(tf: DeltaTimeframeKey, row: DeltaTimeframeRow): AxisRVerdict {
-  if (row.window_fill_pct < 0.5) return { kind: 'skip' };
-  const rp = row.returns_points;
-  // returns_points is nullable (persisted subset drops it) — an absent axis is
-  // low-signal, never coerced to 0.
-  if (rp === null || Math.abs(row.delta) < AXIS_R_FLOORS[tf] || Math.abs(rp) < RETURNS_FLOOR) {
-    return { kind: 'low' };
-  }
-  const rewarded = Math.sign(row.delta) === Math.sign(rp);
-  if (rewarded) return { kind: 'rewarded' };
-  return { kind: 'unrewarded', side: row.delta >= 0 ? 'BUY' : 'SELL' };
+/**
+ * `low` for anything that is not a tradeable reading — an unevaluable row, a
+ * flat window, or a verdict under its delta floor. Otherwise the verdict
+ * colour at weight 700.
+ */
+function verdictClass(v: AxisR | null): string {
+  if (v === null || v.verdict === 'FLAT' || v.below_floor) return 'low';
+  return `${BASE[v.verdict]} vd`;
 }
 
-/** Long verdict label + color class for the delta table AXIS R cell. */
-export function axisRLong(v: AxisRVerdict): { text: string; cls: string } {
-  switch (v.kind) {
-    case 'skip':
-      return { text: '—', cls: 'low' };
-    case 'low':
-      return { text: '·', cls: 'low' };
-    case 'rewarded':
-      return { text: '✓ REWARDED', cls: 'up vd' };
-    case 'unrewarded':
-      return { text: `✗ UNREW (${v.side})`, cls: 'dn vd' };
+/** Long verdict label + colour class for the delta table AXIS R cell. */
+export function axisRLong(v: AxisR | null): { text: string; cls: string } {
+  const cls = verdictClass(v);
+  if (v === null) return { text: '—', cls };
+  switch (v.verdict) {
+    case 'REWARDED':
+      return { text: '✓ REWARDED', cls };
+    case 'UNREWARDED':
+      return { text: `~ UNREWARDED (${v.side})`, cls };
+    case 'DIVERGENT':
+      return { text: `✗ DIVERGENT (${v.side})`, cls };
+    case 'FLAT':
+      return { text: '·', cls };
   }
 }
 
-/** Short verdict for the strip Δ chip: ✓R / ✗U / · / —. */
-export function axisRShort(v: AxisRVerdict): { text: string; cls: string } {
-  switch (v.kind) {
-    case 'skip':
-      return { text: '—', cls: '' };
-    case 'low':
-      return { text: '·', cls: '' };
-    case 'rewarded':
-      return { text: '✓R', cls: 'up' };
-    case 'unrewarded':
-      return { text: '✗U', cls: 'dn' };
+/** Short verdict for the strip Δ chip. No room for the side here. */
+export function axisRShort(v: AxisR | null): { text: string; cls: string } {
+  const cls = verdictClass(v);
+  if (v === null) return { text: '—', cls };
+  switch (v.verdict) {
+    case 'REWARDED':
+      return { text: '✓R', cls };
+    case 'UNREWARDED':
+      return { text: '~U', cls };
+    case 'DIVERGENT':
+      return { text: '✗D', cls };
+    case 'FLAT':
+      return { text: '·', cls };
   }
 }

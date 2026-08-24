@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { fmtDeltaFull, fmtSigned } from '../../products/format';
 import { DELTA_TIMEFRAME_KEYS, type DeltaTimeframes } from '../../types/events';
-import { axisRLong, axisRVerdict } from './axisR';
+import { axisRLong } from './axisR';
 
 const COLUMNS: readonly DataTableColumn[] = [
   { key: 'tf', label: 'TF' },
@@ -31,7 +31,7 @@ export function DeltaTable({ delta }: { delta: DeltaTimeframes | null }) {
       return { tf, delta: '—', rate: '—', ret: <span className="low">·</span>, fill: '—', axis: '—' };
     }
     const rp = row.returns_points;
-    const verdict = axisRLong(axisRVerdict(tf, row));
+    const verdict = axisRLong(row.axis_r);
     return {
       tf,
       delta: <span className={signClass(row.delta)}>{fmtDeltaFull(row.delta)}</span>,
