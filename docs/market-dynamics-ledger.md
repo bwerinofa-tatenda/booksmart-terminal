@@ -3852,6 +3852,62 @@ comparison between sessions but cannot move a p99 of 4 anywhere near 20. And not
 outcome-conditioned: whether a 20-lot print in Asia predicts anything different from the same print
 in NY is untouched, and that is the question the episode logs exist to answer.
 
+## 7.12 Three different print thresholds gate the same event, because notional parity and tail density happen to agree
+
+**Manual:** trader. **Evidence:** *measured*, three products, 25 days to 2026-08-24. **Date:** 2026-08-24.
+
+**Source:** `public.trades` with `source='live'` for the population and `public.large_trade_alerts`
+for what was actually emitted. Window 2026-07-30 06:00Z to 2026-08-24, which begins when ES moved
+from 100 to 25 (D162) and is therefore the first period in which all three products carry their
+shipped values at once. Front months ESU6, NQU6, and GCZ6 with GCQ6 before the 2026-08-04 roll.
+
+| product | threshold | notional 2026-08-24 | live hours | live prints | alerts | alerts/hour | alerts per 100k prints | threshold percentile |
+|---|---|---|---|---|---|---|---|---|
+| GC | 20 | $9.40M | 296 | 976,449 | 512 | 1.73 | 52.4 | p99.947 |
+| ES | 25 | $9.60M | 300 | 5,841,437 | 3,160 | 10.53 | 54.1 | p99.935 |
+| NQ | 15 | $8.77M | 307 | 3,778,429 | 1,960 | 6.38 | 51.9 | p99.943 |
+
+Three findings, and the second is the one that will mislead anyone who measures only the obvious
+number.
+
+First, the three thresholds are equivalent, and by a wider margin than the method that set them
+claimed. D162 set them for notional parity and accepted a spread of 1.14 times between the products.
+Measured today the spread is 1.09 times, so parity improved without anyone touching a template: gold
+rallied about 16% over the window, from the 4,049 that D162 measured to 4,698.60, and that pulled
+gold's notional up toward ES's rather than away from it. The agreement extends to an axis nobody
+designed for. Each threshold sits between the 99.93rd and 99.95th percentile of its own product's
+print-size distribution, a band two hundredths of a percentile wide, and gold's p99.947 independently
+reproduces the "roughly p99.95" that 7.11 measured a different way two days earlier.
+
+Second, the hourly alert rate differs by six times across the three products and this is not a
+calibration fault. Gold emits 1.73 large-trade alerts an hour against ES's 10.53, which is the exact
+shape of the defect D162 fixed, where ES at a threshold of 100 emitted 0.81 an hour against NQ's
+8.42. It is not the same thing. Per hundred thousand prints the three sit within 4% of each other,
+at 52.4, 54.1 and 51.9, and the feed was up for a comparable number of hours on all three, 296 to
+307. What differs is how much tape there is: gold carries about 3,300 prints an hour against ES's
+19,500. The discriminator worth keeping is that the ES defect showed on every axis at once, gating
+$36.86M of notional against gold's $8.10M, while gold today shows on one axis only, and it is the one
+axis that does not control for the size of the tape it is measured against. **An alerts-per-hour
+comparison between products is not a calibration measurement.** It confounds the threshold with the
+product's print rate, and on these three products the print rate spans a factor of six.
+
+Third, the coincidence in the second paragraph is not guaranteed and is worth naming as a
+coincidence. Equal-notional thresholds land on equal percentiles only because the products' lot-size
+tails differ in a way that roughly cancels the difference in contract count. ES needs the highest
+contract count of the three, 25, and also has the fattest tail, so the two effects offset. Nothing
+makes them stay offset, and the mechanism is not understood well enough here to say they will.
+
+*Not measured and it matters:* nothing watches this for decay. The one automated guard,
+`test_es_print_threshold_shares_nqs_notional_parity_family`, pins the ES to NQ ratio in **contracts**
+and is deliberately blind to price, since its job is to catch a wrong re-derivation rather than a
+moving market; its own docstring says the band is wide enough to survive price drift. So the 16% move
+in gold that improved parity over this window would equally have degraded it in the other direction
+with nothing failing anywhere. At today's prices the notional ratios against the gold anchor are ES
+1.02 and NQ 0.93. The gold to NQ price ratio would have to reach about 0.200, from 0.161 today, to
+push NQ down to 0.75 of gold's notional, which is roughly gold at 5,850 against an unchanged NQ.
+That is the trigger to re-measure, and it is recorded as DE-21 rather than left here, because a
+ledger entry is a fact and not a schedule.
+
 ---
 
 # 8. How the streams are read
