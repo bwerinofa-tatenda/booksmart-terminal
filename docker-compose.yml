@@ -63,7 +63,11 @@ services:
       # because an armed gate moves the traded contract, and which products
       # carry it should be readable here rather than inferred from a default.
       # Arming a product is a separate step from deploying the code.
-      ROLL_GATE_ENABLED: "false"
+      # ARMED 2026-08-24 on GC alone, operator instruction. Safe here and only
+      # here: D10's RITHMIC_CONTRACT_OVERRIDE sits ahead of the gate, so GC is
+      # inert either way and this proves the wiring without moving a contract.
+      # ES and NQ stay "false" and carry no override; see their blocks below.
+      ROLL_GATE_ENABLED: "true"
     depends_on:
       timescaledb:
         condition: service_healthy
