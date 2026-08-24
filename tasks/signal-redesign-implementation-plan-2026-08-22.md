@@ -675,42 +675,115 @@ DONE:
       and `on_trade` guards, which are load-bearing for the identical reason, so
       an equivalence claim resting on a DIFFERENT handler's guard is a claim
       about the call graph and has to be tested as one.
-NEXT: **Hand M7 and the two open questions to the operator, then start P3.**
-All three batches of P2 gate fixes are committed and every coding finding the
-gate raised is closed: one blocker, six majors and three minors, each pinned by
-an arm that a mutant dies against. P2's own close condition is no unresolved
-blocker, and B1 was the only one. The remaining P2 items are the three below,
-and every one of them produces text a human reads rather than a coding
-decision, so none is mine to take.
+NEXT: **Batch 4, the three items P2 had left open. Ratified back to me by the
+operator on 2026-08-25, so they are MINE, and they are recorded that way.**
+
+⚠️ **Attribution, per D298, and it matters more here than usual.** These three
+went to the operator BECAUSE their product is text a human reads. The operator
+answered "I'll go with your recommendation" - and I had not stated one, only
+listed options. So the recommendations below were authored AFTER the
+ratification, and the ratification cannot have reviewed them. **Nothing here is
+"the operator decided", and nothing here has had a second pair of eyes.** Treat
+each one as a single-author call and hold it to the standard that implies.
 
 | batch | findings | red | green | mutants |
 |---|---|---|---|---|
 | 1, the detector | B1 blocker, M2, M5 | `0139379b` | `208a941e` | 7 of 7 killed |
 | 2, the runner | M3, M4, M1 | `e791c065` | `5d303427` | 10 of 10 killed |
 | 3, test quality | M6, m1, m2, m3 | test-only | `152abc04` | 10 of 10 killed |
+| 4, the open three | M7, drain, band | pending | pending | pending |
 
-**Still owed to the operator, and not fixable by me:**
+**1. M7. Recommendation: name the two confirmation routes apart and record
+which one fired. The marker gate's BEHAVIOUR does not change, and that is the
+recommendation rather than a shortfall of it.**
 
-1. **M7, and it is the one with a live consequence.** The defending side is
-   derived geometrically, and BOTH of the fixture's PROMOTED episodes promote
-   through that route, so whichever way it is ruled the recorded tape changes
-   what it is held to say. A coding fix here would silently re-label the only
-   evidence the detector has.
-2. **Nothing drains `tracked` at shutdown.** Candidates in flight when the
-   process stops are never resolved, so they are absent from both the
-   numerator and the denominator. Whether that is correct depends on what a
-   base rate is supposed to mean across a restart, which is a doctrine call.
-3. **A marker can confirm at twice the distance a break can match at.**
-   `_match_level` matches inside HALF `zone_width_ticks`, `_confirm` accepts
-   inside the FULL width, and the wider of the two is what `priors` records.
-   Measured: 10 ticks against 20, on `zone_width_ticks = 20` at a 0.1 tick.
-   Both numbers are documented in their own comments, so it may be deliberate;
-   it is a prior, and locked decision 6 says a prior ships as a stated
-   constant, so changing one is a ruling rather than a fix.
-   ⚠️ **The consolidated report first said "four times" and that was wrong**,
-   copied from the body of leg A's own item, whose heading says "twice". The
-   body's number needs the matching test to be one-sided and both tests are
-   `abs(...)`. Corrected there, with the measurement.
+The gate found a labelling defect and reported it as a semantic one. Read the
+two callers of `_confirm` together and the real defect is visible: it takes one
+`side` parameter that means two different things depending on who called it.
+`on_absorption` passes `absorbing_side`, and its own docstring is right that
+"the absorbing side is the defending one" - that is a genuine defending side.
+`on_marker` passes `LiquidityMarkerEvent.side`, which `dynamics.py:448` sets as
+`"SELL" if price > mid else "BUY"` - a POSITION label. One function, two
+meanings, one comment claiming only the first.
+
+What the position label actually tests, for a `DEFENDED_LEVEL`, is whether the
+level sits on the side of the mid that price has reclaimed to. That is not
+nothing: it is what stops a stack forming while price is still on the broken
+side of the level from arming a confirmation for a reclaim that has not
+happened. So it earns its place, for a reason that has nothing to do with who
+is defending.
+
+⚖️ **Rejected: dropping the side filter on the marker route** (leg A's option
+1). It reads as the conservative move and it is the opposite. `_confirm` sets
+`tracked.confirmed = True`, and `on_bar` promotes on the reclaim if that flag
+is set, so removing the gate lets a pre-reclaim stack arm a promotion. That
+loosens the NUMERATOR, in a log built to measure the numerator honestly.
+
+⚖️ **Rejected: a real defending-side field upstream** (leg A's option 2). It is
+the correct fix in principle and it is not a small change. `_compare_levels`
+(`dynamics.py:346-373`) is called once for bids and once for asks into the
+SAME `self._accumulators`, keyed on price alone, so the accumulator has no side
+to report and adding one changes a shared indicator every heatmap surface
+reads. Wrong sprint, and it is what DE-16 exists for.
+
+⚖️ **Rejected, and I offered it, so it is recorded: comparing the marker price
+against the LEVEL instead of the mid.** It is available - the detector already
+holds `candidate.level_price` - and it is semantically WORSE. Which side of the
+BOOK holds a stack is set by the mid, not by the level. Offering it was the
+D298 diligence failure in miniature: available is not the same property as
+correct, and I checked the first without checking the second.
+
+So: `_confirm` takes the route, the two meanings are named apart in one place,
+and **the confirmation is recorded as a phase transition** (`CONFIRMED_MARKER`
+or `CONFIRMED_ABSORPTION`) rather than as a private flag. That last part is the
+point of the whole item. Today the row cannot say which route promoted it, so
+M7 can only be argued; with the route on the row it can be MEASURED, and
+locked decision 3's rule that every fit is computable from this log alone is
+what requires that. ⚠️ `advance` runs `_require_forward`, so the stamp is
+clamped with `max(at, candidate.last_transition_at)` exactly as `_confirm`
+already clamps its resolution stamp. Recording a transition without that clamp
+would reintroduce B1's shape on a new path.
+
+**2. The undrained `tracked`. Recommendation: drain at shutdown, resolving as
+INVALIDATED, reusing the detector `reset` batch 2 already built and mutated.**
+
+This is the same abandonment case as a contract roll and gets the same answer
+for the same reason: the reclaim did not arrive, so the episode lands in the
+DENOMINATOR and can never inflate the base rate. Consistency with a call
+already taken is most of the argument; a base rate that silently drops its
+in-flight cases at every restart is the failure mode worth avoiding, and this
+process restarts often.
+
+🔑 **The ordering is the whole of the implementation risk, and it is
+verified rather than assumed.** `episode_runner`'s writer IS the recorder's
+`writer` (`main.py:1901` and `:2631`), and `_stop_writer` (`:6909`) performs
+its final flush. A drain queued after that line is silently discarded, which is
+the exact failure the drain exists to close. It goes with the producer stops,
+beside `_stop_sampler`, whose own docstring states the rule: stop the producer
+before the writer's final flush.
+
+**3. The 2x band asymmetry. Recommendation: keep both constants and record the
+matching band on the row. It is a RECORDING defect, not a constant defect.**
+
+The two bands answer different questions and should not be equal. Matching asks
+"was this break at this level", which wants to be tight, because a break far
+from a level is not that level's break. Confirming asks "is there defensive
+size near this level", which can legitimately be looser, because resting size
+sits in a shelf around a level rather than at a point. Equalising them either
+admits spurious candidates or misses real shelf size.
+
+What is actually wrong is that `priors` records `confirmation_band_ticks` and
+not the matching band, so the asymmetry cannot be measured from the log and the
+ruling cannot be revisited on evidence. Locked decision 6 says a prior ships as
+a stated constant and rides on every row; only one of these two does. The
+runner owns the halving rule, so it passes the band it actually matched at
+rather than the detector re-deriving it, which would put the same rule in two
+places.
+
+⚠️ **The consolidated report first said "four times" and that was wrong**,
+copied from the body of leg A's own item, whose heading says "twice". The
+body's number needs the matching test to be one-sided and both tests are
+`abs(...)`. Corrected there, with the measurement.
 
 ⚠️ **Before P3 touches anything that emits: migrations 0039 and 0040 are both
 unapplied, and 0040 stopped being inert at `09018a00`.** See the two warnings
