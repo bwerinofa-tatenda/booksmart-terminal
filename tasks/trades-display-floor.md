@@ -1,7 +1,7 @@
 # Trades display floor—separating the chart's drawing floor from the alert gate
 
-**STATUS:** IMPLEMENTING. Operator gave the go. The backend is green and the whole suite
-passes; the mutation pass on the four new guards is next, then the frontend.
+**STATUS:** IMPLEMENTING. Operator gave the go. The backend is **done, green and pinned**:
+eight mutants applied, eight killed. Only the frontend is left.
 
 **LAST UPDATED:** 2026-08-25
 
@@ -25,34 +25,61 @@ passes; the mutation pass on the four new guards is next, then the frontend.
   `ws_contract.json` parity gate at `test_frontend_contract.py:350`, and the aggressor-code
   translation (§6 arm 7).
 
-- (this commit)—the green half. `_trades_min_volume` (one definition of what counts as a
+- `74e11450`—the green half. `_trades_min_volume` (one definition of what counts as a
   floor, called by both the rejection and the SQL filter so they cannot disagree), the two
   `BadRequestError` raises in `get_history`, and the `volume >= floor` / `source == 'live'`
   pair appended to `filters` in `_load_rows`. **`tests/websocket` 286 passed, full suite
   6574 passed / 27 skipped, ruff clean.**
+- (this commit)—**the mutation pass: eight applied, eight killed, each by the arm that had
+  to be the one to die.** No code changed; the runner reverts through
+  `git checkout -- <path>` and `git diff HEAD -- src` is empty afterwards.
+  1. `since_required` deleted → arm 2.
+  2. `min_volume_required` deleted → arm 1.
+  3. floor weakened `>=` to `>` → arm 4, which is the arm sitting **on** the boundary.
+  4. `source == "live"` deleted → arms 3 **and** 5, correctly, since arm 5 asserts the
+     aggregate is absent from the completed group as well.
+  5. the boundary re-fetch stripped of the two trades filters (`*filters[:-2]`) → arm 5,
+     alone. This is the mutant worth keeping: it is the shape a future reader reaches for
+     as a simplification, and arm 5 is the only thing in the suite that catches it.
+  6. aggressor `2` mistranslated as `BUY` → arm 7.
+  7. a `threshold` key added to the normalizer's output → arm 6.
+  8. the registry pointed at the `bd` store instead of `pg` → arm 8.
+  ⚠️ **Arms 6, 7, 8 and 9 were all GREEN in the red commit**, because the scaffolding that
+  makes the other five fail for the right reason also satisfies them. That makes them the
+  arms with the weakest evidence, which is why mutants 6 to 8 exist at all. **Arm 9 has no
+  mutant and is not pinning anything trades-specific**: it asserts ascending order and the
+  page byte budget, both of which live in `_load_rows` and `_apply_byte_budget` and are
+  shared by every domain on this API, so any mutant strong enough to kill it kills a hundred
+  other tests first. Recorded as a known-weak arm rather than dressed up with a mutant that
+  would only be measuring someone else's guard.
 
-**NEXT:** The `pin-the-defect` mutation pass over the four guards this added, run one at a
-time against `PYTHONPATH=src python -m pytest tests/websocket/test_history_trades.py -q`,
-each applied, killed and reverted. The four, and the arm that must be the one to die:
-`since_required` deleted (arm 2), `min_volume_required` deleted (arm 1), `>=` weakened to
-`>` on the volume filter (arm 4, which is the arm that sits ON the boundary), and
-`source == "live"` deleted (arm 3, and arm 5 for the re-fetch). A fifth worth running
-because it is the one a reader would call a simplification: move the two filter appends out
-of `_load_rows` and into the `stmt` builder so the boundary-group re-fetch no longer sees
-them; arm 5 is the only thing that catches it.
+**NEXT:** The frontend, red first as usual, in `frontend/`. Four edits and one of them is a
+deletion of behaviour rather than an addition:
+1. `'trades'` into `CONTRACT_HISTORY_DOMAINS` (`frontend/src/types/history.ts:44`). The
+   type `ContractHistoryDomain` at `:46` derives from it, so nothing else needs a type.
+2. Its own ring and its own hydrate pass, and **not** an entry in `OVERLAY_DOMAINS`
+   (`overlays/hydrate.ts:54-68`). That registry is the merge path and this domain must not
+   join it: §5 measured **0** shared `trade_id` between the two tables across 2,130 alerts,
+   so there is no identity to dedup on, and the `(ts, price, volume, side)` fallback
+   collides on **6.036 per cent** of ES prints. A merge would silently delete real fills.
+3. When the layer is on, **suppress** the `large_trades` layer instead of merging it
+   (DECIDED 6). The tape is a measured superset at exact `(instrument, ts, volume)`,
+   **100.00 per cent** on all three products (§2.5), so suppression loses nothing.
+4. The floor is `largeTradesGear.minPrintSize` (`store/overlaySettings.ts:57`, default `0`),
+   which is the gear that today can only filter **up**. Sending it as `params.min_volume`
+   is what turns it into a real floor and closes defect #144. A `0` must not be sent: the
+   backend rejects it, and `isInertFloor` (`store/overlayFloors.ts:64`) already knows that
+   `0` means "no opinion".
 
-Then the frontend, which is a separate commit: `'trades'` into `CONTRACT_HISTORY_DOMAINS`
-(`frontend/src/types/history.ts:44`), its own ring and fetch, and **not** an entry in
-`OVERLAY_DOMAINS`, because when the layer is on it SUPPRESSES `large_trades` rather than
-merging with it (DECIDED 5 and 6). Reuse `largeTradesGear.minPrintSize` as the floor.
+Verify with `npx vitest run` and `npx tsc -b`. ⛔ **Never `npm run build`**: `frontend/dist`
+is bind-mounted into the live caddy container and served to the public TLS edge, and only
+`deploy.ps1`'s `dist.next` indirection is allowed to write it.
 
-⚠️ **A bisect landing on the previous commit `46e39027` finds a REGISTERED but UNFILTERED
-domain**, which is the one state in this task that must not be deployed: no mandatory
-`since`, so an unbounded scan over an 18M-row hypertable at `limit` up to `MAX_LIMIT` 5000,
-measured at 1,433 ms. It is inert as long as no client asks for `domain:"trades"`, and the
-frontend does not until the step above. The peer session on this tree was told to hold its
-deploy for exactly that reason and agreed; **that hold can be released as of this commit**,
-since the filters now land with the registration.
+✅ **The deploy hold on the peer session is RELEASED** as of `74e11450`, confirmed to them
+explicitly rather than by their inference from the log. A bisect landing on `46e39027`
+still finds a registered but unfiltered domain, which is the one state in this task that
+must not be deployed; it is inert as long as no client asks for `domain:"trades"`, and step
+1 above is the commit that makes one ask.
 
 **DECIDED:** (do not re-litigate on resume)
 1. `threshold_contracts` is not moved. GC 20 / ES 25 / NQ 15 stand. D380, re-confirmed.
