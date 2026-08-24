@@ -228,3 +228,7 @@ docs/archive/*
 # P0 step 2, DE-6: the episode near-cut, its two controls and the simulated null.
 # Cited by ledger 1.22, and it qualifies 1.4.
 !docs/de6-episode-near-cut-2026-08-23.md
+# Why the GEX LADDER 1DTE tab is dark for NQ and MONTHLY for GC. Carries the
+# GC monthly root cause (OG codes derived from the futures contract, so the
+# roll to GCZ6 put both candidates past the 75-day cap) and its unapplied fix.
+!docs/gex-ladder-dark-buckets-2026-08-24.md
