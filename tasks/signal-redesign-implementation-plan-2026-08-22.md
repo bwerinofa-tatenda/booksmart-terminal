@@ -1721,6 +1721,62 @@ that gate is released for.
 $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
 ```
 
+---
+
+### P4 PROGRESS (live; update after every step that changes disk)
+
+STATUS: **P4 IN FLIGHT.** Operator released autonomy for the whole phase on
+2026-08-25 (*"continue autonimously until this work in the entire plan is
+complete, you can go with your recommendations where a decision is needed"*),
+so the per-decision handback is lifted for this stretch and calls are taken and
+recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which is
+a registered deferred evaluation whose gate names a class of session rather than
+a class of decision; general autonomy is not a reversal of it.
+
+LAST UPDATED: 2026-08-25, at step 1's green.
+
+DONE:
+- `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
+  in `episodes/ledger.py`, `EpisodesTemplate` in the parser,
+  `load_episodes_config` in `config.py`, `Settings.episode_emission_enabled`
+  defaulting **off**. 14 arms. ruff clean over `src scripts tests`.
+
+NEXT: step 2, the accumulator and the decay, in `episodes/ledger.py`. Red first
+and the red is where the known trap lives: assert the score at **exactly** one
+half-life and at two, not merely that it decreased, because a statistic
+asserted only at saturation is what the mutation pass hands back otherwise.
+
+DECIDED (so a resume does not re-argue them):
+1. **The case score is the decayed additive sum clamped to [0, 1]**, no
+   squashing curve. Section 5.3's worked example is exactly additive
+   (0.48 + 0.10 + 0.08 - 0.04 = 0.62), so the arithmetic is given rather than
+   invented, and two weights are read straight off it.
+2. **The three quality multipliers locked decision 7 needs are DROPPED, not
+   declared-and-neutral**, reversing the approved plan. Their inputs are not on
+   `EpisodeEvent`, so nothing can read them; a multiplier pinned at 1.0 is an
+   equivalent mutant by construction; and the retrofit is a branch either way
+   once the fields land. **Locked decision 7 is therefore PARTLY DEFERRED and
+   the close says so rather than presenting it as met.**
+3. **No `config/templates/*.yaml` file is edited by P4.** `load_template` raises
+   on an unknown top-level section and `config/` is a live bind mount, so a
+   block ahead of its image crash-loops every process started after it. D386's
+   precedent: code ships first, YAML follows the rebuild. Pinned by
+   `test_no_shipped_template_carries_an_episodes_block`, which is the guard and
+   is meant to be deleted by whoever adds the blocks.
+4. **Continuous inputs are context, not contributors.** Session CVD and firmness
+   scale an episode's contribution; they never add score alone. If they could,
+   conviction would drift up on quiet tape and the first episode to arrive would
+   fire immediately, which is the 'right signal, wrong timing' bug re-entering
+   from the other side.
+
+OPEN:
+- **DE-24, and it now governs TWO flags.** `episode_emission_enabled` ships in
+  `Settings` **provisionally and by D390's precedent, not by decision**. Whoever
+  answers DE-24 moves `episode_log_enabled` and this one together.
+- Locked decision 7's ABS.2 / LIQ.1 / LGT.2 orderings, per DECIDED 2. They need
+  magnitude and quality fields on `EpisodeEvent` plus the migration that stores
+  them, which is a phase of its own and not a step inside this one.
+
 ⚠️ **The one thing P3 hands forward is a hole, and it is deliberately left
 open rather than guessed:** the per-contest rate at which a first defence lands
 inside the expiry window. It is recorded above as not measured, and P4 must not
