@@ -1691,12 +1691,17 @@ def _contested(runner: EpisodeRunner, *, level: bool = True) -> None:
     Every limb of the gate is here and each comes from a different stream: the
     role off the level grid, the aggressor off the trade, the trend off SVI, and
     the band off the level's own zone width.
+
+    The print lands four ticks OFF the level, inside the ten-tick half-zone the
+    match admits. A print sitting exactly on the level would make the traded
+    price and the grid price the same number, and then nothing downstream could
+    tell which of the two the row was opened at.
     """
     if level:
         runner.on_key_level(_key_level(_LR_AT, 4620.0, "support", 20))
     runner.on_svi_update(_svi(_LR_AT, "TRENDING_SHORT", "TRENDING_SHORT"))
     runner.on_trade(
-        _trade(_LR_AT.replace(second=10), 4620.0, volume=25, side=Side.SELL)
+        _trade(_LR_AT.replace(second=10), 4620.4, volume=25, side=Side.SELL)
     )
 
 
@@ -1718,6 +1723,38 @@ def test_a_large_print_into_a_level_in_trend_reaches_a_contest():
     assert row["level_price"] == 4620.0
     assert row["resolved_at"] == _LR_AT.replace(minute=47)
     assert row["confirmed_regime"] == "TRENDING_SHORT"
+    assert row["priors"]["match_band_ticks"] == 10.0, (
+        "the HALF-zone the match actually used, not the twenty-tick zone width; "
+        "the detector turns this into the band it answers on"
+    )
+    assert [phase for phase, _ in row["transitions"]] == [
+        "CONTESTED",
+        "RESOLVED_BREAK",
+    ]
+
+
+def test_a_sweep_of_a_level_the_grid_has_dropped_still_answers():
+    """The sweep route sits ABOVE the level match, and this is that position.
+
+    The grid drops a level the moment the heatmap stops seeing size resting
+    there, which is exactly what a break of it looks like from upstream. Routed
+    below the match, the sweep that settles the question would find no level to
+    match and return, and the contest would then EXPIRE fifteen minutes later as
+    though nobody had answered it. The contest carries the band it opened with,
+    so it can still recognise the price.
+    """
+    runner, writer = _runner()
+    _contested(runner)
+
+    runner.on_key_level(
+        _key_level(_LR_AT.replace(minute=46), 4620.0, "support", 20, "LEVEL_REMOVED")
+    )
+    assert runner.levels == {}
+
+    runner.on_sweep(_sweep(_LR_AT.replace(minute=47), 4620.2, Side.SELL, -6.0))
+
+    (row,) = _lr_rows(writer)
+    assert row["verdict"] == "PROMOTED"
     assert [phase for phase, _ in row["transitions"]] == [
         "CONTESTED",
         "RESOLVED_BREAK",

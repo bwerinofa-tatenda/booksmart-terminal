@@ -419,3 +419,149 @@ def test_a_roll_invalidates_what_is_in_flight() -> None:
     )
     assert detector.instrument == "GCG7"
     assert detector.tracked == []
+
+
+# The arms below were added by the mutation pass, each because a mutation of the
+# named line survived every arm above it. Two shapes recur and both are worth
+# naming, because neither is visible from reading a green suite.
+#
+# A REFUSAL arm carries its own control: the same call with one field moved back
+# to the value that passes. Without it the arm is satisfied by a detector that
+# refuses everything, which is what a half-written gate does.
+#
+# A BOUNDARY arm sits exactly ON the comparison. Arms either side of a threshold
+# pin which side each case falls on; only an arm on the line pins where the line
+# is, so `<=` and `<` are indistinguishable until one exists.
+
+
+def test_only_a_trending_regime_asks_the_question() -> None:
+    """Section 8(e) is about a trend arriving somewhere, so the gate opens on the
+    two trending regimes and on nothing else.
+
+    Without this the regime lookup can acquire a default and every quiet-tape
+    seller into a support becomes a contest, which is LOADING's pattern wearing
+    this one's name.
+    """
+    detector = _built()
+
+    for regime in ("NEUTRAL", "CHOPPY", "DRIFT_SHORT", "TRANSITION"):
+        assert _contest(detector, confirmed_regime=regime) == []
+        assert detector.tracked == [], f"{regime} is not a trend arriving anywhere"
+
+    _contest(detector, confirmed_regime="TRENDING_SHORT")
+    assert len(detector.tracked) == 1, "and the same print in a trend does open one"
+
+
+def test_a_sell_at_resistance_is_not_an_attack_on_it() -> None:
+    """The role limb of the gate, on its own.
+
+    The aggressor and the trend both pass here and only the role is wrong: in a
+    downtrend the sellers are attacking the support below, and a sale into the
+    resistance above is the trend being capped rather than a level being asked a
+    question. A gate reading the aggressor alone would open on both.
+    """
+    detector = _built()
+
+    assert _contest(detector, level_role="resistance") == []
+    assert detector.tracked == []
+
+    _contest(detector, level_role="support")
+    assert len(detector.tracked) == 1, "the same print at the attacked role opens one"
+
+
+def test_a_print_on_the_edge_of_the_band_is_still_the_same_level() -> None:
+    """The band that decides one-open-per-level is inclusive of its own edge.
+
+    Ten ticks of GC is a dollar, so 4691.0 is exactly on it. A band that excluded
+    its edge would open a second contest on the level it is already tracking, and
+    the duplicate would be invisible in the log because both rows are honest.
+    """
+    detector = _built()
+    _contest(detector)
+
+    _contest(detector, at=_AT + timedelta(seconds=30), level_price=_LEVEL + 1.0)
+
+    assert len(detector.tracked) == 1
+
+
+def test_an_answer_on_the_edge_of_the_band_still_answers() -> None:
+    """And the same edge on the way out, because it is the same band.
+
+    A sweep exactly a dollar off this level answers it. The two comparisons are
+    written separately in the detector, so they can drift apart, and a level that
+    is at itself for the purpose of opening but not for the purpose of answering
+    would expire through its own break.
+    """
+    detector = _built()
+    _contest(detector)
+
+    resolved = detector.on_sweep(
+        at=_AT + timedelta(seconds=120), level_price=_LEVEL + 1.0, outcome="BROKEN"
+    )
+
+    assert len(resolved) == 1
+    assert _phases(resolved[0]) == ["CONTESTED", "RESOLVED_BREAK"]
+
+
+def test_a_sweep_that_broke_nothing_is_not_an_answer() -> None:
+    """Planning decision 2 names BROKEN specifically, and this is why.
+
+    `sweep_events` carries rejected sweeps too, and a rejected sweep at a
+    contested level is evidence for the OTHER answer. Reading any sweep as a
+    break would turn the clearest holds in the tape into breaks.
+    """
+    detector = _built()
+    _contest(detector)
+
+    assert (
+        detector.on_sweep(
+            at=_AT + timedelta(seconds=60), level_price=_LEVEL, outcome="REJECTED"
+        )
+        == []
+    )
+    assert len(detector.tracked) == 1
+
+    resolved = detector.on_sweep(
+        at=_AT + timedelta(seconds=120), level_price=_LEVEL, outcome="BROKEN"
+    )
+    assert len(resolved) == 1, "and the same sweep with a real break does answer"
+
+
+def test_a_bar_landing_exactly_on_the_deadline_expires() -> None:
+    """The deadline is inclusive of itself.
+
+    Minute closes land on the second, and the contest opened on a print that did
+    not, so a bar falling exactly on a deadline is uncommon rather than
+    impossible. An exclusive comparison would hold the row an extra minute and
+    stamp it at the deadline anyway, so the log would not show the difference.
+    """
+    detector = _built()
+    _contest(detector)
+    deadline = _AT + timedelta(seconds=LevelResolutionDetector.RESOLUTION_DEADLINE_S)
+
+    resolved = detector.on_bar(closed_at=deadline)
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.EXPIRED]
+    assert resolved[0].resolved_at == deadline
+
+
+def test_a_drain_behind_the_tape_does_not_run_time_backwards() -> None:
+    """The clamp in `reset`, and it is load-bearing rather than defensive.
+
+    A shutdown drain is called with the runtime's own stamp, which can sit behind
+    the last event the detector was fed. `resolve` refuses to run time backwards
+    and raises, so an unclamped drain would take the whole shutdown path down
+    rather than losing one row.
+    """
+    detector = _built()
+    _contest(detector)
+    defended_at = _AT + timedelta(minutes=5)
+    detector.on_absorption(at=defended_at, price_level=_LEVEL, outcome="HELD")
+
+    resolved = detector.reset(at=_AT + timedelta(minutes=1))
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.INVALIDATED]
+    assert resolved[0].resolved_at == defended_at, (
+        "clamped forward to the last transition, not to the stamp the drain "
+        "happened to be holding"
+    )
