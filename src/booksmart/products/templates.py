@@ -229,6 +229,31 @@ class CrossContextTemplate:
 
 
 @dataclass(frozen=True)
+class EpisodesTemplate:
+    """Bias-ledger priors (P4). Mirrors ``episodes.ledger.LedgerConfig``.
+
+    Schema-only on arrival: no shipped template carries an ``episodes:`` block,
+    and ``tests/episodes/test_ledger_config.py`` pins that. Adding one before
+    the image that parses it is deployed crash-loops every process started
+    afterwards, because ``load_template`` rejects an unknown SECTION and
+    ``config/`` is a live bind mount. Code ships first; the YAML follows the
+    rebuild (D386's precedent).
+    """
+
+    decay_half_life_s: float | None = None
+    freshness_window_s: float | None = None
+    conviction_threshold: float | None = None
+    epsilon: float | None = None
+    invalidated_fraction: float | None = None
+    weight_stop_run_reclaim: float | None = None
+    weight_break_accept: float | None = None
+    weight_flow_absorption: float | None = None
+    weight_loading_aggressive: float | None = None
+    weight_loading_passive: float | None = None
+    weight_level_resolution: float | None = None
+
+
+@dataclass(frozen=True)
 class AnalysisTemplate:
     """A product's fully-parsed analysis template (all sections optional)."""
 
@@ -251,6 +276,7 @@ class AnalysisTemplate:
     bias_tracker: BiasTrackerTemplate | None = None
     ai: AITemplate | None = None
     cross_context: CrossContextTemplate | None = None
+    episodes: EpisodesTemplate | None = None
 
 
 # ── Loader ───────────────────────────────────────────────────────────────────
@@ -374,6 +400,7 @@ def load_template(path: str | Path) -> AnalysisTemplate:
         bias_tracker=_section(BiasTrackerTemplate, raw.get("bias_tracker"), "bias_tracker"),
         ai=_ai(raw.get("ai")),
         cross_context=_section(CrossContextTemplate, raw.get("cross_context"), "cross_context"),
+        episodes=_section(EpisodesTemplate, raw.get("episodes"), "episodes"),
     )
 
 

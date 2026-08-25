@@ -10,6 +10,7 @@ from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 if TYPE_CHECKING:
+    from .episodes.ledger import LedgerConfig
     from .indicators.absorption.config import FlowAbsorptionConfig
     from .indicators.concentration import ConcentrationConfig
     from .products.templates import AnalysisTemplate
@@ -575,6 +576,20 @@ class Settings(BaseSettings):
     # recreate, so it fixes blast radius while being unavailable in an incident.
     episode_log_enabled: bool = True
 
+    # The bias ledger's emission breaker (P4). OFF at merge, which is the
+    # opposite default to episode_log_enabled above and for the opposite
+    # reason: that flag guards a layer that only writes rows, this one guards
+    # the first thing in the redesign that would reach a trader. P4 evaluates
+    # the predicate and logs the changelog either way, so the evidence to judge
+    # it by accumulates with the breaker closed and nothing runs in the dark.
+    #
+    # Where it LIVES is DE-24, the same open question episode_log_enabled left,
+    # and it is not settled by shipping it here: D390's gate is that the
+    # session shipping a flag does not choose its home, and this is that
+    # session. Settings is the provisional home by precedent. DE-24 now governs
+    # two flags and whichever session answers it moves both.
+    episode_emission_enabled: bool = False
+
     # Heatmap column store (Part A). Off everywhere until A4 step 5 turns it on
     # for one product; the read cap bounds a single history reply, not the table.
     heatmap_store_enabled: bool = False
@@ -790,6 +805,27 @@ def load_flow_absorption_config(template: "AnalysisTemplate | None" = None) -> F
     defaults = FlowAbsorptionConfig()
     section = getattr(template, "flow_absorption", None)
     return FlowAbsorptionConfig(
+        **{
+            f.name: _pick(None, section, defaults, f.name)
+            for f in defaults.__dataclass_fields__.values()
+        }
+    )
+
+
+def load_episodes_config(template: "AnalysisTemplate | None" = None) -> "LedgerConfig":
+    """Bias-ledger priors: template section > dataclass default (no env tier).
+
+    No env tier on purpose. These are priors that P5's scorer is expected to
+    fit per product, and the template is the per-product mechanism; an env var
+    would put one value across all three products and be invisible to the fit.
+    The breaker that DOES need an env var is `episode_emission_enabled`, which
+    is a Settings field for exactly that reason.
+    """
+    from .episodes.ledger import LedgerConfig
+
+    defaults = LedgerConfig()
+    section = getattr(template, "episodes", None)
+    return LedgerConfig(
         **{
             f.name: _pick(None, section, defaults, f.name)
             for f in defaults.__dataclass_fields__.values()

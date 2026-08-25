@@ -27,9 +27,9 @@ follows the rebuild, which is D386's precedent.
 from __future__ import annotations
 
 import pytest
-from booksmart.episodes.ledger import LedgerConfig
 
 from booksmart.config import Settings, load_episodes_config
+from booksmart.episodes.ledger import LedgerConfig
 from booksmart.products.templates import TemplateError, load_template
 
 # The six detectors P2 and P3 shipped, by the `episode_type` each one declares.
