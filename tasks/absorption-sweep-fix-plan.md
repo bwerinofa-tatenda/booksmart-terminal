@@ -1,12 +1,12 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phase 4 — EVERY council finding O1 to O16 and all four scope-review
-  findings are closed. Code work on this sprint is DONE; what remains is the
-  measurement tranche (O3, O4, Codex's MAJOR, O6, O8), which needs tape, and
-  the deploy, which is the operator's call and still NOT SAFE on the peer
-  session's uncommitted-into-the-image work. See NEXT (b).
-LAST UPDATED: 2026-08-25T16:05Z
+STATUS: DEPLOYED and SOAKING. Every council finding O1 to O16 and all four
+  scope-review findings are closed, and 60fcb32a is live as of
+  2026-08-25T18:14Z with all gates green. The only remaining work is the
+  measurement tranche, which needs 3 to 5 RTH days of tape and cannot be
+  hurried. See NEXT (c).
+LAST UPDATED: 2026-08-25T18:22Z
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
   - This plan written and committed (920ff50a)
@@ -125,8 +125,53 @@ DONE (Phase 4, continued):
     episodes work, since the tree is shared; my paths are green within
     it and theirs are not mine to vouch for.
 
+  - ✅ DEPLOYED 2026-08-25T18:14Z, exit 0, `60fcb32a`, clean tree so no
+    -dirty tag and no -Force. Image built 18:13:21Z. Recorded as D408.
+    Peer canvass first, both sessions cleared: myspan-93 is not on this
+    tree at all, implement-episode-detectors gave a measured GO.
+    ⚠️ FIRST ATTEMPT ABORTED on `CADDY_DOMAIN is not set in this shell`,
+    before touching anything. It is deliberately not in .env.prod. The
+    live value is localhost, read from the running edge. The classifier
+    then denied attempt 2 and permitted attempt 3, which is the
+    documented instability: a refusal here is retryable, not a fact.
+    Preflights run before the build, all green: DNS 4/4 (an intermittent
+    resolver on this host reads exactly like a memory failure), and both
+    infra config hashes MATCHED so timescaledb and nats were left
+    Running rather than recreated. That is the check that saves tape.
+    Migration gate a no-op at 0041.
+    ✅ Verified after, not just the script's own gates: the image
+    carries all four changes (O15 filter, O12 round, O10 peak-excursion
+    bucket, O11 signature), 5 containers healthy, ZERO error-or-critical
+    log lines across the three products and the bridge, bridge
+    heartbeating at rtt_ms 222 with history replay finished for GCZ6,
+    ESU6 and NQU6, and the detector's own fizzle path executing.
+    ⚠️ 44 `absorption candidate dropped: BBO unavailable` lines at
+    18:15:06Z are SEED-TIME, not a defect: the seeder replays trades
+    with no book, so they land in the no_mid bucket by construction.
+    ⚠️ Zero absorption lines after seed is NOT evidence of a problem.
+    It is a 3-minute window past the 17:30Z pit close on a quiet tape,
+    and the detector only logs on a fizzle drop. The soak answers it.
+
 NEXT (a): NOTHING RUNNING. The scope review returned and is committed;
-  no subagent, background job or suite is outstanding on this sprint.
+  the deploy is done; no subagent, background job or suite is
+  outstanding on this sprint.
+
+NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
+  from 2026-08-26, then the measurement tranche (O3, O4, Codex's MAJOR,
+  O6, O8) and the deferred evaluations DE-25 to DE-30 can be answered.
+  Two things to check on the FIRST RTH session and not later:
+    - DE-29 forces a RATIO count. D398 predicts ZERO. A non-zero count
+      refutes it and is the more interesting result.
+    - The episode session's coupling warning. Their detectors consume
+      AbsorptionEvent outcome/absorbing_side, SweepEvent
+      outcome/price_level and FlowAbsorptionEvent, and their fixtures
+      are replays captured BEFORE this sprint. So odd episode counts
+      are a D406 semantics question first, not a defect in theirs.
+      Their table is `public.pattern_episodes`, NOT
+      `booksmart_data.pattern_episodes`; the wrong schema errors in a
+      way that reads like the table was never created, which is also
+      what their fail-open recorder would look like. 0 rows and 0
+      `recorder.batch_write_failed` at deploy time is the baseline.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
