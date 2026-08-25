@@ -4784,3 +4784,51 @@ and regime, and scored by excursion against the level rather than by close-to-cl
 that is measured, no probability quoted off this channel is supported. Neighbouring entries: 8.16
 measures the same flatness on the separate flow-absorption table, and 8.4 makes the prior point that
 any probability attached to this stream is conditioned on it having fired at all.
+
+## 8.20 A bigger volume bucket buys much less smoothing than averaging predicts, because flow inside a bucket is strongly autocorrelated
+
+Measured, 2026-08-25, on the NY session only (13:00 to 22:00 UTC) across 2026-08-17 to 08-22, from
+`public.svi_metrics` joined to live-sourced `public.trades`. Prints per bucket, computed as
+`bucket_volume / avg_trade_size`, and the standard deviation of `signed_pressure_short`:
+
+| product | bucket_volume | prints per bucket | SD of signed pressure |
+|---|---|---|---|
+| GC | 400 | 354 | 0.07139 |
+| NQ | 1500 | 1379 | 0.04782 |
+| ES | 4000 | 2774 | 0.04049 |
+
+The ordering is what averaging predicts: a bucket holding more prints produces a signed pressure
+closer to zero. The **rate** is not. If the prints in a bucket were independent draws, the standard
+deviation would fall as the inverse square root of their count, giving an exponent of 0.5. Measured,
+it is **0.2947** for NQ against GC and **0.2755** for ES against GC, so the measured widths sit
+**1.32 and 1.59 times** above what independence predicts. ES averages nearly eight times as many
+prints as gold and gets about a 1.8-fold reduction in noise where independence would give 2.8.
+
+The mechanism is that trades inside one bucket are not independent: they arrive in directional runs,
+so a bucket is closer to a handful of correlated episodes than to three thousand separate votes.
+
+**The practical consequence is a bad trade, and it is worth stating plainly because the intuition
+runs the other way.** Enlarging a bucket costs lag in proportion to its size, since a bucket that
+holds twice the volume takes about twice as long to fill, while it buys noise reduction only as
+roughly the fourth root of that size. Anyone proposing a larger bucket to get a cleaner pressure
+read should expect to pay full price in staleness for a fraction of the promised smoothing. This
+sits beside D387's separate finding that the cross-session ratio of prints per bucket is invariant
+under any uniform resize, and the two together are why resizing keeps failing to solve the problems
+it is reached for.
+
+**Second finding, on the same rows: bucket-to-bucket persistence differs sharply by product and is
+not ordered by bucket size.** Mean lag-1 persistence of signed pressure reads **NQ 0.1879, ES 0.0572,
+GC 0.0030**. Gold's flow is close to memoryless from one bucket to the next; the Nasdaq's carries a
+real directional echo. The gap is large enough that a chop or persistence threshold set on one
+product describes a different animal on another: a threshold of -0.15 on lag-1 is crossed by NQ in
+**none** of 447 NY buckets.
+
+**Not measured and it matters.** The exponent is fitted across three products rather than by varying
+bucket size within one, so it conflates the effect of bucket size with the effect of each product's
+own flow character, and both pairs share gold as the reference. A clean measurement would resize one
+product and re-measure it against itself; nothing here does that, so read 0.28 as the order of the
+effect rather than as a constant. Whether the exponent is stable across sessions or across
+volatility regimes is also unmeasured, and the NY-only window is the calmest case for it, since fill
+times there are within about 2x across the three products where they diverge by up to 17x in Asia.
+Neighbouring entry: 8.12 makes the related point that a statistic scaled to a product cannot be
+compared across products at a shared absolute threshold.
