@@ -72,10 +72,11 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at FLOW_ABSORPTION's mutation pass, whose six new arms
-and this update commit together, so the sha is the one carrying this line. P3's
-own progress lives in the NEXT block below, and everything in this paragraph is
-P2. **The full suite reads 6727 passed, 27 skipped there**, and `ruff check
+LAST UPDATED: 2026-08-25, at P3's close-out records: the market-dynamics ledger
+at `584983c8`, `tasks/lessons.md` at `ab5cc1f3`, and D400 to D405 at `627f1ec2`,
+with a Vale `TokenIgnores` fix at `42deda5f` that had to land first. The phase
+reviewer is still running. P3's own progress lives in the NEXT block below, and
+everything in this paragraph is P2. **The full suite reads 6727 passed, 27 skipped there**, and `ruff check
 --no-cache src scripts tests` is clean.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
@@ -1497,17 +1498,20 @@ subset, asserts `(6, 4)` over the replayed windows, carries the equivalent
 that a still-open campaign is in neither count. It also records the 21-day GCZ6
 selection figures: 81 armed under the two-burst reading against 186 opens.
 
-🔑 **A phase-level finding, because it has now happened in three of the four
-detectors and is therefore a property of the method rather than of a pattern: a
-real-tape fixture buys the verdicts the tape earned and buys nothing at all at a
+🔑 **A phase-level finding, because it has now happened in ALL FOUR detectors and
+is therefore a property of the method rather than of a pattern: a real-tape
+fixture buys the verdicts the tape earned and buys nothing at all at a
 threshold.** LOADING's mutation pass produced six survivors and wrote them up
 under "the boundaries and the branches real tape does not reach"
-(`test_loading.py:337-345`); LEVEL_RESOLUTION's produced the same shape; and
-FLOW_ABSORPTION's nine include every boundary this detector has. The cause is
-the same each time and it is not a fixture defect: a captured window is a sample
-of what the market did, and a sample contains no coincidences. Budget the
-boundary arms with the fixture rather than discovering them from the mutation
-pass, and expect them to be hand-built.
+(`test_loading.py:337-345`); LEVEL_RESOLUTION's ten include three of the same
+shape; FLOW_ABSORPTION's nine include every boundary this detector has; and
+BREAK_ACCEPT, which reads as the exception, is not one, because the first of its
+four survivors is the deadline comparison having no case sitting ON the
+boundary. So it is four of four, and in three of them it is most of the survivor
+set. The cause is the same each time and it is not a fixture defect: a captured
+window is a sample of what the market did, and a sample contains no
+coincidences. Budget the boundary arms with the fixture rather than discovering
+them from the mutation pass, and expect them to be hand-built.
 
 **NEXT COMMAND:** wait on the `opus-phase-reviewer`, then act on its findings.
 **DISPATCHED this turn**, and the four facts a resume cannot re-derive:
@@ -1535,14 +1539,36 @@ pass, and expect them to be hand-built.
 Get-ChildItem docs\p3-episode-detectors-phase-review.md
 ```
 
-Close-out records after the review lands: `Dnnn` rows for planning decisions 1
-to 5 (decision 1 carrying the D298 attribution, since the operator went with a
-recommendation of mine), the LOADING burst-START departure, the two
-LEVEL_RESOLUTION shape calls and the FLOW_ABSORPTION reference and flat-early
-calls; the fixture-boundary finding above to `tasks/lessons.md`, which is where
-a lesson about how to work belongs; and the LOADING distribution, the
-LEVEL_RESOLUTION rarity finding and the FLOW_ABSORPTION forward-outcome
-population (40 / 23 / 239 of 302) to `docs/market-dynamics-ledger.md`.
+✅ **The close-out records are WRITTEN, all three of them, while the review runs.
+They do not depend on its findings, and holding them until it lands is how a
+compaction eats them.**
+
+- **`docs/market-dynamics-ledger.md` at `584983c8`**, four entries: §2.36 the
+  loading campaign distribution, §2.37 passive loading absent on gold and
+  present on the S&P, §2.38 gold trending on about 1% of rows with 13 of 13
+  contested levels breaking, §2.39 the flow-absorption forward outcomes
+  40 / 23 / 239 of 302, carrying its own approximation warning.
+- **`tasks/lessons.md` at `ab5cc1f3`**, the fixture-boundary finding above,
+  written as a lesson about how to work rather than about the market, with the
+  four detectors' mutation counts in a table.
+- **`docs/work-inventory.md` at `627f1ec2`, D400 to D405.** D400 declines
+  SHAKEOUT and carries the D298 attribution (operator went with a recommendation
+  of mine, so the reasoning stays mine); D401 the sweep event as the only
+  bus-visible realized break, with the greps that killed both alternatives;
+  D402 LOADING's two `episode_type` strings plus the burst-START departure and
+  the three clusterer properties behind it; D403 LEVEL_RESOLUTION's terminal
+  phase and its two shape calls; D404 FLOW_ABSORPTION's captured reference and
+  the flat-early call; D405 no migration, with `alembic_version` re-measured at
+  **0041** and `to_regclass` resolving `public.pattern_episodes` from this
+  session rather than cited from D388.
+
+⚠️ **One tool change was needed to write them and it is committed separately at
+`42deda5f`**: a memory wiki link, `[[a-kebab-case-slug]]`, is a filename rather
+than prose, so `Google.LyHyphens` fires on
+`[[a-statistic-asserted-only-at-saturation]]`. `.vale.ini` gains the link
+pattern to `TokenIgnores` and `docs/style-guide.md` records why, changed
+together as that file requires. A false positive with no fix is what teaches the
+next session to skip the gate.
 
 ✅ **The HELD-default interaction was MEASURED before the green rather than
 discovered by it, and the answer is that nothing moved.** `_absorption()` in the
