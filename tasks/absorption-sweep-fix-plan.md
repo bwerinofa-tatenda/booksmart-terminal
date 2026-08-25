@@ -1,8 +1,9 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phase 4 — both council BLOCKERS closed; deploy still blocked on the
-  peer-session question, which is the operator's and is OPEN
+STATUS: Phase 4 — both council BLOCKERS and the whole cheap tranche closed;
+  deploy still blocked on the peer-session question, which is the operator's
+  and is OPEN
 LAST UPDATED: 2026-08-25
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
@@ -40,6 +41,29 @@ DONE (Phase 4, continued):
     UNCOMMITTED fix and reverting with `git checkout -- <file>` reverts
     to HEAD, which deleted it. Back the file up to the scratchpad and
     restore with `cp` instead.
+  - ✅ CHEAP TRANCHE CLOSED — O5, O7 and all four Codex MINORs. Red test
+    alone at cc107cc0 (`assert (5.0, 3.0) == (40, 6)`), the O7 source
+    move at d77b2849, the test hardening at 3cb718ef, D399 allocated
+    path-scoped ahead of both at 533bc07d.
+    O7 took the council's option (a): the dataclass moves onto GC's
+    shipped 40 / 6 and D396's fixture exclusion is DELETED rather than
+    extended, which closes Codex MINOR 4 with it. Both byte-equivalence
+    gates are back on exact dictionary equality.
+    O5's two survivors are dead: the band boundary now has arms ON it
+    (exactly hold_band_ticks cooled, +1 free) rather than straddling it
+    at 2 and 6, and the never-shorten guard is driven through
+    out-of-order exchange timestamps, which is its only reachable path.
+    Codex MINOR 2's positive arm was going through `_finalize`; both
+    arms now retire below trigger_volume on the exact 4-out / 5-in
+    boundary. MINOR 3's second half is a parameterization across
+    IMPACT / REJECTED / HELD. MINOR 1 pins ES 13/2, GC 40/6, NQ 95/13.
+    🧪 6 mutations, 6 killed. The template mutation ran against a COPY
+    in the scratchpad, never against the live config/ bind mount.
+    ✅ Full suite 6696 passed / 27 skipped / 0 failed (10m50s); ruff
+    --no-cache clean; Vale 0 on changed lines across the tranche.
+    ⚠️ That suite run includes the peer session's uncommitted
+    episodes/ work, since the tree is shared. My paths are green
+    within it; theirs are not mine to vouch for.
 
 NEXT: the deploy question, and it is the OPERATOR'S, not mine.
   ⛔ Count (2) of the safety check STANDS UNCHANGED and still blocks:
@@ -167,16 +191,8 @@ OPEN:
     with this sprint's 3. See NEXT count (2). Either wait for their clean
     stopping point and deploy the whole tree, or hold and revert
     9d3315c4's template hunks to close the X1 window meanwhile.
-  - The council MAJORs are NOT closed. Two tranches, and they differ in
-    kind, so do not run them as one:
-      CHEAP, no new behaviour, pure test-hardening — O5 (two surviving
-      mutants on _apply_cooldown: band->band-1, and dropping the
-      never-shorten guard), O7 (GC dataclass defaults now diverge from
-      shipped values, which breaks the golden fixture's stated
-      invariant), and Codex's four MINORs (ES/NQ band literals unpinned;
-      the accumulator test's positive arm takes the wrong code path
-      through _finalize rather than _record_accumulator_volume; the
-      max-expiry guard unpinned; the excluded WP0 values unasserted).
+  - One council tranche remains. The cheap half (O5, O7, all four Codex
+    MINORs) is CLOSED — see DONE.
       NEEDS TAPE MEASUREMENT, same class as D392, do not guess a number —
       O3 (_retry_anchor re-reads the anchor AFTER the level refilled, so
       refill_ratio is biased to PASS: measured true refill 0.15 against a
@@ -192,7 +208,8 @@ OPEN:
     duplicate-publish half is untouched and still reproduces.
   - The scope review's `Unasked` axis was never swept (truncated). Its
     silence is not coverage; re-dispatch trace-to-request for that axis
-    alone against d549e780.
+    alone, now against 3cb718ef rather than d549e780, since the cheap
+    tranche added three commits after that point.
   - Why refill_ratio is NULL in 63-74% of HELD emissions. Cause found (the
     _retry_anchor `is None` checks were dead code against a book that
     returns 0), fix shipped in e805452c, and the HELD gate's pass-on-None
