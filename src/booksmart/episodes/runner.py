@@ -72,7 +72,7 @@ from booksmart.core.types import (
 from booksmart.indicators.concentration import ConcentrationConfig
 
 from .detectors.break_accept import BreakAcceptDetector
-from .detectors.loading import LoadingDetector
+from .detectors.loading import LARGE_PRINT_MIN_CONTRACTS, LoadingDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
 from .events import EpisodeEvent
 from .store import _BatchWriter, record_episode
@@ -161,7 +161,12 @@ class EpisodeRunner:
         The levels, and BREAK_ACCEPT, and the asymmetry is deliberate. The
         boundary does not reset SVI, so the regime pair carries across it, and a
         STOP_RUN_RECLAIM candidate holds its own level price, so its reclaim can
-        still legitimately arrive inside the window. An acceptance run cannot:
+        still legitimately arrive inside the window. LOADING is left alone for
+        the same reason and one more: nothing upstream of it is cleared here, so
+        a campaign open across the break is still measurable against exactly the
+        prints and the level it was measured against before it. The break itself
+        needs no special handling, because an hour of no tape is what EXPIRED
+        already means. An acceptance run cannot:
         the same block calls ``volume_profile.reset_session()``, which drops the
         run inside ``ValueAreaAcceptanceTracker`` without publishing anything,
         so a candidate left here is waiting for a rejection its own upstream has
@@ -240,6 +245,20 @@ class EpisodeRunner:
     def on_sweep(self, event: SweepEvent) -> None:
         if runtime_flags.SEEDING_ACTIVE:
             return
+        # LOADING_PASSIVE takes the sweep's own price, NOT the matched grid
+        # level, and it is routed above the match rather than below it. A passive
+        # campaign opens on an `AbsorptionEvent`, so its level is a traded price;
+        # matching to the grid first would hand the detector a level its
+        # candidate was never opened at, and a sweep matching no grid level at
+        # all returns below, which would leave a campaign surviving the very
+        # thing that contradicts it. The detector applies its own band.
+        self._record(
+            self.loading.on_sweep(
+                at=event.timestamp,
+                level_price=event.price_level,
+                outcome=event.outcome,
+            )
+        )
         matched = self._match_level(event.price_level)
         if matched is None:
             return
@@ -285,6 +304,16 @@ class EpisodeRunner:
         self._record(
             self.stop_run_reclaim.on_absorption(
                 at=event.timestamp, price_level=event.price_level, absorbing_side=side
+            )
+        )
+        self._record(
+            self.loading.on_absorption(
+                at=event.timestamp,
+                level_price=event.price_level,
+                outcome=event.outcome,
+                absorbing_side=side,
+                instant_regime=self.instant_regime,
+                confirmed_regime=self.confirmed_regime,
             )
         )
 
@@ -342,6 +371,23 @@ class EpisodeRunner:
             return
         self._close_at = at
         self._close_price = event.price
+        # Routed here, at the BOTTOM, so the two guards above have already
+        # dropped anything out of tape order. LOADING is the one detector fed by
+        # the raw trade stream, and both of the things it holds refuse a
+        # backwards stamp: the clusterer would read a late print as extending the
+        # wrong burst, and `resolve` raises outright on one. Everything reaching
+        # this line has a stamp at or after the last print judged.
+        if event.volume >= LARGE_PRINT_MIN_CONTRACTS:
+            self._record(
+                self.loading.on_trade(
+                    at=at,
+                    side=event.side.value,
+                    price=event.price,
+                    volume=event.volume,
+                    instant_regime=self.instant_regime,
+                    confirmed_regime=self.confirmed_regime,
+                )
+            )
 
     def _close_minute(self) -> None:
         assert self.open_minute is not None
@@ -356,6 +402,10 @@ class EpisodeRunner:
         # value area as it stood. What the detector needs from a bar is the
         # stamp, so a run whose tape went quiet can still reach its deadline.
         self._record(self.break_accept.on_bar(closed_at=closed_at))
+        # Same reason, one pattern along: a campaign nobody is adding to has no
+        # next print to notice its deadline on, and an hour of silence is exactly
+        # what EXPIRED is supposed to record.
+        self._record(self.loading.on_bar(closed_at=closed_at))
 
     def _match_level(self, price: float) -> tuple[float, tuple[str, int]] | None:
         """The nearest level whose half-zone the break printed inside."""
