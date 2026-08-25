@@ -107,6 +107,25 @@ AUTHORIZED MOVES (the "documented" half of that rule — append, never rewrite):
      ``test_volume_profile_tracker.py::test_each_product_template_resolves_its_own_bin_width``,
      ``::test_the_floor_binds_at_the_range_it_bound_at_before_the_refinement``
      and ``::test_the_dataclass_defaults_are_still_gcs_own_values``.
+  7. 2026-08-25, ``AbsorptionConfig.break_band_ticks`` 5.0 → 40.0 AND
+     ``hold_band_ticks`` 3.0 → 6.0 (D399, closing council finding O7). The values
+     themselves are D392's and did not move here: ``gc-default.yaml`` has shipped
+     40 and 6 since ``9d3315c4``, re-derived from tape as p90 of the anchor
+     excursion and p25 of the final displacement, each scaled to the detector's
+     45 s confirmation window. What moved is the DATACLASS, which D392 left
+     behind, so the two renders below disagreed on one key. D396 absorbed that by
+     excluding both bands from the byte-equivalence gates through a shared
+     conftest fixture; this entry removes the exclusion by fixing its cause, and
+     the fixture and its ``_GC_RETUNED_BANDS`` constant are deleted with it.
+     ⚠️ This is NOT the re-baseline D396 refused. Re-baselining means moving the
+     fixture to agree with a shipped value and leaving the source alone, which is
+     the gate measuring itself; here the source of truth moves first and the
+     fixture follows, which is what authorized moves 3 and 6 both describe. The
+     pre-move WP0 values of 5.0 and 3.0 were an ATR fraction and are recorded
+     here, since nothing else keeps them once the exclusion is gone.
+     Pinned by
+     ``test_absorption_detector.py::test_the_dataclass_bands_are_still_gcs_own_values``
+     and ``::test_each_product_template_resolves_its_own_displacement_bands``.
 
 Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 5 ``load_*_config()`` factory outputs (there is NO ``load_buysell_config``).

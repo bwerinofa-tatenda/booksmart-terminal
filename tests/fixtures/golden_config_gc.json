@@ -190,10 +190,10 @@
   },
   "load_absorption_config": {
     "accumulation_max_age_ms": 45000,
-    "break_band_ticks": 5.0,
+    "break_band_ticks": 40.0,
     "confirmation_window_ms": 45000,
     "cooldown_ms": 30000,
-    "hold_band_ticks": 3.0,
+    "hold_band_ticks": 6.0,
     "measurement_windows_minutes": [
       5,
       10,

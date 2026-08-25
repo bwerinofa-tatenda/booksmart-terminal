@@ -34,8 +34,8 @@ class AbsorptionConfig:
     # window; older accumulations restart from the current trade
     sd_multiplier: float = 2.0
     tick_size: float = 0.10
-    break_band_ticks: float = 5.0  # |displacement| beyond this = IMPACT sweep
-    hold_band_ticks: float = 3.0  # HELD requires |final displacement| within this
+    break_band_ticks: float = 40.0  # |displacement| beyond this = IMPACT sweep
+    hold_band_ticks: float = 6.0  # HELD requires |final displacement| within this
     min_one_sided_ratio: float = 0.60  # aggressor share required to call absorption
     volume_history_warm: int = 60  # bursts before the adaptive trigger floor engages
     cooldown_ms: int = 30000
