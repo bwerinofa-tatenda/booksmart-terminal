@@ -189,8 +189,8 @@ class BiasLedger:
         weight = self._signed_weight(event)
         if weight is None:
             return
+        self._prune(event.side, event.resolved_at)
         case = self._case(event.side)
-        self._prune(case, event.resolved_at)
         contribution = EvidenceContribution(
             at=event.resolved_at,
             weight=weight,
@@ -200,7 +200,16 @@ class BiasLedger:
             level_price=event.level_price,
         )
         case.append(contribution)
-        self._unreported[event.side].append(contribution)
+        pending = self._unreported[event.side]
+        pending.append(contribution)
+        # One rule, and it is what bounds this list: pending never holds a
+        # contribution the case no longer holds. That covers both ways a
+        # contribution leaves - the epsilon prune above and the deque's own
+        # maxlen eviction on this append - so `_unreported` cannot exceed the
+        # case, and a contribution filed while the case sat at a clamp bound
+        # cannot be credited in a line it did not move.
+        held = {id(c) for c in case}
+        self._unreported[event.side] = [c for c in pending if id(c) in held]
 
     def changelog(self, side: str, at: datetime) -> str | None:
         """The line for this case, or None if it has not meaningfully moved.
@@ -225,9 +234,20 @@ class BiasLedger:
         if abs(current - previous) < self.config.epsilon:
             return None
         pending = self._unreported[side]
-        # A case moves with no new episode when its evidence simply ages. Say
-        # so, or the reader hunts for an episode that is not there.
-        reason = ", ".join(self._describe(c) for c in pending) if pending else "decay"
+        terms = [self._describe(c) for c in pending]
+        # The episodes alone do not account for the move. `_describe` prints
+        # the raw weight, so without this the line asserts
+        # `previous + sum(weights) == current`, which holds only when no time
+        # passed since the last report - and reports are minutes apart, while
+        # a case at 0.62 loses ten times epsilon in five minutes. The residual
+        # is ageing in the ordinary case and the clamp at either bound, and
+        # naming it "decay" at the ceiling would mislead the one reader this
+        # artifact exists for.
+        residual = current - previous - sum(c.weight for c in pending)
+        if abs(residual) >= self.config.epsilon:
+            label = "clamped" if current in (0.0, 1.0) else "decay"
+            terms.append(f"{label} ({residual:+.2f})")
+        reason = ", ".join(terms) if terms else "decay"
         self._reported[side] = current
         pending.clear()
         return (
@@ -268,23 +288,38 @@ class BiasLedger:
     def _fresh_confirmation(self, side: str, at: datetime) -> EvidenceContribution | None:
         """The newest positive contribution inside the freshness window.
 
-        Positive only. An INVALIDATED episode is fresh and it is on this side,
-        so a naive freshness test admits it, but it is evidence AGAINST the
-        case: letting it confirm would fire a high long case at the moment a
-        long setup failed, which is worse than the timing bug this predicate
-        exists to fix.
+        Positive only, and nothing negative may be newer. An INVALIDATED
+        episode is fresh and it is on this side, so a naive freshness test
+        admits it, but it is evidence AGAINST the case: letting it confirm
+        would fire a high long case at the moment a long setup failed, which is
+        worse than the timing bug this predicate exists to fix.
+
+        Skipping the negative and continuing the scan is not enough, and that
+        is the half this used to implement. An older promotion inside the same
+        window then confirms in its place, so the invalidation changes nothing
+        and the outcome the paragraph above forbids happens anyway. A
+        contradiction at the same instant refuses too: two episodes resolving
+        on one minute close disagree, and disagreement is not confirmation.
 
         Age floors at zero for the same reason `decayed` does - a resolution
         stamped just past the close being scored is a stamp ordering, not a
-        contribution from the future.
+        contribution from the future. Compared on the stamp rather than on
+        deque position, because the bus promises no arrival order.
         """
         window = self.config.freshness_window_s
-        for contribution in reversed(self._case(side)):
-            if contribution.weight <= 0:
-                continue
-            if max((at - contribution.at).total_seconds(), 0.0) <= window:
-                return contribution
-        return None
+        in_window = [
+            c
+            for c in self._case(side)
+            if max((at - c.at).total_seconds(), 0.0) <= window
+        ]
+        positives = [c for c in in_window if c.weight > 0]
+        if not positives:
+            return None
+        newest = max(positives, key=lambda c: c.at)
+        against = [c.at for c in in_window if c.weight < 0]
+        if against and max(against) >= newest.at:
+            return None
+        return newest
 
     @staticmethod
     def _describe(contribution: EvidenceContribution) -> str:
@@ -330,14 +365,27 @@ class BiasLedger:
                 f"value reaching here is a detector filing in the wrong vocabulary)"
             ) from None
 
-    def _prune(self, case: deque[EvidenceContribution], at: datetime) -> None:
-        """Drop contributions decayed below epsilon, oldest first.
+    def _prune(self, side: str, at: datetime) -> None:
+        """Drop every contribution decayed below epsilon, wherever it sits.
 
         On write rather than on read so the score stays a pure function of the
         contributions held, and so a case that stops receiving episodes keeps
         its last few rather than being silently emptied by a query.
+
+        Scans the whole case. A head-only loop is correct only if the
+        contributions are non-increasing along the deque, and two independent
+        things break that: weights differ by episode type and INVALIDATED
+        halves them, so a later small contribution spends out while an earlier
+        large one has not; and the event bus promises no arrival order, so a
+        late sweep can sit behind a newer one. Each survivor is individually
+        under epsilon, which is what makes the head-only version look safe -
+        but they sum, and sixty-odd of them come to a fifth of the whole scale.
         """
+        case = self._case(side)
         half_life_s = self.config.decay_half_life_s
         epsilon = self.config.epsilon
-        while case and abs(case[0].decayed(at, half_life_s)) < epsilon:
-            case.popleft()
+        live = [c for c in case if abs(c.decayed(at, half_life_s)) >= epsilon]
+        if len(live) == len(case):
+            return
+        case.clear()
+        case.extend(live)

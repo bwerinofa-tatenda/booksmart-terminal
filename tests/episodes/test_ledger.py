@@ -251,11 +251,15 @@ def test_a_move_below_epsilon_is_suppressed():
 
 
 def test_decay_alone_is_a_reportable_move_and_names_itself():
+    """The decay term now carries its magnitude, so the line's terms sum to the
+    move in this case exactly as they do in the mixed one. It used to be a bare
+    label, which is what let the mixed case drop the term entirely (C3)."""
     ledger = BiasLedger("GCZ6")
     ledger.observe(_event())
     ledger.changelog("LONG", T0)
     assert (
-        ledger.changelog("LONG", T0 + HALF_LIFE) == "long case 0.05, down from 0.10: decay"
+        ledger.changelog("LONG", T0 + HALF_LIFE)
+        == "long case 0.05, down from 0.10: decay (-0.05)"
     )
 
 
