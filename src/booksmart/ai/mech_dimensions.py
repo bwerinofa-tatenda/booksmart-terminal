@@ -593,12 +593,19 @@ def _realized_break(at_levels: list[dict], sweeps: list[dict]) -> dict | None:
     (``current_vol < 0.5 x baseline``) with ``level_swept`` false, and that "is
     weakening, not a clean sweep (read level_swept)"
     (``skills/specialists/liquidity.md`` absorption-at-levels doctrine).
+
+    A sweep row qualifies only with ``one_sided``, which is the same test
+    ``_eval_sweep`` applies to this same list: a sweep is one-sided flow
+    overwhelming a level, and mixed two-way flow at a busy level is churn
+    whatever the detector labelled it. A missing field is unproven, not proven.
+    No live row is refused by this today, because the detector emits only
+    one-sided sweeps; it bites on stored rows from before that gate.
     """
     candidates = [
         e for e in at_levels
         if e.get("level_outcome") == "BROKEN" and e.get("level_swept")
     ]
-    candidates.extend(sweeps)
+    candidates.extend(e for e in sweeps if e.get("one_sided") is True)
     if not candidates:
         return None
     return max(candidates, key=_event_ts)

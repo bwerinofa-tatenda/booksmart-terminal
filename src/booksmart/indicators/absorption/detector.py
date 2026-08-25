@@ -342,6 +342,22 @@ class AbsorptionDetector:
         return last_event
 
     def _is_one_sided(self, candidate: _Candidate) -> bool:
+        """Aggressor share over the candidate's WHOLE LIFE, not the break window.
+
+        Stated because the choice is not neutral and both directions are real
+        (O14). A candidate that churned 30/30, broke, then took 200 one-sided
+        lots and broke again reports 0.77, which is neither the churn that
+        opened it (0.0) nor the flow that broke it (1.0). And a clean 100%
+        one-sided burst that later takes equal opposite flow at the same level
+        emits nothing, so late flow retroactively erases an earlier genuine
+        sweep.
+
+        This matches the published ``volume_delta_ratio``, which is
+        life-cumulative too, so the label and the statistic a consumer reads
+        agree. Whether a windowed share (volume since the last band crossing)
+        answers "was this break one-sided" better is DE-30, and it is a
+        measurement rather than a rewrite.
+        """
         return candidate.total_volume > 0 and (
             max(candidate.buy_volume, candidate.sell_volume)
             / float(candidate.total_volume)
