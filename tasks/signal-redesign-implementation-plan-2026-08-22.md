@@ -1733,18 +1733,25 @@ recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which 
 a registered deferred evaluation whose gate names a class of session rather than
 a class of decision; general autonomy is not a reversal of it.
 
-LAST UPDATED: 2026-08-25, at step 1's green.
+LAST UPDATED: 2026-08-25, at step 2's green.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
   in `episodes/ledger.py`, `EpisodesTemplate` in the parser,
   `load_episodes_config` in `config.py`, `Settings.episode_emission_enabled`
   defaulting **off**. 14 arms. ruff clean over `src scripts tests`.
+- `29f43a12` red, `40f10f3a` green - step 2, the accumulator and the decay.
+  `EvidenceContribution` and `BiasLedger` in `episodes/ledger.py`. 13 arms,
+  ruff clean on both files. Decay is `w * 0.5 ** (dt / half_life)`, so the
+  boundary arms assert **exactly** half at one half-life and exactly a quarter
+  at two rather than asserting the score fell.
 
-NEXT: step 2, the accumulator and the decay, in `episodes/ledger.py`. Red first
-and the red is where the known trap lives: assert the score at **exactly** one
-half-life and at two, not merely that it decreased, because a statistic
-asserted only at saturation is what the mutation pass hands back otherwise.
+NEXT: step 3, the changelog, in `episodes/ledger.py`. Red first: reproduce
+section 5.3's worked line from the arithmetic (`long case 0.62, up from 0.48`)
+plus the epsilon-suppression case, which is the arm that keeps it quiet on dead
+tape. The changelog needs a per-side "last reported score", which step 2
+deliberately did not add - `observe` returns `None` today, so step 3 is free to
+change that shape rather than working around a speculative one.
 
 DECIDED (so a resume does not re-argue them):
 1. **The case score is the decayed additive sum clamped to [0, 1]**, no
@@ -1768,6 +1775,24 @@ DECIDED (so a resume does not re-argue them):
    conviction would drift up on quiet tape and the first episode to arrive would
    fire immediately, which is the 'right signal, wrong timing' bug re-entering
    from the other side.
+5. **An INVALIDATED episode files NEGATIVE evidence on its OWN side**, at
+   `invalidated_fraction` of the base weight, rather than positive evidence on
+   the other one. A long setup that armed and failed is evidence against the
+   long case; it is not, by itself, a reason to be short. The fraction is
+   because the pattern did arm, so the conditions were there and only the
+   follow-through failed. **EXPIRED files nothing at all**: it is the deadline
+   passing with nothing decided, which counts against the prior that set the
+   deadline and says nothing about direction.
+6. **`EpisodeEvent.side` is LONG/SHORT for all six detectors - measured, not
+   assumed, and my first read of it was wrong.** `_SIDE_BY_EDGE`,
+   `_SIDE_BY_TREND`, `_SIDE_BY_ROLE` and `_SIDE_BY_AGGRESSOR` all produce
+   LONG/SHORT into `open_candidate(side=...)`. The BUY/SELL maps that look like
+   a second vocabulary (`_DEFENDING_SIDE` in `stop_run_reclaim.py`) are separate
+   internal gates and never reach the event. So the ledger keys its two cases on
+   LONG/SHORT, and
+   `test_every_detector_files_into_a_case_the_ledger_knows` pins that across the
+   four modules so a seventh detector filing BUY fails there rather than opening
+   a case nothing reads.
 
 OPEN:
 - **DE-24, and it now governs TWO flags.** `episode_emission_enabled` ships in
