@@ -5246,3 +5246,50 @@ you were right to trust.
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
 [[two-sessions-one-working-tree]], [[feedback-tests-that-pin-the-defect]].
+
+## 2026-08-25. A real-tape fixture buys the verdicts the tape earned and buys nothing at all at a threshold
+
+P3 shipped four episode detectors. Each one is pinned by a fixture replayed out of stored tape, each
+fixture was judged by hand through the real primitives rather than read back off the code, and each
+detector then got a mutation pass in a detached worktree. All four came back with survivors sitting
+on a boundary, and in three of them that was most of the survivor set:
+
+| detector | mutants | first pass | survivors | what the survivors were |
+| --- | --- | --- | --- | --- |
+| BREAK_ACCEPT | 19 | 15 killed | 4 | one deadline boundary, two arms nothing reached, one contract |
+| LOADING | 20 | 14 killed | 6 | all six, boundaries and branches the captured windows do not contain |
+| LEVEL_RESOLUTION | 31 | 21 killed | 10 | three refusals with no control, three boundaries, three the runner contributes, one unclamped stamp |
+| FLOW_ABSORPTION | 39 | 30 killed | 9 | eight boundaries, one equivalent by construction |
+
+**The cause is the same each time, and it is not a fixture defect.** A captured window is a sample of
+what the market did, and a sample contains no coincidences. Across the twenty-one days
+FLOW_ABSORPTION was cut from, no bar closed exactly on a sample point, no two detections were in
+flight at once, no move came out exactly flat or exactly on its own floor, and no roll landed behind
+a recorded transition. The tape had no reason to produce any of those, so no replay of it can pin
+the line that decides them, and a mutant moving `<` to `<=` or `>=` to `>` walks straight through a
+green suite that replays real rows.
+
+**What a real-tape fixture is actually buying is the other half, and it is the half that matters
+more.** It buys verdicts nobody derived from the implementation: the fixture says PROMOTED because
+the tape promoted, not because the detector said so. That is exactly what a hand-built case cannot
+buy, and it is why the fixture stays the spine of the file. The mistake is treating it as the whole
+suite.
+
+**So budget the boundary arms with the fixture, not after the mutation pass.** Read the detector's
+comparisons before the green commit, list the ones the fixture cannot reach, and write those arms by
+hand with made-up timestamps and made-up prices, in their own section of the test file with a comment
+saying why they are not real rows. `tests/episodes/test_flow_absorption.py` carries that section
+under "The boundaries the stored tape does not contain", and `tests/episodes/test_loading.py:337-345`
+carries the same idea one detector earlier. Six hand-built arms answered eight of FLOW_ABSORPTION's
+nine survivors.
+
+**The tell that this is a method property rather than four accidents:** each time, the survivors were
+found by the mutation pass, after the green commit, and each time the fix was arms rather than code.
+A boundary survivor is not the mutation pass finding a bug; it is the mutation pass finding the
+question the fixture was never able to ask. Note that it is a different failure to the saturation one
+in [[a-statistic-asserted-only-at-saturation]]: there the arms existed and all sat at the extremes,
+here the arms cannot exist at all, because the input they need never happened.
+
+Related: [[feedback-tests-that-pin-the-defect]], [[a-statistic-asserted-only-at-saturation]],
+[[surviving-mutant-may-be-a-harness-defect]], [[equivalent-mutant-is-a-prompt-not-a-pass]],
+[[new-guard-unpins-the-old-guard]].
