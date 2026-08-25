@@ -30,7 +30,7 @@ layer is log-only and was not running over this tape.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -254,3 +254,228 @@ def test_the_bar_close_stand_in_would_have_reached_a_different_verdict() -> None
     assert judged - event.level_price == pytest.approx(6.2)
     assert judged - event.level_price >= floor
     assert judged - stand_in < floor
+
+
+# --- The boundaries the stored tape does not contain --------------------------
+#
+# Everything above replays real rows. Nothing below does, and the reason is that
+# the six captured episodes are a SAMPLE of what the market did, and a sample
+# does not contain boundaries: no bar in any of them closes exactly on a sample
+# point, no two events are in flight at once, no early move is exactly flat, no
+# final move lands exactly on its own floor, and none of them rolls. Each of
+# those is a line in the detector that the replay arms above leave unpinned, and
+# a mutation on each survived them untouched.
+#
+# So this tape is made up, and stated in whole points, because what these ask is
+# where a boundary sits rather than what gold did.
+
+_MADE_UP_AT = datetime(2026, 8, 21, 12, 0, 0, tzinfo=timezone.utc)
+_MADE_UP_REFERENCE = 4500.0
+
+
+def _minute(minute: int, second: int = 0) -> datetime:
+    """A stamp offset from the event, so `_minute(1)` and `_minute(5)` ARE the
+    two sample points and nothing has to restate them."""
+    return _MADE_UP_AT + timedelta(minutes=minute, seconds=second)
+
+
+def _opened(
+    detector: FlowAbsorptionEpisodeDetector,
+    *,
+    at: datetime = _MADE_UP_AT,
+    side: str = "BUY",
+    reference: float = _MADE_UP_REFERENCE,
+    floor: float = 10.0,
+    method: str = "FLOW_DELTA",
+) -> None:
+    detector.on_flow_absorption(
+        at=at,
+        detection_method=method,
+        side=side,
+        reference_price=reference,
+        window_seconds=300,
+        delta_threshold=550,
+        returns_floor_points=floor,
+        instant_regime=_INSTANT,
+        confirmed_regime=_CONFIRMED,
+    )
+
+
+def _bars(
+    detector: FlowAbsorptionEpisodeDetector,
+    closes: list[tuple[datetime, float]],
+) -> list[EpisodeEvent]:
+    resolved: list[EpisodeEvent] = []
+    for closed_at, close in closes:
+        resolved.extend(detector.on_bar(closed_at=closed_at, close=close))
+    return resolved
+
+
+def test_a_bar_closing_exactly_on_a_sample_point_is_that_sample() -> None:
+    """The one case where the arriving bar answers for itself.
+
+    The event lands on a minute boundary, so both of its points are minute
+    closes: the early sample at 12:01 and the verdict at 12:05. Each of those
+    two closes disagrees with the close before it by design, so a detector
+    reaching for the held close instead reads the verdict off 4494 and calls it
+    EXPIRED against a floor of ten rather than PROMOTED.
+
+    And 12:05 is the LAST bar fed, which is what makes the other half legible: a
+    detector treating a bar ON the point as not having reached it writes no row
+    here at all, rather than a late one that a longer tape would hide.
+    """
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+
+    resolved = _bars(
+        detector,
+        [
+            (_minute(1), 4506.0),  # exactly on the early point
+            (_minute(2), 4500.0),
+            (_minute(3), 4497.0),
+            (_minute(4), 4494.0),
+            (_minute(5), 4488.0),  # exactly on the deadline, and the last bar
+        ],
+    )
+
+    (event,) = resolved
+    assert event.verdict is EpisodeVerdict.PROMOTED
+    assert _phases(event) == ["FLOW_DELTA", "EARLY_WITH"]
+    assert event.resolved_at == _minute(5)
+
+
+def test_a_move_of_exactly_nothing_is_against_the_aggressor() -> None:
+    """Zero has to fall on one side of the line, because the design gives two
+    early phases and no third.
+
+    It falls on AGAINST because the event is itself the claim that flow went
+    unrewarded, and a minute later having paid the aggressor exactly nothing is
+    that claim still standing.
+    """
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+
+    (event,) = _bars(
+        detector,
+        [
+            (_minute(1), _MADE_UP_REFERENCE),  # flat, on the early point
+            (_minute(5), 4485.0),
+        ],
+    )
+
+    assert _phases(event) == ["FLOW_DELTA", "EARLY_AGAINST"]
+
+
+@pytest.mark.parametrize(
+    ("final_close", "verdict"),
+    [
+        (_MADE_UP_REFERENCE - 10.0, EpisodeVerdict.PROMOTED),
+        (_MADE_UP_REFERENCE + 10.0, EpisodeVerdict.INVALIDATED),
+    ],
+    ids=["exactly the floor against the aggressor", "exactly the floor with him"],
+)
+def test_a_move_of_exactly_the_floor_reaches_its_verdict(
+    final_close: float, verdict: EpisodeVerdict
+) -> None:
+    """Both boundaries are inclusive, in both directions.
+
+    An arm either side of a boundary pins which side each case falls on; only an
+    arm sitting ON it pins where the boundary is. A real close landing on exactly
+    its own floor is a coincidence the stored tape does not contain, which is why
+    both of these are made up rather than replayed.
+    """
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+
+    (event,) = _bars(detector, [(_minute(1), 4502.0), (_minute(5), final_close)])
+
+    assert event.verdict is verdict
+
+
+def test_both_detection_methods_can_be_in_flight_at_once() -> None:
+    """The state the docstring says the upstream really produces, driven.
+
+    FLOW_DELTA and LARGE_TRADE_FT are independent timeframe machines and neither
+    knows about the other, so two events inside one five-minute window is not a
+    contrived case. Keeping only the newer would delete an opened episode with no
+    row, which is a hole in the denominator rather than a lost detail.
+
+    They resolve on different bars, ninety seconds apart, because each carries
+    its own deadline from its own open.
+    """
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector, method="FLOW_DELTA")
+    resolved = _bars(detector, [(_minute(1), 4502.0)])
+
+    _opened(detector, at=_minute(1, 30), method="LARGE_TRADE_FT", side="SELL")
+
+    resolved += _bars(
+        detector,
+        [
+            (_minute(2), 4498.0),
+            (_minute(3), 4494.0),
+            (_minute(4), 4492.0),
+            (_minute(5), 4488.0),
+            (_minute(6), 4486.0),
+            (_minute(7), 4484.0),
+        ],
+    )
+
+    assert [event.side for event in resolved] == ["LONG", "SHORT"]
+    assert [_phases(event)[0] for event in resolved] == [
+        "FLOW_DELTA",
+        "LARGE_TRADE_FT",
+    ]
+    assert [event.verdict for event in resolved] == [
+        EpisodeVerdict.PROMOTED,
+        EpisodeVerdict.INVALIDATED,
+    ]
+    assert [event.resolved_at for event in resolved] == [_minute(5), _minute(6, 30)]
+
+
+def test_a_roll_landing_behind_a_recorded_transition_still_closes_the_row() -> None:
+    """The clamp, driven from the case it exists for.
+
+    A roll is a wall-clock event reaching exchange-stamped transitions, so
+    landing behind one is a state it really gets into. `resolve` rejects a
+    backwards stamp by raising, which would destroy the row rather than close it,
+    so the stamp is clamped forward to the last transition instead.
+    """
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+    _bars(detector, [(_minute(1), 4502.0)])
+    assert len(detector.tracked[0].transitions) == 2, "the early phase is recorded"
+
+    (event,) = detector.reset(at=_minute(0, 30), new_instrument="GCG7")
+
+    assert event.verdict is EpisodeVerdict.INVALIDATED
+    assert event.resolved_at == _minute(1), "clamped up to the last transition"
+
+
+def test_a_roll_drops_the_close_it_was_measuring_against() -> None:
+    """A close left behind here would judge the first candidate opened after the
+    roll, and on a gold roll the two contracts sit tens of points apart, which is
+    several times this floor. That is not a small error in a verdict; it is a
+    PROMOTED written for a move that never happened.
+
+    What clearing it costs is one bar of patience, and the second half of this
+    arm is that cost: the first candidate opened after a roll waits for a close
+    of its own rather than resolving on the last close of a contract that no
+    longer trades.
+    """
+    detector = FlowAbsorptionEpisodeDetector(instrument="GCZ6")
+    _opened(detector)
+    _bars(detector, [(_minute(1), 4502.0)])
+    detector.reset(at=_minute(2), new_instrument="GCG7")
+
+    _opened(detector, at=_minute(3), reference=4560.0)
+
+    assert _bars(detector, [(_minute(9), 4555.0)]) == [], (
+        "past its deadline, with no close on this contract to judge it on"
+    )
+    (event,) = _bars(detector, [(_minute(10), 4550.0)])
+
+    assert event.instrument == "GCG7"
+    assert event.level_price == 4560.0
+    assert event.verdict is EpisodeVerdict.EXPIRED
+    assert event.resolved_at == _minute(8)

@@ -72,8 +72,11 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at FLOW_ABSORPTION's routing green `0ec50592`; P3's own
-progress lives in the NEXT block below, and everything in this paragraph is P2.
+LAST UPDATED: 2026-08-25, at FLOW_ABSORPTION's mutation pass, whose six new arms
+and this update commit together, so the sha is the one carrying this line. P3's
+own progress lives in the NEXT block below, and everything in this paragraph is
+P2. **The full suite reads 6727 passed, 27 skipped there**, and `ruff check
+--no-cache src scripts tests` is clean.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
 `9ec6c3cc`, and a lint fix at `bffa2539`. **18 of 18 mutants dead at
@@ -1409,20 +1412,76 @@ touches neither the reference nor the held close, and the CME break outlasts the
 five-minute deadline, so a candidate open at the bell is judged on the last
 close before the break, which is the last close there was.
 
-**NEXT COMMAND:** the mutation pass, in a detached worktree at `0ec50592`,
-targeting `flow_absorption.py` and the two runner routes. Budget an arm per
-boundary and a control per refusal, which are the two survivor shapes
-LEVEL_RESOLUTION's pass produced. **Four lines are already known to be
-unpinned**, so they are the place to start rather than the place to be surprised:
-`reset` is untested at the detector level in both halves, the `INVALIDATED`
-verdict and the `_held_close = None` that stops a retired contract's close
-judging the first candidate opened after the roll; `_sample`'s `closed_at ==
-point` branch has no arm sitting exactly ON a sample point, because every bar in
-the six fixture episodes and in the runner tape lands past it; and the flat-move
-call in `_directional`, where `moved > 0` decides that exactly zero is
-EARLY_AGAINST, is asserted nowhere.
+✅ **THE MUTATION PASS IS DONE, 39 mutations run twice in a detached worktree at
+`0ec50592`. First pass 30 killed and 9 survived; six new arms answer eight of
+those nine, and the second pass reads 38 killed and 1 survived with nothing
+unpinned.** Both figures are re-derived from `mutate_fa_results.json` rather
+than read off the scroll, which is the correction LEVEL_RESOLUTION's pass earned.
+The whole set was re-run rather than the eight changed targets, because a new
+guard can unpin an old one; the comparison across the two result files reports
+`UNPINNED BY THE NEW ARMS: none`, and each new arm is named as the killer of the
+mutant it was written for.
+
+| id | what it breaks | killed by |
+|---|---|---|
+| `F-d` | only the newest candidate is kept | `test_both_detection_methods_can_be_in_flight_at_once` |
+| `F-g` | a bar ON a point has not reached it | `test_a_bar_closing_exactly_on_a_sample_point_is_that_sample` |
+| `F-h` | a bar ON a point is judged on the previous close | same |
+| `F-l` | a flat move counts as WITH the aggressor | `test_a_move_of_exactly_nothing_is_against_the_aggressor` |
+| `F-p` | the PROMOTED boundary excludes its edge | `test_a_move_of_exactly_the_floor_reaches_its_verdict` |
+| `F-q` | the INVALIDATED boundary excludes its edge | same |
+| `F-w` | the roll stamp is not clamped forward | `test_a_roll_landing_behind_a_recorded_transition_still_closes_the_row` |
+| `F-y` | the retired contract's close survives the roll | `test_a_roll_drops_the_close_it_was_measuring_against` |
+
+🔑 **The prediction held, and the three it missed all have one shape: the stored
+tape is a SAMPLE, and a sample contains no boundaries.** Four of the nine were
+named in this block before the pass ran, which is why they read as confirmation
+rather than as news. The three that were not are `F-d` and the two verdict
+edges, and none of them is a subtle line: what they have in common is that the
+six captured episodes cannot reach them. No bar in any of them closes exactly on
+a sample point, no two events are in flight at once, no final move lands on
+exactly its own floor, and none of them rolls. So the six new arms are the first
+in this file that do not replay real rows, and each says in its own docstring
+why it cannot. This generalises past FLOW_ABSORPTION: a real-tape fixture buys
+the verdicts the tape earned and buys nothing at all at a threshold, so a
+mutation pass over a replay-only file will keep returning boundary survivors.
+
+⚠️ **`F-aa` survives both passes and it is EQUIVALENT BY CONSTRUCTION, which is
+a prompt rather than a pass.** It reorders `_close` to drop the candidate before
+the `resolve` that can raise. Re-deriving the realistic defect on that line: the
+two call sites are `on_bar` at `opened_at + 300`, which is at or past every
+transition this detector can record, and `reset` at `max(at,
+last_transition_at)`. Neither can hand `resolve` a backwards stamp, so the
+reorder is unobservable and no honest arm exists for it. **The part worth
+recording is that the two lines are coupled**: `F-aa` is equivalent only while
+`F-w`'s clamp holds, and it goes live the moment the clamp is removed. The clamp
+now has its own arm, so what holds the equivalence in place is itself pinned,
+which is the only reason this is safe to leave.
+
+**NEXT COMMAND:** the phase close, which is now the whole of what is left in P3.
+Per the ratified plan's verification list, in order: the §8.6 item 1 grep list
+with output shown (`MetaOrderClusterer`, `active_meta_order`,
+`meta_order_concentration`, `burst_timeout_seconds`, `price_tolerance_ticks`,
+`concentration_hhi`, `top_burst_share`, `_absorption_wall`, `_realized_break`,
+`level_swept` each at least one file in `src/`, and `IcebergEngine` in EXACTLY
+two, where more or fewer is a stop-and-report rather than a fix); the DE-8
+both-definitions test computing PROMOTED count against all-opens count from
+replay-produced rows, with the equivalent SQL against `pattern_episodes`
+documented beside it; the full gate; then the `opus-phase-reviewer` dispatch,
+whose report path, reviewed commit, scope and `ls` go in this block in the turn
+it is dispatched. Close-out records after that: `Dnnn` rows for planning
+decisions 1 to 5 (decision 1 carrying the D298 attribution, since the operator
+went with a recommendation of mine), the LOADING burst-START departure, the two
+LEVEL_RESOLUTION shape calls and the FLOW_ABSORPTION reference and flat-early
+calls; then the LOADING distribution, the LEVEL_RESOLUTION rarity finding and
+the FLOW_ABSORPTION forward-outcome population (40 / 23 / 239 of 302) to
+`docs/market-dynamics-ledger.md`.
+
+**And remove the worktree first**, since it is the one piece of state here that
+is not in git and a resume cannot see it:
 
 ```powershell
+git worktree remove --force "$env:TEMP\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\ad6e4302-e5e9-4918-a650-a181187103e3\scratchpad\mut-fa"
 $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
 ```
 
