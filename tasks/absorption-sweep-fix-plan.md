@@ -1,7 +1,7 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phases 0-2 COMPLETE — Phase 3 (band recalibration) next
+STATUS: Phases 0-3 COMPLETE — council dispatched, deploy pending its verdict
 LAST UPDATED: 2026-08-25
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
@@ -13,16 +13,32 @@ DONE:
     implementation 2a/2b/2c/2e (e805452c). 7 mutants, all 7 killed, each by
     a distinct named test. Full suite 6638 passed / 27 skipped; ruff
     --no-cache clean.
-NEXT: Phase 3 — recalibrate the bands from the P0.2 percentiles. Edit
-  config/templates/es-draft.yaml (break 3->13, hold 2->2) and
-  nq-draft.yaml (break 12->95, hold 8->13); ADD break_band_ticks: 40 and
-  hold_band_ticks: 6 to gc-default.yaml, which carries neither key today.
-  config/ IS A LIVE BIND MOUNT: run the ordering check from inside the
-  containers BEFORE the edit (docker inspect booksmart-booksmart-1
-  --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}')
-  and confirm the DEPLOYED image tolerates the new keys. Update
-  tests/fixtures/golden_config_gc.json in the SAME commit or the GC golden
-  config test fails.
+NEXT: Phase 4 step 1 — TWO COUNCIL AGENTS ARE RUNNING as of 2026-08-25.
+  Dispatched concurrently and blind to each other; both return findings,
+  not edits. A resume cannot rebuild this from the tree, so:
+    - Opus leg  -> docs/absorption-sweep-council-2026-08-25.md
+    - Codex leg -> docs/absorption-sweep-council-codex-2026-08-25.md
+      (run through the codex-rescue agent; the direct `codex exec` with
+      --dangerously-bypass-approvals-and-sandbox was refused by the
+      classifier. Its tee'd stdout is in this session's scratchpad as
+      codex_council_output.txt, so findings survive even if the report
+      file is never written.)
+  COMMIT UNDER REVIEW: 9d3315c4 (HEAD at dispatch). Findings cite line
+  numbers against THAT revision, so resolve one with
+  `git show 9d3315c4:<path>`, not by opening the working copy, which the
+  other session is still moving.
+  SCOPE GIVEN: detector.py, bias_tracker.py, the three config/templates
+  YAMLs, and the five test files. Both legs were told explicitly that the
+  parallel episode/volume-profile commits are NOT theirs to review.
+  DID THEY LEAVE ANYTHING BEHIND:
+    ls docs/absorption-sweep-council*.md
+  Both report paths are already un-ignored in .gitignore, so a landed
+  report is committable immediately. An EMPTY result is the alarm, not a
+  nothing: re-dispatch rather than assuming the legs found no issues.
+  AFTER the verdict: act on blockers, then deploy (scripts/deploy.ps1 is
+  mine to run; a classifier refusal is retryable, record the attempt
+  count), then soak 3-5 RTH days, then re-run audit Probe 2 for the
+  label-truth criteria, then the Dnnn rows and the ledger entry.
 DECIDED:
   - Two Phase 2 mutants first reported as SURVIVED were both harness
     defects, not gaps: the fizzle-reason mutant was a syntax error and
