@@ -1,0 +1,409 @@
+{
+  "source": "production timescaledb, public schema, captured 2026-08-25",
+  "tables": [
+    "liquidity_key_levels",
+    "svi_metrics",
+    "sweep_events",
+    "absorption_events",
+    "liquidity_dynamics"
+  ],
+  "episodes": [
+    {
+      "name": "gcz6-levelres-r1-break-sell-support",
+      "instrument": "GCZ6",
+      "opening_print": {
+        "at": "2026-08-21T06:42:29.686495+00:00",
+        "side": "SELL",
+        "price": 4620.0,
+        "volume": 45
+      },
+      "level_price": 4620.0,
+      "level_role": "support",
+      "level": {
+        "at": "2026-08-21T06:40:31.396014+00:00",
+        "price": 4620.0,
+        "role": "support",
+        "zone_width_ticks": 20,
+        "persistence_pct": 0.0,
+        "score": null
+      },
+      "regime": {
+        "at": "2026-08-21T06:42:29.680957+00:00",
+        "instant": "DRIFT_LONG",
+        "confirmed": "TRENDING_LONG"
+      },
+      "sweeps": [
+        {
+          "at": "2026-08-21T06:34:17.102476+00:00",
+          "price_level": 4619.5,
+          "side": "BUY",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": 5.5
+        },
+        {
+          "at": "2026-08-21T06:35:39.796695+00:00",
+          "price_level": 4621.0,
+          "side": "BUY",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": 6.0
+        },
+        {
+          "at": "2026-08-21T06:44:55.536189+00:00",
+          "price_level": 4620.0,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -6.0
+        },
+        {
+          "at": "2026-08-21T07:08:41.662064+00:00",
+          "price_level": 4620.1,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -6.0
+        },
+        {
+          "at": "2026-08-21T07:08:41.662064+00:00",
+          "price_level": 4620.0,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -6.0
+        }
+      ],
+      "absorptions": [
+        {
+          "at": "2026-08-21T06:34:58.37498+00:00",
+          "price_level": 4619.1,
+          "volume": 52,
+          "side": "BUY",
+          "outcome": "REJECTED",
+          "absorbing_side": "SELL",
+          "aggressor_side": "BUY"
+        },
+        {
+          "at": "2026-08-21T06:42:29.705133+00:00",
+          "price_level": 4620.0,
+          "volume": 112,
+          "side": "SELL",
+          "outcome": "REJECTED",
+          "absorbing_side": "BUY",
+          "aggressor_side": "SELL"
+        },
+        {
+          "at": "2026-08-21T06:46:35.536731+00:00",
+          "price_level": 4620.1,
+          "volume": 181,
+          "side": "SELL",
+          "outcome": "REJECTED",
+          "absorbing_side": "BUY",
+          "aggressor_side": "SELL"
+        }
+      ],
+      "markers": [
+        {
+          "at": "2026-08-21T06:34:49.106622+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4619.5,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-21T06:34:49.106622+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4620.9,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-21T06:42:50.205419+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4620.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T06:45:51.274798+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4620.7,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-21T06:45:51.274798+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4620.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T06:46:51.19353+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4620.7,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-21T06:50:52.085898+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4619.5,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T06:58:29+00:00",
+          "state": "PULL_UNFILLED",
+          "price_level": 4620.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T06:58:29+00:00",
+          "state": "PULL_UNFILLED",
+          "price_level": 4620.1,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T07:04:30.695641+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4619.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T07:05:31.024505+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4619.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T07:05:31.024505+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4620.1,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T07:05:31.024505+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4620.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-21T07:09:33.00721+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4620.0,
+          "side": "SELL"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-levelres-r1-break-buy-support",
+      "instrument": "GCZ6",
+      "opening_print": {
+        "at": "2026-08-25T02:53:00.139679+00:00",
+        "side": "BUY",
+        "price": 4680.3,
+        "volume": 33
+      },
+      "level_price": 4680.0,
+      "level_role": "support",
+      "level": {
+        "at": "2026-08-25T02:52:53.478855+00:00",
+        "price": 4680.0,
+        "role": "support",
+        "zone_width_ticks": 20,
+        "persistence_pct": 0.0,
+        "score": null
+      },
+      "regime": {
+        "at": "2026-08-25T02:52:30.275629+00:00",
+        "instant": "DRIFT_SHORT",
+        "confirmed": "TRENDING_SHORT"
+      },
+      "sweeps": [
+        {
+          "at": "2026-08-25T03:04:02.343277+00:00",
+          "price_level": 4680.2,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -6.5
+        },
+        {
+          "at": "2026-08-25T03:04:02.727622+00:00",
+          "price_level": 4680.1,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -9.0
+        }
+      ],
+      "absorptions": [
+        {
+          "at": "2026-08-25T02:53:02.784726+00:00",
+          "price_level": 4680.3,
+          "volume": 50,
+          "side": "BUY",
+          "outcome": "REJECTED",
+          "absorbing_side": "SELL",
+          "aggressor_side": "BUY"
+        },
+        {
+          "at": "2026-08-25T02:53:10.158032+00:00",
+          "price_level": 4680.0,
+          "volume": 50,
+          "side": "SELL",
+          "outcome": "REJECTED",
+          "absorbing_side": "BUY",
+          "aggressor_side": "SELL"
+        }
+      ],
+      "markers": [
+        {
+          "at": "2026-08-25T02:51:55.008144+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4680.0,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-25T02:53:55.096749+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4680.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-25T02:57:55.591199+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4680.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-25T03:01:55.465807+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4680.1,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-25T03:04:55.476885+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4680.1,
+          "side": "SELL"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-levelres-r2-hold-sell-support",
+      "instrument": "GCZ6",
+      "opening_print": {
+        "at": "2026-08-25T02:47:40.992354+00:00",
+        "side": "SELL",
+        "price": 4690.0,
+        "volume": 24
+      },
+      "level_price": 4690.0,
+      "level_role": "support",
+      "level": {
+        "at": "2026-08-25T02:44:34.31072+00:00",
+        "price": 4690.0,
+        "role": "support",
+        "zone_width_ticks": 20,
+        "persistence_pct": 1.0,
+        "score": 124.27
+      },
+      "regime": {
+        "at": "2026-08-25T02:47:21.953594+00:00",
+        "instant": "TRENDING_SHORT",
+        "confirmed": "TRENDING_SHORT"
+      },
+      "sweeps": [],
+      "absorptions": [
+        {
+          "at": "2026-08-25T02:47:43.321397+00:00",
+          "price_level": 4690.0,
+          "volume": 56,
+          "side": "SELL",
+          "outcome": "REJECTED",
+          "absorbing_side": "BUY",
+          "aggressor_side": "SELL"
+        }
+      ],
+      "markers": [
+        {
+          "at": "2026-08-25T02:44:54.182777+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4690.0,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-25T02:47:54.623038+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4690.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-25T02:48:54.645557+00:00",
+          "state": "PULL_UNFILLED",
+          "price_level": 4690.0,
+          "side": "BUY"
+        },
+        {
+          "at": "2026-08-25T02:51:55.008144+00:00",
+          "state": "MAGNET_TARGET",
+          "price_level": 4689.5,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-25T02:56:55.411985+00:00",
+          "state": "PULL_UNFILLED",
+          "price_level": 4689.5,
+          "side": "SELL"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-levelres-r3-neither-buy-support",
+      "instrument": "GCZ6",
+      "opening_print": {
+        "at": "2026-08-25T02:50:20.907468+00:00",
+        "side": "BUY",
+        "price": 4692.0,
+        "volume": 84
+      },
+      "level_price": 4692.0,
+      "level_role": "support",
+      "level": {
+        "at": "2026-08-25T02:48:29.770853+00:00",
+        "price": 4692.0,
+        "role": "support",
+        "zone_width_ticks": 20,
+        "persistence_pct": 0.971,
+        "score": null
+      },
+      "regime": {
+        "at": "2026-08-25T02:48:38.700433+00:00",
+        "instant": "TRENDING_SHORT",
+        "confirmed": "TRENDING_SHORT"
+      },
+      "sweeps": [],
+      "absorptions": [
+        {
+          "at": "2026-08-25T02:50:21.208285+00:00",
+          "price_level": 4692.0,
+          "volume": 95,
+          "side": "BUY",
+          "outcome": "REJECTED",
+          "absorbing_side": "SELL",
+          "aggressor_side": "BUY"
+        }
+      ],
+      "markers": [
+        {
+          "at": "2026-08-25T02:48:54.645557+00:00",
+          "state": "DEFENDED_LEVEL",
+          "price_level": 4692.0,
+          "side": "SELL"
+        },
+        {
+          "at": "2026-08-25T02:50:55.037108+00:00",
+          "state": "ABSORPTION",
+          "price_level": 4692.0,
+          "side": "SELL"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+"""LEVEL_RESOLUTION replayed against real stored tape (section 8(e)).
+
+`tests/fixtures/level_resolution_tape.json` was captured by
+`scripts/extract_level_resolution_fixture.py`, which records how the four
+windows were chosen. As with LOADING, the fixture carries no expected verdict:
+the expectations below were derived by applying the approved OPEN gate to the
+captured rows, not from what each window was picked to demonstrate.
+
+**Three of the four windows produce nothing, and that is the point of keeping
+them.** Each is real GC tape that looks like the pattern from a distance: a large
+print, at a tracked level, with the confirmed regime trending. Each fails the one
+clause section 8(e) turns on, which is that the aggressor has to be the trend
+side. Window 1 is a short attacking a support inside an uptrend; windows 2 and 4
+are buyers defending a support inside a downtrend. A gate loose enough to open
+any of them would be logging a different pattern under this name, so the negative
+windows pin the gate more usefully than a third positive one would.
+
+**Both PROMOTED branches are hand-built, and this is a real weakness in the
+evidence rather than a convenience.** The two branches that matter most, the
+break and the repeated hold, have no real-tape episode here at all. GC's
+confirmed regime is trending on about 1% of `svi_metrics` rows over 30 days, in
+two windows across 14 days, and exactly one of the thirteen large in-band prints
+inside those two windows passes the gate. That one expires. Three of the thirteen
+would have opened and resolved BROKEN had a regime or a level role gone the other
+way; all three were probed against the production database and all three are
+dead. So the alternative to hand-building was to weaken the gate until the
+fixture yielded rows, which is letting the fixture design the detector. The
+rarity is recorded in `docs/market-dynamics-ledger.md` as a finding about the
+tape, and re-cutting the positives is a job for a later capture over more days.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from booksmart.episodes.detectors.level_resolution import LevelResolutionDetector
+from booksmart.episodes.detectors.loading import LARGE_PRINT_MIN_CONTRACTS
+from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
+
+_FIXTURE = (
+    Path(__file__).resolve().parents[1] / "fixtures" / "level_resolution_tape.json"
+)
+
+# One product in this capture. Stated here rather than resolved from a profile,
+# for the reason the LOADING replay states: the subject is the detector, and the
+# profile loader would drag a template file into the test to answer it.
+_TICK = {"GCZ6": 0.10}
+
+
+def _episode(name: str) -> dict:
+    episodes = json.loads(_FIXTURE.read_text(encoding="utf-8"))["episodes"]
+    return next(item for item in episodes if item["name"] == name)
+
+
+def _minute_closes(first: datetime, last: datetime) -> Iterator[datetime]:
+    """The heartbeat the runner's `_close_minute` supplies in production.
+
+    It is not decoration. The deadline is the detector's only way to finish an
+    episode nobody answered, and a bar is its only clock; window 3's last
+    captured event is at 02:56:55 while its deadline is at 03:02:40, so without
+    these the one row the fixture earns would never be written. Running to the
+    last event plus the deadline guarantees every candidate the window can open
+    reaches its own.
+    """
+    at = first.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    end = last + timedelta(seconds=LevelResolutionDetector.RESOLUTION_DEADLINE_S)
+    while at <= end:
+        yield at
+        at += timedelta(minutes=1)
+
+
+def _replay(episode: dict) -> list[EpisodeEvent]:
+    """Merge the print, the sweeps, the absorptions and the markers into one
+    tape-ordered stream, with a minute close between each pair of minutes.
+
+    A bar closing at stamp T sorts BEFORE anything else stamped at T, because it
+    reports the minute that ended there. The level and the regime are the rows
+    the capture found in force at the print, so they are read once rather than
+    replayed as a series: this fixture holds one candidate print per window.
+    """
+    detector = LevelResolutionDetector(
+        instrument=episode["instrument"], tick_size=_TICK[episode["instrument"]]
+    )
+    stream: list[tuple[datetime, int, str, dict]] = [
+        (
+            datetime.fromisoformat(episode["opening_print"]["at"]),
+            1,
+            "print",
+            episode["opening_print"],
+        )
+    ]
+    for kind in ("sweeps", "absorptions", "markers"):
+        for row in episode[kind]:
+            stream.append((datetime.fromisoformat(row["at"]), 1, kind[:-1], row))
+    stamps = [item[0] for item in stream]
+    for closed_at in _minute_closes(min(stamps), max(stamps)):
+        stream.append((closed_at, 0, "bar", {}))
+    stream.sort(key=lambda item: (item[0], item[1]))
+
+    resolved: list[EpisodeEvent] = []
+    for at, _, kind, row in stream:
+        if kind == "bar":
+            resolved.extend(detector.on_bar(closed_at=at))
+        elif kind == "print":
+            assert int(row["volume"]) >= LARGE_PRINT_MIN_CONTRACTS, (
+                "the capture applies the runner's size floor, so anything "
+                "smaller reaching the detector means the fixture query drifted"
+            )
+            resolved.extend(
+                detector.on_trade(
+                    at=at,
+                    side=row["side"],
+                    level_price=float(episode["level_price"]),
+                    level_role=episode["level_role"],
+                    match_band_ticks=episode["level"]["zone_width_ticks"] / 2,
+                    min_contracts=LARGE_PRINT_MIN_CONTRACTS,
+                    instant_regime=episode["regime"]["instant"],
+                    confirmed_regime=episode["regime"]["confirmed"],
+                )
+            )
+        elif kind == "sweep":
+            resolved.extend(
+                detector.on_sweep(
+                    at=at,
+                    level_price=float(row["price_level"]),
+                    outcome=row["outcome"],
+                )
+            )
+        elif kind == "absorption":
+            resolved.extend(
+                detector.on_absorption(
+                    at=at,
+                    price_level=float(row["price_level"]),
+                    outcome=row["outcome"],
+                )
+            )
+        else:
+            resolved.extend(
+                detector.on_marker(
+                    at=at, state=row["state"], price_level=float(row["price_level"])
+                )
+            )
+    return resolved
+
+
+def _phases(event: EpisodeEvent) -> list[str]:
+    return [phase for phase, _ in event.transitions]
+
+
+# Each row: verdict, side, level, opened, resolved, phases, bucket.
+_REPLAYED: list[tuple[str, list[tuple]]] = [
+    (
+        # A 45-lot SELL straight into a support, with the confirmed regime
+        # TRENDING_LONG. The size, the level and the trend are all there; the
+        # seller is not the trend side, so this is a counter-trend hit rather
+        # than the trend asking a question, and it opens nothing.
+        "gcz6-levelres-r1-break-sell-support",
+        [],
+    ),
+    (
+        # The mirror error, and the one that would be easiest to admit by
+        # accident: TRENDING_SHORT and a support really is the pairing the gate
+        # wants, but the aggressor is a 33-lot BUY. Buying a support in a
+        # downtrend is the level being defended, which belongs to LOADING.
+        "gcz6-levelres-r1-break-buy-support",
+        [],
+    ),
+    (
+        # The only window in the capture that passes the gate: a 24-lot SELL at
+        # a support the sellers are trending into. The level is defended once, 14
+        # seconds later, and then nothing answers it for the rest of the window,
+        # so it expires with the defence recorded. The stamp is the deadline,
+        # 900 seconds after the open, not the last event.
+        "gcz6-levelres-r2-hold-sell-support",
+        [
+            (EpisodeVerdict.EXPIRED, "SHORT", 4690.0,
+             "2026-08-25T02:47:40.992354+00:00", "2026-08-25T03:02:40.992354+00:00",
+             ["CONTESTED", "DEFENDED_ONCE"], "ASIA"),
+        ],
+    ),
+    (
+        # The largest print in the capture, 84 lots, and it opens nothing for the
+        # same reason as window 2. Size is not the gate.
+        "gcz6-levelres-r3-neither-buy-support",
+        [],
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"), _REPLAYED, ids=[row[0] for row in _REPLAYED]
+)
+def test_replayed_tape_reaches_the_verdicts_the_prints_earned(name, expected) -> None:
+    resolved = _replay(_episode(name))
+
+    assert len(resolved) == len(expected), (
+        "the row list is the whole of what the window produced, in order"
+    )
+    for event, row in zip(resolved, expected, strict=True):
+        verdict, side, level, opened, closed, phases, bucket = row
+        assert event.episode_type == "LEVEL_RESOLUTION"
+        assert event.verdict is verdict
+        assert event.side == side
+        assert event.level_price == pytest.approx(level)
+        assert event.opened_at == datetime.fromisoformat(opened)
+        assert event.resolved_at == datetime.fromisoformat(closed)
+        assert _phases(event) == phases
+        assert event.session_bucket == bucket
+
+
+def test_the_negative_windows_are_refused_for_the_reason_claimed() -> None:
+    """The three empty rows above are only evidence if they are empty because of
+    the side gate.
+
+    An empty list is the weakest assertion in the file: a detector that opened
+    nothing ever would pass all three. So replay window 2 again with its own
+    stamps, its own level and its own regime, changing exactly one field, and
+    require that the row it refused appears. Anything else that could have
+    suppressed it, the level role, the trending regime, the size floor, the band,
+    is held at the value the tape had.
+    """
+    episode = _episode("gcz6-levelres-r1-break-buy-support")
+    assert episode["opening_print"]["side"] == "BUY"
+    assert episode["level_role"] == "support"
+    assert episode["regime"]["confirmed"] == "TRENDING_SHORT"
+    assert _replay(episode) == []
+
+    flipped = json.loads(json.dumps(episode))
+    flipped["opening_print"]["side"] = "SELL"
+
+    resolved = _replay(flipped)
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.PROMOTED]
+    assert _phases(resolved[0]) == ["CONTESTED", "DEFENDED_ONCE", "RESOLVED_HOLD"], (
+        "the flip does not merely open a row, it resolves one on the window's "
+        "own markers: the level is defended at 02:53:55 and absorbs again at "
+        "02:57:55, both inside the deadline"
+    )
+    assert resolved[0].resolved_at == datetime.fromisoformat(
+        "2026-08-25T02:57:55.591199+00:00"
+    )
+    assert resolved[0].resolved_at < datetime.fromisoformat(
+        flipped["sweeps"][0]["at"]
+    ), (
+        "and it answers HOLD rather than BREAK, six minutes before the sweep "
+        "that eventually breaks this support: the first answer is the answer"
+    )
+
+
+# The hand-built arms. One stamp, one level, one band, so each arm differs from
+# its neighbours in the thing it is testing and in nothing else.
+_AT = datetime(2026, 8, 24, 19, 0, tzinfo=timezone.utc)
+_LEVEL = 4690.0
+_BAND_TICKS = 10.0
+
+
+def _built() -> LevelResolutionDetector:
+    return LevelResolutionDetector(instrument="GCZ6", tick_size=_TICK["GCZ6"])
+
+
+def _contest(
+    detector: LevelResolutionDetector,
+    *,
+    at: datetime | None = None,
+    side: str = "SELL",
+    level_price: float = _LEVEL,
+    level_role: str = "support",
+    confirmed_regime: str = "TRENDING_SHORT",
+) -> list[EpisodeEvent]:
+    """A large print the runner has matched to a level, at the gate's happy path
+    unless an argument says otherwise."""
+    return detector.on_trade(
+        at=at if at is not None else _AT,
+        side=side,
+        level_price=level_price,
+        level_role=level_role,
+        match_band_ticks=_BAND_TICKS,
+        min_contracts=LARGE_PRINT_MIN_CONTRACTS,
+        instant_regime=confirmed_regime,
+        confirmed_regime=confirmed_regime,
+    )
+
+
+def test_a_broken_sweep_at_the_level_resolves_it_to_a_break() -> None:
+    """Planning decision 2: the bus-visible real break is `SweepEvent` BROKEN.
+
+    Planning decision 4 is the other half, and it is what this arm reads: the
+    answer rides in the terminal phase rather than in the verdict, so a break and
+    a hold are both PROMOTED and are told apart by `RESOLVED_BREAK`.
+    """
+    detector = _built()
+    assert _contest(detector) == [], "opening a candidate writes no row"
+
+    resolved = detector.on_sweep(
+        at=_AT + timedelta(seconds=120), level_price=4690.2, outcome="BROKEN"
+    )
+
+    assert len(resolved) == 1
+    event = resolved[0]
+    assert event.verdict is EpisodeVerdict.PROMOTED
+    assert event.side == "SHORT"
+    assert event.level_price == pytest.approx(_LEVEL)
+    assert event.resolved_at == _AT + timedelta(seconds=120)
+    assert _phases(event) == ["CONTESTED", "RESOLVED_BREAK"]
+    assert detector.tracked == [], "a resolved candidate stops being tracked"
+
+
+def test_a_second_defence_resolves_it_to_a_hold() -> None:
+    """Section 8(e)'s reversal case, and the repetition is the whole of it.
+
+    One defence is a level doing its job. "Holds repeatedly with the aggression
+    absorbed" is the sentence, so the first hold advances the phase and only the
+    second one answers the question. The two signals are deliberately of
+    different kinds, an absorption and a marker, because the rule counts
+    defences rather than counting either producer.
+    """
+    detector = _built()
+    _contest(detector)
+
+    first = detector.on_absorption(
+        at=_AT + timedelta(seconds=60), price_level=_LEVEL, outcome="HELD"
+    )
+    assert first == [], "one defence advances the phase, it does not answer"
+
+    resolved = detector.on_marker(
+        at=_AT + timedelta(seconds=180), state="DEFENDED_LEVEL", price_level=4690.1
+    )
+
+    assert len(resolved) == 1
+    event = resolved[0]
+    assert event.verdict is EpisodeVerdict.PROMOTED
+    assert event.resolved_at == _AT + timedelta(seconds=180)
+    assert _phases(event) == ["CONTESTED", "DEFENDED_ONCE", "RESOLVED_HOLD"]
+
+
+def test_a_second_print_at_the_same_level_does_not_open_a_second_episode() -> None:
+    """One open per level band.
+
+    A trend arriving at a level arrives in prints, not in one print, so without
+    this the busiest levels, which are the ones worth logging, would produce a
+    row per print and every base rate computed off the log would be weighted by
+    print count.
+    """
+    detector = _built()
+    _contest(detector)
+    _contest(detector, at=_AT + timedelta(seconds=30), level_price=4690.3)
+
+    assert len(detector.tracked) == 1
+    assert detector.tracked[0].opened_at == _AT
+
+
+def test_an_unanswered_contest_expires_at_the_deadline() -> None:
+    detector = _built()
+    _contest(detector)
+    deadline = _AT + timedelta(
+        seconds=LevelResolutionDetector.RESOLUTION_DEADLINE_S
+    )
+
+    assert detector.on_bar(closed_at=deadline - timedelta(seconds=1)) == []
+    resolved = detector.on_bar(closed_at=deadline + timedelta(minutes=3))
+
+    assert len(resolved) == 1
+    assert resolved[0].verdict is EpisodeVerdict.EXPIRED
+    assert resolved[0].resolved_at == deadline, (
+        "stamped at the deadline, not at the bar that happened to notice it"
+    )
+
+
+def test_the_rows_carry_the_gate_that_produced_them() -> None:
+    """Every prior here is a rule that could move, and a row that does not say
+    which rule it was written under cannot be re-cut against a different one.
+
+    `level_role` is the odd one out and is the reason this arm exists.
+    `liquidity_key_levels` alternates support and resistance at one price about
+    once a minute while price crosses it, so which side of a flicker a print
+    landed on can decide whether there is a row at all. Recording it lets a later
+    session ask how many opens turned on that, which is planning decision 2's
+    re-labelability rule applied one pattern along.
+    """
+    detector = _built()
+    _contest(detector)
+    event = detector.on_sweep(
+        at=_AT + timedelta(seconds=120), level_price=_LEVEL, outcome="BROKEN"
+    )[0]
+
+    assert event.priors["resolution_deadline_s"] == (
+        LevelResolutionDetector.RESOLUTION_DEADLINE_S
+    )
+    assert event.priors["hold_signals_required"] == (
+        LevelResolutionDetector.HOLD_SIGNALS_REQUIRED
+    )
+    assert event.priors["match_band_ticks"] == _BAND_TICKS
+    assert event.priors["min_contracts"] == LARGE_PRINT_MIN_CONTRACTS
+    assert event.priors["level_role"] == "support"
+
+
+def test_a_roll_invalidates_what_is_in_flight() -> None:
+    """The only rule that says no to this pattern.
+
+    Both real answers are PROMOTED, so INVALIDATED keeps the meaning
+    `events.py` documents for it: a rule refused the episode, rather than the
+    market having answered it. A contract roll is that rule.
+    """
+    detector = _built()
+    _contest(detector)
+
+    resolved = detector.reset(at=_AT + timedelta(minutes=5), new_instrument="GCG7")
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.INVALIDATED]
+    assert resolved[0].instrument == "GCZ6", (
+        "the row belongs to the contract it was opened on"
+    )
+    assert detector.instrument == "GCG7"
+    assert detector.tracked == []
