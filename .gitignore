@@ -245,3 +245,8 @@ docs/archive/*
 !docs/absorption-sweep-scope-review-unasked.md
 !docs/p3-fixture-probe-loading.md
 !docs/p3-fixture-probe-value-flow.md
+# P4's dual blind review, the §2.1 pair. Un-ignored BEFORE the dispatch, so a
+# report that lands is tracked from the moment it is written.
+!docs/signal-redesign-p4-phase.md
+!docs/signal-redesign-p4-codex.md
+!docs/signal-redesign-p4-consolidated.md

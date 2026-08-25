@@ -1733,7 +1733,7 @@ recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which 
 a registered deferred evaluation whose gate names a class of session rather than
 a class of decision; general autonomy is not a reversal of it.
 
-LAST UPDATED: 2026-08-25, at step 4's green.
+LAST UPDATED: 2026-08-25, at the §2.1 dual review dispatch.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
@@ -1753,17 +1753,86 @@ DONE:
   asserted independently and both boundaries asserted **on** the boundary and
   one step either side. `31 passed` on `tests/episodes/test_ledger.py`, ruff
   clean on both files.
+- `02cb2c49` red, `38de6643` green - step 5, the wiring. `EpisodeRunner` gains
+  an optional `ledger` and a `_feed_ledger` called from `_record` **after**
+  `record_episode`, contained in a `try/except Exception`; `main.py` constructs
+  the `BiasLedger` beside `episode_runner`. The emission flag is passed as a
+  **callable**, not a bool, so the layer stays indifferent to whichever home
+  DE-24 picks - one candidate home is read with no restart at all and a
+  construction-time snapshot could not honour it. 9 arms.
+- `6e63f5eb` red, `fc7ddda8` green - the contract roll, addressed rather than
+  left as an accident. `reset` rebinds `ledger.instrument` **after** the
+  in-flight resolutions, so those still file under the retired contract, and
+  deliberately does **not** clear the two cases. Both halves pinned.
+- `911305c5` - step 6, the mutation pass, and it is reported in full below.
 
-NEXT: step 5, the wiring, and it is the first step that touches code outside
-`episodes/ledger.py`. Two seams: `EpisodeRunner` gains an optional `ledger` and
-`_record` calls `ledger.observe(...)` beside the existing `record_episode(...)`;
-`main.py` constructs a `BiasLedger` next to `episode_runner` (grep
-`episode_runner =`, the plan's `main.py:2637-2643` is a hint not an address).
-Red: an episode reaching `_record` moves the ledger, and `ledger=None` changes
-nothing. ⚠️ **`EventBus` swallows handler exceptions** (`core/event_bus.py:74-79`
-sync, `:85-86` async), so a raise inside `observe` would be silent in
-production - the `ledger=None` arm and a raising-ledger arm are what stand in
-for the exception that never surfaces.
+**MUTATION REPORT (step 6).** Detached worktree at `fc7ddda8`, driver in the
+session scratchpad, 25 mutants over `episodes/ledger.py` and
+`episodes/runner.py`, `tests/episodes` per mutant, file restored from an
+in-memory copy rather than from git because red-first means HEAD does not
+always hold the fix. Every anchor asserted to occur **exactly once**, so a
+mutant that never reached the file reports SKIPPED rather than surviving.
+
+| run | killed | survived | skipped |
+|---|---|---|---|
+| first, against `fc7ddda8` | 20 | 5 | 0 |
+| after the five new arms (`911305c5`) | **25** | **0** | 0 |
+
+The five survivors, and two of them were a test that was **wrong** rather than
+a test that was missing:
+
+| survivor | why it lived | the arm that kills it |
+|---|---|---|
+| `conviction >= threshold` made exclusive | ⚠️ the boundary arm was not on the boundary. `sum([0.1] * 6)` is `0.6000000000000001`, above 0.60, so `>` and `>=` agree on it | rebuilt on `0.25` twice against a `0.5` threshold, both exact in binary, with an **exact** equality on `decision.conviction` |
+| prune compares the signed value, not its magnitude | the existing negative-evidence arm files the INVALIDATED contribution **second**, where it is never at the deque head when a prune runs | `test_fresh_negative_evidence_survives_the_prune` files it **first**; a signed comparison then drops it and the case reads 0.10 instead of 0.05 |
+| EXPIRED files `0.0` instead of `None` | a zero contribution leaves the score at 0.00, which is all the existing arm asserted | `test_an_expired_episode_is_absent_from_the_changelog` - the zero still joins the pending list and gets credited in the next line |
+| `_fresh_confirmation` scans oldest-first | while anything inside the window confirms, both directions return *something*; only the identity differs | `test_the_confirmation_named_is_the_freshest_one` asserts the type and the reason string |
+| ledger fed **before** the row | the containment catches the exception in either order, so the raising-ledger arm passed both ways | `test_the_row_is_written_before_the_ledger_is_fed`, a spy that reads the writer's length at each `observe` |
+
+The first two are the [[positive-control-can-be-the-defect]] shape: an arm that
+looks like a boundary test, is green, and pins nothing. Neither would have been
+found by reading the tests.
+
+Verification at `911305c5`: `6803 passed, 27 skipped` on the whole suite,
+`python -m ruff check --no-cache src scripts tests` clean. The worktree is
+removed (`git worktree list` shows only the main tree and the peer's
+`booksmart-terminal-regime`).
+
+NEXT: **the §2.1 DUAL blind review is DISPATCHED in this turn**, both legs
+launched before either has reported, and neither is handed the other's
+findings.
+
+| | leg A | leg B |
+|---|---|---|
+| reviewer | `opus-phase-reviewer`, Opus 5 xhigh | Codex `gpt-5.6-sol` xhigh |
+| report path | `docs/signal-redesign-p4-phase.md` | `docs/signal-redesign-p4-codex.md` |
+| commit under review | `911305c5` | `911305c5` |
+
+- **Scope, identical for both:** the decay, the emission predicate and the
+  weight plumbing, against the eight files `git diff --stat 1586a979 911305c5
+  -- src tests` returns, plus this plan's locked decisions and the workspace
+  plan's Part five as design authority.
+- **Both `!docs/…` negations were added BEFORE the dispatch**, in the same
+  commit as this block, so a report that lands is tracked from the moment it is
+  written.
+- **The one command that shows whether either got far enough to leave anything
+  behind**, and it is the first thing a resume should run:
+
+  ```powershell
+  Get-ChildItem docs\signal-redesign-p4-*.md -ErrorAction SilentlyContinue
+  ```
+
+  Nothing there means neither report survived, which is a **loss to escalate**
+  and not a schedule item to carry forward.
+- ⚠️ **Codex invocation, the gotcha that fails silently:** flags are parsed from
+  ARGV tokens, so they go **before** the positional prompt or the run quietly
+  uses the default model at the default effort and still returns a plausible
+  review. `node <plugins>\openai-codex\codex\1.0.4\scripts\codex-companion.mjs
+  task --model gpt-5.6-sol --effort xhigh "<prompt>"`, no `--write`.
+- **After both land:** consolidate into
+  `docs/signal-redesign-p4-consolidated.md` (negation already added),
+  adjudicate any disagreement on the code and record it, and only **then** fix
+  anything.
 
 DECIDED (so a resume does not re-argue them):
 1. **The case score is the decayed additive sum clamped to [0, 1]**, no
@@ -1823,6 +1892,26 @@ DECIDED (so a resume does not re-argue them):
    clears the pending list - so it must not be called to peek, and `score` is
    the query. Stated in its docstring because a peek would silently swallow the
    next real move.
+10. **The emission flag reaches the runner as a CALLABLE, not a bool**, and is
+    read at every evaluation. DE-24's three candidate homes include a
+    `runtime_triggers` file read with no restart at all, and a flag snapshotted
+    at construction could not honour that home. Taking a callable is what lets
+    P4 ship the wiring without pre-empting an answer that is not mine.
+11. **The ledger call is STRICTLY AFTER the row and is contained**, which is a
+    robustness hole the approved plan did not name. `EventBus` swallows handler
+    exceptions and `BiasLedger` raises **by design** on an unknown episode type
+    or side, so an escape would present as an episode log that quietly stopped
+    recording rather than as a traceback. That is P3's working product, and it
+    is the one failure shape this layer must not have. The order is the first
+    layer and the `try/except` is the second, not the other way round.
+12. **A contract roll rebinds the ledger's label and KEEPS its two cases**, the
+    opposite call to the one the level grid takes and deliberately so. A roll
+    destroys the grid a candidate was opened against; it does not destroy which
+    way gold is going, and the cases are about direction. The decay already
+    covers staleness on the only timescale that matters, a roll being far
+    longer than the 1800 s half-life. Both halves are pinned, because otherwise
+    the carry-across is an accident of there being no clearing code, which is
+    what a later reader reverses without noticing there was a decision.
 
 OPEN:
 - **DE-24, and it now governs TWO flags.** `episode_emission_enabled` ships in
