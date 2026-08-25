@@ -1740,7 +1740,7 @@ DONE:
   in `episodes/ledger.py`, `EpisodesTemplate` in the parser,
   `load_episodes_config` in `config.py`, `Settings.episode_emission_enabled`
   defaulting **off**. 14 arms. ruff clean over `src scripts tests`.
-- `29f43a12` red, `40f10f3a` green - step 2, the accumulator and the decay.
+- `29f43a12` red, `40f10f3a` green - step 2: the accumulator and the decay.
   `EvidenceContribution` and `BiasLedger` in `episodes/ledger.py`. 13 arms,
   ruff clean on both files. Decay is `w * 0.5 ** (dt / half_life)`, so the
   boundary arms assert **exactly** half at one half-life and exactly a quarter
@@ -1808,7 +1808,7 @@ findings.
 | report path | `docs/signal-redesign-p4-phase.md` | `docs/signal-redesign-p4-codex.md` |
 | commit under review | `911305c5` | `911305c5` |
 
-- **Scope, identical for both:** the decay, the emission predicate and the
+- **Scope, identical for both:** the decay, the emission predicate, and the
   weight plumbing, against the eight files `git diff --stat 1586a979 911305c5
   -- src tests` returns, plus this plan's locked decisions and the workspace
   plan's Part five as design authority.
