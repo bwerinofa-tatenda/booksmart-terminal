@@ -1211,12 +1211,111 @@ async def test_cooldown_covers_the_hold_band_not_one_price():
         SweepEvent,
     )
 
-    # 2 ticks from the emitted level, inside the 3-tick hold band.
-    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS + timedelta(seconds=2), price=3350.2))
-    assert 3350.2 not in detector._candidates
-    # 6 ticks away is outside the band and must still be free to arm.
-    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS + timedelta(seconds=3), price=3350.6))
-    assert 3350.6 in detector._candidates
+    # Both arms sit ON the boundary rather than straddling it, so they pin where
+    # the band ends and not merely which side each level falls on: exactly
+    # hold_band_ticks away is the last cooled level, and one tick further is the
+    # first free one. Probing at 2 and 6 left `band - 1` alive.
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS + timedelta(seconds=2), price=3350.3))
+    assert 3350.3 not in detector._candidates
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS + timedelta(seconds=3), price=3350.4))
+    assert 3350.4 in detector._candidates
+
+
+async def _emit_impact(bus, book) -> AbsorptionDetector:
+    detector = AbsorptionDetector(bus, _impact_cfg(cooldown_ms=30_000), order_book=book)
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    book.mid = 3351.0  # +10 ticks favourable, past the 5-tick break band
+    out = await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1)))
+    assert isinstance(out, SweepEvent)
+    return detector
+
+
+async def _emit_rejected(bus, book) -> AbsorptionDetector:
+    detector = AbsorptionDetector(bus, _impact_cfg(cooldown_ms=30_000), order_book=book)
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    book.mid = 3349.4  # -6 ticks: adverse for a BUY aggressor
+    out = await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1)))
+    assert isinstance(out, AbsorptionEvent) and out.outcome == "REJECTED"
+    return detector
+
+
+async def _emit_held(bus, book) -> AbsorptionDetector:
+    detector = AbsorptionDetector(
+        bus,
+        _impact_cfg(confirmation_window_ms=1000, sweep_min_volume=100, cooldown_ms=30_000),
+        order_book=book,
+    )
+    for i in range(10):
+        await detector.on_trade(_trade(Side.BUY, 10, _BASE_TS + timedelta(milliseconds=10 * i)))
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+    return detector
+
+
+@pytest.mark.parametrize(
+    "emit", [_emit_impact, _emit_rejected, _emit_held], ids=["IMPACT", "REJECTED", "HELD"]
+)
+@pytest.mark.asyncio
+async def test_every_emission_site_cools_the_whole_band(emit):
+    """All three sites route through ``_apply_cooldown``, not just the sweep.
+
+    The band was wired into ``_emit_sweep``, ``_emit_rejected`` and
+    ``_emit_absorption`` in one commit and asserted at the sweep site alone, so
+    either of the other two could have been left keyed to the single emitted
+    price and every cooldown test would still pass. HELD is the one that matters
+    most in practice: it is the most common outcome, so a HELD that cooled one
+    price would leak the burst the band exists to suppress.
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+
+    detector = await emit(bus, book)
+
+    assert 3350.0 in detector._cooldowns
+    assert 3350.3 in detector._cooldowns  # exactly hold_band_ticks away
+    assert 3349.7 in detector._cooldowns  # and on the other side
+    assert 3350.4 not in detector._cooldowns  # one tick past the band
+
+
+@pytest.mark.asyncio
+async def test_an_overlapping_cooldown_never_shortens_an_existing_one():
+    """A later expiry survives a second emission that would write an earlier one.
+
+    Two emissions a few ticks apart have overlapping bands, so the second one
+    rewrites levels the first already cooled. With a constant ``cooldown_ms`` and
+    trade timestamps in order the second expiry is always the later of the two
+    and the guard never bites, which is why nothing reached it before. It bites
+    on OUT-OF-ORDER timestamps: trades carry ``exchange_timestamp``, the feed
+    does not guarantee arrival order, and one late-delivered trade would
+    otherwise cut a live cooldown short and re-open the burst the band exists to
+    suppress.
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(cooldown_ms=30_000, hold_band_ticks=3.0), order_book=book
+    )
+
+    # First emission at 3350.0, timestamped 10s in: cools 3349.7-3350.3 to +40s.
+    late = _BASE_TS + timedelta(seconds=10)
+    await detector.on_trade(_trade(Side.BUY, 60, late))
+    book.mid = 3351.0
+    assert isinstance(
+        await detector.on_trade(_trade(Side.BUY, 5, late, price=3345.0)), SweepEvent
+    )
+    assert detector._cooldowns[3350.2] == late + timedelta(seconds=30)
+
+    # Second emission at 3350.4, outside that band so it can still arm, but its
+    # own band reaches back to 3350.1 and it is timestamped 10s EARLIER.
+    book.mid = 3350.0
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS, price=3350.4))
+    book.mid = 3351.4
+    assert isinstance(
+        await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS, price=3345.0)), SweepEvent
+    )
+
+    assert detector._cooldowns[3350.2] == late + timedelta(seconds=30)
+    assert detector._cooldowns[3350.4] == _BASE_TS + timedelta(seconds=30)
 
 
 @pytest.mark.asyncio
@@ -1226,6 +1325,11 @@ async def test_tiny_accumulator_does_not_feed_the_adaptive_floor():
     A level grazed by a couple of lots is not evidence about burst size;
     admitting those pinned the floor to the manual trigger (measured
     2026-08-25: GC threshold_used was exactly 50 on every emission).
+
+    Negative arm only. This test carried a 60-lot positive arm that resolved
+    through promotion and ``_finalize``, which appends on its own path, so it
+    never reached the guard it was meant to exercise; the real positive arm is
+    ``test_the_accumulator_floor_admits_the_qualifying_side`` below.
     """
     bus = EventBus()
     book = _StubOrderBook(mid=3350.0, level_volume=100)
@@ -1238,10 +1342,32 @@ async def test_tiny_accumulator_does_not_feed_the_adaptive_floor():
     await detector.on_trade(_trade(Side.BUY, 2, _BASE_TS + timedelta(seconds=2), price=3352.0))
     assert list(detector._volume_history) == []
 
-    # A real burst still feeds it: 60 lots retired the same way.
-    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS, price=3353.0))
-    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=90))
-    assert 60.0 in list(detector._volume_history)
+
+@pytest.mark.asyncio
+async def test_the_accumulator_floor_admits_the_qualifying_side():
+    """Both arms of the 10 percent gate, on a retired PRE-CANDIDATE accumulator.
+
+    The negative arm above proves a two-lot window is excluded, but its positive
+    counterpart went through promotion and ``_finalize``, which appends to
+    ``_volume_history`` on its own path: ``_record_accumulator_volume`` could
+    have rejected every total and stayed green. Here both arms retire below
+    ``trigger_volume`` so neither ever promotes, and the boundary is exact at
+    ``50 * 0.10 = 5``: four lots out, five lots in.
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(trigger_volume=50, accumulation_max_age_ms=1_000), order_book=book
+    )
+
+    # Each level accumulates, then a trade past the age cap retires that window.
+    await detector.on_trade(_trade(Side.BUY, 4, _BASE_TS, price=3352.0))
+    await detector.on_trade(_trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3352.0))
+    assert list(detector._volume_history) == []
+
+    await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS, price=3353.0))
+    await detector.on_trade(_trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3353.0))
+    assert list(detector._volume_history) == [5.0]
 
 
 @pytest.mark.asyncio
@@ -1440,6 +1566,29 @@ def _resolved_bands(monkeypatch, tmp_path) -> dict:
         name: load_absorption_config(load_template(TEMPLATES_DIR / f"{name}.yaml"))
         for name in ("es-draft", "gc-default", "nq-draft")
     }
+
+
+def test_each_product_template_resolves_its_own_displacement_bands(
+    monkeypatch, tmp_path
+) -> None:
+    """ES 13 / 2, GC 40 / 6, NQ 95 / 13, resolved through the runtime's loader.
+
+    The bands are per product because they are cut from each product's own tape:
+    break is p90 of the anchor excursion and hold is p25 of the final
+    displacement, so one constant cannot serve all three (D392). Nothing pinned
+    these three pairs before, which left the whole of D392's product visible only
+    in a YAML file no test read; a band edited to the wrong value, or dropped
+    into the wrong template, shipped silently.
+
+    ``hold_band_ticks`` also sets the width of the emission cooldown band (D393,
+    ``_apply_cooldown``), so these literals decide how many neighbouring levels
+    one emission suppresses: 27 on NQ, 13 on GC, 5 on ES.
+    """
+    resolved = _resolved_bands(monkeypatch, tmp_path)
+
+    assert {
+        n: (c.break_band_ticks, c.hold_band_ticks) for n, c in resolved.items()
+    } == {"es-draft": (13, 2), "gc-default": (40, 6), "nq-draft": (95, 13)}
 
 
 def test_the_dataclass_bands_are_still_gcs_own_values(monkeypatch, tmp_path) -> None:
