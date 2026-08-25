@@ -1018,38 +1018,43 @@ async def test_favourable_break_emits_impact_sweep():
 
 @pytest.mark.asyncio
 async def test_ratio_sweep_only_on_favourable_displacement():
-    """RATIO fires on favourable directional displacement, not adverse."""
+    """RATIO fires on favourable directional displacement, not adverse.
+
+    Both arms move the mid 6 ticks, one tick past the 5-tick break band, so the
+    ONLY difference between them is the sign. Holding the magnitude equal is
+    what makes this a test of direction; the arms used to sit at 4 ticks, where
+    the adverse one failed on magnitude as well and proved less than it looked.
+
+    Driven through ``_check_ratio_exit`` rather than ``on_trade`` because at a
+    break-band displacement ``_scan_impact`` reaches the candidate first and
+    resolves it as IMPACT or REJECTED.
+    """
     cfg = _impact_cfg(
         sweep_min_volume=100, sweep_ratio_threshold=0.70, hold_band_ticks=3.0
     )
+    ts = _BASE_TS + timedelta(seconds=1)
 
-    # Adverse: sell-dominant flow with mid +4 ticks (directional -4) -> NO sweep.
+    # Adverse: sell-dominant flow, mid +6 ticks (directional -6) -> NO sweep.
     bus_adv = EventBus()
-    sweeps_adv: list[SweepEvent] = []
-    bus_adv.subscribe(SweepEvent, sweeps_adv.append)
     book_adv = _StubOrderBook(mid=3350.0, level_volume=100)
     det_adv = AbsorptionDetector(bus_adv, cfg, order_book=book_adv)
-    assert await det_adv.on_trade(_trade(Side.SELL, 60, _BASE_TS)) is None
-    book_adv.mid = 3350.4  # +4 ticks; adverse for a SELL aggressor
-    assert await det_adv.on_trade(
-        _trade(Side.SELL, 50, _BASE_TS + timedelta(seconds=1))
+    assert await det_adv.on_trade(_trade(Side.SELL, 200, _BASE_TS)) is None
+    assert await det_adv._check_ratio_exit(
+        det_adv._candidates[3350.0], "GCM6", 3350.6, ts
     ) is None
-    assert sweeps_adv == []
-    assert 3350.0 in det_adv._candidates
 
-    # Favourable: sell-dominant flow with mid -4 ticks (directional +4) -> RATIO.
+    # Favourable: sell-dominant flow, mid -6 ticks (directional +6) -> RATIO.
     bus_fav = EventBus()
-    sweeps_fav: list[SweepEvent] = []
-    bus_fav.subscribe(SweepEvent, sweeps_fav.append)
     book_fav = _StubOrderBook(mid=3350.0, level_volume=100)
     det_fav = AbsorptionDetector(bus_fav, cfg, order_book=book_fav)
-    assert await det_fav.on_trade(_trade(Side.SELL, 60, _BASE_TS)) is None
-    book_fav.mid = 3349.6  # -4 ticks; favourable for a SELL aggressor
-    event = await det_fav.on_trade(_trade(Side.SELL, 50, _BASE_TS + timedelta(seconds=1)))
+    assert await det_fav.on_trade(_trade(Side.SELL, 200, _BASE_TS)) is None
+    event = await det_fav._check_ratio_exit(
+        det_fav._candidates[3350.0], "GCM6", 3349.4, ts
+    )
     await asyncio.sleep(0)
     assert isinstance(event, SweepEvent)
     assert event.detection_method == "RATIO"
-    assert event.displacement_ticks == pytest.approx(-4.0)
+    assert event.displacement_ticks == pytest.approx(-6.0)
 
 
 # --- A-3: HELD peak guard ---

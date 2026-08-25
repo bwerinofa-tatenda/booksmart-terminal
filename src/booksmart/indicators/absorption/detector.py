@@ -173,17 +173,24 @@ class AbsorptionDetector:
         # Deadline scan runs on every trade (any price) before per-level work.
         finalize_event = await self._scan_deadlines(ts)
 
-        # Per-level accumulation/promotion (skipped while the level is cooling
-        # down), then unified early-exit checks across every pending candidate.
+        # Per-level accumulation/promotion, then unified early-exit checks
+        # across every pending candidate.
+        #
+        # The cooldown suppresses NEW candidates near a level that just emitted;
+        # it must not starve one that is already open. A mixed break leaves its
+        # candidate pending precisely so that flow turning one-sided later can
+        # still resolve it (see _scan_impact), and the band lands on the
+        # neighbours of every emission, so gating accumulation on it withdrew
+        # that promise for exactly those levels: the candidate stopped taking
+        # volume, stopped retrying its anchor, and could only fizzle.
         cooling = price in self._cooldowns and ts < self._cooldowns[price]
         if price in self._cooldowns and not cooling:
             del self._cooldowns[price]
 
-        if not cooling:
-            if price in self._candidates:
-                self._accumulate_candidate(self._candidates[price], trade, current_mid)
-            else:
-                self._promote_if_triggered(trade, price, ts, current_mid)
+        if price in self._candidates:
+            self._accumulate_candidate(self._candidates[price], trade, current_mid)
+        elif not cooling:
+            self._promote_if_triggered(trade, price, ts, current_mid)
 
         # IMPACT/REJECTED first (across all candidates), then RATIO on the price.
         event: AbsorptionEvent | SweepEvent | None = await self._scan_impact(current_mid, ts)
@@ -348,9 +355,23 @@ class AbsorptionDetector:
         """RATIO sweep: one-sided flow overwhelmed the level AND price moved WITH it.
 
         A pinned one-sided accumulation that does NOT displace the mid beyond the
-        hold band IN THE AGGRESSOR'S FAVOUR is NOT a sweep — it stays PENDING
+        break band IN THE AGGRESSOR'S FAVOUR is NOT a sweep — it stays PENDING
         toward a HELD absorption. Adverse displacement never produces a RATIO
         sweep (an adverse break is handled as REJECTED/IMPACT in the scans).
+
+        The threshold is the BREAK band, the same evidence IMPACT demands. It
+        was the hold band until 2026-08-25, which coupled it to a statistic
+        describing where held absorptions settle rather than what counts as a
+        break: the Phase 3 recalibration then moved it as a side effect and left
+        GC emitting a sweep at 7 ticks while IMPACT needed 41. Completion
+        criterion 2 requires every sweep to displace past the break band.
+
+        Note the consequence, which is deliberate and is why this path now
+        appears silent: _scan_impact runs across every candidate before this
+        check, and sweep_ratio_threshold of 0.70 implies a dominant share above
+        0.85, well past the 0.60 one-sidedness gate. Any input that satisfies
+        this method has therefore already satisfied IMPACT. Whether to keep the
+        path is DE-29's to answer on measured counts.
         """
         disp_ticks = None
         if candidate.anchor_mid is not None and current_mid is not None:
@@ -364,7 +385,7 @@ class AbsorptionDetector:
             candidate.total_volume >= self.config.sweep_min_volume
             and volume_delta_ratio > self.config.sweep_ratio_threshold
             and directional is not None
-            and directional > self.config.hold_band_ticks
+            and directional > self.config.break_band_ticks
         ):
             return await self._emit_sweep(
                 candidate, instrument, ts, "RATIO",
