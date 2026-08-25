@@ -1615,3 +1615,134 @@ def test_the_dataclass_bands_are_still_gcs_own_values(monkeypatch, tmp_path) -> 
     assert (defaults.break_band_ticks, defaults.hold_band_ticks) == (40, 6)
     assert defaults.break_band_ticks == gc.break_band_ticks
     assert defaults.hold_band_ticks == gc.hold_band_ticks
+
+
+@pytest.mark.asyncio
+async def test_safety_net_resolution_records_its_volume_once():
+    """A candidate resolving through _finalize's safety net lands in history ONCE.
+
+    O9. ``_finalize`` appends the total before the safety net runs, and the
+    emit paths append again, so exactly the candidates that resolved slowly
+    were double-weighted in the deque that feeds the adaptive trigger floor.
+    The two controls below take the other two routes to the same outcome and
+    each record one entry, which is what makes the doubling a defect rather
+    than the convention.
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, _impact_cfg(confirmation_window_ms=1000), order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3350.6  # +6 ticks, beyond break, reached with NO further trades
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert list(detector._volume_history) == [60.0]
+
+
+@pytest.mark.asyncio
+async def test_safety_net_rejection_records_its_volume_once():
+    """The adverse half of O9: the REJECTED safety-net branch also appends once."""
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, _impact_cfg(confirmation_window_ms=1000), order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3349.4  # -6 ticks: one-sided BUY flow pushed BACK past the break band
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert list(detector._volume_history) == [60.0]
+
+
+@pytest.mark.asyncio
+async def test_the_other_two_resolutions_already_record_once():
+    """O9's control. _scan_impact IMPACT and HELD must stay at one entry each."""
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    impact = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+    assert await impact.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3351.0
+    await impact.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0))
+    await asyncio.sleep(0)
+    assert list(impact._volume_history) == [60.0]
+
+    held_book = _StubOrderBook(mid=3350.0, level_volume=100)
+    held = AbsorptionDetector(
+        EventBus(), _impact_cfg(confirmation_window_ms=1000), order_book=held_book
+    )
+    assert await held.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    await held.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+    assert list(held._volume_history) == [60.0]
+
+
+@pytest.mark.asyncio
+async def test_a_peak_excursion_fizzle_is_not_counted_as_a_refill_failure():
+    """O10. The only failing HELD conjunct here is the peak, so say so.
+
+    ``held`` has four conjuncts and ``_record_fizzle`` distinguishes three
+    outcomes, which let a candidate that came back in band with a healthy
+    refill be counted under ``refill-fail`` because its transient excursion
+    had passed the break band. The 2e mini-diagnosis reads these buckets, and
+    a bucket that means two things cannot answer it.
+
+    The candidate opens MIXED so the excursion cannot emit, then takes
+    one-sided volume and returns to the anchor, so at finalize it is
+    one-sided, in band, and refilled — peak is the single failure.
+    """
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(confirmation_window_ms=10_000), order_book=book
+    )
+
+    await detector.on_trade(_trade(Side.BUY, 30, _BASE_TS))
+    await detector.on_trade(_trade(Side.SELL, 30, _BASE_TS + timedelta(milliseconds=100)))
+    candidate = detector._candidates[3350.0]
+
+    book.mid = 3350.6  # +6 ticks, past break 5, but the flow is 50/50 so nothing emits
+    await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=1), price=3345.0)
+    )
+    assert candidate.peak_displacement_ticks == pytest.approx(6.0)
+    assert 3350.0 in detector._candidates
+
+    book.mid = 3350.0  # back on the anchor, and now the flow turns one-sided
+    await detector.on_trade(_trade(Side.BUY, 200, _BASE_TS + timedelta(seconds=2)))
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=20))
+    await asyncio.sleep(0)
+
+    assert sweeps == []
+    assert absorptions == []
+    assert detector._fizzle_counts["peak-excursion"] == 1
+    assert detector._fizzle_counts["refill-fail"] == 0
+
+
+@pytest.mark.asyncio
+async def test_a_fractional_hold_band_cools_the_rounded_width():
+    """O12. int() narrows a band the P0.2 derivation produces by rounding.
+
+    ``hold_band_ticks`` is typed float, ``AbsorptionSettings`` makes it
+    env-overridable, and the derivation is a rounded percentile — so the one
+    way a fractional value arrives is the way it is meant to. int(2.9) cools
+    5 levels; round(2.9) cools the 7 the width asks for.
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(hold_band_ticks=2.9, cooldown_ms=30_000), order_book=book
+    )
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3351.0
+    await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0))
+    await asyncio.sleep(0)
+
+    assert 3350.3 in detector._cooldowns  # +3 ticks: round(2.9) reaches it, int(2.9) does not
+    assert 3349.7 in detector._cooldowns
+    assert 3350.4 not in detector._cooldowns
