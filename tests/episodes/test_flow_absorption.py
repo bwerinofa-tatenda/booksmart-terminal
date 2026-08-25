@@ -185,24 +185,72 @@ def test_the_rows_carry_the_thresholds_that_produced_the_event() -> None:
     )
 
 
-def test_the_row_measures_from_the_print_and_not_from_the_containing_bar() -> None:
-    """The one substitution a bar-only fixture would force, pinned as a row fact.
+def _previous_bar_close(episode: dict) -> float:
+    """The stand-in a bar-only fixture is forced onto.
 
-    `flow-absorption-72` is the episode that measures the cost: its stored print
-    and the close of the bar it sits inside are 31.25 points apart, and its own
-    floor is 30, so a detector that took the bar close would be judging a
-    different move by a whole verdict's worth. The bar close is also future
-    information, which is the reason the print wins even where the two agree.
+    The close of the bar CONTAINING the event is not a candidate: it lands after
+    the event, so a detector reaching for it would be judging the tape on
+    information it does not have yet. The last bar to have CLOSED is the only
+    honest approximation available without a print.
+    """
+    minute = datetime.fromisoformat(episode["event"]["ts"]).replace(
+        second=0, microsecond=0
+    )
+    previous = minute - timedelta(minutes=1)
+    return next(
+        float(bar["close"])
+        for bar in episode["bars"]
+        if datetime.fromisoformat(bar["at"]) == previous
+    )
+
+
+def test_the_row_measures_from_the_print_and_not_from_a_bar_close() -> None:
+    """The substitution a bar-only fixture would force, pinned as a row fact.
+
+    `flow-absorption-72` measures the size of the error: its stored print and
+    the last close before it are 31.25 points apart, against its own
+    `returns_floor_points` of 30.
     """
     episode = _episode("flow-absorption-72")
-    event_at = datetime.fromisoformat(episode["event"]["ts"])
-    containing = next(
-        bar
-        for bar in episode["bars"]
-        if datetime.fromisoformat(bar["at"]) == event_at.replace(second=0, microsecond=0)
-    )
 
     (event,) = _replay(episode)
 
     assert event.level_price == pytest.approx(float(episode["reference"]["price"]))
-    assert abs(float(containing["close"]) - event.level_price) == pytest.approx(31.25)
+    assert abs(_previous_bar_close(episode) - event.level_price) == pytest.approx(31.25)
+
+
+def _close_at_the_deadline(episode: dict) -> float:
+    """The close the verdict is judged on, re-derived from the fixture rather
+    than read back off the detector, so the arm below does not lean on the thing
+    it is measuring."""
+    deadline = datetime.fromisoformat(episode["event"]["ts"]) + timedelta(
+        seconds=FlowAbsorptionEpisodeDetector.VERDICT_DEADLINE_S
+    )
+    closes = sorted(
+        (datetime.fromisoformat(bar["at"]) + timedelta(seconds=60), float(bar["close"]))
+        for bar in episode["bars"]
+    )
+    return [close for closed_at, close in closes if closed_at <= deadline][-1]
+
+
+def test_the_bar_close_stand_in_would_have_reached_a_different_verdict() -> None:
+    """And this is the arm that makes the reference a decision rather than a
+    preference: on `flow-absorption-177` the substitution is worth a whole
+    verdict.
+
+    The episode resolves INVALIDATED, 6.2 points with the buyer against a floor
+    of 5. Measured from the previous bar's close instead, the same final close
+    is 4.5 points with him, which is short of the floor and would have EXPIRED.
+    Nothing about the tape changed; only where the move was measured from.
+    """
+    episode = _episode("flow-absorption-177")
+    floor = float(episode["event"]["returns_floor_points"])
+    stand_in = _previous_bar_close(episode)
+    judged = _close_at_the_deadline(episode)
+
+    (event,) = _replay(episode)
+
+    assert event.verdict is EpisodeVerdict.INVALIDATED
+    assert judged - event.level_price == pytest.approx(6.2)
+    assert judged - event.level_price >= floor
+    assert judged - stand_in < floor
