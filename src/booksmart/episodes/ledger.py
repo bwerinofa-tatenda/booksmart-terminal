@@ -144,6 +144,14 @@ class BiasLedger:
         self._cases: dict[str, deque[EvidenceContribution]] = {
             side: deque(maxlen=self.MAX_CONTRIBUTIONS) for side in self.SIDES
         }
+        # The changelog's state: the score each case was last reported at, and
+        # the contributions filed since that report. Separate from `_cases`
+        # because a case is pruned on its own schedule and a contribution that
+        # has decayed away still belongs in the line that first announced it.
+        self._reported: dict[str, float] = dict.fromkeys(self.SIDES, 0.0)
+        self._unreported: dict[str, list[EvidenceContribution]] = {
+            side: [] for side in self.SIDES
+        }
 
     def observe(self, event: EpisodeEvent) -> None:
         """File a resolved episode's evidence against its own case."""
@@ -152,15 +160,55 @@ class BiasLedger:
             return
         case = self._case(event.side)
         self._prune(case, event.resolved_at)
-        case.append(
-            EvidenceContribution(
-                at=event.resolved_at,
-                weight=weight,
-                episode_type=event.episode_type,
-                side=event.side,
-                verdict=event.verdict,
-                level_price=event.level_price,
-            )
+        contribution = EvidenceContribution(
+            at=event.resolved_at,
+            weight=weight,
+            episode_type=event.episode_type,
+            side=event.side,
+            verdict=event.verdict,
+            level_price=event.level_price,
+        )
+        case.append(contribution)
+        self._unreported[event.side].append(contribution)
+
+    def changelog(self, side: str, at: datetime) -> str | None:
+        """The line for this case, or None if it has not meaningfully moved.
+
+        Section 5.3's form, and its arithmetic is what generates it:
+
+            long case 0.62, up from 0.48: STOP_RUN_RECLAIM PROMOTED at 3400
+            (+0.10), FLOW_ABSORPTION PROMOTED at 3400 (+0.08),
+            FLOW_ABSORPTION INVALIDATED at 3400 (-0.04)
+
+        None on a move smaller than epsilon, which includes the common case of
+        no move at all. A changelog logs changes: a line every minute on dead
+        tape is what makes a log unreadable, and unreadable is the same as
+        absent at the moment someone needs it.
+
+        Calling this REPORTS the case - it advances the baseline and clears the
+        pending contributions - so it is not a query and must not be called to
+        peek. `score` is the query.
+        """
+        current = self.score(side, at)
+        previous = self._reported[side]
+        if abs(current - previous) < self.config.epsilon:
+            return None
+        pending = self._unreported[side]
+        # A case moves with no new episode when its evidence simply ages. Say
+        # so, or the reader hunts for an episode that is not there.
+        reason = ", ".join(self._describe(c) for c in pending) if pending else "decay"
+        self._reported[side] = current
+        pending.clear()
+        return (
+            f"{side.lower()} case {current:.2f}, "
+            f"{'up' if current > previous else 'down'} from {previous:.2f}: {reason}"
+        )
+
+    @staticmethod
+    def _describe(contribution: EvidenceContribution) -> str:
+        return (
+            f"{contribution.episode_type} {contribution.verdict.value} "
+            f"at {contribution.level_price:g} ({contribution.weight:+.2f})"
         )
 
     def score(self, side: str, at: datetime) -> float:
