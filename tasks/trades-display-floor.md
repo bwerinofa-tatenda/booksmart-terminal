@@ -1,8 +1,13 @@
 # Trades display floor—separating the chart's drawing floor from the alert gate
 
-**STATUS:** IMPLEMENTING. Operator gave the go. The backend is **done, green and pinned**:
-eight mutants applied, eight killed. The frontend is **written and green**, red state committed
-first at `76da3a4c`; its mutation pass is the only step left before the closing gates.
+**STATUS:** IMPLEMENTING, at the closing gates. Both layers are **done, green, and pinned**.
+Backend: eight mutants, eight killed. Frontend: red state committed first at `76da3a4c`, green
+at `0fff18ef`, then eleven mutants of which nine were killed outright, one was equivalent and
+one exposed a genuinely unpinned invariant that is now a single factory. Only the gate run and
+the peer ping are left.
+
+⛔ **Pushing is suspended** (operator, 2026-08-25, `tasks/operator-rulings.md`): no GitHub
+login, so this work is committed to `main` and stays local until the operator says otherwise.
 
 **LAST UPDATED:** 2026-08-25
 
@@ -69,7 +74,7 @@ first at `76da3a4c`; its mutation pass is the only step left before the closing 
   having run the Python suite and ruff, which I named explicitly, and it was still read as
   green across the board.** The statement was accurate and incomplete at the same time, which
   is the failure mode a shared tree makes expensive. **Name the suite, not the colour.**
-- (this commit)—the chart layer's **red state**, plus the scaffolding that makes each
+- `76da3a4c`—the chart layer's **red state**, plus the scaffolding that makes each
   failure an assertion rather than a missing import: the `trades` ring in `data.ts`, the
   `trades` and `tradesNewestTs` fields on `__overlayProbe`, and `overlays/tradeMarks.ts`
   carrying `partitionMarks` with its pre-D383 body (returns the alert ring, ignores the
@@ -94,7 +99,7 @@ first at `76da3a4c`; its mutation pass is the only step left before the closing 
   domain behind it, and two new arms pin the print field's silence above and below the
   gate. The change to `OverlayPopover.tsx` itself is the deletion of one prop, so no new
   user-facing wording is invented here—see OPEN.
-- (this commit)—the chart layer **green**, all 64 arms of the three files passing and the
+- `0fff18ef`—the chart layer **green**, all 64 arms of the three files passing and the
   whole frontend suite at **1,623 tests**. Five edits, exactly the five the previous NEXT
   listed, plus one it did not foresee:
   - `overlays/tradeMarks.ts` gets the partition body. `hydrate.ts` gets the `trades` entry in
@@ -122,26 +127,51 @@ first at `76da3a4c`; its mutation pass is the only step left before the closing 
     **1** scheduled frame, **1** draw. At the default gear the new handler returns on its first
     line, so it costs nothing.
 
-**NEXT:** The **mutation pass** over the frontend guards, `pin-the-defect` discipline: mutate,
-apply, confirm the named test is what fails, revert. Every mutant below has an arm that should
-kill it, and **the six arms listed as weak in the DONE entry for `76da3a4c` are the reason this
-step exists**, since a mutant is the only thing that separates an arm that pins behaviour from
-an arm that agrees with the code.
+- (this commit)—the frontend **mutation pass**, eleven mutants applied one at a time and
+  each reverted before the next. **Nine were killed by the arm the previous NEXT named.** The
+  two survivors were both real, and neither was a code defect: the code was right and the
+  tests were agreeing with it rather than pinning it, which is the whole reason this step is
+  separate from writing them.
+  - **Survivor 1, `tradeMarks.ts`, filter the ALERT ring on the composing path.** The arm
+    *returns every alert, including one below the current floor* passed `[]` as the tape, so
+    `if (tape.length === 0) return alerts` fired before the mutated line could run: the claim
+    was being tested against a branch that never touches an alert. Fixed by giving the arm a
+    non-empty tape (`[tape(150, 5)]`, expecting `[12, 5, 40]`), which then failed under the
+    mutant with `expected [5, 40] to deeply equal [12, 5, 40]`. This is the operator's
+    recorded *a statistic asserted only at saturation* pattern, one shape along.
+  - **Survivor 2, `hydrate.ts`, `threshold: Infinity` to `threshold: vol`.** It survived, and
+    re-deriving why changed the fix. That mutant is **equivalent**: `vol >= 3 * vol` is false
+    for any positive volume, and `observeLargeTradeFloor` reads only `data.largeTrades` and
+    never the tape ring, so it has no observable effect and **no test can kill it**. The
+    realistic defect on that line is not `vol` at all, it is copying `applyLargeTrades`' own
+    `finiteNumber(r.threshold) ?? 0`, which yields **0**—and `volume >= 3 * 0` is always true,
+    so it labels the entire tape. Nothing covered that. Item 3 of the previous NEXT named the
+    wrong mutant, so the arm it pointed at was never going to fire.
+  🔑 **Closing survivor 2 found a second copy of the invariant and that is the real finding.**
+  `threshold: Infinity` was written out twice, once per producer—the history apply and the
+  live `TRADE` subscribe—and a test could reach only the first. So it is a factory now:
+  `tapeMark()` in `tradeMarks.ts`, the module whose docstring already owns the rule, called
+  by both. **One definition, and mutating it fails two arms in two files** (measured:
+  `expected +0 to be Infinity` and `expected [+0, +0] to deeply equal [Infinity, Infinity]`).
+  Three arms were added, and the middle one is the one that needed a new seam:
+  - `overlays/draw.test.ts`—*never labels a D383 tape row, whatever its volume*, asserting
+    `s.texts` is exactly `['100']` with an alert and a tape row both in view. Exact rather
+    than "does not contain 90", so it pins how many labels were drawn as well as which.
+  - `overlays/hydrate.test.ts`, **new file**. `hydrate.ts` was the one module here with no
+    sibling unit test, because it was reached only through the hook, and
+    `__overlayProbe` exposes the ring's length and newest `ts` and nothing else—so the field
+    the partition depends on was unobservable from the only test that touched it. The file
+    calls `applyOverlayHistory` directly and reads the row it built. Its second fixture row
+    carries a `threshold` the real domain never sends (`normalize_trade_history` projects the
+    `TradeModel` columns only), because the copy-paste defect is invisible against rows that
+    lack the field.
+  - `overlays/tradeMarks.test.ts`—a direct arm on `tapeMark`, and its `tape()` fixture helper
+    now builds through the factory so the fixtures cannot drift from what the producers mint.
+  ⚠️ **`sideBS` is duplicated across `hydrate.ts` and `useOverlayData.ts` too, with different
+  signatures (`unknown` against `string`). That duplication is pre-existing and is NOT
+  touched**—noted, not cleaned, per the minimal-blast-radius rule.
 
-1. `tradeMarks.ts`—`<` to `<=` in the volume filter (the boundary arm), `?? Infinity` to `?? 0`
-   (the unknown-floor arm), drop the `.sort` (the draw-order arm), and return a rebuilt object
-   instead of the alert itself (the identity arm). That last one is the mutant for a weak arm
-   and is the one to watch.
-2. `useOverlayData.ts`—`gearFloor <= 0` to `gearFloor < 0` in the domain filter (the gear-0
-   arm; the mutant should make the mock reject `min_volume_required`), `toEpochSeconds` to
-   `finiteNumber` (the ISO-coercion arm), and drop the `vol < gearFloor` live filter (the
-   live-floor arm).
-3. `hydrate.ts`—`threshold: Infinity` to `threshold: vol` in `applyTrades` (the no-backend-floor
-   arm, which is what stops a tape row publishing itself as the alert gate).
-4. `chartPerf.test.tsx`—no mutant. The widening from 1 to 2 is asserted by the suite itself and
-   its leak guard now rides on the PRICE_TICK line beside it.
-
-Then the closing gates, in this order: `npx vitest run`, `npx tsc -b`,
+**NEXT:** The closing gates, in this order: `npx vitest run`, `npx tsc -b`,
 `npm run check:no-legacy-client`, `PYTHONPATH=src python -m pytest tests -q`,
 `python -m ruff check src scripts tests`, `python scripts/vale_changed.py`. ⛔ **Never
 `npm run build`**: `frontend/dist` is bind-mounted into the live caddy container and served to

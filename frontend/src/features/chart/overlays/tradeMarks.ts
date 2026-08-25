@@ -21,6 +21,24 @@
 import type { LargeTradeLive } from './data';
 
 /**
+ * A tape row, minted at a NON-FINITE threshold.
+ *
+ * Both producers go through here - the history apply (`hydrate.ts` applyTrades) and the
+ * live TRADE subscribe (`useOverlayData.ts`) - so the invariant has ONE definition. It had
+ * two identical copies, and a mutation pass killed only the copy a test could reach; this
+ * is the fix for that, not a convenience wrapper.
+ *
+ * `Infinity` is load-bearing twice over, and both failures are silent. `largeTrades.ts`
+ * draws the enlarged size label at `volume >= 3 * threshold`, so a finite value labels the
+ * whole tape rather than the outliers. And `store/overlayFloors.observe` rejects a
+ * non-finite value, which is what stops a tape row publishing ITSELF as the backend alert
+ * gate and moving the cut this module partitions on.
+ */
+export function tapeMark(row: Omit<LargeTradeLive, 'threshold'>): LargeTradeLive {
+  return { ...row, threshold: Infinity };
+}
+
+/**
  * The prints to draw: every alert, plus the tape strictly below `floor`.
  *
  * `floor` is the OBSERVED backend gate from `store/overlayFloors`, never a frontend

@@ -55,7 +55,7 @@ import {
   type VpLive,
 } from './overlays/data';
 import { makeLargeTradesOverlay } from './overlays/largeTrades';
-import { partitionMarks } from './overlays/tradeMarks';
+import { partitionMarks, tapeMark } from './overlays/tradeMarks';
 import { toEpochSeconds } from './aggregate';
 import { makePinsOverlay } from './overlays/pins';
 import { makeRollMarkerOverlay } from './overlays/rollMarker';
@@ -517,7 +517,7 @@ export function useOverlayData(
         if (vol < gearFloor) return;
         const inserted = pushRingUnique(
           data.trades,
-          { ts, tradeId: ev.trade_id, price: px, volume: vol, side: sideBS(ev.side), threshold: Infinity },
+          tapeMark({ ts, tradeId: ev.trade_id, price: px, volume: vol, side: sideBS(ev.side) }),
           RING_CAPS.ring,
           (a, b) => a.tradeId === b.tradeId,
         );

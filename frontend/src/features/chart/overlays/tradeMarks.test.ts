@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { partitionMarks } from './tradeMarks';
+import { partitionMarks, tapeMark } from './tradeMarks';
 import type { LargeTradeLive } from './data';
 
 const alert = (ts: number, volume: number, threshold = 20): LargeTradeLive => ({
@@ -17,18 +17,27 @@ const alert = (ts: number, volume: number, threshold = 20): LargeTradeLive => ({
   threshold,
 });
 
-// A tape row carries no threshold, which is the value `overlayFloors.observe` rejects, so
-// a tape row can never be mistaken for an observation of the backend's gate.
-const tape = (ts: number, volume: number): LargeTradeLive => ({
-  ts,
-  tradeId: `GCQ6:${ts}:1`,
-  price: 2650,
-  volume,
-  side: 'S',
-  threshold: Infinity,
-});
+// Built by the production factory on purpose, so these fixtures cannot drift away from the
+// rows the two producers actually mint.
+const tape = (ts: number, volume: number): LargeTradeLive =>
+  tapeMark({ ts, tradeId: `GCQ6:${ts}:1`, price: 2650, volume, side: 'S' });
 
 const vols = (marks: LargeTradeLive[]) => marks.map((m) => m.volume);
+
+describe('tapeMark - the tape claims no threshold', () => {
+  it('mints a NON-FINITE threshold, which is what both consumers depend on', () => {
+    // Two silent failures ride on this. `largeTrades.ts` draws the enlarged size label at
+    // `volume >= 3 * threshold`, so a finite value labels the whole tape; and
+    // `overlayFloors.observe` rejects a non-finite value, which is what stops a tape row
+    // publishing itself as the backend alert gate and moving this module's own cut.
+    //
+    // The invariant used to be written out twice, once per producer. Mutation killed only
+    // the copy a test could reach, which is why it is a factory now.
+    const m = tapeMark({ ts: 100, tradeId: 'GCQ6:1:1', price: 2650, volume: 9, side: 'S' });
+    expect(m.threshold).toBe(Infinity);
+    expect(Number.isFinite(m.threshold)).toBe(false);
+  });
+});
 
 describe('partitionMarks - the boundary', () => {
   it('keeps tape strictly BELOW the floor and drops the rest, so no print is drawn twice', () => {
@@ -51,8 +60,14 @@ describe('partitionMarks - the alert ring is never filtered', () => {
     // #145 may lower a threshold mid-session. A ring row minted under the OLD gate is
     // still a real alert and still carries its own threshold, so filtering the alert ring
     // by the newest floor would erase it from the chart.
-    const marks = partitionMarks([alert(100, 12, 10), alert(200, 40)], [], 20);
-    expect(vols(marks)).toEqual([12, 40]);
+    //
+    // The tape argument is non-empty on purpose, and this arm is worthless without it: an
+    // empty tape returns the alert ring before anything is composed, so the whole claim
+    // would be tested against a branch that never touches an alert. Measured - the mutant
+    // that filters the alert ring on the composing path SURVIVED this arm until the row
+    // below was added, and the arm read as green the entire time.
+    const marks = partitionMarks([alert(100, 12, 10), alert(200, 40)], [tape(150, 5)], 20);
+    expect(vols(marks)).toEqual([12, 5, 40]);
   });
 
   it('hands back the alert objects themselves, so the size label and the FT star survive', () => {

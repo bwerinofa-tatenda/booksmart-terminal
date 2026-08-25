@@ -184,6 +184,28 @@ describe('largeTrades overlay (D10)', () => {
     expect(s.texts).toContain('100'); // volume 100 ≥ 3×10 → size label
   });
 
+  it('never labels a D383 tape row, whatever its volume', () => {
+    // A tape row is minted with `threshold: Infinity`, by `hydrate.ts` applyTrades and by
+    // the live TRADE parse, and that is not a placeholder: the row cleared no gate, so
+    // there is no multiple of one for its size to be worth calling out. Copying
+    // `applyLargeTrades`' own `finiteNumber(r.threshold) ?? 0` into the tape path is the
+    // likely mistake, and it labels EVERY tape print, since `volume >= 3 * 0` is always
+    // true. Found by mutation: nothing covered this until here.
+    const s = drawLt(
+      {
+        marks: [
+          { ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 },
+          { ts: 250, tradeId: 'GCQ6:250:1', price: 2651, volume: 90, side: 'S', threshold: Infinity },
+        ],
+        ftIds: new Set(),
+        gear: ltGear(),
+      },
+      { lt: true },
+    );
+    // Exactly one label, not "no 90": that pins how many were drawn as well as which.
+    expect(s.texts).toEqual(['100']);
+  });
+
   it('static mode uses the gear px', () => {
     const s = drawLt(
       {

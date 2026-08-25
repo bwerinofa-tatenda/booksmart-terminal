@@ -32,6 +32,7 @@ import {
   type ReactionPinLive,
 } from './data';
 import { roundToTick } from './format';
+import { tapeMark } from './tradeMarks';
 import { deriveBinWidth, parseVpBins } from './vpProfile';
 
 /** A key-level history batch reads the widest client cap; the ring domains read their
@@ -189,7 +190,7 @@ function applyTrades(data: OverlayLiveData, raw: Record<string, unknown>[]): boo
     const tradeId = r.trade_id;
     if (px === null || vol === null || ts === null) continue;
     if (typeof tradeId !== 'string' && typeof tradeId !== 'number') continue;
-    incoming.push({ ts, tradeId, price: px, volume: vol, side: sideBS(r.side), threshold: Infinity });
+    incoming.push(tapeMark({ ts, tradeId, price: px, volume: vol, side: sideBS(r.side) }));
   }
   if (incoming.length === 0) return false;
   // `trade_id` is part of the trades PRIMARY KEY, so it is the ring's own identity. It is
