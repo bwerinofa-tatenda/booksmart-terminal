@@ -72,7 +72,7 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at FLOW_ABSORPTION's red `6f6dfc99`; P3's own
+LAST UPDATED: 2026-08-25, at FLOW_ABSORPTION's routing green `0ec50592`; P3's own
 progress lives in the NEXT block below, and everything in this paragraph is P2.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
@@ -1367,17 +1367,60 @@ asserted in the test as `opened_at` plus the constants rather than restated as
 literals per row, so a detector stamping the arriving bar cannot pass by agreeing
 with a number copied out of its own output.
 
-**NEXT COMMAND:** the green. The detector holds a list of candidates, not one:
-the producer runs FLOW_DELTA and LARGE_TRADE_FT independently and both can be in
-flight at once, and dropping one would leave an opened episode with no row.
-`level_price` carries the reference price, `side` carries the sign, and
-`priors["returns_floor_points"]` carries the floor, so no per-candidate state
-lives outside the candidate. On each bar, judge a sample point that `closed_at`
-has reached using this bar's close when it lands exactly ON the point and the
-close held from the previous bar when it lands past it, then record this bar as
-the held close. Runner wiring follows in the same commit: subscribe
-`FlowAbsorptionEvent` gated on `SEEDING_ACTIVE`, pass `_close_price` as the
-reference, and feed `on_bar` from `_close_minute`.
+✅ **THE GREEN IS IN, as TWO red/green pairs rather than the one commit the
+paragraph below this one asked for.** Detector red `6f6dfc99`, detector green
+`8caf7dc1`, routing red `cf93d6f6`, routing green `0ec50592`. **`tests/episodes`
+reads 223 passed** and `ruff check --no-cache src scripts tests` is clean.
+
+🔑 **The departure is deliberate and it is the standing rule beating a recorded
+plan.** The paragraph below reads "Runner wiring follows in the same commit",
+which would have put seven routing arms and the code that passes them in one
+commit and left no red state in git history for any of them. The rule is that
+the failing test is committed on its own so the red can be read back, and
+LOADING in this same phase already gives routing its own pair (`d6f1883c` then
+`3ae79098`). The routing green was in fact written first, caught before it was
+committed, and reverted with `git checkout --` after `git status --porcelain --
+src tests` confirmed the 56 insertions were the only modification on a tree two
+other sessions write to.
+
+🔑 **What the routing red pins, and the reference is the only genuinely new
+thing in it.** The other four patterns open on a price their own event carries;
+this one opens on the last print the RUNNER holds, which creates two failure
+modes nothing upstream can catch. An event arriving before the first print of
+the process would open a candidate measured from `_close_price`'s initial
+`0.0`, which resolves PROMOTED against any tape at all, so the handler drops it:
+a missing row reads as a gap and a false one reads as nothing. And a bar close
+substituted for the print is not merely imprecise. Two of the seven arms are
+built so the wrong answer changes the VERDICT rather than only the number: the
+event lands in a minute that closes two points away against a floor of eleven,
+so the bar close reads PROMOTED where the print reads EXPIRED, and the second
+sends a seller ten points into profit against the event's own floor of twelve,
+which the default of five would have read as INVALIDATED. Both are the
+runner-side form of the arm the detector's own fixture already carries on
+`flow-absorption-177`.
+
+Two smaller runner facts, recorded because a resume will otherwise re-derive
+them. `main.py` needed **no** change: the constructor gained no argument, and
+`event_bus.subscribe(FlowAbsorptionEvent, ...)` at `main.py:1732-1733` and
+`episode_runner.subscribe(event_bus)` at `:2651` are the same bus object in the
+same scope. And `reset_daily` deliberately leaves this detector alone, for a
+sharper version of the reason it leaves LEVEL_RESOLUTION alone: the boundary
+touches neither the reference nor the held close, and the CME break outlasts the
+five-minute deadline, so a candidate open at the bell is judged on the last
+close before the break, which is the last close there was.
+
+**NEXT COMMAND:** the mutation pass, in a detached worktree at `0ec50592`,
+targeting `flow_absorption.py` and the two runner routes. Budget an arm per
+boundary and a control per refusal, which are the two survivor shapes
+LEVEL_RESOLUTION's pass produced. **Four lines are already known to be
+unpinned**, so they are the place to start rather than the place to be surprised:
+`reset` is untested at the detector level in both halves, the `INVALIDATED`
+verdict and the `_held_close = None` that stops a retired contract's close
+judging the first candidate opened after the roll; `_sample`'s `closed_at ==
+point` branch has no arm sitting exactly ON a sample point, because every bar in
+the six fixture episodes and in the runner tape lands past it; and the flat-move
+call in `_directional`, where `moved > 0` decides that exactly zero is
+EARLY_AGAINST, is asserted nowhere.
 
 ```powershell
 $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
