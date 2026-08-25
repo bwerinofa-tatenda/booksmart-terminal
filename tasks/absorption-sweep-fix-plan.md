@@ -30,6 +30,20 @@ NEXT: Phase 4 step 1 — TWO COUNCIL AGENTS ARE RUNNING as of 2026-08-25.
       classifier. Its tee'd stdout is in this session's scratchpad as
       codex_council_output.txt, so findings survive even if the report
       file is never written.)
+  A THIRD AGENT IS ALSO RUNNING, dispatched later, on the OTHER axis:
+    - trace-to-request (scope, not defects)
+      -> docs/absorption-sweep-scope-review.md
+      Already un-ignored by .gitignore's `!docs/*-review.md`, so no
+      .gitignore edit is owed for it.
+      COMMIT UNDER REVIEW: 29422c60 (HEAD at that dispatch), diffed
+      path-scoped against base 0d7738df, which is 05992566^ and so the
+      commit before this sprint's first. It was given the operator's
+      four messages verbatim as tier 1, the plan as tier 2, the audit as
+      tier 3, and told the docs/ledger/inventory hunks are in scope too.
+      It was told explicitly NOT to do a defect review, since the two
+      council legs below are already on that axis and the skill exists
+      to keep the two apart.
+      DID IT LEAVE ANYTHING BEHIND: ls docs/absorption-sweep-scope-review.md
   COMMIT UNDER REVIEW: 9d3315c4 (HEAD at dispatch). Findings cite line
   numbers against THAT revision, so resolve one with
   `git show 9d3315c4:<path>`, not by opening the working copy, which the
