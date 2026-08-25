@@ -121,6 +121,37 @@ class EvidenceContribution:
         return self.weight * 0.5 ** (dt / half_life_s)
 
 
+@dataclass(frozen=True)
+class EmissionDecision:
+    """The predicate's answer, with the numbers that produced it.
+
+    Both limbs are evaluated and reported even when `enabled` is False, so the
+    log shows what would have fired while the breaker is pulled. A breaker that
+    hides the numbers cannot be reasoned about at the one moment anyone needs
+    them.
+    """
+
+    side: str
+    at: datetime
+    emit: bool
+    enabled: bool
+    conviction: float
+    threshold: float
+    conviction_met: bool
+    fresh_confirmation: EvidenceContribution | None
+    freshness_window_s: float
+
+    @property
+    def reason(self) -> str:
+        if not self.enabled:
+            return "emission disabled"
+        if not self.conviction_met:
+            return f"conviction {self.conviction:.2f} below {self.threshold:.2f}"
+        if self.fresh_confirmation is None:
+            return f"no confirming episode within {self.freshness_window_s:.0f}s"
+        return f"conviction {self.conviction:.2f} confirmed by {self.fresh_confirmation.episode_type}"
+
+
 class BiasLedger:
     """The long case and short case for one product.
 
@@ -203,6 +234,57 @@ class BiasLedger:
             f"{side.lower()} case {current:.2f}, "
             f"{'up' if current > previous else 'down'} from {previous:.2f}: {reason}"
         )
+
+    def emission_check(self, side: str, at: datetime, *, enabled: bool) -> EmissionDecision:
+        """High conviction AND a fresh confirming episode.
+
+        The AND is the phase. Conviction on its own is what produced "right
+        signal, wrong timing": a case can sit above the threshold on evidence
+        that is minutes old, and firing off that is firing off memory. A fresh
+        episode on its own is what the detectors already emit, and emitting
+        that would be P3 with a Telegram message attached.
+
+        `enabled` is passed in per call rather than read here, and it is never
+        captured onto the ledger. Where the flag itself lives is DE-24 and is
+        not decided by this phase; taking it as an argument is what keeps the
+        ledger indifferent to that answer.
+        """
+        conviction = self.score(side, at)
+        threshold = self.config.conviction_threshold
+        conviction_met = conviction >= threshold
+        fresh = self._fresh_confirmation(side, at)
+        return EmissionDecision(
+            side=side,
+            at=at,
+            emit=enabled and conviction_met and fresh is not None,
+            enabled=enabled,
+            conviction=conviction,
+            threshold=threshold,
+            conviction_met=conviction_met,
+            fresh_confirmation=fresh,
+            freshness_window_s=self.config.freshness_window_s,
+        )
+
+    def _fresh_confirmation(self, side: str, at: datetime) -> EvidenceContribution | None:
+        """The newest positive contribution inside the freshness window.
+
+        Positive only. An INVALIDATED episode is fresh and it is on this side,
+        so a naive freshness test admits it, but it is evidence AGAINST the
+        case: letting it confirm would fire a high long case at the moment a
+        long setup failed, which is worse than the timing bug this predicate
+        exists to fix.
+
+        Age floors at zero for the same reason `decayed` does - a resolution
+        stamped just past the close being scored is a stamp ordering, not a
+        contribution from the future.
+        """
+        window = self.config.freshness_window_s
+        for contribution in reversed(self._case(side)):
+            if contribution.weight <= 0:
+                continue
+            if max((at - contribution.at).total_seconds(), 0.0) <= window:
+                return contribution
+        return None
 
     @staticmethod
     def _describe(contribution: EvidenceContribution) -> str:
