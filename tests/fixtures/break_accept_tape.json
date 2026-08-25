@@ -1,0 +1,850 @@
+{
+  "source": "production timescaledb, public schema, captured 2026-08-25",
+  "tables": [
+    "volume_profile_snapshots",
+    "minute_bars"
+  ],
+  "episodes": [
+    {
+      "name": "gcz6-2026-08-24-below-open",
+      "instrument": "GCZ6",
+      "session_date": "2026-08-24",
+      "side": "below",
+      "window_start": "2026-08-23 21:58:00+00",
+      "window_end": "2026-08-23 22:30:00+00",
+      "value_area": {
+        "date": "2026-08-24",
+        "poc_price": 4700.0,
+        "value_area_low": 4687.0,
+        "value_area_high": 4722.0,
+        "session_high": 4738.5,
+        "session_low": 4651.8,
+        "total_volume": 176699
+      },
+      "bars": [
+        {
+          "at": "2026-08-23T22:00:00+00:00",
+          "open": 4673.4,
+          "high": 4684.0,
+          "low": 4670.4,
+          "close": 4682.6,
+          "volume": 362,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:01:00+00:00",
+          "open": 4683.4,
+          "high": 4683.4,
+          "low": 4666.6,
+          "close": 4669.3,
+          "volume": 217,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:02:00+00:00",
+          "open": 4668.5,
+          "high": 4673.0,
+          "low": 4666.1,
+          "close": 4672.1,
+          "volume": 91,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:03:00+00:00",
+          "open": 4671.5,
+          "high": 4672.6,
+          "low": 4670.3,
+          "close": 4672.2,
+          "volume": 104,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:04:00+00:00",
+          "open": 4672.2,
+          "high": 4672.8,
+          "low": 4667.7,
+          "close": 4668.7,
+          "volume": 96,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:05:00+00:00",
+          "open": 4668.8,
+          "high": 4670.4,
+          "low": 4667.3,
+          "close": 4668.7,
+          "volume": 76,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:06:00+00:00",
+          "open": 4668.8,
+          "high": 4669.8,
+          "low": 4667.0,
+          "close": 4669.0,
+          "volume": 60,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:07:00+00:00",
+          "open": 4669.1,
+          "high": 4671.8,
+          "low": 4668.9,
+          "close": 4671.8,
+          "volume": 21,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:08:00+00:00",
+          "open": 4671.7,
+          "high": 4674.5,
+          "low": 4671.7,
+          "close": 4674.5,
+          "volume": 59,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:09:00+00:00",
+          "open": 4674.4,
+          "high": 4676.2,
+          "low": 4673.0,
+          "close": 4675.8,
+          "volume": 168,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:10:00+00:00",
+          "open": 4675.4,
+          "high": 4679.1,
+          "low": 4674.8,
+          "close": 4678.1,
+          "volume": 199,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:11:00+00:00",
+          "open": 4678.0,
+          "high": 4678.1,
+          "low": 4675.0,
+          "close": 4675.4,
+          "volume": 95,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:12:00+00:00",
+          "open": 4676.1,
+          "high": 4677.1,
+          "low": 4674.6,
+          "close": 4675.0,
+          "volume": 46,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:13:00+00:00",
+          "open": 4675.2,
+          "high": 4676.2,
+          "low": 4673.8,
+          "close": 4676.2,
+          "volume": 59,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:14:00+00:00",
+          "open": 4675.7,
+          "high": 4675.9,
+          "low": 4673.9,
+          "close": 4675.4,
+          "volume": 40,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:15:00+00:00",
+          "open": 4675.1,
+          "high": 4675.3,
+          "low": 4673.3,
+          "close": 4675.3,
+          "volume": 51,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:16:00+00:00",
+          "open": 4675.4,
+          "high": 4675.8,
+          "low": 4674.4,
+          "close": 4674.9,
+          "volume": 27,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:17:00+00:00",
+          "open": 4674.4,
+          "high": 4674.4,
+          "low": 4670.6,
+          "close": 4671.5,
+          "volume": 66,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:18:00+00:00",
+          "open": 4670.9,
+          "high": 4672.6,
+          "low": 4670.9,
+          "close": 4672.5,
+          "volume": 22,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:19:00+00:00",
+          "open": 4672.4,
+          "high": 4675.8,
+          "low": 4672.3,
+          "close": 4675.8,
+          "volume": 56,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:20:00+00:00",
+          "open": 4675.9,
+          "high": 4678.4,
+          "low": 4675.5,
+          "close": 4678.4,
+          "volume": 95,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:21:00+00:00",
+          "open": 4678.6,
+          "high": 4678.7,
+          "low": 4675.1,
+          "close": 4675.8,
+          "volume": 112,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:22:00+00:00",
+          "open": 4675.1,
+          "high": 4675.8,
+          "low": 4674.1,
+          "close": 4674.1,
+          "volume": 30,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:23:00+00:00",
+          "open": 4674.2,
+          "high": 4674.8,
+          "low": 4674.1,
+          "close": 4674.4,
+          "volume": 9,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:24:00+00:00",
+          "open": 4674.0,
+          "high": 4674.9,
+          "low": 4672.9,
+          "close": 4674.9,
+          "volume": 31,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:25:00+00:00",
+          "open": 4674.8,
+          "high": 4674.8,
+          "low": 4673.8,
+          "close": 4674.1,
+          "volume": 14,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:26:00+00:00",
+          "open": 4674.0,
+          "high": 4674.0,
+          "low": 4670.5,
+          "close": 4670.7,
+          "volume": 34,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:27:00+00:00",
+          "open": 4670.3,
+          "high": 4673.4,
+          "low": 4670.2,
+          "close": 4672.8,
+          "volume": 66,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:28:00+00:00",
+          "open": 4672.5,
+          "high": 4672.6,
+          "low": 4671.9,
+          "close": 4671.9,
+          "volume": 12,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:29:00+00:00",
+          "open": 4671.5,
+          "high": 4671.9,
+          "low": 4670.9,
+          "close": 4671.6,
+          "volume": 22,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-23T22:30:00+00:00",
+          "open": 4671.1,
+          "high": 4674.2,
+          "low": 4671.1,
+          "close": 4673.6,
+          "volume": 69,
+          "source": "history"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-2026-08-24-below-reject",
+      "instrument": "GCZ6",
+      "session_date": "2026-08-24",
+      "side": "below",
+      "window_start": "2026-08-24 01:57:00+00",
+      "window_end": "2026-08-24 02:05:00+00",
+      "value_area": {
+        "date": "2026-08-24",
+        "poc_price": 4700.0,
+        "value_area_low": 4687.0,
+        "value_area_high": 4722.0,
+        "session_high": 4738.5,
+        "session_low": 4651.8,
+        "total_volume": 176699
+      },
+      "bars": [
+        {
+          "at": "2026-08-24T01:57:00+00:00",
+          "open": 4690.6,
+          "high": 4692.8,
+          "low": 4690.2,
+          "close": 4692.7,
+          "volume": 186,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T01:58:00+00:00",
+          "open": 4692.7,
+          "high": 4694.3,
+          "low": 4691.0,
+          "close": 4693.4,
+          "volume": 261,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T01:59:00+00:00",
+          "open": 4693.0,
+          "high": 4693.0,
+          "low": 4688.6,
+          "close": 4688.6,
+          "volume": 127,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T02:00:00+00:00",
+          "open": 4688.7,
+          "high": 4689.1,
+          "low": 4684.4,
+          "close": 4686.2,
+          "volume": 326,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T02:01:00+00:00",
+          "open": 4685.9,
+          "high": 4689.9,
+          "low": 4685.1,
+          "close": 4688.4,
+          "volume": 163,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T02:02:00+00:00",
+          "open": 4688.0,
+          "high": 4694.1,
+          "low": 4687.9,
+          "close": 4692.1,
+          "volume": 162,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T02:03:00+00:00",
+          "open": 4692.4,
+          "high": 4693.3,
+          "low": 4691.5,
+          "close": 4691.5,
+          "volume": 68,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T02:04:00+00:00",
+          "open": 4692.4,
+          "high": 4695.3,
+          "low": 4692.2,
+          "close": 4693.6,
+          "volume": 170,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-24T02:05:00+00:00",
+          "open": 4693.7,
+          "high": 4693.8,
+          "low": 4690.7,
+          "close": 4693.1,
+          "volume": 123,
+          "source": "history"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-2026-08-17-above-open",
+      "instrument": "GCZ6",
+      "session_date": "2026-08-17",
+      "side": "above",
+      "window_start": "2026-08-17 14:10:00+00",
+      "window_end": "2026-08-17 14:45:00+00",
+      "value_area": {
+        "date": "2026-08-17",
+        "poc_price": 4452.0,
+        "value_area_low": 4440.0,
+        "value_area_high": 4472.0,
+        "session_high": 4486.5,
+        "session_low": 4422.3,
+        "total_volume": 88471
+      },
+      "bars": [
+        {
+          "at": "2026-08-17T14:10:00+00:00",
+          "open": 4461.7,
+          "high": 4462.3,
+          "low": 4460.5,
+          "close": 4462.1,
+          "volume": 88,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:11:00+00:00",
+          "open": 4462.0,
+          "high": 4462.2,
+          "low": 4460.4,
+          "close": 4460.5,
+          "volume": 73,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:12:00+00:00",
+          "open": 4460.7,
+          "high": 4464.1,
+          "low": 4460.6,
+          "close": 4464.1,
+          "volume": 182,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:13:00+00:00",
+          "open": 4464.1,
+          "high": 4468.3,
+          "low": 4463.9,
+          "close": 4466.1,
+          "volume": 415,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:14:00+00:00",
+          "open": 4466.8,
+          "high": 4469.5,
+          "low": 4466.0,
+          "close": 4469.2,
+          "volume": 216,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:15:00+00:00",
+          "open": 4469.2,
+          "high": 4471.1,
+          "low": 4468.7,
+          "close": 4470.3,
+          "volume": 222,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:16:00+00:00",
+          "open": 4470.2,
+          "high": 4474.7,
+          "low": 4468.4,
+          "close": 4470.1,
+          "volume": 657,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:17:00+00:00",
+          "open": 4470.2,
+          "high": 4474.9,
+          "low": 4470.2,
+          "close": 4473.1,
+          "volume": 1026,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:18:00+00:00",
+          "open": 4473.3,
+          "high": 4476.0,
+          "low": 4472.5,
+          "close": 4474.2,
+          "volume": 989,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:19:00+00:00",
+          "open": 4474.3,
+          "high": 4478.0,
+          "low": 4473.8,
+          "close": 4475.6,
+          "volume": 733,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:20:00+00:00",
+          "open": 4475.7,
+          "high": 4477.4,
+          "low": 4474.4,
+          "close": 4475.1,
+          "volume": 384,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:21:00+00:00",
+          "open": 4475.3,
+          "high": 4478.7,
+          "low": 4475.0,
+          "close": 4477.1,
+          "volume": 340,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:22:00+00:00",
+          "open": 4476.8,
+          "high": 4480.0,
+          "low": 4475.7,
+          "close": 4479.1,
+          "volume": 804,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:23:00+00:00",
+          "open": 4479.1,
+          "high": 4483.7,
+          "low": 4478.2,
+          "close": 4482.8,
+          "volume": 741,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:24:00+00:00",
+          "open": 4482.6,
+          "high": 4484.9,
+          "low": 4481.2,
+          "close": 4481.6,
+          "volume": 695,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:25:00+00:00",
+          "open": 4481.5,
+          "high": 4483.6,
+          "low": 4480.5,
+          "close": 4480.7,
+          "volume": 382,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:26:00+00:00",
+          "open": 4480.7,
+          "high": 4481.0,
+          "low": 4478.4,
+          "close": 4478.5,
+          "volume": 364,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:27:00+00:00",
+          "open": 4478.7,
+          "high": 4479.3,
+          "low": 4475.0,
+          "close": 4475.6,
+          "volume": 354,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:28:00+00:00",
+          "open": 4475.8,
+          "high": 4476.3,
+          "low": 4472.8,
+          "close": 4473.4,
+          "volume": 254,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:29:00+00:00",
+          "open": 4473.1,
+          "high": 4475.7,
+          "low": 4473.1,
+          "close": 4475.4,
+          "volume": 181,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:30:00+00:00",
+          "open": 4475.6,
+          "high": 4478.7,
+          "low": 4475.4,
+          "close": 4477.5,
+          "volume": 355,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:31:00+00:00",
+          "open": 4477.5,
+          "high": 4477.6,
+          "low": 4475.6,
+          "close": 4476.9,
+          "volume": 152,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:32:00+00:00",
+          "open": 4477.2,
+          "high": 4481.3,
+          "low": 4477.0,
+          "close": 4481.2,
+          "volume": 278,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:33:00+00:00",
+          "open": 4481.1,
+          "high": 4481.8,
+          "low": 4480.7,
+          "close": 4481.2,
+          "volume": 228,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:34:00+00:00",
+          "open": 4481.3,
+          "high": 4481.8,
+          "low": 4479.3,
+          "close": 4479.3,
+          "volume": 138,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:35:00+00:00",
+          "open": 4479.8,
+          "high": 4480.9,
+          "low": 4478.9,
+          "close": 4479.2,
+          "volume": 136,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:36:00+00:00",
+          "open": 4478.8,
+          "high": 4479.8,
+          "low": 4477.5,
+          "close": 4478.9,
+          "volume": 131,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:37:00+00:00",
+          "open": 4478.6,
+          "high": 4479.1,
+          "low": 4475.7,
+          "close": 4477.0,
+          "volume": 167,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:38:00+00:00",
+          "open": 4476.9,
+          "high": 4476.9,
+          "low": 4473.8,
+          "close": 4474.5,
+          "volume": 85,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:39:00+00:00",
+          "open": 4474.1,
+          "high": 4475.2,
+          "low": 4473.8,
+          "close": 4474.9,
+          "volume": 117,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:40:00+00:00",
+          "open": 4474.8,
+          "high": 4478.0,
+          "low": 4474.8,
+          "close": 4476.6,
+          "volume": 223,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:41:00+00:00",
+          "open": 4477.0,
+          "high": 4479.1,
+          "low": 4476.0,
+          "close": 4476.0,
+          "volume": 105,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:42:00+00:00",
+          "open": 4476.5,
+          "high": 4477.4,
+          "low": 4476.4,
+          "close": 4477.0,
+          "volume": 43,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:43:00+00:00",
+          "open": 4477.0,
+          "high": 4478.5,
+          "low": 4476.1,
+          "close": 4476.1,
+          "volume": 75,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:44:00+00:00",
+          "open": 4475.8,
+          "high": 4476.8,
+          "low": 4474.8,
+          "close": 4474.8,
+          "volume": 49,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T14:45:00+00:00",
+          "open": 4475.0,
+          "high": 4475.2,
+          "low": 4474.0,
+          "close": 4474.1,
+          "volume": 112,
+          "source": "history"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-2026-08-17-below-reject",
+      "instrument": "GCZ6",
+      "session_date": "2026-08-17",
+      "side": "below",
+      "window_start": "2026-08-17 00:17:00+00",
+      "window_end": "2026-08-17 00:25:00+00",
+      "value_area": {
+        "date": "2026-08-17",
+        "poc_price": 4452.0,
+        "value_area_low": 4440.0,
+        "value_area_high": 4472.0,
+        "session_high": 4486.5,
+        "session_low": 4422.3,
+        "total_volume": 88471
+      },
+      "bars": [
+        {
+          "at": "2026-08-17T00:17:00+00:00",
+          "open": 4437.5,
+          "high": 4441.7,
+          "low": 4437.2,
+          "close": 4441.6,
+          "volume": 212,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:18:00+00:00",
+          "open": 4441.5,
+          "high": 4443.0,
+          "low": 4440.4,
+          "close": 4441.2,
+          "volume": 119,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:19:00+00:00",
+          "open": 4440.7,
+          "high": 4441.0,
+          "low": 4439.6,
+          "close": 4439.9,
+          "volume": 67,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:20:00+00:00",
+          "open": 4440.4,
+          "high": 4444.1,
+          "low": 4440.4,
+          "close": 4443.2,
+          "volume": 129,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:21:00+00:00",
+          "open": 4442.8,
+          "high": 4443.3,
+          "low": 4442.0,
+          "close": 4442.3,
+          "volume": 46,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:22:00+00:00",
+          "open": 4442.4,
+          "high": 4442.4,
+          "low": 4440.4,
+          "close": 4440.4,
+          "volume": 45,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:23:00+00:00",
+          "open": 4440.6,
+          "high": 4440.6,
+          "low": 4439.5,
+          "close": 4440.4,
+          "volume": 47,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:24:00+00:00",
+          "open": 4440.6,
+          "high": 4442.9,
+          "low": 4440.4,
+          "close": 4442.3,
+          "volume": 95,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-17T00:25:00+00:00",
+          "open": 4442.2,
+          "high": 4443.4,
+          "low": 4442.1,
+          "close": 4443.3,
+          "volume": 31,
+          "source": "history"
+        }
+      ]
+    }
+  ]
+}

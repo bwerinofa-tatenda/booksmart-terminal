@@ -23,10 +23,22 @@ is a false numerator in the one direction the log cannot detect later.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+import pytest
+
+from booksmart.core.types import (
+    Side,
+    TradeEvent,
+    ValueAreaAcceptanceEvent,
+    ValueAreaExcursionEvent,
+)
 from booksmart.episodes.detectors.break_accept import BreakAcceptDetector
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
+from booksmart.indicators.volume_profile.acceptance import ValueAreaAcceptanceTracker
+from booksmart.indicators.volume_profile.config import VolumeProfileConfig
 
 _INSTRUMENT = "GCZ6"
 _VAH = 3412.5
@@ -325,3 +337,191 @@ class TestRowContents:
 
         assert event.instant_regime == "TRENDING_LONG"
         assert event.confirmed_regime == "DRIFT_LONG"
+
+
+# --- replayed against real stored tape ---------------------------------------
+#
+# The arms above build the event stream by hand. These four drive real GCZ6
+# minute bars through the REAL `ValueAreaAcceptanceTracker` and let it decide
+# what to publish, so the tracker's vocabulary and this detector's reading of it
+# are pinned against each other rather than against a fixture author's idea of
+# both. `tests/fixtures/break_accept_tape.json` was captured by
+# `scripts/extract_break_accept_fixture.py`, which records how the four were
+# chosen; the fixture carries no expected verdict, deliberately.
+#
+# **Two honest limits on what a replay here can mean.** The stored value area is
+# a single end-of-session settlement, one row per instrument per day, so it is
+# applied flat across each window; live, the tracker judges against a value area
+# recomputed every minute from that session's own bins. And the first episode's
+# run lands two minutes into its session, when the live tracker's participation
+# floor would still be publishing no boundary at all. So these prove what the
+# detector makes of a real tracker event stream over real prices. They do not
+# claim the four episodes reached these verdicts in production.
+
+_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "break_accept_tape.json"
+
+
+class _SyncBus:
+    """Dispatch to the detector in publish order.
+
+    The production bus schedules onto the event loop, which drops the event
+    outright when none is running and reorders the stream against the tape when
+    one is. Neither is a property this test is about, and the tracker only ever
+    calls `publish_sync`.
+    """
+
+    def __init__(self, detector: BreakAcceptDetector) -> None:
+        self._detector = detector
+        self.published: list[object] = []
+        self.resolved: list[EpisodeEvent] = []
+
+    def publish_sync(self, event: object) -> None:
+        self.published.append(event)
+        if isinstance(event, ValueAreaExcursionEvent):
+            self.resolved.extend(
+                self._detector.on_excursion(
+                    at=event.timestamp,
+                    kind=event.kind,
+                    side=event.side,
+                    edge_price=event.edge_price,
+                    min_closes=event.min_closes,
+                    min_volume=event.min_volume,
+                    instant_regime="NEUTRAL",
+                    confirmed_regime="NEUTRAL",
+                )
+            )
+        elif isinstance(event, ValueAreaAcceptanceEvent):
+            self.resolved.extend(
+                self._detector.on_acceptance(at=event.timestamp, side=event.side)
+            )
+
+
+def _episode(name: str) -> dict:
+    episodes = json.loads(_FIXTURE.read_text(encoding="utf-8"))["episodes"]
+    return next(item for item in episodes if item["name"] == name)
+
+
+def _replay(episode: dict) -> _SyncBus:
+    """One synthetic print per captured bar, carrying that bar's close and its
+    whole volume.
+
+    The tracker reads the trade clock and closes a minute when a print from the
+    next one arrives, so a bar reaches it as the print that turned out to be its
+    close. The volume rides on that same print because the tracker only ever
+    sums it per minute.
+    """
+    area = episode["value_area"]
+    bus = _SyncBus(BreakAcceptDetector(instrument=episode["instrument"]))
+    tracker = ValueAreaAcceptanceTracker(
+        VolumeProfileConfig(),
+        bus,
+        value_area=lambda: (area["value_area_low"], area["value_area_high"]),
+    )
+    for bar in episode["bars"]:
+        tracker.on_trade(
+            TradeEvent(
+                instrument=episode["instrument"],
+                exchange_timestamp=datetime.fromisoformat(bar["at"]),
+                price=bar["close"],
+                volume=int(bar["volume"]),
+                side=Side.BUY,
+                trade_id=f"{episode['name']}:{bar['at']}",
+            )
+        )
+    return bus
+
+
+# name, verdict, side, level, opened, resolved, phases, session bucket
+_REPLAYED = [
+    (
+        "gcz6-2026-08-24-below-open",
+        EpisodeVerdict.PROMOTED,
+        "SHORT",
+        4687.0,
+        "2026-08-23T22:00:00+00:00",
+        "2026-08-23T22:01:00+00:00",
+        ["EXCURSION", "ACCEPTED"],
+        "SYDNEY",
+    ),
+    (
+        "gcz6-2026-08-24-below-reject",
+        EpisodeVerdict.INVALIDATED,
+        "SHORT",
+        4687.0,
+        "2026-08-24T02:00:00+00:00",
+        "2026-08-24T02:01:00+00:00",
+        ["EXCURSION"],
+        "ASIA",
+    ),
+    (
+        "gcz6-2026-08-17-above-open",
+        EpisodeVerdict.PROMOTED,
+        "LONG",
+        4472.0,
+        "2026-08-17T14:17:00+00:00",
+        "2026-08-17T14:18:00+00:00",
+        ["EXCURSION", "ACCEPTED"],
+        "NEW_YORK",
+    ),
+    (
+        "gcz6-2026-08-17-below-reject",
+        EpisodeVerdict.INVALIDATED,
+        "SHORT",
+        4440.0,
+        "2026-08-17T00:19:00+00:00",
+        "2026-08-17T00:20:00+00:00",
+        ["EXCURSION"],
+        "ASIA",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "verdict", "side", "level", "opened", "resolved", "phases", "bucket"),
+    _REPLAYED,
+    ids=[row[0] for row in _REPLAYED],
+)
+def test_replayed_tape_reaches_the_verdict_the_bars_earned(
+    name, verdict, side, level, opened, resolved, phases, bucket
+) -> None:
+    bus = _replay(_episode(name))
+
+    assert len(bus.resolved) == 1, "one run, one row, whatever the verdict"
+    event = bus.resolved[0]
+    assert event.episode_type == "BREAK_ACCEPT"
+    assert event.verdict is verdict
+    assert event.side == side
+    assert event.level_price == level
+    assert event.opened_at == datetime.fromisoformat(opened)
+    assert event.resolved_at == datetime.fromisoformat(resolved)
+    assert _phases(event) == phases
+    assert event.session_bucket == bucket
+
+
+def test_the_replayed_rows_carry_the_products_own_priors() -> None:
+    """Gold's, off `VolumeProfileConfig` rather than off a number written here:
+    the tracker judged these runs against the config it was constructed with,
+    and the row is what a later fit reads the threshold from."""
+    config = VolumeProfileConfig()
+    event = _replay(_episode("gcz6-2026-08-17-above-open")).resolved[0]
+
+    assert event.priors["acceptance_min_closes"] == config.acceptance_min_closes
+    assert event.priors["acceptance_min_volume"] == config.acceptance_min_volume
+
+
+def test_a_rejection_can_clear_the_volume_floor_and_still_fail_on_the_count() -> None:
+    """Both halves of the prior bind, and this episode is the one that shows it
+    on real tape: 326 contracts printed outside the low against a floor of 150,
+    and the run still failed because price closed back inside after one minute.
+    A detector reading the volume half alone would have promoted it.
+    """
+    bus = _replay(_episode("gcz6-2026-08-24-below-reject"))
+
+    (rejection,) = [
+        event
+        for event in bus.published
+        if isinstance(event, ValueAreaExcursionEvent) and event.kind == "REJECTED"
+    ]
+    assert rejection.volume_outside > VolumeProfileConfig().acceptance_min_volume
+    assert rejection.closes < VolumeProfileConfig().acceptance_min_closes
+    assert bus.resolved[0].verdict is EpisodeVerdict.INVALIDATED
