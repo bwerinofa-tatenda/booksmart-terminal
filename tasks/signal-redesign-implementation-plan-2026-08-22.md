@@ -72,12 +72,15 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at P3's close-out records: the market-dynamics ledger
-at `584983c8`, `tasks/lessons.md` at `ab5cc1f3`, and D400 to D405 at `627f1ec2`,
-with a Vale `TokenIgnores` fix at `42deda5f` that had to land first. The phase
-reviewer is still running. P3's own progress lives in the NEXT block below, and
-everything in this paragraph is P2. **The full suite reads 6727 passed, 27 skipped there**, and `ruff check
---no-cache src scripts tests` is clean.
+LAST UPDATED: 2026-08-25, at P3's phase review and its fix. The review is
+tracked at `875a5d4f`, verdict APPROVE WITH FIXES, and its one blocker plus both
+findings under it are closed by a single correction to `level_resolution.py`,
+red `cd2cf15c` and green `eb9477f6`. P3's close-out records landed before it: the
+market-dynamics ledger at `584983c8`, `tasks/lessons.md` at `ab5cc1f3`, and D400
+to D405 at `627f1ec2`, with a Vale `TokenIgnores` fix at `42deda5f` that had to
+land first. P3's own progress lives in the NEXT block below, and everything else
+in this paragraph is P2. **The full suite reads 6739 passed, 27 skipped at
+`eb9477f6`**, and `ruff check --no-cache src scripts tests` is clean.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
 `9ec6c3cc`, and a lint fix at `bffa2539`. **18 of 18 mutants dead at
@@ -890,13 +893,19 @@ committed on its own.**
 | LEVEL_RESOLUTION, the mutation pass | - | `09aea5fc` | the ten survivors' arms: three refusals that had no control, three boundaries, three the runner contributes to the row, and one stamp that was never clamped forward |
 | FLOW_ABSORPTION, the fixture judgement | - | `79bf06e6` | the six windows driven through the approved design by hand, and the reference price the judging changed |
 | FLOW_ABSORPTION, red | `6f6dfc99` | - | 8 failing, all of them on a detector that produced no row rather than on an import |
+| FLOW_ABSORPTION, the detector | `6f6dfc99` | `8caf7dc1` | the three verdicts against the event's own floor, both sample stamps, and the method riding the opening phase |
+| FLOW_ABSORPTION, the reference price | `cf93d6f6` | `0ec50592` | that the reference is the last print the runner saw and not the event's own price, which flipped one replayed verdict |
+| FLOW_ABSORPTION, the mutation pass | - | `81e21040` | the nine survivors' arms: eight boundaries the tape has no case for, and one equivalent by construction |
+| LEVEL_RESOLUTION, the phase review's F1 to F3 | `cd2cf15c` | `eb9477f6` | that every handler expires before it answers, on all three non-bar routes, plus both clamped stamps in `_defended` |
 
 `tests/episodes` reads **158 passed** at `77914988`, **167 passed** at
 `c94aadc9`, **175 passed** at `3ae79098`, **182 passed** at `b891dcc5`,
-**199 passed** at `7569e838` and **207 passed** at `09aea5fc`. The whole suite
-reads **6661 passed, 27 skipped** as of `3ae79098` and **6696 passed, 27
-skipped** as of `7569e838`; `ruff check --no-cache src scripts tests` is clean
-at `09aea5fc`.
+**199 passed** at `7569e838`, **207 passed** at `09aea5fc` and **236 passed** at
+`eb9477f6`. The whole suite
+reads **6661 passed, 27 skipped** as of `3ae79098`, **6696 passed, 27
+skipped** as of `7569e838` and **6739 passed, 27 skipped** as of `eb9477f6`;
+`ruff check --no-cache src scripts tests` is clean at `09aea5fc` and again at
+`eb9477f6`.
 ⚠️ **The `b891dcc5` figure in this paragraph read 186 and was wrong; it is
 corrected to 182 above.** The tell was that it would not reconcile: 186 plus
 this session's 11 new LEVEL_RESOLUTION arms plus its 6 runner arms is 203, and
@@ -922,6 +931,15 @@ routing and mutation pass. **Thirty-one mutants over `level_resolution.py` and
 `runner.py`, all thirty-one dead** after the second pass, on a clean null
 control, a clean revert, and a clean tree. The first pass killed 21 and left 10,
 and every one of the ten is recorded below with the arm it asked for.
+⚠️ **That 31 of 31 was measured at `09aea5fc` and the file has CHANGED since, at
+`eb9477f6`, so it is a stale gate rather than a standing one.** The phase
+review's fix puts a leading expiry pass IN FRONT of every guard those 31 mutants
+pinned, which is the exact shape "a new guard unpins the old guard" describes.
+The whole set is being re-run, not only the changed lines; NEXT carries it.
+✅ **FLOW_ABSORPTION IS COMPLETE**: fixture judgement, detector, the reference
+price, and mutation pass. **Thirty-nine mutants, thirty dead on the first pass**,
+and the nine survivors are eight boundaries the captured tape has no case for
+plus one that is equivalent by construction.
 
 ⚠️ **What the LOADING mutation pass is worth carrying for the two detectors
 still to write, because it is a property of REPLAYED fixtures rather than of
@@ -1513,8 +1531,10 @@ window is a sample of what the market did, and a sample contains no
 coincidences. Budget the boundary arms with the fixture rather than discovering
 them from the mutation pass, and expect them to be hand-built.
 
-**NEXT COMMAND:** wait on the `opus-phase-reviewer`, then act on its findings.
-**DISPATCHED this turn**, and the four facts a resume cannot re-derive:
+✅ **The `opus-phase-reviewer` HAS REPORTED and its report is TRACKED**, at
+`875a5d4f`. Verdict **APPROVE WITH FIXES**. The four dispatch facts stay below
+because a citation in it still resolves against the commit it read, not against
+the working copy:
 
 - **Report path:** `docs/p3-episode-detectors-phase-review.md`. The agent writes
   it itself. **No `.gitignore` change is needed and one should not be added**:
@@ -1561,6 +1581,71 @@ compaction eats them.**
   the flat-early call; D405 no migration, with `alembic_version` re-measured at
   **0041** and `to_regclass` resolving `public.pattern_episodes` from this
   session rather than cited from D388.
+
+⚠️ **What the review found, and the one thing to read before its findings: its
+Bash tool was DEAD.** Every command it issued returned empty, including `echo
+hello`, so `pytest`, `ruff` and `git diff` never ran and all three findings are
+static traces. Each was therefore verified here, by reading
+`level_resolution.py` whole, before any of them was acted on. All three
+confirmed. Eleven further candidates are recorded in the report as refuted with
+reasons, and runner routing, log-only, the row shape, requirement drift and test
+quality all came back clean.
+
+**Three findings, all in `level_resolution.py`, and all ONE root**: it is the
+only detector of the five whose non-bar handlers do not expire first. The bar
+clock advances only when a trade arrives in a later minute, while a sweep, an
+absorption and a marker all come off the book without a print, so between a
+deadline and the next minute's first print a contest was reachable by three
+handlers and unreachable by its own clock. On quiet tape that window has no
+upper bound.
+
+- **F1, BLOCKER.** A first defence landing in that window recorded
+  `DEFENDED_ONCE` past the deadline, after which the next bar tried to resolve
+  the contest AT the deadline and `resolve` refused to run time backwards. Not
+  one lost row: `_close` resolves before removing, so the contest stayed tracked
+  and re-raised every minute, and the raise escaped `_close_minute` before the
+  runner advanced its own bar clock, which stops every deadline in the layer.
+  `EventBus` swallows it, so the only trace is a repeating handler-error line.
+- **F2, MAJOR.** A late BROKEN sweep, HELD absorption or confirming marker
+  answered a contest that should have expired, writing PROMOTED on a row
+  carrying its own `resolution_deadline_s` of 900 with a duration longer than
+  it, and moving the break-versus-hold split by exactly the population that
+  should have expired.
+- **F3, MINOR.** `_defended` advanced on a raw `at` where `stop_run_reclaim`
+  clamps, and its two producers are `runner.on_absorption` and
+  `runner.on_marker` with nothing sequencing them against each other.
+
+✅ **All three are CLOSED in one correction. Red `cd2cf15c`, green `eb9477f6`.**
+Six arms, all six failing on the red, the blocker on the `ValueError` itself.
+`on_sweep`, `on_absorption` and `on_marker` each open with the same `_expire`
+pass `on_bar` already ran, and both `advance` calls in `_defended` clamp their
+stamp forward. `tests/episodes` reads **236 passed**, the whole suite **6739
+passed, 27 skipped**, and `ruff check --no-cache src scripts tests` is clean.
+
+🔑 **The fix DEPARTS from the review's own "smallest fix" and the reason
+generalises.** That smallest fix was to clamp `on_bar`'s stamp forward. It
+closes F1 alone, leaves F2 and F3 open, and installs a clamp **no mutation could
+ever kill**: once every handler expires first, nothing can record a transition
+at or past a deadline, so the clamp is true by construction. `_expire`'s
+docstring carries that sentence so a later reader does not add it back as a
+tidy-up. Prefer the fix that makes a guard unnecessary over the guard.
+
+**Two questions the review left open, and both are recorded as not measured
+rather than answered**, because each needs live-bus evidence this session does
+not have: whether `AbsorptionEvent` and `LiquidityMarkerEvent` can invert
+against each other on the live bus, which is what decides whether F3's clamp
+ever fires in production; and the real rate at which a first defence lands in
+the post-deadline window, which is what sizes F1. Neither changes the fix, since
+both are closed by the same `_expire` pass either way.
+
+**NEXT COMMAND:** the mutation pass on the fix, in a detached worktree, then
+D406. Per "a new guard unpins the old guard", re-run the WHOLE 31-mutant set for
+`level_resolution.py` and `runner.py` rather than only the changed lines: the
+new targets are the three `_expire(at)` calls, the `at >= contest.deadline`
+comparison and both clamped stamps in `_defended`, and a leading expiry pass
+sits IN FRONT of every guard the earlier pass pinned. The script is machine-local
+at `scratchpad/mutate_lr.py`, edits bytes so line endings survive, and its
+anchors have to be CRLF.
 
 ⚠️ **One tool change was needed to write them and it is committed separately at
 `42deda5f`**: a memory wiki link, `[[a-kebab-case-slug]]`, is a filename rather
