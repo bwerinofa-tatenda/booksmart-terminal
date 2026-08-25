@@ -1832,3 +1832,31 @@ handover on `tasks/heatmap-phase-2-2026-08-21.md` that no retry could clear. The
 `https://localhost/nq/chart` (`CADDY_DOMAIN=localhost`, caddy publishes 80 and 443), and the client
 half was verified as actually deployed before the offer was accepted: `frontend/dist` was built
 2026-08-22 09:47:50Z and its bundle carries the `HEAT_COLUMN` wiring.
+
+---
+
+## 2026-08-25 - no push, on every session here, until the operator says otherwise
+
+**Ruling, given as an FYI appended to an unrelated instruction:** "we are no longer logged into
+github, so until I update you on this: for all booksmart terminal sessions we cant push our work".
+
+**Destination:** this register is the home, because the constraint is not owned by any surface
+document. It also amends a standing rule, so the amendment is recorded next to the rule it changes.
+
+**What it changes.** The standing instruction is *commit and push after each complete task*, whose
+gate is REVIEWED and COMPLETED. **The commit half is unchanged and still fires on every completed
+task.** The push half is suspended. A finished task now ends at the commit, and the commit is still
+the completion marker, so nothing about when to commit moves.
+
+**Scope: every session on this repo, not only the one that was told.** Two sessions share this
+working tree with no branches, and a peer that has not been told will try to push and read the
+failure as a broken remote rather than as a known state. The peer was messaged in the same turn.
+
+**What it does NOT change.** Nothing about deploys: `scripts/deploy.ps1` builds from the working
+tree, so it never needed the remote. Nothing about the hooks, which are local. And it is not a
+reason to batch commits: the tree is shared, so an uncommitted change is exposed to the other
+session's whole-tree operations, which is the failure mode committing exists to prevent. **Commit
+at the same cadence and let the unpushed commits accumulate on `main`.**
+
+**Removal trigger:** the operator says the GitHub login is restored. Until then, treat a push as a
+blocked command per the blocked-probes rule - name it and hand it over, never infer around it.
