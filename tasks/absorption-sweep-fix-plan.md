@@ -1,11 +1,12 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phase 4 — both council BLOCKERS and the whole cheap tranche closed.
-  Deploy RE-CHECKED 15:03Z and still NOT SAFE: two counts cleared, the
-  peer-session count got worse, and a new host-memory count appeared.
-  Scope review re-dispatched and RUNNING; see NEXT (a).
-LAST UPDATED: 2026-08-25T15:03Z
+STATUS: Phase 4 — EVERY council finding O1 to O16 and all four scope-review
+  findings are closed. Code work on this sprint is DONE; what remains is the
+  measurement tranche (O3, O4, Codex's MAJOR, O6, O8), which needs tape, and
+  the deploy, which is the operator's call and still NOT SAFE on the peer
+  session's uncommitted-into-the-image work. See NEXT (b).
+LAST UPDATED: 2026-08-25T16:05Z
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
   - This plan written and committed (920ff50a)
@@ -76,20 +77,42 @@ DONE (Phase 4, continued):
     is theirs. My paths are green within it, theirs are not mine to
     vouch for.
 
-NEXT (a): RUNNING SUBAGENT — the re-dispatched scope review. Logged in the
-  turn it was dispatched, per the 2026-08-15 ruling, because a running agent
-  is the one kind of state an interruption cannot rebuild.
-    report path : docs/absorption-sweep-scope-review-unasked.md
-                  (un-ignored at .gitignore:245; docs/* at :84 ignores it)
-    reading     : the sprint as a whole for the Unasked axis, plus all three
-                  axes on cc107cc0, d77b2849 and 3cb718ef. Findings cite
-                  lines against THOSE revisions, so resolve a citation with
-                  `git show <sha>:<path>`, not by opening the working copy,
-                  which has moved.
-    agent       : opus-phase-reviewer
-    scope       : the axis the first scope review left as
-                  "_(pending final sweep)_". Its silence is NOT coverage.
-    did it land : ls docs/absorption-sweep-scope-review-unasked.md
+  - ✅ SCOPE REVIEW LANDED, and its own verdict was "fix-first on the
+    record, not on the code". Unasked 0, and it is a VERIFIED zero rather
+    than an unexamined one: every hunk in the twelve touched paths is
+    attributed. Missing 4 — M2, M3, M4, M5 — all four now closed below.
+    Report at docs/absorption-sweep-scope-review-unasked.md.
+  - ✅ SECOND COUNCIL TRANCHE CLOSED — O9 to O16, which the review found
+    dispositioned nowhere (its M2). Every one now has a home:
+      O9  double count in _volume_history          FIXED, c51bbbcc
+      O10 refill-fail absorbed peak excursions     FIXED, c51bbbcc
+      O11 _emit_sweep's dead one_sided parameter   FIXED, c51bbbcc
+      O12 int() truncating a rounded band          FIXED, c51bbbcc
+      O13 two documented behaviours untested       FIXED, c51bbbcc
+      O14 life-cumulative one-sidedness            RECORDED, DE-30
+      O15 two sweep consumers disagreed            FIXED, 9650b037
+      O16 this progress log contradicted itself    FIXED, 27299839
+    Red tests committed alone first: 7c7d662f for O9/O10/O12, 88f4d5e0
+    for O15. D406 allocated path-scoped at f9c03c70.
+    🧪 7 mutations, 7 killed, each by a distinct named test.
+    ⚠️ M5 first read as SURVIVED and was a harness defect, the second
+    this sprint. Its anchor `resolved["tick_size"] = tick_size` occurs
+    twice in the tree, so `assert t.count(old) == 1` never applied the
+    mutation and the 60-passed run was a NON-mutation, not a survivor.
+    Re-anchored on `return AbsorptionConfig(**resolved)`, it died.
+    🔬 Ruled out and worth carrying: the refill anchor does NOT drift.
+    O3 alleged a recaptured anchor moves the denominator to the
+    finalise-time depth; the new test measures exactly 0.5 where the
+    drift would not, so O3's bias is elsewhere. It stays in the
+    measurement tranche.
+  - ✅ M4 and M5 closed as text: the O1 `not cooling` decision is now
+    stated in DECIDED below, and both records D398 falsified are
+    corrected in place — this file's RATIO bullet and D395's reasoning
+    column. Corrected rather than rewritten, so the reversal stays
+    legible.
+
+NEXT (a): NOTHING RUNNING. The scope review returned and is committed;
+  no subagent, background job or suite is outstanding on this sprint.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   Re-measured 2026-08-25T15:03Z. Two of the four counts CLEARED, count (2)
@@ -236,6 +259,21 @@ DECIDED:
   - Keep the RATIO path; do NOT reorder it ahead of IMPACT. STRENGTHENED by
     P0.2: the recalibrated hold-to-break gap is 2->13 / 6->40 / 13->95 ticks,
     so RATIO gets a real operating window for the first time.
+    SUPERSEDED by D398, and it is the last clause that is now FALSE. O2
+    moved RATIO's exit off the hold band onto the break band, which closes
+    the window P0.2 had just opened. RATIO cannot fire through `on_trade`
+    at all: `_scan_impact` runs first over every candidate, and a 0.70
+    ratio implies a dominant share above 0.85, so any input satisfying
+    RATIO has already satisfied IMPACT. The keep-and-do-not-reorder half
+    still stands; the path is documented dead logic, not a detector with
+    room to speak in. DE-29 forces the post-deploy count either way.
+  - O1's `not cooling` guard on the RATIO call is KEPT where it is and not
+    moved. Reason, stated once here because it is not obvious from the
+    code: D398 already makes RATIO unreachable through `on_trade`, so
+    moving the guard changes nothing observable and would be a second
+    variable in the same soak. It costs nothing to leave, and if RATIO is
+    ever revived on its own measured band the guard is the behaviour the
+    revival should start from.
   - Mixed-flow breaks emit NOTHING (fizzle, counted reason "mixed-break").
     RATIONALE REPLACED, see P0.1: the original rationale was "mixed is the noise
     class and one-sided is the signal class". P0.1 refutes that framing — NO
