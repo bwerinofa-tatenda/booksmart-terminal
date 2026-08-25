@@ -4544,3 +4544,69 @@ Consequence for any level-based detector on these products, and the reason this 
 volume trigger alone does not select bursts on the S&P, and a displacement band sized below the
 one-minute noise floor does not select breaks anywhere. Both selections must be made against the
 product's own measured ambient distribution, not carried across products by ADV or ATR scaling.
+
+## 8.16 Four in five flow-absorption events resolve to nothing in five minutes, and absorption beats continuation by only about seven to four
+
+Measured, 2026-08-25, on all 302 rows of `booksmart_data.flow_absorption_events` from 2026-07-08
+through 2026-08-25, against `public.minute_bars` closes. A dispatched probe measured this first and
+it was then re-run independently here; both readings agree exactly. The query is stated below so the
+next session re-measures rather than re-argues.
+
+Forward measure, deliberately not the `directional_return_points` already on the row, which is
+trailing and near-always satisfied: take the close of the minute the event landed in, take the close
+five minutes later, sign it by the aggressor's own side, and judge it against **that event's own**
+`returns_floor_points`.
+
+| outcome at +5 min | meaning | rows | share |
+|---|---|---|---|
+| moved AGAINST the aggressor by at least the floor | the absorption held | 40 | 13.2% |
+| moved WITH the aggressor by at least the floor | the aggressor went through | 23 | 7.6% |
+| neither | no verdict in the window | 239 | 79.1% |
+
+Zero rows are missing a bar at either end, so the 79.1% is a real outcome rather than a coverage
+hole. The split by aggressor side is even (BUY 16/11/114, SELL 24/12/125), so the asymmetry is not
+one side of the book.
+
+Two things follow, and the second is the one that matters for anything built on this feed. First,
+the event does carry information: absorption holding beats the aggressor breaking through by about
+seven to four, which is a real edge over a coin. Second, **the dominant outcome by far is silence**,
+so any episode detector folding this feed in should expect roughly four rows in five to resolve as a
+non-verdict, and a design that reads a non-verdict as a failure would report this feed as far worse
+than it is. Sizing the window or the floor differently is a separate question this does not answer.
+
+```sql
+WITH e AS (SELECT id, ts, instrument, side, returns_floor_points
+           FROM booksmart_data.flow_absorption_events),
+     c AS (SELECT e.*,
+       (SELECT b.close FROM public.minute_bars b WHERE b.instrument = e.instrument
+          AND b.timestamp = date_trunc('minute', e.ts)) AS c_at,
+       (SELECT b.close FROM public.minute_bars b WHERE b.instrument = e.instrument
+          AND b.timestamp = date_trunc('minute', e.ts) + interval '5 min') AS c_5 FROM e)
+SELECT CASE WHEN c_at IS NULL OR c_5 IS NULL THEN 'missing_bar'
+  WHEN (c_5 - c_at) * (CASE WHEN upper(side) LIKE 'B%' THEN 1 ELSE -1 END)
+       <= -returns_floor_points THEN 'against'
+  WHEN (c_5 - c_at) * (CASE WHEN upper(side) LIKE 'B%' THEN 1 ELSE -1 END)
+       >=  returns_floor_points THEN 'with'
+  ELSE 'neither' END AS bucket, count(*) FROM c GROUP BY 1 ORDER BY 2 DESC;
+```
+
+## 8.17 A level that holds against a large print in trend is rare enough that stored gold tape may hold no clean example
+
+Measured by a dispatched probe on 2026-08-25 and **not independently re-run here**; the full
+candidate tables are in `docs/p3-fixture-probe-loading.md`. Recorded now because it shaped a fixture
+and will shape a detector, and because a later session should either confirm it or retire it.
+
+The probe went looking for a level resolution that ends in a HOLD: a large print attacking a tracked
+level while the regime is trending, where the level then defends itself rather than giving way. In
+the two gold trending windows the stored event tape covers, **every other in-band print resolved
+BROKEN**, and the single hold candidate had exactly one qualifying defensive signal inside fifteen
+minutes, with a REJECTED absorption at the same instant arguing the other way.
+
+What this is evidence of is deliberately narrow. It is two windows on one product, so it is not a
+base rate for holds, and the search was over emitted events rather than over the raw tape, which
+means it inherits whatever selection the absorption and marker detectors already apply. What it does
+say is that the hold branch of any level-resolution pattern cannot be validated from this tape as it
+stands, so that arm has to be constructed rather than replayed, and the branch's real base rate is
+an open question worth measuring properly before anything is conditioned on it. See 8.15 for the
+neighbouring finding that break bands themselves sit inside the one-minute noise floor on all three
+products, which is one plausible reason BROKEN dominates.
