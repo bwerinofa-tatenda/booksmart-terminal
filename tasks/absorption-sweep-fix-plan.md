@@ -110,13 +110,34 @@ DONE (Phase 4, continued):
     corrected in place — this file's RATIO bullet and D395's reasoning
     column. Corrected rather than rewritten, so the reversal stays
     legible.
+  - ✅ GATES GREEN on the closed sprint, 2026-08-25T16:2xZ. Full suite in
+    two halves, 3945 + 2799 = 6744 passed, 27 skipped, 0 failed
+    (11m08s + 3m33s). ruff --no-cache clean on src scripts tests. Vale
+    9 on changed lines, all accepted: 8 are an ellipsis or a dash inside
+    a verbatim quotation in the review report, where removing them would
+    misquote the source, and the 9th is Google.Headings reading a
+    finding identifier as a capital.
+    ⚠️ Both halves ran in the BACKGROUND, which memory warns against.
+    It is sound here and the reason is worth stating: nothing was edited
+    while either collected, so neither read a mid-edit tree. That is the
+    condition the discarded 6696 run failed, not the fact of being
+    backgrounded. The 6744 figure still includes the peer session's
+    episodes work, since the tree is shared; my paths are green within
+    it and theirs are not mine to vouch for.
 
 NEXT (a): NOTHING RUNNING. The scope review returned and is committed;
   no subagent, background job or suite is outstanding on this sprint.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
-  Re-measured 2026-08-25T15:03Z. Two of the four counts CLEARED, count (2)
-  got worse, and a new count (3) appeared that did not exist at 12:19Z.
+  RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
+  blocking counts moved the WRONG WAY again. Deltas against 15:03Z:
+    (2) lag 37 -> 40 code-path commits, 19 of them src/booksmart/episodes
+    (3) Available MB 844 -> 446, now BELOW the 741 MB at which the peer's
+        own deploy aborted earlier today
+    (1) and (4) still clear: dirty gate returns empty, disk head 0041
+        equals the DB's alembic_version.
+  Part of the 446 MB is this session's own suite, but not the 398 MB gap.
+  The 15:03Z detail below stands as written; only the numbers moved.
 
   ✅ CLEARED — dirty tree. deploy.ps1:466 gates on
      `git status --porcelain --untracked-files=no`, so untracked files do
