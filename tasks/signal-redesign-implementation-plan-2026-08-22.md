@@ -72,13 +72,42 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25. **Batches 4 and 4b closed green** at `9fb6507e` and
+LAST UPDATED: 2026-08-25. **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
+red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
+`9ec6c3cc`, and a lint fix at `bffa2539`. **18 of 18 mutants dead at
+`a4d6565f`**: 5 on the flag, plus batch 4's 13 re-run there to prove that
+putting an `if` in front of the existing wiring unpinned nothing. **The full
+suite is green on that tree: 6590 passed, 27 skipped, 0 failed, in 9m14s.**
+6587 at batch 4's close plus this session's three new arms, which reconciles
+exactly rather than being a coincidence.
+⚠️ **A CORRECTION that reaches back over five closes, and it is about the
+instrument rather than about this work. `ruff check` was answering from a STALE
+CACHE, so "ruff clean" at the closes of batches 1 through 4b is not evidence of
+anything.** The same command, same ruff 0.15.10, same config and same blob,
+answered `All checks passed!` in the main tree and `I001, 1 error` in the
+detached worktree in one session. `--no-cache` made the main tree agree, and
+then touching the file's mtime made the CACHED run agree too, which is the
+control that settles the mechanism: **the cache is keyed on mtime, so a file
+nobody has touched keeps returning whatever verdict was written for it.** The
+error was real and mine, an unsorted import block in
+`tests/episodes/test_episode_framework.py` standing since `e5ba02b9`, my own P2
+step 1 commit; it is fixed at `bffa2539`. 🔑 **Two things follow that outlive
+this plan.** The failure direction is the dangerous one, a false CLEAN, and it
+is silent by construction because the gate's pass IS empty output. And
+`scripts/hooks/pre-commit` does not cover the gap, since it lints STAGED files
+only, so a file that goes wrong once and is never staged again is checked by
+nothing until somebody runs the gate uncached. **`AGENTS.md` now says
+`--no-cache` in all three places it names the gate**, with the measurement in
+the Commands block; full write-up in `tasks/lessons.md`. **Every suite and Vale
+figure in this file stands; only the ruff ones are withdrawn**, and the
+uncached gate is clean as of `bffa2539`.
+**Batches 4 and 4b closed green** at `9fb6507e` and
 `bb492488`, with the red halves at `d160bc45` and `228f57eb`, the arm mutation
 asked for at `2689a3cd`, and D389 at `0cac80a5`. Thirteen mutants over three
 files, run in a detached worktree. All thirteen died. The null control and the
-revert check were both clean. **The full suite is green on the closing tree:
-6587 passed, 27 skipped, 0 failed, in 9m28s**, with `ruff check src scripts
-tests` and `vale_changed.py` both clean. 6548 at batch 3's close plus the
+revert check were both clean. **The full suite was green on that closing tree:
+6587 passed, 27 skipped, 0 failed, in 9m28s**, with `vale_changed.py` clean.
+6548 at batch 3's close plus the
 episodes package's own growth, which reconciles rather than being a coincidence.
 **All four P1 items closed green**, item 2 at
 `fab824b0`, item 3 at `8480e526` (LIQ.3) plus `efc5abcf`/`b547a6f8` (OPT.2), and
@@ -140,6 +169,16 @@ check, but "not mine" is a claim like any other and this one was made from
 filenames rather than from a run. Attribute a red arm by running it against your
 own last-green sha, not by recognising the file it sits in.
 DONE:
+- **`EPISODE_LOG_ENABLED`, the episode log's circuit breaker.** Red `cc106ec5`,
+  green `6e3c5218`, the two mutation pins at `a4d6565f`, **D390** at `9ec6c3cc`.
+  Guards `episode_runner.subscribe` alone, defaults ON, documented in
+  `.env.example` and deliberately unset in `.env.prod`. 5 mutants, 2 of them
+  alive after the first pass; an inverted guard and a silent off branch.
+- **The lint gate was answering from a stale cache, and the fix is in
+  `AGENTS.md` rather than only here.** `bffa2539` sorts the import block that
+  had been failing `I001` since `e5ba02b9`; the gate is now
+  `ruff check --no-cache src scripts tests` in all three places `AGENTS.md`
+  names it. Write-up in `tasks/lessons.md`.
 - **Gate fixes batch 4, the three open items (M7, drain, band).** Red
   `d160bc45`, green `9fb6507e`. `route` recorded as its own transition once per
   episode, `match_band_ticks` carried from the runner onto the row, and
@@ -720,20 +759,41 @@ DONE:
       and `on_trade` guards, which are load-bearing for the identical reason, so
       an equivalence claim resting on a DIFFERENT handler's guard is a claim
       about the call graph and has to be tested as one.
-NEXT: ✅ **Batch 4 and 4b are CLOSED, recorded as D389. The head of the queue is
-now `EPISODE_LOG_ENABLED`, red first, and DE-24 has to be settled by someone
-other than the session that ships it.** Everything below this line is the record
-of batch 4, kept because the two findings inside it are not derivable from the
-diff. Batch 4 was the three items P2 had left open, ratified back to me by the
-operator on 2026-08-25, so they are MINE, and they are recorded that way.
+NEXT: ✅ **`EPISODE_LOG_ENABLED` is CLOSED, recorded as D390.** Red `cc106ec5`,
+green `6e3c5218`, the two pins mutation asked for at `a4d6565f`, D390 at
+`9ec6c3cc`. **18 of 18 mutants dead at one commit:** the 5 on the flag, plus the
+13 from batch 4 re-run at `a4d6565f` to confirm that adding an `if` in front of
+the existing wiring unpinned nothing. Two of the flag's five survived the first
+pass and both fixes are in `a4d6565f`; the finding is below the table.
 
-⚠️ **Attribution, per D298, and it matters more here than usual.** These three
-went to the operator BECAUSE their product is text a human reads. The operator
-answered "I'll go with your recommendation" - and I had not stated one, only
-listed options. So the recommendations below were authored AFTER the
+⛔ **The head of the queue is now P3.** Two things sit beside it rather than in
+front of it, and a resume should read both before starting:
+
+- **DE-24 is UNBLOCKED and is not mine to close.** Where the breaker has to live
+  to be pullable in an incident can now be answered BEFORE this layer's first
+  contact with live tape, because the peer's deploy was deferred with no clock
+  on it. That is the opposite of the position the flag was designed under. Its
+  own gate is unchanged: **not the session that shipped the flag**, which is
+  this one. Three candidate homes are already measured in the DE row.
+- ⛔ **PUSH IS SUSPENDED for every booksmart-terminal session, by operator
+  ruling of 2026-08-25** (`tasks/operator-rulings.md`). The machine is no longer
+  logged in to GitHub. **Commit at the same cadence** and let the commits
+  accumulate on `main`; batching them is the failure that ruling explicitly
+  warns against, because the tree is shared. The removal trigger is the operator
+  saying the login is restored. A `remote: Repository not found` here is that
+  state and not a broken remote, so treat a push as a blocked command: name it
+  and hand it over.
+
+⚠️ **Attribution, per D298, and it matters more here than usual.** Batch 4's
+three items went to the operator BECAUSE their product is text a human reads.
+The operator answered "I'll go with your recommendation" - and I had not stated
+one, only listed options. So the recommendations below were authored AFTER the
 ratification, and the ratification cannot have reviewed them. **Nothing here is
-"the operator decided", and nothing here has had a second pair of eyes.** Treat
-each one as a single-author call and hold it to the standard that implies.
+"the operator decided", and nothing here has had a second pair of eyes.** The
+flag is single-author on the same terms and for a different reason: D388's
+accept was ratified by a PEER session, and a peer cannot ratify anything. Treat
+every one of these as a single-author call and hold it to the standard that
+implies.
 
 | batch | findings | red | green | mutants |
 |---|---|---|---|---|
@@ -742,6 +802,38 @@ each one as a single-author call and hold it to the standard that implies.
 | 3, test quality | M6, m1, m2, m3 | test-only | `152abc04` | 10 of 10 killed |
 | 4, the open three | M7, drain, band | `d160bc45` | `9fb6507e` | 13 of 13 killed |
 | 4b, a defect batch 4 shipped | the route unpins `on_bar`'s stamps | `228f57eb` | `bb492488` | (same run) |
+| the flag, `EPISODE_LOG_ENABLED` | D388, corrected | `cc106ec5` | `6e3c5218` | 5 of 5, 2 only after `a4d6565f` |
+
+✅ **The flag guards `episode_runner.subscribe` alone, and the guard site was
+traced rather than assumed.** `_record` is reached only from an event handler,
+from `reset`, and from `drain`; the last two resolve `detector.tracked`, which
+stays empty when no handler ever fires, and `_record([])` calls `record_episode`
+zero times. So one guard is provably enough, and gating the construction too
+would have forced an `is not None` check at three other call sites for nothing.
+It defaults ON, is documented in `.env.example`, and is deliberately NOT set in
+`.env.prod`: setting it is what would make this a staged deploy under D305.
+
+⚠️ **Two of the five mutants survived the first pass, and the first one is the
+finding worth carrying past this flag.**
+
+- ⚠️ **An INVERTED guard survived, because a substring match on a flag's name
+  cannot tell `X` from `not X`.** `not` wraps the attribute in a `UnaryOp` and
+  leaves the name exactly where the match looks for it, so the arm as first
+  written passed the mutant unchanged. **An inverted breaker is worse than no
+  breaker**: it reads as working right up to the moment it is needed, and the
+  operator who pulls it in an incident turns the layer ON. The arm now compares
+  the whole `if` test against a parsed `settings.episode_log_enabled`. The
+  locator that FINDS the guard stays loose on purpose, so the failure reported
+  is "the guard is inverted" rather than "no guard found", which is the wrong
+  sentence to hand whoever has to fix it.
+- ⚠️ **Deleting the off branch's warning survived too, with nothing naming it.**
+  Off by decision and off by typo produce the same thing, which is nothing, and
+  the log line is the whole of the difference. The new arm pins three
+  properties: the WARNING level, because a boot sequence this long buries an
+  info line; the `episodes.disabled` dotted key, matching the other
+  disabled-store warning in the same file so one grep finds every layer that
+  chose to be dark; and the env var name rather than the field name, because the
+  name that has to be greppable is the one an operator would have to set.
 
 ✅ **HOLD RELEASED and batch 4 is green at `9fb6507e`.** The peer's deploy never
 ran: it aborted on a starved host (741 MB free of 16,075 MB physical, the WSL VM
