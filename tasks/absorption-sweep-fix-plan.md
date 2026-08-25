@@ -59,11 +59,21 @@ DONE (Phase 4, continued):
     IMPACT / REJECTED / HELD. MINOR 1 pins ES 13/2, GC 40/6, NQ 95/13.
     🧪 6 mutations, 6 killed. The template mutation ran against a COPY
     in the scratchpad, never against the live config/ bind mount.
-    ✅ Full suite 6696 passed / 27 skipped / 0 failed (10m50s); ruff
-    --no-cache clean; Vale 0 on changed lines across the tranche.
-    ⚠️ That suite run includes the peer session's uncommitted
-    episodes/ work, since the tree is shared. My paths are green
-    within it; theirs are not mine to vouch for.
+    ✅ Full suite 6704 passed / 27 skipped / 0 failed, run in two
+    foreground halves at f584f32c (5m53s + 3m45s); ruff --no-cache
+    clean; Vale 0 on changed lines across the tranche.
+    ⚠️ The FIRST full-suite run of this tranche is DISCARDED and its
+    6696 figure must not be cited. It was launched in the background
+    and the M1-M6 mutations were then applied to detector.py and
+    config.py while it was still collecting, so it read the tree
+    mid-edit. It reported 0 failures, which is exactly why it is worth
+    naming: a green from a tree being mutated underneath proves
+    nothing in either direction. Two later background re-runs were
+    killed by the harness at 90% and 3%, hence the foreground split.
+    ⚠️ The suite includes the peer session's uncommitted episodes/
+    work, since the tree is shared; the count drift from 6696 to 6704
+    is theirs. My paths are green within it, theirs are not mine to
+    vouch for.
 
 NEXT: the deploy question, and it is the OPERATOR'S, not mine.
   ⛔ Count (2) of the safety check STANDS UNCHANGED and still blocks:
