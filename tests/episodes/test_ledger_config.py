@@ -26,21 +26,57 @@ follows the rebuild, which is D386's precedent.
 
 from __future__ import annotations
 
+import importlib
+import pkgutil
+
 import pytest
 
 from booksmart.config import Settings, load_episodes_config
+from booksmart.episodes import detectors as detectors_package
+from booksmart.episodes.base import EpisodeDetector
 from booksmart.episodes.ledger import LedgerConfig
 from booksmart.products.templates import TemplateError, load_template
 
-# The six detectors P2 and P3 shipped, by the `episode_type` each one declares.
-EPISODE_TYPES = (
-    "STOP_RUN_RECLAIM",
-    "BREAK_ACCEPT",
-    "FLOW_ABSORPTION",
-    "LOADING_AGGRESSIVE",
-    "LOADING_PASSIVE",
-    "LEVEL_RESOLUTION",
-)
+
+def _declared_episode_types() -> frozenset[str]:
+    """Every `episode_type` any detector class declares, read off the modules.
+
+    Derived rather than hand-copied, and the distinction is the whole point:
+    a seventh detector landing without a weight has to fail the arm below on
+    its own, which a literal tuple in a test file cannot do because whoever
+    adds the detector has no reason to open this file.
+
+    Two things the walk gets right that the obvious version does not. It
+    imports every module in the package first, because `__subclasses__` only
+    sees what some import has already reached, and `detectors/__init__.py`
+    exports the composed `LoadingDetector` rather than the two classes that
+    declare the loading types. And it recurses, because `_AggressiveLoading`
+    and `_PassiveLoading` subclass `_CampaignDetector`, not `EpisodeDetector`
+    directly, so a single `__subclasses__()` call drops both.
+
+    `vars(cls)` rather than `cls.episode_type` so the base's empty default and
+    `_CampaignDetector`'s inherited blank are skipped without naming either.
+    """
+    for module_info in pkgutil.iter_modules(detectors_package.__path__):
+        importlib.import_module(f"{detectors_package.__name__}.{module_info.name}")
+
+    def walk(cls: type) -> set[str]:
+        found: set[str] = set()
+        for subclass in cls.__subclasses__():
+            # Test doubles elsewhere in the suite subclass the base too, and
+            # collection order decides whether they are imported yet. Scope to
+            # the package so this arm does not depend on it.
+            if subclass.__module__.startswith(detectors_package.__name__):
+                declared = vars(subclass).get("episode_type", "")
+                if declared:
+                    found.add(declared)
+            found |= walk(subclass)
+        return found
+
+    return frozenset(walk(EpisodeDetector))
+
+
+EPISODE_TYPES = tuple(sorted(_declared_episode_types()))
 
 
 def test_emission_breaker_defaults_off():
@@ -81,6 +117,25 @@ def test_freshness_window_is_tighter_than_the_half_life():
     assert config.freshness_window_s < config.decay_half_life_s
 
 
+def test_the_walk_finds_the_types_declared_below_the_top_level():
+    """The derivation's own guard, and it pins the case that breaks it.
+
+    Four of the six types are declared on a class the package exports.
+    `LOADING_AGGRESSIVE` and `LOADING_PASSIVE` are not: they sit on
+    `_AggressiveLoading` and `_PassiveLoading`, which are private, are not
+    exported, and subclass `_CampaignDetector` rather than `EpisodeDetector`.
+    A walk that stops at one level of `__subclasses__`, or that reads only
+    what `detectors/__init__.py` exports, returns four and the parametrized
+    arm below then passes while covering two thirds of the detectors.
+
+    An empty or near-empty walk is the other silent failure: `parametrize`
+    over an empty tuple collects zero tests and reports no failure at all.
+    """
+    declared = _declared_episode_types()
+    assert {"LOADING_AGGRESSIVE", "LOADING_PASSIVE"} <= declared
+    assert len(declared) == 6
+
+
 @pytest.mark.parametrize("episode_type", EPISODE_TYPES)
 def test_every_detector_type_has_a_weight(episode_type):
     assert LedgerConfig().weight_for(episode_type) > 0.0
@@ -92,6 +147,47 @@ def test_an_unknown_episode_type_raises_rather_than_scoring_zero():
     case. Fail where it can be seen."""
     with pytest.raises(KeyError, match="NOT_A_PATTERN"):
         LedgerConfig().weight_for("NOT_A_PATTERN")
+
+
+def test_the_shipped_weights_are_the_ones_written_down():
+    """Every weight as a literal, because `> 0.0` pins none of them.
+
+    The arm above proves each type resolves to something. Four of the six
+    weights were pinned by nothing else at all, so any of them could be
+    edited to any positive number and the whole suite stayed green. That
+    matters more here than it looks: these are stated priors under locked
+    decision 6, they are what P5's scorer will be measured as having moved
+    away from, and a silent edit between now and then destroys the baseline
+    rather than showing up as a failure.
+
+    The two equal-looking pairs are why this is a dict of literals and not
+    an ordering: `weight_for` reaches each one through `_WEIGHT_FIELDS`, and
+    swapping two entries in that mapping is invisible wherever the two
+    weights happen to be equal. Passive loading is the only value the table
+    separates, so it is the only swap an ordering arm could ever catch.
+    """
+    config = LedgerConfig()
+    assert {t: config.weight_for(t) for t in EPISODE_TYPES} == {
+        "BREAK_ACCEPT": 0.10,
+        "FLOW_ABSORPTION": 0.08,
+        "LEVEL_RESOLUTION": 0.08,
+        "LOADING_AGGRESSIVE": 0.08,
+        "LOADING_PASSIVE": 0.05,
+        "STOP_RUN_RECLAIM": 0.10,
+    }
+
+
+def test_lifted_size_outweighs_resting_size():
+    """The one weight ordering the table actually asserts, kept as its own arm.
+
+    Resting size can be pulled; lifted size is already spent. The literal
+    dict above would keep passing if both values moved together, which is
+    exactly what a later tuning pass would do, so state the relation as well
+    as the numbers. This is the shape locked decision 7's other orderings
+    take once the row carries the fields to discriminate them.
+    """
+    config = LedgerConfig()
+    assert config.weight_loading_aggressive > config.weight_loading_passive
 
 
 def test_template_section_overrides_the_default(tmp_path):
