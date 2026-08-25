@@ -72,7 +72,7 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at LEVEL_RESOLUTION's red `2549a8e2`; P3's own
+LAST UPDATED: 2026-08-25, at LEVEL_RESOLUTION's mutation close `09aea5fc`; P3's own
 progress lives in the NEXT block below, and everything in this paragraph is P2.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
@@ -882,16 +882,40 @@ committed on its own.**
 | LOADING, the mutation pass | - | `b891dcc5` | the six arms the survivors asked for, all of them boundaries and branches the captured windows do not contain |
 | LEVEL_RESOLUTION, the fixture judgement | - | `d3e99227` | the four windows driven through the approved gate; one opens and it expires |
 | LEVEL_RESOLUTION, red | `2549a8e2` | - | 8 failing on verdicts, 3 passing vacuously on the empty windows, which is what the flip arm is for |
+| LEVEL_RESOLUTION, the detector and its routing | `2549a8e2` | `7569e838` | both answers on the terminal phase, the gate's four limbs, the priors on the row, and where each of the five routes sits |
+| LEVEL_RESOLUTION, the mutation pass | - | `09aea5fc` | the nine arms the survivors asked for: four refusals that had no control and three boundaries, plus the two the runner contributes to the row |
 
 `tests/episodes` reads **158 passed** at `77914988`, **167 passed** at
-`c94aadc9`, **175 passed** at `3ae79098` and **186 passed** at `b891dcc5`, where
-the whole suite reads **6661 passed, 27 skipped** as of `3ae79098` and
-`ruff check --no-cache src scripts tests` is clean at `b891dcc5`.
+`c94aadc9`, **175 passed** at `3ae79098`, **182 passed** at `b891dcc5`,
+**199 passed** at `7569e838` and **207 passed** at `09aea5fc`. The whole suite
+reads **6661 passed, 27 skipped** as of `3ae79098` and **6696 passed, 27
+skipped** as of `7569e838`; `ruff check --no-cache src scripts tests` is clean
+at `09aea5fc`.
+⚠️ **The `b891dcc5` figure in this paragraph read 186 and was wrong; it is
+corrected to 182 above.** The tell was that it would not reconcile: 186 plus
+this session's 11 new LEVEL_RESOLUTION arms plus its 6 runner arms is 203, and
+`7569e838` measures 199. Per-file collection at that commit sums to 199 as well
+(break_accept 25, framework 19, persistence 11, runner 61, level_resolution 11,
+loading 16, stop_run_reclaim 50), and `git log b891dcc5..7569e838 -- tests`
+carries nothing but my own commits, so 182 is the number and nothing had gone
+missing. **Reconcile a count against its own parts rather than carrying it
+forward**, since a delta computed off a wrong baseline looks like a peer session
+deleting tests.
+✅ **The +35 on the whole suite between `3ae79098` and `7569e838` reconciles
+too, and only because the peer's work is counted.** 17 of it is mine and the
+other 18 is the peer session's absorption tranche (`d549e780`, `cc107cc0`,
+`d77b2849`, `3cb718ef`), which lands in this same tree with no branch to
+separate it.
 ✅ **BREAK_ACCEPT IS COMPLETE**: detector, runner wiring, mutation pass and
 replayed fixture.
 ✅ **LOADING IS COMPLETE**: detector, runner config, runner routing, and
 mutation pass. **Twenty mutants over both files, all twenty dead**, on a clean null
 control and a clean revert.
+✅ **LEVEL_RESOLUTION IS COMPLETE**: fixture judgement, red, detector, runner
+routing and mutation pass. **Thirty mutants over `level_resolution.py` and
+`runner.py`, all thirty dead** after the second pass, on a clean null control, a
+clean revert and a clean tree. The first pass killed 21 and left 9, and every
+one of the nine is recorded below with the arm it asked for.
 
 ⚠️ **What the LOADING mutation pass is worth carrying for the two detectors
 still to write, because it is a property of REPLAYED fixtures rather than of
@@ -1201,24 +1225,58 @@ opens on a GRID level, so the runner's half-zone already is the definition of "a
 this level", and inventing a second one would let a sweep be at the level for the
 purpose of opening and not at it for the purpose of answering.
 
-**NEXT COMMAND:** the green. Fill the six handlers in
-`src/booksmart/episodes/detectors/level_resolution.py`, then route it in
-`episodes/runner.py`: `on_trade` inside the existing
-`if event.volume >= LARGE_PRINT_MIN_CONTRACTS:` block but BELOW `_match_level`
-(unlike LOADING, this detector needs the matched grid level and returns early
-when there is none), and `on_sweep` / `on_absorption` / `on_marker` ABOVE their
-matches with the raw price, for the reason `runner.py:248-254` already states for
-LOADING. `_close_minute` gains a fourth `on_bar`.
+✅ **The green landed at `7569e838`** and the routing with it: `on_trade` inside
+the existing `if event.volume >= LARGE_PRINT_MIN_CONTRACTS:` block but BELOW
+`_match_level`, `on_sweep` / `on_absorption` / `on_marker` ABOVE their matches on
+the raw price, and a fourth `on_bar` in `_close_minute`.
+
+✅ **The mutation pass is DONE: 30 mutants, 30 dead.** First pass `21/30` at
+`7569e838`, nine arms added at `09aea5fc`, second pass `30/30`. Null control
+clean, revert check clean, `git status --porcelain` clean on both files after.
+
+🔑 **The nine survivors sorted into three shapes, and the first two are worth
+carrying to FLOW_ABSORPTION because neither is visible from a green suite.**
+
+- **Four refusals with no control.** Nothing asserted that a regime which is not
+  trending opens nothing, that the role limb of the gate does anything on its
+  own, or that a sweep which broke nothing is not an answer. This is the same
+  hole the flip arm was written for one level up: **an assertion that a thing is
+  refused is satisfied by a detector that refuses everything**, so each arm now
+  carries the flip that passes. The pass found this three more times in one file
+  after the flip arm had already been written for it, which is the useful part.
+- **Three boundaries**, exactly as the LOADING pass predicted: the level band's
+  own edge on the way in, the same edge on the way out, and a bar landing
+  precisely on the deadline. Arms either side of a threshold pin which side each
+  case falls on; only an arm ON the line pins where the line is. The band is
+  written out twice in the detector, once for the dedupe and once for
+  `_at_level`, so the two need separate arms or they can drift apart.
+- **Two that belong to the RUNNER rather than to the detector**, and both were
+  hidden by one convenience in the test helper: the opening print sat exactly on
+  the level, so the grid price and the traded price were the same number and no
+  arm could tell which one the row kept. Moving the print four ticks off the
+  level exposed both. The other is the sweep route's position above the level
+  match, now held by a sweep of a level the grid has since dropped, which is what
+  a break of it looks like from upstream.
+
+📌 **One mutation was deliberately not run, and this records why so a resume does
+not add it: swapping the two statements in `_close` is an EQUIVALENT mutant.**
+`resolve` before `remove` and `remove` before `resolve` differ only when
+`resolve` raises, both call sites iterate over `list(self.tracked)` so removal
+during iteration is safe either way, and there is no reachable input that
+separates them. The ordering is still deliberate and the docstring says so; it
+is unpinnable rather than unpinned.
+
+**NEXT COMMAND:** FLOW_ABSORPTION, the last of P3's four detectors. Agent B's
+capture is already on disk and UNTRACKED at `tests/fixtures/flow_absorption_tape.json`, so the
+first step is the same as LEVEL_RESOLUTION's: judge the fixture BY HAND through
+the real primitives and derive the expectations, before any detector exists to
+derive them from. `EARLY_SAMPLE_S = 60.0`, `VERDICT_DEADLINE_S = 300.0`, and the
+verdict is against the event's own `returns_floor_points` rather than a constant
+of this detector's.
 
 ```powershell
 $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
 ```
-
-Then the mutation pass in a detached worktree, targeting the gate's four limbs
-separately (role, aggressor side, confirmed-not-instant regime, band), the
-one-open-per-band guard, `HOLD_SIGNALS_REQUIRED` as 2 rather than 1, the
-`CONFIRMING_MARKERS` set, the BROKEN-only sweep test, the HELD-only absorption
-test, and the deadline stamped AT the deadline.
 
 ✅ **The HELD-default interaction was MEASURED before the green rather than
 discovered by it, and the answer is that nothing moved.** `_absorption()` in the
