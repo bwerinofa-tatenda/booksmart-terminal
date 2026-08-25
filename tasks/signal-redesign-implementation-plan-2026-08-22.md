@@ -1733,8 +1733,9 @@ recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which 
 a registered deferred evaluation whose gate names a class of session rather than
 a class of decision; general autonomy is not a reversal of it.
 
-LAST UPDATED: 2026-08-25, when both review legs had landed and the
-  consolidation was committed. The review gate is closed; fixes have not started.
+LAST UPDATED: 2026-08-25, with **all 15 consolidated findings closed** and the
+  full gate re-run green. What is left is the mutation pass over the new guards,
+  then the close-out.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
@@ -1788,6 +1789,53 @@ DONE:
   that is in neither report because it comes out of putting leg A's mechanism
   next to leg B's arithmetic.
 
+**THE FIX WORK, all 15 closed.** Worked in the dependency order the
+consolidation gives, not in severity order.
+
+| commit | pair | findings |
+|---|---|---|
+| `46fb028c` red, `be427539` green | the four ledger behaviours | C2, C3, C4, C5 |
+| `1ec818b0` red, `bc811d51` green | the shadow record | C1, C6 (half) |
+| `19bb12a7` | test only | C7, C8 |
+| `1f30dfa1` red, `9f94f75b` green | the stub drift C1 caused | - |
+| `859fb184` red, `f6a0fb55` green | validation and two wrong mechanisms | C9, C11, C13, C14 |
+| `5fe325b9` | the sprint's own emoji residue | - |
+| `ee650881` | test only | C10, C12, C15 |
+
+- **C5 failed red at exactly the predicted arithmetic**,
+  `assert 0.0 == 0.1154 ± 1.0e-04`, which is the consolidation's own worked
+  figure reproduced by the test before the fix existed.
+- ⚠️ **`bc811d51` broke two arms silently and `1f30dfa1` is what caught it, and
+  the shape is worth carrying: the seam CONTAINS its own exceptions, so a stub
+  that has fallen behind the object it stands for costs no test a failure.** It
+  routes the run through `episodes.ledger_failed` instead, and every assertion
+  still holds because each reads state the stub recorded *before* the missing
+  attribute was reached. Two arms had been green over the error path since the
+  counterfactual fields landed. The guard asserts the *absence of the failure
+  event* rather than the stub's shape, so it catches the next field too, and
+  both stubs now build their return from one helper. This is
+  [[positive-control-can-be-the-defect]] one layer out: not a control built by
+  loosening bad input, but a control whose subject quietly stopped being
+  exercised at all.
+- **C7's derivation was verified against the two ways of getting it wrong**, not
+  merely written: a single-level `__subclasses__()` walk returns **4 of 6**
+  (both loading types missing, since they subclass `_CampaignDetector`), and
+  reading `detectors/__init__.py`'s exports returns **0**. Its guard arm pins
+  both, because `parametrize` over an empty tuple collects zero tests and
+  reports no failure at all.
+- **C13 was closed by giving the field a consumer rather than deleting it.** The
+  two ledger log lines now carry `self.ledger.instrument`. That is the line the
+  roll rebind's own justification names and it did not exist, so the label could
+  go stale with nothing differing. The arm desyncs the two deliberately: while
+  they agree, no assertion can tell which was read.
+- **C11 was a genuine no-op**, confirmed rather than assumed: `max(dt, 0) <= w`
+  and `dt <= w` are the same predicate for any `w >= 0`. The floor and the
+  paragraph justifying it by analogy to `decayed` both go; `decayed`'s floor
+  stays, because there it stops a future stamp being amplified past its own
+  weight and freshness has nothing to amplify.
+- **Gate at `ee650881`: `6829 passed, 27 skipped`** on the whole suite (run at
+  `f6a0fb55`, 592 s), `python -m ruff check --no-cache src scripts tests` clean.
+
 **MUTATION REPORT (step 6).** Detached worktree at `fc7ddda8`, driver in the
 session scratchpad, 25 mutants over `episodes/ledger.py` and
 `episodes/runner.py`, `tests/episodes` per mutant, file restored from an
@@ -1820,9 +1868,34 @@ Verification at `911305c5`: `6803 passed, 27 skipped` on the whole suite,
 removed (`git worktree list` shows only the main tree and the peer's
 `booksmart-terminal-regime`).
 
-NEXT: **fix the consolidated findings, red-first, in the order the fix list
-gives.** Both review legs have landed and the consolidation is committed, so
-the gate is closed and this is ordinary implementation work again.
+NEXT: **the mutation pass over the guards the fix work added, in a detached
+worktree at `ee650881`**, then the close-out. Same driver shape as step 6's
+(session scratchpad, `tests/episodes` per mutant, file restored from an
+in-memory copy rather than from git, every anchor asserted to occur exactly
+once so a mutant that never landed reports SKIPPED rather than surviving).
+
+Four mutants leg A named specifically, plus the new guards:
+
+| mutant | the arm that should kill it |
+|---|---|
+| swap the two `LOADING_*` entries in `_WEIGHT_FIELDS` | `test_the_shipped_weights_are_the_ones_written_down` |
+| `weight_break_accept: 0.10 -> 0.99` | the same literal-dict arm |
+| `epsilon: 0.005 -> 0.004` | the prune and changelog-suppression arms |
+| `main.py` `load_episodes_config(analysis_template) -> (None)` | `test_main_builds_the_ledger_from_the_product_template` |
+
+⚠️ **The `main.py` mutant is the one to be careful with.** It is the only target
+outside `episodes/`, it sits in a file the peer session also edits, and the
+worktree is what keeps it off this tree. Do not mutate `main.py` in place here.
+
+Then the close-out, and three of its four parts are already decided:
+- `Dnnn` rows in `docs/work-inventory.md` (highest allocated was **D414**), for
+  the three findings the plan opened with and for the priors.
+- The close-out **must state plainly that locked decision 7 is PARTLY DEFERRED**
+  (D412) and that **C6 is half-fixed by decision**, with the dead zone going to
+  P5. Presenting either as met is the failure the plan named in advance.
+- **`docs/market-dynamics-ledger.md` gets no entry**: nothing was learned about
+  the tape in the fix work, and inventing one to fill the slot is worse than
+  saying so. Same for `tasks/lessons.md` - no operator correction occurred.
 
 | | leg A | leg B |
 |---|---|---|
