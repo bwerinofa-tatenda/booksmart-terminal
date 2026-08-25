@@ -766,8 +766,83 @@ green `6e3c5218`, the two pins mutation asked for at `a4d6565f`, D390 at
 the existing wiring unpinned nothing. Two of the flag's five survived the first
 pass and both fixes are in `a4d6565f`; the finding is below the table.
 
-⛔ **The head of the queue is now P3.** Two things sit beside it rather than in
-front of it, and a resume should read both before starting:
+🔄 **P3 IS IN PROGRESS.** The plan was written under `/effort max` and ratified by
+the operator on 2026-08-25 before any code was written. It lives at
+`.claude/plans/wiggly-inventing-corbato.md`, which is machine-local and outside
+this repo, so **the binding copy is section P3 of this file plus the five
+decisions below**; anything the plan file says that these do not is not load
+bearing.
+
+**Five design decisions were taken in planning and ratified with it.** Each gets
+a `Dnnn` row at P3's close, and decision 1 is the only one the operator ruled on
+directly.
+
+1. ⛔ **There is NO SHAKEOUT detector, which departs from a literal reading of
+   §8's "three independent detectors".** At DETECTION time a shakeout is the
+   sweep-then-reclaim predicate `STOP_RUN_RECLAIM` already logs, and §8(d) says
+   so itself: "the verdict is the reclaim, and the S1-S6 machine already judges
+   it". What separates the two is whether the move ran against a direction
+   LOADING has armed, and that is ledger state, which P4 builds. A P3 detector
+   would therefore open on the same sweeps and resolve on the same reclaims,
+   putting two rows on one break, which is the double count the runner's
+   nearest-level match exists to prevent and which would corrupt DE-2 and DE-5.
+   The classification is computable retroactively from rows P2 is already
+   writing. **Per D298 this is a decision I recommended and the operator went
+   with, not one the operator authored**, and it was ratified after a written
+   case rather than from a list of options.
+2. **`SweepEvent(outcome="BROKEN")` is the bus-visible realized break.** §8(e)
+   asks for `level_swept` rather than mere depletion, and that field rides only
+   an internal heatmap enrichment dict (`liquidity/heatmap.py`), never a typed
+   event; `AbsorptionAtLevelEvent` is a dead type with zero constructor sites.
+   ⚠️ **The peer session's audit of the same day says BROKEN is close to the
+   default outcome by construction** (`docs/absorption-sweep-audit-2026-08-25.md`:
+   break bands sit inside ordinary sub-minute noise on all three products). That
+   is not a reason to pick a different input, because there is no other, but it
+   IS a reason the row has to carry the sweep's quality fields so the break class
+   can be re-cut later. Same re-labelability rule migrations 0030 to 0033 applied
+   to the marker row.
+3. **LOADING's two modes are two `episode_type` values**, `LOADING_AGGRESSIVE`
+   and `LOADING_PASSIVE`, out of one detector file. That keeps locked decision 1
+   (one file per pattern) and locked decision 3 (the mode is queryable as a named
+   column rather than out of jsonb).
+4. **LEVEL_RESOLUTION resolves PROMOTED and puts the ANSWER in the terminal
+   phase**, `RESOLVED_BREAK` or `RESOLVED_HOLD`. It is a two-answer question, not
+   a worked-or-failed one, so PROMOTED means the question got an answer;
+   INVALIDATED stays what `events.py` documents it as, a rule saying no, which
+   here is only the roll and the shutdown drain.
+5. **No migration.** The `pattern_episodes` row shape carries all four patterns:
+   per-pattern facts ride `transitions` and `priors`, and
+   `episode_event_to_row_dict` is shape-agnostic. This is deliberate rather than
+   lucky, and it removes the ships-with-the-image hazard from P3 entirely.
+
+⚠️ **DE-8's both-definitions requirement is answered by the VERDICT STRUCTURE
+rather than by a new field**, which is worth stating because it is the one thing
+that would otherwise look unimplemented. Q-LOAD.1 arms on two or more same-side
+bursts, and DE-8 requires that the single-burst definition stay measurable from
+the same log. It is: the two-burst definition is the count of PROMOTED
+`LOADING_AGGRESSIVE` rows, and the single-burst definition is the count of ALL
+`LOADING_AGGRESSIVE` rows, because a candidate opens on the first burst and every
+open resolves to a row. One log, two queries, no column.
+
+**DISPATCHED 2026-08-25, both running, and this is the state a resume cannot
+rebuild from the tree.** Two Sonnet agents are extracting replay fixtures from
+stored production tape, per §2's routing and P3's own header. They are reading
+the tree at `05992566` and were given write access to three paths each and told
+not to commit.
+
+| agent | scope | writes | report |
+|---|---|---|---|
+| A | LOADING and LEVEL_RESOLUTION candidate probe plus capture | `scripts/extract_loading_fixture.py`, `scripts/extract_level_resolution_fixture.py`, `tests/fixtures/{loading,level_resolution}_tape.json` | `docs/p3-fixture-probe-loading.md` |
+| B | BREAK_ACCEPT and FLOW_ABSORPTION candidate probe plus capture | `scripts/extract_break_accept_fixture.py`, `scripts/extract_flow_absorption_fixture.py`, `tests/fixtures/{break_accept,flow_absorption}_tape.json` | `docs/p3-fixture-probe-value-flow.md` |
+
+**Neither agent assigns an expected verdict**, deliberately: the verdict is the
+test's assertion, and deriving it from anything other than the tape and the
+pattern description is how a test comes to encode the implementation. They report
+raw facts and I judge. **The one command that shows whether they got far enough
+to leave anything behind:** `ls docs/p3-fixture-probe-*.md tests/fixtures/{loading,level_resolution,break_accept,flow_absorption}_tape.json`.
+
+⛔ **Two things sit beside P3 rather than in front of it**, and a resume should
+read both before starting:
 
 - **DE-24 is UNBLOCKED and is not mine to close.** Where the breaker has to live
   to be pullable in an incident can now be answered BEFORE this layer's first
