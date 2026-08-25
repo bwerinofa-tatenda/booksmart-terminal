@@ -166,9 +166,9 @@ class LevelResolutionDetector(EpisodeDetector):
         break, because section 8(e)'s own `level_swept` rides an internal heatmap
         enrichment dict that never reaches the bus.
         """
+        resolved = self._expire(at)
         if outcome != "BROKEN":
-            return []
-        resolved: list[EpisodeEvent] = []
+            return resolved
         for contest in list(self.tracked):
             if not self._at_level(contest, level_price):
                 continue
@@ -180,28 +180,59 @@ class LevelResolutionDetector(EpisodeDetector):
         self, *, at: datetime, price_level: float, outcome: str
     ) -> list[EpisodeEvent]:
         """Feed one `AbsorptionEvent`. A HELD one at the level is a defence."""
+        resolved = self._expire(at)
         if outcome != "HELD":
-            return []
-        return self._defended(at=at, price_level=price_level)
+            return resolved
+        return resolved + self._defended(at=at, price_level=price_level)
 
     def on_marker(
         self, *, at: datetime, state: str, price_level: float
     ) -> list[EpisodeEvent]:
         """Feed one liquidity marker. A stack at the level is a defence."""
+        resolved = self._expire(at)
         if state not in self.CONFIRMING_MARKERS:
-            return []
-        return self._defended(at=at, price_level=price_level)
+            return resolved
+        return resolved + self._defended(at=at, price_level=price_level)
 
     def on_bar(self, *, closed_at: datetime) -> list[EpisodeEvent]:
-        """Feed one completed minute bar: the detector's only clock.
+        """Feed one completed minute bar.
 
         A level nobody answers has no next event to notice its deadline on, and
         fifteen minutes of nothing is exactly what EXPIRED is meant to record.
+        This is the only clock a contest that nothing touches ever gets, but it
+        is no longer the only place the deadline is applied: see `_expire`.
+        """
+        return self._expire(closed_at)
+
+    def _expire(self, at: datetime) -> list[EpisodeEvent]:
+        """Retire every contest the clock has passed, before anything answers.
+
+        Every handler runs this first, which the three answering handlers did
+        not do until the P3 phase review. The bar clock alone is not enough,
+        because it advances only when a trade arrives in a later minute, while
+        a sweep, an absorption and a marker all come off the book without a
+        print. So between a deadline and the next minute's first print a
+        contest was reachable by three handlers and unreachable by its own
+        clock, and on quiet tape that window has no upper bound.
+
+        Two defects, one cause. A late answer wrote PROMOTED on a row carrying
+        its own `resolution_deadline_s` and a duration longer than it, moving
+        the break-versus-hold split by exactly the population that should have
+        expired. And a late FIRST defence recorded `DEFENDED_ONCE` past the
+        deadline, after which the next bar tried to resolve the contest AT the
+        deadline and `resolve` refused to run time backwards; `_close` resolves
+        before removing, so that raise repeated on every minute close and took
+        the runner's own bar clock down with it.
+
+        The stamp needs no forward clamp, and that is a property of this method
+        rather than an omission: nothing can record a transition at or past a
+        deadline once every handler expires first, so `deadline` is always at or
+        after `last_transition_at` here. Add a clamp and no test can kill it.
         """
         return [
             self._close(contest, EpisodeVerdict.EXPIRED, at=contest.deadline)
             for contest in list(self.tracked)
-            if closed_at >= contest.deadline
+            if at >= contest.deadline
         ]
 
     def reset(
@@ -231,17 +262,27 @@ class LevelResolutionDetector(EpisodeDetector):
         The rule counts defences rather than counting either producer, which is
         what "holds repeatedly with the aggression absorbed" says: an absorption
         and a marker are the same evidence arriving by different routes.
+
+        Both stamps are clamped forward, and that follows from the same sentence:
+        the two routes are `runner.on_absorption` and `runner.on_marker`, and
+        nothing sequences them against each other the way the trade path
+        sequences prints, so either can arrive carrying a stamp behind the other
+        or behind the print that opened the contest. `holds` is incremented
+        before the `advance`, so an unclamped raise leaves the contest holding an
+        answer it never recorded, which is worse than losing the row.
+        `stop_run_reclaim` clamps the same call for the same reason.
         """
         resolved: list[EpisodeEvent] = []
         for contest in list(self.tracked):
             if not self._at_level(contest, price_level):
                 continue
             contest.holds += 1
+            stamp = max(at, contest.candidate.last_transition_at)
             if contest.holds >= self.HOLD_SIGNALS_REQUIRED:
-                self.advance(contest.candidate, "RESOLVED_HOLD", at=at)
-                resolved.append(self._close(contest, EpisodeVerdict.PROMOTED, at=at))
+                self.advance(contest.candidate, "RESOLVED_HOLD", at=stamp)
+                resolved.append(self._close(contest, EpisodeVerdict.PROMOTED, at=stamp))
             elif contest.holds == 1:
-                self.advance(contest.candidate, "DEFENDED_ONCE", at=at)
+                self.advance(contest.candidate, "DEFENDED_ONCE", at=stamp)
         return resolved
 
     @staticmethod
