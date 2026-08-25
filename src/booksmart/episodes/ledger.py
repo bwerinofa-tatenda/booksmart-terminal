@@ -1,10 +1,8 @@
 """The bias ledger (P4): a per-product long case and short case, each an
 evidence score that resolved episodes move and time decays.
 
-This module holds the ledger's configuration; the accumulator itself lands in
-the next commit. The split is deliberate rather than incidental: the config is
-the half that reaches `config/templates/`, which is a live bind mount, so it
-has its own deploy ordering and its own guard test.
+The config half of this module is what reaches `config/templates/`, which is a
+live bind mount, so it has its own deploy ordering and its own guard test.
 
 Every value here is a stated prior, not a measurement. Locked decision 6 ships
 priors as constants and logs them so P5's scorer has something to move away
@@ -22,7 +20,11 @@ additive sum clamped to [0, 1] and needs no squashing curve.
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
+from datetime import datetime
+
+from .events import EpisodeEvent, EpisodeVerdict
 
 # Episode type to the field carrying its weight. A mapping rather than a
 # `weights: dict` field because template sections are validated key by key
@@ -83,3 +85,129 @@ class LedgerConfig:
                 f"and to EpisodesTemplate together)"
             ) from None
         return getattr(self, field)
+
+
+@dataclass(frozen=True)
+class EvidenceContribution:
+    """One resolved episode's contribution to one case.
+
+    Kept with its own stamp so it decays individually. `weight` is signed: an
+    INVALIDATED episode files a negative contribution on the side it belonged
+    to rather than a positive one on the other side, because a long setup that
+    armed and failed is evidence against the long case and is not, by itself, a
+    reason to be short.
+    """
+
+    at: datetime
+    weight: float
+    episode_type: str
+    side: str
+    verdict: EpisodeVerdict
+    level_price: float
+
+    def decayed(self, at: datetime, half_life_s: float) -> float:
+        """The contribution's weight as of `at`.
+
+        Exponential on the half-life, so at exactly one half-life the weight is
+        exactly half, which is what makes the decay assertable on the boundary
+        rather than only in the tail.
+
+        `dt` floors at zero. The runner scores on minute closes, so a
+        resolution landing mid-minute is legitimately ahead of the close it is
+        first read at; that is a stamp ordering, not evidence that has yet to
+        age, and letting the exponent go negative would amplify it.
+        """
+        dt = max((at - self.at).total_seconds(), 0.0)
+        return self.weight * 0.5 ** (dt / half_life_s)
+
+
+class BiasLedger:
+    """The long case and short case for one product.
+
+    Not thread-safe and not asyncio-safe by design: it is driven from
+    `EpisodeRunner`, which is single-consumer on the event bus.
+    """
+
+    SIDES = ("LONG", "SHORT")
+
+    # A backstop, not the real bound. The epsilon prune is what actually keeps
+    # a case short: at the smallest shipped weight (0.05) and the 0.005 floor a
+    # contribution survives log2(0.05 / 0.005) = 3.3 half-lives, under two
+    # hours, and the detectors do not produce anything like 64 resolutions per
+    # side in that window. The cap exists so a detector that starts flapping
+    # cannot grow the deque without limit between prunes.
+    MAX_CONTRIBUTIONS = 64
+
+    def __init__(self, instrument: str, config: LedgerConfig | None = None) -> None:
+        self.instrument = instrument
+        self.config = config or LedgerConfig()
+        self._cases: dict[str, deque[EvidenceContribution]] = {
+            side: deque(maxlen=self.MAX_CONTRIBUTIONS) for side in self.SIDES
+        }
+
+    def observe(self, event: EpisodeEvent) -> None:
+        """File a resolved episode's evidence against its own case."""
+        weight = self._signed_weight(event)
+        if weight is None:
+            return
+        case = self._case(event.side)
+        self._prune(case, event.resolved_at)
+        case.append(
+            EvidenceContribution(
+                at=event.resolved_at,
+                weight=weight,
+                episode_type=event.episode_type,
+                side=event.side,
+                verdict=event.verdict,
+                level_price=event.level_price,
+            )
+        )
+
+    def score(self, side: str, at: datetime) -> float:
+        """The case's conviction as of `at`, on 0..1.
+
+        The decayed additive sum, clamped. Additive because section 5.3's
+        worked example is exactly additive on this scale; clamped rather than
+        squashed for the same reason, since a curve would put the worked
+        arithmetic out by an amount that depends on where on the curve it sat.
+        """
+        half_life_s = self.config.decay_half_life_s
+        total = sum(c.decayed(at, half_life_s) for c in self._case(side))
+        return min(1.0, max(0.0, total))
+
+    def _signed_weight(self, event: EpisodeEvent) -> float | None:
+        """The signed contribution, or None for an episode that files nothing.
+
+        EXPIRED files nothing. It is the deadline passing with nothing decided,
+        which counts against the prior that set the deadline - a fit the
+        episode log supports and P5 will use - and says nothing about
+        direction, so it must not move a case.
+        """
+        if event.verdict is EpisodeVerdict.EXPIRED:
+            return None
+        base = self.config.weight_for(event.episode_type)
+        if event.verdict is EpisodeVerdict.INVALIDATED:
+            return -base * self.config.invalidated_fraction
+        return base
+
+    def _case(self, side: str) -> deque[EvidenceContribution]:
+        try:
+            return self._cases[side]
+        except KeyError:
+            raise KeyError(
+                f"unknown ledger side {side!r}; the cases are {list(self.SIDES)} "
+                f"(EpisodeEvent.side is LONG/SHORT for every detector; a BUY/SELL "
+                f"value reaching here is a detector filing in the wrong vocabulary)"
+            ) from None
+
+    def _prune(self, case: deque[EvidenceContribution], at: datetime) -> None:
+        """Drop contributions decayed below epsilon, oldest first.
+
+        On write rather than on read so the score stays a pure function of the
+        contributions held, and so a case that stops receiving episodes keeps
+        its last few rather than being silently emptied by a query.
+        """
+        half_life_s = self.config.decay_half_life_s
+        epsilon = self.config.epsilon
+        while case and abs(case[0].decayed(at, half_life_s)) < epsilon:
+            case.popleft()
