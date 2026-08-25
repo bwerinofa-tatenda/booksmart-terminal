@@ -183,6 +183,14 @@ class EpisodeRunner:
             self._record(detector.reset(at=rolled_at, new_instrument=new_instrument))
         if new_instrument is not None:
             self.instrument = new_instrument
+            # The ledger holds the same label and is rebound with it, AFTER the
+            # in-flight resolutions above so those still file under the retired
+            # contract. Its two CASES are deliberately not cleared: the roll
+            # destroys the grid a candidate was opened against, but not which
+            # way the market is going, and the decay already covers staleness on
+            # a far shorter timescale than a roll.
+            if self.ledger is not None:
+                self.ledger.instrument = new_instrument
         self.levels.clear()
         self.instant_regime = ""
         self.confirmed_regime = ""
