@@ -43,6 +43,8 @@ from booksmart.core.types import (
     SVIUpdate,
     SweepEvent,
     TradeEvent,
+    ValueAreaAcceptanceEvent,
+    ValueAreaExcursionEvent,
 )
 from booksmart.episodes.runner import EpisodeRunner
 
@@ -269,6 +271,8 @@ _HANDLERS = {
     LiquidityMarkerEvent: "on_marker",
     AbsorptionEvent: "on_absorption",
     TradeEvent: "on_trade",
+    ValueAreaExcursionEvent: "on_value_area_excursion",
+    ValueAreaAcceptanceEvent: "on_value_area_acceptance",
 }
 
 
@@ -595,8 +599,8 @@ def test_seeding_leaves_the_detector_inert_and_the_reference_state_warm():
 
     assert writer.calls == []
     assert runner.open_minute is None
-    assert runner.detector.tracked == []
-    assert runner.detector.recent_pulls == []
+    assert runner.stop_run_reclaim.tracked == []
+    assert runner.stop_run_reclaim.recent_pulls == []
 
     level = episode["level"]
     assert runner.levels == {level["price"]: (level["role"], level["zone_width_ticks"])}
@@ -907,7 +911,7 @@ def test_a_contract_roll_resolves_an_in_flight_candidate_rather_than_dropping_it
     runner.on_key_level(_key_level(seen, 4620.0, "support", 20))
     at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
     runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
-    assert runner.detector.tracked != []
+    assert runner.stop_run_reclaim.tracked != []
 
     runner.reset("GCG7", at=datetime(2026, 8, 21, 6, 45, tzinfo=_UTC))
 
@@ -915,7 +919,7 @@ def test_a_contract_roll_resolves_an_in_flight_candidate_rather_than_dropping_it
     row = writer.calls[0][1]
     assert row["verdict"] == "INVALIDATED"
     assert row["resolved_at"] == datetime(2026, 8, 21, 6, 45, tzinfo=_UTC)
-    assert runner.detector.tracked == []
+    assert runner.stop_run_reclaim.tracked == []
 
 
 def test_a_roll_stamped_behind_the_break_still_produces_its_row():
@@ -1024,12 +1028,12 @@ def test_the_drain_resolves_everything_in_flight_as_invalidated():
 
     at = datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC)
     runner.on_sweep(_sweep(at, 4620.0, Side.SELL, -6.0))
-    assert runner.detector.tracked != []
+    assert runner.stop_run_reclaim.tracked != []
     assert writer.calls == []
 
     runner.drain(at=at + timedelta(seconds=30))
 
-    assert runner.detector.tracked == []
+    assert runner.stop_run_reclaim.tracked == []
     assert [row["verdict"] for _, row in writer.calls] == ["INVALIDATED"]
 
 
@@ -1216,3 +1220,201 @@ def test_the_off_branch_says_so_at_warning():
     assert isinstance(message, ast.Constant)
     assert message.value.startswith("episodes.disabled")
     assert "EPISODE_LOG_ENABLED" in message.value
+
+
+# --- BREAK_ACCEPT wiring (P3) -----------------------------------------------
+#
+# The second detector reaches the runner through two streams the first one
+# never used, and the wiring is where a pattern goes dark without saying so.
+# These pin the four places it can: the subscription, the seeding gate, the
+# minute close that carries the deadline, and the session boundary.
+
+_VAH = 3412.5
+_VAL = 3400.0
+_RUN_AT = datetime(2026, 8, 21, 14, 3, 0, tzinfo=_UTC)
+
+
+def _excursion(
+    at: datetime,
+    kind: str,
+    side: str = "above",
+    edge_price: float = _VAH,
+    min_closes: int = 3,
+    min_volume: int = 2000,
+    instrument: str = "GCZ6",
+) -> ValueAreaExcursionEvent:
+    return ValueAreaExcursionEvent(
+        instrument=instrument,
+        timestamp=at,
+        kind=kind,
+        side=side,
+        edge_price=edge_price,
+        close_price=edge_price + 0.5,
+        closes=1,
+        volume_outside=800,
+        value_area_low=_VAL,
+        value_area_high=_VAH,
+        min_closes=min_closes,
+        min_volume=min_volume,
+    )
+
+
+def _acceptance(
+    at: datetime,
+    side: str = "above",
+    edge_price: float = _VAH,
+    instrument: str = "GCZ6",
+) -> ValueAreaAcceptanceEvent:
+    return ValueAreaAcceptanceEvent(
+        instrument=instrument,
+        timestamp=at,
+        side=side,
+        edge_price=edge_price,
+        close_price=edge_price + 0.8,
+        consecutive_closes=3,
+        volume_outside=4200,
+        value_area_low=_VAL,
+        value_area_high=_VAH,
+        min_closes=3,
+        min_volume=2000,
+    )
+
+
+def _break_accept_rows(writer: _SpyWriter) -> list[dict]:
+    return [row for _, row in writer.calls if row["episode_type"] == "BREAK_ACCEPT"]
+
+
+async def test_the_excursion_and_acceptance_streams_reach_a_promoted_row():
+    """Through a real bus rather than by calling the handlers, because the
+    subscription map is the failure mode: a type left out loses the stream
+    silently and the pattern simply never opens."""
+    runner, writer = _runner()
+    bus = EventBus()
+    runner.subscribe(bus)
+
+    await bus.publish(_excursion(_RUN_AT, "STARTED"))
+    await bus.publish(_acceptance(_RUN_AT + timedelta(seconds=240)))
+
+    rows = _break_accept_rows(writer)
+    assert len(rows) == 1
+    assert rows[0]["verdict"] == "PROMOTED"
+    assert rows[0]["side"] == "LONG"
+    assert rows[0]["level_price"] == _VAH
+    assert rows[0]["resolved_at"] == _RUN_AT + timedelta(seconds=240)
+
+
+def test_the_prior_on_the_row_is_the_one_the_tracker_reported():
+    """Not the one this layer could look up. The tracker judged the run, so a
+    second reader of the same config would agree with it right up until the day
+    the config moved and one of the two was restarted."""
+    runner, writer = _runner()
+
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED", min_closes=5, min_volume=9000))
+    runner.on_value_area_acceptance(_acceptance(_RUN_AT + timedelta(seconds=300)))
+
+    (row,) = _break_accept_rows(writer)
+    assert row["priors"]["acceptance_min_closes"] == 5
+    assert row["priors"]["acceptance_min_volume"] == 9000
+
+
+def test_the_regime_pair_the_runner_holds_rides_the_break_accept_row():
+    runner, writer = _runner()
+    runner.on_svi_update(_svi(_RUN_AT - timedelta(seconds=30), "TRENDING_LONG", "DRIFT_LONG"))
+
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+    runner.on_value_area_acceptance(_acceptance(_RUN_AT + timedelta(seconds=240)))
+
+    (row,) = _break_accept_rows(writer)
+    assert row["instant_regime"] == "TRENDING_LONG"
+    assert row["confirmed_regime"] == "DRIFT_LONG"
+
+
+def test_seeding_drops_the_excursion_rather_than_the_row():
+    """Both kinds are gated, and both have to be: one opens a candidate and the
+    other resolves it. A candidate opened from replayed tape would resolve into
+    a live row once seeding ended, double-counting a base rate the seeder
+    replays on every restart."""
+    runner, writer = _runner()
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+        runner.on_value_area_acceptance(_acceptance(_RUN_AT + timedelta(seconds=240)))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    assert writer.calls == []
+    assert runner.break_accept.tracked is None
+
+
+def test_a_quiet_run_expires_on_the_minute_close_at_its_deadline():
+    """The bar reaches BREAK_ACCEPT as a stamp and nothing else. A run whose
+    tape stopped printing has no event of its own left to arrive, so without
+    this heartbeat it would sit open until a roll or a shutdown found it."""
+    runner, writer = _runner()
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+
+    deadline = _RUN_AT + timedelta(seconds=runner.break_accept.ACCEPTANCE_DEADLINE_S)
+    for offset in (0, 1801, 1862):
+        runner.on_trade(_trade(_RUN_AT + timedelta(seconds=offset), 3413.0))
+
+    (row,) = _break_accept_rows(writer)
+    assert row["verdict"] == "EXPIRED"
+    assert row["resolved_at"] == deadline
+
+
+def test_the_daily_reset_resolves_the_run_the_tracker_just_forgot():
+    """The same block calls ``volume_profile.reset_session()``, which drops the
+    run inside the tracker without publishing anything. A candidate left here
+    waits for a rejection its own upstream can no longer send."""
+    runner, writer = _runner()
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+    last_print = _RUN_AT + timedelta(seconds=90)
+    runner.on_trade(_trade(last_print, 3413.0))
+
+    runner.reset_daily()
+
+    (row,) = _break_accept_rows(writer)
+    assert row["verdict"] == "INVALIDATED"
+    assert row["resolved_at"] == last_print
+    assert runner.break_accept.tracked is None
+
+
+def test_the_daily_reset_leaves_a_stop_run_candidate_in_flight():
+    """The asymmetry is deliberate. A reclaim can still legitimately arrive
+    after the boundary because the candidate holds its own level price; an
+    acceptance run cannot, because its upstream forgot it."""
+    runner, writer = _runner()
+    runner.on_key_level(
+        _key_level(datetime(2026, 8, 21, 6, 40, tzinfo=_UTC), 4620.0, "support", 20)
+    )
+    runner.on_sweep(
+        _sweep(datetime(2026, 8, 21, 6, 44, 55, tzinfo=_UTC), 4620.0, Side.SELL, -6.0)
+    )
+    assert runner.stop_run_reclaim.tracked != []
+
+    runner.reset_daily()
+
+    assert runner.stop_run_reclaim.tracked != []
+    assert writer.calls == []
+
+
+def test_the_drain_resolves_a_run_outside_the_value_area():
+    runner, writer = _runner()
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+
+    runner.drain(at=_RUN_AT + timedelta(seconds=120))
+
+    (row,) = _break_accept_rows(writer)
+    assert row["verdict"] == "INVALIDATED"
+    assert row["resolved_at"] == _RUN_AT + timedelta(seconds=120)
+
+
+def test_a_contract_roll_rebinds_break_accept_as_well():
+    runner, writer = _runner()
+
+    runner.reset("GCG7", at=_RUN_AT)
+    runner.on_value_area_excursion(_excursion(_RUN_AT + timedelta(seconds=60), "STARTED"))
+    runner.on_value_area_acceptance(_acceptance(_RUN_AT + timedelta(seconds=300)))
+
+    (row,) = _break_accept_rows(writer)
+    assert row["instrument"] == "GCG7"
