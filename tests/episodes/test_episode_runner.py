@@ -2348,6 +2348,32 @@ def test_the_flag_defaults_off_when_no_reader_is_given():
     assert ledger.checked == [False]
 
 
+def test_a_stub_ledger_is_not_silently_taking_the_failure_path():
+    """The guard on the stubs above, and it caught a live drift.
+
+    `_feed_ledger` contains its own exceptions on purpose, which means a stub
+    that has fallen behind the object it stands for does not fail a test - it
+    routes the run through `episodes.ledger_failed` and every assertion still
+    holds, because each of them is on state the stub recorded BEFORE the
+    attribute the runner wanted was missing. The arms above would have gone on
+    passing while covering the error path instead of the path they name.
+
+    That is not hypothetical: adding the counterfactual fields to the emission
+    line left `_SpyLedger.emission_check` returning a namespace without them,
+    and this arm is what surfaces it. Assert on the absence of the failure
+    event rather than on the stub's shape, so it also catches the next field
+    the runner reads.
+    """
+    ledger = _SpyLedger()
+    runner, _ = _runner(ledger=ledger, emission_enabled=None)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert [entry for entry in logs if entry["event"] == "episodes.ledger_failed"] == []
+    assert ledger.checked == [False]
+
+
 def test_a_contract_roll_rebinds_the_ledger_too():
     """The same pairing the detector list exists to enforce, one layer along.
 
