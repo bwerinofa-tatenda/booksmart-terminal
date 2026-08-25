@@ -38,6 +38,7 @@ from booksmart.core import runtime_flags
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import (
     AbsorptionEvent,
+    FlowAbsorptionEvent,
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     Side,
@@ -1873,3 +1874,258 @@ def test_the_drain_resolves_a_contest_in_flight():
     (row,) = _lr_rows(writer)
     assert row["verdict"] == "INVALIDATED"
     assert row["resolved_at"] == _LR_AT.replace(minute=50)
+
+
+# --- P3: the FLOW_ABSORPTION routing ------------------------------------------
+#
+# The detector is replayed against real stored tape in `test_flow_absorption.py`,
+# which hands it a reference price as an argument. These arms ask where that
+# argument comes from, because it is the whole of this detector's wiring: it
+# holds no level grid, no size floor and no clock, so everything on the row that
+# is not one of its two sample constants arrives either from the runner or from
+# the producer's own event.
+#
+# The reference is the genuinely new thing here. The other four patterns open on
+# a price the event itself carries; this one opens on a price the RUNNER holds,
+# which is what makes an event landing before the first print of the process a
+# route to a candidate measured from zero.
+
+_FA_REFERENCE = 4600.0
+_FA_CONTAINING_CLOSE = 4602.0
+
+
+def _fa_at(minute: int, second: int) -> datetime:
+    return datetime(2026, 8, 21, 9, minute, second, tzinfo=_UTC)
+
+
+_FA_OPENING = _fa_at(30, 10)
+_FA_AT = _fa_at(30, 20)
+
+# Every print is a single lot, below the large-print floor, so this tape drives
+# the minute closes and reaches no other detector. The minute the event landed in
+# goes on to close two points ABOVE the reference, which is what makes the early
+# sample read with the buyer while the verdict goes against him, and what gives
+# the arm below a second candidate reference to be wrong about.
+_FA_TAPE: list[tuple[datetime, float]] = [
+    (_fa_at(30, 40), _FA_CONTAINING_CLOSE),
+    (_fa_at(31, 30), 4601.0),
+    (_fa_at(32, 30), 4599.0),
+    (_fa_at(33, 30), 4597.0),
+    (_fa_at(34, 30), 4590.0),
+    (_fa_at(35, 30), 4592.0),
+    (_fa_at(36, 30), 4593.0),
+]
+
+
+def _flow_absorption(
+    at: datetime,
+    side: Side = Side.BUY,
+    detection_method: str = "FLOW_DELTA",
+    window_seconds: int = 300,
+    delta_threshold: int = 550,
+    returns_floor_points: float = 5.0,
+    instrument: str = "GCZ6",
+) -> FlowAbsorptionEvent:
+    """The producer's own event, with a GC-shaped set of thresholds.
+
+    ``directional_return_points`` is filled in and deliberately never read: it is
+    the producer's BACKWARD measure over its own window, and every row it writes
+    sits below the floor by construction, so the forward question this layer asks
+    cannot be answered from it.
+    """
+    return FlowAbsorptionEvent(
+        instrument=instrument,
+        timestamp=at,
+        detection_method=detection_method,
+        timeframe="5m",
+        window_seconds=window_seconds,
+        side=side,
+        returns_points=1.4,
+        directional_return_points=0.3,
+        returns_floor_points=returns_floor_points,
+        delta=780,
+        delta_threshold=delta_threshold,
+    )
+
+
+def _fa_rows(writer: _SpyWriter) -> list[dict]:
+    return [row for _, row in writer.calls if row["episode_type"] == "FLOW_ABSORPTION"]
+
+
+def _absorbed(runner: EpisodeRunner, event: FlowAbsorptionEvent | None = None) -> None:
+    """One print for the reference, the event ten seconds later, then the tape."""
+    runner.on_trade(_trade(_FA_OPENING, _FA_REFERENCE))
+    runner.on_flow_absorption(event if event is not None else _flow_absorption(_FA_AT))
+    for at, price in _FA_TAPE:
+        runner.on_trade(_trade(at, price))
+
+
+async def test_the_flow_absorption_stream_reaches_a_promoted_row():
+    """Through a real bus rather than by calling the handler, because the
+    subscription map is the failure mode: a type left out loses the stream
+    silently and the pattern never opens at all.
+
+    The stamp is the second half of the arm. Nothing happens to this episode at
+    09:36:00. That is only the bar which revealed where the tape had got to by
+    09:35:20, and a row stamped there would report the deadline as five minutes
+    and forty seconds, which is a fact about feed cadence rather than about the
+    market.
+    """
+    runner, writer = _runner()
+    bus = EventBus()
+    runner.subscribe(bus)
+
+    await bus.publish(_trade(_FA_OPENING, _FA_REFERENCE))
+    await bus.publish(_flow_absorption(_FA_AT))
+    for at, price in _FA_TAPE:
+        await bus.publish(_trade(at, price))
+
+    (row,) = _fa_rows(writer)
+    assert row["verdict"] == "PROMOTED"
+    assert row["side"] == "LONG"
+    assert row["opened_at"] == _FA_AT
+    assert row["resolved_at"] == _FA_AT + timedelta(
+        seconds=runner.flow_absorption.VERDICT_DEADLINE_S
+    )
+    assert [phase for phase, _ in row["transitions"]] == ["FLOW_DELTA", "EARLY_WITH"]
+
+
+def test_the_reference_is_the_last_print_and_not_the_bar_it_landed_in():
+    """The runner supplies the reference, and this is the arm that says which
+    price it supplies.
+
+    The event lands ten seconds after a print at 4600.0, in a minute that goes on
+    to close at 4602.0. Only one of those is available when the event arrives;
+    the other is two points away and eighty seconds in the future.
+
+    Two points is worth a verdict here. The tape ends ten points below the
+    reference against a floor of eleven, so it EXPIRES; measured from the
+    minute's close instead it is twelve points and the row would read PROMOTED.
+    """
+    runner, writer = _runner()
+
+    _absorbed(runner, _flow_absorption(_FA_AT, returns_floor_points=11.0))
+
+    (row,) = _fa_rows(writer)
+    assert row["level_price"] == _FA_REFERENCE
+    assert row["verdict"] == "EXPIRED"
+
+
+def test_an_event_before_the_first_print_opens_nothing():
+    """There is nowhere for the reference to come from yet.
+
+    Before the first trade the runner's last price is still its initial 0.0, and
+    a candidate opened on that measures the whole of the move from zero, so it
+    logs PROMOTED against any tape at all. Dropping the event loses one episode;
+    keeping it writes a row that is false rather than missing.
+
+    The second half is the control. Without it this passes on a runner that
+    routes the stream nowhere.
+    """
+    runner, writer = _runner()
+
+    runner.on_flow_absorption(_flow_absorption(_FA_AT))
+
+    assert runner.flow_absorption.tracked == []
+    assert writer.calls == []
+
+    runner.on_trade(_trade(_FA_OPENING, _FA_REFERENCE))
+    runner.on_flow_absorption(_flow_absorption(_FA_AT))
+
+    assert len(runner.flow_absorption.tracked) == 1
+
+
+def test_seeding_drops_the_flow_the_layer_would_open_on():
+    """The handler opens a candidate, so it is gated. A candidate opened on
+    replayed tape would resolve into a live row once seeding ended, inflating a
+    base rate the seeder replays on every restart.
+
+    The reference print is fed outside the flag, so what this removes is the
+    event alone rather than the state the event needs.
+    """
+    runner, writer = _runner()
+    runner.on_trade(_trade(_FA_OPENING, _FA_REFERENCE))
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_flow_absorption(_flow_absorption(_FA_AT))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    assert writer.calls == []
+    assert runner.flow_absorption.tracked == []
+
+    runner.on_flow_absorption(_flow_absorption(_FA_AT))
+
+    assert len(runner.flow_absorption.tracked) == 1
+
+
+def test_the_row_is_written_from_the_producers_own_event():
+    """Side and all three thresholds come off the event, not off this layer.
+
+    The floor is the one with teeth. This tape ends ten points with the seller,
+    which the default of five would call INVALIDATED; the event's own floor of
+    twelve is what makes it EXPIRED. So the verdict is part of the assertion
+    rather than the priors being read back in isolation, where a row carrying
+    the right numbers beside a verdict reached with the wrong ones would pass.
+
+    The regime pair is the mirror image: it is on the row because the RUNNER
+    holds it, the event carrying no regime of its own, and this is the one
+    pattern of the five that gates on neither.
+    """
+    runner, writer = _runner()
+    runner.on_svi_update(_svi(_fa_at(29, 0), "TRENDING_SHORT", "DRIFT_SHORT"))
+
+    _absorbed(
+        runner,
+        _flow_absorption(
+            _FA_AT,
+            side=Side.SELL,
+            detection_method="LARGE_TRADE_FT",
+            window_seconds=600,
+            delta_threshold=900,
+            returns_floor_points=12.0,
+        ),
+    )
+
+    (row,) = _fa_rows(writer)
+    assert row["side"] == "SHORT"
+    assert row["verdict"] == "EXPIRED"
+    assert row["priors"]["returns_floor_points"] == 12.0
+    assert row["priors"]["delta_threshold"] == 900
+    assert row["priors"]["window_seconds"] == 600
+    assert row["instant_regime"] == "TRENDING_SHORT"
+    assert row["confirmed_regime"] == "DRIFT_SHORT"
+    assert [phase for phase, _ in row["transitions"]] == [
+        "LARGE_TRADE_FT",
+        "EARLY_AGAINST",
+    ]
+
+
+def test_the_drain_resolves_a_flow_episode_in_flight():
+    """The detector is in the lifecycle tuple, so the shutdown drain reaches it.
+    Five minutes is the shortest deadline of the five patterns, and a process
+    stopping inside one still leaves an opened episode with no row, which is the
+    denominator hole locked decision 3 rules against."""
+    runner, writer = _runner()
+    runner.on_trade(_trade(_FA_OPENING, _FA_REFERENCE))
+    runner.on_flow_absorption(_flow_absorption(_FA_AT))
+
+    runner.drain(at=_fa_at(32, 0))
+
+    (row,) = _fa_rows(writer)
+    assert row["verdict"] == "INVALIDATED"
+    assert row["resolved_at"] == _fa_at(32, 0)
+
+
+def test_a_contract_roll_rebinds_flow_absorption_as_well():
+    """The same tuple reached by the other lifecycle call. A candidate opened
+    after a roll and stamped on the retired contract is the failure the pairing
+    of the named attributes and the detector list exists to make hard."""
+    runner, writer = _runner()
+
+    runner.reset("GCG7", at=_fa_at(29, 0))
+    _absorbed(runner)
+
+    (row,) = _fa_rows(writer)
+    assert row["instrument"] == "GCG7"
