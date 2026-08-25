@@ -1,7 +1,7 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phases 0-3 COMPLETE — all 3 reports landed and committed, UNREAD
+STATUS: Phases 0-3 COMPLETE — 3 reports READ; deploy safety check RUN and FAILED
 LAST UPDATED: 2026-08-25
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
@@ -20,12 +20,59 @@ DONE:
     for the five evaluations they depend on (0cbfdcb4). Allocated AFTER the
     dispatch rather than in the turn each call was taken, which is late by
     D373; recorded here rather than backdated.
-NEXT: Phase 4 step 2 — READ the three reports, which are on disk and
-  committed at e6143432 and have NOT been read by anyone:
+NEXT: Phase 4 step 3 — fix the two council blockers, THEN re-check deploy.
+  ⛔ DEPLOY SAFETY CHECK RUN 2026-08-25T12:19Z. VERDICT: NOT SAFE, on two
+  independent counts, and the second one is the operator's call, not mine.
+
+  (1) Two council BLOCKERS are unfixed on the live emission path, both
+      confirmed still present in the tree at this check:
+        O1 detector.py:182-184 — `_accumulate_candidate` sits inside
+           `if not cooling:`, so a live PENDING candidate stops taking
+           volume while its level is cooled. Real absorption becomes a
+           fizzle. Blast radius NQ 27 levels / 6.50 pts for 30s.
+        O2 detector.py:367 — `_check_ratio_exit` fires BROKEN on
+           `directional > hold_band_ticks` (ES 3t / GC 7t / NQ 14t)
+           against break bands of 13 / 40 / 95. Makes completion
+           criterion 2 unachievable by construction.
+      Codex's single MAJOR is the mirror of O1 from the other side.
+
+  (2) A DEPLOY IS NOT PATH-SELECTIVE AND WOULD SHIP THE OTHER SESSION'S
+      WORK. Measured against the running image (2026-08-24T11:17:13Z):
+      28 code-path commits would ship and only 3 are this sprint's
+      (63fc017c, e805452c, 9d3315c4). The other 25 are the peer session's
+      episodes / loading / volume-profile / axis-r / cvd-badge / history
+      / svi work. On top of that, `src/booksmart/episodes/runner.py`
+      carries 52 UNCOMMITTED lines of theirs right now; deploy.ps1:466
+      gates on that and D344 says the answer is -Force, which
+      deploy.ps1:472-474 warns ships an image matching no commit. The
+      operator's stated constraint was that the peer's work deploys
+      later, and a whole-tree image build cannot honour that.
+      No new alembic migrations, so the migrate step is a no-op.
+
+  ⚠️ AND THE CURRENT STATE IS ITSELF THE HAZARD X1 NAMED, so "do nothing"
+  is not a safe resting place either: the new bands are live on the
+  config/ bind mount against an image carrying NONE of the new detector
+  code, so any single product restart pairs break_band_ticks 40/13/95
+  with legacy emission logic. Watchdog and the 5-minute autoheal task
+  both run. Either revert 9d3315c4's three template hunks until the
+  deploy is imminent, or accept the window in writing with the exposure
+  named. Holding pending the operator's answer on (2), because the two
+  resolutions are opposite and reverting-then-unreverting a live mount
+  is its own risk.
+
+  PRIOR STEP, kept for the citation trail — Phase 4 step 2 READ the three
+  reports committed at e6143432:
     docs/absorption-sweep-council-2026-08-25.md        (33.5 KB, opus)
     docs/absorption-sweep-council-codex-2026-08-25.md  (10.6 KB, codex)
     docs/absorption-sweep-scope-review.md              (11.4 KB, scope)
-  ⚠️ CHECK EACH FOR TRUNCATION BEFORE TRUSTING IT. Both Claude-side
+  ⚠️ THE SCOPE REVIEW IS TRUNCATED: its `Unasked` heading reads
+  "_(pending final sweep)_" and its counts/verdict read "_(pending)_",
+  so that axis is NOT covered and its silence must not be read as clean.
+  Re-dispatch it. The two council legs are complete (both NEEDS-FIXES).
+  Codex's own full-suite figures (9 failed / 149 errors) are sandbox
+  WinError 5 temp-path artifacts, not real; my run at the same tree gave
+  6653 passed / 27 skipped / 0 failed.
+  ⚠️ Both Claude-side
   agents died on a monthly spend limit immediately after writing, and
   each one's last words suggest it may have been mid-write: the opus
   leg's was "Now writing my blind leg in full" and the scope agent's
