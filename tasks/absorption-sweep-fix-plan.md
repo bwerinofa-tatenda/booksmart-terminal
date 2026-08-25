@@ -244,9 +244,17 @@ percentile (p90) for the symmetric reason: crossing it should be unusual.
 **Correction 2 — the measured quantity was wrong for `break`.** The first P0.2 run used
 `high - low`, a RANGE. The detector measures peak `|mid - anchor_mid|`, an excursion from
 a fixed start, which for a 1-minute bar is exactly `greatest(high - open, open - low)`.
-Range overstates one-sided excursion by roughly 2x, so the first run's p90 figures
+Range overstates one-sided excursion, so the first run's p90 figures
 (ES 18 / GC 52 / NQ 137.6) are discarded. Re-measured with the correct expression; no
 fudge factor is needed.
+
+⚠️ **This paragraph said "by roughly 2x" and that figure was wrong; corrected 2026-08-25
+after measuring it.** On the same 14 days of RTH minutes the ratio of range to excursion is
+**1.17 (ES) / 1.27 (GC) / 1.29 (NQ)**, not 2. The 2x came from a theoretical expectation and
+was never measured against this tape. **It changed no band**, because the bands were computed
+from the excursion expression directly rather than by deflating a range, so the discard above
+stands on the statistic being wrong rather than on its magnitude. Full measurement, including
+why active-minute excursion coincidentally reads the same as all-minute range, is ledger 8.18.
 
 **P0.2 results (14 days, RTH, active minutes = volume at or above the product's own
 median minute volume; n ~1,960 per product):**

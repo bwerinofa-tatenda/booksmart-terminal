@@ -4610,3 +4610,66 @@ stands, so that arm has to be constructed rather than replayed, and the branch's
 an open question worth measuring properly before anything is conditioned on it. See 8.15 for the
 neighbouring finding that break bands themselves sit inside the one-minute noise floor on all three
 products, which is one plausible reason BROKEN dominates.
+
+## 8.18 Range is not excursion, and conditioning on active minutes almost exactly cancels the difference
+
+Measured, 2026-08-25, 14 days of RTH `public.minute_bars`, 3,910 minutes per product, in each
+product's own ticks. This is the calibration behind the recalibrated break and hold bands, and it
+corrects a magnitude stated in `tasks/absorption-sweep-fix-plan.md`.
+
+A level detector that opens a candidate at a price and watches for 45 seconds measures **excursion
+from a fixed anchor**, which for a one-minute bar is `greatest(high - open, open - low)`. It does
+not measure **range**, `high - low`. The two are routinely conflated, and 8.15 quotes the range.
+
+| product | range p50, all minutes | excursion p50, all minutes | excursion p50, active minutes | excursion p90, active minutes |
+|---|---|---|---|---|
+| ES | 7 | 6 | 8 | 15 |
+| GC | 19 | 15 | 23 | 46 |
+| NQ | 45 | 35 | 52 | 109 |
+
+Two effects run in opposite directions and very nearly cancel. Excursion is about **0.78 of range**
+on the same minutes (ES 0.86, GC 0.79, NQ 0.78), because a bar's high and low usually sit on
+opposite sides of its open. Restricting to **active minutes**, meaning volume at or above the
+product's own median minute volume, raises excursion by about **1.45**. The product of the two is
+close to 1, which is why the median excursion on active minutes (8 / 23 / 52) reads almost
+identically to the median range on all minutes (7 / 19 / 45) and can be mistaken for it. They are
+different statistics on different samples that happen to agree.
+
+**The correction.** The plan records that range "overstates one-sided excursion by roughly 2x". It
+does not. Measured on the same minutes the factor is **1.17 to 1.29**, not 2. The 2x figure came
+from a theoretical expectation rather than from this tape and was never measured. It changed no
+band, because the bands were computed from the excursion expression directly rather than by
+deflating a range, but the number should not be carried forward.
+
+Consequence for calibration on these products: state which statistic and which sample a threshold
+was cut from, because on this tape the two most natural choices differ by a factor of about 1.85
+(all-minute excursion p50 versus active-minute excursion p50) while two others agree by accident.
+
+## 8.19 No sweep or absorption class shows forward directional edge distinguishable from a coin flip
+
+Measured, 2026-08-25, on the full stored history 2026-06-08 to 2026-08-25: 1,742 rows of
+`public.sweep_events` and 1,292 of `public.absorption_events`, scored against `public.minute_bars`
+closes at +1m, +5m and +15m, signed into the event's own direction. Twenty-four cells, four classes
+(one-sided sweep, mixed sweep, HELD, REJECTED) across three products.
+
+The continuation rate against a 0.5 null, largest |z| in any cell, is **2.31**. The Bonferroni
+threshold for 24 comparisons is **2.87**, so nothing clears it. Events also arrive in bursts that
+share forward windows, so effective n is below row n and the true z values are smaller still. Gold's
+one-sided sweeps, the class with the most rows at 792 and the cleanest label at 91% one-sided, read
+**0.472 at five minutes and 0.494 at fifteen**, which is as flat as the sample can express.
+
+**A prediction stated before the run was refuted.** The prediction was that gold's one-sided sweeps
+would show continuation. They do not. Recorded here because the refutation is the finding: the
+mechanism looked sound from the tape's construction and did not survive contact with the outcome.
+
+**What this does and does not license, and the boundary matters.** It does not license "these events
+are worthless". Close-to-close return at a fixed horizon is a crude instrument; these events are
+context fed to specialists alongside other dimensions rather than standalone entry signals; and an
+absorption HELD asserts something about a **level**, not about the next five minutes' close. What it
+does license is refusing to certify any change to this channel by a forward-return yardstick, since
+an instrument that cannot discriminate cannot certify. The open question is whether the channel
+carries information under some conditioning at all, which needs its own design: conditional on level
+and regime, and scored by excursion against the level rather than by close-to-close return. Until
+that is measured, no probability quoted off this channel is supported. Neighbouring entries: 8.16
+measures the same flatness on the separate flow-absorption table, and 8.4 makes the prior point that
+any probability attached to this stream is conditioned on it having fired at all.
