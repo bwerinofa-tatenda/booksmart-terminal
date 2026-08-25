@@ -162,8 +162,16 @@ async def test_impact_early_exit_emits_sweep_before_deadline():
 
 
 @pytest.mark.asyncio
-async def test_ratio_sweep_requires_displacement():
-    """RATIO fires only when one-sided flow ALSO displaces the mid past hold band."""
+async def test_ratio_sweep_requires_break_band_displacement():
+    """RATIO needs the SAME displacement evidence a sweep label claims.
+
+    This test used to assert the opposite: that +4 ticks against a 5-tick break
+    band emitted RATIO. That is a sweep whose displacement sits INSIDE the band
+    the sprint calibrated as "what ordinary sub-minute tape does anyway", so the
+    label carried no information. Gating RATIO on the hold band also meant the
+    Phase 3 recalibration moved it as a side effect: it left GC firing at 7
+    ticks while IMPACT needed 41.
+    """
     bus = EventBus()
     sweeps: list[SweepEvent] = []
     bus.subscribe(SweepEvent, sweeps.append)
@@ -182,21 +190,16 @@ async def test_ratio_sweep_requires_displacement():
 
     # Open a candidate anchored at 3350 (below sweep_min_volume so no early sweep).
     assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
-    # Mid drifts to +4 ticks (between hold 3 and break 5) and one-sided flow crosses
-    # sweep_min_volume -> RATIO now has displacement evidence.
+    # Mid drifts to +4 ticks (past hold 3, still inside break 5) and one-sided
+    # flow crosses sweep_min_volume. Volume evidence alone is not a sweep.
     book.mid = 3350.4
     event = await detector.on_trade(_trade(Side.BUY, 50, _BASE_TS + timedelta(seconds=1)))
     await asyncio.sleep(0)
 
-    assert event is not None
-    assert isinstance(event, SweepEvent)
-    assert event.detection_method == "RATIO"
-    assert event.outcome == "BROKEN"
-    assert event.one_sided is True
-    assert event.volume_delta_ratio == 1.0
-    assert event.displacement_ticks == pytest.approx(4.0)
-    assert event.confirmation_window_s == pytest.approx(1.0)
-    assert sweeps[-1] is event
+    assert event is None
+    assert sweeps == []
+    # Still pending: it can yet break, be rejected, or hold.
+    assert 3350.0 in detector._candidates
 
 
 @pytest.mark.asyncio
@@ -1263,3 +1266,148 @@ async def test_zero_absorbing_anchor_is_recaptured_within_the_window():
     assert len(absorptions) == 1
     assert absorptions[0].outcome == "HELD"
     assert absorptions[0].refill_ratio is not None
+
+
+@pytest.mark.asyncio
+async def test_cooled_level_keeps_feeding_a_pending_candidate():
+    """A cooldown suppresses NEW candidates; it must not starve an open one.
+
+    The mixed-break branch leaves a candidate PENDING on an explicit promise,
+    written at the branch itself: "if the flow later turns one-sided the
+    candidate can still resolve". A band-wide cooldown lands on the neighbours
+    of every emission, so gating accumulation on it withdrew that promise for
+    exactly those levels. The candidate stops taking volume and stops retrying
+    its anchor, and can then only fizzle.
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(cooldown_ms=30_000, hold_band_ticks=3.0), order_book=book
+    )
+
+    # Mixed 30/30 at 3350.2: promotes on total volume, share 0.50 < 0.60.
+    await detector.on_trade(_trade(Side.BUY, 30, _BASE_TS, price=3350.2))
+    await detector.on_trade(_trade(Side.SELL, 30, _BASE_TS, price=3350.2))
+    assert 3350.2 in detector._candidates
+
+    # One-sided at 3350.0 breaks favourably and cools 3349.7-3350.3.
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS, price=3350.0))
+    book.mid = 3351.0
+    assert isinstance(
+        await detector.on_trade(
+            _trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0)
+        ),
+        SweepEvent,
+    )
+    assert 3350.2 in detector._cooldowns
+    assert 3350.2 in detector._candidates, "the mixed neighbour must survive the break"
+
+    # 10 more BUY lots: 40/30 keeps share at 0.571, so it stays pending and the
+    # only thing under test is whether the volume landed.
+    await detector.on_trade(_trade(Side.BUY, 10, _BASE_TS + timedelta(seconds=2), price=3350.2))
+
+    assert detector._candidates[3350.2].total_volume == 70
+
+
+@pytest.mark.asyncio
+async def test_cooled_candidate_that_turns_one_sided_still_resolves():
+    """The end of the same promise: a cooled candidate can still emit.
+
+    Starving accumulation did not merely lose volume, it removed the only route
+    by which a mixed-break candidate reaches a verdict. Under the defect this
+    candidate can reach nothing but the deadline fizzle.
+    """
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(cooldown_ms=30_000, hold_band_ticks=3.0), order_book=book
+    )
+
+    await detector.on_trade(_trade(Side.BUY, 30, _BASE_TS, price=3350.2))
+    await detector.on_trade(_trade(Side.SELL, 30, _BASE_TS, price=3350.2))
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS, price=3350.0))
+    book.mid = 3351.0
+    await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0))
+    assert 3350.2 in detector._cooldowns
+
+    # 40 more BUY lots: 70/30 takes share to 0.70, past the 0.60 gate.
+    event = await detector.on_trade(
+        _trade(Side.BUY, 40, _BASE_TS + timedelta(seconds=2), price=3350.2)
+    )
+    await asyncio.sleep(0)
+
+    assert isinstance(event, SweepEvent)
+    assert event.price_level == pytest.approx(3350.2)
+    assert event.one_sided is True
+    assert 3350.2 not in detector._candidates
+
+
+@pytest.mark.asyncio
+async def test_ratio_exit_boundary_sits_on_the_break_band():
+    """Pins WHERE the RATIO threshold is, not merely that a far case passes.
+
+    Asserted through the real seam on both sides of the boundary, because an
+    arm that only straddles it pins which side each case falls on and not the
+    boundary itself.
+    """
+    bus = EventBus()
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=0,
+        sweep_min_volume=100,
+        sweep_ratio_threshold=0.70,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 200, _BASE_TS)) is None
+    candidate = detector._candidates[3350.0]
+    ts = _BASE_TS + timedelta(seconds=1)
+
+    # Exactly ON the break band is not past it.
+    assert await detector._check_ratio_exit(candidate, "GCM6", 3350.5, ts) is None
+    # One tick past it qualifies.
+    event = await detector._check_ratio_exit(candidate, "GCM6", 3350.6, ts)
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "RATIO"
+    assert event.displacement_ticks == pytest.approx(6.0)
+
+
+@pytest.mark.asyncio
+async def test_break_band_displacement_is_claimed_by_impact_first():
+    """Characterisation: once RATIO needs the break band, IMPACT always wins.
+
+    ``_scan_impact`` runs across every candidate before the RATIO check, and
+    RATIO's own ``sweep_ratio_threshold`` of 0.70 implies a dominant share above
+    0.85, comfortably past the 0.60 one-sidedness gate. So any input that would
+    satisfy RATIO has already satisfied IMPACT, and RATIO is unreachable through
+    ``on_trade``. Green before and after the threshold change; it is here to
+    keep that consequence visible rather than to pin the change.
+    """
+    bus = EventBus()
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=0,
+        sweep_min_volume=100,
+        sweep_ratio_threshold=0.70,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 200, _BASE_TS)) is None
+    book.mid = 3350.7  # +7 ticks, past the 5-tick break band
+    event = await detector.on_trade(_trade(Side.BUY, 50, _BASE_TS + timedelta(seconds=1)))
+    await asyncio.sleep(0)
+
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "IMPACT"
