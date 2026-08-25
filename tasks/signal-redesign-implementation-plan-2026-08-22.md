@@ -1266,13 +1266,73 @@ during iteration is safe either way, and there is no reachable input that
 separates them. The ordering is still deliberate and the docstring says so; it
 is unpinnable rather than unpinned.
 
-**NEXT COMMAND:** FLOW_ABSORPTION, the last of P3's four detectors. Agent B's
-capture is already on disk and UNTRACKED at `tests/fixtures/flow_absorption_tape.json`, so the
-first step is the same as LEVEL_RESOLUTION's: judge the fixture BY HAND through
-the real primitives and derive the expectations, before any detector exists to
-derive them from. `EARLY_SAMPLE_S = 60.0`, `VERDICT_DEADLINE_S = 300.0`, and the
-verdict is against the event's own `returns_floor_points` rather than a constant
-of this detector's.
+## FLOW_ABSORPTION, the fourth and last of P3's detectors
+
+✅ **The fixture is JUDGED, and judging it changed the fixture.** Agent B's six
+windows span both detection methods across the three outcome buckets. Driven
+through the approved design they reach **2 PROMOTED, 2 INVALIDATED, and 2
+EXPIRED**, one of each method in every verdict, both sides represented.
+
+⚠️ **The capture's own F1/F2/F3 buckets are a SELECTION heuristic and are not
+these expectations. They disagree on one of six, and the disagreement is
+instructive rather than a defect.** The script reads its reference off `close` at
+`date_trunc('minute', ts)`, which is the close of the bar CONTAINING the event
+and so lands up to a minute AFTER it. That is fine for choosing episodes that
+span the outcome space and unavailable to a detector, which has to fix its
+reference at the instant the event arrives. The script's docstring now says so
+above the bucket table, because a later session reading those buckets as
+expected verdicts would "fix" a correct detector to agree with them.
+
+🔑 **The reference price is now CAPTURED rather than approximated, and this is
+the single call that mattered most in judging the fixture.** A bar-only fixture
+has no prints, so the only reference available without reaching into the future
+is the close of the previous bar. Measured against the real last print, that
+stand-in is out by 5.7 points on id 326 and by **31.25 on id 72, whose own
+`returns_floor_points` is 30**. So the approximation alone was worth a whole
+bucket, and on id 177 it was: the stand-in judged it EXPIRED and the true
+reference judges it INVALIDATED. Each episode now carries a `reference` block
+holding the last stored print at or before the event, which is exactly what the
+runner holds in `_close_price` when the event reaches it. `main` refuses the
+capture if the lookup comes back empty rather than falling back to a bar close,
+because `public.trades` has permanent RTH holes and a silent substitution there
+would be invisible in the fixture. All six resolve, five inside 50 ms of the
+event and id 77 at 5.2 s, all six `source='live'`.
+
+| episode | method | side | floor | early | verdict |
+| --- | --- | --- | --- | --- | --- |
+| 326 GCZ6 | FLOW_DELTA | BUY | 5 | EARLY_WITH | PROMOTED |
+| 72 NQU6 | LARGE_TRADE_FT | SELL | 30 | EARLY_AGAINST | PROMOTED |
+| 170 GCZ6 | FLOW_DELTA | SELL | 5 | EARLY_AGAINST | INVALIDATED |
+| 177 GCZ6 | LARGE_TRADE_FT | BUY | 5 | EARLY_AGAINST | INVALIDATED |
+| 196 GCZ6 | FLOW_DELTA | BUY | 5 | EARLY_AGAINST | EXPIRED |
+| 77 GCZ6 | LARGE_TRADE_FT | BUY | 5 | EARLY_WITH | EXPIRED |
+
+📊 **Three of the six have the early phase disagreeing with the verdict**, which
+is the argument for keeping the 60 s sample at all. Id 326 is the clearest: price
+is 1.1 points WITH the buyer at one minute and 6.5 AGAINST him at five, so a
+reader who stopped at the early sample would have called it the wrong way.
+
+⚠️ **Two things about this fixture a resume will otherwise trip on.** Id 72 is
+**NQU6, not GC**, so the replay builds a detector per episode instrument; its
+floor of 30 against everyone else's 5 is why the floor is read off the event
+rather than held as a constant, and it makes that argument with real numbers. And
+id 77's early move is **+0.1**, one tenth of a point on the WITH side of flat, so
+the sign comparison there is genuinely load-bearing and a small change in the
+reference would flip that phase.
+
+🔑 **One shape decision, a single-author coding call: a flat early move counts as
+AGAINST.** The plan gives two early phases and no third, so zero has to fall on
+one side. It falls on AGAINST because the event is itself a claim that flow went
+unrewarded, and a move of exactly nothing is the aggressor still not being
+rewarded. Pinned by its own arm rather than left to the comparison operator.
+
+**NEXT COMMAND:** the red. Write the replay test against the six judged
+expectations plus an import-safe skeleton in
+`src/booksmart/episodes/detectors/flow_absorption.py`, so the red fails on
+verdicts rather than on an import. `EARLY_SAMPLE_S = 60.0`,
+`VERDICT_DEADLINE_S = 300.0`; the reference price arrives as an argument from the
+runner, which passes `_close_price`; the verdict is judged on the last minute
+close at or before the deadline and stamped AT the deadline.
 
 ```powershell
 $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header

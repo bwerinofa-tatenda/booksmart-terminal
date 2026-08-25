@@ -1,0 +1,772 @@
+{
+  "source": "production timescaledb, booksmart_data and public schemas, captured 2026-08-25",
+  "tables": [
+    "flow_absorption_events",
+    "minute_bars",
+    "trades"
+  ],
+  "episodes": [
+    {
+      "name": "flow-absorption-326",
+      "event_id": 326,
+      "event": {
+        "id": 326,
+        "ts": "2026-08-21T12:32:49.192549+00:00",
+        "instrument": "GCZ6",
+        "detection_method": "FLOW_DELTA",
+        "timeframe": "5m",
+        "window_seconds": 300,
+        "side": "BUY",
+        "returns_points": -2.8,
+        "directional_return_points": -2.8,
+        "returns_floor_points": 5,
+        "delta": 304,
+        "delta_threshold": 200,
+        "ft_volume_total": null,
+        "originating_trade_id": null,
+        "signal_horizon": "SESSION"
+      },
+      "reference": {
+        "at": "2026-08-21T12:32:49.192549+00:00",
+        "price": 4634.8,
+        "source": "live"
+      },
+      "bars": [
+        {
+          "at": "2026-08-21T12:30:00+00:00",
+          "open": 4642.0,
+          "high": 4642.0,
+          "low": 4636.6,
+          "close": 4637.0,
+          "volume": 370,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:31:00+00:00",
+          "open": 4637.4,
+          "high": 4640.5,
+          "low": 4636.8,
+          "close": 4640.5,
+          "volume": 233,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:32:00+00:00",
+          "open": 4640.4,
+          "high": 4640.9,
+          "low": 4633.4,
+          "close": 4635.9,
+          "volume": 1579,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:33:00+00:00",
+          "open": 4635.8,
+          "high": 4636.9,
+          "low": 4634.5,
+          "close": 4635.4,
+          "volume": 136,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:34:00+00:00",
+          "open": 4635.2,
+          "high": 4636.5,
+          "low": 4634.3,
+          "close": 4634.9,
+          "volume": 156,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:35:00+00:00",
+          "open": 4635.0,
+          "high": 4635.4,
+          "low": 4627.7,
+          "close": 4628.5,
+          "volume": 847,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:36:00+00:00",
+          "open": 4628.6,
+          "high": 4628.6,
+          "low": 4626.8,
+          "close": 4628.3,
+          "volume": 248,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:37:00+00:00",
+          "open": 4628.2,
+          "high": 4629.1,
+          "low": 4626.5,
+          "close": 4626.7,
+          "volume": 261,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:38:00+00:00",
+          "open": 4626.6,
+          "high": 4627.3,
+          "low": 4624.1,
+          "close": 4625.0,
+          "volume": 249,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:39:00+00:00",
+          "open": 4625.0,
+          "high": 4625.9,
+          "low": 4621.2,
+          "close": 4621.8,
+          "volume": 710,
+          "source": "history"
+        },
+        {
+          "at": "2026-08-21T12:40:00+00:00",
+          "open": 4621.8,
+          "high": 4625.0,
+          "low": 4620.5,
+          "close": 4623.3,
+          "volume": 470,
+          "source": "history"
+        }
+      ]
+    },
+    {
+      "name": "flow-absorption-72",
+      "event_id": 72,
+      "event": {
+        "id": 72,
+        "ts": "2026-08-03T13:53:57.500317+00:00",
+        "instrument": "NQU6",
+        "detection_method": "LARGE_TRADE_FT",
+        "timeframe": "5m",
+        "window_seconds": 300,
+        "side": "SELL",
+        "returns_points": -6.75,
+        "directional_return_points": 6.75,
+        "returns_floor_points": 30,
+        "delta": null,
+        "delta_threshold": 550,
+        "ft_volume_total": 709,
+        "originating_trade_id": "NQU6:1785764930:777251",
+        "signal_horizon": "SESSION"
+      },
+      "reference": {
+        "at": "2026-08-03T13:53:57.452708+00:00",
+        "price": 28520.5,
+        "source": "live"
+      },
+      "bars": [
+        {
+          "at": "2026-08-03T13:51:00+00:00",
+          "open": 28470.75,
+          "high": 28507.25,
+          "low": 28467.0,
+          "close": 28504.75,
+          "volume": 1675,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:52:00+00:00",
+          "open": 28505.25,
+          "high": 28508.75,
+          "low": 28478.75,
+          "close": 28489.25,
+          "volume": 1372,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:53:00+00:00",
+          "open": 28489.75,
+          "high": 28524.0,
+          "low": 28484.5,
+          "close": 28522.0,
+          "volume": 1443,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:54:00+00:00",
+          "open": 28522.0,
+          "high": 28525.5,
+          "low": 28493.5,
+          "close": 28523.5,
+          "volume": 1371,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:55:00+00:00",
+          "open": 28524.5,
+          "high": 28564.5,
+          "low": 28513.25,
+          "close": 28556.75,
+          "volume": 2202,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:56:00+00:00",
+          "open": 28556.5,
+          "high": 28569.25,
+          "low": 28543.75,
+          "close": 28558.5,
+          "volume": 2022,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:57:00+00:00",
+          "open": 28558.75,
+          "high": 28585.0,
+          "low": 28557.25,
+          "close": 28581.75,
+          "volume": 2132,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:58:00+00:00",
+          "open": 28581.75,
+          "high": 28610.25,
+          "low": 28571.5,
+          "close": 28604.25,
+          "volume": 2064,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T13:59:00+00:00",
+          "open": 28605.0,
+          "high": 28628.0,
+          "low": 28588.75,
+          "close": 28626.25,
+          "volume": 1684,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T14:00:00+00:00",
+          "open": 28623.75,
+          "high": 28626.5,
+          "low": 28577.5,
+          "close": 28601.5,
+          "volume": 2875,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-03T14:01:00+00:00",
+          "open": 28601.75,
+          "high": 28606.0,
+          "low": 28572.0,
+          "close": 28582.0,
+          "volume": 1816,
+          "source": "live"
+        }
+      ]
+    },
+    {
+      "name": "flow-absorption-170",
+      "event_id": 170,
+      "event": {
+        "id": 170,
+        "ts": "2026-08-11T05:26:12.015558+00:00",
+        "instrument": "GCZ6",
+        "detection_method": "FLOW_DELTA",
+        "timeframe": "5m",
+        "window_seconds": 300,
+        "side": "SELL",
+        "returns_points": -2.5,
+        "directional_return_points": 2.5,
+        "returns_floor_points": 5,
+        "delta": -210,
+        "delta_threshold": 200,
+        "ft_volume_total": null,
+        "originating_trade_id": null,
+        "signal_horizon": "SESSION"
+      },
+      "reference": {
+        "at": "2026-08-11T05:26:12.015558+00:00",
+        "price": 4451,
+        "source": "live"
+      },
+      "bars": [
+        {
+          "at": "2026-08-11T05:24:00+00:00",
+          "open": 4457.6,
+          "high": 4458.0,
+          "low": 4457.0,
+          "close": 4457.5,
+          "volume": 29,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:25:00+00:00",
+          "open": 4457.4,
+          "high": 4457.5,
+          "low": 4453.9,
+          "close": 4454.2,
+          "volume": 133,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:26:00+00:00",
+          "open": 4454.2,
+          "high": 4454.4,
+          "low": 4450.0,
+          "close": 4452.3,
+          "volume": 319,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:27:00+00:00",
+          "open": 4452.0,
+          "high": 4453.6,
+          "low": 4451.6,
+          "close": 4452.8,
+          "volume": 83,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:28:00+00:00",
+          "open": 4452.8,
+          "high": 4452.8,
+          "low": 4450.9,
+          "close": 4450.9,
+          "volume": 50,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:29:00+00:00",
+          "open": 4451.2,
+          "high": 4452.8,
+          "low": 4450.4,
+          "close": 4451.8,
+          "volume": 141,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:30:00+00:00",
+          "open": 4451.6,
+          "high": 4451.6,
+          "low": 4439.7,
+          "close": 4440.2,
+          "volume": 1240,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:31:00+00:00",
+          "open": 4440.4,
+          "high": 4440.6,
+          "low": 4435.6,
+          "close": 4437.2,
+          "volume": 459,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:32:00+00:00",
+          "open": 4437.1,
+          "high": 4438.6,
+          "low": 4432.2,
+          "close": 4433.4,
+          "volume": 345,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:33:00+00:00",
+          "open": 4433.4,
+          "high": 4440.5,
+          "low": 4433.2,
+          "close": 4440.3,
+          "volume": 396,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-11T05:34:00+00:00",
+          "open": 4440.3,
+          "high": 4444.6,
+          "low": 4438.9,
+          "close": 4443.9,
+          "volume": 328,
+          "source": "live"
+        }
+      ]
+    },
+    {
+      "name": "flow-absorption-177",
+      "event_id": 177,
+      "event": {
+        "id": 177,
+        "ts": "2026-08-12T12:35:03.003141+00:00",
+        "instrument": "GCZ6",
+        "detection_method": "LARGE_TRADE_FT",
+        "timeframe": "5m",
+        "window_seconds": 300,
+        "side": "BUY",
+        "returns_points": -3.3,
+        "directional_return_points": -3.3,
+        "returns_floor_points": 5,
+        "delta": null,
+        "delta_threshold": 250,
+        "ft_volume_total": 2115,
+        "originating_trade_id": "GCZ6:1786537802:335832",
+        "signal_horizon": "SESSION"
+      },
+      "reference": {
+        "at": "2026-08-12T12:35:03.003141+00:00",
+        "price": 4483,
+        "source": "live"
+      },
+      "bars": [
+        {
+          "at": "2026-08-12T12:33:00+00:00",
+          "open": 4477.7,
+          "high": 4483.4,
+          "low": 4476.6,
+          "close": 4482.0,
+          "volume": 815,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:34:00+00:00",
+          "open": 4481.7,
+          "high": 4491.5,
+          "low": 4481.2,
+          "close": 4484.7,
+          "volume": 894,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:35:00+00:00",
+          "open": 4484.6,
+          "high": 4484.6,
+          "low": 4475.2,
+          "close": 4476.0,
+          "volume": 644,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:36:00+00:00",
+          "open": 4476.5,
+          "high": 4482.3,
+          "low": 4476.2,
+          "close": 4480.9,
+          "volume": 476,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:37:00+00:00",
+          "open": 4480.8,
+          "high": 4486.6,
+          "low": 4480.0,
+          "close": 4486.0,
+          "volume": 418,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:38:00+00:00",
+          "open": 4486.1,
+          "high": 4486.5,
+          "low": 4480.3,
+          "close": 4484.5,
+          "volume": 471,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:39:00+00:00",
+          "open": 4483.9,
+          "high": 4490.6,
+          "low": 4483.3,
+          "close": 4489.2,
+          "volume": 604,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:40:00+00:00",
+          "open": 4489.0,
+          "high": 4489.4,
+          "low": 4483.6,
+          "close": 4489.1,
+          "volume": 439,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:41:00+00:00",
+          "open": 4489.1,
+          "high": 4489.7,
+          "low": 4484.5,
+          "close": 4487.5,
+          "volume": 352,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:42:00+00:00",
+          "open": 4487.8,
+          "high": 4492.0,
+          "low": 4486.8,
+          "close": 4491.6,
+          "volume": 625,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-12T12:43:00+00:00",
+          "open": 4491.5,
+          "high": 4498.0,
+          "low": 4491.4,
+          "close": 4494.6,
+          "volume": 2550,
+          "source": "live"
+        }
+      ]
+    },
+    {
+      "name": "flow-absorption-196",
+      "event_id": 196,
+      "event": {
+        "id": 196,
+        "ts": "2026-08-13T12:35:23.310269+00:00",
+        "instrument": "GCZ6",
+        "detection_method": "FLOW_DELTA",
+        "timeframe": "5m",
+        "window_seconds": 300,
+        "side": "BUY",
+        "returns_points": 1,
+        "directional_return_points": 1,
+        "returns_floor_points": 5,
+        "delta": 321,
+        "delta_threshold": 200,
+        "ft_volume_total": null,
+        "originating_trade_id": null,
+        "signal_horizon": "SESSION"
+      },
+      "reference": {
+        "at": "2026-08-13T12:35:23.310269+00:00",
+        "price": 4448.7,
+        "source": "live"
+      },
+      "bars": [
+        {
+          "at": "2026-08-13T12:33:00+00:00",
+          "open": 4437.9,
+          "high": 4445.8,
+          "low": 4437.9,
+          "close": 4445.7,
+          "volume": 523,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:34:00+00:00",
+          "open": 4445.7,
+          "high": 4449.3,
+          "low": 4444.4,
+          "close": 4448.4,
+          "volume": 317,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:35:00+00:00",
+          "open": 4448.5,
+          "high": 4449.3,
+          "low": 4447.3,
+          "close": 4447.7,
+          "volume": 124,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:36:00+00:00",
+          "open": 4447.5,
+          "high": 4448.3,
+          "low": 4443.0,
+          "close": 4445.0,
+          "volume": 184,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:37:00+00:00",
+          "open": 4445.3,
+          "high": 4448.8,
+          "low": 4444.0,
+          "close": 4446.6,
+          "volume": 252,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:38:00+00:00",
+          "open": 4446.5,
+          "high": 4447.3,
+          "low": 4444.5,
+          "close": 4446.2,
+          "volume": 146,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:39:00+00:00",
+          "open": 4445.9,
+          "high": 4447.2,
+          "low": 4444.7,
+          "close": 4446.8,
+          "volume": 152,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:40:00+00:00",
+          "open": 4447.0,
+          "high": 4447.8,
+          "low": 4443.1,
+          "close": 4443.1,
+          "volume": 335,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:41:00+00:00",
+          "open": 4442.9,
+          "high": 4448.0,
+          "low": 4442.3,
+          "close": 4447.6,
+          "volume": 172,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:42:00+00:00",
+          "open": 4447.7,
+          "high": 4450.6,
+          "low": 4447.2,
+          "close": 4449.6,
+          "volume": 124,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-13T12:43:00+00:00",
+          "open": 4448.9,
+          "high": 4449.7,
+          "low": 4446.6,
+          "close": 4447.7,
+          "volume": 59,
+          "source": "live"
+        }
+      ]
+    },
+    {
+      "name": "flow-absorption-77",
+      "event_id": 77,
+      "event": {
+        "id": 77,
+        "ts": "2026-08-04T08:08:46.079612+00:00",
+        "instrument": "GCZ6",
+        "detection_method": "LARGE_TRADE_FT",
+        "timeframe": "5m",
+        "window_seconds": 300,
+        "side": "BUY",
+        "returns_points": 3,
+        "directional_return_points": 3,
+        "returns_floor_points": 5,
+        "delta": null,
+        "delta_threshold": 250,
+        "ft_volume_total": 276,
+        "originating_trade_id": "GCZ6:1785830620:914000",
+        "signal_horizon": "SESSION"
+      },
+      "reference": {
+        "at": "2026-08-04T08:08:40.848424+00:00",
+        "price": 4126.2,
+        "source": "live"
+      },
+      "bars": [
+        {
+          "at": "2026-08-04T08:06:00+00:00",
+          "open": 4125.8,
+          "high": 4127.0,
+          "low": 4125.8,
+          "close": 4126.6,
+          "volume": 64,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:07:00+00:00",
+          "open": 4126.7,
+          "high": 4127.3,
+          "low": 4126.1,
+          "close": 4127.0,
+          "volume": 115,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:08:00+00:00",
+          "open": 4127.1,
+          "high": 4127.1,
+          "low": 4125.7,
+          "close": 4126.3,
+          "volume": 58,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:09:00+00:00",
+          "open": 4126.5,
+          "high": 4126.5,
+          "low": 4125.5,
+          "close": 4126.0,
+          "volume": 19,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:10:00+00:00",
+          "open": 4125.3,
+          "high": 4125.8,
+          "low": 4124.4,
+          "close": 4125.1,
+          "volume": 85,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:11:00+00:00",
+          "open": 4125.4,
+          "high": 4127.3,
+          "low": 4125.0,
+          "close": 4127.0,
+          "volume": 172,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:12:00+00:00",
+          "open": 4126.7,
+          "high": 4127.3,
+          "low": 4125.7,
+          "close": 4126.0,
+          "volume": 54,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:13:00+00:00",
+          "open": 4125.9,
+          "high": 4126.0,
+          "low": 4125.4,
+          "close": 4125.4,
+          "volume": 21,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:14:00+00:00",
+          "open": 4125.1,
+          "high": 4125.7,
+          "low": 4124.2,
+          "close": 4124.2,
+          "volume": 52,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:15:00+00:00",
+          "open": 4124.3,
+          "high": 4124.3,
+          "low": 4123.3,
+          "close": 4123.9,
+          "volume": 63,
+          "source": "live"
+        },
+        {
+          "at": "2026-08-04T08:16:00+00:00",
+          "open": 4123.8,
+          "high": 4124.9,
+          "low": 4123.6,
+          "close": 4124.9,
+          "volume": 23,
+          "source": "live"
+        }
+      ]
+    }
+  ]
+}
