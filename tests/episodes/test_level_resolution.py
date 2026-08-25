@@ -692,3 +692,39 @@ def test_a_defence_stamped_before_the_open_still_counts() -> None:
 
     assert [event.verdict for event in resolved] == [EpisodeVerdict.PROMOTED]
     assert _phases(resolved[0]) == ["CONTESTED", "DEFENDED_ONCE", "RESOLVED_HOLD"]
+
+
+def test_two_contests_past_their_deadlines_both_expire() -> None:
+    """More than one level can be under question at a time, and `_expire`
+    removes from the list it is walking.
+
+    The dedupe refuses a second contest at the SAME level, which is why every
+    other arm here holds one. It says nothing about two different levels, and a
+    trend that runs through several of them opens one at each. Both then expire
+    on whichever event first passes the later deadline, so the sweep walks a
+    copy: over the live list the first `_close` shortens it under the index and
+    the second contest is skipped in silence, past its own deadline and still
+    answerable.
+
+    Asked for by the mutation pass. It is the last survivor of thirty-eight, and
+    it is the fixture-boundary shape again rather than an oversight: two
+    contests open at once and expiring on one event is a coincidence, and a
+    captured window is a sample, so it contains none.
+    """
+    detector = _built()
+    _contest(detector)
+    _contest(detector, at=_AT + timedelta(minutes=1), level_price=_LEVEL + 10.0)
+    assert len(detector.tracked) == 2, "two levels, so the dedupe does not fire"
+
+    resolved = detector.on_bar(
+        closed_at=_AT
+        + timedelta(seconds=LevelResolutionDetector.RESOLUTION_DEADLINE_S)
+        + timedelta(minutes=2)
+    )
+
+    assert [event.verdict for event in resolved] == [
+        EpisodeVerdict.EXPIRED,
+        EpisodeVerdict.EXPIRED,
+    ]
+    assert [event.level_price for event in resolved] == [_LEVEL, _LEVEL + 10.0]
+    assert detector.tracked == []
