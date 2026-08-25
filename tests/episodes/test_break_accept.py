@@ -165,6 +165,28 @@ class TestRejection:
         assert [event.side for event in promoted] == ["SHORT"]
 
 
+class TestExcursionKind:
+    def test_a_kind_this_does_not_know_opens_nothing(self) -> None:
+        """Only STARTED opens. The tracker publishes two kinds today, so this
+        guards the day a third arrives: an unknown kind that fell through to the
+        open would put a candidate in flight for a moment the detector has no
+        reading of, and the row would look like every other excursion.
+        """
+        detector = _detector()
+
+        assert detector.on_excursion(
+            at=_OPEN,
+            kind="FLIPPED",
+            side="above",
+            edge_price=_VAH,
+            min_closes=_MIN_CLOSES,
+            min_volume=_MIN_VOLUME,
+            instant_regime="NEUTRAL",
+            confirmed_regime="NEUTRAL",
+        ) == []
+        assert detector.tracked is None
+
+
 class TestDeadline:
     def test_a_silent_run_expires_at_the_deadline_not_at_the_bar(self) -> None:
         detector = _detector()
@@ -188,6 +210,22 @@ class TestDeadline:
         assert len(resolved) == 1
         assert resolved[0].verdict is EpisodeVerdict.EXPIRED
         assert resolved[0].resolved_at == _at(BreakAcceptDetector.ACCEPTANCE_DEADLINE_S)
+
+    def test_a_bar_closing_exactly_on_the_deadline_expires_the_run(self) -> None:
+        """The boundary case is the common one here, not an edge. A run opens on
+        a minute close and the deadline is a whole number of minutes past it, so
+        in production the bar that first reaches the deadline usually lands on
+        it exactly. A comparison one step out would push every expiry a minute
+        late and nothing would say so.
+        """
+        detector = _detector()
+        _start(detector)
+
+        resolved = detector.on_bar(
+            closed_at=_at(BreakAcceptDetector.ACCEPTANCE_DEADLINE_S)
+        )
+
+        assert [event.verdict for event in resolved] == [EpisodeVerdict.EXPIRED]
 
     def test_an_acceptance_past_the_deadline_does_not_promote(self) -> None:
         detector = _detector()
@@ -221,6 +259,20 @@ class TestReset:
 
         assert len(resolved) == 1
         assert resolved[0].resolved_at == _at(300)
+
+    def test_a_reset_carrying_no_contract_keeps_the_one_in_use(self) -> None:
+        """The daily reset and the drain both call this with no contract, and
+        they are the calls that happen every session. Taking the argument
+        unconditionally would blank the instrument on the way past, and the
+        damage would land on the rows written afterwards rather than here.
+        """
+        detector = _detector()
+        detector.reset(at=_OPEN)
+
+        _start(detector, at=_at(60))
+        resolved = detector.on_acceptance(at=_at(300), side="above")
+
+        assert [event.instrument for event in resolved] == [_INSTRUMENT]
 
     def test_the_new_contract_is_what_later_rows_carry(self) -> None:
         detector = _detector()

@@ -1346,6 +1346,32 @@ def test_seeding_drops_the_excursion_rather_than_the_row():
     assert runner.break_accept.tracked is None
 
 
+def test_seeding_gates_an_acceptance_for_a_run_already_in_flight():
+    """The flag is the runner's one switch and this detector does not
+    second-guess it, so a run opened live goes blind for as long as it is on
+    rather than taking the promotion.
+
+    That window is reachable: the SVI re-seed at ``backfill/seeder.py`` turns
+    seeding on mid-session around an in-process replay of stored trades, and
+    the bus stays live throughout. An acceptance landing inside it is genuine
+    and is dropped, so the run reaches its deadline and logs EXPIRED. That is
+    the cost of one meaning for the flag, and the alternative is worse: a
+    detector that decides for itself when seeding does not apply to it is a
+    second definition of seeding, held in one file.
+    """
+    runner, writer = _runner()
+    runner.on_value_area_excursion(_excursion(_RUN_AT, "STARTED"))
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_value_area_acceptance(_acceptance(_RUN_AT + timedelta(seconds=240)))
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    assert _break_accept_rows(writer) == []
+    assert runner.break_accept.tracked is not None
+
+
 def test_a_quiet_run_expires_on_the_minute_close_at_its_deadline():
     """The bar reaches BREAK_ACCEPT as a stamp and nothing else. A run whose
     tape stopped printing has no event of its own left to arrive, so without
