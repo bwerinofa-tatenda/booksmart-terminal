@@ -232,6 +232,44 @@ def test_evaluate_trigger_unknown_type_and_empty_ctx_are_not_fired():
     assert bt.evaluate_trigger(None, {"svi": {}}) is False
 
 
+def _sweep(*, one_sided: bool, price: float = 3310.5) -> dict:
+    """One ``ctx['absorption_sweeps']`` row (``detector.get_recent_sweeps`` shape)."""
+    return {
+        "detection_method": "IMPACT",
+        "price_level": price,
+        "one_sided": one_sided,
+        "side": "BUY",
+        "volume": 645,
+    }
+
+
+def test_evaluate_trigger_sweep_requires_one_sided_flow():
+    # Measured 2026-08-25: 81% of emitted ES sweeps were mixed two-way flow
+    # (median volume-delta ratio 0.10) — churn at a busy level wearing the
+    # SWEEP label. A mixed-flow sweep must NOT fire a SWEEP trigger; the
+    # one-sided sweep at the same price still must.
+    t = bt.parse_trigger("SWEEP:IMPACT@3310.5")
+    assert bt.evaluate_trigger(t, {"absorption_sweeps": [_sweep(one_sided=False)]}) is False
+    assert bt.evaluate_trigger(t, {"absorption_sweeps": [_sweep(one_sided=True)]}) is True
+
+
+def test_evaluate_trigger_sweep_absent_one_sided_field_is_not_fired():
+    # A row with the field missing is unproven, not proven — conservative,
+    # matching evaluate_trigger's "missing data never fabricates a flip".
+    t = bt.parse_trigger("SWEEP:IMPACT@3310.5")
+    row = _sweep(one_sided=True)
+    del row["one_sided"]
+    assert bt.evaluate_trigger(t, {"absorption_sweeps": [row]}) is False
+
+
+def test_evaluate_trigger_sweep_mixed_does_not_mask_one_sided_at_same_price():
+    # Both rows at the trigger price: the mixed one must not short-circuit the
+    # scan before the one-sided one is reached.
+    t = bt.parse_trigger("SWEEP:IMPACT@3310.5")
+    ctx = {"absorption_sweeps": [_sweep(one_sided=False), _sweep(one_sided=True)]}
+    assert bt.evaluate_trigger(t, ctx) is True
+
+
 def test_evaluate_trigger_svi_regime():
     t = bt.parse_trigger("SVI_REGIME:TRENDING_SHORT")
     assert bt.evaluate_trigger(t, {"svi": {"flow_regime": "TRENDING_SHORT"}}) is True
