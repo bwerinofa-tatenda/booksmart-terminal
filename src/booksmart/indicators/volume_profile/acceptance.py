@@ -19,7 +19,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from ...core.event_bus import EventBus
-from ...core.types import TradeEvent, ValueAreaAcceptanceEvent
+from ...core.types import TradeEvent, ValueAreaAcceptanceEvent, ValueAreaExcursionEvent
 from .config import VolumeProfileConfig
 
 logger = logging.getLogger(__name__)
@@ -62,6 +62,12 @@ class ValueAreaAcceptanceTracker:
         self._closes: int = 0
         self._volume_outside: int = 0
         self._emitted: bool = False
+        # The edge the run anchored to at its first close outside. The value
+        # area moves minute to minute, so this is the only price the start and
+        # the end of one run can agree on, and it is what the episode records as
+        # its level. It also survives the boundary going away, which is the one
+        # case where there is no current edge to fall back on.
+        self._edge: float = 0.0
 
     def on_trade(self, trade: TradeEvent) -> None:
         minute = int(trade.exchange_timestamp.timestamp()) // 60
@@ -90,10 +96,27 @@ class ValueAreaAcceptanceTracker:
         self._clear_run()
 
     def _clear_run(self) -> None:
+        """Drop the run silently. This is the SESSION boundary's route, and it
+        is deliberately not the one the market's own routes take: a reset is not
+        a verdict on the excursion, and publishing one would put a rejection in
+        the log at the same time every day whatever the tape did."""
         self._side = None
         self._closes = 0
         self._volume_outside = 0
         self._emitted = False
+        self._edge = 0.0
+
+    def _end_run(self, instrument: str, val: float | None, vah: float | None) -> None:
+        """End the run the way the MARKET ended it, publishing the failure.
+
+        Only a run that never reached the prior is a rejection. One that was
+        accepted and then came back inside has already produced its event, and a
+        second one under the opposite name would make the column unreadable; its
+        end is a decay question and belongs to the ledger.
+        """
+        if self._side is not None and not self._emitted:
+            self._publish_excursion("REJECTED", instrument, self._side, val, vah)
+        self._clear_run()
 
     def _close_minute(self, instrument: str) -> None:
         """Judge the minute that just ended against the settled value area."""
@@ -106,7 +129,7 @@ class ValueAreaAcceptanceTracker:
             # No boundary means no inside and no outside. Drop the run rather
             # than carrying it across the gap: a value area that goes away and
             # comes back somewhere else did not keep this run alive.
-            self._clear_run()
+            self._end_run(instrument, None, None)
             return
 
         close = self._close_price
@@ -115,14 +138,24 @@ class ValueAreaAcceptanceTracker:
         elif close < val:
             side, edge = "below", val
         else:
-            self._clear_run()
+            self._end_run(instrument, val, vah)
             return
 
-        if side != self._side:
-            self._clear_run()
+        started = side != self._side
+        if started:
+            # The old run dies before the new one is anchored, so the rejection
+            # is published against the edge and the totals it actually held. A
+            # flip is two events and they are not interchangeable.
+            self._end_run(instrument, val, vah)
             self._side = side
+            self._edge = edge
         self._closes += 1
         self._volume_outside += self._minute_volume
+        if started:
+            # After the counters, because the first close IS one close and some
+            # volume, and a start reporting zero of each would describe a run
+            # that has not happened yet.
+            self._publish_excursion("STARTED", instrument, side, val, vah)
 
         if self._emitted:
             return
@@ -133,6 +166,33 @@ class ValueAreaAcceptanceTracker:
 
         self._emitted = True
         self._publish(instrument, side, edge, close, val, vah)
+
+    def _publish_excursion(
+        self,
+        kind: str,
+        instrument: str,
+        side: str,
+        val: float | None,
+        vah: float | None,
+    ) -> None:
+        if self._event_bus is None or self._close_ts is None:
+            return
+        self._event_bus.publish_sync(
+            ValueAreaExcursionEvent(
+                instrument=instrument,
+                timestamp=self._close_ts,
+                kind=kind,
+                side=side,
+                edge_price=self._edge,
+                close_price=self._close_price,
+                closes=self._closes,
+                volume_outside=self._volume_outside,
+                value_area_low=val,
+                value_area_high=vah,
+                min_closes=self._config.acceptance_min_closes,
+                min_volume=self._config.acceptance_min_volume,
+            )
+        )
 
     def _publish(
         self,
