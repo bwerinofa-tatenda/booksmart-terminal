@@ -678,6 +678,40 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       and is committed at 5e2ab75. This block is the live progress log again; the dispatch table in
       docs/implementation-order-2026-08-15.md is the dispatch record only.
 
+      ▶ **CURRENT STATE, 2026-08-25 ABOUT 20:15Z. THIS PARAGRAPH SUPERSEDES THE 08-21 ONE BELOW AND
+      IS THE ONE TO READ FIRST.** Everything under it is history.
+      🔻 **NOTHING OF MINE IS RUNNING.** No subagent, no gate, no background job, and no scheduled
+      task, so there is no report path to recover and nothing was dispatched this turn. The
+      `bnnol6nf8` watch named in the 08-21 paragraph is long finished.
+      ✅ **ROW 9a IS DONE AND ROW 9b's HARVEST HALF IS DONE.** The schedule table's row 9b carries the
+      result and `docs/heatmap-feasibility.md` §74 carries it in full, recorded as **D410**: §72's
+      sizing model confirmed to within 1% on both the column count and the byte model, per-row TOAST
+      measured at **0.999** so it buys nothing, TimescaleDB columnar compression at **4.43x**, and
+      A-D21's headroom restored to **about 2.0 GiB against the 8 GiB ceiling** where §72.3 had left
+      it at 6.365 GiB and called it "not obviously comfortable".
+      ⚖️ **WHAT IS LEFT ON ROW 9b IS ITS TURN-ON HALF, AND IT IS RECOMMENDED AND UNAPPLIED RATHER
+      THAN BLOCKED.** The exact change and its rollback are in D410. Do not run it without first
+      re-reading the paragraph below, because the reason it was held is perishable and may already
+      have expired.
+      ⚠️ **THE HOLD IS COORDINATION, NOT RISK, AND IT HAS A CHECK.** A peer session rebuilt and
+      recreated **all three** product containers at **2026-08-25T18:13:40Z** on an image built
+      18:13:21Z, and that deploy armed NQ's phase-2 live tail: `booksmart-booksmart-nq-1` now carries
+      `HEATMAP_LIVE_ENABLED=true` and `HEATMAP_SAMPLE_INTERVAL_MS=50`. Flipping the store on NQ
+      recreates that container, so doing it now would land inside another session's deploy
+      validation and destroy whatever it is measuring. **The check before proceeding is one command**,
+      `docker inspect booksmart-booksmart-nq-1 --format '{{.Created}}'`: if that timestamp has moved
+      on again, or `tasks/heatmap-phase-2-2026-08-21.md`'s STATUS reports its deploy validated, the
+      hold is spent.
+      🔑 **AND NOTE WHAT THAT DEPLOY DID NOT CHANGE, because it is what makes the harvest valid**:
+      `git log` over `src/booksmart/heatmap` and `src/booksmart/indicators/liquidity` since the prior
+      image build returns **empty**, so the frame encoder is unchanged and the 24-hour sample is one
+      vintage rather than the straddle this file warns about at row 9a's trap bullet.
+      ⛔ **DO NOT PUSH.** The operator ruled that this repo has no GitHub login until further notice;
+      commit at the normal per-task cadence and leave the pushing. A `remote: Repository not found`
+      is that ruling, not a fault to debug.
+      ⛔ **DO NOT START PHASE 3 OR STEP 3.0** of `tasks/heatmap-phase-2-2026-08-21.md`, on the
+      operator's standing instruction to stop just before it, whatever any gate says.
+
       ▶ CURRENT STATE, 2026-08-21 ABOUT 14:15Z, AND THIS PARAGRAPH IS THE ONE TO READ FIRST. The
       chronological log below is history; this is where the chain stands now.
       🔻 **NOTHING IS RUNNING. No subagent, no gate, no background job, and no scheduled task of
@@ -1216,8 +1250,18 @@ NEXT: ✅ THE FREEZE IS LIFTED, 2026-08-16. It was held for the gate 11 report; 
       `timescaledb_information.hypertables` joined to `hypertable_size()`, and note that
       `sum(length(frame))` is a third number again (about 353 kB here) because `frame` is TOASTed
       out of line.
-      ▶ **THE CHAIN NOW RESUMES AT ROW 9b**, which needs 24 hours of GC store data, so the earliest
-      it can be harvested is 2026-08-25 10:2xZ. Row 9w additionally needs a Saturday.
+      ▶ ~~**THE CHAIN NOW RESUMES AT ROW 9b**, which needs 24 hours of GC store data, so the earliest
+      it can be harvested is 2026-08-25 10:2xZ.~~ ✅ **ROW 9b's HARVEST IS DONE, 2026-08-25, and it
+      used the window 08-24 12:00:00Z to 08-25 12:00:00Z.** The trap this bullet warned about was
+      taken seriously: sizes are read through `hypertable_size()` and compression through
+      `chunk_compression_stats`, never `pg_total_relation_size()`. Results in
+      `docs/heatmap-feasibility.md` §74 and **D410**: §72's model confirmed to within 1% on both the
+      column count (114,688 against 115,087.5) and the byte model, per-row TOAST measured at
+      **0.999**, so it buys nothing, and TimescaleDB columnar compression at **4.43x**, which takes
+      the 7-day 3-product footprint to **about 2.0 GiB against the 8 GiB ceiling** and restores the
+      factor-of-four headroom §72.3 reported losing. ⚖️ **Row 9b's turn-on half is recommended and
+      unapplied**, D410 carrying the exact change and its rollback. Row 9w additionally needs a
+      Saturday, the next being **2026-08-29**.
 
       ✅ D-G IS ANSWERED AND C2 IS RUN, 2026-08-18. IT PASSES, AND THE PASS IS CONDITIONAL: the
       lever works only with a NON-ZERO delay between the two frames. Five runs, positive control
@@ -7598,7 +7642,7 @@ them A3 had five open findings against it.
 | 8 | **C3 step 14**, harvest D7's seeded geometry into the feasibility doc and the ledger | **RELEASED** | `high` | step 6a |
 | 9 | **A4 steps 1 to 4**, wire in per A-D28, compose plumbing, deploy with the flag false everywhere | CONTESTED | `xhigh` | **the releasing gate (A-D33)**, then steps 6b, **7w**, 7g. ⚠️ rev 7 re-points this from step 7 to step 7w, which is where the `Settings` fields A4 reads now live (F3) |
 | 9a | **A4 step 5**, turn it on for one product. ⚠️ **Rev 6 replaces this row's blocker.** It named **O3**, which closed as **A-D30**; the surviving blocker is the thing A-D30 gates it on, which is C2 at row 5. Rev 4's point still holds: this is the only A4 step the activation ruling ever touched, and rev 3's single row 9 made it look like a blocker on the code as well | CONTESTED | `xhigh` | **step 5 (C2) PASSING**, then step 9, and **row 8** if the C2 gate passed. ⚠️ **Rev 7 corrects "step 8 where it exists"** (gate 5 minor **F18**): every other referent in this column is a schedule row, but "step 8" collides with A3 step 8 and A4 has no step 8 at all, so the phrase read as a phase step that does not exist. The referent is **schedule row 8**, C3 step 14's harvest into `docs/heatmap-feasibility.md`, which A-D30 requires be read before the turn-on; "where it exists" meant "if the C2 gate passed, since row 8 descends from row 6a" |
-| 9b | **A4 step 6**, the other two products, then the 24-hour harvest of the size **and the compression ratio** | CONTESTED | `xhigh` | step 9a |
+| 9b | **A4 step 6**, the other two products, then the 24-hour harvest of the size **and the compression ratio**. ✅ **THE HARVEST HALF IS DONE, 2026-08-25, on GC**, and it is the half that carried the deliverable: §72's model confirmed to within 1% on both terms, columnar compression **4.43x** against a per-row TOAST ratio of 0.999, and A-D21's headroom restored to **about 2.0 GiB against 8 GiB** where §72 left it at 6.365. `docs/heatmap-feasibility.md` §74, **D410**. ⚖️ **The turn-on half is recommended and UNAPPLIED**: a peer recreated all three containers at 18:13:40Z arming NQ's phase-2 live tail, so flipping NQ now lands inside another session's deploy validation | **HARVEST DONE**, turn-on unapplied | `xhigh` | step 9a |
 | 9w | **A4 step 7**, the weekend test (success criterion 9) | CONTESTED | `high` | step 9b, and a Saturday |
 | 10 | **A5**, the read path plus the deflate observation | CONTESTED | `high` | **the releasing gate (A-D33)**, then steps 7w, **9**. ⚠️ **Rev 7 decouples this row from 9b** (gate 5 F11's second half). A5 is the server-side read path; it needs the schema (7m), the settings (7w) and the wiring (9), and it does **not** need the store switched on in production, because it is developed and tested against fixtures. Leaving it behind 9b made the entire frontend chain, rows 10, 11 and 12, hostage to the C2 gate passing, which is a reach A-D30 explicitly declined: that decision gates the **turn-on** and says so in one sentence, *"it blocks A4 step 5 only"* |
 | 11 | **A6**, the TypeScript decoder and the join | CONTESTED | `high` | **the releasing gate (A-D33)**, then steps 3p, 10 |

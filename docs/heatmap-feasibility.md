@@ -7763,3 +7763,124 @@ so does the 642. What moves is the 71.0%, which becomes an **upper bound** on ho
 resting depth a passive view misses if any far entry is an artifact. Tracked as **DE-19** in
 `docs/work-inventory.md`. §72.4 already named the settling probe and it is unchanged: one dump of
 the far entries with their sizes, added to the next seeded run.
+
+---
+
+## 74. The 24-hour harvest: §72's model holds to 1%, and the compression it omits pays back the headroom it took (2026-08-25)
+
+Row 9b of `tasks/book-persistence-plan.md` asked for a 24-hour size and a compression ratio, and
+§72.3 named the second of those as the thing that decides "how much headroom the 8 GiB ceiling
+actually buys". Both are now *measured*, on GC, from the store that row 9a turned on at
+2026-08-24 10:22:48Z.
+
+**The window and its controls.** Exactly 2026-08-24 12:00:00Z to 2026-08-25 12:00:00Z, chosen to
+start after the row 9a recreate settled and to close before anything else touched the stack. Two
+controls make it one vintage rather than a straddle, which §72's own plan warned would "measure
+neither": `git log` over `src/booksmart/heatmap` and `src/booksmart/indicators/liquidity` since the
+prior image build returns **empty**, so the frame encoder did not change under the sample; and the
+GC container ran unrecreated for the whole window, the next recreate landing at 2026-08-25
+18:13:40Z, six hours after the window closed. Sizes are read through `hypertable_size()`, never
+`pg_total_relation_size()`, which undercounts a hypertable by about 38x.
+
+### 74.1 The model is confirmed on both terms it predicts
+
+| Quantity | §72 predicts | Measured | Agreement |
+|---|---:|---:|---:|
+| columns per product per day | 115,087.5 | 114,688 | **99.65%** |
+| stored bytes per column, at the N actually seen | 2,642.8 | 2,620.9 | **99.17%** |
+
+The column count is the stronger of the two, because 115,087.5 is not a fitted number: it is
+`86,400 + 21,600 + 5,400 + 1,350 + 337.5`, the exact five-tier cascade at 1, 4, 16, 64, and 256
+seconds. Measuring 99.65% of it confirms the ladder is running at its designed cadence on all five
+tiers at once, which no earlier row had shown on live data.
+
+The byte figure is quoted against the N actually observed rather than against §72's 673. Tier-0
+`level_count` averaged **626.7** over the window, 6.9% under the seeded 673, so `136 + 4N` predicts
+2,642.8 rather than 2,828. Against that, the codec is accurate to within 1%. *The 673 itself is not
+refuted*: it was a seeded-run maximum and this is a 24-hour mean over every book state including the
+thin ones.
+
+### 74.2 There are two compression mechanisms here, one of them does nothing, and §72's table
+counts neither
+
+This is the finding worth carrying, because the two are easy to conflate and they differ by more
+than a factor of four.
+
+**Per-row TOAST compression achieves nothing.** `avg(octet_length(frame))` divided by
+`avg(pg_column_size(frame))` is **0.999** on every one of the five tiers. §72.3 correctly predicted
+the TOAST *threshold* would be crossed at N = 673, and it is, but crossing it buys no bytes: the
+packed `bytea` is already dense, so there is no redundancy inside a single frame for a per-row codec
+to find.
+
+**TimescaleDB columnar compression achieves 4.43x**, read from `chunk_compression_stats` rather than
+inferred from chunk sizes:
+
+| chunk | before | after | ratio |
+|---|---:|---:|---:|
+| `_hyper_32_745_chunk` | 21 MB | 4,888 kB | 4.39 |
+| `_hyper_32_746_chunk` | 78 MB | 22 MB | 3.50 |
+| `_hyper_32_747_chunk` | 77 MB | 13 MB | 6.16 |
+| **aggregate** | **176 MB** | **39.8 MB** | **4.43** |
+
+*Mechanism.* The reason one works and the other does not is that the redundancy is **across** rows,
+not inside them. Consecutive order-book frames a second apart are nearly the same book, so a
+columnar codec that stores one column of the table contiguously sees long runs of near-identical
+bytes, while a per-row codec sees a single dense frame with nothing to exploit. Any future estimate
+that reasons from "the bytea is compressed" without saying which mechanism is meant will be wrong by
+about 4.4x in whichever direction it guessed.
+
+⚠️ **The 3.50 to 6.16 spread between two adjacent full chunks is not explained and it matters**, since
+a 76% swing sets how conservative the ceiling arithmetic has to be. The obvious candidate is book
+activity, a quiet overnight chunk compressing better than an RTH one, and chunk interval here is
+about 6 hours so each chunk does sit in a different part of the session. That is *not measured*:
+three chunks is not enough to separate activity from chunk boundary effects, and the honest reading
+is that the ratio is somewhere near 4 and varies by session phase.
+
+### 74.3 A-D21's headroom, in the units the ceiling is actually stated in
+
+§72.3 flagged that its own table could not answer this, "since the ceiling is compared against
+compressed bytes on disk while the table above is uncompressed". Both sides are now on disk and
+compressed.
+
+On-disk cost is **3,114 bytes per row uncompressed**, which is 1.19x the 2,621-byte payload once
+page and index overhead are counted, falling to **704 bytes per row** compressed. Retention is
+enforced rather than assumed: the policy on this hypertable is `drop_after: 7 days`, with
+`compress_after: 12:00:00` running every 3 hours, so between 12 and 15 hours sits uncompressed at
+any time and the rest is compressed.
+
+| | uncompressed | measured steady state |
+|---|---:|---:|
+| MiB per day per product | 341.8 | 77.2 |
+| 7 days, 1 product | 2.34 GiB | **about 0.69 GiB** |
+| 7 days, 3 products | **6.365 GiB (§72)** | **about 2.0 GiB** |
+| against the 8 GiB ceiling | 80% occupied | **about 25% occupied** |
+
+**So the headroom §72 watched fall is restored.** It reports "a factor of four before this section
+and not obviously comfortable now" at 6.365 GiB; measured on disk it is **about 4x again**, in the
+range 3.9x to 4.1x depending on whether the uncompressed tail is taken at 12 or 15 hours. The
+ceiling is not breached and is not close to breached. Note what changed and what did not: §72's
+arithmetic was right, and the reason its conclusion moved is that its table has **no compression
+term at all**, which was known and stated at the time.
+
+### 74.4 What this does not cover
+
+**The three-product figure extrapolates GC's geometry to ES and NQ, and that is arithmetic rather
+than measurement.** §73 already showed the in-band density generalises to NQ within 5% while the
+out-of-band share does not, and NQ's `dropped` runs at 1,574 against GC's 637. The store is enabled
+on GC alone, so the honest statement is one product measured and two assumed similar. Row 9b's other
+half, turning the store on for ES and NQ, is exactly the step that closes this, and it is
+recommended and unapplied for the reason recorded in **D410**.
+
+**The compression ratio is a three-chunk sample from one product over 33.5 hours**, taken in the
+first two days of the table's life. A ratio measured before the table has ever reached its 7-day
+retention horizon is a ratio on a young table.
+
+🔑 **A false lead, cleared, so it is not re-derived.** A `db.pgdata_growth_gb_per_day` WARNING was
+firing during the harvest at 6.30 GB/day, which reads as a storage problem arriving exactly when a
+new store was turned on. It is **not** this table. `heatmap_columns` is 319 MB of a 14 GB database,
+2.3%, and it is the only hypertable of the twelve with a 7-day retention. The growth is
+`bbo_quotes`, at 7,942 MB and 57% of the volume, which holds 48 days against a 90-day retention and
+so has not yet reached its plateau. The metric itself is a short-window derivative and reads 0.00 at
+some point in every hour while peaking at 26, so its instantaneous value should not be quoted as a
+rate; the two-day average of `pgdata_bytes` moved 11.17 GB to 14 GB over the same period, which is
+the figure to reason from.
