@@ -12,14 +12,14 @@ These apply to every session, not just one. They override any default that confl
   1. **Root cause, not symptom.** `diagnose` binds. Its Phase 1 is the gate: one command you have already run, its output pasted, before any theory is formed.
   2. **Red before green.** The failing test is committed on its own, first, so the red state is in git history. Then `pin-the-defect`: mutate the fix afterwards and confirm the new test is what fails.
   3. **Minimal blast radius.** Only the lines the fix needs. Orphans your change created are yours to remove; adjacent code is not.
-  4. **Verified.** `python -m pytest tests -q` and `python -m ruff check src scripts tests`, output shown.
+  4. **Verified.** `python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`, output shown. The `--no-cache` is load-bearing; the Commands section says why.
   5. **Recorded.** A `Dnnn` row in `docs/work-inventory.md` for the call you took on the operator's behalf, carrying the ruled-out causes as well as the found one.
   6. **The STOP conditions below still outrank this**, and so does the standing flag on anything that makes the system more active. A bug whose fix would delete substantial logic that is not yours, touch `BaseFeed`/`BaseOptionsFeed`, add a Rithmic path in Python, or write `.env` is still handed over - *finished but unapplied*, per bin 2 of the bullet below.
   7. **Live bind mounts still get the ordering check.** `config/` and `skills/` are inside the running containers the instant an `Edit` returns, so an autonomous fix there is a deploy. Measure from inside the container first.
 
   **The line that decides what is yours:** a **coding** decision pertains to the task and is yours to take. A decision that produces **text a human reads as the product** - doctrine, manual prose, chapter wording, a UI design - comes back to the operator.
 - **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan. Do not push through.
-- **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`. Show the output. Ask: "Would a staff engineer approve this?"
+- **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`. Show the output. Ask: "Would a staff engineer approve this?" ⚠️ **`--no-cache` is not tidiness and dropping it silently voids this gate**, measured 2026-08-25; see the Commands section.
 - **Finish it, don't hand it back.** A task is not done while it carries residue: a trailing "one other thing", an open item, or work re-labelled out of scope once it got expensive. Before reporting done, sort everything you are about to write into three bins. **(1) You could have done it** (in scope, nothing forbids it, you just didn't): go and do it; it never reaches the message, and this bin is empty by construction. **(2) A rule here forbids acting alone** (a STOP condition, a blocked probe, an `.env` write, a decision whose product is prose a human reads): it survives, in the body of the report, as the second half of the deliverable and *finished but unapplied* - root cause, the exact change, the test that pins it - so the operator's decision is one word rather than a new sprint. **A bug is no longer in this bin** unless one of those rules catches it; the bullet above sends it to bin 1. **(3) Outside the request**: one line only if it changes what the operator does next, otherwise `docs/work-inventory.md`. State the completion criteria and the verification command *before* starting, so the close is a binary check against a committed list; a narrative close always grows a tail.
 
   **Sharpened by operator ruling 2026-08-15, and the sharpening is the sentence to remember: "I verified this and did nothing about it" is not a completed task, it is an incomplete task presented as complete.** The three phrasings the operator named as forbidden in a close - *I verified this but did nothing about it*, *I confirmed this and did nothing about it*, *I found something related to this task and verified it but did nothing about it* - all describe bin 1 work that was renamed into a report line. Note what they have in common: each one proves the work was **already done**. Verification is the expensive half; you paid it and then withheld the cheap half. If you got far enough to verify a thing, you were far enough to fix it, so fix it.
@@ -531,7 +531,22 @@ FEED_MODE=synthetic python -m booksmart    # full pipeline without Rithmic
 
 # Test (pytest-asyncio mode is `auto`; don't decorate every async test)
 python -m pytest tests -q
-python -m ruff check src scripts tests
+#
+# PASS --no-cache. NOT tidiness: without it this gate reports clean on a tree
+# that is not. Measured 2026-08-25 on tests/episodes/test_episode_framework.py,
+# which had carried a real I001 since e5ba02b9 across at least five reported
+# "ruff clean" closes. In ONE shell, same tree, same ruff 0.15.10:
+#   python -m ruff check src scripts tests             -> All checks passed! (0)
+#   python -m ruff check --no-cache src scripts tests  -> 1 error            (1)
+# The cache is keyed on MTIME, so a file nobody has touched keeps returning
+# whatever verdict was written for it, however old. Touching the mtime made the
+# cached run agree with the uncached one, which is the control that settles it.
+# Two things follow. The failure direction is the dangerous one, a false CLEAN,
+# and it is silent by construction: the check's pass IS empty output, so there
+# is nothing to notice. And the pre-commit hook does not cover the gap either,
+# because it lints STAGED files only, so a file that goes wrong and is then
+# never staged again is checked by nothing until someone runs this uncached.
+python -m ruff check --no-cache src scripts tests
 
 # Docker - always `docker compose exec <service>`, never `docker exec <container_name>`
 docker compose up -d timescaledb nats rithmic-bridge   # dev infra only

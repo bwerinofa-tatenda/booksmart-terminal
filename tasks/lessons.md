@@ -5206,3 +5206,43 @@ the perishable one.
 Related: [[feedback-tests-that-pin-the-defect]], [[deploy-verify-the-premise-not-just-the-code]],
 [[feedback-no-claim-without-a-command]], [[tape-persistence-outage-and-detector]],
 [[feedback-use-the-existing-instrument]], [[two-sessions-one-working-tree]].
+
+## 2026-08-25. The lint gate answered from a stale cache, so five closes reported clean on a tree that was not
+
+`python -m ruff check src scripts tests` is this project's lint gate, and I reported it clean at the
+close of P2 batches 1 through 4b. Running the episode flag's mutation pass in a detached worktree
+put the same command in front of me twice in one session, and it disagreed with itself:
+
+```
+main tree, HEAD             python -m ruff check src scripts tests  ->  All checks passed!  (0)
+worktree, a4d6565f          same command                            ->  I001, 1 error       (1)
+```
+
+Same ruff (0.15.10), same config, same blob. The file is
+`tests/episodes/test_episode_framework.py`, and it had carried a real unsorted import block since
+`e5ba02b9`, my own P2 step 1 commit.
+
+**The cause is the cache, and the control is one line.** `--no-cache` made the main tree agree with
+the worktree; then touching the file's mtime made the *cached* run agree too. So the cache is keyed
+on mtime, and a file nobody has touched keeps returning whatever verdict was written for it, however
+old that verdict is and whatever the file now says.
+
+**Why it survived five closes, and this is a shape rather than a ruff quirk.** The gate's PASS is
+empty output. A check whose success looks like silence cannot tell you it did not really run, so a
+stale clean and a real clean are the same three words on the screen. The layer that should have
+caught it does not: `scripts/hooks/pre-commit` lints STAGED files only, deliberately, because two
+sessions share this tree. **A file that goes wrong once and is then never staged again is checked by
+nothing at all** until somebody runs the gate uncached.
+
+**Written into the tool, not only into this file**, on the same rule the ZA-gateway entry above
+ended on. `AGENTS.md` now carries `--no-cache` in all three places it names the gate, with the
+two-line measurement in the Commands block, so the next agent meets the reason before deciding the
+flag is noise.
+
+**The honest part.** I cannot recover which of those five "ruff clean" reports were real, because a
+cache is not versioned history. That is the standing cost of a gate whose failure mode is silence:
+the day you find it, everything it ever told you becomes uncitable at once, including the reports
+you were right to trust.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[two-sessions-one-working-tree]], [[feedback-tests-that-pin-the-defect]].
