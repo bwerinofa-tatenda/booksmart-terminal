@@ -1035,3 +1035,188 @@ async def test_held_tolerates_transient_excursion_within_break_band():
     assert len(absorptions) == 1
     assert absorptions[0].outcome == "HELD"
     assert absorptions[0].peak_displacement_ticks == pytest.approx(4.5)
+
+
+def _mixed_burst(ts: datetime, price: float = 3350.0):
+    """30 BUY + 30 SELL at one level: 0.50 one-sided share, under the 0.60 gate."""
+    return (
+        _trade(Side.BUY, 30, ts, price=price),
+        _trade(Side.SELL, 30, ts + timedelta(milliseconds=10), price=price),
+    )
+
+
+@pytest.mark.asyncio
+async def test_mixed_flow_favourable_break_emits_nothing():
+    """Balanced two-way churn that drifts past the break band is NOT a sweep.
+
+    Measured 2026-08-25: 81% of emitted ES sweeps were mixed flow (median
+    volume-delta ratio 0.10). A sweep is one-sided flow overwhelming a level;
+    two-way volume at a busy level that happens to drift is churn.
+    """
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+
+    for t in _mixed_burst(_BASE_TS):
+        await detector.on_trade(t)
+    assert 3350.0 in detector._candidates
+    book.mid = 3351.0  # +10 ticks, favourable to the BUY-dominant side
+    event = await detector.on_trade(
+        _trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0)
+    )
+    await asyncio.sleep(0)
+
+    assert event is None
+    assert sweeps == []
+    assert absorptions == []
+
+
+@pytest.mark.asyncio
+async def test_mixed_flow_adverse_break_emits_nothing():
+    """The legacy adverse-mixed branch emitted an IMPACT sweep; it must not."""
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+
+    for t in _mixed_burst(_BASE_TS):
+        await detector.on_trade(t)
+    book.mid = 3349.0  # -10 ticks, adverse to the BUY-dominant side
+    event = await detector.on_trade(
+        _trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0)
+    )
+    await asyncio.sleep(0)
+
+    assert event is None
+    assert sweeps == []
+    assert absorptions == []
+
+
+@pytest.mark.asyncio
+async def test_one_sided_adverse_break_still_emits_rejected():
+    """Positive control for the gate: one-sided flow rejected by the level."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    book.mid = 3349.0  # -10 ticks, adverse to a 100% BUY aggressor
+    event = await detector.on_trade(
+        _trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0)
+    )
+    await asyncio.sleep(0)
+
+    assert isinstance(event, AbsorptionEvent)
+    assert event.outcome == "REJECTED"
+
+
+@pytest.mark.asyncio
+async def test_mixed_break_is_counted_as_a_fizzle_reason():
+    """A mixed break must be observable, not a silent drop."""
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+
+    for t in _mixed_burst(_BASE_TS):
+        await detector.on_trade(t)
+    book.mid = 3351.0
+    await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0))
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=90))
+    await asyncio.sleep(0)
+
+    assert detector._fizzle_counts["mixed-break"] == 1
+    # A mixed burst was never an absorption attempt, so it must not inflate the
+    # per-level base rate that HELD events report as prior_fizzles_at_level.
+    assert detector._level_fizzles.get(3350.0, 0) == 0
+
+
+@pytest.mark.asyncio
+async def test_cooldown_covers_the_hold_band_not_one_price():
+    """One push emits across adjacent levels; the cooldown must span the band.
+
+    Measured 2026-08-25: 34% of NQ sweeps arrived within 5s of the prior one.
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(cooldown_ms=30_000, hold_band_ticks=3.0), order_book=book
+    )
+
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    book.mid = 3351.0
+    assert isinstance(
+        await detector.on_trade(
+            _trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0)
+        ),
+        SweepEvent,
+    )
+
+    # 2 ticks from the emitted level, inside the 3-tick hold band.
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS + timedelta(seconds=2), price=3350.2))
+    assert 3350.2 not in detector._candidates
+    # 6 ticks away is outside the band and must still be free to arm.
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS + timedelta(seconds=3), price=3350.6))
+    assert 3350.6 in detector._candidates
+
+
+@pytest.mark.asyncio
+async def test_tiny_accumulator_does_not_feed_the_adaptive_floor():
+    """The adaptive floor is mean+2sd of BURST sizes, not of every level touched.
+
+    A level grazed by a couple of lots is not evidence about burst size;
+    admitting those pinned the floor to the manual trigger (measured
+    2026-08-25: GC threshold_used was exactly 50 on every emission).
+    """
+    bus = EventBus()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(accumulation_max_age_ms=1_000), order_book=book
+    )
+
+    # 2 lots, then a trade past the age cap retires the window.
+    await detector.on_trade(_trade(Side.BUY, 2, _BASE_TS, price=3352.0))
+    await detector.on_trade(_trade(Side.BUY, 2, _BASE_TS + timedelta(seconds=2), price=3352.0))
+    assert list(detector._volume_history) == []
+
+    # A real burst still feeds it: 60 lots retired the same way.
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS, price=3353.0))
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=90))
+    assert 60.0 in list(detector._volume_history)
+
+
+@pytest.mark.asyncio
+async def test_zero_absorbing_anchor_is_recaptured_within_the_window():
+    """A 0 level read is absence of evidence, not evidence of an empty level.
+
+    ``order_book.get_level_volume`` returns 0 for a level it cannot see, and 0
+    both when the level is genuinely empty and when the burst consumed it just
+    before the candidate opened. Treating 0 as "captured" left refill_ratio
+    NULL on 63-74% of HELD emissions (measured 2026-08-25), and NULL passes the
+    HELD gate by default, so the refill half of HELD went unverified.
+    """
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    # BUY aggressor absorbs against the ASK, which reads 0 at open.
+    book = _StubOrderBook(mid=3350.0, level_volume=100, ask_volume=0)
+    detector = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    assert detector._candidates[3350.0].anchor_ask_volume in (0, None)
+    book.ask_volume = 80  # the level refills while the candidate is open
+    await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(milliseconds=100)))
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=90))
+    await asyncio.sleep(0)
+
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert absorptions[0].refill_ratio is not None
