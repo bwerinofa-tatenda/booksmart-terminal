@@ -30,7 +30,12 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from booksmart.core.event_bus import EventBus
-from booksmart.core.types import Side, TradeEvent, ValueAreaAcceptanceEvent
+from booksmart.core.types import (
+    Side,
+    TradeEvent,
+    ValueAreaAcceptanceEvent,
+    ValueAreaExcursionEvent,
+)
 from booksmart.indicators.volume_profile.acceptance import ValueAreaAcceptanceTracker
 from booksmart.indicators.volume_profile.config import VolumeProfileConfig
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
@@ -67,6 +72,7 @@ class _Harness:
     def __init__(self, config: VolumeProfileConfig | None = None) -> None:
         self.bus = EventBus()
         self.events: list[ValueAreaAcceptanceEvent] = []
+        self.excursions: list[ValueAreaExcursionEvent] = []
         self.value_area_calls = 0
         # Settable, because a value area is not a constant: the participation
         # floor withdraws it on a sparse profile and it comes back later.
@@ -75,7 +81,11 @@ class _Harness:
         async def _collect(event: ValueAreaAcceptanceEvent) -> None:
             self.events.append(event)
 
+        async def _collect_excursion(event: ValueAreaExcursionEvent) -> None:
+            self.excursions.append(event)
+
         self.bus.subscribe(ValueAreaAcceptanceEvent, _collect)
+        self.bus.subscribe(ValueAreaExcursionEvent, _collect_excursion)
         self.tracker = ValueAreaAcceptanceTracker(
             config or _config(), self.bus, value_area=self._value_area
         )
@@ -349,6 +359,155 @@ async def test_a_profile_below_the_participation_floor_is_never_accepted():
     await asyncio.sleep(0.02)
 
     assert seen == [], "accepted against a value area get_state will not publish"
+
+
+class TestExcursionEvents:
+    """P3: the two ends of the run, so BREAK_ACCEPT has a denominator.
+
+    Acceptance alone is the numerator. An episode that opens on a started
+    excursion and resolves on either outcome needs the start and the failure
+    published too, and they have to come from THIS tracker rather than be
+    re-derived downstream: DE-7 fits one parameter set, and two producers of the
+    same geometry are free to drift apart.
+
+    Written against the requirement: at the time these were committed the
+    tracker knew both facts internally and published neither.
+    """
+
+    async def test_the_first_close_outside_starts_an_excursion(self):
+        h = _Harness()
+        await h.feed(_trade(0, _ABOVE, 100), _trade(1, _ABOVE, 1))
+
+        assert len(h.excursions) == 1, "the run began and nothing said so"
+        started = h.excursions[0]
+        assert started.kind == "STARTED"
+        assert started.instrument == "GCZ6"
+        assert started.side == "above"
+        assert started.edge_price == _VAH
+        assert started.close_price == _ABOVE
+        assert started.closes == 1
+        assert started.volume_outside == 100
+
+    async def test_a_continuation_close_publishes_nothing_further(self):
+        """The episode opens once. A second event on the same run would open a
+        second candidate against one excursion and double the denominator."""
+        h = _Harness(_config(acceptance_min_closes=5))
+        await h.feed(
+            _trade(0, _ABOVE, 10),
+            _trade(1, _ABOVE, 10),
+            _trade(2, _ABOVE, 10),
+            _trade(3, _ABOVE, 10),
+        )
+
+        kinds = [event.kind for event in h.excursions]
+        assert kinds == ["STARTED"], f"three closes on one run published {kinds}"
+
+    async def test_a_close_back_inside_rejects_the_run(self):
+        """The failure half of the base rate, and the reason it cannot be read
+        off acceptance: nothing is published when an excursion dies."""
+        h = _Harness()
+        await h.feed(
+            _trade(0, _ABOVE, 100),
+            _trade(1, _INSIDE, 40),  # closes minute 0 outside: the run starts
+            _trade(2, _INSIDE, 1),  # closes minute 1 inside: the run dies
+        )
+
+        kinds = [event.kind for event in h.excursions]
+        assert kinds == ["STARTED", "REJECTED"], f"published {kinds}"
+        rejected = h.excursions[1]
+        assert rejected.side == "above", "the rejection took the side of the CLOSE"
+        assert rejected.edge_price == _VAH
+        assert rejected.close_price == _INSIDE
+        assert rejected.closes == 1, "the rejection reported the run it ended"
+        assert rejected.volume_outside == 100
+
+    async def test_an_accepted_run_is_not_rejected_when_it_ends(self):
+        """REJECTED means the run ended WITHOUT reaching the prior. Publishing
+        one for an accepted run makes the word mean two opposite things in the
+        same column, and the episode it lands on has already resolved."""
+        h = _Harness()
+        await h.feed(
+            _trade(0, _ABOVE, 100),
+            _trade(1, _ABOVE, 100),
+            _trade(2, _ABOVE, 1),  # closes minute 1: accepted here
+            _trade(3, _INSIDE, 1),
+            _trade(4, _INSIDE, 1),  # closes minute 3 back inside value
+        )
+
+        assert len(h.events) == 1, "precondition: the run must have been accepted"
+        kinds = [event.kind for event in h.excursions]
+        assert kinds == ["STARTED"], f"an accepted run published {kinds}"
+
+    async def test_a_side_flip_rejects_the_old_run_and_starts_the_new_one(self):
+        """One close cannot be both, so the flip is two events, in order.
+
+        Volumes are deliberately unalike so the rejection cannot be reported
+        with the new run's numbers and pass anyway.
+        """
+        h = _Harness()
+        await h.feed(
+            _trade(0, _ABOVE, 5000),
+            _trade(1, _BELOW, 100),  # closes minute 0 above
+            _trade(2, _BELOW, 1),  # closes minute 1 below: flip
+        )
+
+        kinds = [event.kind for event in h.excursions]
+        assert kinds == ["STARTED", "REJECTED", "STARTED"], f"published {kinds}"
+        rejected = h.excursions[1]
+        assert rejected.side == "above", "the rejection was reported on the new side"
+        assert rejected.edge_price == _VAH, "it took the new run's edge"
+        assert rejected.volume_outside == 5000, "it took the new run's volume"
+        started = h.excursions[2]
+        assert started.side == "below"
+        assert started.edge_price == _VAL
+        assert started.closes == 1
+        assert started.volume_outside == 100
+
+    async def test_the_value_area_going_away_rejects_the_run(self):
+        """The profile can fall below its participation floor mid-run. The run
+        ends, so the episode has to end, and there is no boundary left to report:
+        the anchor the run started against is the only honest price here."""
+        h = _Harness()
+        await h.feed(_trade(0, _ABOVE, 100), _trade(1, _ABOVE, 100))
+        h.value_area_result = (None, None)
+        await h.feed(_trade(2, _ABOVE, 1))  # closes minute 1 with no boundary
+
+        kinds = [event.kind for event in h.excursions]
+        assert kinds == ["STARTED", "REJECTED"], f"published {kinds}"
+        rejected = h.excursions[1]
+        assert rejected.value_area_low is None
+        assert rejected.value_area_high is None
+        assert rejected.edge_price == _VAH, "the run's own anchor was lost with it"
+
+    async def test_reset_session_publishes_no_rejection(self):
+        """A session boundary is not a verdict on the excursion. The bins the
+        run was anchored to are gone, which is why the tracker drops the run,
+        but nothing about the market rejected it and a row saying otherwise
+        would poison the base rate at exactly one time of day."""
+        h = _Harness()
+        await h.feed(_trade(0, _ABOVE, 100), _trade(1, _ABOVE, 100))
+        assert [e.kind for e in h.excursions] == ["STARTED"], "precondition"
+
+        h.tracker.reset_session()
+        await h.feed(_trade(2, _INSIDE, 1), _trade(3, _INSIDE, 1))
+
+        kinds = [event.kind for event in h.excursions]
+        assert kinds == ["STARTED"], f"the session boundary published {kinds}"
+
+    async def test_both_excursion_events_carry_the_prior_in_force(self):
+        """Same rule as the acceptance event: a fitted parameter cannot be
+        back-tested against a log that only recorded what the old one produced."""
+        h = _Harness(_config(acceptance_min_closes=2, acceptance_min_volume=150))
+        await h.feed(
+            _trade(0, _ABOVE, 100),
+            _trade(1, _INSIDE, 1),
+            _trade(2, _INSIDE, 1),
+        )
+
+        assert len(h.excursions) == 2
+        for event in h.excursions:
+            assert event.min_closes == 2, f"{event.kind} lost the prior"
+            assert event.min_volume == 150, f"{event.kind} lost the prior"
 
 
 async def test_it_is_wired_into_the_volume_profile_tracker():

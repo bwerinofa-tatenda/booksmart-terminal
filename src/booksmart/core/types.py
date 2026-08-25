@@ -585,6 +585,55 @@ class ValueAreaAcceptanceEvent:
 
 
 @dataclass
+class ValueAreaExcursionEvent:
+    """The two ends of a value-area excursion that ValueAreaAcceptanceEvent
+    cannot express: the run STARTED, and the run ended without being accepted.
+
+    Acceptance is the middle of a three-part lifecycle and it was the only part
+    published. That is enough to alert on and not enough to measure: a base rate
+    needs the denominator, so P3's BREAK_ACCEPT episode has to know when an
+    excursion began and when one died, not only when one succeeded.
+
+    The alternative was to let the episode detector re-derive both from the trade
+    tape, which would have put the VP.1 geometry in two places. DE-7 fits one
+    parameter set from replay, and it cannot do that against two producers that
+    are free to disagree, so the tracker that owns the prior owns all three
+    events.
+
+    ``kind`` is STARTED or REJECTED, and REJECTED means the run ended WITHOUT
+    reaching the prior. A run that was accepted and later comes back inside
+    publishes nothing here, because calling that a rejection would make the word
+    mean two opposite things in one column. Its end is a decay question, which is
+    the ledger's (P4).
+
+    ``edge_price`` is the edge the run ANCHORED to when it started, not the edge
+    as it stands now. The value area moves minute to minute, so the anchor is the
+    only price both events can agree on, and it is what the episode records as
+    its level.
+
+    ``value_area_low`` / ``value_area_high`` are nullable for one real case: the
+    profile can fall below its participation floor mid-run and publish no
+    boundary at all, which ends the run. There is no honest number to put there,
+    and inventing the last known pair would be a measurement the tape never made.
+    """
+
+    instrument: str
+    timestamp: datetime
+    kind: str  # "STARTED" / "REJECTED"
+    side: str  # "above" (past VAH) / "below" (past VAL)
+    edge_price: float
+    close_price: float
+    closes: int
+    volume_outside: int
+    value_area_low: float | None = None
+    value_area_high: float | None = None
+    min_closes: int = 0
+    min_volume: int = 0
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 60.0
+
+
+@dataclass
 class LiquidityStateTransitionEvent:
     """Emitted when a level's F16 marker state CHANGES, and only then.
 
