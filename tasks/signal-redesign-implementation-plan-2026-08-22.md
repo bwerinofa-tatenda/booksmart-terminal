@@ -1725,7 +1725,8 @@ $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
 
 ### P4 PROGRESS (live; update after every step that changes disk)
 
-STATUS: **P4 IN FLIGHT.** Operator released autonomy for the whole phase on
+STATUS: ✅ **P4 COMPLETE at `c4056832`.** Operator released autonomy for the
+whole phase on
 2026-08-25 (*"continue autonimously until this work in the entire plan is
 complete, you can go with your recommendations where a decision is needed"*),
 so the per-decision handback is lifted for this stretch and calls are taken and
@@ -1733,9 +1734,10 @@ recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which 
 a registered deferred evaluation whose gate names a class of session rather than
 a class of decision; general autonomy is not a reversal of it.
 
-LAST UPDATED: 2026-08-25, with **all 15 consolidated findings closed** and the
-  full gate re-run green. What is left is the mutation pass over the new guards,
-  then the close-out.
+LAST UPDATED: 2026-08-26. **P4 IS COMPLETE.** All 15 consolidated findings
+  closed, the second mutation pass run at **23 killed, 1 survived (equivalent by
+  construction), 0 skipped**, the full gate green at `6833 passed, 27 skipped`,
+  and the close-out written as **D415** and **D416**.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
@@ -1868,34 +1870,78 @@ Verification at `911305c5`: `6803 passed, 27 skipped` on the whole suite,
 removed (`git worktree list` shows only the main tree and the peer's
 `booksmart-terminal-regime`).
 
-NEXT: **the mutation pass over the guards the fix work added, in a detached
-worktree at `ee650881`**, then the close-out. Same driver shape as step 6's
-(session scratchpad, `tests/episodes` per mutant, file restored from an
-in-memory copy rather than from git, every anchor asserted to occur exactly
-once so a mutant that never landed reports SKIPPED rather than surviving).
+- ✅ **The second mutation pass, over the guards the fix work added.** Detached
+  worktree at `ee650881`, driver in the session scratchpad, same shape as step
+  6's: `tests/episodes` per mutant, the file restored from an in-memory copy
+  rather than from git, every anchor asserted to occur **exactly once** so a
+  mutant that never landed reports SKIPPED rather than surviving. **24 mutants:
+  23 killed, 1 survived, 0 skipped.** All four that leg A named specifically
+  were killed, the `main.py` one included, which is what makes C10's AST arm
+  load-bearing rather than decorative. `main.py` was never mutated on this tree.
+  🔑 **The single survivor is equivalent BY CONSTRUCTION, not an unpinned
+  property**, and its reasoning is now a comment on the line rather than a note
+  in this file: `c.weight > 0` to `>= 0` in the freshness limb needs a
+  zero-weight contribution to behave differently, and the only config producing
+  one is `invalidated_fraction = 0.0`, which the same commit's validation
+  refuses. My own fix closed the reachability the mutant needed.
+  ⚠️ **The driver's anchor drifted once and it reported SKIPPED, not a
+  survivor**, which is the harness defect
+  [[surviving-mutant-may-be-a-harness-defect]] exists to catch: after
+  `0.0 <=` was tightened to `0.0 <`, that
+  mutant's anchor occurred zero times. The anchor was corrected and the **whole
+  pass re-run** rather than the one mutant, so no guard in the set is proven
+  against a file the rest of the pass did not also see.
+- ✅ **The close-out, `D415` and `D416` in `docs/work-inventory.md`.** D415
+  carries the three design calls inside the fix work (C6 half-fixed by decision,
+  C7 derived rather than hand-copied, the `__post_init__` range validation that
+  reverses step 1's config surface) and the mutation figures. D416 carries the
+  contained-seam blindness class on its own, because it is a rule about how to
+  test any contained seam rather than a fact about this one.
+- ⛔ **`docs/market-dynamics-ledger.md` gets NO entry and this is deliberate.**
+  Nothing was learned about the tape anywhere in the fix work: every finding was
+  about the accumulator's arithmetic, its config surface, or its tests. Inventing
+  an entry to fill the slot is worse than recording that the slot is empty.
+  **`tasks/lessons.md` likewise gets none**, because no operator correction
+  occurred; the contained-seam lesson was self-caught, so its home is D416 and
+  the session memory, not the corrections log.
 
-Four mutants leg A named specifically, plus the new guards:
+Verification at `c4056832`: `6833 passed, 27 skipped` in 586.78s whole-suite,
+`python -m ruff check --no-cache src scripts tests` clean, worktree removed
+(`git worktree list` shows only the main tree and the peer's
+`booksmart-terminal-regime`).
 
-| mutant | the arm that should kill it |
-|---|---|
-| swap the two `LOADING_*` entries in `_WEIGHT_FIELDS` | `test_the_shipped_weights_are_the_ones_written_down` |
-| `weight_break_accept: 0.10 -> 0.99` | the same literal-dict arm |
-| `epsilon: 0.005 -> 0.004` | the prune and changelog-suppression arms |
-| `main.py` `load_episodes_config(analysis_template) -> (None)` | `test_main_builds_the_ledger_from_the_product_template` |
+NEXT: **P4 is closed. The next phase is P5, the outcome scorer (section 5.5),
+and it is NOT started.** Read `### P5` in section 4 of this file before
+anything else. Two items P4 hands it explicitly, both already recorded so
+neither needs re-deriving:
 
-⚠️ **The `main.py` mutant is the one to be careful with.** It is the only target
-outside `episodes/`, it sits in a file the peer session also edits, and the
-worktree is what keeps it off this tree. Do not mutate `main.py` in place here.
+1. **C6's clamp dead zone.** Above a raw additive total of 1.0 the score stops
+   responding to confirming evidence, and an invalidation has to eat the whole
+   overshoot before it moves. P4 shipped the observability half only
+   (`raw_conviction`, the pre-clamp total, on the `episodes.emission_check`
+   line), because changing the arithmetic on an unmeasured reachability estimate
+   is a stopgap adopted as a default. **P5 has the replays to size it**: count
+   how often `raw_conviction` exceeds 1.0 and for how long, then decide whether
+   the clamp needs a squashing curve or nothing at all.
+2. **Every prior in `LedgerConfig` is labelled *not measured and it matters*.**
+   `decay_half_life_s` 1800, `freshness_window_s` 900, `conviction_threshold`
+   0.60, `epsilon` 0.005, `invalidated_fraction` 0.5, and the six weights. They
+   are dataclass defaults in one file, so moving any of them is a one-line
+   change with no schema, no config file, and no container.
 
-Then the close-out, and three of its four parts are already decided:
-- `Dnnn` rows in `docs/work-inventory.md` (highest allocated was **D414**), for
-  the three findings the plan opened with and for the priors.
-- The close-out **must state plainly that locked decision 7 is PARTLY DEFERRED**
-  (D412) and that **C6 is half-fixed by decision**, with the dead zone going to
-  P5. Presenting either as met is the failure the plan named in advance.
-- **`docs/market-dynamics-ledger.md` gets no entry**: nothing was learned about
-  the tape in the fix work, and inventing one to fill the slot is worse than
-  saying so. Same for `tasks/lessons.md` - no operator correction occurred.
+⛔ **Still NOT this session's to answer: DE-24.** It now governs **two** flags,
+`episode_log_enabled` and `episode_emission_enabled`, and whoever answers it
+moves both together. Its gate names a class of session, "not the session that
+shipped the flag", and D390 records this as that session, so the general
+autonomy release does not reach it.
+
+⚠️ **Nothing in P4 is deployed.** The running image predates the whole phase, so
+`episodes/ledger.py` exists in the tree and in no container. No template file
+carries an `episodes:` block, and the guard
+`test_no_shipped_template_carries_an_episodes_block` is what keeps it that way
+until the image carrying the parser is live;
+that test **names its own removal trigger in its docstring** and is meant to be
+deleted by whoever adds the first block, not read as a prohibition.
 
 | | leg A | leg B |
 |---|---|---|
