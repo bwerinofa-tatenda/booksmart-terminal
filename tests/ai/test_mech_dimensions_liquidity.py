@@ -52,14 +52,21 @@ def _at_level(zone, outcome, role="support", *, swept=False, minute=0):
     }
 
 
-def _sweep(price, side="BUY", minute=0):
-    """An ``absorption_sweeps`` row (``detector.py:665-680`` shape)."""
+def _sweep(price, side="BUY", minute=0, *, one_sided=True):
+    """An ``absorption_sweeps`` row (``get_recent_sweeps`` shape).
+
+    ``one_sided`` is part of that shape and was missing here, which is why the
+    two consumers of this exact list could disagree about it invisibly: every
+    row this file built looked one-sided to a reader and carried no field at
+    all to a filter.
+    """
     return {
         "price_level": price,
         "side": side,
         "detection_method": "IMPACT",
         "displacement_ticks": 8,
         "outcome": "BROKEN",
+        "one_sided": one_sided,
         "timestamp": _ts(minute),
     }
 
@@ -262,6 +269,31 @@ def test_a_sweep_is_a_realized_break():
     assert f.state == "CONTINUATION"
     assert f.bias == "LONG"
     assert f.primary_level == 3410.0
+
+
+def test_a_mixed_flow_sweep_is_not_a_realized_break():
+    """O15. Both consumers read this same list, so both apply the same test.
+
+    ``_eval_sweep`` (``bias_tracker.py:604``) already refuses a row whose
+    ``one_sided`` is not True, on the reasoning that a sweep IS one-sided flow
+    overwhelming a level and mixed two-way flow at a busy level is churn
+    whatever the detector labelled it. ``_realized_break`` filtered nothing and
+    would turn any row into a directional CONTINUATION.
+
+    Nothing live disagrees today, because the detector is the only producer and
+    it emits only one-sided sweeps. It stops being true the moment anything
+    replays stored rows, and ``public.sweep_events`` holds ten days of
+    mixed-flow ones from before that gate went in.
+    """
+    ctx = _ctx(sweeps=[_sweep(3410.0, "BUY", minute=20, one_sided=False)])
+    assert classify_liquidity(ctx, None, NOW).state != "CONTINUATION"
+
+
+def test_a_sweep_missing_the_one_sided_field_is_not_a_realized_break():
+    """Absent is unproven, not proven — the same reading ``_eval_sweep`` takes."""
+    row = _sweep(3410.0, "BUY", minute=20)
+    del row["one_sided"]
+    assert classify_liquidity(_ctx(sweeps=[row]), None, NOW).state != "CONTINUATION"
 
 
 def test_a_sell_sweep_is_short():
