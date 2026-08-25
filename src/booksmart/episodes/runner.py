@@ -61,6 +61,7 @@ from booksmart.core import runtime_flags
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import (
     AbsorptionEvent,
+    FlowAbsorptionEvent,
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     SVIUpdate,
@@ -72,6 +73,7 @@ from booksmart.core.types import (
 from booksmart.indicators.concentration import ConcentrationConfig
 
 from .detectors.break_accept import BreakAcceptDetector
+from .detectors.flow_absorption import FlowAbsorptionEpisodeDetector
 from .detectors.level_resolution import LevelResolutionDetector
 from .detectors.loading import LARGE_PRINT_MIN_CONTRACTS, LoadingDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
@@ -119,6 +121,11 @@ class EpisodeRunner:
         self.level_resolution = LevelResolutionDetector(
             instrument=instrument, tick_size=tick_size
         )
+        # No tick size and no config: this one holds no geometry at all. Its
+        # thresholds arrive on the event that opens each candidate, because they
+        # belong to the producer, and two of the six events in its own fixture
+        # carry different ones.
+        self.flow_absorption = FlowAbsorptionEpisodeDetector(instrument=instrument)
         # Named attributes for the handlers, which route to one detector each,
         # and a list for the three lifecycle calls, which mean the same thing to
         # every detector. A detector added to one and not the other is the
@@ -130,6 +137,7 @@ class EpisodeRunner:
             self.break_accept,
             self.loading,
             self.level_resolution,
+            self.flow_absorption,
         )
         # price_zone -> (role, zone_width_ticks). Keyed on the price because the
         # grid itself is: the heatmap holds `_known_resting_roles` the same way,
@@ -179,10 +187,14 @@ class EpisodeRunner:
         prints and the level it was measured against before it. The break itself
         needs no special handling, because an hour of no tape is what EXPIRED
         already means. LEVEL_RESOLUTION is left alone as well, and it is the
-        least exposed of the four: a contest carries its own level price and its
+        least exposed of the five: a contest carries its own level price and its
         own band, so clearing the grid takes nothing away from it, and its
-        deadline is fifteen minutes rather than an hour. An acceptance run
-        cannot:
+        deadline is fifteen minutes rather than an hour. FLOW_ABSORPTION is left
+        alone for a sharper version of the same reason: it holds a reference
+        price and a held close, neither of which this boundary touches, and the
+        break is longer than its five-minute deadline, so a candidate open at the
+        bell is judged on the last close before the break, which is the last
+        close there was. An acceptance run cannot:
         the same block calls ``volume_profile.reset_session()``, which drops the
         run inside ``ValueAreaAcceptanceTracker`` without publishing anything,
         so a candidate left here is waiting for a rejection its own upstream has
@@ -244,6 +256,7 @@ class EpisodeRunner:
         event_bus.subscribe(TradeEvent, self.on_trade)
         event_bus.subscribe(ValueAreaExcursionEvent, self.on_value_area_excursion)
         event_bus.subscribe(ValueAreaAcceptanceEvent, self.on_value_area_acceptance)
+        event_bus.subscribe(FlowAbsorptionEvent, self.on_flow_absorption)
 
     def on_key_level(self, event: LiquidityKeyLevelEvent) -> None:
         # Not gated on seeding: see the module docstring. This opens no candidate
@@ -392,6 +405,39 @@ class EpisodeRunner:
             self.break_accept.on_acceptance(at=event.timestamp, side=event.side)
         )
 
+    def on_flow_absorption(self, event: FlowAbsorptionEvent) -> None:
+        """Route the producer's event, with the reference price it does not carry.
+
+        Everything else on the row comes off the event. The reference does not,
+        and cannot: the event says that flow went unrewarded over a window that
+        has already closed, while the episode asks what the tape did next, and
+        the price that question is measured from is the last print. That is the
+        runner's to supply, because it is the only thing here that reads the
+        trade stream.
+        """
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if self.open_minute is None:
+            # No print yet, so `_close_price` is still its initial 0.0 and a
+            # candidate opened on it would measure the whole move from zero and
+            # resolve PROMOTED against any tape at all. Losing the episode is the
+            # smaller error: a row that is missing is visible as a gap, and one
+            # that is false is not.
+            return
+        self._record(
+            self.flow_absorption.on_flow_absorption(
+                at=event.timestamp,
+                detection_method=event.detection_method,
+                side=event.side.value,
+                reference_price=self._close_price,
+                window_seconds=event.window_seconds,
+                delta_threshold=event.delta_threshold,
+                returns_floor_points=event.returns_floor_points,
+                instant_regime=self.instant_regime,
+                confirmed_regime=self.confirmed_regime,
+            )
+        )
+
     def on_trade(self, event: TradeEvent) -> None:
         """Track the open minute and close it when the tape rolls past it."""
         if runtime_flags.SEEDING_ACTIVE:
@@ -474,6 +520,13 @@ class EpisodeRunner:
         # And again: a level nobody answers has no next event of its own, and
         # fifteen quiet minutes is what EXPIRED is there to record.
         self._record(self.level_resolution.on_bar(closed_at=closed_at))
+        # The only one of the five that needs the CLOSE as well as the stamp.
+        # Both of its samples are minute closes, so the bar is not a heartbeat
+        # here: it is the measurement, and the stamp on the row is the sample
+        # point rather than this bar.
+        self._record(
+            self.flow_absorption.on_bar(closed_at=closed_at, close=self._close_price)
+        )
 
     def _match_level(self, price: float) -> tuple[float, tuple[str, int]] | None:
         """The nearest level whose half-zone the break printed inside."""
