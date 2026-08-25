@@ -159,6 +159,13 @@ applied before the rules run. **`TokenIgnores` splits on commas**, so a braced q
 `\d{3,}` breaks the regex with `missing closing )`; write `\d\d\d+` instead. So the order to try is
 vocabulary, then `TokenIgnores`, then disabling the rule.
 
+**The second entry in that list is the memory wiki link**, `[[a-kebab-case-slug]]`, added
+2026-08-25. A slug is a filename, so any rule that reads it as English is wrong by construction, and
+the vocabulary cannot help because the offending token differs for every slug. Measured that day on
+`tasks/lessons.md`: `[[a-statistic-asserted-only-at-saturation]]` raises `Google.LyHyphens` on
+`only-at`, in prose and in the trailing `Related:` line alike. The pattern is `(\[\[[^\]]+\]\])`,
+which exempts the whole link and nothing around it.
+
 ### An identifier in a heading takes backticks
 
 `Google.Headings` reads some all-caps tokens as a capitalized word and asks for sentence style, and
