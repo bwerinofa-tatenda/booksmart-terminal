@@ -211,6 +211,15 @@ def test_lifted_size_outweighs_resting_size():
         ("invalidated_fraction", -0.5, "negative fraction inverts an invalidation"),
         # An invalidation counting for more than the promotion it reverses.
         ("invalidated_fraction", 1.5, "fraction above one outweighs a promotion"),
+        # Zero is refused rather than merely useless, and the reason is the
+        # freshness limb rather than the score. A zero-weight contribution
+        # still enters the case, and `_fresh_confirmation` separates evidence
+        # for from evidence against by SIGN - so a zero sits on neither side,
+        # and one relational operator decides whether an invalidation that
+        # files nothing can nonetheless confirm the side it invalidated.
+        # Wanting invalidations not to count is EXPIRED's semantics, which is
+        # `_signed_weight` returning None, not a weight of zero.
+        ("invalidated_fraction", 0.0, "zero files a contribution with no sign"),
         # Fires on every episode regardless of the case.
         ("conviction_threshold", 0.0, "zero threshold is always met"),
         # Never fires, and reads identically to quiet tape in the log.
