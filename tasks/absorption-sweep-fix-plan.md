@@ -1,7 +1,8 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phases 0-3 COMPLETE — 3 reports READ; deploy safety check RUN and FAILED
+STATUS: Phase 4 — both council BLOCKERS closed; deploy still blocked on the
+  peer-session question, which is the operator's and is OPEN
 LAST UPDATED: 2026-08-25
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
@@ -20,23 +21,30 @@ DONE:
     for the five evaluations they depend on (0cbfdcb4). Allocated AFTER the
     dispatch rather than in the turn each call was taken, which is late by
     D373; recorded here rather than backdated.
-NEXT: Phase 4 step 3 — fix the two council blockers, THEN re-check deploy.
-  ⛔ DEPLOY SAFETY CHECK RUN 2026-08-25T12:19Z. VERDICT: NOT SAFE, on two
-  independent counts, and the second one is the operator's call, not mine.
+DONE (Phase 4, continued):
+  - Deploy safety check run 2026-08-25T12:19Z; verdict NOT SAFE on two
+    counts, recorded at 9c33d6e1. Count (1) is now CLOSED, see below.
+  - ✅ BOTH BLOCKERS CLOSED. Red tests committed alone at 84b9b315 (four
+    tests; the red reasons were `assert 60 == 70` for the starvation and
+    a RATIO SweepEvent at displacement_ticks=4.0 for the in-band sweep).
+    Fix at d549e780. Four mutations applied, all four killed, each by a
+    named test, including the positive control that proves the cooldown
+    still blocks NEW candidates. Full suite 6665 passed / 27 skipped /
+    0 failed (9m11s); ruff --no-cache clean on src scripts tests.
+    Recorded as D397 and D398 at 302eddcb.
+    ⚠️ D398 has a consequence to carry forward rather than rediscover:
+    RATIO is now UNREACHABLE through on_trade, because _scan_impact
+    claims every qualifying input first. The path is kept and documented,
+    not deleted (deleting it is a STOP condition). DE-29 decides.
+    ⚠️ Method note that cost a rebuild of the fix: mutation-testing an
+    UNCOMMITTED fix and reverting with `git checkout -- <file>` reverts
+    to HEAD, which deleted it. Back the file up to the scratchpad and
+    restore with `cp` instead.
 
-  (1) Two council BLOCKERS are unfixed on the live emission path, both
-      confirmed still present in the tree at this check:
-        O1 detector.py:182-184 — `_accumulate_candidate` sits inside
-           `if not cooling:`, so a live PENDING candidate stops taking
-           volume while its level is cooled. Real absorption becomes a
-           fizzle. Blast radius NQ 27 levels / 6.50 pts for 30s.
-        O2 detector.py:367 — `_check_ratio_exit` fires BROKEN on
-           `directional > hold_band_ticks` (ES 3t / GC 7t / NQ 14t)
-           against break bands of 13 / 40 / 95. Makes completion
-           criterion 2 unachievable by construction.
-      Codex's single MAJOR is the mirror of O1 from the other side.
+NEXT: the deploy question, and it is the OPERATOR'S, not mine.
+  ⛔ Count (2) of the safety check STANDS UNCHANGED and still blocks:
 
-  (2) A DEPLOY IS NOT PATH-SELECTIVE AND WOULD SHIP THE OTHER SESSION'S
+      A DEPLOY IS NOT PATH-SELECTIVE AND WOULD SHIP THE OTHER SESSION'S
       WORK. Measured against the running image (2026-08-24T11:17:13Z):
       28 code-path commits would ship and only 3 are this sprint's
       (63fc017c, e805452c, 9d3315c4). The other 25 are the peer session's
@@ -154,6 +162,37 @@ DECIDED:
   - Band rule CORRECTED twice during Phase 0 (see P0.2). Final rule:
     break = p90 of anchor-relative excursion, hold = p25 of final displacement.
 OPEN:
+  - ⛔ OPERATOR'S CALL, blocking the deploy: a deploy ships the peer
+    session's 25 code-path commits and their 52 uncommitted lines along
+    with this sprint's 3. See NEXT count (2). Either wait for their clean
+    stopping point and deploy the whole tree, or hold and revert
+    9d3315c4's template hunks to close the X1 window meanwhile.
+  - The council MAJORs are NOT closed. Two tranches, and they differ in
+    kind, so do not run them as one:
+      CHEAP, no new behaviour, pure test-hardening — O5 (two surviving
+      mutants on _apply_cooldown: band->band-1, and dropping the
+      never-shorten guard), O7 (GC dataclass defaults now diverge from
+      shipped values, which breaks the golden fixture's stated
+      invariant), and Codex's four MINORs (ES/NQ band literals unpinned;
+      the accumulator test's positive arm takes the wrong code path
+      through _finalize rather than _record_accumulator_volume; the
+      max-expiry guard unpinned; the excluded WP0 values unasserted).
+      NEEDS TAPE MEASUREMENT, same class as D392, do not guess a number —
+      O3 (_retry_anchor re-reads the anchor AFTER the level refilled, so
+      refill_ratio is biased to PASS: measured true refill 0.15 against a
+      shipped ratio of 1.5, and it silently changes what the persisted
+      column means), O4 and Codex's MAJOR (the cooldown still lets one
+      scan publish at two adjacent levels — repro `published_prices
+      [3350.0, 3350.2]`; needs a separately measured spatial dedupe
+      radius, NOT hold_band_ticks), O6 (min_one_sided_ratio 0.60 is the
+      only number in this sprint not derived from tape), O8 (three forces
+      move the HELD rate at once and only the sweep channel has a
+      darkness watch).
+    ⚠️ D397 closed the STARVATION half of Codex's MAJOR only. The
+    duplicate-publish half is untouched and still reproduces.
+  - The scope review's `Unasked` axis was never swept (truncated). Its
+    silence is not coverage; re-dispatch trace-to-request for that axis
+    alone against d549e780.
   - Why refill_ratio is NULL in 63-74% of HELD emissions. Cause found (the
     _retry_anchor `is None` checks were dead code against a book that
     returns 0), fix shipped in e805452c, and the HELD gate's pass-on-None
