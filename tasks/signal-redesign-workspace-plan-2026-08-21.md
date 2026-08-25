@@ -1512,8 +1512,16 @@ Q-regex in the transcription checker already matches them):
    `meta_order_concentration`, `burst_timeout_seconds`,
    `price_tolerance_ticks`, `concentration_hhi`, `top_burst_share`,
    `_absorption_wall`, `_realized_break`, `level_swept`—each returns at
-   least one file in `src/`. `IcebergEngine` returns exactly two files in the
-   repo (the engine and its test); more or fewer is a stop-and-report.
+   least one file in `src/`. ⚠️ **`IcebergEngine` returns ZERO files, and the
+   expected value here was EXACTLY TWO (the engine and its test), with more or
+   fewer called a stop-and-report. That expectation expired the day after this
+   was written and the zero is correct.** Item A of
+   `tasks/iceberg-suite-deletion-2026-08-22.md` deleted the whole suite at
+   `1fe5828a` by operator order, 38 files and 3,814 deletions, D368. The two
+   were only ever evidence that a built-but-dark subsystem had stayed unwired,
+   so a suite that no longer exists satisfies what this asked more strongly
+   than two files did. **Run the grep anyway and expect zero**; anything above
+   zero in `src/` is a revival and IS the stop-and-report this clause meant.
 2. Transcription pass: extend `verify_transcription.py`'s Part-five eyebrow
    list with the 5.7 blocks and the settled list; Q-LOAD questions are caught
    by the existing pattern. Expected total rises from 43; all must match.

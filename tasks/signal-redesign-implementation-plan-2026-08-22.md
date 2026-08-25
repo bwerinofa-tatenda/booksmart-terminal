@@ -1458,32 +1458,91 @@ recording is that the two lines are coupled**: `F-aa` is equivalent only while
 now has its own arm, so what holds the equivalence in place is itself pinned,
 which is the only reason this is safe to leave.
 
-**NEXT COMMAND:** the phase close, which is now the whole of what is left in P3.
-Per the ratified plan's verification list, in order: the §8.6 item 1 grep list
-with output shown (`MetaOrderClusterer`, `active_meta_order`,
-`meta_order_concentration`, `burst_timeout_seconds`, `price_tolerance_ticks`,
-`concentration_hhi`, `top_burst_share`, `_absorption_wall`, `_realized_break`,
-`level_swept` each at least one file in `src/`, and `IcebergEngine` in EXACTLY
-two, where more or fewer is a stop-and-report rather than a fix); the DE-8
-both-definitions test computing PROMOTED count against all-opens count from
-replay-produced rows, with the equivalent SQL against `pattern_episodes`
-documented beside it; the full gate; then the `opus-phase-reviewer` dispatch,
-whose report path, reviewed commit, scope and `ls` go in this block in the turn
-it is dispatched. Close-out records after that: `Dnnn` rows for planning
-decisions 1 to 5 (decision 1 carrying the D298 attribution, since the operator
-went with a recommendation of mine), the LOADING burst-START departure, the two
-LEVEL_RESOLUTION shape calls and the FLOW_ABSORPTION reference and flat-early
-calls; then the LOADING distribution, the LEVEL_RESOLUTION rarity finding and
-the FLOW_ABSORPTION forward-outcome population (40 / 23 / 239 of 302) to
-`docs/market-dynamics-ledger.md`.
+## P3 phase close, in progress
 
-**And remove the worktree first**, since it is the one piece of state here that
-is not in git and a resume cannot see it:
+**The worktree is removed** (`git worktree list` reads the main tree at
+`81e21040` plus the unrelated `booksmart-terminal-regime` one), so nothing of
+this phase is left outside git.
+
+✅ **§8.6 item 1, the grep list, run against `src/` at `81e21040`.** All ten
+identifiers alive, file counts in order: `MetaOrderClusterer` 4,
+`active_meta_order` 3, `meta_order_concentration` 3, `burst_timeout_seconds` 4,
+`price_tolerance_ticks` 7, `concentration_hhi` 3, `top_burst_share` 2,
+`_absorption_wall` 1, `_realized_break` 1, `level_swept` 4. Each of the four
+detectors appears in the list it should: `loading.py` in the first five,
+`level_resolution.py` in `level_swept`.
+
+⚠️ **`IcebergEngine` returns ZERO files, not the two §8.6 requires, and this is
+the gate's expected value having expired rather than a stop condition.** The
+clause reads "more or fewer is a stop-and-report", so it is reported here.
+Repo-wide and case-insensitive the name survives in four files and every one of
+them is prose: this plan, `docs/work-inventory.md`, the workspace plan, and
+`tasks/iceberg-suite-deletion-2026-08-22.md`. That last one is the answer. Item
+A of it deleted the suite at `1fe5828a` by operator order on 2026-08-22, 38
+files and 3,814 deletions, with its own post-delete grep already reading zero
+and D368 recording it. §8.6 was written on 2026-08-21, one day earlier, when the
+count of two was the evidence that a built-but-dark subsystem had stayed
+unwired. **What the gate was asking is therefore satisfied more strongly than it
+asked**: nothing wires the iceberg suite because there is no suite. The
+expectation in the workspace plan is corrected in place rather than deleted, so
+the reasoning stays legible.
+
+✅ **§8.6 item 3, the DE-8 both-definitions test, was already delivered with
+LOADING and needs nothing here.**
+`tests/episodes/test_loading.py:306-334`,
+`test_both_de8_arming_definitions_are_computable_from_the_rows`, computes
+`single_burst` as every LOADING_AGGRESSIVE row and `two_burst` as the PROMOTED
+subset, asserts `(6, 4)` over the replayed windows, carries the equivalent
+`pattern_episodes` SQL in its docstring, and names the one honest gap, which is
+that a still-open campaign is in neither count. It also records the 21-day GCZ6
+selection figures: 81 armed under the two-burst reading against 186 opens.
+
+🔑 **A phase-level finding, because it has now happened in three of the four
+detectors and is therefore a property of the method rather than of a pattern: a
+real-tape fixture buys the verdicts the tape earned and buys nothing at all at a
+threshold.** LOADING's mutation pass produced six survivors and wrote them up
+under "the boundaries and the branches real tape does not reach"
+(`test_loading.py:337-345`); LEVEL_RESOLUTION's produced the same shape; and
+FLOW_ABSORPTION's nine include every boundary this detector has. The cause is
+the same each time and it is not a fixture defect: a captured window is a sample
+of what the market did, and a sample contains no coincidences. Budget the
+boundary arms with the fixture rather than discovering them from the mutation
+pass, and expect them to be hand-built.
+
+**NEXT COMMAND:** wait on the `opus-phase-reviewer`, then act on its findings.
+**DISPATCHED this turn**, and the four facts a resume cannot re-derive:
+
+- **Report path:** `docs/p3-episode-detectors-phase-review.md`. The agent writes
+  it itself. **No `.gitignore` change is needed and one should not be added**:
+  `.gitignore:84` is `docs/*`, which excludes the CONTENTS rather than the
+  directory, so the negations below it apply, and `:146` is `!docs/*-review.md`,
+  which this filename matches. The explicit per-file lines for other names that
+  also match it are redundant belt-and-braces, not evidence the pattern fails.
+- **Commit under review:** `81e21040`, tree clean. Its findings cite line
+  numbers against that revision, so resolve a citation with
+  `git show 81e21040:<path>` rather than by opening the working copy.
+- **Scope given:** the range `bffa2539..81e21040`, 69 commits, 25 files and
+  9,129 insertions across `src` and `tests`. The four detectors, the runner
+  routing, `ValueAreaExcursionEvent` and its publisher, the episode tests and
+  fixtures. Six attack axes: detector correctness against real tape, the
+  routing and the three lifecycle points, log-only really being log-only, the
+  row shape fitting with no migration, tautological or saturation-only tests,
+  and requirement drift both ways. Fenced out: P4, Telegram, S1-S6, the deleted
+  iceberg suite, DE-24, migrations, deploy, push, and prose.
+- **Whether it left anything behind:**
 
 ```powershell
-git worktree remove --force "$env:TEMP\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\ad6e4302-e5e9-4918-a650-a181187103e3\scratchpad\mut-fa"
-$env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
+Get-ChildItem docs\p3-episode-detectors-phase-review.md
 ```
+
+Close-out records after the review lands: `Dnnn` rows for planning decisions 1
+to 5 (decision 1 carrying the D298 attribution, since the operator went with a
+recommendation of mine), the LOADING burst-START departure, the two
+LEVEL_RESOLUTION shape calls and the FLOW_ABSORPTION reference and flat-early
+calls; the fixture-boundary finding above to `tasks/lessons.md`, which is where
+a lesson about how to work belongs; and the LOADING distribution, the
+LEVEL_RESOLUTION rarity finding and the FLOW_ABSORPTION forward-outcome
+population (40 / 23 / 239 of 302) to `docs/market-dynamics-ledger.md`.
 
 ✅ **The HELD-default interaction was MEASURED before the green rather than
 discovered by it, and the answer is that nothing moved.** `_absorption()` in the
