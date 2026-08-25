@@ -72,8 +72,8 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at LOADING's red commit `148d1a56`; P3's own progress
-lives in the NEXT block below, and everything in this paragraph is P2.
+LAST UPDATED: 2026-08-25, at LOADING's inert wiring commit `c94aadc9`; P3's own
+progress lives in the NEXT block below, and everything in this paragraph is P2.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
 `9ec6c3cc`, and a lint fix at `bffa2539`. **18 of 18 mutants dead at
@@ -876,12 +876,22 @@ committed on its own.**
 
 | BREAK_ACCEPT, the mutation pass | - | `c55b6c2b` | the four arms the survivors asked for |
 | BREAK_ACCEPT, the replayed tape | - | `77914988` | the tracker's vocabulary against this detector's reading of it, on four real GCZ6 windows |
-| LOADING, the red | `148d1a56` | - | both modes' verdicts on five replayed windows, the quiet gate reading the CONFIRMED regime, the priors on the row, and DE-8's two definitions computed from the rows |
+| LOADING, the detector | `148d1a56` | `19ae0e05` | both modes' verdicts on five replayed windows, the quiet gate reading the CONFIRMED regime, the priors on the row, and DE-8's two definitions computed from the rows |
+| LOADING, the runner's config | - | `c94aadc9` | nothing, deliberately: construction only, so the routing can land red-first in the pair after it |
 
-`tests/episodes` reads **158 passed** at `77914988`, and ruff is clean on
-`src/booksmart/episodes`, `tests/episodes` and the capture script with
-`--no-cache`. ✅ **BREAK_ACCEPT IS COMPLETE**: detector, runner wiring, mutation
-pass and replayed fixture.
+`tests/episodes` reads **158 passed** at `77914988` and **167 passed** at
+`c94aadc9`, and ruff is clean on `src/booksmart/episodes`, `tests/episodes` and
+the capture script with `--no-cache`. ✅ **BREAK_ACCEPT IS COMPLETE**: detector,
+runner wiring, mutation pass and replayed fixture.
+
+⚠️ **`c94aadc9` is inert ON PURPOSE and a resume must not read it as a
+half-finished wiring commit.** The routing was written, run green, and then
+REMOVED before committing, because it had been implemented with no red in front
+of it and committing it would have put a behaviour change in git with nothing
+showing it ever failed. What survives in that commit is construction that changes
+no behaviour: the constructor parameter, the `self.loading` attribute, and
+membership of the `_detectors` tuple, which is what already gets the detector the
+roll and the drain. The five routing edits are listed in the NEXT block.
 
 **The replay drives the REAL `ValueAreaAcceptanceTracker` rather than a
 hand-built event stream**, because the fixture is bars and the tracker is what
@@ -1052,25 +1062,42 @@ changes verdicts. And **passive mode is empty on GC**, so it is captured on ES:
 GC has 19 HELD absorptions with a non-null `absorbing_side` in ten days and none
 of them pair.
 
-**NEXT COMMAND:** LOADING green. Implement the two lifecycles the nine arms
-already pin, then the runner routing, then the mutation pass in a detached
-worktree. The aggressive lifecycle, in the order the checks have to run on each
-burst start: past deadline resolves EXPIRED **stamped at the deadline** and the
-same start then FALLS THROUGH to the gate and may open the next campaign; a
-same-side start inside the window resolves PROMOTED at the start's stamp and is
-consumed; an opposite-side start resolves INVALIDATED and is consumed; with
-nothing open, the confirmed regime must be in `QUIET_REGIMES` or no row is
-written at all. Passive is the same shape on `AbsorptionEvent`, opening on a HELD
-event with a non-null `absorbing_side`, promoting on a same-absorbing-side HELD
-within `LEVEL_IDENTITY_BAND_TICKS * tick_size`, and invalidating on a BROKEN
-sweep in that band. Phases are `BURST_ONE` to `ARMED` and `ABSORB_ONE` to
-`ARMED_PASSIVE`; rows carry LONG and SHORT, never BUY and SELL. The detector
-owns its own `MetaOrderClusterer` built by
-`load_concentration_config(analysis_template, price_anchor="last",
-close_on_opposite=False, tick_size=...)`, which mirrors `main.py:2709-2713`.
-`LoadingDetector` is deliberately NOT an `EpisodeDetector`: the base binds one
-`episode_type` per instance and this pattern logs two, so it composes the two
-private classes and fans out.
+**NEXT COMMAND:** the LOADING routing, red first, in
+`tests/episodes/test_episode_runner.py`. Nothing reaches the detector from the
+bus yet, so every arm below fails against `c94aadc9` in-tree, which is the honest
+red. Then re-apply the five edits as the green, then the mutation pass in a
+detached worktree.
+
+**The five edits, all in `episodes/runner.py`.** `on_trade` routes at the
+**BOTTOM**, after `self._close_price = event.price`, gated on `event.volume >=
+LARGE_PRINT_MIN_CONTRACTS`; the position is load-bearing rather than tidy,
+because the two out-of-order guards above it have already dropped anything
+arriving backwards, and both things the detector holds refuse a backwards stamp
+(the clusterer would read a late print as extending the wrong burst, and
+`resolve` raises outright). `on_absorption` routes after the stop_run_reclaim
+call, reusing the same `side` string, and passes the regime pair. `on_sweep`
+routes **BEFORE** `matched = self._match_level(...)` and passes
+`event.price_level`, the sweep's own price, NOT the matched grid level: a passive
+campaign's level came from an `AbsorptionEvent`, so comparing it against a grid
+level compares two vocabularies, and a sweep matching no grid level at all would
+silently lose the ability to contradict a campaign. The detector applies its own
+band. `_close_minute` feeds `loading.on_bar(closed_at=...)` beside the
+break_accept one, because a campaign nobody is adding to has no next print to
+notice its deadline on and an hour of silence is exactly what EXPIRED records.
+`reset_daily` leaves LOADING alone, for the stop_run_reclaim reason plus one
+more: nothing upstream of it is cleared there, so a campaign open across the
+break is still measurable against the prints and the level it was measured
+against before it. The import becomes `from .detectors.loading import
+LARGE_PRINT_MIN_CONTRACTS, LoadingDetector`.
+
+⚠️ **Check this BEFORE writing the green, because it will otherwise look like a
+mechanical fixup.** `_absorption()` in the runner test file does not pass
+`outcome`, and `AbsorptionEvent.outcome` defaults to `'HELD'`, so the moment the
+absorption route lands, every existing arm feeding an absorption with a non-null
+side OPENS a passive campaign. Those campaigns then resolve on drain and on the
+roll, which both already reach the detector through the `_detectors` tuple, and
+that adds rows to arms asserting an exact `writer.calls` length. Each such change
+is a finding to reason through, not a number to edit.
 
 ⚠️ **Two things about the fixtures that a resume will otherwise re-derive.**
 Both agents added a UTF-8 BOM through PowerShell redirection and both stripped
