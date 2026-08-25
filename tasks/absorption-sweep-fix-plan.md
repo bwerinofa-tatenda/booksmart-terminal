@@ -13,6 +13,13 @@ DONE:
     implementation 2a/2b/2c/2e (e805452c). 7 mutants, all 7 killed, each by
     a distinct named test. Full suite 6638 passed / 27 skipped; ruff
     --no-cache clean.
+  - Phase 3 bands recalibrated + both byte-equivalence gates restructured
+    (9d3315c4); ledger 8.18/8.19 (db5783a6); Vale clean on changed lines
+    (b4c9c652)
+  - D391-D396 allocated for the six calls taken, and DE-25 to DE-29 opened
+    for the five evaluations they depend on (0cbfdcb4). Allocated AFTER the
+    dispatch rather than in the turn each call was taken, which is late by
+    D373; recorded here rather than backdated.
 NEXT: Phase 4 step 1 — TWO COUNCIL AGENTS ARE RUNNING as of 2026-08-25.
   Dispatched concurrently and blind to each other; both return findings,
   not edits. A resume cannot rebuild this from the tree, so:
@@ -38,7 +45,8 @@ NEXT: Phase 4 step 1 — TWO COUNCIL AGENTS ARE RUNNING as of 2026-08-25.
   AFTER the verdict: act on blockers, then deploy (scripts/deploy.ps1 is
   mine to run; a classifier refusal is retryable, record the attempt
   count), then soak 3-5 RTH days, then re-run audit Probe 2 for the
-  label-truth criteria, then the Dnnn rows and the ledger entry.
+  label-truth criteria. The Dnnn rows and the ledger entries are DONE;
+  what the soak still owes is DE-25 to DE-29, and criteria 1-3 below.
 DECIDED:
   - Two Phase 2 mutants first reported as SURVIVED were both harness
     defects, not gaps: the fizzle-reason mutant was a syntax error and
@@ -63,7 +71,11 @@ DECIDED:
   - Band rule CORRECTED twice during Phase 0 (see P0.2). Final rule:
     break = p90 of anchor-relative excursion, hold = p25 of final displacement.
 OPEN:
-  - Why refill_ratio is NULL in 63-74% of HELD emissions (2e mini-diagnosis)
+  - Why refill_ratio is NULL in 63-74% of HELD emissions. Cause found (the
+    _retry_anchor `is None` checks were dead code against a book that
+    returns 0), fix shipped in e805452c, and the HELD gate's pass-on-None
+    was deliberately left alone so the two are separable. The residual
+    rate is now DE-25 and needs the soak, so this is no longer open here.
   - ESCALATED, not in this sprint: does this channel carry information at all,
     and under what conditioning? P0.1 says no unconditional directional edge at
     any horizon on any product. Needs its own measurement design (conditional
