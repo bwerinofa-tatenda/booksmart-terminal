@@ -596,6 +596,7 @@ class EpisodeRunner:
             decision = self.ledger.emission_check(
                 event.side, event.resolved_at, enabled=self._emission_enabled()
             )
+            fresh = decision.fresh_confirmation
             logger.info(
                 "episodes.emission_check",
                 instrument=self.instrument,
@@ -604,6 +605,19 @@ class EpisodeRunner:
                 enabled=decision.enabled,
                 conviction=round(decision.conviction, 4),
                 reason=decision.reason,
+                # The counterfactual. `emit`, `enabled` and `reason` are all
+                # constants while the breaker is pulled, so without these the
+                # line records that the gate ran and nothing about what it
+                # would have decided - and the shadow record P5 fits against is
+                # every line written in exactly that state.
+                conviction_met=decision.conviction_met,
+                raw_conviction=round(decision.raw_conviction, 4),
+                threshold=decision.threshold,
+                fresh_type=fresh.episode_type if fresh is not None else None,
+                # The exchange stamp the decision was computed at, not the wall
+                # clock the processor stamps on the line. A line carries no
+                # episode id, so this is what joins it back to its row.
+                at=decision.at,
             )
         except Exception:
             logger.exception(

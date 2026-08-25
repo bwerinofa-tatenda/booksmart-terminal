@@ -21,10 +21,14 @@ additive sum clamped to [0, 1] and needs no squashing curve.
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 
+import structlog
+
 from .events import EpisodeEvent, EpisodeVerdict
+
+logger = structlog.get_logger(__name__)
 
 # Episode type to the field carrying its weight. A mapping rather than a
 # `weights: dict` field because template sections are validated key by key
@@ -136,6 +140,11 @@ class EmissionDecision:
     emit: bool
     enabled: bool
     conviction: float
+    # The sum before the clamp. Above 1.0 `conviction` stops responding to
+    # anything that arrives, so the two numbers together are what make the size
+    # of that dead zone measurable from the shadow record rather than only
+    # arguable from the code. P5 decides what to do about it.
+    raw_conviction: float
     threshold: float
     conviction_met: bool
     fresh_confirmation: EvidenceContribution | None
@@ -183,6 +192,15 @@ class BiasLedger:
         self._unreported: dict[str, list[EvidenceContribution]] = {
             side: [] for side in self.SIDES
         }
+        # Locked decision 6: priors ship as stated constants AND are logged, so
+        # P5's fits have something to move away from. The detectors honour that
+        # per row through `EpisodeEvent.priors`; these are per ledger, so they
+        # go out once here. Without them a template that later moves a weight
+        # leaves the log before and after indistinguishable, and a fit pooled
+        # across the change is against a moving definition.
+        logger.info(
+            "episodes.ledger_priors", instrument=instrument, **asdict(self.config)
+        )
 
     def observe(self, event: EpisodeEvent) -> None:
         """File a resolved episode's evidence against its own case."""
@@ -269,7 +287,8 @@ class BiasLedger:
         not decided by this phase; taking it as an argument is what keeps the
         ledger indifferent to that answer.
         """
-        conviction = self.score(side, at)
+        raw = self._raw_score(side, at)
+        conviction = min(1.0, max(0.0, raw))
         threshold = self.config.conviction_threshold
         conviction_met = conviction >= threshold
         fresh = self._fresh_confirmation(side, at)
@@ -279,6 +298,7 @@ class BiasLedger:
             emit=enabled and conviction_met and fresh is not None,
             enabled=enabled,
             conviction=conviction,
+            raw_conviction=raw,
             threshold=threshold,
             conviction_met=conviction_met,
             fresh_confirmation=fresh,
@@ -336,9 +356,18 @@ class BiasLedger:
         squashed for the same reason, since a curve would put the worked
         arithmetic out by an amount that depends on where on the curve it sat.
         """
+        return min(1.0, max(0.0, self._raw_score(side, at)))
+
+    def _raw_score(self, side: str, at: datetime) -> float:
+        """The decayed sum before the clamp.
+
+        Split out so the emission decision can carry both. Above 1.0 the
+        clamped score is constant, so contrary evidence arriving is invisible
+        in it; the raw total is what makes the size of that dead zone
+        measurable rather than only arguable.
+        """
         half_life_s = self.config.decay_half_life_s
-        total = sum(c.decayed(at, half_life_s) for c in self._case(side))
-        return min(1.0, max(0.0, total))
+        return sum(c.decayed(at, half_life_s) for c in self._case(side))
 
     def _signed_weight(self, event: EpisodeEvent) -> float | None:
         """The signed contribution, or None for an episode that files nothing.
