@@ -466,3 +466,136 @@ def test_the_two_cases_are_evaluated_independently():
     _stack(ledger, 7, side="LONG")
     assert ledger.emission_check("LONG", T0, enabled=True).emit is True
     assert ledger.emission_check("SHORT", T0, enabled=True).emit is False
+
+
+# --- P4 review: the four behaviour findings ----------------------------------
+#
+# From `docs/signal-redesign-p4-consolidated.md`, which reconciles the two
+# review legs. Each arm below reproduces one finding's failure scenario with
+# exact arithmetic, so it fails against `911305c5` for the stated reason rather
+# than because a number moved.
+
+
+def test_an_invalidation_stops_an_older_positive_confirming():
+    """C2. `_fresh_confirmation` skipped the negative and kept scanning, so a
+    promotion from a minute earlier confirmed at the instant a long setup
+    failed. Its own docstring already forbids exactly that outcome.
+
+    Seven promotions at T0 give 0.70. Sixty seconds later an INVALIDATED files
+    -0.05, leaving 0.70 * 0.5 ** (60/1800) - 0.05 = 0.634, so conviction is
+    still met and only the confirm limb can refuse.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event(verdict=EpisodeVerdict.INVALIDATED, resolved_at=later))
+
+    decision = ledger.emission_check("LONG", later, enabled=True)
+
+    assert decision.conviction_met is True, "the finding is about the other limb"
+    assert decision.fresh_confirmation is None
+    assert decision.emit is False
+
+
+def test_the_changelog_names_the_decay_that_moved_the_case():
+    """C3. `_describe` prints the raw undecayed weight, so the line asserted
+    `previous + sum(weights) == current`, true only at zero elapsed time. The
+    "decay" label fired only when nothing else was pending, which is the one
+    case production does not produce.
+
+    0.10 reported, then one half-life later a +0.08 arrives: 0.05 + 0.08 = 0.13
+    against a reported 0.10, so the unstated term is -0.05, ten times epsilon.
+    """
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event())
+    assert ledger.changelog("LONG", T0) is not None
+
+    later = T0 + HALF_LIFE
+    ledger.observe(_event(episode_type="FLOW_ABSORPTION", resolved_at=later))
+    line = ledger.changelog("LONG", later)
+
+    assert "FLOW_ABSORPTION PROMOTED at 3400 (+0.08)" in line
+    assert "decay (-0.05)" in line
+
+
+def test_the_changelog_names_the_clamp_rather_than_calling_it_decay():
+    """C3, second breach. At the ceiling the residual is the clamp, not ageing,
+    and labelling it "decay" would mislead the reader of the one artifact P5
+    fits against. 0.95 reported, +0.10 arrives, the case reports 1.00.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 9)
+    ledger.observe(_event(episode_type="LOADING_PASSIVE"))
+    assert ledger.changelog("LONG", T0) is not None
+
+    ledger.observe(_event())
+    line = ledger.changelog("LONG", T0)
+
+    assert line.startswith("long case 1.00, up from 0.95")
+    assert "clamped (-0.05)" in line
+
+
+def test_a_contribution_pruned_while_the_case_was_clamped_is_not_credited_later():
+    """C4. A contribution filed while the case sits at a clamp bound never
+    cleared, because `changelog` returns None without reaching the clear. It
+    was then listed in whatever line the next real episode produced, crediting
+    an episode that had already been pruned out of the case.
+
+    One INVALIDATED at T0 pins the case at 0.00. Four half-lives later
+    0.05 * 2**-4 = 0.003125 < 0.005, so the prune drops it in the very call
+    that files the promotion.
+    """
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event(verdict=EpisodeVerdict.INVALIDATED))
+    assert ledger.score("LONG", T0) == 0.0
+    assert ledger.changelog("LONG", T0) is None
+
+    later = T0 + 4 * HALF_LIFE
+    ledger.observe(_event(resolved_at=later))
+    line = ledger.changelog("LONG", later)
+
+    assert "INVALIDATED" not in line
+    assert line.count("STOP_RUN_RECLAIM PROMOTED") == 1
+
+
+def test_the_pending_list_never_outgrows_the_case():
+    """C4, the bounded-memory half. `_unreported` was the one structure in this
+    design that is not a bounded deque, which is what section 5.4 costs the
+    whole thing against. A case held at a clamp bound never cleared it.
+    """
+    ledger = BiasLedger("GCZ6")
+    for i in range(200):
+        at = T0 + timedelta(seconds=i)
+        ledger.observe(_event(verdict=EpisodeVerdict.INVALIDATED, resolved_at=at))
+        assert ledger.changelog("LONG", at) is None, "clamped at zero throughout"
+
+    assert len(ledger._unreported["LONG"]) <= BiasLedger.MAX_CONTRIBUTIONS
+
+
+def test_spent_contributions_behind_a_live_one_are_pruned():
+    """C5, and it is the finding neither review leg holds on its own. `_prune`
+    popped only from the head, which is correct only if contributions are
+    non-increasing along the deque. Weights differ by episode type, so a later
+    small one spends out while an earlier large one has not.
+
+    One +0.10 at T0, then sixty-two INVALIDATED passive loadings at -0.025.
+    At T0+4860s the head is 0.10 * 0.5**2.7 = 0.0154, above the floor, so the
+    head-only loop stopped immediately; each negative is 0.0038, individually
+    under epsilon and collectively -0.239. That is the whole case.
+    """
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event())
+    just_after = T0 + timedelta(seconds=1)
+    for _ in range(62):
+        ledger.observe(
+            _event(
+                episode_type="LOADING_PASSIVE",
+                verdict=EpisodeVerdict.INVALIDATED,
+                resolved_at=just_after,
+            )
+        )
+
+    later = T0 + timedelta(seconds=4860)
+    ledger.observe(_event(resolved_at=later))
+
+    assert ledger.score("LONG", later) == pytest.approx(0.1154, abs=1e-4)
