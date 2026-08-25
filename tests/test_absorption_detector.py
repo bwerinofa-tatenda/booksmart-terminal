@@ -1416,3 +1416,53 @@ async def test_break_band_displacement_is_claimed_by_impact_first():
 
     assert isinstance(event, SweepEvent)
     assert event.detection_method == "IMPACT"
+
+
+# -- Band resolution: the three templates and the dataclass defaults -----------
+
+
+def _resolved_bands(monkeypatch, tmp_path) -> dict:
+    """The three product templates through the loader the runtime actually uses.
+
+    Guards the inert-edit trap: ES and NQ resolve ``-draft.yaml`` while
+    ``gc-draft.yaml`` does not exist, so GC's values have to live in
+    ``gc-default.yaml``. A band put in the wrong file fails here instead of
+    shipping inert and reading as a refuted hypothesis.
+    """
+    from booksmart.config import load_absorption_config
+    from booksmart.products.templates import TEMPLATES_DIR, load_template
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("ABSORPTION_BREAK_BAND_TICKS", raising=False)
+    monkeypatch.delenv("ABSORPTION_HOLD_BAND_TICKS", raising=False)
+
+    return {
+        name: load_absorption_config(load_template(TEMPLATES_DIR / f"{name}.yaml"))
+        for name in ("es-draft", "gc-default", "nq-draft")
+    }
+
+
+def test_the_dataclass_bands_are_still_gcs_own_values(monkeypatch, tmp_path) -> None:
+    """Both bands move as a pair with ``gc-default.yaml``, which is the rule.
+
+    ``tests/fixtures/golden_config_gc.json`` renders this config twice, once off
+    the clean dataclass and once off the resolved GC template, and one fixture
+    key cannot hold two answers. So a GC template value that moves takes the
+    dataclass default with it; authorized moves 3 and 6 in
+    ``tests/test_config_golden_snapshot.py`` both state that rule, and the
+    volume-profile pair is pinned the same way. D392 moved GC to 40 / 6 and left
+    the dataclass at 5.0 / 3.0, which is what the fixture exclusion in
+    ``conftest.assert_absorption_matches_wp0`` was papering over.
+    """
+    from booksmart.config import load_absorption_config
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("ABSORPTION_BREAK_BAND_TICKS", raising=False)
+    monkeypatch.delenv("ABSORPTION_HOLD_BAND_TICKS", raising=False)
+
+    defaults = load_absorption_config()
+    gc = _resolved_bands(monkeypatch, tmp_path)["gc-default"]
+
+    assert (defaults.break_band_ticks, defaults.hold_band_ticks) == (40, 6)
+    assert defaults.break_band_ticks == gc.break_band_ticks
+    assert defaults.hold_band_ticks == gc.hold_band_ticks
