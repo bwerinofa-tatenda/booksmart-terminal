@@ -72,7 +72,7 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at LOADING's mutation pass `b891dcc5`; P3's own
+LAST UPDATED: 2026-08-25, at LEVEL_RESOLUTION's red `2549a8e2`; P3's own
 progress lives in the NEXT block below, and everything in this paragraph is P2.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
@@ -880,6 +880,8 @@ committed on its own.**
 | LOADING, the runner's config | - | `c94aadc9` | nothing, deliberately: construction only, so the routing can land red-first in the pair after it |
 | LOADING, the runner routing | `d6f1883c` | `3ae79098` | where each of the four routes sits, not merely that it exists: the trade route below both out-of-order guards, the sweep route above the level match and on the sweep's own price, the bar route as the layer's only clock, plus the size floor at 19 against 20 |
 | LOADING, the mutation pass | - | `b891dcc5` | the six arms the survivors asked for, all of them boundaries and branches the captured windows do not contain |
+| LEVEL_RESOLUTION, the fixture judgement | - | `d3e99227` | the four windows driven through the approved gate; one opens and it expires |
+| LEVEL_RESOLUTION, red | `2549a8e2` | - | 8 failing on verdicts, 3 passing vacuously on the empty windows, which is what the flip arm is for |
 
 `tests/episodes` reads **158 passed** at `77914988`, **167 passed** at
 `c94aadc9`, **175 passed** at `3ae79098` and **186 passed** at `b891dcc5`, where
@@ -1168,6 +1170,55 @@ on **29 of roughly 3,000** GCZ6 `svi_metrics` rows in the trailing 30 days, abou
 1%, in **two windows across 14 days**. Every sweep in both windows resolved
 BROKEN and every absorption REJECTED, thirteen for thirteen, which matches the
 peer session's audit of GC generally.
+
+✅ **THE RED IS COMMITTED AT `2549a8e2`**, carrying the fixture, the extraction
+script, the import-safe skeleton and the replay: 8 failed, 3 passed, and every
+failure is on a verdict rather than on an import. `ruff --no-cache` is clean on
+the whole tree at that commit.
+
+⚠️ **Read the 3 passed before trusting them: they are the three windows that
+produce nothing, and a skeleton returning `[]` satisfies them by doing nothing at
+all.** That is the weakness of a negative window, and it is why
+`test_the_negative_windows_are_refused_for_the_reason_claimed` exists. It replays
+window 2 twice, once as captured and once with the aggressor side as the single
+changed field, and requires the row the gate refused to appear. **It resolves
+`RESOLVED_HOLD`, not `RESOLVED_BREAK`**, which was derived rather than assumed:
+the window's own markers defend 4680.0 at 02:53:55 and absorb again at 02:57:55,
+both inside the deadline and both six minutes ahead of the sweep that eventually
+breaks that support. So the arm pins the hold branch against real markers, and
+the break branch is the one that stays hand-built.
+
+🔑 **Two shape decisions taken in writing the skeleton, both single-author coding
+calls, and neither is open.** `on_trade` takes **neither the volume nor the
+traded price**: the runner has already applied the size floor and the level
+match, so re-applying either here would put a second copy of a rule one file away
+from its owner, and what crosses instead is what those rules WERE
+(`min_contracts`, `match_band_ticks`) so the row can say which gate wrote it.
+That is `runner.py`'s own argument at its `match_band_ticks` comment, one pattern
+along. And **the level-identity band for the resolving events is the candidate's
+own `match_band_ticks`**, not a fixed four ticks as in LOADING: LEVEL_RESOLUTION
+opens on a GRID level, so the runner's half-zone already is the definition of "at
+this level", and inventing a second one would let a sweep be at the level for the
+purpose of opening and not at it for the purpose of answering.
+
+**NEXT COMMAND:** the green. Fill the six handlers in
+`src/booksmart/episodes/detectors/level_resolution.py`, then route it in
+`episodes/runner.py`: `on_trade` inside the existing
+`if event.volume >= LARGE_PRINT_MIN_CONTRACTS:` block but BELOW `_match_level`
+(unlike LOADING, this detector needs the matched grid level and returns early
+when there is none), and `on_sweep` / `on_absorption` / `on_marker` ABOVE their
+matches with the raw price, for the reason `runner.py:248-254` already states for
+LOADING. `_close_minute` gains a fourth `on_bar`.
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
+```
+
+Then the mutation pass in a detached worktree, targeting the gate's four limbs
+separately (role, aggressor side, confirmed-not-instant regime, band), the
+one-open-per-band guard, `HOLD_SIGNALS_REQUIRED` as 2 rather than 1, the
+`CONFIRMING_MARKERS` set, the BROKEN-only sweep test, the HELD-only absorption
+test, and the deadline stamped AT the deadline.
 
 ✅ **The HELD-default interaction was MEASURED before the green rather than
 discovered by it, and the answer is that nothing moved.** `_absorption()` in the
