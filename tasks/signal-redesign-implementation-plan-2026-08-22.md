@@ -72,7 +72,7 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at LEVEL_RESOLUTION's mutation close `09aea5fc`; P3's own
+LAST UPDATED: 2026-08-25, at FLOW_ABSORPTION's red `6f6dfc99`; P3's own
 progress lives in the NEXT block below, and everything in this paragraph is P2.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
@@ -883,7 +883,9 @@ committed on its own.**
 | LEVEL_RESOLUTION, the fixture judgement | - | `d3e99227` | the four windows driven through the approved gate; one opens and it expires |
 | LEVEL_RESOLUTION, red | `2549a8e2` | - | 8 failing on verdicts, 3 passing vacuously on the empty windows, which is what the flip arm is for |
 | LEVEL_RESOLUTION, the detector and its routing | `2549a8e2` | `7569e838` | both answers on the terminal phase, the gate's four limbs, the priors on the row, and where each of the five routes sits |
-| LEVEL_RESOLUTION, the mutation pass | - | `09aea5fc` | the nine arms the survivors asked for: four refusals that had no control and three boundaries, plus the two the runner contributes to the row |
+| LEVEL_RESOLUTION, the mutation pass | - | `09aea5fc` | the ten survivors' arms: three refusals that had no control, three boundaries, three the runner contributes to the row, and one stamp that was never clamped forward |
+| FLOW_ABSORPTION, the fixture judgement | - | `79bf06e6` | the six windows driven through the approved design by hand, and the reference price the judging changed |
+| FLOW_ABSORPTION, red | `6f6dfc99` | - | 8 failing, all of them on a detector that produced no row rather than on an import |
 
 `tests/episodes` reads **158 passed** at `77914988`, **167 passed** at
 `c94aadc9`, **175 passed** at `3ae79098`, **182 passed** at `b891dcc5`,
@@ -912,10 +914,10 @@ replayed fixture.
 mutation pass. **Twenty mutants over both files, all twenty dead**, on a clean null
 control and a clean revert.
 ✅ **LEVEL_RESOLUTION IS COMPLETE**: fixture judgement, red, detector, runner
-routing and mutation pass. **Thirty mutants over `level_resolution.py` and
-`runner.py`, all thirty dead** after the second pass, on a clean null control, a
-clean revert and a clean tree. The first pass killed 21 and left 9, and every
-one of the nine is recorded below with the arm it asked for.
+routing and mutation pass. **Thirty-one mutants over `level_resolution.py` and
+`runner.py`, all thirty-one dead** after the second pass, on a clean null
+control, a clean revert, and a clean tree. The first pass killed 21 and left 10,
+and every one of the ten is recorded below with the arm it asked for.
 
 ⚠️ **What the LOADING mutation pass is worth carrying for the two detectors
 still to write, because it is a property of REPLAYED fixtures rather than of
@@ -1230,33 +1232,55 @@ the existing `if event.volume >= LARGE_PRINT_MIN_CONTRACTS:` block but BELOW
 `_match_level`, `on_sweep` / `on_absorption` / `on_marker` ABOVE their matches on
 the raw price, and a fourth `on_bar` in `_close_minute`.
 
-✅ **The mutation pass is DONE: 30 mutants, 30 dead.** First pass `21/30` at
-`7569e838`, nine arms added at `09aea5fc`, second pass `30/30`. Null control
-clean, revert check clean, `git status --porcelain` clean on both files after.
+✅ **The mutation pass is DONE: 31 mutants, 31 dead.** First pass `21/31` at
+`7569e838`, eight new arms plus one strengthened existing arm at `09aea5fc`,
+second pass `31/31`. Null control clean, revert check clean, `git status
+--porcelain` clean on both files after.
 
-🔑 **The nine survivors sorted into three shapes, and the first two are worth
+⚠️ **The counts in this section read `30`, `21 of 30` and `nine survivors` until
+2026-08-25, and all three were wrong by one. Corrected against a re-run, not
+against a memory.** The harness holds 31 entries (`L-a` through `L-ae`, with
+`L-ae` inserted after `L-z` when an anchor collision forced it to be rewritten),
+and the saved second-pass results file holds 31 rows all `KILLED`. The first
+pass was re-run to settle the split rather than reconstructed: a detached
+worktree at `7569e838`, which is the tree as it stood before the arms, returns
+**21 killed and 10 survived** with a clean null control and a clean revert. The
+tell that something was off was arithmetic and was sitting in plain sight, since
+`21 + 9` is 30 and the list is 31 long. **The lesson is the cheap one: a count
+read off a terminal scroll is a claim, and it gets a command like any other.**
+
+🔑 **The ten survivors sorted into four shapes, and the first two are worth
 carrying to FLOW_ABSORPTION because neither is visible from a green suite.**
 
-- **Four refusals with no control.** Nothing asserted that a regime which is not
-  trending opens nothing, that the role limb of the gate does anything on its
-  own, or that a sweep which broke nothing is not an answer. This is the same
-  hole the flip arm was written for one level up: **an assertion that a thing is
-  refused is satisfied by a detector that refuses everything**, so each arm now
-  carries the flip that passes. The pass found this three more times in one file
-  after the flip arm had already been written for it, which is the useful part.
-- **Three boundaries**, exactly as the LOADING pass predicted: the level band's
-  own edge on the way in, the same edge on the way out, and a bar landing
-  precisely on the deadline. Arms either side of a threshold pin which side each
-  case falls on; only an arm ON the line pins where the line is. The band is
-  written out twice in the detector, once for the dedupe and once for
-  `_at_level`, so the two need separate arms or they can drift apart.
-- **Two that belong to the RUNNER rather than to the detector**, and both were
-  hidden by one convenience in the test helper: the opening print sat exactly on
-  the level, so the grid price and the traded price were the same number and no
-  arm could tell which one the row kept. Moving the print four ticks off the
-  level exposed both. The other is the sweep route's position above the level
-  match, now held by a sweep of a level the grid has since dropped, which is what
-  a break of it looks like from upstream.
+- **Three refusals with no control** (`L-b`, `L-c`, `L-o`). Nothing asserted that
+  a regime which is not trending opens nothing, that the role limb of the gate
+  does anything on its own, or that a sweep which broke nothing is not an answer.
+  This is the same hole the flip arm was written for one level up: **an assertion
+  that a thing is refused is satisfied by a detector that refuses everything**,
+  so each arm now carries the flip that passes. The pass found this three more
+  times in one file after the flip arm had already been written for it, which is
+  the useful part.
+- **Three boundaries** (`L-i`, `L-j`, `L-r`), exactly as the LOADING pass
+  predicted: the level band's own edge on the way in, the same edge on the way
+  out, and a bar landing precisely on the deadline. Arms either side of a
+  threshold pin which side each case falls on; only an arm ON the line pins where
+  the line is. The band is written out twice in the detector, once for the dedupe
+  and once for `_at_level`, so the two need separate arms or they can drift
+  apart.
+- **Three that belong to the RUNNER rather than to the detector** (`L-z`, `L-ae`,
+  `L-ad`), and two of them were hidden by one convenience in the test helper: the
+  opening print sat exactly on the level, so the grid price and the traded price
+  were the same number and no arm could tell which one the row kept, nor whether
+  the band handed down was the whole zone or the matched half. Moving the print
+  four ticks off the level and asserting the recorded band killed both, which is
+  why nine changes cover ten survivors. The third is the sweep route's position
+  above the level match, now held by a sweep of a level the grid has since
+  dropped, which is what a break of it looks like from upstream.
+- **One stamp not clamped forward** (`L-s`), and this is the shape the earlier
+  write-up dropped entirely. A drain landing behind a transition already recorded
+  makes `resolve` raise on a backwards stamp, so the clamp is what stops a roll
+  arriving late from destroying the row instead of closing it. Held by
+  `test_a_drain_behind_the_tape_does_not_run_time_backwards`.
 
 📌 **One mutation was deliberately not run, and this records why so a resume does
 not add it: swapping the two statements in `_close` is an EQUIVALENT mutant.**
@@ -1326,13 +1350,34 @@ one side. It falls on AGAINST because the event is itself a claim that flow went
 unrewarded, and a move of exactly nothing is the aggressor still not being
 rewarded. Pinned by its own arm rather than left to the comparison operator.
 
-**NEXT COMMAND:** the red. Write the replay test against the six judged
-expectations plus an import-safe skeleton in
-`src/booksmart/episodes/detectors/flow_absorption.py`, so the red fails on
-verdicts rather than on an import. `EARLY_SAMPLE_S = 60.0`,
-`VERDICT_DEADLINE_S = 300.0`; the reference price arrives as an argument from the
-runner, which passes `_close_price`; the verdict is judged on the last minute
-close at or before the deadline and stamped AT the deadline.
+✅ **The red is COMMITTED at `6f6dfc99`, on its own**: the replay against all six
+judged windows, an arm on the priors, an arm on the reference price, and an
+import-safe skeleton at `src/booksmart/episodes/detectors/flow_absorption.py`
+whose handlers return nothing. **8 failed**, every one of them on `not enough
+values to unpack (expected 1, got 0)`, which is the detector producing no row.
+Collection succeeded, so the red does not halt the peer session's suite.
+
+🔑 **Three interface decisions the red now pins, so the green cannot drift from
+them.** The class is `FlowAbsorptionEpisodeDetector`, spelled out because
+`indicators.absorption.flow_absorption.FlowAbsorptionDetector` is the producer it
+consumes and the runner will hold both. `on_bar` takes `closed_at` AND `close`,
+unlike BREAK_ACCEPT's heartbeat-only version, because both samples are read off a
+minute close and the detector has no other way to see one. And the two stamps are
+asserted in the test as `opened_at` plus the constants rather than restated as
+literals per row, so a detector stamping the arriving bar cannot pass by agreeing
+with a number copied out of its own output.
+
+**NEXT COMMAND:** the green. The detector holds a list of candidates, not one:
+the producer runs FLOW_DELTA and LARGE_TRADE_FT independently and both can be in
+flight at once, and dropping one would leave an opened episode with no row.
+`level_price` carries the reference price, `side` carries the sign, and
+`priors["returns_floor_points"]` carries the floor, so no per-candidate state
+lives outside the candidate. On each bar, judge a sample point that `closed_at`
+has reached using this bar's close when it lands exactly ON the point and the
+close held from the previous bar when it lands past it, then record this bar as
+the held close. Runner wiring follows in the same commit: subscribe
+`FlowAbsorptionEvent` gated on `SEEDING_ACTIVE`, pass `_close_price` as the
+reference, and feed `on_bar` from `_close_minute`.
 
 ```powershell
 $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
