@@ -1,10 +1,10 @@
 # Trades display floor—separating the chart's drawing floor from the alert gate
 
-**STATUS:** IMPLEMENTING, at the closing gates. Both layers are **done, green, and pinned**.
+**STATUS:** COMPLETE. Both layers are **done, green, and pinned**, and every gate is green.
 Backend: eight mutants, eight killed. Frontend: red state committed first at `76da3a4c`, green
 at `0fff18ef`, then eleven mutants of which nine were killed outright, one was equivalent and
-one exposed a genuinely unpinned invariant that is now a single factory. Only the gate run and
-the peer ping are left.
+one exposed a genuinely unpinned invariant that is now a single factory. The gates are run and
+the peer is told.
 
 ⛔ **Pushing is suspended** (operator, 2026-08-25, `tasks/operator-rulings.md`): no GitHub
 login, so this work is committed to `main` and stays local until the operator says otherwise.
@@ -171,11 +171,29 @@ login, so this work is committed to `main` and stays local until the operator sa
   signatures (`unknown` against `string`). That duplication is pre-existing and is NOT
   touched**—noted, not cleaned, per the minimal-blast-radius rule.
 
-**NEXT:** The closing gates, in this order: `npx vitest run`, `npx tsc -b`,
-`npm run check:no-legacy-client`, `PYTHONPATH=src python -m pytest tests -q`,
-`python -m ruff check src scripts tests`, `python scripts/vale_changed.py`. ⛔ **Never
-`npm run build`**: `frontend/dist` is bind-mounted into the live caddy container and served to
-the public TLS edge, and only `deploy.ps1`'s `dist.next` indirection is allowed to write it.
+- `7b162070`—the mutation pass above, the `tapeMark` factory and the three new arms.
+- `681959db`—the push suspension in `tasks/operator-rulings.md`. Separate commit: it is an
+  operator ruling that binds every session here, not part of this task.
+- **The closing gates, all green**, run in the order the previous NEXT set them:
+  `npx vitest run` **147 files / 1,626 tests**, up by exactly one file and three arms;
+  `npx tsc -b` 0; `npm run check:no-legacy-client` CLEAN; `PYTHONPATH=src python -m pytest
+  tests -q` **6,589 passed, 27 skipped**; `python -m ruff check src scripts tests` clean;
+  `python scripts/vale_changed.py` **0 on changed lines**.
+  🔑 **Vale needed two fixes and the second is worth carrying**, because nothing about the
+  message says it: a heading containing `booksmart-terminal` fails `Google.Headings` as a
+  capitalization error, since the vocabulary holds `BookSmart` and the lowercase form reads
+  as wrong casing. Confirmed by removing the word, which cleared the alert with nothing else
+  changed. The first was an Oxford comma. ⛔ **Never `npm run build`**: `frontend/dist` is
+  bind-mounted into the live caddy container and served to the public TLS edge, and only
+  `deploy.ps1`'s `dist.next` indirection is allowed to write it.
+
+**NEXT:** Nothing. The task is closed and the peer was told in the same turn, which is what
+releases it into their pending deploy. ⛔ **The commits are LOCAL**: pushing is suspended, so
+`main` here is ahead of the remote until the operator restores the GitHub login.
+
+**The one thing left that is not ours to do** is the deploy itself, which is the peer's
+pending one and is blocked on host memory. Nothing in this task adds an ordering constraint
+to it: no migration, and nothing under `config/` or `skills/`.
 
 ✅ **The deploy hold on the peer session is RELEASED** as of `74e11450`, confirmed to them
 explicitly rather than by their inference from the log. A bisect landing on `46e39027` finds
