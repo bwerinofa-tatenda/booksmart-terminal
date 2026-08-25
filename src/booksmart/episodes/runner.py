@@ -66,8 +66,11 @@ from booksmart.core.types import (
     SVIUpdate,
     SweepEvent,
     TradeEvent,
+    ValueAreaAcceptanceEvent,
+    ValueAreaExcursionEvent,
 )
 
+from .detectors.break_accept import BreakAcceptDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
 from .events import EpisodeEvent
 from .store import _BatchWriter, record_episode
@@ -94,9 +97,17 @@ class EpisodeRunner:
         self.instrument = instrument
         self.tick_size = tick_size
         self._batch_writer = batch_writer
-        self.detector = StopRunReclaimDetector(
+        self.stop_run_reclaim = StopRunReclaimDetector(
             instrument=instrument, tick_size=tick_size, near_max_ticks=near_max_ticks
         )
+        self.break_accept = BreakAcceptDetector(instrument=instrument)
+        # Named attributes for the handlers, which route to one detector each,
+        # and a list for the three lifecycle calls, which mean the same thing to
+        # every detector. A detector added to one and not the other is the
+        # failure this pairing exists to make hard: a handler with no roll is a
+        # candidate stamped on a retired contract, and a roll with no handler is
+        # a detector that never opens anything.
+        self._detectors = (self.stop_run_reclaim, self.break_accept)
         # price_zone -> (role, zone_width_ticks). Keyed on the price because the
         # grid itself is: the heatmap holds `_known_resting_roles` the same way,
         # and a price_zone is a snapped bin rather than a raw quote.
@@ -119,11 +130,9 @@ class EpisodeRunner:
         contract against a shelf that belonged to the retired one. The instrument
         is stamped on the row, so the rebind is load-bearing too.
         """
-        self._record(
-            self.detector.reset(
-                at=at or datetime.now(timezone.utc), new_instrument=new_instrument
-            )
-        )
+        rolled_at = at or datetime.now(timezone.utc)
+        for detector in self._detectors:
+            self._record(detector.reset(at=rolled_at, new_instrument=new_instrument))
         if new_instrument is not None:
             self.instrument = new_instrument
         self.levels.clear()
@@ -138,11 +147,34 @@ class EpisodeRunner:
         ``heatmap.reset_daily``, which clears the level structures with no
         removal published for any of them.
 
-        Only the levels. The boundary does not reset SVI, so the regime pair
-        carries across it, and a candidate holds its own level price, so its
-        reclaim can still legitimately arrive inside the window.
+        The levels, and BREAK_ACCEPT, and the asymmetry is deliberate. The
+        boundary does not reset SVI, so the regime pair carries across it, and a
+        STOP_RUN_RECLAIM candidate holds its own level price, so its reclaim can
+        still legitimately arrive inside the window. An acceptance run cannot:
+        the same block calls ``volume_profile.reset_session()``, which drops the
+        run inside ``ValueAreaAcceptanceTracker`` without publishing anything,
+        so a candidate left here is waiting for a rejection its own upstream has
+        already forgotten how to send. Resolving it now is what keeps the row's
+        duration the run's, rather than the thirty minutes it would otherwise
+        take to expire.
+
+        The stamp is the last print the runner saw rather than a wall clock,
+        which is the same event-not-clock rule the detectors hold to; the
+        detector clamps it forward if a transition already sits past it. The
+        fallback is only for a boundary that arrives before any trade, where
+        nothing is in flight to resolve anyway.
+
+        One route is deliberately not covered: ``VolumeProfileTracker._rebin``
+        drops the run too and nothing calls in here. That leaves an orphan the
+        deadline resolves as EXPIRED, or the next run's start resolves as
+        INVALIDATED. Both produce a row, which is the property that matters, and
+        wiring a fourth reset path through the runner to relabel a rebin is more
+        machinery than the distinction is worth.
         """
         self.levels.clear()
+        self._record(
+            self.break_accept.reset(at=self._close_at or datetime.now(timezone.utc))
+        )
 
     def drain(self, *, at: datetime | None = None) -> None:
         """Resolve everything still in flight at process shutdown.
@@ -165,7 +197,9 @@ class EpisodeRunner:
         deliberately not cleared. The process is going away; the only thing that
         has to happen is that the rows reach the writer before it flushes.
         """
-        self._record(self.detector.reset(at=at or datetime.now(timezone.utc)))
+        drained_at = at or datetime.now(timezone.utc)
+        for detector in self._detectors:
+            self._record(detector.reset(at=drained_at))
 
     def subscribe(self, event_bus: EventBus) -> None:
         """Wire every stream a break needs. Nothing is published back: the only
@@ -176,6 +210,8 @@ class EpisodeRunner:
         event_bus.subscribe(LiquidityMarkerEvent, self.on_marker)
         event_bus.subscribe(AbsorptionEvent, self.on_absorption)
         event_bus.subscribe(TradeEvent, self.on_trade)
+        event_bus.subscribe(ValueAreaExcursionEvent, self.on_value_area_excursion)
+        event_bus.subscribe(ValueAreaAcceptanceEvent, self.on_value_area_acceptance)
 
     def on_key_level(self, event: LiquidityKeyLevelEvent) -> None:
         # Not gated on seeding: see the module docstring. This opens no candidate
@@ -198,7 +234,7 @@ class EpisodeRunner:
             return
         level_price, (role, zone_width_ticks) = matched
         self._record(
-            self.detector.on_sweep(
+            self.stop_run_reclaim.on_sweep(
                 at=event.timestamp,
                 level_price=level_price,
                 level_role=role,
@@ -221,7 +257,7 @@ class EpisodeRunner:
         if runtime_flags.SEEDING_ACTIVE:
             return
         self._record(
-            self.detector.on_marker(
+            self.stop_run_reclaim.on_marker(
                 at=event.timestamp,
                 state=event.marker_state,
                 price_level=event.price_level,
@@ -236,9 +272,39 @@ class EpisodeRunner:
         # side that is not known cannot be the defending one.
         side = event.absorbing_side.value if event.absorbing_side is not None else ""
         self._record(
-            self.detector.on_absorption(
+            self.stop_run_reclaim.on_absorption(
                 at=event.timestamp, price_level=event.price_level, absorbing_side=side
             )
+        )
+
+    def on_value_area_excursion(self, event: ValueAreaExcursionEvent) -> None:
+        """A run outside the value area starting or failing. Gated on seeding
+        because both kinds reach a detector call: one opens a candidate and the
+        other resolves it."""
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        self._record(
+            self.break_accept.on_excursion(
+                at=event.timestamp,
+                kind=event.kind,
+                side=event.side,
+                edge_price=event.edge_price,
+                # The prior the tracker judged this run against, taken off the
+                # event rather than from config read here. There is one owner of
+                # the acceptance rule, and a second reader of the same config
+                # would keep agreeing with it right up until the day it moved.
+                min_closes=event.min_closes,
+                min_volume=event.min_volume,
+                instant_regime=self.instant_regime,
+                confirmed_regime=self.confirmed_regime,
+            )
+        )
+
+    def on_value_area_acceptance(self, event: ValueAreaAcceptanceEvent) -> None:
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        self._record(
+            self.break_accept.on_acceptance(at=event.timestamp, side=event.side)
         )
 
     def on_trade(self, event: TradeEvent) -> None:
@@ -271,7 +337,14 @@ class EpisodeRunner:
         closed_at = datetime.fromtimestamp(
             (self.open_minute + 1) * _SECONDS_PER_MINUTE, tz=timezone.utc
         )
-        self._record(self.detector.on_bar(closed_at=closed_at, close=self._close_price))
+        self._record(
+            self.stop_run_reclaim.on_bar(closed_at=closed_at, close=self._close_price)
+        )
+        # The close price is not passed on: BREAK_ACCEPT judges no close of its
+        # own, because the tracker upstream already judged this one against the
+        # value area as it stood. What the detector needs from a bar is the
+        # stamp, so a run whose tape went quiet can still reach its deadline.
+        self._record(self.break_accept.on_bar(closed_at=closed_at))
 
     def _match_level(self, price: float) -> tuple[float, tuple[str, int]] | None:
         """The nearest level whose half-zone the break printed inside."""
