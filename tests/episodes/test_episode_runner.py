@@ -1126,6 +1126,32 @@ def test_the_layer_has_a_switch_and_it_defaults_to_on():
     assert Settings().episode_log_enabled is True
 
 
+def _subscribe_guards() -> list[ast.If]:
+    """Every ``if`` in ``main.py`` whose body subscribes the episode runner.
+
+    Located by NAME rather than by exact test, deliberately, because the arm
+    below is what pins the guard's polarity. A locator tight enough to reject
+    ``if not settings.episode_log_enabled`` would make that arm pass by
+    construction, and the failure it reported would be "no guard found" rather
+    than "the guard is inverted", which is the wrong sentence to hand whoever
+    has to fix it.
+    """
+    source = (_PACKAGE.parents[0] / "main.py").read_text(encoding="utf-8")
+
+    return [
+        node
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.If)
+        and "episode_log_enabled" in ast.dump(node.test)
+        and any(
+            _dotted(call.func) == "episode_runner.subscribe"
+            for stmt in node.body
+            for call in ast.walk(stmt)
+            if isinstance(call, ast.Call)
+        )
+    ]
+
+
 def test_the_subscribe_call_sits_behind_the_flag():
     """The guard is on ``subscribe`` alone, and one guard is provably enough.
 
@@ -1139,21 +1165,54 @@ def test_the_subscribe_call_sits_behind_the_flag():
     Read out of the AST rather than grepped, for the reason the wiring arm
     above already gives: a flag that is read into a local and then never
     consulted passes any text match, and this one has exactly one job.
-    """
-    source = (_PACKAGE.parents[0] / "main.py").read_text(encoding="utf-8")
-    tree = ast.parse(source)
 
-    guarded = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.If)
-        and "episode_log_enabled" in ast.dump(node.test)
-        and any(
-            _dotted(call.func) == "episode_runner.subscribe"
-            for stmt in node.body
-            for call in ast.walk(stmt)
-            if isinstance(call, ast.Call)
-        )
+    The exact-dump comparison is the half mutation had to teach me. This arm
+    first shipped asserting only that the name appeared somewhere in the test
+    expression, and an inverted guard survived it: ``not`` wraps the attribute
+    in a ``UnaryOp`` and leaves the name exactly where a substring match looks
+    for it. So the flag would have read as a working breaker while doing the
+    opposite of what it says, which is worse than having no breaker, because
+    the operator who pulls it in an incident turns the layer ON. Comparing the
+    whole test against the parsed ``settings.episode_log_enabled`` rejects any
+    rewriting of the condition, and that tightness is intended: this guard is
+    one attribute lookup and a changed one deserves a second look.
+    """
+    wanted = ast.dump(ast.parse("settings.episode_log_enabled", mode="eval").body)
+    guards = _subscribe_guards()
+
+    assert len(guards) == 1, f"expected exactly one guard, found {len(guards)}"
+    assert ast.dump(guards[0].test) == wanted, "the episode-log guard is not a plain read of the flag"
+
+
+def test_the_off_branch_says_so_at_warning():
+    """Being off has to be legible in the tape, and mutation found it was not.
+
+    A layer that is off because somebody turned it off and a layer that is off
+    because the flag was mistyped produce exactly the same thing, which is
+    nothing, and only one of them is a decision. The log line is the whole of
+    the difference, so deleting it is a real defect and it survived the first
+    mutation pass with no test naming it.
+
+    Three properties, and each is load-bearing rather than decorative. The
+    LEVEL is warning, because a boot sequence this long buries an info line and
+    the operator reading it is looking for what is not running. The PREFIX is
+    the dotted event key, matching ``heatmap.store_disabled`` at the same
+    file's other disabled-store warning, so one grep finds every layer that
+    chose to be dark. And the message names ``EPISODE_LOG_ENABLED``, the env
+    var, not ``episode_log_enabled``, the field, because the name that has to
+    be greppable is the one the operator would have to set.
+    """
+    (guard,) = _subscribe_guards()
+
+    warnings = [
+        call
+        for stmt in guard.orelse
+        for call in ast.walk(stmt)
+        if isinstance(call, ast.Call) and _dotted(call.func) == "logger.warning"
     ]
 
-    assert guarded, "episode_runner.subscribe is not behind episode_log_enabled"
+    assert len(warnings) == 1, "the off branch does not warn exactly once"
+    message = warnings[0].args[0]
+    assert isinstance(message, ast.Constant)
+    assert message.value.startswith("episodes.disabled")
+    assert "EPISODE_LOG_ENABLED" in message.value
