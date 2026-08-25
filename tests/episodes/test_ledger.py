@@ -171,3 +171,91 @@ def test_every_detector_files_into_a_case_the_ledger_knows():
 
     for source in (_SIDE_BY_EDGE, _SIDE_BY_AGGRESSOR, _SIDE_BY_TREND, _SIDE_BY_ROLE):
         assert set(source.values()) <= set(BiasLedger.SIDES), source
+
+
+# --------------------------------------------------------------------------
+# P4 step 3: the changelog.
+#
+# ⚠️ The plan said to reproduce 5.3's worked line "byte-for-byte". Its NUMBERS
+# are reproduced exactly here and its PROSE is not, deliberately. The glosses in
+# that line - "sweep-reclaim", "absorption HELD", "delta divergence still open"
+# - are not derivable from an `EpisodeEvent`: the first two are English for an
+# episode type, and the third describes an episode that has not resolved, which
+# the ledger by contract never sees. Reproducing them would mean hardcoding a
+# prose table that belongs to P7's Telegram layer. So the assertion is on the
+# score, the "up from", and the three signed magnitudes in order, with labels
+# built from the row.
+# --------------------------------------------------------------------------
+
+
+def _reach_048(ledger: BiasLedger) -> None:
+    """0.10 x 4 + 0.08 = 0.48, the worked example's starting score."""
+    for _ in range(4):
+        ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))
+    ledger.observe(_event(episode_type="FLOW_ABSORPTION"))
+
+
+def test_the_changelog_reproduces_the_worked_examples_arithmetic():
+    ledger = BiasLedger("GCZ6")
+    _reach_048(ledger)
+    assert ledger.changelog("LONG", T0).startswith("long case 0.48, up from 0.00: ")
+
+    ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))
+    ledger.observe(_event(episode_type="FLOW_ABSORPTION"))
+    ledger.observe(
+        _event(episode_type="FLOW_ABSORPTION", verdict=EpisodeVerdict.INVALIDATED)
+    )
+    assert ledger.changelog("LONG", T0) == (
+        "long case 0.62, up from 0.48: "
+        "STOP_RUN_RECLAIM PROMOTED at 3400 (+0.10), "
+        "FLOW_ABSORPTION PROMOTED at 3400 (+0.08), "
+        "FLOW_ABSORPTION INVALIDATED at 3400 (-0.04)"
+    )
+
+
+def test_a_case_that_has_not_moved_reports_nothing():
+    """A changelog logs changes. Per-minute output on dead tape is what makes a
+    log unreadable, and unreadable is the same as absent in an incident."""
+    ledger = BiasLedger("GCZ6")
+    assert ledger.changelog("LONG", T0) is None
+    ledger.observe(_event())
+    assert ledger.changelog("LONG", T0) is not None
+    assert ledger.changelog("LONG", T0) is None
+
+
+def test_a_move_below_epsilon_is_suppressed():
+    """0.10 decayed over 60 s is 0.0977, a move of 0.0023 against a 0.005 floor."""
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event())
+    ledger.changelog("LONG", T0)
+    assert ledger.changelog("LONG", T0 + timedelta(seconds=60)) is None
+
+
+def test_decay_alone_is_a_reportable_move_and_names_itself():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event())
+    ledger.changelog("LONG", T0)
+    assert (
+        ledger.changelog("LONG", T0 + HALF_LIFE) == "long case 0.05, down from 0.10: decay"
+    )
+
+
+def test_a_reported_contribution_is_not_listed_twice():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))
+    ledger.changelog("LONG", T0)
+    ledger.observe(_event(episode_type="BREAK_ACCEPT"))
+    line = ledger.changelog("LONG", T0)
+    assert line.count("STOP_RUN_RECLAIM") == 0
+    assert line.count("BREAK_ACCEPT") == 1
+
+
+def test_the_two_cases_report_independently():
+    """Reporting the long case must not consume the short case's move."""
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG"))
+    ledger.observe(_event("SHORT"))
+    assert ledger.changelog("LONG", T0) is not None
+    assert ledger.changelog("SHORT", T0) == (
+        "short case 0.10, up from 0.00: STOP_RUN_RECLAIM PROMOTED at 3400 (+0.10)"
+    )
