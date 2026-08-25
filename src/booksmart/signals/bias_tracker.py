@@ -598,6 +598,11 @@ def _eval_sweep(trigger: Trigger, ctx: dict) -> bool:
             continue
         if str(sw.get("detection_method", "")).upper() != method:
             continue
+        # A sweep is one-sided flow overwhelming a level. Mixed two-way flow at
+        # a busy level is churn, whatever the detector labelled it, so it does
+        # not fire. A missing field is unproven, not proven.
+        if sw.get("one_sided") is not True:
+            continue
         if _near(_as_float(sw.get("price_level")), trigger.price):
             return True
     return False
