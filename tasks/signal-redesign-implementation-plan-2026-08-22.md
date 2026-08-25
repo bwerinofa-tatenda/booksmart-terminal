@@ -1733,7 +1733,7 @@ recorded rather than surfaced. ⛔ **That release does NOT reach DE-24**, which 
 a registered deferred evaluation whose gate names a class of session rather than
 a class of decision; general autonomy is not a reversal of it.
 
-LAST UPDATED: 2026-08-25, at step 2's green.
+LAST UPDATED: 2026-08-25, at step 4's green.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
@@ -1746,12 +1746,24 @@ DONE:
   boundary arms assert **exactly** half at one half-life and exactly a quarter
   at two rather than asserting the score fell.
 
-NEXT: step 3, the changelog, in `episodes/ledger.py`. Red first: reproduce
-section 5.3's worked line from the arithmetic (`long case 0.62, up from 0.48`)
-plus the epsilon-suppression case, which is the arm that keeps it quiet on dead
-tape. The changelog needs a per-side "last reported score", which step 2
-deliberately did not add - `observe` returns `None` today, so step 3 is free to
-change that shape rather than working around a speculative one.
+- `bd1a0a7a` red, `cd0abfc4` green - step 3, the changelog. `BiasLedger.changelog`
+  returns 5.3's line or `None`. 6 arms.
+- `1f783719` red, `e14e854a` green - step 4, the emission predicate.
+  `EmissionDecision` and `BiasLedger.emission_check`. 12 arms, both limbs
+  asserted independently and both boundaries asserted **on** the boundary and
+  one step either side. `31 passed` on `tests/episodes/test_ledger.py`, ruff
+  clean on both files.
+
+NEXT: step 5, the wiring, and it is the first step that touches code outside
+`episodes/ledger.py`. Two seams: `EpisodeRunner` gains an optional `ledger` and
+`_record` calls `ledger.observe(...)` beside the existing `record_episode(...)`;
+`main.py` constructs a `BiasLedger` next to `episode_runner` (grep
+`episode_runner =`, the plan's `main.py:2637-2643` is a hint not an address).
+Red: an episode reaching `_record` moves the ledger, and `ledger=None` changes
+nothing. ⚠️ **`EventBus` swallows handler exceptions** (`core/event_bus.py:74-79`
+sync, `:85-86` async), so a raise inside `observe` would be silent in
+production - the `ledger=None` arm and a raising-ledger arm are what stand in
+for the exception that never surfaces.
 
 DECIDED (so a resume does not re-argue them):
 1. **The case score is the decayed additive sum clamped to [0, 1]**, no
@@ -1793,6 +1805,24 @@ DECIDED (so a resume does not re-argue them):
    `test_every_detector_files_into_a_case_the_ledger_knows` pins that across the
    four modules so a seventh detector filing BUY fails there rather than opening
    a case nothing reads.
+7. **Only a POSITIVE contribution satisfies the confirm limb.** An INVALIDATED
+   episode is fresh and on the same side, so a naive freshness test admits it,
+   but it is evidence *against* the case. Admitting it would fire a high long
+   case at the moment a long setup failed, which is worse than the timing bug
+   the predicate exists to fix. Pinned by
+   `test_an_invalidated_episode_does_not_confirm`.
+8. **5.3's worked line is reproduced by its NUMBERS, not byte-for-byte**,
+   narrowing the approved plan's step 3. Its prose glosses ("sweep-reclaim",
+   "absorption HELD", "delta divergence still open") are not derivable from an
+   `EpisodeEvent`: two are English for an episode type and the third describes
+   an *unresolved* episode, which the ledger by contract never sees.
+   Reproducing them would mean hardcoding a prose table belonging to P7's
+   Telegram layer. The score, the "up from" and the three signed magnitudes are
+   asserted exactly.
+9. **`changelog` REPORTS rather than queries** - it advances the baseline and
+   clears the pending list - so it must not be called to peek, and `score` is
+   the query. Stated in its docstring because a peek would silently swallow the
+   next real move.
 
 OPEN:
 - **DE-24, and it now governs TWO flags.** `episode_emission_enabled` ships in
