@@ -4518,3 +4518,29 @@ before anyone acts on it.
 window, so they share twenty-nine thirtieths of their input and the effective sample count is far
 below the row count. The shape of the curve is robust to that; the precision of any single cell is
 not.
+
+## 8.15 The S&P reaches burst-scale volume at a single price by ambient churn, and sub-minute vibration dwarfs the current break bands on all three products
+
+Measured, 2026-08-25, seven RTH days of `minute_bars` and ten days of emitted sweep events; the full
+audit is `docs/absorption-sweep-audit-2026-08-25.md`.
+
+Median RTH one-minute range, in each product's own ticks: S&P 8, gold 22, Nasdaq 50. Even the
+quietest quartile of minutes (6 / 14 / 35 ticks) exceeds every configured break band (3 / 5 / 12
+ticks), so over any 45-second window, ordinary vibration alone crosses the band on all three
+products.
+
+The products differ sharply in how a fixed per-level volume threshold is reached. Gold's tape
+reaches 50 contracts at one price inside 45 seconds only through a genuine burst: its emitted
+sweeps run 91% one-sided with a median 0.88 delta ratio over 8.5-second windows of 23 trades. The
+S&P's book is thick enough that ambient two-way churn concentrates 500-plus contracts on one level
+in half a minute with no burst at all: its emitted "sweeps" run 19% one-sided, median delta ratio
+0.10, 457 trades of 1.4 lots each. The Nasdaq sits between (63% one-sided, 0.47). Mechanism: the
+S&P's median RTH minute prints 1,864 contracts across a median 8-tick range, so a handful of levels
+soak the whole minute's volume; gold's 123 contracts spread across 22 ticks leave every level thin.
+This is the same thick-book character that 8.14 reads from the delta side, where the S&P is the
+product whose aggressive flow most often fails to move price.
+
+Consequence for any level-based detector on these products, and the reason this entry exists: a
+volume trigger alone does not select bursts on the S&P, and a displacement band sized below the
+one-minute noise floor does not select breaks anywhere. Both selections must be made against the
+product's own measured ambient distribution, not carried across products by ADV or ATR scaling.
