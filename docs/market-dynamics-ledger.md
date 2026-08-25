@@ -2144,6 +2144,117 @@ bucket clock inside the cash session.
 
 ---
 
+## 2.36 A one-sided burst gets a second one about four times in nine, and the other side answers almost as often
+
+**Manual:** trader. **Evidence:** *measured*, 21 days of gold tape. **Date:** 2026-08-25.
+
+**Source:** the selection run behind `scripts/extract_loading_fixture.py`, which drove 21 days of
+GCZ6 prints of 20 lots or more through the production burst clusterer with the loading lifecycle
+applied continuously. Only `source='live'` prints were counted, for the reason 3.24 gives. The same
+two counts are reproduced from replayed rows by
+`tests/episodes/test_loading.py::test_both_de8_arming_definitions_are_computable_from_the_rows`.
+
+Someone working an order in one direction leaves a burst of large same-side prints close together in
+price and time. The question a trader has when they see one is whether it is the start of something.
+Over 21 days, **186 first bursts opened**, and they went three ways:
+
+| what happened next | count | share |
+|---|---|---|
+| a second same-side burst inside the hour | **81** | 44% |
+| a qualifying burst on the OPPOSITE side first | **70** | 38% |
+| nothing, the hour lapsed | 35 | 19% |
+
+**The read is that a first burst is weak evidence and it is contradicted almost as often as it is
+confirmed.** The two live outcomes are close to even, which is not what the pattern's name suggests:
+one-sided accumulation is supposed to be the thing being detected, and 38% of the time the other side
+turns up inside the same hour with size of its own.
+
+Two hedges that matter. The hour and the count of two are **stated priors, not fitted**, so the split
+moves if either does. And this counts CAMPAIGNS, not money: nothing here says what price did after a
+campaign armed, which is the separate question the logged episodes exist to answer later.
+
+## 2.37 Passive loading does not happen on gold, and it does happen on the S&P
+
+**Manual:** trader. **Evidence:** *measured*, 30 days for gold and 14 for the S&P. **Date:**
+2026-08-25.
+
+**Source:** the same selection run, over held absorptions carrying a non-null absorbing side, paired
+same-side within 0.4 points and 60 minutes. Recorded in
+`scripts/extract_loading_fixture.py`, which captures its passive windows on ES because it could not
+capture them on GC.
+
+Passive loading is the other way to work size: rather than taking liquidity in bursts, one side keeps
+absorbing at a level while price stays put. Looking for two of those at one level:
+
+- **Gold has 19 held absorptions with a side at all in ten days, and NONE of them pair up.** The
+  closest thing to a pair in thirty days is two rows fired at the same timestamp in two adjacent price
+  buckets, which is one detection reported twice rather than a level defended on two occasions.
+- **The S&P yields 17 genuine pairs in fourteen days.**
+
+So the pattern is not rare on gold in the way a tail event is rare. On this instrument, over this
+window, it does not occur. A trader waiting for repeated absorption at a gold level to confirm that
+someone is defending it is waiting for something the tape has not produced. Related: **2.33**, where
+absorption at a level is itself a rare event on gold, silent about nine times in ten.
+
+## 2.38 Gold is almost never in a trending flow regime, and in the two windows where it was, every contested level broke
+
+**Manual:** both. **Evidence:** *measured*, trailing 30 days. **Date:** 2026-08-24.
+
+**Source:** `public.svi_metrics.flow_regime` for GCZ6 over the trailing 30 days, and the sweeps and
+absorptions inside the two windows it found. Same probe as the LEVEL_RESOLUTION fixture capture.
+
+**The trending state occurs on 29 of roughly 3,000 rows, about 1%, and those 29 fall in two windows
+across 14 days.** Gold's flow spends effectively all of its time in the neutral, choppy, and drifting
+states rather than trending.
+
+Inside those two windows, where a level was under attack from large prints going with the trend, the
+outcome was one-sided: **every sweep resolved BROKEN and every absorption resolved REJECTED, thirteen
+for thirteen.** That agrees with a separate audit of gold levels generally.
+
+Two things follow, and the second is the useful one. Any rule that requires gold to be trending
+before it fires is a rule that fires on one percent of the tape, which is a design fact rather than a
+tuning problem. And in the rare case where gold IS trending into a level, the level not holding was
+the only thing that happened in the sample, so the prior on "this one holds" starts very low.
+Thirteen is a small sample and the hedge stands: this is a direction, not a rate.
+
+## 2.39 Four in five one-sided-flow events are followed by nothing that reaches their own floor
+
+**Manual:** trader. **Evidence:** *measured*, 302 events over seven weeks, with a stated
+approximation in the reference price. **Date:** 2026-08-25.
+
+**Source:** `booksmart_data.flow_absorption_events`, all 302 rows dated 2026-07-08 to 2026-08-25,
+across GCQ6, GCZ6, ESU6, and NQU6, joined to `public.minute_bars` at the event minute and five
+minutes later. The classification is in `scripts/extract_flow_absorption_fixture.py`.
+
+A one-sided-flow event fires when aggressive flow in one direction was NOT rewarded over the window
+it was measured on. That is a backward-looking statement by construction, so the forward question has
+to be asked separately: over the next five minutes, did price go on to move against the aggressor,
+which is what absorption would mean, or did the aggressor get paid after all, which would mean the
+flow was simply early? Judged against each event's own floor:
+
+| five minutes later | count | share |
+|---|---|---|
+| moved AGAINST the aggressor by at least the floor | 40 | 13% |
+| moved WITH him by at least the floor | 23 | 8% |
+| neither | **239** | **79%** |
+
+**So the common case by a wide margin is that nothing happens.** The event is a statement about what
+already failed to happen, and four times in five the next five minutes add nothing to it in either
+direction.
+
+The population is also lopsided by detector: 274 of the 302 come from the delta-window method and
+only 28 from large-trade follow-through, so any statement about the second is resting on very few
+events.
+
+⚠️ **One approximation, stated because it is large enough to matter.** The reference price above is
+the close of the minute bar CONTAINING each event, which lands up to a minute after it. On the
+six-episode sample checked by hand against the real prints, that substitution was out by 31.25 points
+on one episode whose own floor was 30, and it was worth a whole verdict on another. **Treat the split
+as the shape of the population and not as a calibration.** The measurement that fixes it is the
+logged episodes, which take their reference from the last print.
+
+---
+
 # 3. Data and history, for anyone designing a study
 
 These are carried forward from earlier sessions. They are recorded here because they change what a
