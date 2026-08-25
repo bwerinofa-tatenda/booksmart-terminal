@@ -350,7 +350,10 @@ def test_a_second_print_at_the_same_level_does_not_open_a_second_episode() -> No
     _contest(detector, at=_AT + timedelta(seconds=30), level_price=4690.3)
 
     assert len(detector.tracked) == 1
-    assert detector.tracked[0].opened_at == _AT
+    assert detector.tracked[0].candidate.opened_at == _AT, (
+        "and it is the FIRST print that is kept: a later one replacing it would "
+        "restart the deadline every time the trend hit the level again"
+    )
 
 
 def test_an_unanswered_contest_expires_at_the_deadline() -> None:

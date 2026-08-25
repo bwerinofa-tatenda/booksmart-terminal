@@ -45,7 +45,8 @@ and give it somewhere to disagree with the first.
 
 from __future__ import annotations
 
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from ..base import EpisodeCandidate, EpisodeDetector
 from ..events import EpisodeEvent, EpisodeVerdict
@@ -61,6 +62,24 @@ _ATTACK_BY_TREND: dict[str, tuple[str, str]] = {
 _SIDE_BY_TREND = {"TRENDING_LONG": "LONG", "TRENDING_SHORT": "SHORT"}
 
 
+@dataclass
+class _Contest:
+    """One level under question, and the three things the candidate cannot hold.
+
+    The deadline is precomputed rather than re-derived per bar so that the stamp
+    a row EXPIRES at is fixed at the open; recomputing it would make it depend on
+    the arithmetic running the same way every minute. The band is the runner's
+    own half-zone for this level, carried here because it is what "at the level"
+    means for THIS contest and different levels have different zones. The hold
+    count is the one piece of per-pattern state with nowhere else to live.
+    """
+
+    candidate: EpisodeCandidate
+    deadline: datetime
+    band: float
+    holds: int = 0
+
+
 class LevelResolutionDetector(EpisodeDetector):
     """Track contested levels and resolve each one to a break or a hold."""
 
@@ -73,7 +92,7 @@ class LevelResolutionDetector(EpisodeDetector):
     def __init__(self, *, instrument: str, tick_size: float) -> None:
         self.instrument = instrument
         self.tick_size = tick_size
-        self.tracked: list[EpisodeCandidate] = []
+        self.tracked: list[_Contest] = []
 
     def on_trade(
         self,
@@ -94,45 +113,154 @@ class LevelResolutionDetector(EpisodeDetector):
         copy of a rule one file along from its owner. What comes across instead
         is what those rules WERE, as `min_contracts` and `match_band_ticks`, so
         the row can say which gate wrote it.
+
+        Opening writes no row. Every verdict this detector reaches is written by
+        something later: a sweep, a defence, a deadline or a roll.
         """
+        attack = _ATTACK_BY_TREND.get(confirmed_regime)
+        if attack is None:
+            return []
+        role, aggressor = attack
+        if level_role != role or side != aggressor:
+            return []
+        band = match_band_ticks * self.tick_size
+        if any(
+            abs(contest.candidate.level_price - level_price) <= contest.band
+            for contest in self.tracked
+        ):
+            # A trend arrives at a level in prints rather than in one print, so
+            # without this the levels worth logging produce a row per print and
+            # every base rate off the log ends up weighted by print count.
+            return []
+        candidate = self.open_candidate(
+            instrument=self.instrument,
+            side=_SIDE_BY_TREND[confirmed_regime],
+            level_price=level_price,
+            at=at,
+            phase="CONTESTED",
+            instant_regime=instant_regime,
+            confirmed_regime=confirmed_regime,
+            priors={
+                "resolution_deadline_s": self.RESOLUTION_DEADLINE_S,
+                "hold_signals_required": self.HOLD_SIGNALS_REQUIRED,
+                "match_band_ticks": match_band_ticks,
+                "min_contracts": min_contracts,
+                "level_role": level_role,
+            },
+        )
+        self.tracked.append(
+            _Contest(
+                candidate=candidate,
+                deadline=at + timedelta(seconds=self.RESOLUTION_DEADLINE_S),
+                band=band,
+            )
+        )
         return []
 
     def on_sweep(
         self, *, at: datetime, level_price: float, outcome: str
     ) -> list[EpisodeEvent]:
-        """Feed one `SweepEvent`. A BROKEN one at the level is the answer."""
-        return []
+        """Feed one `SweepEvent`. A BROKEN one at the level is the answer.
+
+        Planning decision 2: BROKEN on this event is the bus-visible realized
+        break, because section 8(e)'s own `level_swept` rides an internal heatmap
+        enrichment dict that never reaches the bus.
+        """
+        if outcome != "BROKEN":
+            return []
+        resolved: list[EpisodeEvent] = []
+        for contest in list(self.tracked):
+            if not self._at_level(contest, level_price):
+                continue
+            self.advance(contest.candidate, "RESOLVED_BREAK", at=at)
+            resolved.append(self._close(contest, EpisodeVerdict.PROMOTED, at=at))
+        return resolved
 
     def on_absorption(
         self, *, at: datetime, price_level: float, outcome: str
     ) -> list[EpisodeEvent]:
         """Feed one `AbsorptionEvent`. A HELD one at the level is a defence."""
-        return []
+        if outcome != "HELD":
+            return []
+        return self._defended(at=at, price_level=price_level)
 
     def on_marker(
         self, *, at: datetime, state: str, price_level: float
     ) -> list[EpisodeEvent]:
         """Feed one liquidity marker. A stack at the level is a defence."""
-        return []
+        if state not in self.CONFIRMING_MARKERS:
+            return []
+        return self._defended(at=at, price_level=price_level)
 
     def on_bar(self, *, closed_at: datetime) -> list[EpisodeEvent]:
-        """Feed one completed minute bar: the detector's only clock."""
-        return []
+        """Feed one completed minute bar: the detector's only clock.
+
+        A level nobody answers has no next event to notice its deadline on, and
+        fifteen minutes of nothing is exactly what EXPIRED is meant to record.
+        """
+        return [
+            self._close(contest, EpisodeVerdict.EXPIRED, at=contest.deadline)
+            for contest in list(self.tracked)
+            if closed_at >= contest.deadline
+        ]
 
     def reset(
         self, *, at: datetime, new_instrument: str | None = None
     ) -> list[EpisodeEvent]:
-        """Rebind to a new contract, resolving what is in flight."""
+        """Rebind to a new contract, resolving what is in flight.
+
+        The stamp is the later of the reset and the candidate's last transition,
+        because a drain can be called with a stamp behind the tape it is draining
+        and `resolve` refuses to run time backwards.
+        """
+        resolved = [
+            self._close(
+                contest,
+                EpisodeVerdict.INVALIDATED,
+                at=max(at, contest.candidate.last_transition_at),
+            )
+            for contest in list(self.tracked)
+        ]
         if new_instrument is not None:
             self.instrument = new_instrument
-        return []
+        return resolved
+
+    def _defended(self, *, at: datetime, price_level: float) -> list[EpisodeEvent]:
+        """One defence of a contested level, whichever producer saw it.
+
+        The rule counts defences rather than counting either producer, which is
+        what "holds repeatedly with the aggression absorbed" says: an absorption
+        and a marker are the same evidence arriving by different routes.
+        """
+        resolved: list[EpisodeEvent] = []
+        for contest in list(self.tracked):
+            if not self._at_level(contest, price_level):
+                continue
+            contest.holds += 1
+            if contest.holds >= self.HOLD_SIGNALS_REQUIRED:
+                self.advance(contest.candidate, "RESOLVED_HOLD", at=at)
+                resolved.append(self._close(contest, EpisodeVerdict.PROMOTED, at=at))
+            elif contest.holds == 1:
+                self.advance(contest.candidate, "DEFENDED_ONCE", at=at)
+        return resolved
+
+    @staticmethod
+    def _at_level(contest: _Contest, price: float) -> bool:
+        """One definition of "at this level", and it is the runner's own.
+
+        The contest opened on a grid level whose half-zone the runner already
+        used to decide the print was there, so reusing that band is what stops a
+        sweep counting as at the level for the purpose of opening and not at it
+        for the purpose of answering.
+        """
+        return abs(price - contest.candidate.level_price) <= contest.band
 
     def _close(
-        self, candidate: EpisodeCandidate, verdict: EpisodeVerdict, *, at: datetime
+        self, contest: _Contest, verdict: EpisodeVerdict, *, at: datetime
     ) -> EpisodeEvent:
-        """Resolve FIRST, then stop tracking: the candidate is the only handle on
+        """Resolve FIRST, then stop tracking: the contest is the only handle on
         an episode that has not produced its row yet, so dropping it before a
         `resolve` that can raise loses the row for good."""
-        event = self.resolve(candidate, verdict, at=at)
-        self.tracked.remove(candidate)
+        event = self.resolve(contest.candidate, verdict, at=at)
+        self.tracked.remove(contest)
         return event

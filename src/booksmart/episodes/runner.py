@@ -72,6 +72,7 @@ from booksmart.core.types import (
 from booksmart.indicators.concentration import ConcentrationConfig
 
 from .detectors.break_accept import BreakAcceptDetector
+from .detectors.level_resolution import LevelResolutionDetector
 from .detectors.loading import LARGE_PRINT_MIN_CONTRACTS, LoadingDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
 from .events import EpisodeEvent
@@ -112,13 +113,24 @@ class EpisodeRunner:
         self.loading = LoadingDetector(
             instrument=instrument, config=concentration_config
         )
+        # No size floor and no band of its own: both are the runner's, and they
+        # cross on the call that opens a contest so the row records the gate it
+        # was written under rather than a second copy of it.
+        self.level_resolution = LevelResolutionDetector(
+            instrument=instrument, tick_size=tick_size
+        )
         # Named attributes for the handlers, which route to one detector each,
         # and a list for the three lifecycle calls, which mean the same thing to
         # every detector. A detector added to one and not the other is the
         # failure this pairing exists to make hard: a handler with no roll is a
         # candidate stamped on a retired contract, and a roll with no handler is
         # a detector that never opens anything.
-        self._detectors = (self.stop_run_reclaim, self.break_accept, self.loading)
+        self._detectors = (
+            self.stop_run_reclaim,
+            self.break_accept,
+            self.loading,
+            self.level_resolution,
+        )
         # price_zone -> (role, zone_width_ticks). Keyed on the price because the
         # grid itself is: the heatmap holds `_known_resting_roles` the same way,
         # and a price_zone is a snapped bin rather than a raw quote.
@@ -166,7 +178,11 @@ class EpisodeRunner:
         a campaign open across the break is still measurable against exactly the
         prints and the level it was measured against before it. The break itself
         needs no special handling, because an hour of no tape is what EXPIRED
-        already means. An acceptance run cannot:
+        already means. LEVEL_RESOLUTION is left alone as well, and it is the
+        least exposed of the four: a contest carries its own level price and its
+        own band, so clearing the grid takes nothing away from it, and its
+        deadline is fifteen minutes rather than an hour. An acceptance run
+        cannot:
         the same block calls ``volume_profile.reset_session()``, which drops the
         run inside ``ValueAreaAcceptanceTracker`` without publishing anything,
         so a candidate left here is waiting for a rejection its own upstream has
@@ -259,6 +275,18 @@ class EpisodeRunner:
                 outcome=event.outcome,
             )
         )
+        # LEVEL_RESOLUTION is routed above the match for the same reason, and
+        # the reason is stronger here: this is the event that ANSWERS a contest,
+        # so a sweep that matches no grid level would leave the question open
+        # through the very break that settled it. Its contest holds the band the
+        # grid gave it at the open, which is what "at this level" means for it.
+        self._record(
+            self.level_resolution.on_sweep(
+                at=event.timestamp,
+                level_price=event.price_level,
+                outcome=event.outcome,
+            )
+        )
         matched = self._match_level(event.price_level)
         if matched is None:
             return
@@ -294,6 +322,16 @@ class EpisodeRunner:
                 side=event.side,
             )
         )
+        # The marker's side is not passed on. A defence of a contested level is
+        # counted by the fact that the level was defended, and the contest
+        # already knows which side is attacking it from the trend it opened in.
+        self._record(
+            self.level_resolution.on_marker(
+                at=event.timestamp,
+                state=event.marker_state,
+                price_level=event.price_level,
+            )
+        )
 
     def on_absorption(self, event: AbsorptionEvent) -> None:
         if runtime_flags.SEEDING_ACTIVE:
@@ -314,6 +352,13 @@ class EpisodeRunner:
                 absorbing_side=side,
                 instant_regime=self.instant_regime,
                 confirmed_regime=self.confirmed_regime,
+            )
+        )
+        self._record(
+            self.level_resolution.on_absorption(
+                at=event.timestamp,
+                price_level=event.price_level,
+                outcome=event.outcome,
             )
         )
 
@@ -388,6 +433,26 @@ class EpisodeRunner:
                     confirmed_regime=self.confirmed_regime,
                 )
             )
+            # BELOW the match, unlike LOADING above it and unlike every other
+            # LEVEL_RESOLUTION route. A contest is a question about a LEVEL, so a
+            # print matching no level has nothing to ask about and there is
+            # nothing to lose by dropping it; the routes that RESOLVE a contest
+            # go above their matches, because there a miss loses an answer.
+            matched = self._match_level(event.price)
+            if matched is not None:
+                level_price, (role, zone_width_ticks) = matched
+                self._record(
+                    self.level_resolution.on_trade(
+                        at=at,
+                        side=event.side.value,
+                        level_price=level_price,
+                        level_role=role,
+                        match_band_ticks=zone_width_ticks / 2,
+                        min_contracts=LARGE_PRINT_MIN_CONTRACTS,
+                        instant_regime=self.instant_regime,
+                        confirmed_regime=self.confirmed_regime,
+                    )
+                )
 
     def _close_minute(self) -> None:
         assert self.open_minute is not None
@@ -406,6 +471,9 @@ class EpisodeRunner:
         # next print to notice its deadline on, and an hour of silence is exactly
         # what EXPIRED is supposed to record.
         self._record(self.loading.on_bar(closed_at=closed_at))
+        # And again: a level nobody answers has no next event of its own, and
+        # fifteen quiet minutes is what EXPIRED is there to record.
+        self._record(self.level_resolution.on_bar(closed_at=closed_at))
 
     def _match_level(self, price: float) -> tuple[float, tuple[str, int]] | None:
         """The nearest level whose half-zone the break printed inside."""

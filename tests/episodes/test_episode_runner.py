@@ -1662,3 +1662,177 @@ def test_the_drain_resolves_both_loading_modes():
         ("LOADING_AGGRESSIVE", "INVALIDATED"),
         ("LOADING_PASSIVE", "INVALIDATED"),
     ]
+
+
+# --- P3: the LEVEL_RESOLUTION routing -----------------------------------------
+#
+# The detector is replayed against real tape in `test_level_resolution.py`. These
+# arms ask the other question: whether the live streams carry the four fields the
+# gate needs, and whether each of the five routes sits where its neighbours
+# require.
+#
+# The position argument runs the OPPOSITE way to LOADING's on one route and the
+# same way on the others, which is the thing an editor is most likely to
+# "correct". The trade route sits BELOW the level match, because a contest is a
+# question about a level and a print matching none has nothing to ask. Every
+# route that ANSWERS a contest sits ABOVE its match, because there a miss loses
+# the answer rather than an opening.
+
+_LR_AT = datetime(2026, 8, 21, 6, 45, tzinfo=_UTC)
+
+
+def _lr_rows(writer: _SpyWriter) -> list[dict]:
+    return [row for _, row in writer.calls if row["episode_type"] == "LEVEL_RESOLUTION"]
+
+
+def _contested(runner: EpisodeRunner, *, level: bool = True) -> None:
+    """A 25-lot seller into a support the sellers are trending into.
+
+    Every limb of the gate is here and each comes from a different stream: the
+    role off the level grid, the aggressor off the trade, the trend off SVI, and
+    the band off the level's own zone width.
+    """
+    if level:
+        runner.on_key_level(_key_level(_LR_AT, 4620.0, "support", 20))
+    runner.on_svi_update(_svi(_LR_AT, "TRENDING_SHORT", "TRENDING_SHORT"))
+    runner.on_trade(
+        _trade(_LR_AT.replace(second=10), 4620.0, volume=25, side=Side.SELL)
+    )
+
+
+def test_a_large_print_into_a_level_in_trend_reaches_a_contest():
+    """The whole trade route in one arm, answered by the sweep route.
+
+    The sweep prints two ticks off the level, which the contest's own band
+    admits, and the row is what proves the level price came off the GRID rather
+    than off either traded price.
+    """
+    runner, writer = _runner()
+    _contested(runner)
+
+    runner.on_sweep(_sweep(_LR_AT.replace(minute=47), 4620.2, Side.SELL, -6.0))
+
+    (row,) = _lr_rows(writer)
+    assert row["verdict"] == "PROMOTED"
+    assert row["side"] == "SHORT"
+    assert row["level_price"] == 4620.0
+    assert row["resolved_at"] == _LR_AT.replace(minute=47)
+    assert row["confirmed_regime"] == "TRENDING_SHORT"
+    assert [phase for phase, _ in row["transitions"]] == [
+        "CONTESTED",
+        "RESOLVED_BREAK",
+    ]
+
+
+def test_a_large_print_matching_no_level_opens_no_contest():
+    """The trade route sits BELOW the level match, and this is that position.
+
+    The second half is the control, and without it the arm passes on a runner
+    that routes nothing at all: the same print, with the level published,
+    opens one.
+    """
+    runner, _ = _runner()
+    _contested(runner, level=False)
+
+    assert runner.levels == {}
+    assert runner.level_resolution.tracked == []
+
+    runner.on_key_level(_key_level(_LR_AT, 4620.0, "support", 20))
+    runner.on_trade(
+        _trade(_LR_AT.replace(second=20), 4620.0, volume=25, side=Side.SELL)
+    )
+
+    assert len(runner.level_resolution.tracked) == 1
+
+
+def test_a_defence_from_each_producer_resolves_a_contest_to_a_hold():
+    """Two defences, arriving by two different streams, because the rule counts
+    defences rather than counting either producer.
+
+    The absorption route and the marker route are separate wirings and either
+    one missing would leave this at one defence, which is a phase rather than an
+    answer. The marker's side is deliberately not passed on and the marker here
+    is a BUY one at a support, which is what a defence of that level looks like.
+    """
+    runner, writer = _runner()
+    _contested(runner)
+
+    runner.on_absorption(_absorption(_LR_AT.replace(minute=46), 4620.0, Side.BUY))
+    assert _lr_rows(writer) == [], "one defence is a phase, not an answer"
+
+    runner.on_marker(
+        _marker(_LR_AT.replace(minute=48), 4620.1, "BUY", "DEFENDED_LEVEL")
+    )
+
+    (row,) = _lr_rows(writer)
+    assert row["verdict"] == "PROMOTED"
+    assert row["resolved_at"] == _LR_AT.replace(minute=48)
+    assert [phase for phase, _ in row["transitions"]] == [
+        "CONTESTED",
+        "DEFENDED_ONCE",
+        "RESOLVED_HOLD",
+    ]
+
+
+def test_a_contest_nobody_answers_expires_on_a_minute_close():
+    """The bar route. A level nobody answers has no event of its own to notice
+    its deadline on, so without this the contest sits open until the drain and
+    the row reports fifteen minutes as however long the process ran.
+
+    Every print after the opening one is a single lot, below the floor, so none
+    of them reaches the detector directly.
+    """
+    runner, writer = _runner()
+    _contested(runner)
+
+    # Closes 06:45 at 06:46:00, short of the 07:00:10 deadline.
+    runner.on_trade(_trade(_LR_AT.replace(hour=7, minute=0, second=30), 4620.0))
+    # Closes 07:00 at 07:01:00, which is past it.
+    runner.on_trade(_trade(_LR_AT.replace(hour=7, minute=1, second=30), 4620.0))
+
+    (row,) = _lr_rows(writer)
+    assert row["verdict"] == "EXPIRED"
+    assert row["resolved_at"] == _LR_AT.replace(hour=7, minute=0, second=10), (
+        "stamped at the deadline, not at the bar that noticed it"
+    )
+
+
+def test_seeding_drops_the_tape_a_contest_would_open_on():
+    """The trade route opens a candidate, so it is gated, and the second half is
+    the control that stops this passing on a runner that never routes."""
+    runner, writer = _runner()
+    runner.on_key_level(_key_level(_LR_AT, 4620.0, "support", 20))
+    runner.on_svi_update(_svi(_LR_AT, "TRENDING_SHORT", "TRENDING_SHORT"))
+
+    runtime_flags.set_seeding_active(True)
+    try:
+        runner.on_trade(
+            _trade(_LR_AT.replace(second=10), 4620.0, volume=25, side=Side.SELL)
+        )
+    finally:
+        runtime_flags.set_seeding_active(False)
+
+    assert writer.calls == []
+    assert runner.level_resolution.tracked == []
+
+    runner.on_trade(
+        _trade(_LR_AT.replace(second=30), 4620.0, volume=25, side=Side.SELL)
+    )
+
+    assert len(runner.level_resolution.tracked) == 1
+
+
+def test_the_drain_resolves_a_contest_in_flight():
+    """The detector is in the lifecycle tuple, so the shutdown drain reaches it.
+    A contest open at exit with no row is the denominator hole locked decision 3
+    rules against, and INVALIDATED is the right label for it here for the same
+    reason it is everywhere else: the question was not answered, a rule ended
+    it."""
+    runner, writer = _runner()
+    _contested(runner)
+
+    runner.drain(at=_LR_AT.replace(minute=50))
+
+    (row,) = _lr_rows(writer)
+    assert row["verdict"] == "INVALIDATED"
+    assert row["resolved_at"] == _LR_AT.replace(minute=50)
