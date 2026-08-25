@@ -1,0 +1,1644 @@
+{
+  "source": "production timescaledb, public schema, captured 2026-08-25",
+  "tables": [
+    "trades",
+    "absorption_events",
+    "sweep_events",
+    "svi_metrics"
+  ],
+  "episodes": [
+    {
+      "name": "gcz6-loading-l1-gate-then-promote",
+      "instrument": "GCZ6",
+      "mode": "aggressive",
+      "opening_side": "SELL",
+      "opening_at": "2026-08-24T19:42:13.533086+00:00",
+      "large_prints": [
+        {
+          "at": "2026-08-24T19:42:13.533086+00:00",
+          "side": "SELL",
+          "price": 4705.8,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-24T19:42:13.533086+00:00",
+          "side": "SELL",
+          "price": 4705.8,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-24T19:48:35.962515+00:00",
+          "side": "SELL",
+          "price": 4709.2,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-24T19:48:35.962515+00:00",
+          "side": "SELL",
+          "price": 4709.2,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-24T20:11:58.63161+00:00",
+          "side": "SELL",
+          "price": 4709.5,
+          "volume": 274
+        },
+        {
+          "at": "2026-08-24T20:11:58.63161+00:00",
+          "side": "SELL",
+          "price": 4709.5,
+          "volume": 274
+        },
+        {
+          "at": "2026-08-24T20:11:58.651623+00:00",
+          "side": "SELL",
+          "price": 4708,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-24T20:11:58.651623+00:00",
+          "side": "SELL",
+          "price": 4708,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-24T20:19:42.20124+00:00",
+          "side": "SELL",
+          "price": 4708.1,
+          "volume": 164
+        },
+        {
+          "at": "2026-08-24T20:19:42.20124+00:00",
+          "side": "SELL",
+          "price": 4708.1,
+          "volume": 164
+        },
+        {
+          "at": "2026-08-24T20:50:19.696017+00:00",
+          "side": "SELL",
+          "price": 4706.5,
+          "volume": 30
+        },
+        {
+          "at": "2026-08-24T20:50:19.696017+00:00",
+          "side": "SELL",
+          "price": 4706.5,
+          "volume": 30
+        },
+        {
+          "at": "2026-08-24T20:55:06.867421+00:00",
+          "side": "SELL",
+          "price": 4708,
+          "volume": 30
+        },
+        {
+          "at": "2026-08-24T20:55:06.867421+00:00",
+          "side": "SELL",
+          "price": 4708,
+          "volume": 30
+        }
+      ],
+      "absorptions": [],
+      "sweeps": [],
+      "regimes": [
+        {
+          "at": "2026-08-24T19:38:37.677384+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T19:42:13.526489+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T19:45:58.869719+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T19:50:02.4706+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T19:51:44.073327+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T19:55:44.756224+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-loading-l2-invalidated",
+      "instrument": "GCZ6",
+      "mode": "aggressive",
+      "opening_side": "SELL",
+      "opening_at": "2026-08-24T08:25:04.085716+00:00",
+      "large_prints": [
+        {
+          "at": "2026-08-24T08:25:04.085716+00:00",
+          "side": "SELL",
+          "price": 4695,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-24T08:25:04.092688+00:00",
+          "side": "SELL",
+          "price": 4695,
+          "volume": 21
+        },
+        {
+          "at": "2026-08-24T08:25:05.198018+00:00",
+          "side": "SELL",
+          "price": 4695,
+          "volume": 31
+        },
+        {
+          "at": "2026-08-24T08:25:05.410856+00:00",
+          "side": "SELL",
+          "price": 4695,
+          "volume": 242
+        },
+        {
+          "at": "2026-08-24T08:29:41.305669+00:00",
+          "side": "BUY",
+          "price": 4687,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-24T08:30:17.577562+00:00",
+          "side": "BUY",
+          "price": 4687,
+          "volume": 156
+        },
+        {
+          "at": "2026-08-24T09:03:35.77711+00:00",
+          "side": "BUY",
+          "price": 4696.7,
+          "volume": 23
+        }
+      ],
+      "absorptions": [
+        {
+          "at": "2026-08-24T08:25:04.115632+00:00",
+          "price_level": 4695.0,
+          "volume": 85,
+          "side": "SELL",
+          "outcome": "REJECTED",
+          "absorbing_side": "BUY",
+          "aggressor_side": "SELL",
+          "displacement_ticks": 7.0,
+          "refill_ratio": 0.8876
+        }
+      ],
+      "sweeps": [
+        {
+          "at": "2026-08-24T08:25:05.416552+00:00",
+          "price_level": 4695.1,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -9.5
+        },
+        {
+          "at": "2026-08-24T09:32:54.366689+00:00",
+          "price_level": 4694.5,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -6.0
+        }
+      ],
+      "regimes": [
+        {
+          "at": "2026-08-24T08:19:06.192011+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:25:04.085396+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:25:05.410856+00:00",
+          "instant": "CHOPPY",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:27:07.458474+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:29:41.305669+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:30:17.577553+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T08:31:27.524057+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T08:36:59.81741+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T08:42:30.371615+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:44:41.562689+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:48:57.785447+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T08:56:49.879472+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T09:00:45.209506+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T09:02:20.207394+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T09:06:04.934138+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T09:07:36.890075+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T09:11:24.231017+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T09:15:53.447109+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:19:27.322515+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:23:00.29336+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:28:50.027476+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:30:47.273576+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:32:50.838441+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:33:19.021409+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:36:28.721055+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:39:57.649645+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:43:39.911348+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-24T09:47:03.11468+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-24T09:50:41.173255+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        }
+      ]
+    },
+    {
+      "name": "gcz6-loading-l3-expired-then-promote",
+      "instrument": "GCZ6",
+      "mode": "aggressive",
+      "opening_side": "BUY",
+      "opening_at": "2026-08-07T02:58:48.814672+00:00",
+      "large_prints": [
+        {
+          "at": "2026-08-07T02:58:48.814672+00:00",
+          "side": "BUY",
+          "price": 4309.8,
+          "volume": 28
+        },
+        {
+          "at": "2026-08-07T04:13:30.109917+00:00",
+          "side": "SELL",
+          "price": 4324.2,
+          "volume": 50
+        },
+        {
+          "at": "2026-08-07T04:14:09.750127+00:00",
+          "side": "SELL",
+          "price": 4325.1,
+          "volume": 29
+        }
+      ],
+      "absorptions": [
+        {
+          "at": "2026-08-07T02:58:57.133501+00:00",
+          "price_level": 4309.8,
+          "volume": 72,
+          "side": "BUY",
+          "outcome": "REJECTED",
+          "absorbing_side": "SELL",
+          "aggressor_side": "BUY",
+          "displacement_ticks": -7.5,
+          "refill_ratio": 0.0714
+        }
+      ],
+      "sweeps": [],
+      "regimes": [
+        {
+          "at": "2026-08-07T02:52:45.800444+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T02:57:04.343088+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T03:05:39.855682+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T03:17:38.489919+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T03:22:06.026951+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T03:35:23.113101+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T03:57:57.7899+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T03:58:47.37194+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T04:03:03.887827+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T04:08:35.153424+00:00",
+          "instant": "DRIFT_LONG",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T04:14:56.045891+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-07T04:22:20.2762+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        }
+      ]
+    },
+    {
+      "name": "esu6-loading-l4-passive-promoted",
+      "instrument": "ESU6",
+      "mode": "passive",
+      "opening_side": "SELL",
+      "opening_at": "2026-08-20T18:28:39.581028+00:00",
+      "large_prints": [
+        {
+          "at": "2026-08-20T18:27:01.069762+00:00",
+          "side": "BUY",
+          "price": 7673.5,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-20T18:29:21.863994+00:00",
+          "side": "BUY",
+          "price": 7674.25,
+          "volume": 32
+        },
+        {
+          "at": "2026-08-20T18:29:22.458319+00:00",
+          "side": "BUY",
+          "price": 7674.25,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-20T18:29:50.268401+00:00",
+          "side": "SELL",
+          "price": 7674.25,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-20T18:29:50.368972+00:00",
+          "side": "SELL",
+          "price": 7674.25,
+          "volume": 29
+        },
+        {
+          "at": "2026-08-20T18:29:50.53669+00:00",
+          "side": "SELL",
+          "price": 7674.25,
+          "volume": 26
+        },
+        {
+          "at": "2026-08-20T19:10:56.674344+00:00",
+          "side": "SELL",
+          "price": 7673,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-20T19:10:56.674349+00:00",
+          "side": "SELL",
+          "price": 7673,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-20T19:11:26.766339+00:00",
+          "side": "BUY",
+          "price": 7672.5,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-20T19:11:26.766459+00:00",
+          "side": "BUY",
+          "price": 7672.5,
+          "volume": 40
+        },
+        {
+          "at": "2026-08-20T19:11:26.766577+00:00",
+          "side": "BUY",
+          "price": 7672.5,
+          "volume": 29
+        },
+        {
+          "at": "2026-08-20T19:11:57.472006+00:00",
+          "side": "BUY",
+          "price": 7672.75,
+          "volume": 33
+        },
+        {
+          "at": "2026-08-20T19:12:00.182154+00:00",
+          "side": "BUY",
+          "price": 7673,
+          "volume": 26
+        },
+        {
+          "at": "2026-08-20T19:12:08.50652+00:00",
+          "side": "BUY",
+          "price": 7673,
+          "volume": 26
+        },
+        {
+          "at": "2026-08-20T19:14:22.985622+00:00",
+          "side": "BUY",
+          "price": 7674.5,
+          "volume": 21
+        },
+        {
+          "at": "2026-08-20T19:50:00.014887+00:00",
+          "side": "SELL",
+          "price": 7671.75,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-20T19:50:12.317152+00:00",
+          "side": "SELL",
+          "price": 7670.5,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-20T19:50:15.398165+00:00",
+          "side": "SELL",
+          "price": 7670.5,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-20T19:50:58.182132+00:00",
+          "side": "BUY",
+          "price": 7671,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:51:03.744991+00:00",
+          "side": "SELL",
+          "price": 7671,
+          "volume": 29
+        },
+        {
+          "at": "2026-08-20T19:51:08.403666+00:00",
+          "side": "BUY",
+          "price": 7671.5,
+          "volume": 31
+        },
+        {
+          "at": "2026-08-20T19:51:13.620275+00:00",
+          "side": "BUY",
+          "price": 7671.5,
+          "volume": 31
+        },
+        {
+          "at": "2026-08-20T19:51:24.733492+00:00",
+          "side": "BUY",
+          "price": 7671.75,
+          "volume": 32
+        },
+        {
+          "at": "2026-08-20T19:51:26.602173+00:00",
+          "side": "SELL",
+          "price": 7672.25,
+          "volume": 50
+        },
+        {
+          "at": "2026-08-20T19:52:47.995155+00:00",
+          "side": "SELL",
+          "price": 7671.75,
+          "volume": 103
+        },
+        {
+          "at": "2026-08-20T19:52:47.995227+00:00",
+          "side": "SELL",
+          "price": 7671.75,
+          "volume": 40
+        },
+        {
+          "at": "2026-08-20T19:52:55.696867+00:00",
+          "side": "SELL",
+          "price": 7672.25,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-20T19:53:59.303139+00:00",
+          "side": "SELL",
+          "price": 7670.75,
+          "volume": 50
+        },
+        {
+          "at": "2026-08-20T19:54:09.393847+00:00",
+          "side": "SELL",
+          "price": 7670,
+          "volume": 55
+        },
+        {
+          "at": "2026-08-20T19:54:10.484277+00:00",
+          "side": "BUY",
+          "price": 7669.5,
+          "volume": 32
+        },
+        {
+          "at": "2026-08-20T19:54:12.047054+00:00",
+          "side": "BUY",
+          "price": 7669.75,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-20T19:54:13.733707+00:00",
+          "side": "BUY",
+          "price": 7669.75,
+          "volume": 62
+        },
+        {
+          "at": "2026-08-20T19:54:26.662159+00:00",
+          "side": "BUY",
+          "price": 7669.5,
+          "volume": 42
+        },
+        {
+          "at": "2026-08-20T19:54:30.668011+00:00",
+          "side": "BUY",
+          "price": 7669,
+          "volume": 36
+        },
+        {
+          "at": "2026-08-20T19:54:30.687649+00:00",
+          "side": "BUY",
+          "price": 7669.25,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-20T19:54:40.027015+00:00",
+          "side": "BUY",
+          "price": 7670,
+          "volume": 86
+        },
+        {
+          "at": "2026-08-20T19:54:47.168478+00:00",
+          "side": "SELL",
+          "price": 7668,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-20T19:54:47.168478+00:00",
+          "side": "SELL",
+          "price": 7668,
+          "volume": 21
+        },
+        {
+          "at": "2026-08-20T19:54:47.168934+00:00",
+          "side": "SELL",
+          "price": 7668,
+          "volume": 51
+        },
+        {
+          "at": "2026-08-20T19:54:47.770806+00:00",
+          "side": "BUY",
+          "price": 7668.25,
+          "volume": 58
+        },
+        {
+          "at": "2026-08-20T19:54:53.024519+00:00",
+          "side": "BUY",
+          "price": 7666.25,
+          "volume": 61
+        },
+        {
+          "at": "2026-08-20T19:54:53.024681+00:00",
+          "side": "BUY",
+          "price": 7666.25,
+          "volume": 26
+        },
+        {
+          "at": "2026-08-20T19:54:55.731864+00:00",
+          "side": "BUY",
+          "price": 7666.75,
+          "volume": 32
+        },
+        {
+          "at": "2026-08-20T19:55:05.382281+00:00",
+          "side": "BUY",
+          "price": 7666.25,
+          "volume": 36
+        },
+        {
+          "at": "2026-08-20T19:55:07.667687+00:00",
+          "side": "SELL",
+          "price": 7666.25,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:55:11.568196+00:00",
+          "side": "SELL",
+          "price": 7666.25,
+          "volume": 21
+        },
+        {
+          "at": "2026-08-20T19:55:21.321316+00:00",
+          "side": "SELL",
+          "price": 7666.5,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-20T19:55:21.32212+00:00",
+          "side": "SELL",
+          "price": 7666.5,
+          "volume": 58
+        },
+        {
+          "at": "2026-08-20T19:55:28.59635+00:00",
+          "side": "SELL",
+          "price": 7665.5,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:55:30.390678+00:00",
+          "side": "SELL",
+          "price": 7665,
+          "volume": 50
+        },
+        {
+          "at": "2026-08-20T19:55:30.390678+00:00",
+          "side": "SELL",
+          "price": 7665,
+          "volume": 500
+        },
+        {
+          "at": "2026-08-20T19:55:30.390693+00:00",
+          "side": "SELL",
+          "price": 7664.5,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:55:30.390693+00:00",
+          "side": "SELL",
+          "price": 7664.5,
+          "volume": 28
+        },
+        {
+          "at": "2026-08-20T19:55:30.390693+00:00",
+          "side": "SELL",
+          "price": 7664.25,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:55:30.390704+00:00",
+          "side": "SELL",
+          "price": 7664,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-20T19:55:30.390704+00:00",
+          "side": "SELL",
+          "price": 7664,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:55:30.390704+00:00",
+          "side": "SELL",
+          "price": 7663.75,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:55:30.390704+00:00",
+          "side": "SELL",
+          "price": 7663.75,
+          "volume": 45
+        },
+        {
+          "at": "2026-08-20T19:55:30.390726+00:00",
+          "side": "SELL",
+          "price": 7663.5,
+          "volume": 45
+        },
+        {
+          "at": "2026-08-20T19:55:40.299938+00:00",
+          "side": "SELL",
+          "price": 7663.25,
+          "volume": 45
+        },
+        {
+          "at": "2026-08-20T19:55:41.133761+00:00",
+          "side": "SELL",
+          "price": 7663,
+          "volume": 41
+        },
+        {
+          "at": "2026-08-20T19:55:41.134245+00:00",
+          "side": "SELL",
+          "price": 7663,
+          "volume": 40
+        },
+        {
+          "at": "2026-08-20T19:55:46.052625+00:00",
+          "side": "SELL",
+          "price": 7662.75,
+          "volume": 34
+        },
+        {
+          "at": "2026-08-20T19:55:54.966645+00:00",
+          "side": "SELL",
+          "price": 7662.25,
+          "volume": 48
+        },
+        {
+          "at": "2026-08-20T19:55:56.045726+00:00",
+          "side": "BUY",
+          "price": 7662.75,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-20T19:55:56.045729+00:00",
+          "side": "BUY",
+          "price": 7663.25,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-20T19:56:00.814494+00:00",
+          "side": "BUY",
+          "price": 7663.25,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-20T19:57:10.065692+00:00",
+          "side": "BUY",
+          "price": 7662.25,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-20T19:57:13.611287+00:00",
+          "side": "SELL",
+          "price": 7661.25,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-20T19:57:34.572765+00:00",
+          "side": "BUY",
+          "price": 7660.75,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-20T19:57:55.201723+00:00",
+          "side": "BUY",
+          "price": 7661,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-20T19:57:55.20196+00:00",
+          "side": "BUY",
+          "price": 7661,
+          "volume": 21
+        },
+        {
+          "at": "2026-08-20T19:57:55.20196+00:00",
+          "side": "BUY",
+          "price": 7661,
+          "volume": 87
+        },
+        {
+          "at": "2026-08-20T19:57:55.202132+00:00",
+          "side": "BUY",
+          "price": 7661,
+          "volume": 45
+        },
+        {
+          "at": "2026-08-20T19:58:06.120925+00:00",
+          "side": "SELL",
+          "price": 7661.25,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-20T19:58:11.874616+00:00",
+          "side": "SELL",
+          "price": 7661,
+          "volume": 46
+        }
+      ],
+      "absorptions": [
+        {
+          "at": "2026-08-20T18:28:39.581028+00:00",
+          "price_level": 7674.5,
+          "volume": 515,
+          "side": "BUY",
+          "outcome": "HELD",
+          "absorbing_side": "SELL",
+          "aggressor_side": "BUY",
+          "displacement_ticks": -1.0,
+          "refill_ratio": null
+        },
+        {
+          "at": "2026-08-20T18:54:40.230616+00:00",
+          "price_level": 7674.25,
+          "volume": 530,
+          "side": "BUY",
+          "outcome": "HELD",
+          "absorbing_side": "SELL",
+          "aggressor_side": "BUY",
+          "displacement_ticks": -1.0,
+          "refill_ratio": null
+        }
+      ],
+      "sweeps": [],
+      "regimes": [
+        {
+          "at": "2026-08-20T18:25:49.555327+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T18:29:09.708611+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T18:30:49.286164+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:11:25.016052+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:14:22.98683+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:50:00.16735+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:50:31.043526+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:51:26.533204+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:52:23.207438+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:56:51.265445+00:00",
+          "instant": "CHOPPY",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:57:23.628275+00:00",
+          "instant": "CHOPPY",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-20T19:57:59.807181+00:00",
+          "instant": "CHOPPY",
+          "confirmed": "CHOPPY"
+        },
+        {
+          "at": "2026-08-20T19:58:27.017436+00:00",
+          "instant": "CHOPPY",
+          "confirmed": "CHOPPY"
+        }
+      ]
+    },
+    {
+      "name": "esu6-loading-l5-passive-invalidated",
+      "instrument": "ESU6",
+      "mode": "passive",
+      "opening_side": "SELL",
+      "opening_at": "2026-08-17T15:17:06.777821+00:00",
+      "large_prints": [
+        {
+          "at": "2026-08-17T15:16:07.469457+00:00",
+          "side": "BUY",
+          "price": 7797.75,
+          "volume": 111
+        },
+        {
+          "at": "2026-08-17T15:19:28.359497+00:00",
+          "side": "BUY",
+          "price": 7798.75,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-17T15:19:58.039779+00:00",
+          "side": "SELL",
+          "price": 7798.5,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:19:59.974435+00:00",
+          "side": "BUY",
+          "price": 7798.5,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:20:04.536556+00:00",
+          "side": "BUY",
+          "price": 7799.25,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-17T15:20:11.325231+00:00",
+          "side": "BUY",
+          "price": 7799.75,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-17T15:21:09.389341+00:00",
+          "side": "SELL",
+          "price": 7799.25,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-17T15:21:16.050281+00:00",
+          "side": "SELL",
+          "price": 7799.75,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-17T15:21:19.726723+00:00",
+          "side": "SELL",
+          "price": 7799.75,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-17T15:21:26.506586+00:00",
+          "side": "SELL",
+          "price": 7799.5,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-17T15:21:33.709924+00:00",
+          "side": "BUY",
+          "price": 7799.5,
+          "volume": 21
+        },
+        {
+          "at": "2026-08-17T15:25:33.082006+00:00",
+          "side": "SELL",
+          "price": 7797,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-17T15:25:48.261138+00:00",
+          "side": "SELL",
+          "price": 7796.75,
+          "volume": 30
+        },
+        {
+          "at": "2026-08-17T15:28:16.649035+00:00",
+          "side": "BUY",
+          "price": 7798.75,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:30:02.310071+00:00",
+          "side": "BUY",
+          "price": 7798.75,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-17T15:30:06.265999+00:00",
+          "side": "SELL",
+          "price": 7798.5,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:30:13.789302+00:00",
+          "side": "SELL",
+          "price": 7798.25,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:30:27.77877+00:00",
+          "side": "SELL",
+          "price": 7797.75,
+          "volume": 27
+        },
+        {
+          "at": "2026-08-17T15:32:11.146844+00:00",
+          "side": "SELL",
+          "price": 7797,
+          "volume": 32
+        },
+        {
+          "at": "2026-08-17T15:32:11.146875+00:00",
+          "side": "SELL",
+          "price": 7797,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T15:32:21.631935+00:00",
+          "side": "SELL",
+          "price": 7796.25,
+          "volume": 60
+        },
+        {
+          "at": "2026-08-17T15:32:54.046241+00:00",
+          "side": "BUY",
+          "price": 7795.25,
+          "volume": 31
+        },
+        {
+          "at": "2026-08-17T15:32:54.046524+00:00",
+          "side": "BUY",
+          "price": 7795.25,
+          "volume": 32
+        },
+        {
+          "at": "2026-08-17T15:32:54.04655+00:00",
+          "side": "BUY",
+          "price": 7795.25,
+          "volume": 96
+        },
+        {
+          "at": "2026-08-17T15:32:54.046875+00:00",
+          "side": "BUY",
+          "price": 7795.25,
+          "volume": 72
+        },
+        {
+          "at": "2026-08-17T15:33:36.629345+00:00",
+          "side": "SELL",
+          "price": 7794.5,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T15:34:39.766581+00:00",
+          "side": "BUY",
+          "price": 7794.5,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:35:07.257698+00:00",
+          "side": "SELL",
+          "price": 7793,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-17T15:35:38.206981+00:00",
+          "side": "BUY",
+          "price": 7794.5,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T15:36:13.731708+00:00",
+          "side": "BUY",
+          "price": 7793,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-17T15:36:32.856452+00:00",
+          "side": "BUY",
+          "price": 7792.75,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T15:37:05.041658+00:00",
+          "side": "SELL",
+          "price": 7793,
+          "volume": 28
+        },
+        {
+          "at": "2026-08-17T15:38:28.356956+00:00",
+          "side": "SELL",
+          "price": 7792.5,
+          "volume": 21
+        },
+        {
+          "at": "2026-08-17T15:38:28.357461+00:00",
+          "side": "SELL",
+          "price": 7792.5,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-17T15:38:29.400017+00:00",
+          "side": "SELL",
+          "price": 7792.25,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-17T15:38:30.661935+00:00",
+          "side": "SELL",
+          "price": 7792,
+          "volume": 29
+        },
+        {
+          "at": "2026-08-17T15:39:00.225568+00:00",
+          "side": "SELL",
+          "price": 7792,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:40:23.526871+00:00",
+          "side": "SELL",
+          "price": 7790.5,
+          "volume": 37
+        },
+        {
+          "at": "2026-08-17T15:40:32.602263+00:00",
+          "side": "SELL",
+          "price": 7790.5,
+          "volume": 34
+        },
+        {
+          "at": "2026-08-17T15:42:46.056865+00:00",
+          "side": "BUY",
+          "price": 7790.25,
+          "volume": 26
+        },
+        {
+          "at": "2026-08-17T15:44:10.268051+00:00",
+          "side": "BUY",
+          "price": 7790.25,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T15:50:09.173131+00:00",
+          "side": "BUY",
+          "price": 7792,
+          "volume": 34
+        },
+        {
+          "at": "2026-08-17T15:50:09.511465+00:00",
+          "side": "BUY",
+          "price": 7792.25,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T15:51:45.899359+00:00",
+          "side": "BUY",
+          "price": 7793.75,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-17T15:53:52.716847+00:00",
+          "side": "BUY",
+          "price": 7794.75,
+          "volume": 51
+        },
+        {
+          "at": "2026-08-17T15:56:29.185964+00:00",
+          "side": "BUY",
+          "price": 7795.25,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-17T16:01:31.18349+00:00",
+          "side": "BUY",
+          "price": 7793.5,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T16:06:01.046114+00:00",
+          "side": "SELL",
+          "price": 7793,
+          "volume": 28
+        },
+        {
+          "at": "2026-08-17T16:11:18.954882+00:00",
+          "side": "SELL",
+          "price": 7793.25,
+          "volume": 22
+        },
+        {
+          "at": "2026-08-17T16:15:42.011711+00:00",
+          "side": "BUY",
+          "price": 7796,
+          "volume": 70
+        },
+        {
+          "at": "2026-08-17T16:15:42.014387+00:00",
+          "side": "BUY",
+          "price": 7796,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-17T16:24:58.870802+00:00",
+          "side": "SELL",
+          "price": 7795,
+          "volume": 23
+        },
+        {
+          "at": "2026-08-17T16:25:17.103959+00:00",
+          "side": "SELL",
+          "price": 7794.75,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T16:27:45.222982+00:00",
+          "side": "SELL",
+          "price": 7794,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-17T16:32:00.15306+00:00",
+          "side": "SELL",
+          "price": 7793.25,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T16:38:34.32129+00:00",
+          "side": "BUY",
+          "price": 7794.25,
+          "volume": 148
+        },
+        {
+          "at": "2026-08-17T16:41:16.812773+00:00",
+          "side": "SELL",
+          "price": 7792,
+          "volume": 75
+        },
+        {
+          "at": "2026-08-17T16:41:16.812773+00:00",
+          "side": "SELL",
+          "price": 7792,
+          "volume": 24
+        },
+        {
+          "at": "2026-08-17T16:41:16.812773+00:00",
+          "side": "SELL",
+          "price": 7792,
+          "volume": 66
+        },
+        {
+          "at": "2026-08-17T16:41:38.627092+00:00",
+          "side": "SELL",
+          "price": 7791.75,
+          "volume": 50
+        },
+        {
+          "at": "2026-08-17T16:44:15.604395+00:00",
+          "side": "SELL",
+          "price": 7791,
+          "volume": 32
+        },
+        {
+          "at": "2026-08-17T16:44:29.554393+00:00",
+          "side": "SELL",
+          "price": 7791,
+          "volume": 36
+        },
+        {
+          "at": "2026-08-17T16:45:43.690361+00:00",
+          "side": "SELL",
+          "price": 7790.75,
+          "volume": 20
+        },
+        {
+          "at": "2026-08-17T16:45:59.435078+00:00",
+          "side": "SELL",
+          "price": 7790.25,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T16:46:06.290249+00:00",
+          "side": "BUY",
+          "price": 7790.5,
+          "volume": 25
+        },
+        {
+          "at": "2026-08-17T16:46:16.356765+00:00",
+          "side": "BUY",
+          "price": 7791,
+          "volume": 25
+        }
+      ],
+      "absorptions": [
+        {
+          "at": "2026-08-17T15:17:06.777821+00:00",
+          "price_level": 7797.5,
+          "volume": 626,
+          "side": "BUY",
+          "outcome": "HELD",
+          "absorbing_side": "SELL",
+          "aggressor_side": "BUY",
+          "displacement_ticks": -2.0,
+          "refill_ratio": 22.0
+        }
+      ],
+      "sweeps": [
+        {
+          "at": "2026-08-17T15:20:06.09266+00:00",
+          "price_level": 7798.75,
+          "side": "BUY",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": 4.0
+        },
+        {
+          "at": "2026-08-17T15:22:05.023823+00:00",
+          "price_level": 7799.5,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": false,
+          "displacement_ticks": -4.0
+        },
+        {
+          "at": "2026-08-17T15:23:07.743278+00:00",
+          "price_level": 7799.0,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": false,
+          "displacement_ticks": -4.0
+        },
+        {
+          "at": "2026-08-17T15:23:07.743278+00:00",
+          "price_level": 7798.75,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": true,
+          "displacement_ticks": -3.5
+        },
+        {
+          "at": "2026-08-17T15:26:39.850858+00:00",
+          "price_level": 7797.0,
+          "side": "SELL",
+          "outcome": "BROKEN",
+          "one_sided": false,
+          "displacement_ticks": 3.5
+        }
+      ],
+      "regimes": [
+        {
+          "at": "2026-08-17T15:14:39.892493+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:16:53.875016+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:19:59.974435+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:21:39.259576+00:00",
+          "instant": "DRIFT_LONG",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:23:00.045975+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:26:09.280816+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:30:01.58341+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:32:29.146088+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:34:04.403582+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:36:03.207595+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T15:38:09.073252+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:39:47.865118+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:41:08.020268+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:42:00.582711+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:44:00.48386+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:46:22.232361+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:50:00.302012+00:00",
+          "instant": "DRIFT_SHORT",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:53:30.448433+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T15:57:10.747947+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "DRIFT_SHORT"
+        },
+        {
+          "at": "2026-08-17T16:01:14.584097+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:05:58.971571+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:09:10.743213+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:12:45.593828+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:16:21.003082+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:21:13.452905+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:25:21.662659+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:29:28.026175+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:32:31.290916+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:36:50.405888+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:41:16.812773+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        },
+        {
+          "at": "2026-08-17T16:45:11.618284+00:00",
+          "instant": "NEUTRAL",
+          "confirmed": "NEUTRAL"
+        }
+      ]
+    }
+  ]
+}
