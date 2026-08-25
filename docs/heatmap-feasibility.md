@@ -7883,4 +7883,5 @@ new store was turned on. It is **not** this table. `heatmap_columns` is 319 MB o
 so has not yet reached its plateau. The metric itself is a short-window derivative and reads 0.00 at
 some point in every hour while peaking at 26, so its instantaneous value should not be quoted as a
 rate; the two-day average of `pgdata_bytes` moved 11.17 GB to 14 GB over the same period, which is
-the figure to reason from.
+the figure to reason from. Whether that alert is calibrated to fire on anything actionable is a
+separate question from this section's, and is tracked as **DE-32** in `docs/work-inventory.md`.
