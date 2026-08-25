@@ -824,11 +824,11 @@ the same log. It is: the two-burst definition is the count of PROMOTED
 `LOADING_AGGRESSIVE` rows, because a candidate opens on the first burst and every
 open resolves to a row. One log, two queries, no column.
 
-**DISPATCHED 2026-08-25, both running, and this is the state a resume cannot
-rebuild from the tree.** Two Sonnet agents are extracting replay fixtures from
-stored production tape, per §2's routing and P3's own header. They are reading
-the tree at `05992566` and were given write access to three paths each and told
-not to commit.
+**DISPATCHED 2026-08-25, and BOTH HAVE NOW REPORTED. Their output is on disk,
+UNCOMMITTED and UNJUDGED**, which is the state a resume cannot rebuild from the
+tree. Two Sonnet agents extracted replay fixtures from stored production tape,
+per §2's routing and P3's own header. They read the tree at `05992566` and were
+given write access to three paths each and told not to commit.
 
 | agent | scope | writes | report |
 |---|---|---|---|
@@ -841,6 +841,28 @@ pattern description is how a test comes to encode the implementation. They repor
 raw facts and I judge. **The one command that shows whether they got far enough
 to leave anything behind:** `ls docs/p3-fixture-probe-*.md tests/fixtures/{loading,level_resolution,break_accept,flow_absorption}_tape.json`.
 
+**What they left, and the two findings a resume must not lose**, since both sit
+outside the paths either agent was allowed to touch and neither is fixed:
+
+- **`volume_profile_snapshots.total_volume` never matches the session's own
+  `minute_bars` volume**, across all 14 GCZ6 sessions agent B sampled between
+  2026-08-04 and 2026-08-24: coverage runs from 0.89% to 96.68%. Two sessions
+  collapse almost completely (08-06 at 1.10%, 08-13 at 0.89%) into degenerate
+  value areas, 08-13 reading `VAL == VAH == POC == 4406.0` off three occupied
+  buckets, while `minute_bars` shows full clean sessions of 151,887 and 122,238
+  contracts. Most plausible mechanism, NOT confirmed: `_bins` is in-process
+  state with no backfill path, cleared only by `reset_session`, so a mid-session
+  restart truncates it while `minute_bars` keeps the session. It belongs to
+  `indicators/volume_profile/tracker.py` and to a diagnosis of its own; the two
+  bad sessions are excluded from the fixture rather than repaired.
+- **R2, the clean level HOLD, does not exist in the tape agent A searched.** A
+  strict 15-minute re-check of its candidate found one qualifying defensive
+  signal and a REJECTED absorption at the same instant arguing the other way,
+  and every other in-band print in the two GC trending windows resolves BROKEN.
+  So LEVEL_RESOLUTION's `RESOLVED_HOLD` branch has no real-tape episode to
+  replay yet and its fixture arm has to be hand-built, which is a fact about
+  the population as much as about the fixture: holds are rare here.
+
 **SHIPPED SO FAR IN P3, in commit order, every pair red-first with the red
 committed on its own.**
 
@@ -850,8 +872,44 @@ committed on its own.**
 | BREAK_ACCEPT, the detector | `fcff3e32` | `a033a454` | the three verdicts, the deadline stamp, the side check on an acceptance |
 | BREAK_ACCEPT, the runner wiring | `dc96ac88` | `99d7500c` | the subscription, both seeding gates, the bar heartbeat, the session boundary |
 
-`tests/episodes` reads **148 passed** at `99d7500c`, and ruff is clean on
+| BREAK_ACCEPT, the mutation pass | - | `c55b6c2b` | the four arms the survivors asked for |
+
+`tests/episodes` reads **152 passed** at `c55b6c2b`, and ruff is clean on
 `src/booksmart/episodes` and `tests/episodes` with `--no-cache`.
+
+✅ **The BREAK_ACCEPT mutation pass is DONE: 19 of 19 mutants killed at
+`c55b6c2b`**, against 15 of 19 on the first run. The script that applies them is
+machine-local, in the scratchpad, and worth rebuilding rather than recovering:
+it edits BYTES so line endings survive, and its anchors have to be CRLF, because
+a multi-line anchor written with `\n` matched nothing here and every miss
+reported as a survivor.
+
+**The four survivors, and what each one turned out to be.** Three were a missing
+arm. One is a contract.
+
+- **The deadline comparison had no case sitting ON the boundary**, so `<` to
+  `<=` moved every expiry a minute late in silence. That boundary is the common
+  case rather than an edge: a run opens on a minute close and the deadline is a
+  whole number of minutes past it, so the bar that first reaches it usually
+  lands exactly on it. Same shape as the saturation lesson in memory - arms
+  that straddle a boundary pin which side a case falls on, only an arm on it
+  pins where the boundary is.
+- **The `kind != "STARTED"` guard** was unreachable from the existing arms.
+  Two kinds exist today, so it guards the day a third arrives.
+- **`reset`'s contract argument** was taken conditionally and nothing pinned
+  that. Taking it unconditionally blanks the instrument on the daily reset and
+  the drain, and the damage lands on the rows written afterwards rather than
+  on the reset itself.
+- **The runner's acceptance seeding gate is a CONTRACT, not a defect, and the
+  arm says so.** Dropping it changes nothing on a cold seed, because no
+  candidate can exist. It changes behaviour in one window that is real: the SVI
+  re-seed at `backfill/seeder.py:397-418` turns seeding on mid-session around an
+  in-process trade replay while the bus stays live, so an acceptance landing
+  there is genuine and is dropped, and the run logs EXPIRED instead of PROMOTED.
+  Kept, because the flag is the runner's one switch and every other opening
+  handler reads it the same way; a detector that decides for itself when seeding
+  does not apply to it is a second definition of seeding held in one file. The
+  blind window is pre-existing and reaches every handler, not just this one.
 
 🔑 **The runner red was verified red in a DETACHED WORKTREE at `a033a454`
 before it was committed, and that is the only honest way to keep red-first once
@@ -881,10 +939,22 @@ not the operator's.** Each is a coding decision under the 2026-08-15 ruling.
   row.** At a start they describe nothing, and at a rejection they say how far
   the run got, which is a question DE-7 does not ask.
 
-**NEXT COMMAND:** the BREAK_ACCEPT mutation pass in a detached worktree, per
-`pin-the-defect`. Targets: `_SIDE_BY_EDGE`, the acceptance side check, the
-deadline comparison and the stamp it resolves at, the orphan guard on a second
-STARTED, the forward clamp in `reset`, and the runner's two seeding gates.
+**NEXT COMMAND:** judge agent B's `tests/fixtures/break_accept_tape.json`
+against `docs/p3-fixture-probe-value-flow.md`, decide each episode's expected
+verdict MYSELF from the raw facts rather than from anything either agent wrote,
+then commit the fixture and its script and add the replayed arm to
+`tests/episodes/test_break_accept.py` in the shape
+`tests/episodes/test_stop_run_reclaim.py` uses. BREAK_ACCEPT's detector and
+wiring are already green, so the replay arm is the last piece of it. After that,
+LOADING is the next detector: red commit (fixture, replay test, import-safe
+skeleton), then green, then its own mutation pass.
+
+⚠️ **Two things about the fixtures that a resume will otherwise re-derive.**
+Both agents added a UTF-8 BOM through PowerShell redirection and both stripped
+it again, so a BOM reappearing in a regenerated fixture is the capture script's
+redirection, not a corruption. And the duplicate `large_prints` entries in
+`loading_tape.json` are REAL: two distinct `trade_id`s share a timestamp, price
+and volume, verified by direct lookup, so a dedupe there would delete tape.
 
 ⛔ **Two things sit beside P3 rather than in front of it**, and a resume should
 read both before starting:
