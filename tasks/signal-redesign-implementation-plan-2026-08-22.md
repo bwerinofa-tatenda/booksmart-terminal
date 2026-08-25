@@ -72,15 +72,23 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25, at P3's phase review and its fix. The review is
+✅ **P3 IS COMPLETE.** All four detectors are shipped and log-only, with no
+migration and no delivery path: BREAK_ACCEPT, LOADING (two episode types out of
+one file), LEVEL_RESOLUTION, and FLOW_ABSORPTION. Every one of the phase's own
+six close criteria is met, including the two that are easy to skip: §8.6's grep
+list ran at `81e21040` and its `IcebergEngine` miss is reported rather than
+waved through (D368), and §8.6 item 3, the DE-8 both-definitions test, shipped
+with the LOADING detector. The phase review is run, tracked, and closed; the
+mutation gate is re-run at 38 of 38; the close-out decision is **D407**.
+LAST UPDATED: 2026-08-25, at P3's close. The phase review is
 tracked at `875a5d4f`, verdict APPROVE WITH FIXES, and its one blocker plus both
 findings under it are closed by a single correction to `level_resolution.py`,
 red `cd2cf15c` and green `eb9477f6`. P3's close-out records landed before it: the
 market-dynamics ledger at `584983c8`, `tasks/lessons.md` at `ab5cc1f3`, and D400
 to D405 at `627f1ec2`, with a Vale `TokenIgnores` fix at `42deda5f` that had to
 land first. P3's own progress lives in the NEXT block below, and everything else
-in this paragraph is P2. **The full suite reads 6739 passed, 27 skipped at
-`eb9477f6`**, and `ruff check --no-cache src scripts tests` is clean.
+in this paragraph is P2. **The full suite reads 6745 passed, 27 skipped at
+`b1cbdce7`**, and `ruff check --no-cache src scripts tests` is clean.
 **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
 `9ec6c3cc`, and a lint fix at `bffa2539`. **18 of 18 mutants dead at
@@ -897,15 +905,30 @@ committed on its own.**
 | FLOW_ABSORPTION, the reference price | `cf93d6f6` | `0ec50592` | that the reference is the last print the runner saw and not the event's own price, which flipped one replayed verdict |
 | FLOW_ABSORPTION, the mutation pass | - | `81e21040` | the nine survivors' arms: eight boundaries the tape has no case for, and one equivalent by construction |
 | LEVEL_RESOLUTION, the phase review's F1 to F3 | `cd2cf15c` | `eb9477f6` | that every handler expires before it answers, on all three non-bar routes, plus both clamped stamps in `_defended` |
+| LEVEL_RESOLUTION, the second mutation pass | - | `d0667ab0` | the one arm its single survivor asked for: two contests at different levels, both past their deadlines, both expiring on one bar |
 
 `tests/episodes` reads **158 passed** at `77914988`, **167 passed** at
 `c94aadc9`, **175 passed** at `3ae79098`, **182 passed** at `b891dcc5`,
-**199 passed** at `7569e838`, **207 passed** at `09aea5fc` and **236 passed** at
-`eb9477f6`. The whole suite
+**199 passed** at `7569e838`, **207 passed** at `09aea5fc`, **236 passed** at
+`eb9477f6` and **237 passed** at `b1cbdce7`. The whole suite
 reads **6661 passed, 27 skipped** as of `3ae79098`, **6696 passed, 27
-skipped** as of `7569e838` and **6739 passed, 27 skipped** as of `eb9477f6`;
+skipped** as of `7569e838`, **6739 passed, 27 skipped** on a tree predating the
+peer's 17:25 commit, and **6745 passed, 27 skipped** at `b1cbdce7`, which is the
+phase-close figure;
 `ruff check --no-cache src scripts tests` is clean at `09aea5fc` and again at
 `eb9477f6`.
+⚠️ **That 6739 used to be labelled "as of `eb9477f6`" and the label was wrong,
+caught by the same reconciliation the note below prescribes.** 6739 plus this
+phase's one new arm is 6740 and the close measures 6745. The five are the peer
+session's, from `c51bbbcc` at 17:25 and `88f4d5e0` at 17:32, and `eb9477f6` is
+17:54, so a suite genuinely reading that commit would already have counted them;
+its exit 0 rules out the alternative that it counted them and they failed.
+🔑 **A long suite dates from when it STARTED, not from whatever is HEAD when you
+read its output.** This one ran ten minutes across a tree three sessions commit
+to, so the two numbers were never of the same tree. Pin a suite figure to the
+revision it actually read, or re-run it at the revision you want to claim. The
+cheap discriminator is the one below: a delta OUTSIDE the directory the phase
+owns is another session, and a delta inside it is yours to explain.
 ⚠️ **The `b891dcc5` figure in this paragraph read 186 and was wrong; it is
 corrected to 182 above.** The tell was that it would not reconcile: 186 plus
 this session's 11 new LEVEL_RESOLUTION arms plus its 6 runner arms is 203, and
@@ -931,11 +954,11 @@ routing and mutation pass. **Thirty-one mutants over `level_resolution.py` and
 `runner.py`, all thirty-one dead** after the second pass, on a clean null
 control, a clean revert, and a clean tree. The first pass killed 21 and left 10,
 and every one of the ten is recorded below with the arm it asked for.
-⚠️ **That 31 of 31 was measured at `09aea5fc` and the file has CHANGED since, at
-`eb9477f6`, so it is a stale gate rather than a standing one.** The phase
-review's fix puts a leading expiry pass IN FRONT of every guard those 31 mutants
-pinned, which is the exact shape "a new guard unpins the old guard" describes.
-The whole set is being re-run, not only the changed lines; NEXT carries it.
+⚠️ **That 31 of 31 was measured at `09aea5fc` and is superseded: the file changed
+at `eb9477f6` and the gate was RE-RUN, at 38 of 38.** The phase review's fix puts
+a leading expiry pass IN FRONT of every guard those 31 mutants pinned, which is
+the exact shape "a new guard unpins the old guard" describes, so the whole set
+went again rather than the six changed lines. Read 38 as the standing number.
 ✅ **FLOW_ABSORPTION IS COMPLETE**: fixture judgement, detector, the reference
 price, and mutation pass. **Thirty-nine mutants, thirty dead on the first pass**,
 and the nine survivors are eight boundaries the captured tape has no case for
@@ -1530,6 +1553,15 @@ set. The cause is the same each time and it is not a fixture defect: a captured
 window is a sample of what the market did, and a sample contains no
 coincidences. Budget the boundary arms with the fixture rather than discovering
 them from the mutation pass, and expect them to be hand-built.
+✅ **It then happened a FIFTH time, on the re-run after the phase review's fix,
+which is the strongest form of the finding available.** That pass had one
+survivor in thirty-eight and it was the same shape again: two contests open at
+once and both expiring on one event. **The point is that this was a re-run of a
+set already taken to 31 of 31 on a file whose author had just read this
+paragraph**, so it is not a budgeting failure that more care would have caught.
+A coincidence is invisible from inside a sample by definition, and the only
+instrument that finds one is the mutation pass. Run it, expect a survivor per
+pass, and read a survivor as the method working rather than as an oversight.
 
 ✅ **The `opus-phase-reviewer` HAS REPORTED and its report is TRACKED**, at
 `875a5d4f`. Verdict **APPROVE WITH FIXES**. The four dispatch facts stay below
@@ -1619,8 +1651,11 @@ upper bound.
 Six arms, all six failing on the red, the blocker on the `ValueError` itself.
 `on_sweep`, `on_absorption` and `on_marker` each open with the same `_expire`
 pass `on_bar` already ran, and both `advance` calls in `_defended` clamp their
-stamp forward. `tests/episodes` reads **236 passed**, the whole suite **6739
-passed, 27 skipped**, and `ruff check --no-cache src scripts tests` is clean.
+stamp forward. `tests/episodes` reads **236 passed** here and **237 passed** once
+the mutation arm lands; the whole suite reads **6745 passed, 27 skipped** at the
+phase close, and `ruff check --no-cache src scripts tests` is clean. The 6739
+this paragraph used to carry was measured on an earlier tree; the shipped table
+above explains why the two do not subtract.
 
 🔑 **The fix DEPARTS from the review's own "smallest fix" and the reason
 generalises.** That smallest fix was to clamp `on_bar`'s stamp forward. It
@@ -1630,22 +1665,66 @@ at or past a deadline, so the clamp is true by construction. `_expire`'s
 docstring carries that sentence so a later reader does not add it back as a
 tidy-up. Prefer the fix that makes a guard unnecessary over the guard.
 
-**Two questions the review left open, and both are recorded as not measured
-rather than answered**, because each needs live-bus evidence this session does
-not have: whether `AbsorptionEvent` and `LiquidityMarkerEvent` can invert
-against each other on the live bus, which is what decides whether F3's clamp
-ever fires in production; and the real rate at which a first defence lands in
-the post-deadline window, which is what sizes F1. Neither changes the fix, since
-both are closed by the same `_expire` pass either way.
+✅ **Both questions the review left open are ANSWERED, and neither needed the
+live bus.**
 
-**NEXT COMMAND:** the mutation pass on the fix, in a detached worktree, then
-D406. Per "a new guard unpins the old guard", re-run the WHOLE 31-mutant set for
-`level_resolution.py` and `runner.py` rather than only the changed lines: the
-new targets are the three `_expire(at)` calls, the `at >= contest.deadline`
-comparison and both clamped stamps in `_defended`, and a leading expiry pass
-sits IN FRONT of every guard the earlier pass pinned. The script is machine-local
-at `scratchpad/mutate_lr.py`, edits bytes so line endings survive, and its
-anchors have to be CRLF.
+- **Can the two defence producers invert? Yes, by construction, so F3's clamp is
+  live rather than defensive.** They ride different clocks:
+  `AbsorptionEvent.timestamp` is `trade.exchange_timestamp`
+  (`absorption/detector.py:165`), and `LiquidityMarkerEvent.timestamp` is the
+  depth-frame stamp `_flush_window` receives from `on_frame`
+  (`liquidity/dynamics.py:180`). Two feeds, two clocks, nothing sequencing them.
+- **How big is the post-deadline window? At most a minute almost always, and
+  unbounded in the tail.** Measured over 21 days of `GCZ6` `minute_bars` with
+  `source='live'`: of 9,412 gaps between consecutive bar closes, **99.734% are
+  60 s or less**; 8 run to 2 minutes, 3 to 5, 3 to 15, 2 to 40, and **9 exceed an
+  hour, the worst 11 days 3:34**. The prediction stated before the query was
+  "over 90% at 60 s", so the shape is confirmed and the tail is the finding.
+- ⚠️ **Still not measured, and it matters:** the per-contest rate at which a
+  first defence actually lands in that window. 13 contested levels in 21 days
+  (D403) is a population, not a rate.
+
+✅ **THE MUTATION PASS IS DONE, and P3 is CLOSED.** Thirty-eight mutants over
+`level_resolution.py` and `runner.py`, **thirty-seven dead on the first run**, on
+a clean null control, a clean revert, and a clean tree. The whole set was re-run
+rather than the six changed lines, and that was the right call in both
+directions: nothing the first pass pinned came unpinned, and the six new targets
+all died. **The one survivor was a real missing arm and is now killed at
+`d0667ab0`:** `_expire` walks a copy of `tracked`, and over the live list the
+first `_close` shortens it under the index, so a second contest past its own
+deadline is skipped in silence and stays answerable. **The dedupe is what hid
+it** - it refuses a second contest at the same LEVEL, so every hand-built arm
+holds exactly one, and it says nothing about two different levels, which is what
+a trend running through several of them opens. Verified by re-applying that one
+mutation with the arm present: it is the only test that fails, 1 failed against
+236 passed. **And it is the fixture-boundary finding a fifth time**, since two
+contests open at once and expiring on one event is a coincidence and a captured
+window contains none.
+
+The decision is **D407** at `b1cbdce7`, not D406: the peer session's absorption
+batch took D406 between the last allocation and this one, which is the ordinary
+case on a tree three sessions share.
+
+🔑 **STANDING NEXT COMMAND, superseding every NEXT above it: P4, the bias
+ledger.** P3 leaves nothing behind to pick up. Start at §P4 of this file -
+`ledger.py`, the P1 inputs wired in as evidence, and the emission rule behind
+`episodes.emission_enabled`, off at merge. Two things to read before writing a
+line of it, because both are settled and a resume that re-derives them will get
+them wrong. **D374: the acting horizon is 1h**, not 15m or 30m, and the reward
+floors are a separate per-session p95 constant that does not move with it
+(`docs/de9-delta-floor-measurements-2026-08-23.md`, section 6 for the horizon and
+section 2 for the floors). **And P4 closes on the §2.1 DUAL blind review**, not
+on the single `opus-phase-reviewer` P3 used, because it is one of the two phases
+that gate is released for.
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
+```
+
+⚠️ **The one thing P3 hands forward is a hole, and it is deliberately left
+open rather than guessed:** the per-contest rate at which a first defence lands
+inside the expiry window. It is recorded above as not measured, and P4 must not
+quietly turn the 13-contested-levels population into a rate to fill it.
 
 ⚠️ **One tool change was needed to write them and it is committed separately at
 `42deda5f`**: a memory wiki link, `[[a-kebab-case-slug]]`, is a filename rather
