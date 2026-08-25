@@ -565,3 +565,130 @@ def test_a_drain_behind_the_tape_does_not_run_time_backwards() -> None:
         "clamped forward to the last transition, not to the stamp the drain "
         "happened to be holding"
     )
+
+
+# The deadline seen from the OTHER three handlers, and the producers that reach
+# them out of order. Every arm above expires a contest through `on_bar`, which
+# is the runner's minute clock; these are the windows that clock does not cover.
+# A bar closes only when a trade arrives in a later minute, and a sweep, an
+# absorption and a marker all come off the book without needing a print, so
+# between a deadline and the next minute's first print the contest is reachable
+# by three handlers and unreachable by its own clock. On quiet tape that window
+# has no upper bound.
+#
+# Found by the P3 phase review at `docs/p3-episode-detectors-phase-review.md`
+# (F1, F2, F3), which is also where the runner-level consequence is traced.
+
+
+@pytest.mark.parametrize("route", ["sweep", "absorption", "marker"])
+def test_an_event_past_the_deadline_expires_rather_than_answering(route: str) -> None:
+    """A contest cannot be answered after its own deadline has passed.
+
+    The row otherwise reports PROMOTED while carrying
+    `"resolution_deadline_s": 900.0` and a duration longer than it, and the
+    contamination is not random: it moves the break-versus-hold split by exactly
+    the population that should have expired. BREAK_ACCEPT already guards this
+    (`test_an_acceptance_past_the_deadline_does_not_promote`); this is the same
+    guard on the three handlers that can answer a contest.
+    """
+    detector = _built()
+    _contest(detector)
+    deadline = _AT + timedelta(seconds=LevelResolutionDetector.RESOLUTION_DEADLINE_S)
+    late = deadline + timedelta(seconds=20)
+
+    if route == "sweep":
+        resolved = detector.on_sweep(at=late, level_price=_LEVEL, outcome="BROKEN")
+    elif route == "absorption":
+        resolved = detector.on_absorption(at=late, price_level=_LEVEL, outcome="HELD")
+    else:
+        resolved = detector.on_marker(
+            at=late, state="DEFENDED_LEVEL", price_level=_LEVEL
+        )
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.EXPIRED]
+    assert _phases(resolved[0]) == ["CONTESTED"], (
+        "and the late event records no phase either: it arrived after the "
+        "question stopped being open"
+    )
+    assert resolved[0].resolved_at == deadline
+    assert detector.tracked == []
+
+
+def test_a_bar_after_a_late_defence_does_not_run_time_backwards() -> None:
+    """The blocker, and the reason the deadline check belongs in the handlers.
+
+    Without it a first defence landing in the post-deadline window records
+    `DEFENDED_ONCE` past the deadline, and the next bar close then tries to
+    resolve the contest AT the deadline, which `resolve` refuses. The raise is
+    not one lost row: `_close` resolves before removing, so the contest stays
+    tracked and re-raises on every minute close, and the exception escapes
+    `_close_minute` before the runner advances its own bar clock, which stops
+    every other detector's deadline too. `EventBus` swallows it.
+    """
+    detector = _built()
+    _contest(detector)
+    deadline = _AT + timedelta(seconds=LevelResolutionDetector.RESOLUTION_DEADLINE_S)
+
+    detector.on_marker(
+        at=deadline + timedelta(seconds=20),
+        state="DEFENDED_LEVEL",
+        price_level=_LEVEL,
+    )
+
+    assert detector.on_bar(closed_at=deadline + timedelta(seconds=40)) == [], (
+        "the marker already expired it, so the bar has nothing left to resolve"
+    )
+    assert detector.tracked == []
+
+
+def test_two_defences_arriving_out_of_order_still_resolve_the_hold() -> None:
+    """The two producers are not ordered against each other.
+
+    An `AbsorptionEvent` and a `LiquidityMarkerEvent` both reach `_defended`,
+    from `runner.on_absorption` and `runner.on_marker`, and nothing sequences
+    them the way the trade path sequences prints. `stop_run_reclaim` clamps the
+    same call for the same reason. Unclamped, `holds` is already incremented
+    when `advance` raises, so the contest survives holding an answer it never
+    recorded and is later written EXPIRED: a verdict the tape did not produce.
+    """
+    detector = _built()
+    _contest(detector)
+    first = _AT + timedelta(minutes=5)
+    detector.on_marker(at=first, state="DEFENDED_LEVEL", price_level=_LEVEL)
+
+    resolved = detector.on_absorption(
+        at=first - timedelta(seconds=2), price_level=_LEVEL, outcome="HELD"
+    )
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.PROMOTED]
+    assert _phases(resolved[0]) == ["CONTESTED", "DEFENDED_ONCE", "RESOLVED_HOLD"]
+    assert resolved[0].resolved_at == first, (
+        "clamped to the defence already recorded, not to the earlier stamp the "
+        "second producer happened to carry"
+    )
+
+
+def test_a_defence_stamped_before_the_open_still_counts() -> None:
+    """The same inversion against the OPEN rather than against a defence.
+
+    An absorption is computed over a window and published after it closes, so
+    its stamp can sit behind a print that opened a contest in between. The first
+    `advance` needs the clamp for the same reason the second one does.
+    """
+    detector = _built()
+    _contest(detector)
+
+    assert (
+        detector.on_absorption(
+            at=_AT - timedelta(seconds=2), price_level=_LEVEL, outcome="HELD"
+        )
+        == []
+    ), "one defence is not two, so nothing resolves yet"
+    assert detector.tracked[0].holds == 1
+
+    resolved = detector.on_marker(
+        at=_AT + timedelta(minutes=1), state="DEFENDED_LEVEL", price_level=_LEVEL
+    )
+
+    assert [event.verdict for event in resolved] == [EpisodeVerdict.PROMOTED]
+    assert _phases(resolved[0]) == ["CONTESTED", "DEFENDED_ONCE", "RESOLVED_HOLD"]
