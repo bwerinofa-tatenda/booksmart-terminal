@@ -55,7 +55,10 @@ alone.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timezone
+
+import structlog
 
 from booksmart.core import runtime_flags
 from booksmart.core.event_bus import EventBus
@@ -78,9 +81,12 @@ from .detectors.level_resolution import LevelResolutionDetector
 from .detectors.loading import LARGE_PRINT_MIN_CONTRACTS, LoadingDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
 from .events import EpisodeEvent
+from .ledger import BiasLedger
 from .store import _BatchWriter, record_episode
 
 _SECONDS_PER_MINUTE = 60
+
+logger = structlog.get_logger(__name__)
 
 
 class EpisodeRunner:
@@ -99,10 +105,21 @@ class EpisodeRunner:
         near_max_ticks: int,
         concentration_config: ConcentrationConfig,
         batch_writer: _BatchWriter | None,
+        ledger: BiasLedger | None = None,
+        emission_enabled: Callable[[], bool] | None = None,
     ) -> None:
         self.instrument = instrument
         self.tick_size = tick_size
         self._batch_writer = batch_writer
+        # P4. Optional so the episode log stays droppable on its own, and so
+        # every existing construction site keeps working unchanged.
+        self.ledger = ledger
+        # A CALLABLE, not a bool, and this is the reason. Where the emission
+        # breaker lives is DE-24, still open, and one of its three candidate
+        # homes is a `runtime_triggers` file read with no restart at all. A flag
+        # snapshotted here could not honour that home. Reading it per evaluation
+        # is what keeps this layer indifferent to which one DE-24 picks.
+        self._emission_enabled = emission_enabled or (lambda: False)
         self.stop_run_reclaim = StopRunReclaimDetector(
             instrument=instrument, tick_size=tick_size, near_max_ticks=near_max_ticks
         )
@@ -543,3 +560,47 @@ class EpisodeRunner:
     def _record(self, events: list[EpisodeEvent]) -> None:
         for event in events:
             record_episode(event, batch_writer=self._batch_writer)
+            self._feed_ledger(event)
+
+    def _feed_ledger(self, event: EpisodeEvent) -> None:
+        """Move the case, log what moved, and evaluate the gate.
+
+        Strictly AFTER the row, and contained. The row is the durable artifact
+        and P3's whole product; the ledger is new and raises by design on an
+        unknown episode type or an unknown side. ``EventBus`` swallows handler
+        exceptions, so an escape here would not surface as a traceback - it
+        would surface as an episode log that quietly stopped recording, which
+        is the one failure shape this layer must not have.
+
+        The gate is evaluated and logged even though it is off. Without the log
+        the shipped-and-off state is indistinguishable from not built, and P5
+        has no shadow record to fit the threshold against.
+        """
+        if self.ledger is None:
+            return
+        try:
+            self.ledger.observe(event)
+            line = self.ledger.changelog(event.side, event.resolved_at)
+            if line is not None:
+                logger.info(
+                    "episodes.ledger_changed", instrument=self.instrument, change=line
+                )
+            decision = self.ledger.emission_check(
+                event.side, event.resolved_at, enabled=self._emission_enabled()
+            )
+            logger.info(
+                "episodes.emission_check",
+                instrument=self.instrument,
+                side=decision.side,
+                emit=decision.emit,
+                enabled=decision.enabled,
+                conviction=round(decision.conviction, 4),
+                reason=decision.reason,
+            )
+        except Exception:
+            logger.exception(
+                "episodes.ledger_failed",
+                instrument=self.instrument,
+                episode_type=event.episode_type,
+                side=event.side,
+            )

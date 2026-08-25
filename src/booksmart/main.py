@@ -2512,10 +2512,12 @@ async def main() -> None:
     from .config import (
         load_absorption_config,
         load_concentration_config,
+        load_episodes_config,
         load_flow_absorption_config,
         load_heatmap_config,
         load_volume_profile_config,
     )
+    from .episodes.ledger import BiasLedger
     from .episodes.runner import EpisodeRunner
     from .feeds.bars import (
         SOURCE_LIVE,
@@ -2634,12 +2636,24 @@ async def main() -> None:
     # and reaches no delivery path, so the only way it can affect the running
     # system is the batch writer it shares. `near_max_ticks` is the heatmap's
     # own near cut, which is what the penetration prior is a fraction of.
+    # P4: the bias ledger, fed off the same rows the log writes. It reaches no
+    # delivery path either: `episode_emission_enabled` is off, so the gate is
+    # evaluated and logged and its answer goes nowhere. No separate breaker is
+    # needed for it, because `_record` is its only feed and that is reached only
+    # from a handler, so the `subscribe` gate below covers both layers.
+    bias_ledger = BiasLedger(
+        active_symbol, config=load_episodes_config(analysis_template)
+    )
     episode_runner = EpisodeRunner(
         instrument=active_symbol,
         tick_size=product_spec.tick_size,
         near_max_ticks=heatmap_config.near_max_ticks,
         concentration_config=concentration_config,
         batch_writer=batch_writer,
+        ledger=bias_ledger,
+        # Read per evaluation rather than captured, so the flag can move to
+        # whichever home DE-24 lands on without this line changing.
+        emission_enabled=lambda: settings.episode_emission_enabled,
     )
     # The circuit breaker, and it guards `subscribe` alone. `_record` is reached
     # only from an event handler, from `reset` and from `drain`; the last two

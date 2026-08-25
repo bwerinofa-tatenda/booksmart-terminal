@@ -2252,10 +2252,20 @@ def test_the_emission_flag_is_read_at_each_evaluation():
     runner, _ = _runner(ledger=ledger, emission_enabled=lambda: flag["on"])
 
     _feed(runner, _fixture_stream(_by_id(1714)))
+    before = len(ledger.checked)
     flag["on"] = True
     _feed(runner, _fixture_stream(_by_id(1720)))
 
-    assert ledger.checked == [False, True]
+    # Asserted as a split rather than as an exact list: the second stream feeds
+    # a runner that already has state, so it resolves the candidate it opens AND
+    # anything the first stream left in flight. How many episodes that is is the
+    # detectors' business, not this test's. What is this test's business is that
+    # every evaluation before the flip read False and every one after read True,
+    # off one runner that was never reconstructed.
+    assert before >= 1
+    assert ledger.checked[:before] == [False] * before
+    assert ledger.checked[before:] == [True] * (len(ledger.checked) - before)
+    assert len(ledger.checked) > before
 
 
 def test_the_flag_defaults_off_when_no_reader_is_given():
