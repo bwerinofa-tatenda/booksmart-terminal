@@ -21,6 +21,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from structlog.testing import capture_logs
 
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.episodes.ledger import BiasLedger, LedgerConfig
@@ -603,3 +604,60 @@ def test_spent_contributions_behind_a_live_one_are_pruned():
     ledger.observe(_event(resolved_at=later))
 
     assert ledger.score("LONG", later) == pytest.approx(0.1154, abs=1e-4)
+
+
+def test_the_decision_carries_the_raw_total_the_clamp_hides():
+    """C6, the observability half. Thirteen live promotions are a raw 1.30 and
+    a reported 1.00, so above the bound the reported number stops responding to
+    anything that arrives - including six consecutive failures.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 13)
+
+    decision = ledger.emission_check("LONG", T0, enabled=False)
+
+    assert decision.conviction == 1.0
+    assert decision.raw_conviction == pytest.approx(1.30)
+
+
+def test_the_clamp_still_saturates_and_that_is_deliberate():
+    """C6 is HALF-fixed on purpose, and this arm is the record of that.
+
+    Leg A's suggested fix caps the raw sum on write. Its own confidence line
+    reads "high on the mechanism, unmeasured on reachability" - it could not
+    establish how large the raw sum actually gets. Changing the accumulator's
+    arithmetic on an unmeasured estimate is a stopgap taken as a default, which
+    the design principles forbid, so P4 ships the measurement and P5 decides.
+
+    Delete this arm when P5 has the number. Until then it exists so the dead
+    zone cannot be closed by accident and reported as a fix.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 13)
+    assert ledger.score("LONG", T0) == 1.0
+
+    for _ in range(6):
+        ledger.observe(_event(verdict=EpisodeVerdict.INVALIDATED))
+
+    assert ledger.score("LONG", T0) == 1.0, "raw 1.30 - 0.30 is still above the bound"
+    assert ledger.emission_check("LONG", T0, enabled=False).raw_conviction == (
+        pytest.approx(1.00)
+    )
+
+
+def test_the_ledger_logs_its_priors_once_at_construction():
+    """C1, items 2 and 3. Locked decision 6 ships priors as stated constants
+    AND logs them, so the later fits have something to move away from. The
+    detectors honour that through `EpisodeEvent.priors`; the ledger's own
+    priors reached neither a row nor a log line, so a template that later moved
+    a weight would leave the log before and after indistinguishable, and any
+    fit pooled across the change would be against a moving definition.
+    """
+    with capture_logs() as logs:
+        BiasLedger("GCZ6")
+
+    (entry,) = [e for e in logs if e["event"] == "episodes.ledger_priors"]
+    assert entry["instrument"] == "GCZ6"
+    assert entry["conviction_threshold"] == 0.60
+    assert entry["decay_half_life_s"] == 1800.0
+    assert entry["weight_stop_run_reclaim"] == 0.10

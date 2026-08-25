@@ -2285,6 +2285,32 @@ def test_the_emission_decision_is_evaluated_and_logged_while_the_flag_is_off():
     assert checks[0]["enabled"] is False
 
 
+def test_the_off_path_log_carries_the_counterfactual():
+    """C1. `emit` and `enabled` are constants for the whole shadow period and
+    `reason` short-circuits to "emission disabled", so the arm above passes on
+    a line carrying no information at all. P5 cannot count what would have
+    fired, which is the one thing the log exists for.
+
+    The freshness limb is the sharp one: it is what the phase is about, and it
+    reached the record in no form.
+    """
+    runner, _ = _runner(ledger=BiasLedger("GCZ6"), emission_enabled=lambda: False)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    (check,) = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert check["conviction_met"] is False
+    assert check["fresh_type"] == "STOP_RUN_RECLAIM"
+    assert check["threshold"] == 0.60
+    assert check["at"] is not None
+    # C6, the observability half. `conviction` is logged post-clamp, so a raw
+    # sum of 0.99 and one of 3.0 both log 1.0 and the saturation dead zone is
+    # invisible in the artifact as well as unfixed in the code. The dead zone
+    # itself is deliberately NOT closed - see `test_the_clamp_still_saturates`.
+    assert check["raw_conviction"] == pytest.approx(0.10)
+
+
 def test_the_emission_flag_is_read_at_each_evaluation():
     """A captured bool would defeat DE-24 before it is answered.
 
