@@ -9,6 +9,8 @@ absorption:                        # AbsorptionConfig defaults  (indicators/abso
   trigger_volume: 50
   confirmation_window_ms: 45000
   cooldown_ms: 30000
+  break_band_ticks: 40             # p90 anchor-excursion x0.87 (was the 5.0 dataclass default)
+  hold_band_ticks: 6               # p25 final-displacement x0.87 (was the 3.0 dataclass default)
 
 flow_absorption:                   # FlowAbsorptionConfig defaults (constructed bare, main.py:1368)
   delta_threshold_5m: 200

@@ -11,8 +11,8 @@ absorption:
   confirmation_window_ms: 45000  # [time; H]
   cooldown_ms: 30000             # [time; H]
   sweep_min_volume: 750          # [RTH-rate; GC 100; L band 500-1250]
-  break_band_ticks: 3            # [ATR 0.42% -> 1.7t, noise floor; GC 5t; M]
-  hold_band_ticks: 2             # [ATR 0.25%; GC 3t; M]
+  break_band_ticks: 13           # [p90 anchor-excursion x0.87 (was 3, ATR 0.42%); GC 40t; H]
+  hold_band_ticks: 2             # [p25 final-displacement x0.87, confirms the ATR value; GC 6t; H]
 
 flow_absorption:
   delta_threshold_5m: 1750       # [p95 |delta| rule, interim ADV x8.5; GC 200; M]

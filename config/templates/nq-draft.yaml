@@ -11,8 +11,8 @@ absorption:
   confirmation_window_ms: 45000  # [time; H]
   cooldown_ms: 30000             # [time; H]
   sweep_min_volume: 250          # [same forces; GC 100, dead preset 200; L band 150-450]
-  break_band_ticks: 12           # [ATR 0.42% -> 3.1 pts; GC 5t=$0.50; M]
-  hold_band_ticks: 8             # [ATR 0.25% -> 1.85 pts; GC 3t; M]
+  break_band_ticks: 95           # [p90 anchor-excursion x0.87 (was 12, ATR 0.42%); GC 40t; H]
+  hold_band_ticks: 13            # [p25 final-displacement x0.87 (was 8, ATR 0.25%); GC 6t; H]
 
 flow_absorption:
   delta_threshold_5m: 600        # [p95 |delta| rule, interim ADV x3.1; GC 200; M]

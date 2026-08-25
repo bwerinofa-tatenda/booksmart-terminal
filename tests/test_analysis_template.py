@@ -217,7 +217,9 @@ def test_es_style_extensions_load(tmp_path):
 # ── Byte-equivalence: (template-passed) ≡ (WP0 fixture) ───────────────────────
 
 
-def test_factories_byte_equivalent_with_template(monkeypatch, tmp_path, fixture):
+def test_factories_byte_equivalent_with_template(
+    monkeypatch, tmp_path, fixture, assert_absorption_matches_wp0
+):
     from booksmart.config import (
         load_absorption_config,
         load_concentration_config,
@@ -234,7 +236,11 @@ def test_factories_byte_equivalent_with_template(monkeypatch, tmp_path, fixture)
 
     assert _norm(load_large_trade_config(tmpl)) == fixture["load_large_trade_config"]
     assert _norm(load_heatmap_config(tmpl)) == fixture["load_heatmap_config"]
-    assert _norm(load_absorption_config(tmpl)) == fixture["load_absorption_config"]
+    # GC's two displacement bands are excluded and asserted directly, the same
+    # way the options_engine.fetch_interval_min pin is; see the fixture's docstring.
+    assert_absorption_matches_wp0(
+        _norm(load_absorption_config(tmpl)), fixture["load_absorption_config"]
+    )
     assert _norm(load_svi_config(tmpl)) == fixture["load_svi_config"]
     assert _norm(load_volume_profile_config(tmpl)) == fixture["load_volume_profile_config"]
     assert _norm(load_flow_absorption_config(tmpl)) == fixture["flow_absorption_config_bare"]

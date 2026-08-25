@@ -277,7 +277,9 @@ def test_env_override_honors_alias(monkeypatch, tmp_path):
 # ── Golden equality: gc profile (→ template) ≡ WP0 fixture ─────────────────────
 
 
-def test_profile_template_factories_byte_equal_fixture(monkeypatch, tmp_path):
+def test_profile_template_factories_byte_equal_fixture(
+    monkeypatch, tmp_path, assert_absorption_matches_wp0
+):
     """Resolving the GC profile → its selected template → the merge factories is
     byte-equal to the WP0 golden fixture (no config drift via the profile)."""
     from booksmart.config import (
@@ -301,7 +303,9 @@ def test_profile_template_factories_byte_equal_fixture(monkeypatch, tmp_path):
     # (profile+template) ≡ fixture
     assert _norm(load_large_trade_config(tmpl)) == fixture["load_large_trade_config"]
     assert _norm(load_heatmap_config(tmpl)) == fixture["load_heatmap_config"]
-    assert _norm(load_absorption_config(tmpl)) == fixture["load_absorption_config"]
+    assert_absorption_matches_wp0(
+        _norm(load_absorption_config(tmpl)), fixture["load_absorption_config"]
+    )
     assert _norm(load_svi_config(tmpl)) == fixture["load_svi_config"]
     assert _norm(load_volume_profile_config(tmpl)) == fixture["load_volume_profile_config"]
     assert _norm(load_flow_absorption_config(tmpl)) == fixture["flow_absorption_config_bare"]
