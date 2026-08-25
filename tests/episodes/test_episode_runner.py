@@ -2148,12 +2148,12 @@ def test_a_contract_roll_rebinds_flow_absorption_as_well():
 # ledger needs. The load-bearing property is the ORDER and the isolation: the
 # row is the durable artifact and a ledger defect must not cost one.
 #
-# ⚠️ That is not a hypothetical. `BiasLedger` raises on purpose for an unknown
+# That is not a hypothetical. `BiasLedger` raises on purpose for an unknown
 # episode type or an unknown side, so a seventh detector shipped without a
 # weight would take out the rest of that handler's work - and `_record`'s work
 # is the episode log, which is P3's working product.
 #
-# ⚠️ The mechanism here used to be stated as `EventBus` swallowing handler
+# The mechanism here used to be stated as `EventBus` swallowing handler
 # exceptions "with no traceback anywhere", and that is wrong: the bus catches
 # and calls `logger.exception` (`core/event_bus.py:74-79` sync, `:85-86`
 # async), so the traceback IS there. What the bus does not do is finish the
@@ -2403,6 +2403,32 @@ def test_a_stub_ledger_is_not_silently_taking_the_failure_path():
 
     assert [entry for entry in logs if entry["event"] == "episodes.ledger_failed"] == []
     assert ledger.checked == [False]
+
+
+def test_the_changelog_reaches_a_log_with_its_line_intact():
+    """The changelog is the phase's headline product and nothing pinned it.
+
+    `ledger_changed` appeared in no test, so deleting the three-line block
+    that emits it killed nothing, and the narrative locked decision 4 calls
+    the point of the ledger would have stopped being written with the suite
+    still green. `emission_check` had an arm; this one did not.
+
+    Asserted on the payload rather than on the event name, because the name
+    alone survives the block being reduced to a bare `logger.info` - and the
+    payload is also where the changelog's arithmetic becomes observable from
+    outside `test_ledger.py`, which is the other gap it closes.
+    """
+    ledger = BiasLedger("GCZ6")
+    runner, _ = _runner(ledger=ledger)
+
+    with capture_logs() as logs:
+        _feed(runner, _fixture_stream(_by_id(1714)))
+
+    changed = [entry for entry in logs if entry["event"] == "episodes.ledger_changed"]
+    assert len(changed) == 1
+    assert changed[0]["change"] == (
+        "long case 0.10, up from 0.00: STOP_RUN_RECLAIM PROMOTED at 4620 (+0.10)"
+    )
 
 
 def test_the_ledger_lines_are_labelled_by_the_ledger():

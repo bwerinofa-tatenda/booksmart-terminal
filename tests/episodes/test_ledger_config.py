@@ -263,6 +263,48 @@ def test_unknown_key_in_episodes_section_rejected(tmp_path):
         load_template(p)
 
 
+def test_main_builds_the_ledger_from_the_product_template():
+    """The last leg of the template path, and the only one nothing pinned.
+
+    `test_template_section_overrides_the_default` proves the loader reads a
+    section. Nothing proved `main.py` hands it one: mutating that call site to
+    `load_episodes_config(None)` killed no test.
+
+    Zero impact today, because no template carries an `episodes:` block, so
+    both branches produce identical defaults - which is also why the mutation
+    is invisible. It becomes real in the commit that adds the YAML, at which
+    point a per-product weight set would silently not reach the running ledger
+    and all three products would score on the GC defaults. That commit is the
+    declared next step, so the arm is worth having before it rather than after.
+
+    Read off the AST rather than by importing `main`, which builds a process.
+    The precedent is `test_the_episode_layer_imports_no_delivery_path`.
+    """
+    import ast
+    from pathlib import Path
+
+    main_py = Path(__file__).resolve().parents[2] / "src" / "booksmart" / "main.py"
+    tree = ast.parse(main_py.read_text(encoding="utf-8"))
+
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "BiasLedger"
+    ]
+    assert len(calls) == 1, "more than one construction site, so this arm is blind"
+
+    config_args = [kw.value for kw in calls[0].keywords if kw.arg == "config"]
+    assert len(config_args) == 1
+    loader = config_args[0]
+    assert isinstance(loader, ast.Call)
+    assert isinstance(loader.func, ast.Name)
+    assert loader.func.id == "load_episodes_config"
+    # The whole point: the argument is the product's template, not `None`.
+    assert [ast.unparse(arg) for arg in loader.args] == ["analysis_template"]
+
+
 def test_no_shipped_template_carries_an_episodes_block():
     """The deploy-ordering guard, as a test rather than as a comment.
 

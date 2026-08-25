@@ -10,7 +10,7 @@ worked changelog line:
 additive sum clamped to [0, 1] and needs no squashing curve and no second
 parameter. The three magnitudes in that line are the weights this file asserts.
 
-⚠️ The decay arms assert the score at EXACTLY one half-life and at exactly two,
+The decay arms assert the score at EXACTLY one half-life and at exactly two,
 not merely that it fell. A statistic asserted only at saturation is what the
 mutation pass hands back: arms that straddle a boundary pin which side each
 case falls on, and only an arm ON the boundary pins where the boundary is.
@@ -183,20 +183,41 @@ def test_every_detector_files_into_a_case_the_ledger_knows():
     mistake to make. A seventh detector that filed BUY would open a case
     nothing reads and would show up as a pattern that fires and never moves
     the score. Fail here instead.
+
+    The list below covers FIVE modules, not four, and the fifth is the one
+    the name collision hid. `loading.py:82` defines its own
+    `_SIDE_BY_AGGRESSOR`, distinct from `flow_absorption.py`'s and used at
+    `:194` and `:299` to set the side on both LOADING_AGGRESSIVE and
+    LOADING_PASSIVE. Importing the name once reads as covering both modules
+    that define it, so two of the six episode types were unguarded while this
+    docstring said "all six". The two maps are identical today - the guard was
+    weaker than it claimed rather than wrong. Aliased on import so the
+    collision cannot re-form.
     """
     from booksmart.episodes.detectors.break_accept import _SIDE_BY_EDGE
-    from booksmart.episodes.detectors.flow_absorption import _SIDE_BY_AGGRESSOR
+    from booksmart.episodes.detectors.flow_absorption import (
+        _SIDE_BY_AGGRESSOR as _ABSORPTION_SIDE,
+    )
     from booksmart.episodes.detectors.level_resolution import _SIDE_BY_TREND
+    from booksmart.episodes.detectors.loading import (
+        _SIDE_BY_AGGRESSOR as _LOADING_SIDE,
+    )
     from booksmart.episodes.detectors.stop_run_reclaim import _SIDE_BY_ROLE
 
-    for source in (_SIDE_BY_EDGE, _SIDE_BY_AGGRESSOR, _SIDE_BY_TREND, _SIDE_BY_ROLE):
+    for source in (
+        _SIDE_BY_EDGE,
+        _ABSORPTION_SIDE,
+        _SIDE_BY_TREND,
+        _LOADING_SIDE,
+        _SIDE_BY_ROLE,
+    ):
         assert set(source.values()) <= set(BiasLedger.SIDES), source
 
 
 # --------------------------------------------------------------------------
 # P4 step 3: the changelog.
 #
-# ⚠️ The plan said to reproduce 5.3's worked line "byte-for-byte". Its NUMBERS
+# The plan said to reproduce 5.3's worked line "byte-for-byte". Its NUMBERS
 # are reproduced exactly here and its PROSE is not, deliberately. The glosses in
 # that line - "sweep-reclaim", "absorption HELD", "delta divergence still open"
 # - are not derivable from an `EpisodeEvent`: the first two are English for an
@@ -376,7 +397,7 @@ def test_the_flag_is_read_per_evaluation_and_never_captured():
 def test_conviction_exactly_at_the_threshold_counts():
     """ON the boundary, and reaching it takes a binary-exact weight.
 
-    ⚠️ This arm used to stack the shipped 0.10 six times and call the result
+    This arm used to stack the shipped 0.10 six times and call the result
     "exactly 0.60". It is not: `sum([0.1] * 6)` is 0.6000000000000001, which
     sits just ABOVE the threshold, so `>` and `>=` agree on it and the arm
     pinned nothing at all. The mutation pass is what caught it - `conviction >
