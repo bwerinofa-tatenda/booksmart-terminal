@@ -168,10 +168,18 @@ NEXT (c): THE SOAK, which is now the only live work. 3 to 5 RTH days
       are replays captured BEFORE this sprint. So odd episode counts
       are a D406 semantics question first, not a defect in theirs.
       Their table is `public.pattern_episodes`, NOT
-      `booksmart_data.pattern_episodes`; the wrong schema errors in a
-      way that reads like the table was never created, which is also
-      what their fail-open recorder would look like. 0 rows and 0
+      `booksmart_data.pattern_episodes`. 0 rows and 0
       `recorder.batch_write_failed` at deploy time is the baseline.
+      🔑 The two failure modes have OPPOSITE signatures and that is
+      what separates them, so do not collapse them the way both this
+      file and the P4 session first did. Wrong schema is a LOUD error
+      (`relation does not exist`; measured twice, and the
+      `booksmart_data` schema exists while holding no such relation,
+      so there is no empty shadow table to find silently). A dropped
+      batch from the fail-open recorder is a QUIET zero. Reading the
+      error as "maybe the recorder dropped it" sends you to the
+      wrong half, and reading a real zero as "probably my schema
+      again" re-checks the query instead of the incident.
 
 NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
   RE-MEASURED A THIRD TIME 2026-08-25T16:20Z. Still NOT SAFE, and BOTH
