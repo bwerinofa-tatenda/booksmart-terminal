@@ -873,9 +873,41 @@ committed on its own.**
 | BREAK_ACCEPT, the runner wiring | `dc96ac88` | `99d7500c` | the subscription, both seeding gates, the bar heartbeat, the session boundary |
 
 | BREAK_ACCEPT, the mutation pass | - | `c55b6c2b` | the four arms the survivors asked for |
+| BREAK_ACCEPT, the replayed tape | - | `77914988` | the tracker's vocabulary against this detector's reading of it, on four real GCZ6 windows |
 
-`tests/episodes` reads **152 passed** at `c55b6c2b`, and ruff is clean on
-`src/booksmart/episodes` and `tests/episodes` with `--no-cache`.
+`tests/episodes` reads **158 passed** at `77914988`, and ruff is clean on
+`src/booksmart/episodes`, `tests/episodes` and the capture script with
+`--no-cache`. ✅ **BREAK_ACCEPT IS COMPLETE**: detector, runner wiring, mutation
+pass and replayed fixture.
+
+**The replay drives the REAL `ValueAreaAcceptanceTracker` rather than a
+hand-built event stream**, because the fixture is bars and the tracker is what
+turns bars into the two events this detector consumes. That makes the arm pin
+something no unit arm can reach, the tracker's positional vocabulary against
+this detector's directional one: inverting the tracker's own `above`/`below`
+assignment fails the four replayed arms and none of the nineteen hand-built
+ones. Two things a resume needs before touching it. The production `EventBus`
+schedules `publish_sync` onto the loop and **drops the event outright when no
+loop is running**, so the test uses a small synchronous bus; and the tracker
+reads the trade clock, so each bar reaches it as one print carrying that bar's
+close and its whole volume.
+
+**The verdicts were derived twice, independently, and agree.** The capture
+script's docstring carries its author's read, the fixture carries no verdict
+field, and the assertions were derived here by replaying the bars through the
+tracker and reading the rows. Verified against the real GC priors, which are
+the `VolumeProfileConfig` defaults of **2 closes and 150 contracts**; only
+`es-draft` and `nq-draft` override the volume half.
+
+⚠️ **Two limits on what this replay can mean, both in the test docstring so
+they cannot be read off as stronger than they are.** The stored value area is a
+single end-of-session settlement applied flat across each window, where the
+live tracker recomputes it every minute from that session's own bins; and the
+first episode's run lands two minutes into its session, when the live
+participation floor of 16 occupied bins would still be publishing no boundary
+at all. So the four prove what the detector makes of a real tracker event
+stream over real prices. They do not claim these episodes reached these
+verdicts in production.
 
 ✅ **The BREAK_ACCEPT mutation pass is DONE: 19 of 19 mutants killed at
 `c55b6c2b`**, against 15 of 19 on the first run. The script that applies them is
@@ -939,15 +971,15 @@ not the operator's.** Each is a coding decision under the 2026-08-15 ruling.
   row.** At a start they describe nothing, and at a rejection they say how far
   the run got, which is a question DE-7 does not ask.
 
-**NEXT COMMAND:** judge agent B's `tests/fixtures/break_accept_tape.json`
-against `docs/p3-fixture-probe-value-flow.md`, decide each episode's expected
-verdict MYSELF from the raw facts rather than from anything either agent wrote,
-then commit the fixture and its script and add the replayed arm to
-`tests/episodes/test_break_accept.py` in the shape
-`tests/episodes/test_stop_run_reclaim.py` uses. BREAK_ACCEPT's detector and
-wiring are already green, so the replay arm is the last piece of it. After that,
-LOADING is the next detector: red commit (fixture, replay test, import-safe
-skeleton), then green, then its own mutation pass.
+**NEXT COMMAND:** LOADING, the third detector and the first to carry two
+`episode_type` strings out of one file. Start by judging agent A's
+`tests/fixtures/loading_tape.json` against `docs/p3-fixture-probe-loading.md`
+and deriving each episode's verdict myself, then the red commit (fixture,
+replay test, import-safe skeleton failing on verdict assertions and never on
+an import), then green with the runner routing, then its own mutation pass in
+a detached worktree. It owns its own `MetaOrderClusterer` built by
+`load_concentration_config(analysis_template, price_anchor="last",
+close_on_opposite=False, tick_size=...)`, which mirrors `main.py:2709-2713`.
 
 ⚠️ **Two things about the fixtures that a resume will otherwise re-derive.**
 Both agents added a UTF-8 BOM through PowerShell redirection and both stripped
