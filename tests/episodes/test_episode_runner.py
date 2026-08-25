@@ -2178,6 +2178,51 @@ class _SpyLedger:
         )
 
 
+class _OrderSpyLedger:
+    """Records how many rows the writer already held each time it was fed.
+
+    The order is asserted through the writer rather than through a shared
+    journal because the writer is the thing the order is ABOUT.
+    """
+
+    def __init__(self, writer: _SpyWriter) -> None:
+        self._writer = writer
+        self.rows_at_observe: list[int] = []
+
+    def observe(self, event: object) -> None:
+        self.rows_at_observe.append(len(self._writer.calls))
+
+    def changelog(self, side: str, at: datetime) -> str | None:
+        return None
+
+    def emission_check(self, side: str, at: datetime, *, enabled: bool) -> object:
+        return SimpleNamespace(
+            emit=False, enabled=enabled, conviction=0.0, reason="stub", side=side
+        )
+
+
+def test_the_row_is_written_before_the_ledger_is_fed():
+    """Strictly after the row is a stated design property, so it gets an arm.
+
+    `test_a_ledger_that_raises_does_not_cost_the_episode_row` does not cover
+    it: the containment catches the exception either way, so that arm passes
+    with the two calls in either order. What the containment does NOT catch is
+    a `BaseException` - a `KeyboardInterrupt` landing inside `observe` during a
+    shutdown, which is exactly when in-flight rows are being drained - and fed
+    first, that loses the row. The order is the property; the try/except is the
+    second layer, not the first.
+    """
+    runner, writer = _runner()
+    ledger = _OrderSpyLedger(writer)
+    runner.ledger = ledger
+
+    _feed(runner, _fixture_stream(_by_id(1714)))
+
+    assert writer.calls
+    # Each observe sees its OWN row already written, so the counts run 1, 2, 3.
+    assert ledger.rows_at_observe == list(range(1, len(writer.calls) + 1))
+
+
 def test_an_episode_reaching_the_recorder_moves_the_ledger():
     ledger = BiasLedger("GCZ6")
     runner, writer = _runner(ledger=ledger)

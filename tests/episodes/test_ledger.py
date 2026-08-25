@@ -147,6 +147,25 @@ def test_a_contribution_below_epsilon_is_pruned_on_write():
     assert ledger.score("LONG", late) == pytest.approx(0.10)
 
 
+def test_fresh_negative_evidence_survives_the_prune():
+    """The prune drops what has DECAYED away, and it judges that on MAGNITUDE.
+
+    The order is the whole arm. `test_an_invalidated_episode_files_negative_
+    evidence_on_its_own_side` files the negative one SECOND, where it is never
+    at the head when a prune runs, so a prune comparing the signed value rather
+    than its magnitude passes that test untouched. Filed first, the -0.05 sits
+    at the head of the deque when the next episode writes, and a signed
+    comparison drops it: every value below +0.005 is "spent", which is every
+    negative contribution however fresh. That silently discards exactly the
+    evidence saying the case just failed, and the score reads 0.10 instead of
+    0.05.
+    """
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event(verdict=EpisodeVerdict.INVALIDATED))  # -0.05, at the head
+    ledger.observe(_event(verdict=EpisodeVerdict.PROMOTED))  # +0.10, prunes on write
+    assert ledger.score("LONG", T0) == pytest.approx(0.05)
+
+
 def test_an_unknown_side_raises():
     ledger = BiasLedger("GCZ6")
     with pytest.raises(KeyError, match="SIDEWAYS"):
@@ -250,6 +269,25 @@ def test_a_reported_contribution_is_not_listed_twice():
     assert line.count("BREAK_ACCEPT") == 1
 
 
+def test_an_expired_episode_is_absent_from_the_changelog():
+    """Filing NOTHING and filing a ZERO are different, and only this tells them
+    apart.
+
+    `test_an_expired_episode_contributes_nothing` asserts the score, which a
+    zero-weight contribution also leaves at 0.00 - so it passes either way. The
+    changelog is where the two diverge: a zero contribution is still a
+    contribution, so it joins the pending list and gets listed in whatever line
+    the next real episode produces. That is a log line crediting an episode
+    that decided nothing, in the one artifact P5 will fit priors against.
+    """
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event(verdict=EpisodeVerdict.EXPIRED))
+    ledger.observe(_event(verdict=EpisodeVerdict.PROMOTED))
+    assert ledger.changelog("LONG", T0) == (
+        "long case 0.10, up from 0.00: STOP_RUN_RECLAIM PROMOTED at 3400 (+0.10)"
+    )
+
+
 def test_the_two_cases_report_independently():
     """Reporting the long case must not consume the short case's move."""
     ledger = BiasLedger("GCZ6")
@@ -331,9 +369,23 @@ def test_the_flag_is_read_per_evaluation_and_never_captured():
 
 
 def test_conviction_exactly_at_the_threshold_counts():
-    ledger = BiasLedger("GCZ6")
-    _stack(ledger, 6)  # exactly 0.60
-    assert ledger.emission_check("LONG", T0, enabled=True).conviction_met is True
+    """ON the boundary, and reaching it takes a binary-exact weight.
+
+    ⚠️ This arm used to stack the shipped 0.10 six times and call the result
+    "exactly 0.60". It is not: `sum([0.1] * 6)` is 0.6000000000000001, which
+    sits just ABOVE the threshold, so `>` and `>=` agree on it and the arm
+    pinned nothing at all. The mutation pass is what caught it - `conviction >
+    threshold` survived the whole file. 0.25 and 0.5 are exact in binary, so
+    0.25 x 2 lands exactly on the threshold, and the exact equality below is
+    what proves the arm is standing where it claims to be.
+    """
+    ledger = BiasLedger(
+        "GCZ6", LedgerConfig(conviction_threshold=0.5, weight_stop_run_reclaim=0.25)
+    )
+    _stack(ledger, 2)
+    decision = ledger.emission_check("LONG", T0, enabled=True)
+    assert decision.conviction == 0.5  # exact; approx would re-open the same gap
+    assert decision.conviction_met is True
 
 
 def test_conviction_one_weight_below_the_threshold_does_not():
@@ -372,6 +424,28 @@ def test_an_invalidated_episode_does_not_confirm():
     decision = ledger.emission_check("LONG", at, enabled=True)
     assert decision.fresh_confirmation is None
     assert decision.emit is False
+
+
+def test_the_confirmation_named_is_the_freshest_one():
+    """WHICH episode confirmed, not merely that one did.
+
+    Every other arm here asks whether `fresh_confirmation` is None, and that
+    question cannot see the difference between scanning the case newest-first
+    and oldest-first: while anything inside the window confirms, both return
+    something. The identity is what differs, and the identity is what the reason
+    string reports and what P7 will name in a message. Crediting a
+    fifteen-minute-old episode for a break that just happened is the timing bug
+    wearing the fix's clothes.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7)  # STOP_RUN_RECLAIM x7, all at T0
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event(episode_type="BREAK_ACCEPT", resolved_at=later))
+
+    decision = ledger.emission_check("LONG", later, enabled=True)
+
+    assert decision.fresh_confirmation.episode_type == "BREAK_ACCEPT"
+    assert decision.reason.endswith("confirmed by BREAK_ACCEPT")
 
 
 def test_a_no_names_the_limb_that_refused():
