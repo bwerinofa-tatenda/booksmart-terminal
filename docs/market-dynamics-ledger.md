@@ -4398,6 +4398,53 @@ would have masked it by imposing a restart window of its own. It is a nightly ev
 clean observation is any morning after an undisturbed night: query `signal_attempts` for the first
 non-NULL `atr_points` after 22:00Z and compare against 01:45.
 
+### 8.13b Update, 2026-08-25 04:35Z: the relight is measured, and the nightly break decomposes into two mechanisms in series
+
+**Evidence:** *measured*, from the same source at the same resolution as 8.13a. This closes the last open half of
+8.13. The night of 2026-08-24 into 08-25 was undisturbed, so it is the clean observation 8.13a asked
+for.
+
+**The relight is 01:50:00Z on all three products, against a prediction of 01:45Z.** Attempts run on a
+ten-minute cadence, six an hour on the exact minute, so 01:50 is the first sample at or after the
+predicted time and the previous sample at 01:40 was still NULL. The measurement therefore bounds the
+true return to the interval (01:40, 01:50], and the prediction falls inside it. Confirmed to the
+resolution of the instrument, which is as tight as this column can be read.
+
+| Product | Last ATR before the break | First ATR after | Value at relight | Dark for |
+| --- | --- | --- | --- | --- |
+| ESU6:CME | 08-24 20:40:00Z | 08-25 01:50:00Z | 4.02 | 5 h 10 min |
+| NQU6:CME | 08-24 20:40:00Z | 08-25 01:50:00Z | 34.27 | 5 h 10 min |
+| GCZ6:COMEX | 08-24 20:50:00Z | 08-25 01:50:00Z | 10.45 | 5 h 00 min |
+
+**The onset is staggered and the relight is not, and that asymmetry is the useful part.** 8.13a
+measured the products falling out one at a time, ES and NQ flickering from 20:30 and gold holding to
+20:50, and this night reproduces it: ES and NQ last carry a value at 20:40, GC at 20:50. All three
+return on the same attempt. A thinning tape degrades each product on its own coverage, so the way out
+is ragged; a hard resume starts every product's rebuild from the same instant, so the way back in is
+not. Do not expect the two edges to look alike.
+
+**So the five-hour break is not one phenomenon. It is two in series, and only the second is ours.**
+The exchange halt runs 21:00Z to 22:00Z and leaves **no attempt rows at all**, which reproduces
+8.13a's Correction 1 on a second night. Tape resumes at 22:00. `MinuteBarATR` then needs fifteen
+contiguous quarter-hour buckets of live tape, which is 3 h 45 min, landing at 01:45. The first sample
+that can see it is 01:50. Every figure in the table above follows from those two facts, so the
+mechanism is now derived rather than merely observed.
+
+🔑 **The consequence for operations is the part to carry.** The halt is fixed and costs an hour. The
+rebuild is ours and costs 3 h 45 min, and it is the same 3 h 45 min a restart or a recreate costs at
+any other hour, because the cause is identical. A recreate taken during the halt therefore costs **no
+extra ATR blindness at all**: the tape is already stopped, the ATR is already going to rebuild from
+22:00, and the window closes at 01:45 whether or not a container was replaced inside it. A recreate
+at any other hour costs a fresh 3 h 45 min on top of whatever else is happening. That makes 21:00Z to
+22:00Z the cheapest hour in the day to deploy, and it is the reverse of the usual instinct to wait
+for the quiet small hours, which are precisely when the rebuild is running.
+
+Stated narrowly on purpose: this is a claim about **ATR blindness only**, which is what 8.13 measures.
+A recreate still discards other warm state, still reconnects the feeds, and still detonates any
+staged `.env.prod` edit, and none of those are cheaper inside the halt than outside it. *Not measured
+and it matters:* what the rest of that warm state costs to rebuild, and whether any of it also lands
+near 3 h 45 min.
+
 ## 8.14 Aggressor delta starts agreeing with price at about one and a half times a product's own median, and then stops improving
 
 **Manual:** trader. **Evidence:** *measured*. **Date:** 2026-08-24.
