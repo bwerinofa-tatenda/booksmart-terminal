@@ -4629,8 +4629,8 @@ not measure **range**, `high - low`. The two are routinely conflated, and 8.15 q
 
 Two effects run in opposite directions and very nearly cancel. Excursion is about **0.78 of range**
 on the same minutes (ES 0.86, GC 0.79, NQ 0.78), because a bar's high and low usually sit on
-opposite sides of its open. Restricting to **active minutes**, meaning volume at or above the
-product's own median minute volume, raises excursion by about **1.45**. The product of the two is
+opposite sides of its open. Restricting to **active minutes** (volume at or above the product's
+own median minute volume) raises excursion by about **1.45**. The product of the two is
 close to 1, which is why the median excursion on active minutes (8 / 23 / 52) reads almost
 identically to the median range on all minutes (7 / 19 / 45) and can be mistaken for it. They are
 different statistics on different samples that happen to agree.

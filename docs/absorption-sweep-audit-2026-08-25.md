@@ -1,9 +1,9 @@
 # Sweep and absorption emission audit, 2026-08-25
 
-Operator prompt: intuition of over-emission on ES and NQ and of questionable emissions generally,
-for the sweep and absorption channels. Investigate the implementation and algorithms for all
-products; downstream operations depend on these events. Investigation only; no code or config was
-changed.
+Operator prompt: an intuition that the sweep and absorption channels over-emit on ES and NQ and
+that some emissions are questionable in general. Investigate the implementation and algorithms for
+all products; downstream operations depend on these events. Investigation only; no code or config
+was changed.
 
 **Verdict: the intuition is right, but the defect is emission QUALITY, not raw rate.** Daily counts
 are the same order of magnitude across the three products, so "ES emits far more than GC" is
@@ -20,7 +20,7 @@ All measurements below are over the last 10 days ending 2026-08-25 unless stated
 `src/booksmart/indicators/absorption/detector.py` with per-product config in
 `config/templates/{gc-default,es-draft,nq-draft}.yaml`.
 
-## Probe 1 — emission rate (prediction: over-emission shows ES/NQ at >2-3x GC daily)
+## Probe 1: emission rate (prediction: over-emission shows ES/NQ at >2-3x GC daily)
 
 ```sql
 SELECT 'sweep', left(instrument,2), "timestamp"::date, detection_method, count(*)
@@ -35,7 +35,7 @@ Daily totals (all event kinds): 08-24 ES 106 / GC 70 / NQ 62; 08-21 GC 95 / ES 3
 multiple; ES is most often highest but same order. 10-day sweep totals: ES 165, GC 159, NQ 131.
 Duplicate persistence also ruled out: zero duplicate (instrument, timestamp, price, volume) rows.
 
-## Probe 2 — emission quality (the finding)
+## Probe 2: emission quality (the finding)
 
 ```sql
 SELECT left(instrument,2), count(*),
@@ -54,15 +54,15 @@ FROM public.sweep_events WHERE "timestamp" > now() - interval '10 days' GROUP BY
 | GC | 159 | 91% | 0.88 | 6.5t (band 5t) | 8.5s | 66 | 23 |
 | NQ | 131 | 63% | 0.47 | 13t (band 12t) | 16.5s | 113 | 66 |
 
-ES: 457 trades to reach 645 contracts is a 1.4-lot average over half a minute — ambient tape, not a
+ES: 457 trades to reach 645 contracts is a 1.4-lot average over half a minute—ambient tape, not a
 burst. Displacement medians are barely past the band on every product.
 
 Absorption outcomes: ES HELD 105 / REJECTED 21; GC HELD 19 / **REJECTED 88**; NQ HELD 31 /
-REJECTED 41. Median REJECTED displacement: GC 6.5t, NQ 13t — barely past band. `refill_ratio` is
+REJECTED 41. Median REJECTED displacement: GC 6.5t, NQ 13t—barely past band. `refill_ratio` is
 NULL (book volume unavailable, gate passes by default) in 63-74% of HELD emissions, so the "level
 refilled" half of HELD is unverified most of the time.
 
-## Probe 3 — noise floor (prediction: bands sit inside sub-minute noise)
+## Probe 3: noise floor (prediction: bands sit inside sub-minute noise)
 
 ```sql
 SELECT left(instrument,2),
@@ -78,7 +78,7 @@ band, so resolution is dominated by break outcomes and HELD is nearly unreachabl
 calm. GC's 88-vs-19 REJECTED-vs-HELD split is this: a 6t adverse wiggle inside a 22t-per-minute tape
 is not evidence the level "pushed price back".
 
-## Probe 4 — burstiness and the adaptive floor
+## Probe 4: burstiness and the adaptive floor
 
 Sweeps within 5s of the prior sweep (same product): ES 38/165 (23%), NQ 44/131 (34%), GC 18/159
 (11%). Cooldown is keyed per exact price level (`_cooldowns[price]`) and `_scan_impact` breaks every
@@ -111,19 +111,19 @@ entries and pins the floor to the manual value. Effective selectivity is the sta
 - `ai/context_engine.py:139-140, 292-300` ships the last 30 minutes of both event streams into
   specialist prompts and context.
 - `signals/bias_tracker.py` `_eval_sweep` fires a mech-directive SWEEP trigger on ANY sweep near the
-  trigger price — no `one_sided`, delta-ratio, or direction filter. Mixed-flow noise sweeps can fire
+  trigger price—no `one_sided`, delta-ratio, or direction filter. Mixed-flow noise sweeps can fire
   live triggers. (`_eval_absorption` reads the liquidity-owned `absorption_at_levels` payload, a
   different producer, so it is less exposed.)
 - `websocket` history/serializers surface both streams to the dashboard.
 
-## Recommendations (not applied; detection semantics on the live path — operator decision)
+## Recommendations (not applied; detection semantics on the live path: operator decision)
 
 1. **Gate sweep emission on one-sidedness** (reuse `min_one_sided_ratio` at `_emit_sweep`, or drop
    the mixed-flow legacy branch). Cheapest, directly removes the 81% ES noise class. Tradeoff: a
    genuine multi-party sweep with rotating aggressors could be missed; the data says that class is
    currently indistinguishable from churn anyway.
-2. **Recalibrate break/hold bands from the measured 45s displacement distribution** (e.g. band at
-   p80-p90 of ambient 45s movement) instead of ATR fractions — or make the band adaptive the way the
+2. **Recalibrate break/hold bands from the measured 45s displacement distribution** (for example band at
+   p80-p90 of ambient 45s movement) instead of ATR fractions—or make the band adaptive the way the
    volume trigger was meant to be. Without this, "BROKEN" stays the default outcome by construction.
 3. **Fix `_volume_history` pollution** (append only accumulations above some fraction of the
    trigger) so the adaptive floor can engage.

@@ -72,7 +72,7 @@ OPEN:
 ```
 
 **Problem (measured, 2026-08-25; full audit `docs/absorption-sweep-audit-2026-08-25.md`):**
-ES sweeps are 19% one-sided (median volume-delta ratio 0.10) — mostly ambient churn labelled
+ES sweeps are 19% one-sided (median volume-delta ratio 0.10)—mostly ambient churn labelled
 as sweeps. Break bands sit inside sub-minute noise on all three products (bands 3/5/12 ticks
 vs median 1-min ranges 8/22/50), so BROKEN is the default outcome by construction. The RATIO
 path emitted twice in 10 days. The adaptive trigger floor barely engages. 23-34% of ES/NQ
@@ -107,7 +107,7 @@ the original forward-return yardstick is unfalsifiable at available power.**
 
 ---
 
-## Phase 0 — calibration measurements (no code changes)
+## Phase 0: calibration measurements (no code changes)
 
 ### P0.1 Forward-return validation per event class
 
@@ -150,11 +150,11 @@ reading is the REVERSAL rate (an absorption HELD predicts the aggressor fails), 
 
 Consumed by: DECIDED item on mixed-flow emission (confirm/refute), 2e's disposition of
 REJECTED, and completion criterion 2's yardstick. Caveats: minute-close granularity, event
-timestamps cluster (bursts share forward windows — effective n is below the row count), and
+timestamps cluster (bursts share forward windows—effective n is below the row count), and
 `minute_bars` mixes live and history sources (fine: OHLC provenance does not matter here).
 
 **P0.1 results (run on the FULL 2.5-month history, 2026-06-08..2026-08-25, not the
-10-day window the plan first specified — the tables hold 1,742 sweeps and 1,292
+10-day window the plan first specified—the tables hold 1,742 sweeps and 1,292
 absorptions, ~4x the 10-day sample, so the deeper window was taken for power):**
 
 `z_vs_coinflip` is the continuation rate against a 0.5 null. 24 cells tested.
@@ -175,8 +175,8 @@ absorptions, ~4x the 10-day sample, so the deeper window was taken for power):**
 | NQ | REJECTED | 145 | 0.483 | -0.42 | 0.444 | -1.33 |
 
 **Reading. My prediction is REFUTED and so is the audit's framing.** I predicted GC
-one-sided sweeps would show continuation; at n=792 — the largest sample in the table
-and the class with the best flow character — they read 0.472 / 0.494, flat. Across 24
+one-sided sweeps would show continuation; at n=792—the largest sample in the table
+and the class with the best flow character—they read 0.472 / 0.494, flat. Across 24
 cells only two exceed |z|=1.96, which is what 24 tests produce by chance (expected
 ~1.2); the Bonferroni threshold is |z|>2.87 and nothing approaches it. Events also
 cluster in bursts, so effective n is below row n and the true z's are smaller still.
@@ -187,8 +187,8 @@ distinguishable from a coin flip.**
 worthless": close-to-close return at a fixed horizon is a crude instrument, and these
 events are context fed to specialists alongside other dimensions, not standalone entry
 signals. An absorption HELD asserts something about a LEVEL, not about the next five
-minutes' close. What it does license is dropping criterion 2 — a yardstick that cannot
-discriminate cannot certify a fix — and it strengthens the label-truth rationale: you
+minutes' close. What it does license is dropping criterion 2—a yardstick that cannot
+discriminate cannot certify a fix—and it strengthens the label-truth rationale: you
 cannot detect conditional information inside a class that is 81% mislabeled, so making
 the labels true is a precondition for ever answering the question properly. The
 question itself is escalated in OPEN above, not answered here.
@@ -229,19 +229,19 @@ vibration crosses it ~10% of windows, so a break is a statement), `hold_band_tic
 p75_final` capped below break. Round to whole ticks. Note 1-min slightly overstates a 45s
 window (~sqrt(45/60) = 0.87 scaling if it matters); apply the scaling, note it in the
 derivation comment. Rough expectation: GC break moves 5t -> ~30t, ES 3t -> ~10t, NQ 12t ->
-~60t — an order-of-magnitude regime change in what "BROKEN" means, which is the point.
+~60t—an order-of-magnitude regime change in what "BROKEN" means, which is the point.
 
 **TWO CORRECTIONS were made to the above rule during Phase 0. Both are recorded rather
 than silently applied, because each would have shipped a wrong band.**
 
-**Correction 1 — the statistic was wrong for `hold`.** The rule said `hold = p75_final`.
+**Correction 1—the statistic was wrong for `hold`.** The rule said `hold = p75_final`.
 That is backwards. A HELD absorption claims price did NOT move despite aggressive flow,
 so the evidence is final displacement in the LOW tail of ambient: at p75, three quarters
 of ordinary active minutes end within the band and "held" becomes the common case,
 meaning nothing. `hold` must be a LOW percentile. Taken at **p25**. `break` stays a high
 percentile (p90) for the symmetric reason: crossing it should be unusual.
 
-**Correction 2 — the measured quantity was wrong for `break`.** The first P0.2 run used
+**Correction 2—the measured quantity was wrong for `break`.** The first P0.2 run used
 `high - low`, a RANGE. The detector measures peak `|mid - anchor_mid|`, an excursion from
 a fixed start, which for a 1-minute bar is exactly `greatest(high - open, open - low)`.
 Range overstates one-sided excursion, so the first run's p90 figures
@@ -276,45 +276,45 @@ confirmed and is specifically a BREAK-band defect.
 **Second-order consequence, and it is the one to watch in Phase 4.** Widening `break`
 makes HELD *more* reachable, not less: HELD requires `peak <= break_band`, and transient
 wobble that currently disqualifies a hold (and manufactures a sweep) will now be
-tolerated. Combined with `hold` at p25 the mix should invert — materially more HELD,
+tolerated. Combined with `hold` at p25 the mix should invert—materially more HELD,
 materially fewer sweeps. That is the intended direction (a 6-tick wobble in a tape that
 routinely excurses 23 ticks is not a break), but "sweeps collapse to near zero" is the
 failure mode criterion 3 watches for.
 
 ---
 
-## Phase 1 — protect the mech path (`signals/bias_tracker.py`)
+## Phase 1: protect the mech path (`signals/bias_tracker.py`)
 
 `_eval_sweep` additionally requires `sw.get("one_sided") is True`. Trigger tokens carry no
 direction, so no side match is possible; one-sidedness is the available quality gate.
 
 - Pre-step: verify `one_sided` survives the context adapter into `ctx['absorption_sweeps']`
   entries (producer `detector.get_recent_sweeps` includes it; confirm `registry.py:261` and
-  the mech_inputs reconstruction pass it through — grep, then a test asserting the field is
+  the mech_inputs reconstruction pass it through—grep, then a test asserting the field is
   present in the dict the evaluator sees).
 - Red first: a test where a mixed-flow sweep at the trigger price currently fires the
   trigger; commit red, then the filter, then mutate (drop the filter) and confirm the new
   test is the one that fails.
 - Independent value: protects live signals even before the detector changes deploy.
 
-## Phase 2 — detector gates (`indicators/absorption/detector.py`)
+## Phase 2: detector gates (`indicators/absorption/detector.py`)
 
 Ordered within the phase; each item red-first, own commit pair.
 
 - **2a One-sidedness gate on sweep emission.** In `_scan_impact` AND the `_finalize` safety
   net: a favourable break emits IMPACT only when the candidate meets
-  `min_one_sided_ratio`; an adverse mixed break emits nothing — fizzle with new counted
+  `min_one_sided_ratio`; an adverse mixed break emits nothing—fizzle with new counted
   reason `"mixed-break"` in `_record_fizzle` (observability for what used to be the legacy
   branch). Favourable MIXED break likewise emits nothing (same reason). REJECTED unchanged
   (already one-sided-gated). Contingent on P0.1 not refuting the DECIDED item.
 - **2b Tick-band cooldown.** On emission, cool every level within `hold_band_ticks` of the
   emitted level (no new config field: the hold band is already "same level" distance).
   Implementation: keep `_cooldowns` per level but write the band's levels, or store
-  (price, until) spans and test membership — pick whichever stays simplest under test.
+  (price, until) spans and test membership—pick whichever stays simplest under test.
 - **2c Volume-history hygiene.** Append stale-accumulator and retired-window totals only
   when `total >= 0.10 * trigger_volume` (manual floor, not effective). Promoted-candidate
   totals keep appending unconditionally (they inform the mean without the selection-bias
-  ratchet that candidate-only history would cause). The 0.10 is a judgement knob — flag it
+  ratchet that candidate-only history would cause). The 0.10 is a judgement knob—flag it
   to the phase reviewer.
 - **2d RATIO path: keep, unchanged.** Currently dead because hold-to-break is 1-2 ticks and
   IMPACT preempts. Phase 3's wider bands open a real (hold, break] window in which
@@ -327,7 +327,7 @@ Ordered within the phase; each item red-first, own commit pair.
   window), keep pass-by-default but it is now measured; if they are a fixable read, fix it.
   Remove the tagged logs before close.
 
-## Phase 3 — band recalibration (`config/templates/*.yaml`, live bind mount)
+## Phase 3: band recalibration (`config/templates/*.yaml`, live bind mount)
 
 - Apply P0.2-derived `break_band_ticks` / `hold_band_ticks` to `es-draft.yaml` and
   `nq-draft.yaml` (keys exist); ADD both keys to `gc-default.yaml` (currently code defaults
@@ -338,19 +338,19 @@ Ordered within the phase; each item red-first, own commit pair.
 - Ordering check before the Edit: keys already read by the deployed image's dataclass, so a
   values-only change is restart-safe for ES/NQ; the GC key ADDITION is also safe (loader
   reads known dataclass fields; unknown-key behaviour already tolerated by the profile
-  loader — verify with one grep before editing, and run the mount inspect command).
+  loader—verify with one grep before editing, and run the mount inspect command).
 - Timing: edit templates immediately before the Phase 2 deploy so one restart picks up code
   and bands together; live processes keep old values until that restart (expected, say so
   in the deploy note).
 
-## Phase 4 — deploy, soak, verify
+## Phase 4: deploy, soak, verify
 
 - Deploy via `scripts/deploy.ps1` (record attempt count if refused). Confirm which side of
   the rebuild we are on: `docker image inspect booksmart-booksmart --format '{{.Created}}'`.
 - Soak 3-5 RTH days, then re-run audit Probe 2 (quality stats) and P0.1 (same SQL, post-fix
   window) against the four completion criteria.
 - Rollback knob: if a product's sweep channel is dark 3 consecutive RTH days, drop that
-  product's band percentile p90 -> p80 (template edit, live on next restart) — one knob, not
+  product's band percentile p90 -> p80 (template edit, live on next restart)—one knob, not
   a redesign.
 - Close: `trace-to-request`, council review (`opus-reviewer`, high blast radius close),
   `Dnnn` rows for the calls taken (mixed-flow drop, band rule + percentile, 2c knob, RATIO
