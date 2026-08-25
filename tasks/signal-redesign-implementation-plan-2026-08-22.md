@@ -1725,7 +1725,15 @@ $env:PYTHONPATH="src"; python -m pytest tests/episodes -q --no-header
 
 ### P4 PROGRESS (live; update after every step that changes disk)
 
-STATUS: ✅ **P4 COMPLETE at `c4056832`.** Operator released autonomy for the
+STATUS: ✅ **P4 COMPLETE at `c4056832`, AS RE-SCOPED BY D412 AND D417, and the
+re-scoping is the part to read rather than the tick.** The accumulator, the
+decay, the changelog, the emission predicate, and the wiring all ship. **What
+does NOT ship is the whole of item 2's context half**: the three weight
+orderings D412 defers because the row carries no discriminator for them, and
+the session-CVD and firmness multipliers D417 defers because the approved
+design for them is refuted by measurement. **Locked decision 7 is PARTLY
+DEFERRED and C6 is HALF-fixed by decision.** Anything that reads this line as
+"P4 met its spec" has read it wrong. Operator released autonomy for the
 whole phase on
 2026-08-25 (*"continue autonimously until this work in the entire plan is
 complete, you can go with your recommendations where a decision is needed"*),
@@ -1737,7 +1745,10 @@ a class of decision; general autonomy is not a reversal of it.
 LAST UPDATED: 2026-08-26. **P4 IS COMPLETE.** All 15 consolidated findings
   closed, the second mutation pass run at **23 killed, 1 survived (equivalent by
   construction), 0 skipped**, the full gate green at `6833 passed, 27 skipped`,
-  and the close-out written as **D415** and **D416**.
+  and the close-out written as **D415**, **D416** and **D417**. D417 was found
+  at the close by checking item 2 field by field rather than by reading the
+  DONE list, and it is the one to carry forward: **P4's continuous-input half
+  is deferred as well**, and D412 does not cover it.
 
 DONE:
 - `9c398cb8` red, `eb5f7b2b` green - step 1, the config surface. `LedgerConfig`
@@ -1928,6 +1939,15 @@ neither needs re-deriving:
    0.60, `epsilon` 0.005, `invalidated_fraction` 0.5, and the six weights. They
    are dataclass defaults in one file, so moving any of them is a one-line
    change with no schema, no config file, and no container.
+
+⚠️ **A THIRD item, and it belongs to whoever next touches the DETECTORS rather
+than to P5: D417's stamping.** Session CVD and firmness are live but nothing
+records them, so a multiplier applied at `observe` time would make the case
+score unreproducible from `pattern_episodes`, which is the table P5 replays.
+🔑 **The fix is two keys added to each of the six detectors' `priors={...}`
+dicts and it needs NO migration**, because `pattern_episodes.priors` is already
+JSONB. Do that before, not after, any attempt to wire the multipliers; wiring
+them first buys a factor P5 then cannot fit.
 
 ⛔ **Still NOT this session's to answer: DE-24.** It now governs **two** flags,
 `episode_log_enabled` and `episode_emission_enabled`, and whoever answers it
