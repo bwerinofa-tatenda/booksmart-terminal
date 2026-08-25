@@ -72,7 +72,9 @@ The reasoning it carried was sound and is kept for the next migration on this
 path: `absorption_event_to_row` names every column it writes, so an image
 carrying item 2 would fail every `absorption_events` INSERT against a `0038`
 database. `alembic heads` reads `0041` in the tree and the database agrees.
-LAST UPDATED: 2026-08-25. **`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
+LAST UPDATED: 2026-08-25, at LOADING's red commit `148d1a56`; P3's own progress
+lives in the NEXT block below, and everything in this paragraph is P2.
+**`EPISODE_LOG_ENABLED` closed green** at `6e3c5218`,
 red at `cc106ec5`, the two pins mutation asked for at `a4d6565f`, D390 at
 `9ec6c3cc`, and a lint fix at `bffa2539`. **18 of 18 mutants dead at
 `a4d6565f`**: 5 on the flag, plus batch 4's 13 re-run there to prove that
@@ -874,6 +876,7 @@ committed on its own.**
 
 | BREAK_ACCEPT, the mutation pass | - | `c55b6c2b` | the four arms the survivors asked for |
 | BREAK_ACCEPT, the replayed tape | - | `77914988` | the tracker's vocabulary against this detector's reading of it, on four real GCZ6 windows |
+| LOADING, the red | `148d1a56` | - | both modes' verdicts on five replayed windows, the quiet gate reading the CONFIRMED regime, the priors on the row, and DE-8's two definitions computed from the rows |
 
 `tests/episodes` reads **158 passed** at `77914988`, and ruff is clean on
 `src/booksmart/episodes`, `tests/episodes` and the capture script with
@@ -971,15 +974,103 @@ not the operator's.** Each is a coding decision under the 2026-08-15 ruling.
   row.** At a start they describe nothing, and at a rejection they say how far
   the run got, which is a question DE-7 does not ask.
 
-**NEXT COMMAND:** LOADING, the third detector and the first to carry two
-`episode_type` strings out of one file. Start by judging agent A's
-`tests/fixtures/loading_tape.json` against `docs/p3-fixture-probe-loading.md`
-and deriving each episode's verdict myself, then the red commit (fixture,
-replay test, import-safe skeleton failing on verdict assertions and never on
-an import), then green with the runner routing, then its own mutation pass in
-a detached worktree. It owns its own `MetaOrderClusterer` built by
+🔄 **LOADING IS AT RED, committed alone at `148d1a56`**: the capture script, a
+recaptured fixture, nine failing arms and an import-safe skeleton whose handlers
+all return `[]`, so the red lands on verdict assertions and never on collection.
+`PYTHONPATH=src python -m pytest tests/episodes/test_loading.py -q` reads **9
+failed** and ruff is clean on the three source paths with `--no-cache`.
+
+⚠️ **The burst is a START, not a completed burst. That is a departure from this
+plan's own §P3 text, it is a coding call and therefore mine, and it is the one
+thing a resume must not undo.** The plan said to poll `completed_bursts(side)`
+after each observe. Three measurements against the configuration production
+actually runs say that cannot work:
+
+1. `observe()` evicts bursts older than `window_seconds` (300) at the END of the
+   same call that closed them. A burst whose last print is more than five
+   minutes before the arriving print is therefore closed and evicted inside one
+   call and is never visible to a poll. Bursts minutes apart is the loading
+   cadence by definition, so this is the common case rather than an edge.
+2. Production runs `close_on_opposite=False`, so an opposite-side print never
+   closes the open burst and a campaign's LAST burst never closes at all. A
+   single-burst campaign yields no completed burst, ever, which would make the
+   EXPIRED arm unreachable.
+3. Together they make "open on the first completed burst, promote on the second"
+   require THREE large prints, which is not the arming condition Q-LOAD.1
+   states and would have silently changed what DE-8 measures.
+
+A start has neither problem: after observing a print, the side's open burst reads
+`prints == 1` exactly when that print began a new burst. The clusterer stays the
+authority on what a burst is, which is the whole reason for reusing it.
+
+**The quiet gate reads the CONFIRMED regime and binds at the OPEN only**, per
+§8(c) verbatim ("arriving out of a quiet regime (NEUTRAL or CHOPPY on the
+confirmed-regime machine)"). It is not re-checked at arming, because a campaign
+that runs drives the regime out of quiet by itself, and re-checking would make
+the pattern unable to arm exactly when it is working. The fixture pins that the
+gate reads the confirmed value rather than the instant one: l1's anchor at
+19:42:13 is `NEUTRAL` instant and `DRIFT_SHORT` confirmed, and the arm asserts
+that print opens nothing while the later campaigns, after the tape goes quiet,
+still log.
+
+**Selection ran the real primitive over 21 days of GCZ6 tape** with the lifecycle
+applied continuously: **186 opens, 81 PROMOTED, 70 INVALIDATED, 35 EXPIRED**.
+That distribution IS the DE-8 answer, since the two-burst definition is the
+PROMOTED count and the single-burst definition is all opens. It also goes to
+`docs/market-dynamics-ledger.md` at P3's close.
+
+**The fixture was recaptured rather than accepted, and the five windows assert
+SEQUENCES.** Agent A's three aggressive candidates were selected by chain
+clustering same-side prints within 120s and 1.0 point, which is far looser than
+the 5s-and-2-ticks clusterer the detector runs, and **none of the three survived
+replay**: two resolved INVALIDATED on an interleaved opposite-side print the
+loose clustering never looked at, and the third was suppressed outright on a
+DRIFT_SHORT confirmed regime. The replacements cover every arm the lifecycle
+has:
+
+| window | mode | what it asserts |
+|---|---|---|
+| l1 GCZ6 | aggressive | suppressed on DRIFT_SHORT, then three PROMOTED |
+| l2 GCZ6 | aggressive | INVALIDATED by an opposite burst, then suppressed |
+| l3 GCZ6 | aggressive | EXPIRED stamped AT THE DEADLINE, then PROMOTED |
+| l4 ESU6 | passive | PROMOTED on a second held absorption in band |
+| l5 ESU6 | passive | INVALIDATED by a BROKEN sweep in band |
+
+**Every verdict was derived twice and the two agree exactly**: predicted from the
+tape before capture, then re-derived by driving the captured fixture through the
+production clusterer. The fixture carries no verdict field.
+
+⚠️ **Three capture facts a resume will otherwise pay for again.** An episode
+replayed in ISOLATION opens on its window's first qualifying print rather than on
+the anchor, so a lead-in print can consume the anchor; 22 of the 35 EXPIRED
+anchors are lost that way, all five windows were screened in isolation before
+capture, and the lead-in is cut to two minutes for that reason. The regime is
+captured as a SERIES (the row in force at the window start plus every row inside
+it) rather than as one row held throughout, because l1's confirmed regime moves
+from DRIFT_SHORT to NEUTRAL inside the window and a single row is a fiction that
+changes verdicts. And **passive mode is empty on GC**, so it is captured on ES:
+GC has 19 HELD absorptions with a non-null `absorbing_side` in ten days and none
+of them pair.
+
+**NEXT COMMAND:** LOADING green. Implement the two lifecycles the nine arms
+already pin, then the runner routing, then the mutation pass in a detached
+worktree. The aggressive lifecycle, in the order the checks have to run on each
+burst start: past deadline resolves EXPIRED **stamped at the deadline** and the
+same start then FALLS THROUGH to the gate and may open the next campaign; a
+same-side start inside the window resolves PROMOTED at the start's stamp and is
+consumed; an opposite-side start resolves INVALIDATED and is consumed; with
+nothing open, the confirmed regime must be in `QUIET_REGIMES` or no row is
+written at all. Passive is the same shape on `AbsorptionEvent`, opening on a HELD
+event with a non-null `absorbing_side`, promoting on a same-absorbing-side HELD
+within `LEVEL_IDENTITY_BAND_TICKS * tick_size`, and invalidating on a BROKEN
+sweep in that band. Phases are `BURST_ONE` to `ARMED` and `ABSORB_ONE` to
+`ARMED_PASSIVE`; rows carry LONG and SHORT, never BUY and SELL. The detector
+owns its own `MetaOrderClusterer` built by
 `load_concentration_config(analysis_template, price_anchor="last",
 close_on_opposite=False, tick_size=...)`, which mirrors `main.py:2709-2713`.
+`LoadingDetector` is deliberately NOT an `EpisodeDetector`: the base binds one
+`episode_type` per instance and this pattern logs two, so it composes the two
+private classes and fans out.
 
 ⚠️ **Two things about the fixtures that a resume will otherwise re-derive.**
 Both agents added a UTF-8 BOM through PowerShell redirection and both stripped
