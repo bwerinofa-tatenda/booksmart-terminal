@@ -1116,10 +1116,58 @@ test, then the logic. The design is section "Detector 3" of the approved plan an
 is not open: `RESOLUTION_DEADLINE_S = 900.0`, the trending gate, one open per
 level band, and PROMOTED carrying the answer in the terminal phase
 (`RESOLVED_BREAK` / `RESOLVED_HOLD`, planning decision 4) rather than splitting a
-two-answer question across two verdicts. ⚠️ **The R2 clean-HOLD arm has to be
-hand-built: no real-tape episode in the capture reaches it.** That is the same
-hole the LOADING mutation pass found six times over, so expect it rather than
-treating it as a gap in the capture.
+two-answer question across two verdicts.
+
+✅ **THE FIXTURE IS JUDGED, and the answer is worse than the note it replaces.
+Neither PROMOTED branch has a real-tape episode, not just the HOLD one, and
+three of the four captured windows open nothing at all.** Computed rather than
+eyeballed, by applying the approved OPEN gate and the resolution rules to the
+captured streams:
+
+| window | print | level | confirmed | verdict |
+|---|---|---|---|---|
+| r1-break-sell-support | SELL 45@4620.0 | support 4620.0 | TRENDING_LONG | no open: a long trend does not attack a support |
+| r1-break-buy-support | BUY 33@4680.3 | support 4680.0 | TRENDING_SHORT | no open: BUY defends the level rather than attacking it |
+| r2-hold-sell-support | SELL 24@4690.0 | support 4690.0 | TRENDING_SHORT | **OPEN**, one hold marker, then EXPIRED at the deadline |
+| r3-neither-buy-support | BUY 84@4692.0 | support 4692.0 | TRENDING_SHORT | no open: BUY defends rather than attacks |
+
+**The gate agent A did not apply is the one section 8(e) states**, which is that
+the TREND SIDE is the aggressor being inventoried against: BUY at resistance in
+TRENDING_LONG, SELL at support in TRENDING_SHORT. Its report enumerates thirteen
+in-band prints of 20 lots or more across both GC trending windows, and **exactly
+one of the thirteen passes that gate** - the one above, which expires.
+
+🔑 **Three re-cut candidates were probed against the database and all three are
+dead**, so this is not a capture that can be widened:
+
+| candidate | what it needed | measured |
+|---|---|---|
+| 06:34:04 BUY 25@4619.5, resistance, BROKEN +5.5t | a trending confirmed regime | `DRIFT_LONG` at 06:32:15, the last row before it |
+| 02:44:17 SELL 156@4698.0, support, BROKEN -6.5t | the same | `NEUTRAL` at that stamp |
+| 06:35:36 BUY 35@4621.0, BROKEN +6.0t | the 4620.0 level to be resistance | `TRENDING_LONG` holds, but the level flipped to **support** at 06:35:13 and was still support at 06:35:32 |
+
+**DECIDED, and a resume must not re-open it: the design ships as approved and
+the two PROMOTED arms are hand-built.** Weakening the gate so the fixture yields
+more rows would let the fixture shape the design, which is the failure the
+"neither agent assigns an expected verdict" rule exists to prevent one level up.
+The three windows that open nothing are kept and are worth keeping: each is real
+tape that looks like the pattern and is not it, so they pin the gate against the
+population rather than against a constructed negative.
+
+⚠️ **The role field flickers about once a minute at the exact level under test,
+measured on both prices probed, so the gate turns partly on a noisy input.**
+4620.0 alternates resistance and support four times in ninety seconds around the
+06:35 print. That is not a reason to drop the role condition, but it is a reason
+the ROLE goes on the row's priors, so a later re-cut can ask how many opens were
+decided by a flicker. Same re-labelability rule planning decision 2 applies to
+the sweep's quality fields.
+
+📊 **For the ledger at close: LEVEL_RESOLUTION is RARE ON GC BY CONSTRUCTION,
+and that is a finding rather than a fixture problem.** `flow_regime` is trending
+on **29 of roughly 3,000** GCZ6 `svi_metrics` rows in the trailing 30 days, about
+1%, in **two windows across 14 days**. Every sweep in both windows resolved
+BROKEN and every absorption REJECTED, thirteen for thirteen, which matches the
+peer session's audit of GC generally.
 
 ✅ **The HELD-default interaction was MEASURED before the green rather than
 discovered by it, and the answer is that nothing moved.** `_absorption()` in the
