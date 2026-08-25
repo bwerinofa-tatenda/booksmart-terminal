@@ -2275,3 +2275,41 @@ def test_the_flag_defaults_off_when_no_reader_is_given():
     _feed(runner, _fixture_stream(_by_id(1714)))
 
     assert ledger.checked == [False]
+
+
+def test_a_contract_roll_rebinds_the_ledger_too():
+    """The same pairing the detector list exists to enforce, one layer along.
+
+    The runner rebinds its own instrument on a roll because the row is stamped
+    with it. The ledger is a second per-product object holding the same label,
+    and a label that goes stale on a roll is a log line naming a contract that
+    is no longer trading.
+    """
+    ledger = BiasLedger("GCZ6")
+    runner, _ = _runner(ledger=ledger)
+
+    runner.reset("GCG7", at=datetime(2026, 8, 21, 6, 40, tzinfo=_UTC))
+
+    assert ledger.instrument == "GCG7"
+
+
+def test_a_contract_roll_does_not_discard_the_accumulated_bias():
+    """Deliberate, and the opposite call to the one the level grid takes.
+
+    A roll destroys the grid a candidate was opened against, so the grid is
+    cleared. It does not destroy which way gold is going, and the ledger's two
+    cases are about direction rather than about a contract. The decay already
+    handles staleness on the only timescale that matters here: a roll takes far
+    longer than the 1800 s half-life, so anything genuinely stale is already
+    near zero by the time the roll lands.
+    """
+    ledger = BiasLedger("GCZ6")
+    runner, _ = _runner(ledger=ledger)
+    _feed(runner, _fixture_stream(_by_id(1714)))
+    rolled_at = datetime(2026, 8, 21, 6, 47, tzinfo=_UTC)
+    before = ledger.score("LONG", rolled_at)
+    assert before > 0
+
+    runner.reset("GCG7", at=rolled_at)
+
+    assert ledger.score("LONG", rolled_at) == pytest.approx(before)
