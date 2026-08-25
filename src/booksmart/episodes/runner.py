@@ -69,8 +69,10 @@ from booksmart.core.types import (
     ValueAreaAcceptanceEvent,
     ValueAreaExcursionEvent,
 )
+from booksmart.indicators.concentration import ConcentrationConfig
 
 from .detectors.break_accept import BreakAcceptDetector
+from .detectors.loading import LoadingDetector
 from .detectors.stop_run_reclaim import StopRunReclaimDetector
 from .events import EpisodeEvent
 from .store import _BatchWriter, record_episode
@@ -92,6 +94,7 @@ class EpisodeRunner:
         instrument: str,
         tick_size: float,
         near_max_ticks: int,
+        concentration_config: ConcentrationConfig,
         batch_writer: _BatchWriter | None,
     ) -> None:
         self.instrument = instrument
@@ -101,13 +104,21 @@ class EpisodeRunner:
             instrument=instrument, tick_size=tick_size, near_max_ticks=near_max_ticks
         )
         self.break_accept = BreakAcceptDetector(instrument=instrument)
+        # The SAME config object the live `LargeTradeTracker` runs on, passed in
+        # rather than loaded here. Two loads of one template agree today and
+        # would keep agreeing right up until somebody moved the burst timeout for
+        # one caller, at which point the log would describe a burst definition
+        # nothing in production uses.
+        self.loading = LoadingDetector(
+            instrument=instrument, config=concentration_config
+        )
         # Named attributes for the handlers, which route to one detector each,
         # and a list for the three lifecycle calls, which mean the same thing to
         # every detector. A detector added to one and not the other is the
         # failure this pairing exists to make hard: a handler with no roll is a
         # candidate stamped on a retired contract, and a roll with no handler is
         # a detector that never opens anything.
-        self._detectors = (self.stop_run_reclaim, self.break_accept)
+        self._detectors = (self.stop_run_reclaim, self.break_accept, self.loading)
         # price_zone -> (role, zone_width_ticks). Keyed on the price because the
         # grid itself is: the heatmap holds `_known_resting_roles` the same way,
         # and a price_zone is a snapped bin rather than a raw quote.

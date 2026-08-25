@@ -2620,6 +2620,16 @@ async def main() -> None:
         instrument=active_symbol,
         value_reject_enabled=ai_config.value_reject_enabled,
     )
+    # The burst definition, built once and given to both readers of it: the live
+    # `LargeTradeTracker` below and LOADING inside the episode runner. One object
+    # rather than two identical loads, so the definition the log records is the
+    # definition production is running by construction.
+    concentration_config = load_concentration_config(
+        analysis_template,
+        price_anchor="last",
+        close_on_opposite=False,
+        tick_size=product_spec.tick_size,
+    )
     # P2.4: the episode log. It subscribes and writes rows; it publishes nothing
     # and reaches no delivery path, so the only way it can affect the running
     # system is the batch writer it shares. `near_max_ticks` is the heatmap's
@@ -2628,6 +2638,7 @@ async def main() -> None:
         instrument=active_symbol,
         tick_size=product_spec.tick_size,
         near_max_ticks=heatmap_config.near_max_ticks,
+        concentration_config=concentration_config,
         batch_writer=batch_writer,
     )
     # The circuit breaker, and it guards `subscribe` alone. `_record` is reached
@@ -2706,12 +2717,7 @@ async def main() -> None:
     svi = SVITracker(event_bus, config=load_svi_config(analysis_template))
     large_trades = LargeTradeTracker(
         large_trade_config,
-        concentration_config=load_concentration_config(
-            analysis_template,
-            price_anchor="last",
-            close_on_opposite=False,
-            tick_size=product_spec.tick_size,
-        ),
+        concentration_config=concentration_config,
     )
     logger.info("Indicators initialised (incl. SVI and large trades)")
 

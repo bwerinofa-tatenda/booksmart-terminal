@@ -33,6 +33,7 @@ from pathlib import Path
 
 import pytest
 
+from booksmart.config import load_concentration_config
 from booksmart.core import runtime_flags
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import (
@@ -83,6 +84,12 @@ def _runner(instrument: str = "GCZ6") -> tuple[EpisodeRunner, _SpyWriter]:
         instrument=instrument,
         tick_size=_GC_TICK,
         near_max_ticks=_GC_NEAR_MAX,
+        # The production settings, not the dataclass defaults: both of these
+        # change what counts as a burst, so a runner built on the defaults would
+        # route LOADING into a clusterer nothing runs.
+        concentration_config=load_concentration_config(
+            None, price_anchor="last", close_on_opposite=False, tick_size=_GC_TICK
+        ),
         batch_writer=writer,
     )
     return runner, writer
