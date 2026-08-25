@@ -68,8 +68,20 @@
   rather than 11.6 GB. Ordinary contention, and five `claude` processes are
   about 2.3 GB of it.
 
+  **DEFERRED, and there is no clock on it. Operator, 2026-08-25T23:55Z:** they
+  have work to finish in several other Claude sessions before those can be
+  closed, and closing them is what frees the memory. So the host does not clear
+  tonight and may get tighter first, since active sessions cost more than idle
+  ones. **Do not re-attempt the deploy on a timer, and do not poll the
+  operator.** Wait until they say the sessions are closed, then re-measure.
+
+  Nothing is broken while this waits. The badge renders today on the old
+  product-blind 300, so this deploy is an improvement and not a fix. The one
+  thing that must not happen is the YAML landing without the image, which is
+  why the two are a single sitting rather than two steps.
+
   **NEXT, for a cold reader:** re-measure with the block below. Deploy when
-  free physical is comfortably clear, then apply the staged YAML in the same
+  Available MBytes is 3 GB or more, then apply the staged YAML in the same
   sitting and run the episode watch.
 
   ```powershell
