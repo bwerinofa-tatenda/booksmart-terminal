@@ -1548,24 +1548,39 @@ async def test_break_band_displacement_is_claimed_by_impact_first():
 
 
 def _resolved_bands(monkeypatch, tmp_path) -> dict:
-    """The three product templates through the loader the runtime actually uses.
+    """Each product's bands through its PROFILE, with its own tick size injected.
 
-    Guards the inert-edit trap: ES and NQ resolve ``-draft.yaml`` while
-    ``gc-draft.yaml`` does not exist, so GC's values have to live in
-    ``gc-default.yaml``. A band put in the wrong file fails here instead of
-    shipping inert and reading as a refuted hypothesis.
+    Guards the inert-edit trap, and by the route the runtime takes: the profile
+    is what maps a product to a template, so a band that lands in the wrong file
+    fails here instead of shipping inert and reading as a refuted hypothesis. ES
+    and NQ resolve ``-draft.yaml`` while ``gc-draft.yaml`` does not exist, so
+    GC's values have to live in ``gc-default.yaml`` — and reading the filenames
+    off the profiles is what proves that rather than assuming it.
+
+    ``tick_size`` is injected from the ProductSpec because it is an instrument
+    fact the template is forbidden to carry, and omitting it silently resolves
+    ES and NQ on GC's 0.10 (``load_absorption_config``'s own docstring says the
+    omission is for tests). Keyed by profile stem, which is not the template
+    stem: ``gc.yaml`` names ``gc-default.yaml``.
     """
     from booksmart.config import load_absorption_config
-    from booksmart.products.templates import TEMPLATES_DIR, load_template
+    from booksmart.products.profiles import PROFILES_DIR, load_profile, resolve_path
+    from booksmart.products.registry import get_product
+    from booksmart.products.templates import load_template
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("ABSORPTION_BREAK_BAND_TICKS", raising=False)
     monkeypatch.delenv("ABSORPTION_HOLD_BAND_TICKS", raising=False)
 
-    return {
-        name: load_absorption_config(load_template(TEMPLATES_DIR / f"{name}.yaml"))
-        for name in ("es-draft", "gc-default", "nq-draft")
-    }
+    resolved = {}
+    for stem in ("es-draft", "gc", "nq-draft"):
+        profile = load_profile(PROFILES_DIR / f"{stem}.yaml")
+        spec = get_product(profile.instance.product)
+        resolved[stem] = load_absorption_config(
+            load_template(resolve_path(profile.instance.template)),
+            tick_size=spec.tick_size,
+        )
+    return resolved
 
 
 def test_each_product_template_resolves_its_own_displacement_bands(
@@ -1588,7 +1603,40 @@ def test_each_product_template_resolves_its_own_displacement_bands(
 
     assert {
         n: (c.break_band_ticks, c.hold_band_ticks) for n, c in resolved.items()
-    } == {"es-draft": (13, 2), "gc-default": (40, 6), "nq-draft": (95, 13)}
+    } == {"es-draft": (13, 2), "gc": (40, 6), "nq-draft": (95, 13)}
+
+
+def test_each_product_resolves_its_own_tick_size_into_a_price_width(
+    monkeypatch, tmp_path
+) -> None:
+    """The bands in TICKS are not comparable across products; the widths are.
+
+    ES and NQ tick at 0.25 and GC at 0.10, so the same tick count is a
+    different distance in each pit. Pinning the widths is what makes the
+    ProductSpec tick injection load-bearing: drop the ``tick_size=`` argument
+    and ES/NQ silently resolve on GC's 0.10, which every band assertion above
+    still passes because it never multiplies.
+
+    The widths are also the only form a trader reads. NQ tolerating 23.75 index
+    points of excursion before it calls a break, against ES's 3.25, is the
+    single most surprising number D392 produced, and it survives here in the
+    unit it was surprising in.
+    """
+    resolved = _resolved_bands(monkeypatch, tmp_path)
+
+    assert {n: c.tick_size for n, c in resolved.items()} == {
+        "es-draft": 0.25, "gc": 0.10, "nq-draft": 0.25,
+    }
+    widths = {
+        n: (
+            round(c.break_band_ticks * c.tick_size, 4),
+            round(c.hold_band_ticks * c.tick_size, 4),
+        )
+        for n, c in resolved.items()
+    }
+    assert widths == {
+        "es-draft": (3.25, 0.5), "gc": (4.0, 0.6), "nq-draft": (23.75, 3.25),
+    }
 
 
 def test_the_dataclass_bands_are_still_gcs_own_values(monkeypatch, tmp_path) -> None:
@@ -1610,7 +1658,7 @@ def test_the_dataclass_bands_are_still_gcs_own_values(monkeypatch, tmp_path) -> 
     monkeypatch.delenv("ABSORPTION_HOLD_BAND_TICKS", raising=False)
 
     defaults = load_absorption_config()
-    gc = _resolved_bands(monkeypatch, tmp_path)["gc-default"]
+    gc = _resolved_bands(monkeypatch, tmp_path)["gc"]
 
     assert (defaults.break_band_ticks, defaults.hold_band_ticks) == (40, 6)
     assert defaults.break_band_ticks == gc.break_band_ticks
@@ -1746,3 +1794,112 @@ async def test_a_fractional_hold_band_cools_the_rounded_width():
     assert 3350.3 in detector._cooldowns  # +3 ticks: round(2.9) reaches it, int(2.9) does not
     assert 3349.7 in detector._cooldowns
     assert 3350.4 not in detector._cooldowns
+
+
+@pytest.mark.asyncio
+async def test_a_mixed_break_can_still_resurrect_into_a_sweep():
+    """O13. The load-bearing half of "emit nothing on a mixed break" has a test.
+
+    ``_scan_impact`` lets a balanced candidate past the break band stay PENDING
+    on an explicit promise in the comment there: "if the flow later turns
+    one-sided the candidate can still resolve". Nothing exercised the
+    resolution, so the whole justification for emitting nothing rested on an
+    untested path — and O1 showed a cooldown could silently disable it.
+
+    Note what the emitted statistic describes. ``volume_delta_ratio`` is
+    life-cumulative, so the 0.7692 below is neither the churn that opened the
+    candidate (0.0) nor the flow that broke it (1.0); it is the whole life. That
+    is the shipped semantics (O14) and this test pins it as such.
+    """
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(
+        bus, _impact_cfg(confirmation_window_ms=10_000), order_book=book
+    )
+
+    await detector.on_trade(_trade(Side.BUY, 30, _BASE_TS))
+    await detector.on_trade(_trade(Side.SELL, 30, _BASE_TS + timedelta(milliseconds=100)))
+
+    book.mid = 3350.6  # past break 5, but 50/50 flow emits nothing and stays pending
+    await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=1), price=3345.0)
+    )
+    await asyncio.sleep(0)
+    assert sweeps == []
+    assert 3350.0 in detector._candidates
+
+    # The flow turns one-sided while still broken: the candidate resurrects.
+    await detector.on_trade(_trade(Side.BUY, 200, _BASE_TS + timedelta(seconds=2)))
+    await asyncio.sleep(0)
+
+    assert len(sweeps) == 1
+    assert sweeps[0].detection_method == "IMPACT"
+    assert sweeps[0].volume == 260
+    assert sweeps[0].volume_delta_ratio == pytest.approx(0.7692, abs=1e-4)
+    assert 3350.0 not in detector._candidates
+
+
+@pytest.mark.asyncio
+async def test_a_recaptured_anchor_stays_the_refill_denominator():
+    """O13. Pin WHICH depth the ratio divides by, not merely that it is not None.
+
+    The recapture test above ends at the same depth it recaptured (80 -> 80), so
+    its ratio is 1.0 under any anchor semantics and it cannot tell a correct
+    denominator from one that drifted to the finalise-time depth. Here the level
+    recaptures at 80 and ends at 40, so the two readings separate: 0.5 divides by
+    the recaptured anchor, 1.0 would mean the anchor had followed the level down.
+    """
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100, ask_volume=0)
+    detector = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    book.ask_volume = 80  # recaptured here: this is the denominator
+    await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(milliseconds=100)))
+    book.ask_volume = 40  # and the level is half gone by the deadline
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=90))
+    await asyncio.sleep(0)
+
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert absorptions[0].refill_ratio == pytest.approx(0.5)
+
+
+@pytest.mark.asyncio
+async def test_every_sweep_this_detector_publishes_is_one_sided():
+    """O11. The field survives the parameter's deletion, on both live routes.
+
+    ``_emit_sweep`` used to take ``one_sided`` and all three call sites passed
+    the literal True, which made the parameter a way to get it wrong later
+    rather than a way to vary it. It is set in the constructor now, and
+    ``_eval_sweep`` refuses any row where it is not true, so the field is what
+    needs pinning. RATIO is not covered because D398 left it unreachable
+    through ``on_trade``; when DE-29 decides its fate this test is where a
+    third route would be added.
+    """
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+
+    scan = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+    await scan.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    book.mid = 3351.0
+    await scan.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0))
+    await asyncio.sleep(0)
+
+    net_book = _StubOrderBook(mid=3350.0, level_volume=100)
+    net = AbsorptionDetector(
+        bus, _impact_cfg(confirmation_window_ms=1000), order_book=net_book
+    )
+    await net.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    net_book.mid = 3350.6
+    await net.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert [s.detection_method for s in sweeps] == ["IMPACT", "IMPACT"]
+    assert all(s.one_sided is True for s in sweeps)

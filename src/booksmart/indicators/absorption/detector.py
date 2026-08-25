@@ -332,7 +332,7 @@ class AbsorptionDetector:
                 if directional > self.config.break_band_ticks:
                     last_event = await self._emit_sweep(
                         candidate, candidate.instrument, ts, "IMPACT",
-                        displacement_ticks=disp_ticks, one_sided=True,
+                        displacement_ticks=disp_ticks,
                         confirmation_window_s=window_s,
                     )
                 else:  # adverse break, one-sided -> level rejected the flow
@@ -389,7 +389,7 @@ class AbsorptionDetector:
         ):
             return await self._emit_sweep(
                 candidate, instrument, ts, "RATIO",
-                displacement_ticks=disp_ticks, one_sided=True,
+                displacement_ticks=disp_ticks,
                 confirmation_window_s=max(
                     (ts - candidate.first_trade_time).total_seconds(), 0.0
                 ),
@@ -421,8 +421,10 @@ class AbsorptionDetector:
         self, candidate: _Candidate, ts: datetime
     ) -> AbsorptionEvent | SweepEvent | None:
         total = candidate.total_volume
-        self._volume_history.append(float(total))
         if total <= 0:
+            # Degenerate, and it never reaches the safety net below, so this
+            # append cannot be the double count O9 is about.
+            self._volume_history.append(float(total))
             return None
 
         one_sided = self._is_one_sided(candidate)
@@ -448,10 +450,16 @@ class AbsorptionDetector:
             if directional > self.config.break_band_ticks:
                 return await self._emit_sweep(
                     candidate, candidate.instrument, ts, "IMPACT",
-                    displacement_ticks=final_disp, one_sided=True,
+                    displacement_ticks=final_disp,
                     confirmation_window_s=window_s,
                 )
             return await self._emit_rejected(candidate, ts, disp_ticks=final_disp)
+
+        # Past the safety net, so this candidate resolves inside _finalize as
+        # HELD or as a fizzle and no emit path will append for it. Above this
+        # line the two safety-net returns record their own totals; appending
+        # before them counted those candidates twice (O9).
+        self._volume_history.append(float(total))
 
         # Refill against the FINAL absorbing side's own anchor (dominance may have
         # flipped after open, so the opening passive side can differ).
@@ -528,6 +536,10 @@ class AbsorptionDetector:
             )
         elif abs(final_disp) > self.config.hold_band_ticks:
             reason = "in-band-no-hold"
+        elif candidate.peak_displacement_ticks > self.config.break_band_ticks:
+            # Came back in band, but only after leaving the break band on the
+            # way. Kept apart from refill-fail so each bucket means one thing.
+            reason = "peak-excursion"
         else:
             reason = "refill-fail"
         self._fizzle_counts[reason] += 1
@@ -547,9 +559,16 @@ class AbsorptionDetector:
         method: str,
         *,
         displacement_ticks: float,
-        one_sided: bool,
         confirmation_window_s: float = 0.0,
     ) -> SweepEvent:
+        """Publish a BROKEN sweep.
+
+        There is no ``one_sided`` parameter: since the one-sidedness gate went
+        in, every caller reaches here having already passed ``_is_one_sided``,
+        so the field is set True here rather than passed. ``_eval_sweep``
+        depends on it being present and true, and a parameter every call site
+        fills with the same literal is one a later call site can fill wrongly.
+        """
         price_impact = abs(displacement_ticks) * self.config.tick_size
         event = SweepEvent(
             instrument=instrument,
@@ -567,7 +586,7 @@ class AbsorptionDetector:
             threshold_used=candidate.threshold_used,
             displacement_ticks=displacement_ticks,
             outcome="BROKEN",
-            one_sided=one_sided,
+            one_sided=True,
             confirmation_window_s=confirmation_window_s,
         )
         self._recent_sweeps.append(event)
@@ -667,7 +686,9 @@ class AbsorptionDetector:
         level", so it sets the width. An existing later expiry is never
         shortened.
         """
-        band = int(self.config.hold_band_ticks)
+        # round(), not int(): the band is a float the P0.2 derivation produces
+        # by rounding a percentile, and int() would silently narrow it.
+        band = round(self.config.hold_band_ticks)
         for offset in range(-band, band + 1):
             level = self._round_price(price + offset * self.config.tick_size)
             existing = self._cooldowns.get(level)
