@@ -1,10 +1,11 @@
 # Absorption / sweep emission-quality fix plan
 
 ```
-STATUS: Phase 4 — both council BLOCKERS and the whole cheap tranche closed;
-  deploy still blocked on the peer-session question, which is the operator's
-  and is OPEN
-LAST UPDATED: 2026-08-25
+STATUS: Phase 4 — both council BLOCKERS and the whole cheap tranche closed.
+  Deploy RE-CHECKED 15:03Z and still NOT SAFE: two counts cleared, the
+  peer-session count got worse, and a new host-memory count appeared.
+  Scope review re-dispatched and RUNNING; see NEXT (a).
+LAST UPDATED: 2026-08-25T15:03Z
 DONE:
   - Audit committed: docs/absorption-sweep-audit-2026-08-25.md + ledger 8.15 (05992566)
   - This plan written and committed (920ff50a)
@@ -75,21 +76,72 @@ DONE (Phase 4, continued):
     is theirs. My paths are green within it, theirs are not mine to
     vouch for.
 
-NEXT: the deploy question, and it is the OPERATOR'S, not mine.
-  ⛔ Count (2) of the safety check STANDS UNCHANGED and still blocks:
+NEXT (a): RUNNING SUBAGENT — the re-dispatched scope review. Logged in the
+  turn it was dispatched, per the 2026-08-15 ruling, because a running agent
+  is the one kind of state an interruption cannot rebuild.
+    report path : docs/absorption-sweep-scope-review-unasked.md
+                  (un-ignored at .gitignore:245; docs/* at :84 ignores it)
+    reading     : the sprint as a whole for the Unasked axis, plus all three
+                  axes on cc107cc0, d77b2849 and 3cb718ef. Findings cite
+                  lines against THOSE revisions, so resolve a citation with
+                  `git show <sha>:<path>`, not by opening the working copy,
+                  which has moved.
+    agent       : opus-phase-reviewer
+    scope       : the axis the first scope review left as
+                  "_(pending final sweep)_". Its silence is NOT coverage.
+    did it land : ls docs/absorption-sweep-scope-review-unasked.md
+
+NEXT (b): the deploy question, and it is the OPERATOR'S, not mine.
+  Re-measured 2026-08-25T15:03Z. Two of the four counts CLEARED, count (2)
+  got worse, and a new count (3) appeared that did not exist at 12:19Z.
+
+  ✅ CLEARED — dirty tree. deploy.ps1:466 gates on
+     `git status --porcelain --untracked-files=no`, so untracked files do
+     not count. The peer committed their episodes work, and that command
+     now returns empty. -Force is NOT needed and must not be used.
+  ✅ CLEARED — migrations. DB `alembic_version` = 0041, disk head = 0041
+     (41 files). Nothing pending; the migrate step is a no-op.
+
+  ⛔ Count (2), WORSE THAN AT 12:19Z:
 
       A DEPLOY IS NOT PATH-SELECTIVE AND WOULD SHIP THE OTHER SESSION'S
-      WORK. Measured against the running image (2026-08-24T11:17:13Z):
-      28 code-path commits would ship and only 3 are this sprint's
-      (63fc017c, e805452c, 9d3315c4). The other 25 are the peer session's
-      episodes / loading / volume-profile / axis-r / cvd-badge / history
-      / svi work. On top of that, `src/booksmart/episodes/runner.py`
-      carries 52 UNCOMMITTED lines of theirs right now; deploy.ps1:466
-      gates on that and D344 says the answer is -Force, which
-      deploy.ps1:472-474 warns ships an image matching no commit. The
-      operator's stated constraint was that the peer's work deploys
-      later, and a whole-tree image build cannot honour that.
-      No new alembic migrations, so the migrate step is a no-op.
+      WORK. Against the running image (2026-08-24T11:17:13Z) the lag is
+      now 37 code-path commits, up from 28. Only 5 are this sprint's
+      (63fc017c, e805452c, 9d3315c4, d549e780, d77b2849).
+      ⚠️ The sharp end is no longer the count, it is WHAT THE PEER IS
+      MID-WAY THROUGH. Their newest commit is 50 minutes old and wires a
+      brand-new detector into the live runner:
+        0ec50592 16:13 feat(absorption): hand the detector the last print
+        8caf7dc1 16:01 feat(absorption): judge the flow the tape refused
+        6f6dfc99 15:54 test(absorption): red the six windows
+        79bf06e6 15:44 tasks(absorption): judge the fixture first
+      `FlowAbsorptionEpisodeDetector` is constructed at
+      episodes/runner.py:128, sits in the detector list at :140 and is
+      subscribed at :259. It is gated ONLY by `episode_log_enabled`,
+      which is `bool = True` at config.py:576 and is read at
+      main.py:2650. Measured: no `EPISODE*` env var is set in any of the
+      three product containers, so nothing overrides that default.
+      🔑 So a deploy today runs a 50-minute-old, mid-sprint detector LIVE
+      on GC, ES and NQ, default-on. That is exactly the outcome the
+      operator's own constraint excluded, so deploying would break the
+      instruction rather than carry it out.
+
+  ⛔ Count (3), NEW, and it is physical rather than procedural:
+
+      THE HOST IS TOO STARVED TO RUN A BUILD, AND IT IS MID-RTH.
+      Available MB sampled 1059 → 1017 → 995 → 844 across four minutes,
+      i.e. low AND falling. Commit charge 31.3 GB against a 39.17 GB
+      limit (80%). Total visible RAM 16,075 MB.
+      Two precedents on this same host, both in AGENTS.md: the peer's
+      deploy ABORTED at 741 MB earlier today, and a build BOUNCED THE
+      DOCKER ENGINE mid-RTH on 2026-08-18. 844 MB is 103 MB above the
+      figure that already aborted a deploy today.
+      Clock: 15:03Z, inside the COMEX GC pit session (12:20-17:30Z), so
+      the failure mode is a live-tape outage, not a wasted build.
+      🔑 This one is time-dependent, not a decision: it clears on its own
+      once the host frees memory and the session closes. Re-read
+      `Memory\Available MBytes` before any retry rather than trusting
+      this figure.
 
   ⚠️ AND THE CURRENT STATE IS ITSELF THE HAZARD X1 NAMED, so "do nothing"
   is not a safe resting place either: the new bands are live on the
