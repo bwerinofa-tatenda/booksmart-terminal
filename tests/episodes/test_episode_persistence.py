@@ -7,7 +7,7 @@ key with no column, or a column with no DDL, does not fail the suite and does no
 fail at startup. It fails at the first flush in production, as
 `recorder.batch_write_failed`, and it takes the whole batch with it.
 
-⚠️ **The round-trip named in the plan's verify clause cannot be written, and
+**The round-trip named in the plan's verify clause cannot be written, and
 that is measured rather than assumed.** `tests/conftest.py`'s `bd_session`
 filters to `t.schema == "booksmart_data"`, and locked decision 3 puts this table
 in `public`, so the fixture would never create it. `JSONB` does not compile on

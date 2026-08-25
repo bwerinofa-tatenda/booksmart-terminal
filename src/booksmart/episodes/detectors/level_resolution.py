@@ -20,7 +20,7 @@ opens one, and nothing else does. A large BUY at support in an uptrend is the
 trend being defended rather than a level being asked a question, and it belongs
 to LOADING rather than here.
 
-⚠️ **That gate is narrow against real GC tape, and it is narrow on purpose.**
+**That gate is narrow against real GC tape, and it is narrow on purpose.**
 Measured 2026-08-25: `flow_regime` is trending on about 1% of GCZ6 `svi_metrics`
 rows over 30 days, in two windows across 14 days, and exactly one of the
 thirteen large in-band prints inside those windows passes the gate. The
@@ -28,7 +28,7 @@ temptation is to widen it so the log fills up. The rate IS the finding, and this
 layer is log-only precisely so a rate that low can be measured rather than
 guessed at.
 
-⚠️ **The level's role flickers, so it is recorded rather than merely read.**
+**The level's role flickers, so it is recorded rather than merely read.**
 `liquidity_key_levels` alternates support and resistance at one price about once
 a minute while price crosses it: 4620.0 flipped four times in ninety seconds on
 2026-08-21. The runner's grid is last-writer-wins, so which side of a flicker a
