@@ -919,8 +919,16 @@ async def test_adverse_break_one_sided_emits_rejected_absorption():
 
 
 @pytest.mark.asyncio
-async def test_adverse_break_mixed_flow_emits_impact_sweep():
-    """Mixed (55/45) flow pushed back 6 ticks -> legacy IMPACT sweep one_sided=False."""
+async def test_adverse_break_mixed_flow_emits_nothing():
+    """Mixed (55/45) flow pushed back 6 ticks emits NOTHING.
+
+    Was ``test_adverse_break_mixed_flow_emits_impact_sweep``, which pinned the
+    legacy branch that labelled an adverse mixed break an IMPACT sweep with
+    one_sided=False. Retired 2026-08-25: a sweep is a claim about one-sided
+    flow, so this case is neither a sweep nor a rejection. The 55/45 split is
+    kept because it sits just under the 0.60 gate, pinning which side of the
+    boundary a near-miss falls on.
+    """
     bus = EventBus()
     absorptions: list[AbsorptionEvent] = []
     sweeps: list[SweepEvent] = []
@@ -939,11 +947,46 @@ async def test_adverse_break_mixed_flow_emits_impact_sweep():
     event = await detector.on_trade(_trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=1)))
     await asyncio.sleep(0)
 
-    assert isinstance(event, SweepEvent)
-    assert event.detection_method == "IMPACT"
-    assert event.outcome == "BROKEN"
-    assert event.one_sided is False
+    assert event is None
+    assert sweeps == []
     assert absorptions == []
+    # Still pending: flow that later turns one-sided can still resolve it.
+    assert 3350.0 in detector._candidates
+
+
+@pytest.mark.asyncio
+async def test_break_at_the_one_sided_boundary_emits():
+    """60/40 is exactly the 0.60 gate and must emit; 59/41 must not.
+
+    The boundary arm: every other test here straddles the gate, which pins
+    which side each case falls on but not where the gate itself sits.
+    """
+    async def _run(buy: int, sell: int):
+        bus = EventBus()
+        sweeps: list[SweepEvent] = []
+        bus.subscribe(SweepEvent, sweeps.append)
+        book = _StubOrderBook(mid=3350.0, level_volume=100)
+        detector = AbsorptionDetector(
+            bus, _impact_cfg(min_one_sided_ratio=0.60), order_book=book
+        )
+        await detector.on_trade(_trade(Side.BUY, buy, _BASE_TS))
+        await detector.on_trade(
+            _trade(Side.SELL, sell, _BASE_TS + timedelta(milliseconds=10))
+        )
+        book.mid = 3350.6  # +6 ticks favourable for the BUY-dominant side
+        # The trade that drives the scan must land AWAY from the candidate, or
+        # it accumulates into it and moves the share off the boundary: a 1-lot
+        # BUY at 3350.0 makes 60/40 into 61/101 = 0.604, which passes a strict
+        # ">" gate and so leaves the boundary untested. _scan_impact sweeps
+        # every candidate whatever the incoming price, so 3345.0 still scans it.
+        await detector.on_trade(
+            _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=1), price=3345.0)
+        )
+        await asyncio.sleep(0)
+        return sweeps
+
+    assert len(await _run(60, 40)) == 1  # share exactly 0.60
+    assert await _run(59, 41) == []      # share 0.59
 
 
 @pytest.mark.asyncio

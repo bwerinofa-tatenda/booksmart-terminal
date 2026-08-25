@@ -44,6 +44,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Fraction of the manual trigger below which a retired pre-candidate
+# accumulation is too small to say anything about burst size.
+_ACCUMULATOR_HISTORY_MIN_FRACTION = 0.10
+
 
 @dataclass
 class _PriceLevelAccumulator:
@@ -208,7 +212,7 @@ class AbsorptionDetector:
             and (ts - acc.first_trade_time).total_seconds() * 1000
             > self.config.accumulation_max_age_ms
         ):
-            self._volume_history.append(float(acc.total_volume))
+            self._record_accumulator_volume(acc.total_volume)
             acc = _PriceLevelAccumulator(price=price)
             self._accumulators[price] = acc
         acc.price = price
@@ -259,12 +263,22 @@ class AbsorptionDetector:
         self._retry_anchor(candidate, current_mid)
 
     def _retry_anchor(self, candidate: _Candidate, current_mid: float | None) -> None:
-        """Capture anchor mid/level volumes that were unavailable at open."""
+        """Capture anchor mid/level volumes that were unavailable at open.
+
+        A level volume of 0 counts as unavailable, not as a measured empty
+        level. ``OrderBook.get_level_volume`` returns 0 for a level it cannot
+        see, and the aggressive burst that opened the candidate has usually
+        just consumed the absorbing side, so the read at promotion is 0 far
+        more often than the level is truly empty. Testing ``is None`` here made
+        the retry unreachable whenever a book was attached, which left
+        refill_ratio NULL on most emissions; NULL passes the HELD gate by
+        default, so the refill half of HELD went unverified.
+        """
         if candidate.anchor_mid is None and current_mid is not None:
             candidate.anchor_mid = current_mid
-        if candidate.anchor_bid_volume is None:
+        if not candidate.anchor_bid_volume:
             candidate.anchor_bid_volume = self._get_level_volume(candidate.price, Side.BUY)
-        if candidate.anchor_ask_volume is None:
+        if not candidate.anchor_ask_volume:
             candidate.anchor_ask_volume = self._get_level_volume(candidate.price, Side.SELL)
 
     @staticmethod
@@ -298,30 +312,34 @@ class AbsorptionDetector:
                 candidate.peak_displacement_ticks, abs(disp_ticks)
             )
             if abs(disp_ticks) > self.config.break_band_ticks:
-                one_sided = candidate.total_volume > 0 and (
-                    max(candidate.buy_volume, candidate.sell_volume)
-                    / float(candidate.total_volume)
-                    >= self.config.min_one_sided_ratio
-                )
+                # Both outcomes below are claims about ONE-SIDED flow: a sweep is
+                # flow overwhelming a level, a rejection is a level pushing that
+                # flow back. Balanced two-way volume that drifts past the band is
+                # neither, so it emits nothing and stays pending; if the flow
+                # later turns one-sided the candidate can still resolve, and if
+                # it does not the deadline records a "mixed-break" fizzle.
+                if not self._is_one_sided(candidate):
+                    continue
                 directional = disp_ticks * self._aggressor_sign(candidate)
                 window_s = max((ts - candidate.first_trade_time).total_seconds(), 0.0)
                 if directional > self.config.break_band_ticks:
                     last_event = await self._emit_sweep(
                         candidate, candidate.instrument, ts, "IMPACT",
-                        displacement_ticks=disp_ticks, one_sided=one_sided,
+                        displacement_ticks=disp_ticks, one_sided=True,
                         confirmation_window_s=window_s,
                     )
-                elif one_sided:  # adverse break, one-sided -> level rejected the flow
+                else:  # adverse break, one-sided -> level rejected the flow
                     last_event = await self._emit_rejected(
                         candidate, ts, disp_ticks=disp_ticks
                     )
-                else:  # adverse break, mixed flow -> legacy IMPACT sweep
-                    last_event = await self._emit_sweep(
-                        candidate, candidate.instrument, ts, "IMPACT",
-                        displacement_ticks=disp_ticks, one_sided=False,
-                        confirmation_window_s=window_s,
-                    )
         return last_event
+
+    def _is_one_sided(self, candidate: _Candidate) -> bool:
+        return candidate.total_volume > 0 and (
+            max(candidate.buy_volume, candidate.sell_volume)
+            / float(candidate.total_volume)
+            >= self.config.min_one_sided_ratio
+        )
 
     async def _check_ratio_exit(
         self, candidate: _Candidate, instrument: str,
@@ -386,9 +404,7 @@ class AbsorptionDetector:
         if total <= 0:
             return None
 
-        one_sided = max(candidate.buy_volume, candidate.sell_volume) / float(total) >= (
-            self.config.min_one_sided_ratio
-        )
+        one_sided = self._is_one_sided(candidate)
         aggressor = candidate.dominant_side
         absorbing = Side.SELL if aggressor == Side.BUY else Side.BUY
 
@@ -399,24 +415,22 @@ class AbsorptionDetector:
 
         # Safety net (mirrors _scan_impact): a clean break that arrived only via a
         # quiet drift (no trade ever re-crossed the break band) still resolves by
-        # direction — favourable -> IMPACT sweep, adverse one-sided -> REJECTED,
-        # adverse mixed -> legacy IMPACT sweep.
-        if final_disp is not None and abs(final_disp) > self.config.break_band_ticks:
+        # direction — favourable -> IMPACT sweep, adverse -> REJECTED. A mixed
+        # break falls through to the fizzle path, same as in _scan_impact.
+        if (
+            final_disp is not None
+            and abs(final_disp) > self.config.break_band_ticks
+            and one_sided
+        ):
             directional = final_disp * self._aggressor_sign(candidate)
             window_s = max((ts - candidate.first_trade_time).total_seconds(), 0.0)
             if directional > self.config.break_band_ticks:
                 return await self._emit_sweep(
                     candidate, candidate.instrument, ts, "IMPACT",
-                    displacement_ticks=final_disp, one_sided=one_sided,
+                    displacement_ticks=final_disp, one_sided=True,
                     confirmation_window_s=window_s,
                 )
-            if one_sided:
-                return await self._emit_rejected(candidate, ts, disp_ticks=final_disp)
-            return await self._emit_sweep(
-                candidate, candidate.instrument, ts, "IMPACT",
-                displacement_ticks=final_disp, one_sided=False,
-                confirmation_window_s=window_s,
-            )
+            return await self._emit_rejected(candidate, ts, disp_ticks=final_disp)
 
         # Refill against the FINAL absorbing side's own anchor (dominance may have
         # flipped after open, so the opening passive side can differ).
@@ -484,7 +498,13 @@ class AbsorptionDetector:
             )
             return
         if not one_sided:
-            reason = "mixed"
+            # Separated from plain "mixed" so the volume that used to be emitted
+            # as a sweep by the legacy adverse-mixed branch stays countable.
+            reason = (
+                "mixed-break"
+                if abs(final_disp) > self.config.break_band_ticks
+                else "mixed"
+            )
         elif abs(final_disp) > self.config.hold_band_ticks:
             reason = "in-band-no-hold"
         else:
@@ -534,7 +554,7 @@ class AbsorptionDetector:
         self._candidates.pop(candidate.price, None)
         await self.event_bus.publish(event)
         cooldown_until = exchange_ts + timedelta(milliseconds=self.config.cooldown_ms)
-        self._cooldowns[event.price_level] = cooldown_until
+        self._apply_cooldown(event.price_level, cooldown_until)
         logger.info(
             "Sweep detected [%s]: %s %s @ %.2f, vol=%d, window=%dms, disp=%.1ft",
             method, event.side.value, event.instrument, event.price_level,
@@ -594,7 +614,7 @@ class AbsorptionDetector:
         self._candidates.pop(candidate.price, None)
         await self.event_bus.publish(event)
         cooldown_until = ts + timedelta(milliseconds=self.config.cooldown_ms)
-        self._cooldowns[event.price_level] = cooldown_until
+        self._apply_cooldown(event.price_level, cooldown_until)
         logger.info(
             "Absorption REJECTED: %s %s @ %.2f, vol=%d, window=%dms, disp=%.1ft, refill=%s",
             event.side.value, event.instrument, event.price_level, event.volume,
@@ -607,7 +627,7 @@ class AbsorptionDetector:
         self._recent_events.append(event)
         await self.event_bus.publish(event)
         cooldown_until = event.timestamp + timedelta(milliseconds=self.config.cooldown_ms)
-        self._cooldowns[event.price_level] = cooldown_until
+        self._apply_cooldown(event.price_level, cooldown_until)
         logger.info(
             "Absorption detected [%s]: %s %s @ %.2f, vol=%d, window=%dms, disp=%.1ft, refill=%s",
             event.detection_method, event.side.value, event.instrument,
@@ -615,6 +635,36 @@ class AbsorptionDetector:
             event.displacement_ticks,
             f"{event.refill_ratio:.2f}" if event.refill_ratio is not None else "N/A",
         )
+
+    def _apply_cooldown(self, price: float, until: datetime) -> None:
+        """Cool every level within the hold band, not the single emitted price.
+
+        One push breaks every candidate the mid moved away from, so a
+        price-keyed cooldown let the same event re-emit at each adjacent level
+        (measured 2026-08-25: 34% of NQ sweeps arrived within 5s of the prior
+        one). The hold band is already this detector's definition of "the same
+        level", so it sets the width. An existing later expiry is never
+        shortened.
+        """
+        band = int(self.config.hold_band_ticks)
+        for offset in range(-band, band + 1):
+            level = self._round_price(price + offset * self.config.tick_size)
+            existing = self._cooldowns.get(level)
+            if existing is None or until > existing:
+                self._cooldowns[level] = until
+
+    def _record_accumulator_volume(self, total: int) -> None:
+        """Feed the adaptive floor only with accumulations that were real attempts.
+
+        The floor is mean+sd_multiplier*sd of BURST sizes. A level grazed by a
+        couple of lots is not evidence about burst size, and admitting every
+        such level flooded the history with near-zero entries, holding the
+        adaptive floor below the manual trigger so it never engaged (measured
+        2026-08-25: GC threshold_used was exactly 50 on every emission).
+        Promoted candidates are recorded unconditionally by their emit paths.
+        """
+        if total >= self.config.trigger_volume * _ACCUMULATOR_HISTORY_MIN_FRACTION:
+            self._volume_history.append(float(total))
 
     def _volume_delta_ratio(self, candidate: _Candidate) -> float:
         if candidate.total_volume <= 0:
@@ -629,7 +679,7 @@ class AbsorptionDetector:
             if acc.last_trade_time and acc.last_trade_time < cutoff
         ]
         for p in stale:
-            self._volume_history.append(float(self._accumulators[p].total_volume))
+            self._record_accumulator_volume(self._accumulators[p].total_volume)
             del self._accumulators[p]
         # Candidates are finalised by the deadline scan at the top of on_trade
         # (same ts), so no overdue candidate survives to here; only stale
